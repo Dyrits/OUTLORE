@@ -1,4 +1,4 @@
-import { type ReactElement, useContext, useEffect, useId, useState } from "react";
+import { type ReactElement, useContext, useEffect, useId, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { CompanionPickerProps } from "../foundation/companionPickerProps";
 import { effortName, modelLabelOf, runnerSummaryOf } from "../foundation/formatting";
@@ -32,6 +32,8 @@ export function CompanionPanel({ onClose, ...props }: CompanionPickerProps & { o
   // Each companion's unsaved chain, kept until it is saved or discarded and previewed on its card at once.
   const [kept, setKept] = useState<KeptDrafts>({});
   const [width, setWidth] = useState<number | null>(null);
+  const selectionRef = useRef(0);
+  const isMountedRef = useRef(true);
   const layout = panelLayoutOf(width);
   const stack =
     backups == null
@@ -40,6 +42,20 @@ export function CompanionPanel({ onClose, ...props }: CompanionPickerProps & { o
   const presets = presetChoice?.presets ?? [];
   const entries = entriesOf(presets, stack);
   const chosen = entries.find((entry) => entry.isChosen)?.preset;
+  const activeTarget = isAdding ? "new" : (chosen?.name ?? "current");
+  const activeTargetRef = useRef(activeTarget);
+  activeTargetRef.current = activeTarget;
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+  const captureSelection = () => {
+    const version = selectionRef.current;
+    const target = activeTargetRef.current;
+    return () => isMountedRef.current && selectionRef.current === version && activeTargetRef.current === target;
+  };
   const drafts = liveDraftsOf(kept, (name) => {
     const found = presets.find((preset) => preset.name === name);
     return found === undefined ? null : presetChangeOf(found);
@@ -72,15 +88,24 @@ export function CompanionPanel({ onClose, ...props }: CompanionPickerProps & { o
                     isAdding={isAdding}
                     isChainListed={true}
                     onPreset={(preset) => {
+                      selectionRef.current += 1;
                       setIsAdding(false);
                       presetChoice.onPreset(preset);
                     }}
-                    {...(onSavePreset === undefined ? {} : { onAdd: () => setIsAdding(true) })}
+                    {...(onSavePreset === undefined
+                      ? {}
+                      : {
+                          onAdd: () => {
+                            selectionRef.current += 1;
+                            setIsAdding(true);
+                          },
+                        })}
                   />
                 </View>
               )}
               <View style={[local.details, isSplit && hasList && local.detailsSplit]}>
                 <ThreadPresetCard
+                  captureSelection={captureSelection}
                   chosen={chosen}
                   drafts={drafts}
                   harnesses={props.harnesses}

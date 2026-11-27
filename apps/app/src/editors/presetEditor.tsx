@@ -73,6 +73,7 @@ export function PresetEditor({
 
 /** Chooses which companion editor card a thread's Companions tab draws: a new draft, the selected preset, or an unsaved stack. */
 export function ThreadPresetCard({
+  captureSelection = () => () => true,
   chosen,
   drafts,
   harnesses,
@@ -84,6 +85,8 @@ export function ThreadPresetCard({
   presetChoice,
   stack,
 }: {
+  /** Captures the live selection when a save begins and reports whether that selection still holds when it settles. */
+  captureSelection?: () => () => boolean;
   chosen: Preset | undefined;
   drafts: Readonly<Record<string, Tier>>;
   harnesses: HarnessList | null;
@@ -100,7 +103,9 @@ export function ThreadPresetCard({
     onSavePreset === undefined
       ? undefined
       : async (nextName: string, nextStack: Tier) => {
+          const isStillSelected = captureSelection();
           await onSavePreset(nextName, nextStack);
+          if (!isStillSelected()) return;
           onCancelAdd();
           presetChoice.onPreset({ backups: nextStack.backups, name: nextName, runner: nextStack });
         };
@@ -150,7 +155,9 @@ export function ThreadPresetCard({
         ? {}
         : {
             onSave: async (nextStack) => {
+              const isStillSelected = captureSelection();
               await onOverwritePreset(chosen.name, nextStack);
+              if (!isStillSelected()) return;
               presetChoice.onPreset({ backups: nextStack.backups, name: chosen.name, runner: nextStack });
             },
           })}
