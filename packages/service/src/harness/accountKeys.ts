@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { type KeyProviderName, keyProviders } from "@outlore/contracts";
 
 // API key accounts (provider-accounts): the environment a key account adds to its harness's process.
@@ -7,6 +6,8 @@ import { type KeyProviderName, keyProviders } from "@outlore/contracts";
 // asks `accountEnvironmentOf` for an account's folder and cannot wait on the Vault.
 
 const environments = new Map<string, Readonly<Record<string, string>>>();
+// How many times each folder's key was replaced: a pooled process restarts when it changes, and no key or digest of one is kept.
+const versions = new Map<string, number>();
 
 /** Remembers the environment of the key account whose folder this is. */
 export const rememberKeyEnvironment = (
@@ -14,6 +15,11 @@ export const rememberKeyEnvironment = (
   environment: Readonly<Record<string, string>>,
 ): void => {
   environments.set(configDirectory, environment);
+};
+
+/** Notes that the key of the account whose folder this is was replaced, so a process started with the old one restarts. */
+export const noteKeyReplaced = (configDirectory: string): void => {
+  versions.set(configDirectory, (versions.get(configDirectory) ?? 0) + 1);
 };
 
 /** Forgets a key account's environment, as its key was removed or its account was. */
@@ -25,18 +31,10 @@ export const forgetKeyEnvironment = (configDirectory: string): void => {
 export const keyEnvironmentOf = (configDirectory: string | null): Readonly<Record<string, string>> =>
   configDirectory === null ? {} : (environments.get(configDirectory) ?? {});
 
-/**
- * A digest of the key environment a key account adds to its harness's process, or null when it has none: what changes when the key does.
- * A pooled process keeps the environment it started with, so its restart key carries this and a replaced key restarts it; the digest holds no key.
- */
-export const keyDigestOf = (configDirectory: string | null): string | null => {
-  const environment = keyEnvironmentOf(configDirectory);
-  return Object.keys(environment).length === 0
-    ? null
-    : createHash("sha256")
-        .update(JSON.stringify(Object.entries(environment).sort()))
-        .digest("hex");
-};
+/** How many times the key of this folder's account was replaced; null for a folder with no key environment held. */
+export const keyVersionOf = (configDirectory: string | null): number | null =>
+  // A pooled process keeps the environment it started with, so its restart key carries this and a replaced key restarts it.
+  configDirectory === null || !environments.has(configDirectory) ? null : (versions.get(configDirectory) ?? 0);
 
 /** Whether the service holds a key environment for this account folder, so its key was read from the Vault. */
 export const hasKeyEnvironment = (configDirectory: string): boolean => environments.has(configDirectory);

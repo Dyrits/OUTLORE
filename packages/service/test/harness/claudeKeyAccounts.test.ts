@@ -109,6 +109,35 @@ describe("a turn on an API key account", () => {
   });
 });
 
+describe("a turn on an API key account whose key cannot be read", () => {
+  it.live("is taken over by the thread's backup Companion, and the line says why", () => {
+    const custody = protectedCustody();
+    const { layer, starts } = withClaude({ keyCustodies: [custody] });
+    return Effect.gen(function* () {
+      const { directory, id } = yield* addZai("locked-key");
+      const started = yield* startOn(id, "One");
+      yield* settle(started.missionId, idleWith(1));
+      yield* call({
+        _tag: "SetThreadBackups",
+        backups: [{ accountId: null, effort: "low", harness: "claude", model: "opus" }],
+        threadId: started.threadId,
+      });
+      forgetKeyEnvironment(directory);
+      custody.locked = "The Keychain is locked.";
+      yield* sendTo(started.threadId, "Two");
+      const detail = yield* settle(
+        started.missionId,
+        (current) => current.handovers.length === 1 && current.thread.state === "Resting",
+      );
+      expect(detail.handovers[0]?.text).toMatch(/^Fell back to Claude/);
+      expect(detail.handovers[0]?.text).toContain("API key");
+      // The backup runs on the computer's own sign-in, never with the key it could not read.
+      expect(starts()).toHaveLength(2);
+      expect(starts()[1]?.token).not.toBe("locked-key");
+    }).pipe(Effect.provide(layer));
+  });
+});
+
 describe("removing a key account", () => {
   it.live("is refused while a quest that is not ended runs on it, and keeps its key", () => {
     const { layer } = withClaude({ keyCustodies: [protectedCustody()] });
@@ -119,7 +148,9 @@ describe("removing a key account", () => {
       const refused = yield* Effect.flip(call({ _tag: "RemoveAccount", accountId: id }));
       expect(refused.message).toContain("Not removed");
       const listed = yield* call({ _tag: "ListHarnesses" });
-      const account = listed.harnesses.find((harness) => harness.name === "claude")?.accounts.find((a) => a.id === id);
+      const account = listed.harnesses
+        .find((harness) => harness.name === "claude")
+        ?.accounts.find((account) => account.id === id);
       expect(account).toMatchObject({ detail: "Z.ai · API key", signIn: "SignedIn" });
       // Ended, the quest no longer holds the account, and it goes with its key.
       const preview = yield* call({ _tag: "PreviewEnding", ending: "Archived", missionId: started.missionId });

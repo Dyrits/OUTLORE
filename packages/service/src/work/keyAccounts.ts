@@ -4,7 +4,7 @@ import { Clock, Effect } from "effect";
 import type * as Secret from "effect/Redacted";
 import { SqlClient } from "effect/sql";
 import { invalid, newId } from "../core/index.ts";
-import { hasKeyEnvironment, type SignInStatus } from "../harness/index.ts";
+import { hasKeyEnvironment, noteKeyReplaced, type SignInStatus } from "../harness/index.ts";
 import type { Vault } from "../vault/index.ts";
 import {
   accountFolderOf,
@@ -14,6 +14,7 @@ import {
   keyModelIdsOf,
   loadAccountKey,
   readAccount,
+  trimmedKey,
   trimmedLabel,
 } from "./accountKeys.ts";
 import { AccountsRoot } from "./threads.ts";
@@ -54,13 +55,14 @@ export const addKeyAccount = Effect.fnUntraced(function* (
   const accountsRoot = yield* AccountsRoot;
   const harness = keyProviders[provider].harness;
   const name = yield* trimmedLabel(label);
+  const sealed = yield* trimmedKey(key);
   const named = (models ?? []).map((model) => model.trim()).filter((model) => model !== "");
   if (keyProviders[provider].models.length === 0 && named.length === 0)
     return yield* invalid(`${keyProviders[provider].label} needs at least one model name.`);
   const id = yield* newId;
   const now = yield* Clock.currentTimeMillis;
   yield* vault
-    .put({ connectorId: keyConnectorIdOf(id), kind: accountKeyKind, secret: key })
+    .put({ connectorId: keyConnectorIdOf(id), kind: accountKeyKind, secret: sealed })
     .pipe(Effect.catchTag("VaultFailure", (failure) => invalid(failure.message)));
   yield* Effect.sync(() => mkdirSync(accountFolderOf(accountsRoot, id), { recursive: true }));
   const keyModels = named.length === 0 ? null : JSON.stringify(named);
@@ -79,17 +81,19 @@ export const replaceAccountKey = Effect.fnUntraced(function* (
   const accountsRoot = yield* AccountsRoot;
   const account = yield* readAccount(accountId);
   if (!isKeyProvider(account.keyProvider)) return yield* invalid(`"${account.label}" signs in, it has no API key.`);
+  const sealed = yield* trimmedKey(key);
   yield* vault
-    .replace({ connectorId: keyConnectorIdOf(accountId), kind: accountKeyKind, secret: key })
+    .replace({ connectorId: keyConnectorIdOf(accountId), kind: accountKeyKind, secret: sealed })
     .pipe(
       Effect.catchTag("VaultFailure", (failure) =>
         failure.kind === "Missing"
           ? vault
-              .put({ connectorId: keyConnectorIdOf(accountId), kind: accountKeyKind, secret: key })
+              .put({ connectorId: keyConnectorIdOf(accountId), kind: accountKeyKind, secret: sealed })
               .pipe(Effect.catchTag("VaultFailure", (putFailure) => invalid(putFailure.message)))
           : invalid(failure.message),
       ),
     );
   // The held environment was made from the old key: it is made again from the new one.
   yield* loadAccountKey(vault, accountsRoot, account);
+  yield* Effect.sync(() => noteKeyReplaced(accountFolderOf(accountsRoot, accountId)));
 });
