@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 import { type ConnectorBackend, ConnectorBackends } from "../../src/connectors/backend.ts";
 import { type CatalogEntry, entryAtInstance, parseInstanceUrl } from "../../src/connectors/catalog.ts";
+import { Service } from "../../src/index.ts";
 import { calendarEntry, failureOf } from "../fixtures/connectorBackend.ts";
 import { inWorld, untilIdle } from "../fixtures/connectorWorld.ts";
 import { call, startMission } from "../fixtures/service.ts";
@@ -106,6 +107,33 @@ describe("installing a connector on the owner's own server", () => {
       }),
     );
   });
+
+  it.live("lets only the host itself choose the address, so a paired device cannot point a sign-in elsewhere", () =>
+    inWorld({ backends: noting([]), entries: [selfHostable] }, () =>
+      Effect.gen(function* () {
+        const service = yield* Service;
+        const refused = yield* Effect.flip(
+          service.handle(
+            {
+              _tag: "InstallConnector",
+              connectorId: "calendar",
+              hasConfirmedNotice: true,
+              instanceUrl: "https://gitlab.corp.test",
+            },
+            { deviceId: "phone", isPairedDevice: true },
+          ),
+        );
+        expect(refused.kind).toBe("AccessRefused");
+        expect((yield* cardOf())?.state).toBe("NotInstalled");
+        // The default address stays open to a paired device.
+        yield* service.handle(
+          { _tag: "InstallConnector", connectorId: "calendar", hasConfirmedNotice: true },
+          { deviceId: "phone", isPairedDevice: true },
+        );
+        expect((yield* cardOf())?.instance).toEqual({ defaultUrl: "https://git.example", url: "https://git.example" });
+      }),
+    ),
+  );
 
   it.live("refuses an unsafe address, and an address for a connector that has no server of its own", () =>
     inWorld({ entries: [selfHostable, { ...calendarEntry, id: "plain", name: "Plain" }] }, () =>

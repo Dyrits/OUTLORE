@@ -83,11 +83,12 @@ export function InstallBlock({
   const [apps, setApps] = useState(() => chosenAppsOf(card));
   const [address, setAddress] = useState(() => card.instance?.defaultUrl ?? "");
   if (!isInstalling) return <Button label="Install" onPress={() => setInstalling(true)} />;
-  const instanceUrl = installAddressOf(card, address);
+  // Only the host's own window chooses the address of a server; a paired device installs at the default one.
+  const instanceUrl = isRemote ? null : installAddressOf(card, address);
   return (
     <View style={local.stack}>
       {card.notice !== null && <Text style={styles.body}>{card.notice}</Text>}
-      {card.instance !== undefined && (
+      {card.instance !== undefined && !isRemote && (
         <View style={local.tight}>
           <Text style={styles.body}>Server address, if you run it yourself (https):</Text>
           <TextInput

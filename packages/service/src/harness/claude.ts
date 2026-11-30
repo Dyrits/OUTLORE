@@ -42,7 +42,11 @@ export type ClaudeOptions = AccessOptions & {
 
 /** The child's environment, signed in with the turn's account (provider-accounts). */
 const childEnvironment = (configDirectory: string | null) =>
-  reducedEnvironmentOf({ ...accountEnvironmentOf("claude", configDirectory), MCP_TOOL_TIMEOUT: String(noTimeLimit) });
+  reducedEnvironmentOf(
+    { ...accountEnvironmentOf("claude", configDirectory), MCP_TOOL_TIMEOUT: String(noTimeLimit) },
+    // A key goes only where its account says: the host's own endpoint, which a key account's environment does not always set, never receives it. A sign-in account keeps the host's endpoint.
+    configDirectory !== null && hasKeyEnvironment(configDirectory) ? ["ANTHROPIC_BASE_URL"] : [],
+  );
 
 /** Claude Code's protocol: a user message per turn, read until its result. */
 const claudeProtocolOf = (

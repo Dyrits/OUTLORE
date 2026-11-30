@@ -23,6 +23,7 @@ afterEach(() => {
   delete process.env.STAND_IN_INPUT;
   delete process.env.STAND_IN_CONTEXT_WINDOW;
   delete process.env.STAND_IN_COMPACT;
+  delete process.env.ANTHROPIC_BASE_URL;
 });
 
 /**

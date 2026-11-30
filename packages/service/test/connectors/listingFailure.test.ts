@@ -65,6 +65,29 @@ describe("a connector whose tool listing fails with the class Failed", () => {
     },
   );
 
+  it.live("keeps Needs connecting through an unreachable listing, until a listing succeeds", () => {
+    const { backend, state } = flakyCalendar();
+    return inWorld({ backends: fakeBackendsLayer({ calendar: backend }) }, () =>
+      Effect.gen(function* () {
+        yield* install("calendar");
+        const started = yield* startMission({ text: "Hello" });
+        yield* untilIdle(started.missionId);
+        expect(yield* cardOf()).toMatchObject({ state: "NeedsConnecting" });
+
+        state.failure = "Unreachable";
+        yield* send(started.threadId, "Again");
+        yield* untilReplies(started.missionId, 2);
+        expect(yield* cardOf()).toMatchObject({ state: "NeedsConnecting" });
+        expect(yield* choiceAt({ _tag: "Borderlands" })).toMatchObject({ state: "NeedsConnecting" });
+
+        state.failure = null;
+        yield* send(started.threadId, "Once more");
+        yield* untilReplies(started.missionId, 3);
+        expect(yield* cardOf()).toMatchObject({ needs: null, state: "Ready" });
+      }),
+    );
+  });
+
   it.live("leaves an unreachable listing Ready, as before", () => {
     const { backend, state } = flakyCalendar();
     state.failure = "Unreachable";

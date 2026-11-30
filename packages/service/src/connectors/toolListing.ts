@@ -86,8 +86,8 @@ export const makeToolListing = (dependencies: {
       Effect.catch((failure) =>
         Effect.sync((): Listing => {
           cache.delete(entry.id);
+          // An unreachable server says nothing about an earlier unreadable answer: the mark stays until a listing succeeds or the connector is forgotten.
           if (failureOutcomeOf(failure).isFailed) failedListings.add(entry.id);
-          else failedListings.delete(entry.id);
           return { _tag: "Failed", failure };
         }),
       ),

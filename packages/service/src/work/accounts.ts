@@ -92,10 +92,11 @@ const readHarness = Effect.fnUntraced(function* (harness: HarnessName, rows: Rea
   );
   const update = installation.problem === null ? yield* tools.findUpdate(harness, installation.version) : null;
   return {
-    accounts: accounts.map(({ configDirectory: omitted, ...account }, index) => {
-      const own = accountModels[index] ?? null;
-      return own === null ? account : { ...account, models: own };
-    }),
+    // An empty list, not an absent one: an absent list would let the harness's own models stand in for an account that lists none.
+    accounts: accounts.map(({ configDirectory: omitted, ...account }, index) => ({
+      ...account,
+      models: accountModels[index] ?? [],
+    })),
     models,
     name: harness,
     problem: installation.problem,

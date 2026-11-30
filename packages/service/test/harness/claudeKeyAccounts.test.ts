@@ -56,6 +56,53 @@ describe("a turn on an API key account", () => {
     }).pipe(Effect.provide(layer));
   });
 
+  it.live("never lets the host's own ANTHROPIC_BASE_URL reach Claude Code beside an Anthropic key", () => {
+    process.env.ANTHROPIC_BASE_URL = "https://proxy.example.test";
+    const { layer, starts } = withClaude({ keyCustodies: [protectedCustody()] });
+    return Effect.gen(function* () {
+      const added = yield* call({
+        _tag: "AddKeyAccount",
+        key: Redacted.make("sk-ant-one"),
+        label: "Anthropic plan",
+        provider: "anthropic",
+      });
+      const id = added.harnesses
+        .find((harness) => harness.name === "claude")
+        ?.accounts.find((account) => account.label === "Anthropic plan")?.id as AccountId;
+      const started = yield* call({
+        _tag: "StartMission",
+        accountId: id,
+        effort: "low",
+        harness: "claude",
+        model: "claude-sonnet-5-5",
+        requestId: crypto.randomUUID(),
+        text: "Hello",
+        workspacePath: null,
+      });
+      yield* settle(started.missionId, idleWith(1));
+      expect(starts()[0]).toMatchObject({ baseUrl: null });
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.live("leaves the host's own ANTHROPIC_BASE_URL to a sign-in account, which holds no key", () => {
+    process.env.ANTHROPIC_BASE_URL = "https://proxy.example.test";
+    const { layer, starts } = withClaude({});
+    return Effect.gen(function* () {
+      const started = yield* call({
+        _tag: "StartMission",
+        accountId: null,
+        effort: "low",
+        harness: "claude",
+        model: "default",
+        requestId: crypto.randomUUID(),
+        text: "Hello",
+        workspacePath: null,
+      });
+      yield* settle(started.missionId, idleWith(1));
+      expect(starts()[0]).toMatchObject({ baseUrl: "https://proxy.example.test" });
+    }).pipe(Effect.provide(layer));
+  });
+
   it.live("restarts Claude Code with the new key after the key is replaced", () => {
     const { layer, starts } = withClaude({ keyCustodies: [protectedCustody()] });
     return Effect.gen(function* () {

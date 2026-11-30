@@ -125,7 +125,7 @@ describe("an API key account the host cannot read or run", () => {
         const listed = yield* call({ _tag: "ListHarnesses" });
         const account = claudeAccountOf(listed.harnesses, "Z.ai plan");
         expect(account).toMatchObject({ detail: "Z.ai · API key not readable", signIn: "SignedOut" });
-        expect(account?.models).toBeUndefined();
+        expect(account?.models).toEqual([]);
         // Once the Vault answers again, the next list reads the key.
         custody.locked = null;
         const again = claudeAccountOf((yield* call({ _tag: "ListHarnesses" })).harnesses, "Z.ai plan");
@@ -144,7 +144,7 @@ describe("an API key account the host cannot read or run", () => {
           expect(claudeOf(listed.harnesses)?.problem).not.toBeNull();
           const account = claudeAccountOf(listed.harnesses, "Z.ai plan");
           expect(account).toMatchObject({ keyProvider: "zai", signIn: "Unknown" });
-          expect(account?.models).toBeUndefined();
+          expect(account?.models).toEqual([]);
         }),
       { harnessTools: fakeHarnessToolsLayer([], undefined, new Set(["claude"])) },
     ),

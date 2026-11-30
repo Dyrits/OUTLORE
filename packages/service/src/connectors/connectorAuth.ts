@@ -60,6 +60,18 @@ export const signInConnector = (dependencies: AuthFlowDependencies, connectorId:
     const session = yield* runOAuthSignIn(reached.backend, {
       openBrowser: dependencies.openBrowser,
     }).pipe(Effect.mapError((failure) => new ServiceFailure({ kind: "ExecutionFailure", message: failure.message })));
+    // The browser wait can be long: the session is kept only for the installation it was asked for, and a removal waits for this save (connectors.ts), so nothing changes between this check and the write.
+    const current = yield* readConnectorRecord(connectorId).pipe(provided);
+    if (
+      current === null ||
+      current.isRemoving ||
+      current.installedAt !== record.installedAt ||
+      current.instanceUrl !== record.instanceUrl
+    )
+      return yield* new ServiceFailure({
+        kind: "ExecutionFailure",
+        message: `${entry.name} changed while you signed in, so nothing was saved. Sign in again.`,
+      });
     yield* dependencies.vault.putOrReplace(entry.id, oauthSecretKind, encodeOAuthSession(session)).pipe(
       Effect.catchTag("VaultUnavailable", (failure) =>
         Effect.fail(
