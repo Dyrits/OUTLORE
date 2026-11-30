@@ -14,7 +14,7 @@
 | C2 | GitLab installs at an instance address; sign-in, listing and calls use it; reinstalling at a new address opens the new URL | CHG-0800, SPC-03 | proven |
 | C3 | Key accounts: no plan-limit probe, unreadable key fails the turn, replaced key restarts the process, truthful listing, per-account model label, whitespace key refused in the forms and the service | CHG-0805 to CHG-0811, SPC-01 | proven |
 | C4 | A backup Companion takes over from an unreadable key (it hung before the CHG-0814 fix) | SPC-05, CHG-0814 | proven |
-| C5 | The review's renames and extractions preserve behavior (no pool restart key derived from the key; one rule for the form's button and Enter) | STD-1 to STD-16, CHG-0813 | proven |
+| C5 | The review's renames and extractions preserve behavior (no pool restart key derived from the key; one rule for the form's button and Enter) | STD-1 to STD-16, CHG-0818 | proven |
 | C6 | The pane tab bar renders one tab per name, with icons, the selected one styled and, on touch, its name open | CHG-0797, SPC-06 | proven (structure only) |
 | C7 | The tab bar's unfolding, scroll into view and look on a phone | CHG-0797 | awaiting human judgment |
 | C8 | GitHub lists its tools after the session change; GitLab reaches `gitlab.hipay.org`; a real key account runs a turn | CHG-0799, CHG-0800, CHG-0775 | unproven (no token, no live host) |

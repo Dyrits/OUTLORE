@@ -2,10 +2,10 @@
 
 ## Review round on the connectors, key accounts and phone tabs · 2026-11-30 · reviewed, fixed and verified on branch `feat/connector-gaps-api-key-fixes`; window, phone and live checks pending
 
-CHG-0813 and CHG-0814 in `0.2.14-Pre-Alpha`: the Standards and Specifications review of CHG-0797 to CHG-0811 (24 findings, none blocking, none dismissed) was applied, and its new backup-Companion test found a real hang (CHG-0814).
+CHG-0818 and CHG-0814 in `0.2.14-Pre-Alpha`: the Standards and Specifications review of CHG-0797 to CHG-0811 (24 findings, none blocking, none dismissed) was applied, and its new backup-Companion test found a real hang (CHG-0814).
 [Proof](verification/2026-11-30-review-round-connectors-keys-tabs.md).
 Open for the owner: SPC-07 (the errand starter keeps the segmented tabs on a phone) and the Companion button's wording for a key account that reads signed out.
-CHG-0815 and CHG-0816 answer CodeRabbit's review of pull request 8: a failed listing stays marked through an unreachable one, a signed-out account lists no models, a key account never meets the host's `ANTHROPIC_BASE_URL`, a removal stops an open browser sign-in, a paired device cannot choose a connector's server address, and the rollback hazard of a self-hosted GitLab's credential is written down (binding the credential to its address is a later decision).
+CHG-0815 to CHG-0817 answer CodeRabbit's reviews of pull request 8 (the review round of CHG-0818 was renumbered when `main` took CHG-0813): a failed listing stays marked through an unreachable one, a signed-out account lists no models, a key account never meets the host's `ANTHROPIC_BASE_URL`, a removal stops an open browser sign-in, a paired device cannot choose a connector's server address, and the rollback hazard of a self-hosted GitLab's credential is written down (binding the credential to its address is a later decision); a sign-in keeps an earlier failed-listing mark and overlapping listings publish what they did (CHG-0817).
 Next: the phone look at CHG-0797, reinstall GitLab at `https://gitlab.hipay.org`, check GitHub lists its tools, add a real key and send a turn.
 
 ## Connector gaps: Failed listing, GitHub session, GitLab address · 2026-11-30 · built and tested; no live token
@@ -18,6 +18,11 @@ Next: with the owner's tokens, remove and install GitLab with `https://gitlab.hi
 CHG-0805 to CHG-0811 in `0.2.14-Pre-Alpha` resolve `SPEC-01` to `SPEC-07` of CHG-0775, each test-first: a key account's plan limits are never probed (SPEC-01); a turn on an unreadable key fails with a reason, may fall back to a backup Companion, and starts no Claude Code (SPEC-02); `ReplaceAccountKey` restarts the pooled process through a per-folder version number in the restart key, bumped only when a key is replaced and never derived from the key (SPEC-03, CHG-0813); `ListHarnesses` reads a key account Unknown with no models on an uninstalled harness and SignedOut with none on an unreadable key (SPEC-04); the Companion button names an account's models by its own labels (SPEC-05); both key forms refuse and trim a whitespace-only key and Enter obeys the same rule (SPEC-06); and the test gaps are covered (SPEC-07).
 [Proof](verification/2026-11-30-api-key-account-specification-fixes.md): nine tests failed on `acd2bf23` before the fixes; the SPEC-07 tests passed there and each failed under a mutation of the code it checks.
 Next: add a real key in the window and send a turn (model names, Kimi's endpoint, the Providers form, the Companion tab, `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` in a Bash command); decide on `WebSearch` for third-party endpoints; then extend the key option to the other harnesses once each one's command-env scrub is verified.
+
+## Retry after a failed wake · 2026-11-30 · built and tested; no live turn
+
+CHG-0812 in `0.2.14-Pre-Alpha`: Retry after a turn no message started (Claude Code's wake after a background command, failed at the 5-hour limit) did nothing because no message waited; it now writes a fixed "Retry: the last turn failed…" note without the failure's text, not the owner's own words, and runs it on the chosen Companion, reopening an ended quest with its journal entry first (CHG-0813, review of PR 7). The new test fails without the change.
+Next: with a real thread at a limit, change the Companion and press Retry; look at the note in the conversation; confirm the owner's thread was this case (a Failed thread with nothing waiting), since no failed thread of that kind was in the database when checked.
 
 ## Phone bar icons and pane icon tabs · 2026-11-30 · built and typechecked; phone not looked at
 

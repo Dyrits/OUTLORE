@@ -15,7 +15,8 @@
 // result, as Claude Code does. An `interrupt` control request ends the running turn.
 // A message "background <millis>" ends its turn at once, with a background command still running, as Claude Code does
 // (`background_tasks_changed`; probe of 2026-11-20, 2.1.328); that many ms later the command ends and Claude Code wakes
-// itself: a `task_notification`, then a turn of its own with no message written to it.
+// itself: a `task_notification`, then a turn of its own with no message written to it. STAND_IN_WAKE_ERROR, set to a text, makes
+// that turn end in a failure with that text, as when the plan limit is hit.
 // A message "ask-net <host>" makes the turn send a `can_use_tool` control request for the blocked host, as Claude Code 2.1.322
 // does for a host outside `allowedDomains` (live probe of 2026-11-12), and reply with the answer it got; "ask-bash-escape"
 // does the same for a Bash call outside the sandbox. A turn waits 300 ms for an answer and reports "unanswered" otherwise.
@@ -153,6 +154,16 @@ const wake = () => {
     },
     type: "assistant",
   });
+  // STAND_IN_WAKE_ERROR: the woken turn ends in the error Claude Code reports when a plan limit is hit.
+  if (process.env.STAND_IN_WAKE_ERROR !== undefined) {
+    emit({
+      error: "rate_limit",
+      message: { content: [{ text: process.env.STAND_IN_WAKE_ERROR, type: "text" }], role: "assistant" },
+      type: "assistant",
+    });
+    emit({ is_error: true, result: process.env.STAND_IN_WAKE_ERROR, subtype: "success", type: "result" });
+    return;
+  }
   reply(`Woken ${turn} (pid ${process.pid}) after the background command`);
 };
 
