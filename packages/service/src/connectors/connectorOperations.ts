@@ -3,7 +3,7 @@ import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
 import type { ConnectorCalls } from "./calls.ts";
-import { catalogToolOf, defaultAppsOf, entryOf, isRunnableOn, isToolName } from "./catalog.ts";
+import { catalogToolOf, defaultAppsOf, entryOf, instanceUrlOf, isRunnableOn, isToolName } from "./catalog.ts";
 import { narrowSnapshotsToOffered, type StateDependencies } from "./connectorState.ts";
 import {
   type ChoiceLevel,
@@ -46,6 +46,7 @@ export const installConnector = Effect.fnUntraced(function* (
     readonly apps?: ReadonlyArray<string>;
     readonly connectorId: string;
     readonly hasConfirmedNotice: boolean;
+    readonly instanceUrl?: string;
   },
 ) {
   const entry = entryOf(dependencies.catalog, request.connectorId);
@@ -60,7 +61,14 @@ export const installConnector = Effect.fnUntraced(function* (
     return yield* invalid(`${entry.name} has no apps to choose.`);
   if (request.apps?.some((app) => !known.has(app)) === true) return yield* invalid("That app is not one of its apps.");
   const apps = entry.apps.length === 0 ? null : [...new Set(request.apps ?? defaultAppsOf(entry))];
-  yield* insertConnector(entry.id, apps, yield* Clock.currentTimeMillis).pipe(provide(dependencies));
+  if (request.instanceUrl !== undefined && entry.instance === undefined)
+    return yield* invalid(`${entry.name} has no server of your own to choose.`);
+  const instanceUrl = request.instanceUrl === undefined ? null : instanceUrlOf(entry, request.instanceUrl);
+  if (request.instanceUrl !== undefined && instanceUrl === null)
+    return yield* invalid(
+      `Give the address of your ${entry.name} server as https://, with no user, password or query: a key is never sent over plain http.`,
+    );
+  yield* insertConnector(entry.id, apps, yield* Clock.currentTimeMillis, instanceUrl).pipe(provide(dependencies));
 });
 
 /** Sets a connector's switch at one level: On or Off, or Reset to Inherit; the global switch has no Inherit. */

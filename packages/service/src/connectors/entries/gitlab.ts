@@ -1,7 +1,7 @@
 import { type CatalogEntry, hostedServiceLicence } from "../catalog.ts";
 
 /**
- * GitLab: the hosted MCP server of GitLab.com at `gitlab.com/api/v4/mcp`, reached with a fine-grained personal access token that has the MCP tool resource and the Execute permission (GitLab docs, "GitLab MCP server", read 2026-11-25).
+ * GitLab: the MCP server of GitLab.com at `gitlab.com/api/v4/mcp`, or of the owner's own instance at `<instance>/api/v4/mcp` (docs, "GitLab MCP server": the same path on GitLab self-managed, where an administrator must allow access to the MCP server; read 2026-11-30), reached with a fine-grained personal access token that has the MCP tool resource and the Execute permission (GitLab docs, "GitLab MCP server", read 2026-11-25).
  * The docs say legacy personal access tokens, project tokens and group tokens are rejected with 403 `insufficient_scope`, and do not show the header the token goes in: `Authorization: Bearer <token>` is the MCP specification's header and was not tried with a real token.
  * No token is held, so no live `tools/list` was read: the 57 names are the listed tools of the docs' "Tools by toolset" table that day, in the toolsets served by default (the opt-in toolsets, and tools the docs call unlisted and superseded, are left out).
  * GitLab's MCP server is part of GitLab itself and the docs name no licence for it, so the licence says the server code is not published as a separate server.
@@ -19,10 +19,11 @@ export const gitlabEntry: CatalogEntry = {
   description:
     "Search and read GitLab projects, merge requests, issues, pipelines and code, and, after a question, change them.",
   id: "gitlab",
+  instance: { defaultUrl: "https://gitlab.com", path: "/api/v4/mcp" },
   licence: hostedServiceLicence,
   name: "GitLab",
   notice:
-    "GitLab is a service run by another company. It sees every request a thread makes and returns what your connection can reach, including text other people wrote in issues and merge requests, which then goes to the model provider of the thread. Sign in on GitLab.com in your browser or enter a GitLab fine-grained personal access token with the MCP tool Execute permission, which Outlore keeps in the Vault on this computer; older token types are refused by GitLab. It works with GitLab.com only. Grant only the permissions threads need: Outlore asks before each tool that changes something, but the connection's own permissions are the stronger guard.",
+    "GitLab is a service run by another company. It sees every request a thread makes and returns what your connection can reach, including text other people wrote in issues and merge requests, which then goes to the model provider of the thread. Sign in on GitLab.com in your browser or enter a GitLab fine-grained personal access token with the MCP tool Execute permission, which Outlore keeps in the Vault on this computer; older token types are refused by GitLab. On a GitLab you run yourself, give its address when you install; your administrator must allow access to the MCP server, and the address cannot be changed afterwards (remove the connector and install it again). Grant only the permissions threads need: Outlore asks before each tool that changes something, but the connection's own permissions are the stronger guard.",
   platform: "Any",
   secretKind: "Personal access token",
   tools: {

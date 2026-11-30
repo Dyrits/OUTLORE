@@ -51,6 +51,8 @@ export const ConnectorCard = Schema.Struct({
   borderlandsChoice: Schema.NullOr(ConnectorChoice),
   description: Schema.String,
   id: Schema.String,
+  /** The server the connector reaches when it can be the owner's own (a self-hosted GitLab): the default and the one in use. */
+  instance: Schema.optionalKey(Schema.Struct({ defaultUrl: Schema.String, url: Schema.String })),
   /** The global switch, on once installed. */
   isEnabled: Schema.Boolean,
   name: Schema.String,
@@ -78,6 +80,8 @@ export const InstallConnector = Schema.TaggedStruct("InstallConnector", {
   apps: Schema.optionalKey(Schema.Array(Schema.String)),
   connectorId: Schema.String,
   hasConfirmedNotice: Schema.Boolean,
+  /** The address of the owner's own server for a connector that can sit on one, as https://...; absent, its default server. */
+  instanceUrl: Schema.optionalKey(Schema.String),
 });
 
 /**

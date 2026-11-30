@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { type Changes, invalid, notFound, ServiceFailure } from "../core/index.ts";
 import { probeApplePermissions } from "./applePermission.ts";
-import { credentialsOf, defaultAppsOf, entryOf, isOAuthEntry, oauthSecretKind } from "./catalog.ts";
+import { credentialsOf, defaultAppsOf, entryOf, instanceBackendOf, isOAuthEntry, oauthSecretKind } from "./catalog.ts";
 import { type CallDependencies, narrowPermittedTools } from "./connectorCall.ts";
 import { type CardDependencies, readCard } from "./connectorCards.ts";
 import { readConnectorRecord, writeNeeds } from "./connectorStore.ts";
@@ -54,9 +54,9 @@ export const signInConnector = (dependencies: AuthFlowDependencies, connectorId:
     if (record === null || record.isRemoving) {
       return yield* invalid("Install that connector before signing in.");
     }
-    const session = yield* runOAuthSignIn(entry.backend, { openBrowser: dependencies.openBrowser }).pipe(
-      Effect.mapError((failure) => new ServiceFailure({ kind: "ExecutionFailure", message: failure.message })),
-    );
+    const session = yield* runOAuthSignIn(instanceBackendOf(entry, record.instanceUrl), {
+      openBrowser: dependencies.openBrowser,
+    }).pipe(Effect.mapError((failure) => new ServiceFailure({ kind: "ExecutionFailure", message: failure.message })));
     yield* dependencies.vault.putOrReplace(entry.id, oauthSecretKind, encodeOAuthSession(session)).pipe(
       Effect.catchTag("VaultUnavailable", (failure) =>
         Effect.fail(

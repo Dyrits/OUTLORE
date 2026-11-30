@@ -1,8 +1,7 @@
 # Backlog
 
-- **Connector silent `Failed` `tools/list` gap and self-hosted GitLab URL support** (connectors; diagnosed 2026-11-27, [diagnosis](verification/2026-11-27-connector-access-diagnosis.md)).
-  A `tools/list` failure of class `Failed` is currently silent (`warningOf` returns `null`, so a connector such as GitHub can show Ready in the Charter while offering threads no tools).
-  The GitLab connector hardcodes `https://gitlab.com/api/v4/mcp`, so self-hosted GitLab tokens are refused until configurable instance URLs are supported.
+- **Connector gaps, live checks** (connectors; built 2026-11-30 as CHG-0798 to CHG-0800, [proof](verification/2026-11-30-connector-gaps.md)).
+  Remaining: install GitLab against `https://gitlab.hipay.org` with a real token, check GitHub lists its tools after the session handshake (CHG-0799 is unproven live), and decide whether other static-key HTTP entries should open a session too.
 
 - **API key accounts `SPEC-01` to `SPEC-07` and non-Claude harnesses** (provider-accounts, CHG-0775; [ADR 0029](architecture-decision-record/0029-api-key-accounts-keep-the-key-in-the-vault-and-hand-it-to-one-harness.md)).
   Resolve the seven open Specifications findings (`SPEC-01`–`SPEC-07`, tracked in [work in progress](work-in-progress.md)) test-first, run a live turn on an endpoint provider, decide on `WebSearch` for third-party endpoints, and extend API key accounts to Codex, OpenCode, Pi, Gemini, Cline, and other harnesses once each harness's command-env scrub is verified.

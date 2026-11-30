@@ -40,6 +40,7 @@ export function ConnectorPanel({
     <SettingsCard icon="layers" summary={connectorStateLabels[card.state]} title={card.name}>
       <Text style={styles.muted}>{card.description}</Text>
       <PanelBlock title="Connection">
+        {isInstalled && card.instance !== undefined && <Text style={styles.muted}>Server: {card.instance.url}</Text>}
         {card.needs !== null && <Text style={styles.muted}>{card.needs}</Text>}
         {isInstalled &&
           !isRemoving &&

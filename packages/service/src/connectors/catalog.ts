@@ -70,6 +70,11 @@ export type CatalogEntry = {
   readonly apps: ReadonlyArray<CatalogApp>;
   readonly backend: CatalogBackend;
   readonly description: string;
+  /**
+   * Set when the connector's server can be the owner's own (a self-hosted GitLab): the address of the default one and the MCP path that follows any address the owner gives.
+   * The backend's `url` is the default server's, and equals `defaultUrl` followed by `path`.
+   */
+  readonly instance?: { readonly defaultUrl: string; readonly path: string };
   /** Letters and digits, single underscores between: it forms the tool names and the permissions' identity. */
   readonly id: string;
   /** The licence of the server the entry names, as the review that chose it found it. */
@@ -125,7 +130,35 @@ export const isRunnableOn = (entry: CatalogEntry, platform: NodeJS.Platform) =>
   entry.platform === "Any" || platform === "darwin";
 
 /** An entry whose backend is the Streamable-HTTP one, which is where OAuth sign-in happens. */
-type HttpCatalogEntry = CatalogEntry & { readonly backend: Extract<CatalogBackend, { readonly _tag: "Http" }> };
+export type HttpCatalogEntry = CatalogEntry & { readonly backend: Extract<CatalogBackend, { readonly _tag: "Http" }> };
+
+/**
+ * The address the owner typed for a connector's own server, in the form it is kept (https, no trailing slash), or null when the entry has no server of its own to choose or the address is not one a key may be sent to: not https, carrying a user or password, a query or a fragment.
+ */
+export const instanceUrlOf = (entry: CatalogEntry, input: string): string | null => {
+  if (entry.instance === undefined || entry.backend._tag !== "Http") return null;
+  let url: URL;
+  try {
+    url = new URL(input.trim());
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || url.username !== "" || url.password !== "" || url.search !== "" || url.hash !== "")
+    return null;
+  return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
+};
+
+/** The Http backend of an entry reached at the owner's own server, or as the entry has it when no address was chosen. */
+export const instanceBackendOf = (entry: HttpCatalogEntry, instanceUrl: string | null) =>
+  instanceUrl === null || entry.instance === undefined
+    ? entry.backend
+    : { ...entry.backend, url: `${instanceUrl}${entry.instance.path}` };
+
+/** The entry as its connector reaches it: at the owner's own server when one was chosen at install. */
+export const entryAtInstance = (entry: CatalogEntry, instanceUrl: string | null): CatalogEntry =>
+  instanceUrl === null || entry.instance === undefined || entry.backend._tag !== "Http"
+    ? entry
+    : { ...entry, backend: instanceBackendOf({ ...entry, backend: entry.backend }, instanceUrl) };
 
 /** Whether an entry authenticates through the generic MCP OAuth 2.1 browser sign-in flow. */
 export const isOAuthEntry = (entry: CatalogEntry): entry is HttpCatalogEntry =>

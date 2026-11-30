@@ -52,6 +52,7 @@ export const readChoiceCards = Effect.fnUntraced(function* (dependencies: StateD
       name: entry.name,
       state:
         standing.isConnected &&
+        !dependencies.listing.hasFailedListing(entry.id) &&
         (entry.apps.length === 0 || appleConnectionNeedOf(dependencies.permissions, record) === null)
           ? "Ready"
           : "NeedsConnecting",

@@ -19,6 +19,10 @@ export const warningOf = (name: string, errorClass: ConnectorErrorClass) =>
       ? `${name} could not be reached, so this turn goes on without it.`
       : null;
 
+/** The line a thread's conversation shows when a connector's tool listing fails in the class Failed, which a failed call's warning leaves silent. */
+export const failedListingWarningOf = (name: string) =>
+  `${name} could not list its tools, so this turn goes on without it.`;
+
 /** The refusals a call can meet before it runs, as the thread reads them. */
 export const refusals = {
   cancelled: "This connector is off for this thread.",

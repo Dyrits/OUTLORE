@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { choiceOfSwitch, choiceViewOf, globalOffNote } from "../../src/connectors/connectorChoices";
-import { appsAfterToggle, toolGroupsOf } from "../../src/connectors/connectorWords";
+import { appsAfterToggle, installAddressOf, toolGroupsOf } from "../../src/connectors/connectorWords";
 import { leftBehindOf, storingRefusalOf } from "../../src/connectors/vaultWords";
 
 describe("choosing connectors in the Charter", () => {
@@ -62,5 +62,19 @@ describe("choosing connectors in the Charter", () => {
     const cards = [card("composio", "Ready"), card("gone", "Removing"), card("other", "NotInstalled")];
     const slots = leftBehindOf(cards, [entry("composio"), entry("gone"), entry("other"), entry("unknown")]);
     expect(slots.map((slot) => slot.connectorId)).toEqual(["gone", "other", "unknown"]);
+  });
+});
+
+describe("the server address sent with an install", () => {
+  const hosted = { instance: { defaultUrl: "https://gitlab.com", url: "https://gitlab.com" } };
+
+  it("is what the owner typed for a connector that can sit on their own server", () => {
+    expect(installAddressOf(hosted, "  https://gitlab.corp.test/ ")).toBe("https://gitlab.corp.test/");
+  });
+
+  it("is nothing when the field is empty or still the default, or the connector has no server of its own", () => {
+    expect(installAddressOf(hosted, "")).toBeUndefined();
+    expect(installAddressOf(hosted, "https://gitlab.com")).toBeUndefined();
+    expect(installAddressOf({}, "https://gitlab.corp.test")).toBeUndefined();
   });
 });

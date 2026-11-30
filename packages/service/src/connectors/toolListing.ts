@@ -6,7 +6,7 @@ import type {
   ConnectorBackends,
   ConnectorErrorClass,
 } from "./backend.ts";
-import { type CatalogEntry, isToolName } from "./catalog.ts";
+import { type CatalogEntry, entryAtInstance, isToolName } from "./catalog.ts";
 import { redactedTools } from "./connectorErrors.ts";
 import { makeCredentialRunner } from "./credentials.ts";
 import type { SecretMissing, VaultPort, VaultUnavailable } from "./vaultPort.ts";
@@ -44,10 +44,15 @@ export type Listing =
 export const makeToolListing = (dependencies: {
   readonly backends: ConnectorBackends["Service"];
   readonly vault: VaultPort["Service"];
+  /** The address of a connector's own server chosen at install, or null for its default; absent, every connector is at its default. */
+  readonly instanceUrlOf?: (connectorId: string) => Effect.Effect<string | null>;
 }) => {
   const { backends, vault } = dependencies;
+  const instanceUrlOf = dependencies.instanceUrlOf ?? (() => Effect.succeed(null));
   const opened = new Map<string, ConnectorBackend>();
   const cache = new Map<string, ReadonlyArray<BackendTool>>();
+  // Connectors whose last listing failed in class Failed: kept in memory only, so a listing that works clears it without the owner doing anything.
+  const failedListings = new Set<string>();
   const opening = Semaphore.makeUnsafe(1);
 
   const openBackend = (entry: CatalogEntry) =>
@@ -56,9 +61,11 @@ export const makeToolListing = (dependencies: {
         Effect.suspend(() => {
           const existing = opened.get(entry.id);
           if (existing !== undefined) return Effect.succeed(existing);
-          return restore(backends.open(entry)).pipe(
-            Effect.tap((backend) => Effect.sync(() => void opened.set(entry.id, backend))),
-          );
+          return restore(
+            instanceUrlOf(entry.id).pipe(
+              Effect.flatMap((instanceUrl) => backends.open(entryAtInstance(entry, instanceUrl))),
+            ),
+          ).pipe(Effect.tap((backend) => Effect.sync(() => void opened.set(entry.id, backend))));
         }),
       ),
     );
@@ -73,11 +80,14 @@ export const makeToolListing = (dependencies: {
       Effect.map((tools): Listing => {
         const usable = usableNamesOf(tools);
         cache.set(entry.id, usable);
+        failedListings.delete(entry.id);
         return { _tag: "Listed", tools: usable };
       }),
       Effect.catch((failure) =>
         Effect.sync((): Listing => {
           cache.delete(entry.id);
+          if (failureOutcomeOf(failure).errorClass === "Failed") failedListings.add(entry.id);
+          else failedListings.delete(entry.id);
           return { _tag: "Failed", failure };
         }),
       ),
@@ -93,9 +103,12 @@ export const makeToolListing = (dependencies: {
           const backend = opened.get(connectorId);
           opened.delete(connectorId);
           cache.delete(connectorId);
+          failedListings.delete(connectorId);
           return backend === undefined ? Effect.void : backend.close;
         }),
       ),
+    /** Whether the server's last listing failed in class Failed: it answered, but not with a list the adapter can read. */
+    hasFailedListing: (connectorId: string): boolean => failedListings.has(connectorId),
     openBackend,
     refresh,
     withCredentials,

@@ -5,6 +5,7 @@ export {
   canInstallCard,
   chosenAppsOf,
   connectorStateLabels,
+  installAddressOf,
   isInstalledCard,
   remoteOAuthNote,
   remotePermissionNote,

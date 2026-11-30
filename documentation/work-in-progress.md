@@ -1,5 +1,10 @@
 # Work in progress
 
+## Connector gaps: Failed listing, GitHub session, GitLab address · 2026-11-30 · built and tested; no live token
+
+CHG-0798, CHG-0799 and CHG-0800 in `0.2.14-Pre-Alpha`: a tool listing that fails in the class `Failed` now warns the thread and shows Needs connecting (in memory, cleared by the next good listing); GitHub's entry opens an MCP session before listing; GitLab's Install step takes the address of the owner's own GitLab (`<address>/api/v4/mcp`), chosen at install. [Proof](verification/2026-11-30-connector-gaps.md): the new tests fail without the changes.
+Next: with the owner's tokens, remove and install GitLab with `https://gitlab.hipay.org` (an administrator must allow the MCP server) and check a turn lists its tools; check GitHub lists its tools after the handshake (if not, the card now says so); retry Atlassian; the Composio key is the owner's.
+
 ## Phone bar icons and pane icon tabs · 2026-11-30 · built and typechecked; phone not looked at
 
 CHG-0797 in `0.2.14-Pre-Alpha`: the bottom bar's Quests tab is crossed swords until a quest is open and then the single sword, and the Errands tab is the three-branch mark until an errand is open and then the single branch; the gold dot is gone. On a phone the pane tabs are an edge-to-edge icon bar whose selected tab unfolds its name; the desktop keeps the segmented control. [Proof](verification/2026-11-30-phone-icon-tabs.md): `barIconsOf` is tested and mutation-checked, typecheck passes; the look is awaiting the owner.

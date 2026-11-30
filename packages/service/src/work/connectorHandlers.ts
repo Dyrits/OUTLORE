@@ -37,6 +37,7 @@ export const connectorHandlers = (commands: CommandRunner, connectors: Connector
               ...(given.apps === undefined ? {} : { apps: given.apps }),
               connectorId: given.connectorId,
               hasConfirmedNotice: given.hasConfirmedNotice,
+              ...(given.instanceUrl === undefined ? {} : { instanceUrl: given.instanceUrl }),
             })
             .pipe(Effect.map(() => changed(null))),
         )

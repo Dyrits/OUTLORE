@@ -18,6 +18,7 @@ import { type AuthFlowDependencies, requestAppleConnectorPermission, signInConne
 import { type CallDependencies, listOfferedTools, makeCall, markRefused, recordFailure } from "./connectorCall.ts";
 import { type CardDependencies, type PanelTool, readCard, readPanelTools } from "./connectorCards.ts";
 import { readChoiceCards } from "./connectorChoiceCards.ts";
+import { failedListingWarningOf } from "./connectorErrors.ts";
 import { writeNeedsAndPublish } from "./connectorNeeds.ts";
 import {
   chooseApps,
@@ -132,8 +133,17 @@ const make = (options: ConnectorsOptions) =>
     const notices = yield* ConnectorNotices;
     const catalog = options.catalog ?? defaultCatalog;
     const platform = options.platform ?? process.platform;
-    const listing = makeToolListing({ backends, vault });
     const provided = Effect.provideService(SqlClient.SqlClient, sql);
+    const listing = makeToolListing({
+      backends,
+      instanceUrlOf: (connectorId) =>
+        readConnectorRecord(connectorId).pipe(
+          provided,
+          Effect.map((record) => record?.instanceUrl ?? null),
+          Effect.orDie,
+        ),
+      vault,
+    });
     const permissions = makeApplePermissions();
     const permissionChecks = yield* Semaphore.make(1);
     const signInLocks = new Map<string, Semaphore.Semaphore>();
@@ -165,8 +175,18 @@ const make = (options: ConnectorsOptions) =>
 
     /** Lists a connector's tools again; a failure warns the thread that starts the turn, when one is named. */
     const refreshFor = Effect.fnUntraced(function* (entry: CatalogEntry, threadId: string | null) {
+      const hadFailedListing = listing.hasFailedListing(entry.id);
       const result = yield* listing.refresh(entry);
-      if (result._tag === "Listed") return;
+      if (result._tag === "Listed") {
+        if (hadFailedListing) yield* changes.publish;
+        return;
+      }
+      if (failureOutcomeOf(result.failure).errorClass === "Failed") {
+        // A server that answers with an unusable listing is not a refusal: nothing is stored, the Charter reads it from memory, and the next good listing clears it.
+        if (threadId !== null) yield* notices.warn(threadId, failedListingWarningOf(entry.name));
+        if (!hadFailedListing) yield* changes.publish;
+        return;
+      }
       if (threadId !== null) yield* recordFailure(callDependencies, entry, threadId, result.failure);
       else if (failureOutcomeOf(result.failure).isRefused) yield* markRefused(callDependencies, entry);
     });

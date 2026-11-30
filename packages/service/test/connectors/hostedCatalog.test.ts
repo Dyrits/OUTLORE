@@ -79,3 +79,21 @@ describe("the hosted connectors of Waves 1 and 2", () => {
     });
   }
 });
+
+describe("GitHub's remote server", () => {
+  it("is asked for its tools inside an MCP session, since it refuses a listing sent without one (HTTP 400)", () => {
+    const github = defaultCatalog.find((entry) => entry.id === "github");
+    if (github?.backend._tag !== "Http") throw new Error("GitHub is not an HTTP entry");
+    expect(github.backend.shouldUseSession).toBe(true);
+  });
+});
+
+describe("GitLab", () => {
+  it("can sit on the owner's own server at the same MCP path, defaulting to GitLab.com", () => {
+    const gitlab = defaultCatalog.find((entry) => entry.id === "gitlab");
+    if (gitlab?.backend._tag !== "Http") throw new Error("GitLab is not an HTTP entry");
+    expect(gitlab.instance).toEqual({ defaultUrl: "https://gitlab.com", path: "/api/v4/mcp" });
+    expect(gitlab.backend.url).toBe("https://gitlab.com/api/v4/mcp");
+    expect(gitlab.notice).not.toContain("GitLab.com only");
+  });
+});
