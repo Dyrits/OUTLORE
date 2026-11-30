@@ -1,7 +1,8 @@
 // A scripted stand-in for `claude -p` in stream-json mode, shaped after
 // transcripts captured from Claude Code 2.1.302. Behavior is set by environment:
 // STAND_IN_LOG: file that receives one JSON line per process start ({ pid, args, cwd, env, pwd }); `cwd` is the folder
-// the system reports, a link's target, and `pwd` the folder the adapter said it started in.
+// the system reports, a link's target, and `pwd` the folder the adapter said it started in; `token` and `baseUrl` are the
+// `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL` it was started with (an API key account's key and endpoint), or null.
 // STAND_IN_INPUT: file that receives each line written to the stand-in's stdin.
 // STAND_IN_COST: set to report a running total_cost_usd of 0.01 per turn.
 // STAND_IN_API_KEY_SOURCE: set to report that `apiKeySource` in the init event ("none" for a subscription sign-in).
@@ -33,7 +34,7 @@ if (process.env.STAND_IN_LOG) {
   const home = process.env.CLAUDE_CONFIG_DIR ?? null;
   appendFileSync(
     process.env.STAND_IN_LOG,
-    `${JSON.stringify({ args, cwd: process.cwd(), env, home, pid: process.pid, pwd: process.env.PWD ?? null })}\n`,
+    `${JSON.stringify({ args, baseUrl: process.env.ANTHROPIC_BASE_URL ?? null, cwd: process.cwd(), env, home, pid: process.pid, pwd: process.env.PWD ?? null, token: process.env.ANTHROPIC_AUTH_TOKEN ?? null })}\n`,
   );
 }
 if (mode === "fail-start") {

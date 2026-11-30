@@ -8,6 +8,7 @@ import {
   keyProvidersOf,
   modelsPlaceholderOf,
   namedModelsOf,
+  submittedKeyOf,
   versionOf,
 } from "../../src/settings/providerRules";
 
@@ -75,5 +76,22 @@ describe("API key account form rules", () => {
     expect(canSubmitReplacementKey({ isBusy: false, key: "sk-2" })).toBe(true);
     expect(canSubmitReplacementKey({ isBusy: false, key: "" })).toBe(false);
     expect(canSubmitReplacementKey({ isBusy: true, key: "sk-2" })).toBe(false);
+  });
+});
+
+describe("submitting an API key", () => {
+  it("refuses a key of only whitespace in both forms", () => {
+    expect(canSubmitNewKeyAccount({ isBusy: false, key: "  \n ", models: "", provider: "zai" })).toBe(false);
+    expect(canSubmitReplacementKey({ isBusy: false, key: "   " })).toBe(false);
+  });
+
+  it("sends the key trimmed, as pasted keys often carry a line end", () => {
+    expect(submittedKeyOf({ isBusy: false, key: "  sk-2\n" })).toBe("sk-2");
+  });
+
+  it("sends nothing while the key is empty or a request is running, however it is submitted", () => {
+    expect(submittedKeyOf({ isBusy: false, key: "" })).toBeNull();
+    expect(submittedKeyOf({ isBusy: false, key: " \t" })).toBeNull();
+    expect(submittedKeyOf({ isBusy: true, key: "sk-2" })).toBeNull();
   });
 });

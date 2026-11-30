@@ -38,6 +38,12 @@ export const modelsPlaceholderOf = (provider: KeyProviderName): string =>
     ? "Model names, separated by commas"
     : `Model names, separated by commas (blank: ${keyProviders[provider].models.map((model) => model.id).join(", ")})`;
 
+/**
+ * The key a form sends when submitted, by its button or by Enter: the field trimmed, as a pasted key often carries a line end, or null while it holds only whitespace or a request is running.
+ */
+export const submittedKeyOf = ({ isBusy, key }: { readonly isBusy: boolean; readonly key: string }): string | null =>
+  isBusy || key.trim() === "" ? null : key.trim();
+
 /** Whether the Add API key account form can be submitted. */
 export const canSubmitNewKeyAccount = ({
   isBusy,
@@ -49,8 +55,9 @@ export const canSubmitNewKeyAccount = ({
   readonly key: string;
   readonly models: string;
   readonly provider: KeyProviderName;
-}): boolean => !isBusy && key.length > 0 && (!isModelListRequired(provider) || namedModelsOf(models).length > 0);
+}): boolean =>
+  submittedKeyOf({ isBusy, key }) !== null && (!isModelListRequired(provider) || namedModelsOf(models).length > 0);
 
 /** Whether the Replace API key form can be submitted. */
 export const canSubmitReplacementKey = ({ isBusy, key }: { readonly isBusy: boolean; readonly key: string }): boolean =>
-  !isBusy && key.length > 0;
+  submittedKeyOf({ isBusy, key }) !== null;

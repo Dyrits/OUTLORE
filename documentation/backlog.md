@@ -3,8 +3,8 @@
 - **Connector gaps, live checks** (connectors; built 2026-11-30 as CHG-0798 to CHG-0800, [proof](verification/2026-11-30-connector-gaps.md)).
   Remaining: install GitLab against `https://gitlab.hipay.org` with a real token, check GitHub lists its tools after the session handshake (CHG-0799 is unproven live), and decide whether other static-key HTTP entries should open a session too.
 
-- **API key accounts `SPEC-01` to `SPEC-07` and non-Claude harnesses** (provider-accounts, CHG-0775; [ADR 0029](architecture-decision-record/0029-api-key-accounts-keep-the-key-in-the-vault-and-hand-it-to-one-harness.md)).
-  Resolve the seven open Specifications findings (`SPEC-01`–`SPEC-07`, tracked in [work in progress](work-in-progress.md)) test-first, run a live turn on an endpoint provider, decide on `WebSearch` for third-party endpoints, and extend API key accounts to Codex, OpenCode, Pi, Gemini, Cline, and other harnesses once each harness's command-env scrub is verified.
+- **API key accounts: live check and non-Claude harnesses** (provider-accounts, CHG-0775; [ADR 0029](architecture-decision-record/0029-api-key-accounts-keep-the-key-in-the-vault-and-hand-it-to-one-harness.md)).
+  The seven Specifications findings (`SPEC-01`–`SPEC-07`) were resolved in CHG-0805 to CHG-0811 (2026-11-30). Run a live turn on an endpoint provider, decide on `WebSearch` for third-party endpoints, and extend API key accounts to Codex, OpenCode, Pi, Gemini, Cline, and other harnesses once each harness's command-env scrub is verified.
 
 - **Phone control step 2: headless virtual-display spike** (phone-control, CHG-0771; [research](research/phone-headless-control-2026-11-26.md), [spike](capabilities/phone-control/spike-background-screen.md)).
   Run stage A of the shell-identity virtual-display spike on a real phone before writing the step 2 headless-control specification.

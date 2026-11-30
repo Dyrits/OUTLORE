@@ -126,7 +126,11 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
     // the connector tools it is offered, its place among the thread's running turns, and what the owner allowed once in it.
     // connectorTools always carries the snapshot so a kept harness process restarts and re-lists run_code when connectors change under Code Mode, while unaskedTools names individual connector tools only when Code Mode is off (connectors specification).
     // An API key account's key is read from the Vault into the harness's environment; a sign-in account has none.
-    yield* local(prepareAccountKey(vault, accountsRoot, turn.accountId)).pipe(Effect.orDie);
+    // A key that cannot be read fails the turn, which may fall back to a backup Companion, since the harness would otherwise run signed in with the computer's own account.
+    const unreadableKey = yield* local(prepareAccountKey(vault, accountsRoot, turn.accountId)).pipe(Effect.orDie);
+    if (unreadableKey !== null) {
+      return yield* commands.run(local(recordTurnFailure(threadId, turn, unreadableKey))).pipe(Effect.orDie);
+    }
     const { outcome, scope } = yield* Effect.gen(function* () {
       const scope = yield* scopes.open({ isUsingCodeMode: shouldUseCodeMode, threadId, turnId: turn.turnId });
       const { snapshot } = scope;
