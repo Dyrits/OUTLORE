@@ -9,7 +9,7 @@ import { RitualCompanions } from "../rituals/ritualCompanions";
 import { ChronicleTargetContext, matchesThread } from "./chronicleTarget";
 import { ErrandEndingButtons } from "./errandHeaderActions";
 import { childErrandsOf } from "./errandRoster";
-import { PaneTabs } from "./paneTabs";
+import { PaneTabs, paneGutter } from "./paneTabs";
 import { useQuestPages } from "./questPages";
 import { questPanelOf } from "./questPanelOf";
 import { initialQuestTabOf, type PaneTabName, type QuestTabMemory } from "./questTabMemory";
@@ -201,5 +201,5 @@ const local = StyleSheet.create({
   list: { gap: 8 },
   page: { flex: 1 },
   // The same padding as the channel pane, so the header and tabs of neighboring panes line up.
-  pane: { flex: 1, gap: 8, paddingBottom: 14, paddingHorizontal: 16, paddingTop: 12 },
+  pane: { flex: 1, gap: 8, paddingBottom: 14, paddingHorizontal: paneGutter, paddingTop: 12 },
 });

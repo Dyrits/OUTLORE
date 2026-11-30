@@ -19,6 +19,8 @@ import {
   keyProvidersOf,
   modelsPlaceholderOf,
   namedModelsOf,
+  submittedKeyOf,
+  submittedNewKeyOf,
 } from "./providerRules";
 import { providerStyles } from "./providerStyles";
 
@@ -59,11 +61,13 @@ export function AddKeyAccount({
     setModels("");
   };
   const add = () => {
+    const submitted = submittedNewKeyOf({ isBusy, key, models, provider });
+    if (submitted === null) return;
     setBusy(true);
     client
       .request({
         _tag: "AddKeyAccount",
-        key: Redacted.make(key),
+        key: Redacted.make(submitted),
         label: keyAccountLabelOf(provider, label),
         ...(named.length === 0 ? {} : { models: named }),
         provider,
@@ -159,10 +163,13 @@ export function ReplaceKey({
 }) {
   const [key, setKey] = useState("");
   const [isBusy, setBusy] = useState(false);
+  // Enter submits the field as the button does: nothing is sent while it holds only whitespace or a request runs.
   const replace = () => {
+    const submitted = submittedKeyOf({ isBusy, key });
+    if (submitted === null) return;
     setBusy(true);
     client
-      .request({ _tag: "ReplaceAccountKey", accountId, key: Redacted.make(key) })
+      .request({ _tag: "ReplaceAccountKey", accountId, key: Redacted.make(submitted) })
       .then(
         (list) => {
           onClose();

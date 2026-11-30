@@ -4,9 +4,9 @@ import type {
   ConnectorChoiceCard,
   ConnectorChoiceLevel,
 } from "@outlore/contracts";
-import { Context, Effect, Layer, Semaphore } from "effect";
+import { Context, Deferred, Effect, Layer, Semaphore } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
-import { Changes, notFound, type ServiceFailure } from "../core/index.ts";
+import { Changes, notFound, ServiceFailure } from "../core/index.ts";
 import { makeApplePermissions } from "./applePermissions.ts";
 import { ConnectorAsking, ConnectorNotices } from "./asking.ts";
 import { isUsableBy } from "./availability.ts";
@@ -18,6 +18,7 @@ import { type AuthFlowDependencies, requestAppleConnectorPermission, signInConne
 import { type CallDependencies, listOfferedTools, makeCall, markRefused, recordFailure } from "./connectorCall.ts";
 import { type CardDependencies, type PanelTool, readCard, readPanelTools } from "./connectorCards.ts";
 import { readChoiceCards } from "./connectorChoiceCards.ts";
+import { failedListingWarningOf } from "./connectorErrors.ts";
 import { writeNeedsAndPublish } from "./connectorNeeds.ts";
 import {
   chooseApps,
@@ -132,8 +133,17 @@ const make = (options: ConnectorsOptions) =>
     const notices = yield* ConnectorNotices;
     const catalog = options.catalog ?? defaultCatalog;
     const platform = options.platform ?? process.platform;
-    const listing = makeToolListing({ backends, vault });
     const provided = Effect.provideService(SqlClient.SqlClient, sql);
+    const listing = makeToolListing({
+      backends,
+      readInstanceUrl: (connectorId) =>
+        readConnectorRecord(connectorId).pipe(
+          provided,
+          Effect.map((record) => record?.instanceUrl ?? null),
+          Effect.orDie,
+        ),
+      vault,
+    });
     const permissions = makeApplePermissions();
     const permissionChecks = yield* Semaphore.make(1);
     const signInLocks = new Map<string, Semaphore.Semaphore>();
@@ -144,6 +154,8 @@ const make = (options: ConnectorsOptions) =>
       signInLocks.set(connectorId, created);
       return created;
     };
+    // The sign-in each connector has open, so a removal can stop it: a browser sign-in waits as long as the owner does, and a session saved after the removal would stay under the connector's id for the next installation.
+    const openSignIns = new Map<string, Deferred.Deferred<never, ServiceFailure>>();
 
     const state: StateDependencies = { catalog, listing, permissions, sql, vault };
     const operations: OperationDependencies = { ...state, calls, platform };
@@ -166,7 +178,17 @@ const make = (options: ConnectorsOptions) =>
     /** Lists a connector's tools again; a failure warns the thread that starts the turn, when one is named. */
     const refreshFor = Effect.fnUntraced(function* (entry: CatalogEntry, threadId: string | null) {
       const result = yield* listing.refresh(entry);
-      if (result._tag === "Listed") return;
+      if (result._tag === "Listed") {
+        // Whether the mark went is read where the listing ended: a call that began before another one's failure still clears it.
+        if (result.clearedFailure) yield* changes.publish;
+        return;
+      }
+      if (failureOutcomeOf(result.failure).isFailed) {
+        // A server that answers with an unusable listing is not a refusal: nothing is stored, the Charter reads it from memory, and the next good listing clears it.
+        if (threadId !== null) yield* notices.warn(threadId, failedListingWarningOf(entry.name));
+        if (result.markedFailed) yield* changes.publish;
+        return;
+      }
       if (threadId !== null) yield* recordFailure(callDependencies, entry, threadId, result.failure);
       else if (failureOutcomeOf(result.failure).isRefused) yield* markRefused(callDependencies, entry);
     });
@@ -192,7 +214,22 @@ const make = (options: ConnectorsOptions) =>
       cards: Effect.forEach(catalog, (entry) => readCard(cardDependencies, entry)),
       choicesAt: (level) => readChoiceCards(cardDependencies, level),
       clearNeeds: (connectorId) => writeNeedsAndPublish({ changes, sql }, connectorId, null),
-      eraseSecrets: (connectorId) => eraseConnectorSecrets(removalDependencies, connectorId),
+      eraseSecrets: (connectorId) =>
+        Effect.suspend(() => {
+          const open = openSignIns.get(connectorId);
+          return open === undefined
+            ? Effect.void
+            : Deferred.fail(
+                open,
+                new ServiceFailure({
+                  kind: "ExecutionFailure",
+                  message: `${entryOf(catalog, connectorId)?.name ?? "The connector"} was removed before its sign-in finished, so nothing was saved.`,
+                }),
+              );
+        }).pipe(
+          // The sign-in lets go of its lock only once it has stopped, so what it saved is erased with the rest and nothing is saved after.
+          Effect.andThen(signInLockOf(connectorId).withPermit(eraseConnectorSecrets(removalDependencies, connectorId))),
+        ),
       finishRemoval: (connectorId) => finishConnectorRemoval(removalDependencies, connectorId),
       gateway: {
         beginTurn,
@@ -214,7 +251,17 @@ const make = (options: ConnectorsOptions) =>
       requestApplePermission: (connectorId) =>
         permissionChecks.withPermit(requestAppleConnectorPermission(authDependencies, connectorId)),
       resumeRemovals: resumeConnectorRemovals(removalDependencies),
-      signIn: (connectorId) => signInLockOf(connectorId).withPermit(signInConnector(authDependencies, connectorId)),
+      signIn: (connectorId) =>
+        signInLockOf(connectorId).withPermit(
+          Effect.gen(function* () {
+            const cancelled = yield* Deferred.make<never, ServiceFailure>();
+            openSignIns.set(connectorId, cancelled);
+            return yield* Effect.raceFirst(
+              signInConnector(authDependencies, connectorId),
+              Deferred.await(cancelled),
+            ).pipe(Effect.ensuring(Effect.sync(() => void openSignIns.delete(connectorId))));
+          }),
+        ),
       stopRevokedCalls: calls.stopRevoked.pipe(Effect.asVoid),
     };
     return built;

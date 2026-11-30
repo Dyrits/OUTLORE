@@ -1,17 +1,18 @@
 import type { ConnectorCard } from "@outlore/contracts";
 import { type ReactNode, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import {
   applePermissionLabelOf,
   appsAfterToggle,
   chosenAppsOf,
+  installAddressOf,
   remotePermissionNote,
   toolClassLabels,
   toolGroupsOf,
 } from "../connectors";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts } from "../foundation/theme";
+import { colors, fontSizes, fonts, radii } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { ToggleRow } from "../ui/toggleRow";
 import { SettingsRule } from "./settingsParts";
@@ -80,10 +81,29 @@ export function InstallBlock({
 }) {
   const [isInstalling, setInstalling] = useState(false);
   const [apps, setApps] = useState(() => chosenAppsOf(card));
+  const [address, setAddress] = useState(() => card.instance?.defaultUrl ?? "");
   if (!isInstalling) return <Button label="Install" onPress={() => setInstalling(true)} />;
+  // Only the host's own window chooses the address of a server; a paired device installs at the default one.
+  const instanceUrl = isRemote ? null : installAddressOf(card, address);
   return (
     <View style={local.stack}>
       {card.notice !== null && <Text style={styles.body}>{card.notice}</Text>}
+      {card.instance !== undefined && !isRemote && (
+        <View style={local.tight}>
+          <Text style={styles.body}>Server address, if you run it yourself (https):</Text>
+          <TextInput
+            accessibilityLabel={`${card.name} server address`}
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!isBusy}
+            onChangeText={setAddress}
+            placeholder={card.instance.defaultUrl}
+            placeholderTextColor={colors.placeholder}
+            style={local.input}
+            value={address}
+          />
+        </View>
+      )}
       {card.apps.map((app) => (
         <ToggleRow
           isDisabled={isBusy}
@@ -104,6 +124,7 @@ export function InstallBlock({
                 connectorId: card.id,
                 hasConfirmedNotice: true,
                 ...(card.apps.length > 0 ? { apps } : {}),
+                ...(instanceUrl === null ? {} : { instanceUrl }),
               });
               setInstalling(false);
               if (card.apps.length > 0 && !isRemote) {
@@ -216,6 +237,16 @@ export function ToolsBlock({
 const local = StyleSheet.create({
   block: { gap: 10 },
   blockTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "700" },
+  input: {
+    backgroundColor: colors.page,
+    borderColor: colors.edge,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    color: colors.text,
+    fontFamily: fonts.sans,
+    fontSize: fontSizes.md,
+    padding: 8,
+  },
   stack: { gap: 8 },
   tight: { gap: 3 },
 });

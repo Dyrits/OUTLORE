@@ -11,7 +11,7 @@ import {
   type TurnRequest,
   textFieldOf,
 } from "../core/index.ts";
-import { hasKeyEnvironment } from "./accountKeys.ts";
+import { hasKeyEnvironment, keyVersionOf } from "./accountKeys.ts";
 import { type AccessOptions, accessArgsOf, baseArgsOf, isSandboxedOf, noTimeLimit } from "./claudeArgs.ts";
 import { probeClaudePlanLimits } from "./claudePlanLimits.ts";
 import { type ClaudeConnection, claudeMessageContentOf, runClaudeTurn } from "./claudeTurn.ts";
@@ -42,7 +42,11 @@ export type ClaudeOptions = AccessOptions & {
 
 /** The child's environment, signed in with the turn's account (provider-accounts). */
 const childEnvironment = (configDirectory: string | null) =>
-  reducedEnvironmentOf({ ...accountEnvironmentOf("claude", configDirectory), MCP_TOOL_TIMEOUT: String(noTimeLimit) });
+  reducedEnvironmentOf(
+    { ...accountEnvironmentOf("claude", configDirectory), MCP_TOOL_TIMEOUT: String(noTimeLimit) },
+    // A key goes only where its account says: the host's own endpoint, which a key account's environment does not always set, never receives it. A sign-in account keeps the host's endpoint.
+    configDirectory !== null && hasKeyEnvironment(configDirectory) ? ["ANTHROPIC_BASE_URL"] : [],
+  );
 
 /** Claude Code's protocol: a user message per turn, read until its result. */
 const claudeProtocolOf = (
@@ -68,6 +72,8 @@ const claudeProtocolOf = (
       // So are the connector tools it may run unasked and lists (connectors blueprint, Open: tool listing at a turn's start).
       request.access.connectorTools,
       request.configDirectory,
+      // An API key account's key is in the process's environment from its start: a replaced key restarts it. Only a version number joins the key.
+      keyVersionOf(request.configDirectory),
       request.cwd,
       // Where the folder really points: a link pointed elsewhere restarts the process, whose start checks it again.
       resolvedFolderOf(request.cwd),

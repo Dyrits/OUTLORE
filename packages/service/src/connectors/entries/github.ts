@@ -9,7 +9,14 @@ import type { CatalogEntry } from "../catalog.ts";
  */
 export const githubEntry: CatalogEntry = {
   apps: [],
-  backend: { _tag: "Http", header: "authorization", prefix: "Bearer ", url: "https://api.githubcopilot.com/mcp/" },
+  backend: {
+    _tag: "Http",
+    header: "authorization",
+    prefix: "Bearer ",
+    // A listing sent with no MCP session was refused with HTTP 400 (diagnosis of 2026-11-27); the handshake is what the MCP lifecycle asks of a client and costs one request.
+    shouldUseSession: true,
+    url: "https://api.githubcopilot.com/mcp/",
+  },
   description: "Search and read repositories, issues and pull requests on GitHub, and, after a question, change them.",
   id: "github",
   licence: "MIT",

@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { isUsableBy } from "./availability.ts";
 import { type CatalogEntry, catalogToolOf, credentialsOf, entryOf, isRunnableOn } from "./catalog.ts";
-import { appleConnectionNeedOf, cardNeedsOf } from "./connectorNeeds.ts";
+import { appleConnectionNeedOf, cardNeedsOf, listingNeedsOf } from "./connectorNeeds.ts";
 import { readConnectionState, readStanding, readToolStanding, type StateDependencies } from "./connectorState.ts";
 import {
   type ConnectorRecord,
@@ -54,6 +54,9 @@ export const readCard = Effect.fnUntraced(function* (dependencies: CardDependenc
     })),
     description: entry.description,
     id: entry.id,
+    ...(entry.instance === undefined
+      ? {}
+      : { instance: { defaultUrl: entry.instance.defaultUrl, url: record?.instanceUrl ?? entry.instance.defaultUrl } }),
     name: entry.name,
     notice: entry.notice,
     secretKinds,
@@ -71,10 +74,15 @@ export const readCard = Effect.fnUntraced(function* (dependencies: CardDependenc
     } satisfies ConnectorCard;
   }
   const choices = yield* readChoices(entry.id).pipe(provided);
-  const needs =
+  const standingNeed =
     entry.apps.length > 0
       ? appleConnectionNeedOf(dependencies.permissions, record)
       : cardNeedsOf(entry, record, yield* readConnectionState(dependencies.vault, entry, record));
+  // A connector that is connected yet whose server cannot list its tools gives threads nothing, so it does not read Ready.
+  const needs =
+    standingNeed === null && dependencies.listing.hasFailedListing(entry.id)
+      ? listingNeedsOf(entry.name)
+      : standingNeed;
   return {
     ...base,
     borderlandsChoice: choices.borderlands,

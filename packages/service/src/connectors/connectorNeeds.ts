@@ -12,6 +12,10 @@ import type { VaultUnavailable } from "./vaultPort.ts";
 /** What the owner reads under Needs connecting for a connector whose credentials were refused. */
 export const needsReasonOf = (name: string) => `${name} refused its sign-in or permission. Connect it again.`;
 
+/** What the owner reads under Needs connecting for a connector whose server answered its last tool listing with something unusable. */
+export const listingNeedsOf = (name: string) =>
+  `${name} could not list its tools. Check its connection or sign in again.`;
+
 /** The actionable card state when any chosen Apple app still needs a check or a grant. */
 export const appleConnectionNeedOf = (permissions: ApplePermissions, record: ConnectorRecord) => {
   const apps = record.apps ?? [];

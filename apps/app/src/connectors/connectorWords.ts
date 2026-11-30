@@ -62,6 +62,12 @@ export const toolsSummaryOf = (tools: ReadonlyArray<ConnectorToolCard>) => {
 export const chosenAppsOf = (card: Pick<ConnectorCard, "apps">) =>
   card.apps.filter((app) => app.isChosen).map((app) => app.id);
 
+/** The address to send with an install, or null when the field is empty, holds the default server's, or the card has no server of its own. */
+export const installAddressOf = (card: Pick<ConnectorCard, "instance">, typed: string): string | null => {
+  const address = typed.trim();
+  return card.instance === undefined || address === "" || address === card.instance.defaultUrl ? null : address;
+};
+
 /** The apps after one is switched on or off, in the order they are offered, for `ChooseAppleApps`. */
 export const appsAfterToggle = (card: Pick<ConnectorCard, "apps">, appId: string, isChosen: boolean) =>
   card.apps.filter((app) => (app.id === appId ? isChosen : app.isChosen)).map((app) => app.id);

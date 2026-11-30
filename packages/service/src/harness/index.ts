@@ -2,6 +2,7 @@ export {
   claudeKeyEnvironmentOf,
   forgetKeyEnvironment,
   hasKeyEnvironment,
+  noteKeyReplaced,
   rememberKeyEnvironment,
 } from "./accountKeys.ts";
 export {

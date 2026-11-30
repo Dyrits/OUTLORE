@@ -13,7 +13,7 @@ import {
 } from "../core/index.ts";
 import { type HarnessTools, qualifiedToolNameOf, removedAccountReasonOf, toolServerName } from "../harness/index.ts";
 import type { Vault } from "../vault/index.ts";
-import { prepareAccountKey } from "./accountKeys.ts";
+import { keyProblemOf } from "./accountKeys.ts";
 import type { Approvals } from "./approvals.ts";
 import { readApprovalTerms } from "./approvalTerms.ts";
 import { askOwnerFor } from "./askOwner.ts";
@@ -126,7 +126,13 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
     // the connector tools it is offered, its place among the thread's running turns, and what the owner allowed once in it.
     // connectorTools always carries the snapshot so a kept harness process restarts and re-lists run_code when connectors change under Code Mode, while unaskedTools names individual connector tools only when Code Mode is off (connectors specification).
     // An API key account's key is read from the Vault into the harness's environment; a sign-in account has none.
-    yield* local(prepareAccountKey(vault, accountsRoot, turn.accountId)).pipe(Effect.orDie);
+    // A key that cannot be read fails the turn, which may fall back to a backup Companion, since the harness would otherwise run signed in with the computer's own account.
+    const keyProblem = yield* local(keyProblemOf(vault, accountsRoot, turn.accountId)).pipe(Effect.orDie);
+    if (keyProblem !== null) {
+      // Recorded apart from this turn's fiber: a backup Companion's turn it wakes replaces this fiber in the thread's fiber map, which would interrupt the new turn's start along with it.
+      yield* Effect.forkDetach(commands.run(local(recordTurnFailure(threadId, turn, keyProblem))).pipe(Effect.orDie));
+      return;
+    }
     const { outcome, scope } = yield* Effect.gen(function* () {
       const scope = yield* scopes.open({ isUsingCodeMode: shouldUseCodeMode, threadId, turnId: turn.turnId });
       const { snapshot } = scope;

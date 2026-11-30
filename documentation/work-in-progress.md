@@ -1,5 +1,24 @@
 # Work in progress
 
+## Review round on the connectors, key accounts and phone tabs · 2026-11-30 · reviewed, fixed and verified on branch `feat/connector-gaps-api-key-fixes`; window, phone and live checks pending
+
+CHG-0818 and CHG-0814 in `0.2.14-Pre-Alpha`: the Standards and Specifications review of CHG-0797 to CHG-0811 (24 findings, none blocking, none dismissed) was applied, and its new backup-Companion test found a real hang (CHG-0814).
+[Proof](verification/2026-11-30-review-round-connectors-keys-tabs.md).
+Open for the owner: SPC-07 (the errand starter keeps the segmented tabs on a phone) and the Companion button's wording for a key account that reads signed out.
+CHG-0815 to CHG-0817 answer CodeRabbit's reviews of pull request 8 (the review round of CHG-0818 was renumbered when `main` took CHG-0813): a failed listing stays marked through an unreachable one, a signed-out account lists no models, a key account never meets the host's `ANTHROPIC_BASE_URL`, a removal stops an open browser sign-in, a paired device cannot choose a connector's server address, and the rollback hazard of a self-hosted GitLab's credential is written down (binding the credential to its address is a later decision); a sign-in keeps an earlier failed-listing mark and overlapping listings publish what they did (CHG-0817).
+Next: the phone look at CHG-0797, reinstall GitLab at `https://gitlab.hipay.org`, check GitHub lists its tools, add a real key and send a turn.
+
+## Connector gaps: Failed listing, GitHub session, GitLab address · 2026-11-30 · built and tested; no live token
+
+CHG-0798, CHG-0799 and CHG-0800 in `0.2.14-Pre-Alpha`: a tool listing that fails in the class `Failed` now warns the thread and shows Needs connecting (in memory, cleared by the next good listing); GitHub's entry opens an MCP session before listing; GitLab's Install step takes the address of the owner's own GitLab (`<address>/api/v4/mcp`), chosen at install. [Proof](verification/2026-11-30-connector-gaps.md): the new tests fail without the changes.
+Next: with the owner's tokens, remove and install GitLab with `https://gitlab.hipay.org` (an administrator must allow the MCP server) and check a turn lists its tools; check GitHub lists its tools after the handshake (if not, the card now says so); retry Atlassian; the Composio key is the owner's.
+
+## API key accounts: specification fixes · 2026-11-30 · built and tested; no live key or window check
+
+CHG-0805 to CHG-0811 in `0.2.14-Pre-Alpha` resolve `SPEC-01` to `SPEC-07` of CHG-0775, each test-first: a key account's plan limits are never probed (SPEC-01); a turn on an unreadable key fails with a reason, may fall back to a backup Companion, and starts no Claude Code (SPEC-02); `ReplaceAccountKey` restarts the pooled process through a per-folder version number in the restart key, bumped only when a key is replaced and never derived from the key (SPEC-03, CHG-0813); `ListHarnesses` reads a key account Unknown with no models on an uninstalled harness and SignedOut with none on an unreadable key (SPEC-04); the Companion button names an account's models by its own labels (SPEC-05); both key forms refuse and trim a whitespace-only key and Enter obeys the same rule (SPEC-06); and the test gaps are covered (SPEC-07).
+[Proof](verification/2026-11-30-api-key-account-specification-fixes.md): nine tests failed on `acd2bf23` before the fixes; the SPEC-07 tests passed there and each failed under a mutation of the code it checks.
+Next: add a real key in the window and send a turn (model names, Kimi's endpoint, the Providers form, the Companion tab, `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` in a Bash command); decide on `WebSearch` for third-party endpoints; then extend the key option to the other harnesses once each one's command-env scrub is verified.
+
 ## Retry after a failed wake · 2026-11-30 · built and tested; no live turn
 
 CHG-0812 in `0.2.14-Pre-Alpha`: Retry after a turn no message started (Claude Code's wake after a background command, failed at the 5-hour limit) did nothing because no message waited; it now writes a fixed "Retry: the last turn failed…" note without the failure's text, not the owner's own words, and runs it on the chosen Companion, reopening an ended quest with its journal entry first (CHG-0813, review of PR 7). The new test fails without the change.
@@ -87,13 +106,13 @@ CHG-0777 in `0.2.11-Pre-Alpha`: `#` names a realm, quest or errand (three catego
 The Companion mention (designed in [blueprint](capabilities/thread-messaging/blueprint.md#mentioning-a-companion-with-)) has since been built and merged in CHG-0781 (and framed in CHG-0786/0787).
 Next: check `+`, `$`, `#` and the keep icon in the desktop window and on the phone.
 
-## API key accounts and endpoint providers · 2026-11-27 · merged on `main`, Standards refactors verified; 7 Specifications findings open
+## API key accounts and endpoint providers · 2026-11-27 · merged on `main`, Standards refactors verified; Specifications findings resolved in CHG-0805 to CHG-0811
 
 CHG-0775 in `0.2.11-Pre-Alpha` (ADR 0029, requirement amended): a harness card offers **+ Add API key account** for Anthropic's API, Z.ai, Kimi, DeepSeek, MiniMax, Qwen and OpenRouter, run by Claude Code against each vendor's Anthropic-compatible endpoint; the key is sealed in the Vault and held only as an in-memory environment (`harness/accountKeys.ts`, `work/accountKeys.ts`, `work/keyAccounts.ts`, `keyAccountForm.tsx`, `providerRules.ts`).
 Merged on `main`.
 Review & refactor (`1a5ed415`, 2026-11-27): all 13 Standards findings (`STD-01`–`STD-13`) refactored and verified clean (`biome check`, 7-workspace `typecheck`, 3 test files / 22 passed).
-Seven Specifications findings remain open for red/green implementation: `SPEC-01` (plan-limit probe still runs on startup / locked Vault before `ListHarnesses`), `SPEC-02` (turn on unreadable key runs Claude unsigned instead of failing), `SPEC-03` (`ReplaceAccountKey` does not restart pooled Claude processes), `SPEC-04` (`ListHarnesses` reports `SignedIn` / non-empty `account.models` on uninstalled harness or unreadable key), `SPEC-05` (`CompanionPicker` trigger button ignores account-specific model labels), `SPEC-06` (`ReplaceKey` submits on Enter when empty/busy and both key forms accept whitespace-only keys), and `SPEC-07` (automated test gaps for `ApiKey` billing, Vault `NotProtected`/locked states, secret deletion, active-mission removal refusal, `ReplaceAccountKey` env update, restart reload, and `openrouter` env mapping; UI `keyProvidersOf` test resolved).
-Next: fix `SPEC-01`–`SPEC-07` test-first; then add a real key in the window and send a turn (check model names, Kimi's endpoint, Providers form, Companion tab, and `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` in a Bash command); decide on `WebSearch` for third-party endpoints; then extend the key option to Codex, OpenCode, Pi, Gemini, Cline and the others once each harness's command-env scrub is verified.
+Seven Specifications findings were open and are resolved by CHG-0805 to CHG-0811 (2026-11-30, above): `SPEC-01` (plan-limit probe still runs on startup / locked Vault before `ListHarnesses`), `SPEC-02` (turn on unreadable key runs Claude unsigned instead of failing), `SPEC-03` (`ReplaceAccountKey` does not restart pooled Claude processes), `SPEC-04` (`ListHarnesses` reports `SignedIn` / non-empty `account.models` on uninstalled harness or unreadable key), `SPEC-05` (`CompanionPicker` trigger button ignores account-specific model labels), `SPEC-06` (`ReplaceKey` submits on Enter when empty/busy and both key forms accept whitespace-only keys), and `SPEC-07` (automated test gaps for `ApiKey` billing, Vault `NotProtected`/locked states, secret deletion, active-mission removal refusal, `ReplaceAccountKey` env update, restart reload, and `openrouter` env mapping; UI `keyProvidersOf` test resolved).
+Next: add a real key in the window and send a turn (check model names, Kimi's endpoint, Providers form, Companion tab, and `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` in a Bash command); decide on `WebSearch` for third-party endpoints; then extend the key option to Codex, OpenCode, Pi, Gemini, Cline and the others once each harness's command-env scrub is verified.
 
 ## Turn scope · 2026-11-27 · built, tested and merged on `main`
 

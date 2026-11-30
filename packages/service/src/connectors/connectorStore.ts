@@ -6,8 +6,11 @@ import type { ConnectorChoices, Subject, SwitchChoice } from "./availability.ts"
 // The connectors' stored choices (connectors blueprint, Stored choices): own tables, written inside the caller's transaction, nothing else in `core/` changed.
 // Callers run the writes in a transaction.
 
-/** The options a connector keeps: Apple apps' chosen apps. */
-const Options = Schema.Struct({ apps: Schema.optionalKey(Schema.Array(Schema.String)) });
+/** The options a connector keeps: Apple apps' chosen apps, and the address of its own server chosen at install. */
+const Options = Schema.Struct({
+  apps: Schema.optionalKey(Schema.Array(Schema.String)),
+  instanceUrl: Schema.optionalKey(Schema.String),
+});
 const decodeOptions = Schema.decodeUnknownOption(Schema.fromJsonString(Options));
 
 /** One installed connector as stored. */
@@ -16,6 +19,8 @@ export type ConnectorRecord = {
   readonly apps: ReadonlyArray<string> | null;
   readonly id: string;
   readonly installedAt: number;
+  /** The address of the owner's own server, chosen at install, or null for the connector's default one. */
+  readonly instanceUrl: string | null;
   readonly isEnabled: boolean;
   readonly isRemoving: boolean;
   /** Why it Needs connecting after a refused sign-in or permission, or null. */
@@ -31,14 +36,18 @@ type ConnectorRow = {
   readonly options: string;
 };
 
-const recordOf = (row: ConnectorRow): ConnectorRecord => ({
-  apps: Option.match(decodeOptions(row.options), { onNone: () => null, onSome: (options) => options.apps ?? null }),
-  id: row.id,
-  installedAt: row.installedAt,
-  isEnabled: row.isEnabled === 1,
-  isRemoving: row.isRemoving === 1,
-  needs: row.needs,
-});
+const recordOf = (row: ConnectorRow): ConnectorRecord => {
+  const options = Option.getOrNull(decodeOptions(row.options));
+  return {
+    apps: options?.apps ?? null,
+    id: row.id,
+    installedAt: row.installedAt,
+    instanceUrl: options?.instanceUrl ?? null,
+    isEnabled: row.isEnabled === 1,
+    isRemoving: row.isRemoving === 1,
+    needs: row.needs,
+  };
+};
 
 /** Every installed connector, in the order they were installed. */
 export const readConnectorRecords = Effect.gen(function* () {
@@ -56,14 +65,18 @@ export const readConnectorRecord = Effect.fnUntraced(function* (connectorId: str
   return row === undefined ? null : recordOf(row);
 });
 
-/** Installs a connector: enabled everywhere, with the apps chosen when it has apps. */
+/** Installs a connector: enabled everywhere, with the apps chosen when it has apps and the address of its own server when one was given. */
 export const insertConnector = Effect.fnUntraced(function* (
   connectorId: string,
   apps: ReadonlyArray<string> | null,
   now: number,
+  instanceUrl: string | null = null,
 ) {
   const sql = yield* SqlClient.SqlClient;
-  const options = JSON.stringify(apps === null ? {} : { apps });
+  const options = JSON.stringify({
+    ...(apps === null ? {} : { apps }),
+    ...(instanceUrl === null ? {} : { instanceUrl }),
+  });
   yield* sql`INSERT INTO connectors (id, installed_at, is_enabled, is_removing, options)
     VALUES (${connectorId}, ${now}, 1, 0, ${options})`;
 });
@@ -77,7 +90,7 @@ export const writeEnabled = Effect.fnUntraced(function* (connectorId: string, is
 /** Sets the apps chosen. */
 export const writeApps = Effect.fnUntraced(function* (connectorId: string, apps: ReadonlyArray<string>) {
   const sql = yield* SqlClient.SqlClient;
-  yield* sql`UPDATE connectors SET options = ${JSON.stringify({ apps })} WHERE id = ${connectorId}`;
+  yield* sql`UPDATE connectors SET options = json_set(options, '$.apps', json(${JSON.stringify(apps)})) WHERE id = ${connectorId}`;
 });
 
 /** Records why the connector Needs connecting, or clears it with null. */
