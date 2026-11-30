@@ -2,7 +2,6 @@ import type { SettingsChange } from "@outlore/contracts";
 import { type ReactNode, useRef, useState } from "react";
 import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from "react-native";
 import { BudgetEditor } from "../editors/budgets";
-import { permissionModeLabels } from "../editors/permissionModes";
 import { useHarnesses } from "../editors/runners";
 import { isMobileApp } from "../foundation/browser/page";
 import { messageOf, type ServiceClient } from "../foundation/client";
@@ -19,6 +18,7 @@ import { DefaultCompanionCard } from "./defaultCompanionCard";
 import { LimitsSection } from "./limitsSection";
 import { LookCard } from "./lookCard";
 import { NumberField, NumberSetting } from "./numberSetting";
+import { PermissionsSetting } from "./permissionsSetting";
 import { PhoneUseCard } from "./phoneUse";
 import { PresetsCard } from "./presetsCard";
 import { ProvidersSection } from "./providers";
@@ -83,15 +83,6 @@ export function SettingsScreen({
         {saveError !== null && <Text style={local.error}>{saveError}</Text>}
         {settings && (
           <>
-            <Section active={active} id="permissions">
-              <SettingsCard
-                icon="shield"
-                onPress={onPermissions}
-                summary={permissionModeLabels[settings.defaultPermissionMode]}
-                title="Permissions"
-              />
-              {isMobileApp && <PhoneUseCard />}
-            </Section>
             <Section active={active} id="defaults">
               <LookCard />
               <SettingsCard icon="hourglass" title="Quest upkeep">
@@ -151,6 +142,13 @@ export function SettingsScreen({
                 <DefaultCompanionCard client={client} harnesses={harnesses.data} onSave={save} settings={settings} />
                 <PresetsCard client={client} onSave={save} settings={settings} />
               </WorkshopTabsProvider>
+              <PermissionsSetting
+                client={client}
+                onChange={(defaultPermissionMode) => save({ defaultPermissionMode })}
+                onOpenStanding={onPermissions}
+                settings={settings}
+              />
+              {isMobileApp && <PhoneUseCard />}
             </Section>
             <Section active={active} id="connectors">
               <ConnectorsSection client={client} onSave={save} settings={settings} />

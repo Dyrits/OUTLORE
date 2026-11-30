@@ -1,7 +1,7 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
 import type { QuestPage } from "../foundation/pageNavigation";
 import type { RitualFormTarget } from "../rituals/ritualFormNavigation";
-import { type SettingsSectionId, settingsSectionOf } from "../settings/settingsSections";
+import { initialSettingsSection, type SettingsSectionId } from "../settings/settingsSections";
 import { archiveParentOf, resumablePlaces } from "./navigation";
 import type { RealmListing } from "./questTree";
 import type { Place } from "./sidebar";
@@ -69,7 +69,7 @@ export const initialLocation = (resumed: string | null): Location => ({
   questReturn: null,
   ritualForm: null,
   selectedMission: null,
-  settingsSection: settingsSectionOf(resumed),
+  settingsSection: initialSettingsSection,
   workshopReturn: null,
 });
 
@@ -120,7 +120,7 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
       openThread: null,
       place: event.place,
       selectedMission: null,
-      settingsSection: "permissions",
+      settingsSection: initialSettingsSection,
     };
   if (event.type === "quest")
     return {

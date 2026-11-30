@@ -1,4 +1,4 @@
-import type { MissionId, StandingPermission, ThreadPermissionMode } from "@outlore/contracts";
+import type { MissionId, StandingPermission } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
@@ -8,16 +8,6 @@ import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Choice } from "../ui/pickers";
 import { questionOriginOf } from "../ui/questionOrigin";
 import { QuestionLine } from "../ui/questions";
-import { permissionModeLabels, permissionModeOptions } from "./permissionModes";
-
-/** What each mode means for a thread, shown under the Workshop's choice. */
-const modeDescriptions = {
-  Auto: "Sandbox-covered commands and edits inside the workspace run without asking; everything else asks.",
-  AutoAcceptEdits: "Edits inside the workspace run without asking; commands and everything else asks.",
-  FullAccess:
-    "Every thread you open runs with its harness's requests approved automatically, including errands other threads open, and commands may leave the sandbox. Outlore's own approvals, such as publishing, still ask.",
-  Supervised: "Commands and edits the harness submits for approval each ask.",
-} as const satisfies Record<ThreadPermissionMode, string>;
 
 /** Whether a standing permission was widened to every mission and workspace. */
 const isEverywhere = (permission: StandingPermission) =>
@@ -31,7 +21,10 @@ const scopeOf = (permission: StandingPermission) =>
       ? `In realm ${permission.workspaceName}`
       : `In ${permission.missionTitle}`;
 
-/** The default permission mode, standing permissions, and the history of answers. */
+/**
+ * The standing permissions and the history of answers, opened from the Permissions card of the Workshop's Companions
+ * section, where the default permission mode is chosen.
+ */
 export function PermissionsScreen({ client, onBack }: { client: ServiceClient; onBack: () => void }) {
   const [missionFilter, setMissionFilter] = useState<MissionId | null>(null);
   const { data: view, error } = useServiceQuery(
@@ -61,30 +54,6 @@ export function PermissionsScreen({ client, onBack }: { client: ServiceClient; o
       {actionError !== null && <Text style={styles.error}>{actionError}</Text>}
       {view && (
         <>
-          <View style={styles.section}>
-            <Text style={styles.label}>Permission mode</Text>
-            <Choice
-              label={(mode) => permissionModeLabels[mode]}
-              onChange={(defaultPermissionMode) =>
-                act(client.request({ _tag: "ChangeSettings", change: { defaultPermissionMode } }))
-              }
-              options={permissionModeOptions}
-              value={view.defaultMode}
-            />
-            <Text style={styles.muted}>{modeDescriptions[view.defaultMode]}</Text>
-            <Text style={styles.muted}>
-              Every thread without a mode of its own runs with this mode, and the composer names it under Default
-              permissions. Only you can change this; a thread cannot.
-            </Text>
-            {view.sandboxProblem !== null && (view.defaultMode === "Auto" || view.defaultMode === "FullAccess") && (
-              <Text style={styles.muted}>
-                {view.sandboxProblem}{" "}
-                {view.defaultMode === "Auto"
-                  ? "Commands run without it; only sensitive actions ask."
-                  : "Commands run without it and without asking."}
-              </Text>
-            )}
-          </View>
           <View style={styles.section}>
             <Text style={styles.label}>Standing permissions</Text>
             {view.permissions.length === 0 && <Text style={styles.muted}>None yet. Always allow adds one.</Text>}

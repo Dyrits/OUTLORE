@@ -13,6 +13,15 @@ describe("opening the window", () => {
     expect(initialLocation("Lore").place).toBe("Lore");
     expect(initialLocation("Settings").place).toBe("Settings");
   });
+  it("opens the Workshop at its first section, Look and feel, however the window resumed", () => {
+    for (const resumed of [null, "Settings", "Realms", "unknown"])
+      expect(initialLocation(resumed).settingsSection).toBe("defaults");
+  });
+  it("returns the Workshop to its first section once the owner goes to another destination", () => {
+    const inCompanions = navigate(initialLocation("Settings"), { section: "companions", type: "section" });
+    expect(inCompanions.settingsSection).toBe("companions");
+    expect(navigate(inCompanions, { place: "Lore", type: "place" }).settingsSection).toBe("defaults");
+  });
   it("opens the home screen for a destination that no longer exists", () => {
     for (const retired of ["Guildmaster", "Quests", "Craft", "Library", "Charter", "Rituals"])
       expect(initialLocation(retired).place).toBe("Home");
@@ -185,7 +194,7 @@ describe("the Workshop icon", () => {
 
   it("keeps its way back while the owner moves inside the Workshop", () => {
     const inWorkshop = navigate(navigate(initialLocation(null), { id: quest, type: "quest" }), { type: "workshop" });
-    const inSection = navigate(inWorkshop, { section: "permissions", type: "section" });
+    const inSection = navigate(inWorkshop, { section: "companions", type: "section" });
     expect(navigate(inSection, { type: "workshop" }).openMission).toBe(quest);
   });
 });
