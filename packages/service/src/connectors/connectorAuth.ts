@@ -93,8 +93,8 @@ export const signInConnector = (dependencies: AuthFlowDependencies, connectorId:
       yield* dependencies.vault.remove(entry.id, credentials.kind).pipe(Effect.ignore);
     }
     yield* writeNeeds(entry.id, null).pipe(provided);
-    // Drop any prior HTTP backend and MCP session so the new token starts a fresh session handshake.
-    yield* dependencies.listing.forget(entry.id);
+    // Drop any prior HTTP backend and MCP session so the new token starts a fresh session handshake; an earlier failed-listing mark stays until a listing works.
+    yield* dependencies.listing.reset(entry.id);
     const listed = yield* dependencies.listing.refresh(entry);
     if (listed._tag === "Failed") {
       const { isRefused } = failureOutcomeOf(listed.failure);

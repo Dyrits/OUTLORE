@@ -177,16 +177,16 @@ const make = (options: ConnectorsOptions) =>
 
     /** Lists a connector's tools again; a failure warns the thread that starts the turn, when one is named. */
     const refreshFor = Effect.fnUntraced(function* (entry: CatalogEntry, threadId: string | null) {
-      const hadFailedListing = listing.hasFailedListing(entry.id);
       const result = yield* listing.refresh(entry);
       if (result._tag === "Listed") {
-        if (hadFailedListing) yield* changes.publish;
+        // Whether the mark went is read where the listing ended: a call that began before another one's failure still clears it.
+        if (result.clearedFailure) yield* changes.publish;
         return;
       }
       if (failureOutcomeOf(result.failure).isFailed) {
         // A server that answers with an unusable listing is not a refusal: nothing is stored, the Charter reads it from memory, and the next good listing clears it.
         if (threadId !== null) yield* notices.warn(threadId, failedListingWarningOf(entry.name));
-        if (!hadFailedListing) yield* changes.publish;
+        if (result.markedFailed) yield* changes.publish;
         return;
       }
       if (threadId !== null) yield* recordFailure(callDependencies, entry, threadId, result.failure);

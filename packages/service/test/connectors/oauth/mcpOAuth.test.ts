@@ -647,6 +647,44 @@ describe("the generic MCP OAuth 2.1 client", () => {
     ),
   );
 
+  it.live(
+    "keeps Needs connecting when a sign-in's listing is unreachable after a listing that failed, until a listing works",
+    () =>
+      mockOAuthMcpServer().pipe(
+        Effect.flatMap((mock) =>
+          inWorld(
+            {
+              backends: connectorBackendsLayer,
+              entries: [oauthEntryOf(mock.mcpUrl)],
+              hasKey: false,
+              openBrowser: simulatedBrowser,
+            },
+            () =>
+              Effect.gen(function* () {
+                yield* install("oauth_notes");
+                const cardOf = () =>
+                  call({ _tag: "ListConnectors" }).pipe(
+                    Effect.map((cards) => cards.find((card) => card.id === "oauth_notes")),
+                  );
+
+                // A server that answers the listing with something unusable marks the connector Needs connecting.
+                mock.toolsListStatus.current = 404;
+                yield* Effect.flip(call({ _tag: "SignInConnector", connectorId: "oauth_notes" }));
+                expect((yield* cardOf())?.state).toBe("NeedsConnecting");
+
+                // Signing in again resets the server, and an unreachable listing says nothing that clears the mark.
+                mock.toolsListStatus.current = 500;
+                yield* Effect.flip(call({ _tag: "SignInConnector", connectorId: "oauth_notes" }));
+                expect((yield* cardOf())?.state).toBe("NeedsConnecting");
+
+                mock.toolsListStatus.current = null;
+                expect((yield* call({ _tag: "SignInConnector", connectorId: "oauth_notes" })).state).toBe("Ready");
+              }),
+          ),
+        ),
+      ),
+  );
+
   it.live("stores no session when the connector is removed while the browser sign-in is still open", () =>
     mockOAuthMcpServer().pipe(
       Effect.flatMap((mock) =>
