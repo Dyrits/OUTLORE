@@ -26,7 +26,7 @@ The owner repeats the same request: a morning digest, a weekly dependency check.
 ### Runs
 
 - **Each run is an errand beneath the Ritual** ([thread-tree](../thread-tree/specifications.md)). It opens with the trigger line as its opening request, first line "Ritual · scheduled 07:00" or "Ritual · run by you". It is stored like an owner message, but marked as the run's own: it never counts as the owner's words (CHG-0208), and wearing its trigger it grants no mention reach ([thread-messaging](../thread-messaging/specifications.md)). The errand runs with the Ritual's Companion; its own backup list is empty — fallback comes from the Ritual's list (below).
-- **Tabs**: a saved Ritual has Ritual, Errands, Companions, and Missives tabs in its middle panel, including on narrow windows.
+- **Tabs**: a saved Ritual has Missives, Ritual, Errands, and Companions tabs in its middle panel, including on narrow windows.
   The Ritual tab holds the controls, Errands lists individual runs, and Companions edits the Ritual's primary and ordered fallback Companions with the regular selector.
   New Ritual and Edit open in the middle panel and use the same selector.
 - **The Ritual's conversation is the run history**: each run's trigger line, and when its errand finishes, its report ("Result from thread …"), Fulfilled or Failed. Each run stays individually openable as its errand. The composer is hidden there — no thread takes turns at a Ritual's top, and **Run now** is the only way to start a run on the spot; anything the owner wants changed about the Ritual itself is one tap away in its panel.

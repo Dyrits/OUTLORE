@@ -1,6 +1,6 @@
 # Conversation panes blueprint
 
-Status: the desktop revision is built (CHG-0565 to CHG-0567). The original plan below records the earlier batches. See the desktop revision for the current design. Chronicle attention and History (CHG-0569) and phone navigation are pending.
+Status: the desktop revision (CHG-0565 to CHG-0567), Chronicle attention and History (CHG-0569), and phone navigation (the floating bar and its sheets, CHG-0773) are built. The original plan below records the earlier batches. See the desktop revision and [specifications](specifications.md) for the current design.
 
 ## Starting point for the original batches
 

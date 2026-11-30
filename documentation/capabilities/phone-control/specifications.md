@@ -2,7 +2,7 @@
 
 ## Implementation status · 2026-11-26
 
-**Step 1 is agreed (owner, 2026-11-26: switch only, calls name their phone), not built.** Step 2 (whole-screen control) is a direction only and needs its own specification and decision record before any work.
+**Step 1 is agreed (owner, 2026-11-26: switch only, calls name their phone) and built (CHG-0767, CHG-0768, CHG-0770).** Step 2 (whole-screen control) is a direction only and needs its own specification and decision record before any work.
 Design: [blueprint](blueprint.md) and [0028](../../architecture-decision-record/0028-phone-tools-served-by-the-paired-app-over-the-existing-channel.md) (proposed).
 
 ## Problem and outcome
@@ -55,6 +55,5 @@ Reading the screen, screenshots, taps, typing, SMS, calls, contacts, photos and 
 
 ## Open
 
-- Several paired phones: which one answers.
 - Whether step 1 needs a foreground service to stay connected, measured on a real phone.
 - Step 2: the accessibility service's grant flow, what a screenshot may show (secure windows), and a record of its own.

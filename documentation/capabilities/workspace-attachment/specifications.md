@@ -39,13 +39,13 @@ The sidebar's **Visit a new realm** offers **New project**, **Local folder**, **
 
 ### No workspace
 
-- A thread with no workspace runs in its mission's **scratch folder**, `~/.iskios/missions/<mission>/`, shared by all the mission's threads with no workspace, never in the user's home folder.
+- A thread with no workspace runs in its mission's **scratch folder**, `<data directory>/missions/<mission>/`, shared by all the mission's threads with no workspace, never in the user's home folder.
 - Archiving the mission keeps its scratch folder; deleting the mission deletes it.
 - Standing permissions for a thread with no workspace apply to its mission (see [action-approval](../action-approval/specifications.md#standing-permissions)).
 
 ### Naming files and folders with +
 
-- Typing `+` at the start of a word (a mark for adding a file to the context, so a root file such as `.gitignore` is `+.gitignore`) in a message box lists the files and folders of the workspace the message is written in when it has a linked folder, up to 12 items. Text after `./` narrows them: files and folders match by name or path; Tab, Enter, or a click completes the path, relative to the workspace, a folder's ending with a slash so the list goes on inside it. The text is written `+<path>`; the thread is told with a line that `+<path>` is that path relative to its working folder and reaches the thread unchanged. Once chosen, a path shows as a chip with a file or folder icon in the owner's messages, and, in the message box, as a chip inside the text where it was chosen, removed like a character, and sent as plain text.
+- Typing `+` at the start of a word (a mark for adding a file to the context, so a root file such as `.gitignore` is `+.gitignore`) in a message box lists the files and folders of the workspace the message is written in when it has a linked folder, up to 12 items. Text after `+` narrows them: files and folders match by name or path; Tab, Enter, or a click completes the path, relative to the workspace, a folder's ending with a slash so the list goes on inside it. The text is written `+<path>`; the thread is told with a line that `+<path>` is that path relative to its working folder and reaches the thread unchanged. Once chosen, a path shows as a chip with a file or folder icon in the owner's messages, and, in the message box, as a chip inside the text where it was chosen, removed like a character, and sent as plain text.
 - In a git workspace the list leaves out what `.gitignore` ignores; otherwise it skips `.git` and `node_modules`.
 - With no workspace (a quest in its scratch folder) a `+` offers nothing.
 - Quests, errands, and realms are named with `#`, skills with `$`, and Companions with `@`; see [thread-messaging](../thread-messaging/specifications.md#mentions-with-). This replaced `@` for files on 2026-11-27 (CHG-0777): an `@path` in a message sent earlier shows as plain text.
@@ -69,7 +69,7 @@ The sidebar's **Visit a new realm** offers **New project**, **Local folder**, **
 
 ### Changing a thread's workspace
 
-A started thread's workspace can change through a [whole-quest move](../mission-tracking/specifications.md#quest-placement-and-moves), which defines the running-thread check, destination attachments, and artifact preservation (CHG-0130; implementation pending).
+A started thread's workspace can change through a [whole-quest move](../mission-tracking/specifications.md#quest-placement-and-moves), which defines the running-thread check, destination attachments, and artifact preservation (CHG-0130, built in CHG-0172).
 [Relocating a workspace](#missing-folder) changes the folder's location while preserving the workspace's identity.
 
 ### Missing folder
@@ -80,7 +80,7 @@ A started thread's workspace can change through a [whole-quest move](../mission-
 
 ### Hiding and deleting a workspace
 
-- The older Hide and Delete permanently proposal for realm removal is superseded by [realm archiving and restoration](../mission-tracking/specifications.md#archiving-and-restoring-a-realm) (CHG-0271, agreed 2026-11-13; not implemented).
+- The older Hide and Delete permanently proposal for realm removal is superseded by [realm archiving and restoration](../mission-tracking/specifications.md#archiving-and-restoring-a-realm) (CHG-0271, agreed 2026-11-13, built).
 - Archiving keeps the realm and its folder association and never deletes the workspace folder. The confirmation shows the running-thread count and offers to stop them and archive.
 - Choosing an archived realm's folder again follows the explicit [Restore or Start afresh flow](../mission-tracking/specifications.md#reusing-an-archived-realms-folder), not silent restoration or creation of a second realm for that folder.
 - A permanent realm deletion is not part of this batch.
@@ -131,7 +131,7 @@ Threads use these thread tools in addition to `open_thread`, whose workspace arg
 
 - Changing only one existing thread's workspace independently of a whole-quest move, except relocating its workspace.
 - Several workspaces for one thread.
-- A `.iskios` folder inside workspaces.
+- A `.outlore` folder inside workspaces.
 - Folders outside the browsable roots, when browsing from the phone or opened by a thread.
 - A terminal; possibly later as a developer option.
 

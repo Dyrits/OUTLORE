@@ -13,7 +13,7 @@ Status: **desktop design agreed on 2026-11-20**, including agent-authored anchor
 ### The window
 
 - The desktop conversation window holds the navigation sidebar and up to three conversation panes.
-- A channel has **Missives**, **Quests**, and **Companions**; a quest has **Missives**, **Quest**, **Errands**, and **Companions**; an errand has **Missives**, **Errand**, and **Companions**.
+- A Borderlands channel has **Missives**, **Quests**, **Rituals**, **History**, and **Companions**; a realm channel has **Missives**, **Realm**, **Quests**, **Rituals**, **History**, and **Companions** on desktop (and **Missives**, **Quests**, **Rituals**, **History**, **Realm**, and **Companions** on a phone); a quest has **Missives**, **Quest**, **Errands**, and **Companions**; an errand has **Missives**, **Errand**, and **Companions**.
 - The **Quest** tab holds the [thread details](../thread-panel/specifications.md), and **Companions** edits the pane’s own conversation or the draft errand in the new-errand pane.
 - The model button in the conversation composer opens its own pane’s **Companions** tab.
 - Tab switches preserve drafts, and each pane selects its own tab independently.
@@ -39,14 +39,14 @@ The Workshop (Settings) is not a pane and not a sheet: it is the page that takes
 ### Main conversations and channels
 
 - **The Chronicle** opens from one desktop sidebar item with an unread badge. Its default feed groups unread replies and results, open Attention requests, failures, and reminders by conversation across realms and the Borderlands. It offers **Unread** and **Needs attention** filters. Opening an entry takes the owner to the message or request it names in its existing pane. A quest-level entry opens the conversation at its latest message. Reading an approval clears the unread indicator, and the request stays in **Needs attention** until the owner answers it or it is withdrawn. Allowing or denying the request clears it from **Needs attention**.
-- The Chronicle's **History** tab shows routine events such as quest openings and moves. General requests go to Chronicler in the realm or Borderlands chat. The existing phone access remains while phone navigation is deferred.
+- The Chronicle's **History** tab shows routine events such as quest openings and moves. General requests go to Chronicler in the realm or Borderlands chat. On a phone, the floating bar's Chronicle tab opens the same view ([the phone's bar](#the-phones-bar)).
 - Chronicle puts **Quest**, **Errand**, or **Realm** before the source title in Attention and History.
 - **A realm is a channel**: it has its own main conversation, opened from the sidebar, in which the realm's quests unfold. The Borderlands is one more channel, for the quests in no realm. In a channel the owner talks to Chronicler, scoped to that channel: it has the memory of the realm (its lore); in the Borderlands it has the global memories only. As elsewhere in Outlore, the owner chooses its Companion, so the model is settable for each channel.
 - `#` names a realm, a quest or an errand as context (CHG-0777), files are named with `+`, skills with `$`, and `@` is for mentioning a Companion; mentioning a person waits for multiplayer (the owner).
 
 ### The three levels
 
-The pane chain is **channel → quest → errand**. The desktop sidebar opens the channel or a quest. A quest defaults to its **Missives** tab (its messages, where anchored Reply lines open errands; formerly Messages, CHG-0571), and a quest opened after another on the desktop opens on the tab the last quest's pane showed, so Errands can be browsed quest by quest (the owner, 2026-11-27, CHG-0774); a list request from a notch or the sidebar still opens Errands, and a quest opened from a Chronicle message opens on Missives. Its Errands tab lists the quest’s errands with their state and attention indicators and opens the same third pane. A realm's channel has a Missives tab (its conversation), a **Quests** tab that lists the realm's quests in the same pane, not a pane of its own (the owner, 2026-11-20), and a **History** tab with every quest of the realm by recency, grouped Today, Yesterday, and by month, with each quest's errands, foldable; it replaces the realm's quest-list page (the owner, 2026-11-24, CHG-0686). The History tab follows Rituals on the desktop and phone tab rows alike; the Borderlands has the Missives, Quests, Rituals, and History tabs over the quests in no realm. The sidebar shows attention at quest level. The existing phone sidebar keeps its errand rows. Narrow desktop windows can fold earlier panes to notches.
+The pane chain is **channel → quest → errand**. The desktop sidebar opens the channel or a quest. A quest defaults to its **Missives** tab (its messages, where anchored Reply lines open errands; formerly Messages, CHG-0571), and a quest opened after another on the desktop opens on the tab the last quest's pane showed, so Errands can be browsed quest by quest (the owner, 2026-11-27, CHG-0774); a list request from a notch or the sidebar still opens Errands, and a quest opened from a Chronicle message opens on Missives. Its Errands tab lists the quest’s errands with their state and attention indicators and opens the same third pane. A realm's channel has a Missives tab (its conversation), a **Quests** tab that lists the realm's quests in the same pane, not a pane of its own (the owner, 2026-11-20), and a **History** tab with every quest of the realm by recency, grouped Today, Yesterday, and by month, with each quest's errands, foldable; it replaces the realm's quest-list page (the owner, 2026-11-24, CHG-0686). The History tab follows Rituals on the desktop and phone tab rows alike; the Borderlands has the Missives, Quests, Rituals, and History tabs over the quests in no realm. The sidebar shows attention at quest level. On a phone, navigation uses the floating bar and its sheets, while the side menu holds Hosts, The Keep, and More (no errand rows). Narrow desktop windows can fold earlier panes to notches.
 
 In a pane, the quest title shows the realm's **Quests** tab and the errand title shows its quest's **Errands** tab, as the notches beside the panes do (the owner, 2026-11-27); a Ritual's title keeps its switcher.
 The narrow header's quest title switches to another non-archived quest in the current realm or, for a Borderlands quest, in the Borderlands.
@@ -114,7 +114,7 @@ The blocks appear whether or not the lists already have entries.
 #### Phone channels
 
 - Choosing a realm or **Borderlands** on the phone's bar opens its channel, on its Missives tab. A realm's **Show all** shortcut opens its Quests tab on a wide window only.
-- The channel shows one view at a time. Its tab row scrolls horizontally when needed. It offers Missives, Quests, Rituals, and Companions. A realm also offers its Realm tab.
+- The channel shows one view at a time. Its tab row scrolls horizontally when needed. A Borderlands channel offers Missives, Quests, Rituals, History, and Companions; a realm channel offers Missives, Quests, Rituals, History, Realm, and Companions.
 - Back in the channel opens the Chronicle. Back in a quest opened from the channel or from the bar returns to its realm's channel, and one opened from the Chronicle returns to the Chronicle (an errand returns to its quest first).
 - A quest's own header offers Mark as done, Mark as not done, and Archive or Delete, at the top right of the phone's top bar. They use the same quest ending rules as desktop, including confirmation when required.
 - Panes are resized by dragging their edges; the widths are remembered.
@@ -168,7 +168,7 @@ Realm and Borderlands channels omit the Chronicler, harness, and model line on b
 - On a paired phone, open the Chronicle tab, follow an unread request into its quest or errand, answer it, and press Back to return to the Chronicle; check that the tab's badge clears with the read.
 - Check the in-pane tabs and composer model buttons with a channel, quest, and errand open together.
 - Check draft preservation, pane-local Journal, Lore, and Budget, sidebar pinning, and return from the Workshop in a desktop window.
-- Preserve phone access until the phone batch.
+- Verify the phone floating bar, its realm/quest/errand sheets, and the side menu (Hosts, The Keep, More).
 
 ## Requirements
 
@@ -180,8 +180,8 @@ No new obligation beyond the [system-wide requirements](../../requirements.md); 
 
 ## Supersedes, once built
 
-The desktop Chronicle pane and the earlier Chronicler dock, the fixed sidebar, and the desktop sidebar’s nested errand rows. The existing phone menu still exposes its errand rows. Those sections get a pointer here when the work is built, not before.
+The desktop Chronicle pane and the earlier Chronicler dock, the fixed sidebar, the desktop sidebar’s nested errand rows, and the earlier phone menu's quest and errand rows (replaced by the floating bar and its sheets; the side menu holds Hosts, The Keep, and More).
 
 ## Exclusions
 
-The `#` tag, multiplayer, and anything else in the [draft](draft.md).
+Multiplayer and anything else in the [draft](draft.md).

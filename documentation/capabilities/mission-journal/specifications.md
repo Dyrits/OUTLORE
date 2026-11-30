@@ -45,7 +45,7 @@ Threads in a mission run on different harnesses and start without each other's h
 
 - Archiving a mission adds an entry saying how and by whom, for example "Archived by the user".
 - The journal stays readable, and `find_missions` still matches archived missions.
-  The quest's former Done status is removed under [mission tracking](../mission-tracking/specifications.md#mission-state) (CHG-0135).
+  The quest's Done status was briefly removed under CHG-0135 and restored as **Fulfilled** in CHG-0599 under [mission tracking](../mission-tracking/specifications.md#mission-state).
 - When the mission continues, its threads update the journal again.
 
 ## External contract

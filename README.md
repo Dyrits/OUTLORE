@@ -5,7 +5,7 @@ A local-first desktop workspace for working with AI agents across twelve harness
 Keep a piece of work in one quest, delegate parts of it into errands, and choose the harness, model, account, and effort for each thread.
 Follow quests and errands side by side in conversation panes, answer approval requests from one Chronicle, and hand a thread over to another harness with its history intact.
 
-Outlore is in **alpha** (currently 0.2.3-Pre-Alpha) and serves one user.
+Outlore is in **alpha** (currently 0.2.13-Pre-Alpha) and serves one user.
 Until the first stable release, what you save (settings, quests, accounts) is not guaranteed to carry over from one release to the next; each release's notes list its breaking changes.
 Open **Workshop → Remote access → Pair a device** on the host to use it from another desktop app, a web browser, or the Android app through an end-to-end encrypted relay.
 Push notifications, multiplayer, daily background check-ins, computer use, and Craft workflow automation remain planned work.
@@ -70,7 +70,7 @@ Save a Companion and its backups as a preset to pick them together next time.
 
 ### Quests that reference and call each other
 
-Mention a quest, an errand, a realm, or a file with `@` so that a thread can read its journal or write to it.
+Mention a quest, an errand, or a realm with `#` so that a thread can read its journal or write to it, attach a file or folder path with `+`, or address an inline Companion with `@`.
 The other quest answers back when it has news.
 
 ![Release 2.4 mentions Fix checkout rounding, reads its journal, and asks to be told once the fix is merged; the other quest replies.](documentation/readme/mentions.gif)
@@ -90,7 +90,7 @@ These features arrived after the recordings above; they have no recording yet.
 
 A realm, its quest, and the quest's errand open side by side, up to three panes at once.
 Fold a pane into a notch on its neighbour's edge, expand one to the full width, or drag the edges between them; the sidebar floats over the panes or stays pinned, on either side.
-Each pane has its own tabs: **Missives** (the conversation), **Quests** or **Errands**, the quest's details, and **Companions**.
+Each pane has its own tabs: **Missives** (the conversation), **Quests** or **Errands**, the quest's details, and **Companions**; realm channels also have **Realm**, **Rituals**, and **History** tabs (and the Borderlands has **Rituals** and **History**).
 On a phone, one pane shows at a time, with Back returning to the channel, tab, or Chronicle you came from.
 
 ### Reply to start work
@@ -121,7 +121,7 @@ Create one with **+ Ritual**, with **Schedule as a Ritual** from an open quest, 
 ### Connectors
 
 Install a connector once from the Workshop, connect it, and enable it for a realm, the Borderlands, or a quest.
-Composio and Apple's Calendar, Reminders, Notes, Contacts, Mail, Messages, and Safari are offered.
+A 30-connector catalog is offered: Composio, Apple's Calendar, Reminders, Notes, Contacts, Mail, Messages, and Safari on macOS, and 28 hosted MCP connectors authenticated with an API key or OAuth 2.1 browser sign-in.
 Their keys stay in the Vault, encrypted and hidden from the harnesses' sandboxes.
 
 ## What you can do
@@ -135,16 +135,18 @@ Their keys stay in the Vault, encrypted and hidden from the harnesses' sandboxes
 - Keep a shared briefing and journal for each quest, and save lore at quest, realm, or global scope.
 - Mark a quest or errand done, reopen it, or archive it from its header or its list.
 - Paste, drop, or choose images for a message, dictate a message offline with the microphone on desktop, and use `!` to open a shell and send its output as context.
-- Use skills from existing skill folders by typing `/` in a message, and complete a skill's name with Tab.
+- Run fenced shell code blocks directly from a message with the Run button beside Copy, reusing the conversation's `!` terminal.
+- Use skills from existing skill folders by typing `$` in a message, and complete a skill's name with Tab.
 - Steer a running turn with a new message, or queue it for the next turn and revise it while it waits.
 
 ### Companions and harnesses
 
 - Work with twelve harnesses in the same application, using your own subscriptions or API keys through their command-line tools.
+- Add Claude Code API key accounts for Anthropic, DeepSeek, Kimi, MiniMax, OpenRouter, Qwen, and Z.ai alongside subscription sign-ins.
 - Install a missing harness from **Workshop → Providers** and sign in to it there; the list shows only the harnesses you have, with **Install another provider** for the rest.
 - Change a thread's harness, account, model, or effort between turns without discarding its conversation.
-- Pick a Companion by its provider account (two subscriptions of one harness appear as two options), or apply a preset, which sets a Companion and its backups together.
-- Use the Light, Balanced, and Heavy presets or make your own, and save a thread's current Companions as a new preset.
+- Pick a Companion from balanced cards in the unified **Companions** tab or edit its fallback chain (up to six models) with **Overwrite**, **Discard**, and **Save as new**, shared between the Workshop and every thread.
+- Start from the Light, Balanced, and Heavy presets or create your own, and use inline `@` mentions to frame a turn for another Companion without switching the thread's default.
 - See file changes as diffs, whatever harness made them.
 
 ### Realms and folders
@@ -163,7 +165,9 @@ Their keys stay in the Vault, encrypted and hidden from the harnesses' sandboxes
 ### Look and devices
 
 - Choose a theme (One, Iskios, Black & white, or Slate), each in a dark and a light look, and the Islands or Flat layout, with Islands' canvas, gap, radius, and lift.
-- Pair another desktop app, a web browser, or the Android app with a host, and keep the installed app up to date from the Workshop.
+- Pair another desktop app, a web browser, or the Android app with a host over the default relay or your own Cloudflare relay; paired desktop, web, and Android devices upgrade automatically to a direct WebRTC peer channel when reachable.
+- Let threads inspect and operate a paired Android device through six `phone_*` tools when phone control is enabled on the phone.
+- Keep the installed app up to date from the Workshop.
 
 The interface uses guild names for familiar concepts:
 
@@ -268,7 +272,7 @@ Install runs the provider's own installer on the host and checks that its execut
 
 Outlore looks for `claude`, `codex`, `opencode`, `vibe-acp`, `hermes`, `muse`, `pi`, `cursor-agent`, `copilot`, `cline`, `devin`, and `agy` (or `antigravity`) on your `PATH`, so you can also install them yourself.
 You only need the harnesses you intend to use.
-Harnesses other than Claude Code, Codex, OpenCode, and Mistral Vibe use the computer's own sign-in only, and their live checks against installed tools are still pending.
+Claude Code, Codex, OpenCode, Mistral Vibe, Pi, and Hermes support isolated added accounts; Muse, Gemini (Antigravity), Cline, GitHub Copilot, Cursor, and Devin use the computer's own sign-in only, and their live checks against installed tools are still pending.
 
 1. Open Outlore and visit the Workshop to check harness availability and accounts.
 2. Visit a new realm if you want agents to work in a local folder or repository.
@@ -284,7 +288,7 @@ Outlore stores its application data locally, with a `outlore.sqlite` database in
 Workspaces remain in their chosen locations.
 Connectors' keys are kept encrypted in the Vault, whose folder the harnesses' sandboxes cannot read.
 The desktop interface communicates with the local service over an authenticated loopback connection.
-Traffic between a paired device and its host passes through a relay Worker as ciphertext, with the pairing keys carried in the pairing code.
+Traffic between a paired device and its host passes through the relay Worker (or your own Cloudflare relay) as ciphertext, and upgrades to an end-to-end encrypted direct WebRTC peer channel when both sides can connect directly, with the pairing keys carried in the pairing code.
 
 Use **Workshop → Updates** to turn off automatic update checks.
 Agent requests still send the context needed for the work to your chosen harness, provider, and connected tools.

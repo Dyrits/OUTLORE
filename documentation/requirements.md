@@ -15,7 +15,9 @@
 
 ## Privacy and data
 
-- **Connector secrets stay on the host**: the keys and tokens of connectors are stored only on the host, are never shown again after they are entered, and are never given to a model, a harness (an API key account's key excepted, see Comply with provider terms), a thread, a paired device or the relay, nor written to a conversation, journal, lore or log. A secret typed on a paired device crosses only the encrypted connection. Provider sign-ins stay with each harness (see Comply with provider terms).
+- **Connector secrets stay on the host**: the keys, tokens, and MCP OAuth 2.1 sessions and refresh tokens of connectors ([ADR 0027](architecture-decision-record/0027-mcp-oauth-sessions-in-the-vault.md)) — alongside the API keys of API key accounts ([ADR 0029](architecture-decision-record/0029-api-key-accounts-keep-the-key-in-the-vault-and-hand-it-to-one-harness.md)) — are stored only in the Vault on the host, are never shown again after they are entered, and are never given to a model, a harness (an API key account's key excepted, see Comply with provider terms), a thread, a paired device or the relay, nor written to a conversation, journal, lore or log.
+  A secret typed on a paired device crosses only the encrypted connection.
+  Provider sign-ins stay with each harness (see Comply with provider terms).
   Source: the user, 2026-11-16 (CHG-0321). Reason: a connector's key gives access to the owner's own accounts.
 - **Local data**: missions, threads, intel, and workspace contents stay on the user's computer; nothing leaves it except what a harness, provider, or connected service needs for the work, and the encrypted traffic to a paired device.
   Source: the user. Reason: product decision.

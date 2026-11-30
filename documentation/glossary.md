@@ -70,8 +70,12 @@ A file the owner adds to a message, kept by Outlore and given to the thread's ha
 _Avoid_: Upload, media, file (alone)
 
 **Terminal**:
-The host's shell, opened with `!` on an empty composer line and shown as a bubble in the conversation, whose visible output can be sent as context. The host window runs it plainly; a paired device opens one only while the host's **Allow terminals from paired devices** switch is on, inside the host's sandbox.
+The host's shell, opened with `!` on an empty composer line and shown as a bubble in the conversation, whose visible output can be sent as context. The host window runs it plainly; a paired device opens one only while the host's **Allow terminals from paired devices** switch is on, inside the host's sandbox. Commands in fenced shell code blocks of messages can also be launched directly into the conversation's terminal with the **Run** button beside **Copy**.
 _Avoid_: Console, command line, shell (alone)
+
+**Voice dictation**:
+Local speech-to-text input on the desktop that records audio and transcribes it on the host with `whisper.cpp`, inserting the text into the composer without sending audio to an outside service ([ADR 0024](architecture-decision-record/0024-speech-is-transcribed-on-the-owners-device-with-whisper-cpp.md)).
+_Avoid_: Voice mode, speech API
 
 **Steer**:
 To deliver a message into a thread's current turn, changing its course without waiting for the turn to end. Its counterpart is to queue the message for the next turn.
@@ -175,7 +179,7 @@ The former sidebar destination for Connectors and The Vault.
 The owner now manages them under **Workshop → Connectors** (CHG-0449, CHG-0457).
 
 **The bar**:
-On a narrow screen, the capsule of tabs floating above the bottom edge (CHG-0773): the Chronicle (its icon alone), Realms, and, once a realm and a quest are chosen, Quests and Errands, which grow in. A tap shows a tab's choice and a hold of half a second opens the sheet to change it. The conversation's composer sits above it.
+On a narrow screen, the capsule of tabs floating above the bottom edge (CHG-0773): the Chronicle (its icon alone), Realms, and, once a realm and a quest are chosen, Quests and Errands, which grow in. A tap shows a tab's choice and a quarter-second hold (250 ms) opens the sheet to change it. The conversation's composer sits above it.
 _Avoid_: Pill (the three-tab bar it replaced, CHG-0761), tab bar (alone)
 
 **The side menu**:
@@ -225,7 +229,7 @@ _Avoid_: Worktree, fork, sandbox
 ## Execution
 
 **Harness**:
-An agent runtime that carries out a thread's turns: Claude Code, Codex, OpenCode, or Mistral Vibe.
+An agent runtime that carries out a thread's turns: Claude Code, Codex, OpenCode, Mistral Vibe, Hermes, Muse, Pi, Cursor, GitHub Copilot, Cline, Devin, or Gemini (Antigravity).
 _Avoid_: Bot, engine, runner
 
 **Agent**:
@@ -255,14 +259,6 @@ _Avoid_: Key profile, custom provider
 A name for a complete stack of one primary Companion (harness, provider account, model, effort) and its ordered backup Companions, which the owner picks instead of choosing each part by hand. An empty backup list is part of the stack too. The interface says preset. Light, Balanced, and Heavy are presets; see [companion presets](capabilities/companion-presets/specifications.md).
 _Avoid_: Profile, template, tier (a tier is one of the three presets Chronicler picks among)
 
-**Custom entry**:
-The row the Companions tab shows among the presets when a thread's whole stack (Companion and ordered backups) matches no preset: unsaved, selected, subtitled "not saved yet". Save as a preset or Overwrite makes it a preset.
-_Avoid_: Draft, unsaved preset
-
-**Preset edit mode**:
-The Companions tab's state, entered with **Edit** on a selected preset, in which the tab's pickers change the preset's own Companion and backups, saved at once, and never the thread's.
-_Avoid_: Preset settings
-
 **Handover**:
 A change of harness, agent, model, or effort in the middle of a thread, giving the new one the thread's full history.
 _Avoid_: Switch, transfer
@@ -290,6 +286,10 @@ _Avoid_: Driver (except Cua Driver, its name), agent
 **Computer lock**:
 The one hold on the host's desktop that a thread takes while it uses the computer, so two threads never click at once; another thread calling a tool is told who holds it.
 _Avoid_: Mutex, queue
+
+**Phone control**:
+A thread using the owner's paired Android phone through Outlore's `phone_*` tools over the existing paired channel, limited to the capability groups switched on in the phone app ([phone control](capabilities/phone-control/specifications.md), [ADR 0028](architecture-decision-record/0028-phone-tools-served-by-the-paired-app-over-the-existing-channel.md)).
+_Avoid_: Phone MCP, remote control
 
 **Attention**:
 The state of a thread that waits for the user: an approval, an answer, a decision after the chatter guard paused it, a budget reached, a missing workspace folder, or a tool or skill loading problem that prevents a turn.
@@ -405,5 +405,5 @@ A link that carries a pairing code in its fragment and pairs a device when it is
 _Avoid_: Invite, share link
 
 **Direct path**:
-The direct WebRTC data channel that a paired desktop or web app and its host upgrade to after connecting through the relay, carrying its own Noise NK encrypted session so the relay forwards nothing while it is up, and falling back to the relay if it drops or cannot open.
+The direct WebRTC data channel that a paired desktop, web, or mobile app and its host upgrade to after connecting through the relay, carrying its own Noise NK encrypted session so the relay forwards nothing while it is up, and falling back to the relay if it drops or cannot open.
 _Avoid_: P2P tunnel, bypass

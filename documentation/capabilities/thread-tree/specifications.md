@@ -6,11 +6,11 @@ Technical design: [proposed blueprint](blueprint.md), including the first slice'
 
 The agreed behavior below includes unfinished work. This source review is not a fresh live-provider or device test.
 
-- App-owned errands are built: the owner or `open_thread` creates a persisted thread, with its own harness, account, model, effort, and backups. Children currently inherit the parent's workspace; an independent workspace and an agent definition are not implemented options; `open_thread` takes `ownCopy` (CHG-0441), which the owner's own opening does not offer yet ([tree.ts](../../../packages/service/src/work/tree.ts#L15-L70), [threadTools.ts](../../../packages/service/src/work/threadTools.ts#L147-L171)). Beneath a Ritual, the Ritual's own runs open as errands of this kind (CHG-0616, [rituals](../rituals/specifications.md)).
+- App-owned errands are built: the owner or `open_thread` creates a persisted thread, with its own harness, account, model, effort, and backups. Children currently inherit the parent's workspace; an independent workspace and an agent definition are not implemented options; `open_thread` takes `ownCopy` (CHG-0441), which the owner's own opening does not offer yet ([tree.ts](../../../packages/service/src/work/tree.ts#L125), [threadToolHandlers.ts](../../../packages/service/src/work/threadToolHandlers.ts#L67-L75)). Beneath a Ritual, the Ritual's own runs open as errands of this kind (CHG-0616, [rituals](../rituals/specifications.md)).
 - Thread messaging, results, stopping, deletion, and the shared journal are implemented. Whole-quest moves and the nested main sidebar are built, although their older agreement notes below originally said implementation was pending ([questMoves.ts](../../../packages/service/src/work/questMoves.ts#L13-L60), [sidebar.tsx](../../../apps/app/src/shell/sidebar.tsx), [working state](../../work-in-progress.md#quest-moves--2026-11-11--built-and-checked-owner-review-pending)).
 - Native subagent tools are disabled in the current adapters in favor of `open_thread`. Mirroring a harness-native subagent into an independently steerable Outlore thread is not built ([Claude Code](../../../packages/service/src/harness/claudeArgs.ts#L34-L44), [Codex](../../../packages/service/src/harness/codex.ts#L72-L86), [OpenCode](../../../packages/service/src/harness/opencode.ts#L146-L165)).
 - Starting-context measurement and the owner's size warning are built; automatic summarization is not. Skills have only the partial implementation described in [tool and skill loading](../tool-and-skill-loading/specifications.md#implementation-status--2026-11-15).
-- The concurrency limit is currently a constant, not a setting ([treeLimits.ts](../../../packages/service/src/work/treeLimits.ts#L5-L6)). Phone notifications and the phone web app remain unbuilt; their acceptance criteria below are targets, not completed checks.
+- The concurrency limit is currently a constant, not a setting ([treeLimits.ts](../../../packages/service/src/work/treeLimits.ts#L5-L6)). Phone push notifications remain unbuilt; the phone UI is built (see [conversation panes](../conversation-panes/specifications.md#the-phones-bar)).
 
 ## Problem and outcome
 
@@ -23,12 +23,12 @@ Work with AI agents spreads across disconnected chats, and subagents run out of 
 - Every thread has its own identifier and at most one parent thread. A thread with no parent is a mission's top thread, except Guildmaster (see [mission-coordination](../mission-coordination/specifications.md)); the mission is that thread and every thread beneath it.
 - The user can open a thread beneath any thread, or a new mission. A thread can open threads only beneath itself.
 - Each thread shows its harness, agent (when one is chosen), model, effort, workspace (or none), state, and spending.
-- Moving a quest moves every thread beneath it together, only while none is running; the destination changes every thread's workspace and shared realm lore as specified in [mission tracking](../mission-tracking/specifications.md#quest-placement-and-moves) (CHG-0130, agreed; implementation pending).
+- Moving a quest moves every thread beneath it together, only while none is running; the destination changes every thread's workspace and shared realm lore as specified in [mission tracking](../mission-tracking/specifications.md#quest-placement-and-moves) (CHG-0130).
 
 ### Quest tree visibility
 
 - The main left sidebar contains the quest tree, nested beneath Realms or the Borderlands as defined in [mission tracking](../mission-tracking/specifications.md#left-navigation-structure).
-- There is one navigation sidebar on the left and one details sidebar on the right; no second quest-tree sidebar sits beside the left navigation (CHG-0135, agreed on 2026-11-11; implementation pending).
+- There is one navigation sidebar on the left and one details sidebar on the right; no second quest-tree sidebar sits beside the left navigation (CHG-0135, agreed on 2026-11-11).
 - Creating the first errand or deleting the last changes the nested sidebar tree without adding or removing another column.
 - The main quest remains accessible from the sidebar when viewing an errand.
 - Thread navigation stays accessible when the sidebar is collapsed or hidden on a narrow screen, and the Back to quests link remains available.
@@ -183,7 +183,6 @@ Threads use these thread tools (see [0005](../../architecture-decision-record/00
 
 ## Exclusions
 
-- Whether a thread gets its own git worktree (see the [backlog](../../backlog.md)).
 - Moving a thread to another parent.
 - Sharing threads with other people.
 

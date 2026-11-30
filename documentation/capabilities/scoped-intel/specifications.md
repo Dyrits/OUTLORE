@@ -115,8 +115,8 @@ Each intel has a kind, which sets how fast it fades when no thread uses it. The 
 
 - The panel lists each intel with its text, kind, scope, strength, uses, the thread that saved it, and when. It filters by scope and by state: active, dormant, archived, pinned.
 - The user can edit, pin, delete, or restore any intel there.
-- **Tidy up intel** starts from the panel. A thread proposes a list of changes: keep, shorten, merge, pin, or delete. Nothing changes until the user approves all of them or each one. Threads never start it on their own.
-- The user can make Tidy up intel a routine, for example weekly. The routine prepares the proposal and waits for the user's approval; it applies nothing on its own.
+- **Tidy up intel** (agreed, not yet built) starts from the panel. A thread proposes a list of changes: keep, shorten, merge, pin, or delete. Nothing changes until the user approves all of them or each one. Threads never start it on their own.
+- The user can make Tidy up intel a routine, for example weekly (agreed, not yet built). The routine prepares the proposal and waits for the user's approval; it applies nothing on its own.
 
 ## External contract
 
@@ -154,7 +154,7 @@ Search ranks the closest match first and ranks higher an intel matching a word f
   - a thread correcting and deleting thread and realm intels, and awaiting approval for global ones;
   - widening awaiting approval;
   - the intel icon turning red past 10% of the chosen model's context window, and not on a model with a larger window;
-  - Tidy up intel changing nothing before approval, then applying all or each approved change, from the panel and from a routine.
+  - Tidy up intel (agreed, not yet built) changing nothing before approval, then applying all or each approved change, from the panel and from a routine.
 - **Human acceptance**: the user tells a thread "always run the tests before a commit" and sees it saved as a rule, sees that intel in a thread of another quest in the same realm, approves a global save, sees a global intel as an index line that a thread reads in full, then makes the intel icon turn red, runs Tidy up intel, and undoes one of its changes.
 
 ## Requirements
