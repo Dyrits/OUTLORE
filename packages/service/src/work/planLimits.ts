@@ -2,6 +2,7 @@ import type { PlanLimitReading } from "@outlore/contracts";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { Changes, Harness } from "../core/index.ts";
+import { isKeyAccount } from "./accountKeys.ts";
 import { configDirectoryOf } from "./accounts.ts";
 import { type AccountRef, accountKeyOf } from "./budgetScopes.ts";
 import { AccountsRoot } from "./threads.ts";
@@ -65,13 +66,10 @@ export const planLimitsLayer = Layer.effect(
       function* (account: AccountRef, key: string) {
         const configDirectory = configDirectoryOf(accountsRoot, account.accountId);
         // An API key account has no plan: a probe is a real turn, billed to the key, and one before its key is read would run unsigned.
-        const [keyed] =
-          account.accountId === null
-            ? []
-            : yield* sql<{
-                id: string;
-              }>`SELECT id FROM accounts WHERE id = ${account.accountId} AND key_provider IS NOT NULL`;
-        const report = keyed === undefined ? yield* harness.readPlanLimits(account.harness, configDirectory) : null;
+        const isKeyed =
+          account.accountId !== null &&
+          (yield* isKeyAccount(account.accountId).pipe(Effect.provideService(SqlClient.SqlClient, sql)));
+        const report = isKeyed ? null : yield* harness.readPlanLimits(account.harness, configDirectory);
         const now = yield* Clock.currentTimeMillis;
         if (report === null || report.windows.length === 0) {
           // A harness that reports nothing has not failed: it is asked again after the reading's time, and an

@@ -70,6 +70,12 @@ export const keyModelIdsOf = (provider: KeyProviderName, keyModels: string | nul
   return keyProviders[provider].models.map((model) => model.id);
 };
 
+/** A pasted key without its surrounding whitespace, failing when nothing is left. */
+export const trimmedKey = (key: Secret.Redacted<string>) => {
+  const trimmed = Secret.value(key).trim();
+  return trimmed === "" ? invalid("Give the key.") : Effect.succeed(Secret.make(trimmed));
+};
+
 /** Whether a stored provider name is one the host knows. */
 export const isKeyProvider = (name: string | null): name is KeyProviderName =>
   name !== null && Object.hasOwn(keyProviders, name);
@@ -104,20 +110,22 @@ export const loadAccountKeys = (vault: Vault["Service"], accountsRoot: string, r
     { discard: true },
   );
 
-/**
- * Loads one account's key before a turn starts on it, when it is a key account whose key is not held yet; a sign-in account is left alone.
- * Gives why the turn cannot run when the key stays unreadable (the Vault is locked or the key is lost), or null: Claude Code must never start without the key, as it would sign in with the computer's own account instead.
- */
-export const prepareAccountKey = Effect.fnUntraced(function* (
+/** Whether an account is an API key account. */
+export const isKeyAccount = Effect.fnUntraced(function* (accountId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql<{ id: string }>`SELECT id FROM accounts WHERE id = ${accountId} AND key_provider IS NOT NULL`;
+  return rows.length > 0;
+});
+
+/** Why a turn cannot run on an account whose key stays unreadable, or null. */
+export const keyProblemOf = Effect.fnUntraced(function* (
   vault: Vault["Service"],
   accountsRoot: string,
   accountId: string | null,
 ) {
-  if (accountId === null) return null;
-  const sql = yield* SqlClient.SqlClient;
-  const [row] = yield* sql<KeyAccountRow & { label: string }>`
-    SELECT id, label, key_provider AS keyProvider, key_models AS keyModels FROM accounts WHERE id = ${accountId}`;
-  if (row === undefined || !isKeyProvider(row.keyProvider)) return null;
+  if (accountId === null || !(yield* isKeyAccount(accountId))) return null;
+  const row = yield* readAccount(accountId);
+  // Loads the key when it is not held yet: Claude Code must never start without it, as it would sign in with the computer's own account instead.
   yield* loadAccountKeys(vault, accountsRoot, [row]);
   return hasKeyEnvironment(accountFolderOf(accountsRoot, row.id))
     ? null
