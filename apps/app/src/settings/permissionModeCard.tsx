@@ -1,6 +1,11 @@
 import type { ThreadPermissionMode } from "@outlore/contracts";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { permissionModeDescriptions, permissionModeLabels, permissionModeOptions } from "../editors/permissionModes";
+import {
+  permissionModeDescriptions,
+  permissionModeLabels,
+  permissionModeOptions,
+  sandboxNoteOf,
+} from "../editors/permissionModes";
 import { styles } from "../foundation/styles";
 import { colors, fontSizes, fonts } from "../foundation/theme";
 import { Choice } from "../ui/pickers";
@@ -24,7 +29,7 @@ export function PermissionModeCard({
   /** What the sandbox lacks on this computer, shown only at the modes that lean on it. */
   sandboxProblem?: string | null;
 }) {
-  const leansOnSandbox = mode === "Auto" || mode === "FullAccess";
+  const sandboxNote = sandboxNoteOf(mode, sandboxProblem);
   return (
     <SettingsCard icon="shield" summary={permissionModeLabels[mode]} title="Permissions">
       <Text style={styles.muted}>
@@ -38,14 +43,7 @@ export function PermissionModeCard({
         value={mode}
       />
       <Text style={styles.muted}>{permissionModeDescriptions[mode]}</Text>
-      {sandboxProblem !== null && leansOnSandbox && (
-        <Text style={styles.muted}>
-          {sandboxProblem}{" "}
-          {mode === "Auto"
-            ? "Commands run without it; only sensitive actions ask."
-            : "Commands run without it and without asking."}
-        </Text>
-      )}
+      {sandboxNote !== null && <Text style={styles.muted}>{sandboxNote}</Text>}
       <Pressable
         accessibilityLabel="Standing permissions and history"
         accessibilityRole="button"

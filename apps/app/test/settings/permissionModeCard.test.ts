@@ -1,7 +1,7 @@
 import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { permissionModeLabels, permissionModeOptions } from "../../src/editors/permissionModes";
+import { permissionModeLabels, permissionModeOptions, sandboxNoteOf } from "../../src/editors/permissionModes";
 import { PermissionModeCard } from "../../src/settings/permissionModeCard";
 
 // The card is drawn with react-native; react-native-web renders the same tree to static markup.
@@ -82,5 +82,20 @@ describe("the Permissions card of the Companions section", () => {
     expect(cardMarkup({ mode: "FullAccess", sandboxProblem: problem })).toContain(problem);
     expect(cardMarkup({ mode: "Supervised", sandboxProblem: problem })).not.toContain(problem);
     expect(cardMarkup({ mode: "Auto", sandboxProblem: null })).not.toContain("sandbox cannot");
+  });
+});
+
+describe("wording what the sandbox lacks", () => {
+  it("says commands run without it at Auto and Full access, each with what still asks", () => {
+    expect(sandboxNoteOf("Auto", "No sandbox.")).toBe(
+      "No sandbox. Commands run without it; only sensitive actions ask.",
+    );
+    expect(sandboxNoteOf("FullAccess", "No sandbox.")).toBe("No sandbox. Commands run without it and without asking.");
+  });
+
+  it("says nothing at the modes that never lean on the sandbox, or when nothing is lacking", () => {
+    expect(sandboxNoteOf("Supervised", "No sandbox.")).toBeNull();
+    expect(sandboxNoteOf("AutoAcceptEdits", "No sandbox.")).toBeNull();
+    expect(sandboxNoteOf("Auto", null)).toBeNull();
   });
 });
