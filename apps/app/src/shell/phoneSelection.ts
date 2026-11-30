@@ -160,6 +160,15 @@ export const barSlotsOf = (selection: PhoneSelection) => ({
   hasQuests: selection.realm !== null || selection.quest !== null,
 });
 
+/**
+ * The icons of the Quests and Errands tabs: the crossed swords and the errand list's three branches while nothing is
+ * chosen, and the quest's own sword and the errand's own branch once it is, so the bar says what it returns to.
+ */
+export const barIconsOf = (selection: PhoneSelection) => ({
+  errands: selection.errand === null ? ("errands" as const) : ("errand" as const),
+  quests: selection.quest === null ? ("swords" as const) : ("sword" as const),
+});
+
 /** One entry a sheet offers: a realm, a quest, or an errand of the chosen quest. */
 export type Choice =
   | { readonly kind: "realm"; readonly realm: PhoneRealm }

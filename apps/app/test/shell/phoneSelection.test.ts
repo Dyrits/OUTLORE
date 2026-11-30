@@ -2,6 +2,7 @@ import type { MissionId, ThreadId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
 import { initialLocation, navigate } from "../../src/shell/location";
 import {
+  barIconsOf,
   barSlotsOf,
   chosenEventOf,
   emptySelection,
@@ -128,6 +129,21 @@ describe("tracking the bar's selection", () => {
     expect(questRealmOf({ workspaceId: "realm", workspaceName: "Realm" })).toEqual(realm);
     expect(questRealmOf({ workspaceId: null, workspaceName: null })).toEqual(borderlands);
     expect(questRealmOf(null)).toBeNull();
+  });
+});
+
+describe("drawing the bar's tabs", () => {
+  it("draws crossed swords and the errand list's branches while no quest or errand is open", () => {
+    expect(barIconsOf(emptySelection)).toEqual({ errands: "errands", quests: "swords" });
+    expect(barIconsOf(chosenRealm)).toEqual({ errands: "errands", quests: "swords" });
+  });
+
+  it("draws the quest's single sword once a quest is chosen, and keeps the errand list's branches until an errand is", () => {
+    expect(barIconsOf(chosenQuest)).toEqual({ errands: "errands", quests: "sword" });
+  });
+
+  it("draws the errand's single branch once an errand is chosen", () => {
+    expect(barIconsOf(chosenErrand)).toEqual({ errands: "errand", quests: "sword" });
   });
 });
 

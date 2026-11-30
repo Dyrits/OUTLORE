@@ -5,7 +5,7 @@ import { colors, fontSizes, fonts, radii } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { unreadCountOf } from "./chronicleFeed";
 import { PhoneIcon, type PhoneIconName } from "./phoneIcons";
-import { barSlotsOf, type ChoosingTab, type PhoneSelection } from "./phoneSelection";
+import { barIconsOf, barSlotsOf, type ChoosingTab, type PhoneSelection } from "./phoneSelection";
 import { barBottomGap, barHeight, type PhoneTab, phoneTabs, withOpacity } from "./phoneShell";
 
 /** The gap under the bar: the larger one on a phone, whose home bar or gesture area lies at the window's edge. */
@@ -67,7 +67,6 @@ function Slot({ children, isShown, width }: { children: ReactNode; isShown: bool
  */
 function BarTab({
   badge,
-  dot = false,
   icon,
   isLit,
   label,
@@ -77,8 +76,6 @@ function BarTab({
   width,
 }: {
   badge?: number;
-  /** A small gold dot at the icon's corner, with no number. */
-  dot?: boolean;
   icon: PhoneIconName;
   isLit: boolean;
   /** The words under the icon; the Chronicle shows its icon alone. */
@@ -125,7 +122,6 @@ function BarTab({
             <Text style={local.badgeText}>{badge}</Text>
           </View>
         )}
-        {dot && <View style={local.dot} />}
       </View>
       {label !== null && <Text style={[local.label, isLit && local.labelLit]}>{label}</Text>}
       <Animated.View
@@ -139,7 +135,8 @@ function BarTab({
 /**
  * The floating bar of the phone shell (CHG-0773): the Chronicle and Realms tabs, and the Quests and Errands tabs that
  * grow in once a realm and a quest are chosen. A tap shows a tab's choice, or opens its sheet while there is none; a hold
- * opens the sheet to change it. The Quests tab shows crossed swords, with a gold dot at their corner once a quest is chosen.
+ * opens the sheet to change it. The Quests tab shows crossed swords until a quest is chosen and then the quest's single
+ * sword; the Errands tab shows the errand list's three branches until an errand is chosen and then the errand's one.
  */
 export function PhoneBar({
   client,
@@ -161,6 +158,7 @@ export function PhoneBar({
   const { data: chronicle } = useServiceQuery(client, { _tag: "ReadChronicle" }, "chronicle-menu-badge");
   const unreadCount = unreadCountOf(chronicle ?? []);
   const { hasErrands, hasQuests } = barSlotsOf(selection);
+  const icons = barIconsOf(selection);
   return (
     <View pointerEvents="box-none" style={local.anchor}>
       <View accessibilityLabel="Tabs" accessibilityRole="tablist" style={[local.bar, blur]}>
@@ -188,8 +186,7 @@ export function PhoneBar({
         </Slot>
         <Slot isShown={hasQuests} width={tabWidth}>
           <BarTab
-            dot={selection.quest !== null}
-            icon="swords"
+            icon={icons.quests}
             isLit={tab === "quests"}
             label={tabLabelOf("quests")}
             name={tabLabelOf("quests")}
@@ -200,7 +197,7 @@ export function PhoneBar({
         </Slot>
         <Slot isShown={hasErrands} width={tabWidth}>
           <BarTab
-            icon="errands"
+            icon={icons.errands}
             isLit={tab === "errands"}
             label={tabLabelOf("errands")}
             name={tabLabelOf("errands")}
@@ -245,17 +242,6 @@ const local = StyleSheet.create({
     shadowOffset: { height: 6, width: 0 },
     shadowOpacity: 0.3,
     shadowRadius: 18,
-  },
-  dot: {
-    backgroundColor: colors.warningText,
-    borderColor: colors.accentSoft,
-    borderRadius: radii.pill,
-    borderWidth: 1.5,
-    height: 10,
-    position: "absolute",
-    right: -5,
-    top: -3,
-    width: 10,
   },
   fill: { backgroundColor: colors.accentText, borderRadius: 2, bottom: 5, height: 3, position: "absolute" },
   label: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
