@@ -12,6 +12,7 @@ import { call, temporary } from "./service.ts";
 const standInControls = [
   "STAND_IN_LOG",
   "STAND_IN_MODE",
+  "STAND_IN_WAKE_ERROR",
   "STAND_IN_COST",
   "STAND_IN_API_KEY_SOURCE",
   "STAND_IN_MODEL",

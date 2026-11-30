@@ -61,9 +61,9 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
+- To resume Retry after a turn no message started (CHG-0812 in `packages/service/src/work/threadRecovery.ts`, committed at `d497a811` on `fix/retry-failed-wake`, proof at `documentation/verification/2026-11-30-retry-failed-wake.md`; a live turn at a plan limit and the note's look await the owner), read the [current handoff](.agents/handoffs/2026-11-30-2121-retry-failed-wake.md). Handoffs are shared and committed.
+
 - To resume the phone bar's quest and errand icons and the pane icon tabs (single sword or errand branch once open, crossed swords or three branches when none, no gold dot; phone pane tabs are an icon bar whose selected tab unfolds its name; committed on `feat/phone-icon-tabs`, proof at `documentation/verification/2026-11-30-phone-icon-tabs.md`; the look on a phone awaits the owner), read the [current handoff](.agents/handoffs/2026-11-30-1530-phone-icon-tabs.md). Handoffs are shared and committed.
 
 - To resume the companion menu prototype layout (balanced two-column companion cards without Presets header or Custom entry, unified model-named fallback chain editor in `f230940f`, proof at `documentation/verification/2026-11-28-companion-menu-prototype.md`; C4 component test and live visual/fluidity review C5/C6 remaining), read the [current handoff](.agents/handoffs/2026-11-28-0006-companion-menu-prototype.md). Handoffs are shared and committed.
-
-- To resume running shell commands from message code blocks (fenced shell blocks, play button beside Copy, `!` terminal reuse with single-attempt exited-shell restart, reviewed and proof reproduced at `64339a82`; live desktop/browser check C4 remaining), read the [current handoff](.agents/handoffs/2026-11-27-1922-run-command-from-message.md). Handoffs are shared and committed.
 

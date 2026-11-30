@@ -40,6 +40,7 @@ Chronicler's composer supports the same handover request through `CompanionsTabL
 ## Acceptance
 
 - A failed thread handed over stays Failed until Retry, which runs its message on the new runner and leaves the line then (`handover.test.ts`).
+- Retry on a Failed thread with no message waiting (a turn Claude Code started itself after a background command) writes a fixed note, "Retry: the last turn failed before it finished. Carry on from where the conversation stands." (the failure's own text stays out of the turn's input), which is not the owner's own words, and runs it on the new runner; an ended quest is reopened first, with its journal entry (CHG-0812, CHG-0813, `claudeRetryWake.test.ts`).
 - A change leaves no line until a message runs on it; then one line for the final runner; none when changed back (`handover.test.ts`).
 - A model and effort change keeps the harness session; a harness change starts a new session with the history; a thread's first turn has no history (`handover.test.ts`).
 - Replies keep the harness and model that wrote them (`handover.test.ts`, `companionLabel.test.ts`).
