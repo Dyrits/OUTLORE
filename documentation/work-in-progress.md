@@ -1,5 +1,10 @@
 # Work in progress
 
+## Retry after a failed wake · 2026-11-30 · built and tested; no live turn
+
+CHG-0812 in `0.2.14-Pre-Alpha`: Retry after a turn no message started (Claude Code's wake after a background command, failed at the 5-hour limit) did nothing because no message waited; it now writes a "Retry: the last turn failed…" note, not the owner's own words, and runs it on the chosen Companion. The new test fails without the change.
+Next: with a real thread at a limit, change the Companion and press Retry; look at the note in the conversation; confirm the owner's thread was this case (a Failed thread with nothing waiting), since no failed thread of that kind was in the database when checked.
+
 ## Phone bar icons and pane icon tabs · 2026-11-30 · built and typechecked; phone not looked at
 
 CHG-0797 in `0.2.14-Pre-Alpha`: the bottom bar's Quests tab is crossed swords until a quest is open and then the single sword, and the Errands tab is the three-branch mark until an errand is open and then the single branch; the gold dot is gone. On a phone the pane tabs are an edge-to-edge icon bar whose selected tab unfolds its name; the desktop keeps the segmented control. [Proof](verification/2026-11-30-phone-icon-tabs.md): `barIconsOf` is tested and mutation-checked, typecheck passes; the look is awaiting the owner.
