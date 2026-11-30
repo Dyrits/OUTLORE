@@ -6,7 +6,7 @@ import { crossedSwordsPaths, Emblem, type EmblemName } from "../foundation/emble
 import { useIslandFrame } from "../foundation/islands";
 import { colors, fontSizes, radii, stateLabels, stateTones } from "../foundation/theme";
 import { ChipIcon } from "../ui/chips";
-import { errandIconPath } from "../ui/composerIcons";
+import { errandIconPath, errandsIconPath } from "../ui/composerIcons";
 import { notchWidth } from "./paneNotches";
 import { NewQuestIcon } from "./railActions";
 
@@ -167,7 +167,7 @@ function ErrandsMark() {
       viewBox="0 0 20 20"
       width={16}
     >
-      <Path d="M6 18V2M6 6c0 0 5 0 8-4M6 11c0 0 6 0 10-4M6 16c0 0 6 0 10-4" />
+      <Path d={errandsIconPath} />
     </Svg>
   );
 }

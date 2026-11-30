@@ -1,5 +1,10 @@
 # Work in progress
 
+## Phone bar icons and pane icon tabs · 2026-11-30 · built and typechecked; phone not looked at
+
+CHG-0797 in `0.2.14-Pre-Alpha`: the bottom bar's Quests tab is crossed swords until a quest is open and then the single sword, and the Errands tab is the three-branch mark until an errand is open and then the single branch; the gold dot is gone. On a phone the pane tabs are an edge-to-edge icon bar whose selected tab unfolds its name; the desktop keeps the segmented control. [Proof](verification/2026-11-30-phone-icon-tabs.md): `barIconsOf` is tested and mutation-checked, typecheck passes; the look is awaiting the owner.
+Next: look at it on a phone or narrow window (the unfolding, the icons for Missives, History and Quests, the scroll into view with six tabs), and add a component test of the tab bar if it stays.
+
 ## Companions tab: prototype layout · 2026-11-28 · built and tested; window and phone not looked at
 
 CHG-0796 in `0.2.14-Pre-Alpha` (branch `feat/companion-menu-prototype`): the Companions tab is two equal columns of cards (numbered models, provider icon, effort; no "Presets" header, no Custom entry, dashed **+ Add a companion**) with one chain editor (rows named by model, Primary pill, remove cross, **FALLBACK ORDER**, dashed **+ Add a model**, Discard, Save as new, primary Overwrite), replacing CHG-0789's Custom entry and edit mode. [Proof](verification/2026-11-28-companion-menu-prototype.md): Biome, app typecheck and 136 test files pass; C4 (stack handover after Overwrite and Save as new) unproven, C5 and C6 await the owner.

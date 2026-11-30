@@ -1,6 +1,7 @@
 import Svg, { Circle, G, Path } from "react-native-svg";
 import { crossedSwordsPaths, emblemPaths } from "../foundation/emblems";
 import { chipIcons } from "../ui/chips";
+import { errandIconPath, errandsIconPath } from "../ui/composerIcons";
 
 /** The quest's sword, the app's own emblem. */
 const swordPaths = emblemPaths.sword.map((path) => <Path d={path} key={path} />);
@@ -12,9 +13,15 @@ const keepPaths = chipIcons.realm.paths.map((path) => <Path d={path} key={path} 
 const drawings = {
   archive: <Path d="M4 5h16v4H4zM6 9v10h12V9M10 13h4" />,
   chronicle: <Path d="M5 5h14M5 10h14M5 15h9M5 20h6" />,
+  // The errand's own branch when one is open, and the list's three branches when none is.
+  errand: (
+    <G transform="translate(2 2)">
+      <Path d={errandIconPath} />
+    </G>
+  ),
   errands: (
     <G transform="translate(2 2)">
-      <Path d="M5 3v14M5 7h5a5 5 0 0 0 5-5M12 3l3-1 1 3" />
+      <Path d={errandsIconPath} />
     </G>
   ),
   gauge: <Path d="M4 17a8 8 0 1116 0M12 17l4-5" />,
@@ -31,7 +38,7 @@ const drawings = {
   swords: crossedSwordsPaths.map((path) => <Path d={path} key={path} />),
 } as const;
 
-/** The names of the icons the phone shell draws: the bar's four tabs, the top bar's menu button, and the side menu's places. */
+/** The names of the icons the phone shell draws: the bar's tabs (a quest's sword or the crossed swords, an errand's branch or the three), the top bar's menu button, and the side menu's places. */
 export type PhoneIconName = keyof typeof drawings;
 
 /** One phone shell icon as a stroked line drawing. */
