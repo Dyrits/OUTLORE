@@ -7,6 +7,7 @@ import { styles } from "../foundation/styles";
 import { colors, fontSizes, fonts } from "../foundation/theme";
 import { Fold, FoldGroup } from "../ui/fold";
 import { ProviderMark } from "../ui/providerMarks";
+import { modelsOf } from "./accountModels";
 import { CompanionBody } from "./companionBody";
 import { chainLabelOf } from "./presetChain";
 import { PresetChooser } from "./presetChooser";
@@ -181,9 +182,13 @@ export function CompanionPicker({
   // After every render, so the tab shows the runner as it is now.
   useEffect(() => publish?.(id, props, rank));
   const isOpen = onOpenTab !== undefined ? isTabOpen : dock === null ? isOverlayOpen : shownFor === id;
+  // The model's label is the account's own: an API key account names its models itself.
   const currentLabel = modelLabelOf(
     model,
-    harnesses?.harnesses.find((candidate) => candidate.name === harness)?.models,
+    modelsOf(
+      harnesses?.harnesses.find((candidate) => candidate.name === harness),
+      props.accountId,
+    ),
   );
   const press = onOpenTab ?? (() => (dock === null ? setIsOverlayOpen(!isOverlayOpen) : dock.open(id)));
   const closeOverlay = () => {

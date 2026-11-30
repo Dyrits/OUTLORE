@@ -104,15 +104,22 @@ export const loadAccountKeys = (vault: Vault["Service"], accountsRoot: string, r
     { discard: true },
   );
 
-/** Loads one account's key before a turn starts on it, when it is a key account whose key is not held yet; a sign-in account is left alone. */
+/**
+ * Loads one account's key before a turn starts on it, when it is a key account whose key is not held yet; a sign-in account is left alone.
+ * Gives why the turn cannot run when the key stays unreadable (the Vault is locked or the key is lost), or null: Claude Code must never start without the key, as it would sign in with the computer's own account instead.
+ */
 export const prepareAccountKey = Effect.fnUntraced(function* (
   vault: Vault["Service"],
   accountsRoot: string,
   accountId: string | null,
 ) {
-  if (accountId === null) return;
+  if (accountId === null) return null;
   const sql = yield* SqlClient.SqlClient;
-  const rows = yield* sql<KeyAccountRow>`
-    SELECT id, key_provider AS keyProvider, key_models AS keyModels FROM accounts WHERE id = ${accountId}`;
-  yield* loadAccountKeys(vault, accountsRoot, rows);
+  const [row] = yield* sql<KeyAccountRow & { label: string }>`
+    SELECT id, label, key_provider AS keyProvider, key_models AS keyModels FROM accounts WHERE id = ${accountId}`;
+  if (row === undefined || !isKeyProvider(row.keyProvider)) return null;
+  yield* loadAccountKeys(vault, accountsRoot, [row]);
+  return hasKeyEnvironment(accountFolderOf(accountsRoot, row.id))
+    ? null
+    : `The API key of "${row.label}" cannot be read from the Vault, which may be locked or may have lost it. Unlock the Vault or replace the key, then try again.`;
 });

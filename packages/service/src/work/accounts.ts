@@ -53,16 +53,16 @@ const readHarness = Effect.fnUntraced(function* (harness: HarnessName, rows: Rea
         label: row.label,
       })),
   ];
-  // An uninstalled harness reports nothing: every account reads as unknown.
+  // An uninstalled harness reports nothing: every account, a key account included, reads as unknown and lists no models; a key account whose key cannot be read is signed out and lists none either.
   const accounts = yield* Effect.forEach(
     listed,
     (account) =>
-      (account.keyProvider !== null
-        ? // A key account is signed in while its key is held; the harness's own status command knows nothing of it.
-          Effect.succeed(keySignInOf(account.keyProvider.name, account.configDirectory ?? ""))
-        : installation.problem === null
-          ? tools.readSignIn(harness, account.configDirectory)
-          : Effect.succeed({ detail: null, signIn: "Unknown" } satisfies SignInStatus)
+      (installation.problem !== null
+        ? Effect.succeed({ detail: null, signIn: "Unknown" } satisfies SignInStatus)
+        : account.keyProvider !== null
+          ? // A key account is signed in while its key is held; the harness's own status command knows nothing of it.
+            Effect.succeed(keySignInOf(account.keyProvider.name, account.configDirectory ?? ""))
+          : tools.readSignIn(harness, account.configDirectory)
       ).pipe(
         Effect.map((status): AccountStatus & { configDirectory: string | null } => ({
           ...status,
@@ -83,10 +83,10 @@ const readHarness = Effect.fnUntraced(function* (harness: HarnessName, rows: Rea
   const accountModels = yield* Effect.forEach(
     accounts.map((account, index) => ({ account, keyProvider: listed[index]?.keyProvider ?? null })),
     ({ account, keyProvider }) =>
-      keyProvider !== null
-        ? Effect.succeed(keyAccountModelsOf(keyProvider.name, keyProvider.models))
-        : installation.problem !== null || account.signIn === "SignedOut"
-          ? Effect.succeed(null)
+      installation.problem !== null || account.signIn === "SignedOut"
+        ? Effect.succeed(null)
+        : keyProvider !== null
+          ? Effect.succeed(keyAccountModelsOf(keyProvider.name, keyProvider.models))
           : tools.listModels(harness, account.configDirectory),
     { concurrency: "unbounded" },
   );

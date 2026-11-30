@@ -1,8 +1,9 @@
-import type { EffortChoice } from "@outlore/contracts";
+import { AccountId, type EffortChoice, type HarnessList } from "@outlore/contracts";
+import { Schema } from "effect";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { CompanionPanel } from "../../src/editors/companionPicker";
+import { CompanionPanel, CompanionPicker } from "../../src/editors/companionPicker";
 import { PresetEditor } from "../../src/editors/presetEditor";
 import { RunnerPickers } from "../../src/editors/runners";
 
@@ -118,5 +119,53 @@ describe("the companions of the Companions tab", () => {
     expect(markup).toContain("Opus 5.5");
     expect(markup).toContain("GPT-5");
     expect(markup).toContain("Nothing changed yet.");
+  });
+});
+
+describe("the Companion button of a thread on an API key account", () => {
+  const zai = Schema.decodeSync(AccountId)("zai-account");
+  const harnesses: HarnessList = {
+    harnesses: [
+      {
+        accounts: [
+          { detail: null, id: null, label: "Mac", signIn: "SignedIn" },
+          {
+            detail: "Z.ai · API key",
+            id: zai,
+            keyProvider: "zai",
+            label: "Z.ai plan",
+            models: [{ id: "glm-5.4", label: "GLM 5.4 (Z.ai)" }],
+            signIn: "SignedIn",
+          },
+        ],
+        models: [{ id: "claude-sonnet-5-5", label: "Sonnet 5.5" }],
+        name: "claude",
+        problem: null,
+        update: null,
+        version: "1",
+      },
+    ],
+  };
+  const button = (accountId: AccountId | null) =>
+    renderToStaticMarkup(
+      createElement(CompanionPicker, {
+        accountId,
+        effort: "default",
+        effortOptions: ["default"],
+        harness: "claude",
+        harnesses,
+        isAccountShown: true,
+        model: "glm-5.4",
+        onEffort: () => {},
+        onModel: () => {},
+      }),
+    );
+
+  it("names the model by the account's own label, as the rest of the app does", () => {
+    expect(button(zai)).toContain("GLM 5.4 (Z.ai)");
+  });
+
+  it("names a model the computer's own sign-in does not list by its identifier", () => {
+    expect(button(null)).not.toContain("GLM 5.4 (Z.ai)");
   });
 });

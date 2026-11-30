@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { type KeyProviderName, keyProviders } from "@outlore/contracts";
 
 // API key accounts (provider-accounts): the environment a key account adds to its harness's process.
@@ -23,6 +24,19 @@ export const forgetKeyEnvironment = (configDirectory: string): void => {
 /** The environment a key account adds to its harness's process; empty for the computer's own sign-in and for a sign-in account. */
 export const keyEnvironmentOf = (configDirectory: string | null): Readonly<Record<string, string>> =>
   configDirectory === null ? {} : (environments.get(configDirectory) ?? {});
+
+/**
+ * A digest of the key environment a key account adds to its harness's process, or null when it has none: what changes when the key does.
+ * A pooled process keeps the environment it started with, so its restart key carries this and a replaced key restarts it; the digest holds no key.
+ */
+export const keyDigestOf = (configDirectory: string | null): string | null => {
+  const environment = keyEnvironmentOf(configDirectory);
+  return Object.keys(environment).length === 0
+    ? null
+    : createHash("sha256")
+        .update(JSON.stringify(Object.entries(environment).sort()))
+        .digest("hex");
+};
 
 /** Whether the service holds a key environment for this account folder, so its key was read from the Vault. */
 export const hasKeyEnvironment = (configDirectory: string): boolean => environments.has(configDirectory);

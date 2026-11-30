@@ -4,8 +4,8 @@
   A `tools/list` failure of class `Failed` is currently silent (`warningOf` returns `null`, so a connector such as GitHub can show Ready in the Charter while offering threads no tools).
   The GitLab connector hardcodes `https://gitlab.com/api/v4/mcp`, so self-hosted GitLab tokens are refused until configurable instance URLs are supported.
 
-- **API key accounts `SPEC-01` to `SPEC-07` and non-Claude harnesses** (provider-accounts, CHG-0775; [ADR 0029](architecture-decision-record/0029-api-key-accounts-keep-the-key-in-the-vault-and-hand-it-to-one-harness.md)).
-  Resolve the seven open Specifications findings (`SPEC-01`–`SPEC-07`, tracked in [work in progress](work-in-progress.md)) test-first, run a live turn on an endpoint provider, decide on `WebSearch` for third-party endpoints, and extend API key accounts to Codex, OpenCode, Pi, Gemini, Cline, and other harnesses once each harness's command-env scrub is verified.
+- **API key accounts: live check and non-Claude harnesses** (provider-accounts, CHG-0775; [ADR 0029](architecture-decision-record/0029-api-key-accounts-keep-the-key-in-the-vault-and-hand-it-to-one-harness.md)).
+  The seven Specifications findings (`SPEC-01`–`SPEC-07`) were resolved in CHG-0805 to CHG-0811 (2026-11-30). Run a live turn on an endpoint provider, decide on `WebSearch` for third-party endpoints, and extend API key accounts to Codex, OpenCode, Pi, Gemini, Cline, and other harnesses once each harness's command-env scrub is verified.
 
 - **Phone control step 2: headless virtual-display spike** (phone-control, CHG-0771; [research](research/phone-headless-control-2026-11-26.md), [spike](capabilities/phone-control/spike-background-screen.md)).
   Run stage A of the shell-identity virtual-display spike on a real phone before writing the step 2 headless-control specification.
