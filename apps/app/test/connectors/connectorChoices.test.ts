@@ -73,8 +73,8 @@ describe("the server address sent with an install", () => {
   });
 
   it("is nothing when the field is empty or still the default, or the connector has no server of its own", () => {
-    expect(installAddressOf(hosted, "")).toBeUndefined();
-    expect(installAddressOf(hosted, "https://gitlab.com")).toBeUndefined();
-    expect(installAddressOf({}, "https://gitlab.corp.test")).toBeUndefined();
+    expect(installAddressOf(hosted, "")).toBeNull();
+    expect(installAddressOf(hosted, "https://gitlab.com")).toBeNull();
+    expect(installAddressOf({}, "https://gitlab.corp.test")).toBeNull();
   });
 });

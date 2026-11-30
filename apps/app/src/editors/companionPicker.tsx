@@ -1,13 +1,13 @@
 import { type ReactElement, useContext, useEffect, useId, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { CompanionPickerProps } from "../foundation/companionPickerProps";
-import { effortName, modelLabelOf, runnerSummaryOf } from "../foundation/formatting";
+import { effortName, runnerSummaryOf } from "../foundation/formatting";
 import { CompanionDockActions, CompanionTabOf } from "../foundation/shellContext";
 import { styles } from "../foundation/styles";
 import { colors, fontSizes, fonts } from "../foundation/theme";
 import { Fold, FoldGroup } from "../ui/fold";
 import { ProviderMark } from "../ui/providerMarks";
-import { modelsOf } from "./accountModels";
+import { accountModelLabelOf } from "./accountModels";
 import { CompanionBody } from "./companionBody";
 import { chainLabelOf } from "./presetChain";
 import { PresetChooser } from "./presetChooser";
@@ -183,13 +183,7 @@ export function CompanionPicker({
   useEffect(() => publish?.(id, props, rank));
   const isOpen = onOpenTab !== undefined ? isTabOpen : dock === null ? isOverlayOpen : shownFor === id;
   // The model's label is the account's own: an API key account names its models itself.
-  const currentLabel = modelLabelOf(
-    model,
-    modelsOf(
-      harnesses?.harnesses.find((candidate) => candidate.name === harness),
-      props.accountId,
-    ),
-  );
+  const currentLabel = accountModelLabelOf(harnesses, harness, props.accountId, model);
   const press = onOpenTab ?? (() => (dock === null ? setIsOverlayOpen(!isOverlayOpen) : dock.open(id)));
   const closeOverlay = () => {
     setIsOverlayOpen(false);

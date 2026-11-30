@@ -7,14 +7,16 @@ import { colors, fontSizes, fonts, radii } from "../foundation/theme";
 import { chipIcons } from "../ui/chips";
 import { errandsIconPath } from "../ui/composerIcons";
 
-/** The side padding of the pane the tabs sit in; a phone's tab bar reaches past it to the window's edges. */
-const paneGutter = 16;
+/** The side padding of a phone's pane, which its tab bar reaches past to the window's edges. */
+export const paneGutter = 16;
 const unfoldMilliseconds = 240;
+// How much of the tab before the selected one stays in sight when the bar scrolls the selected tab into view.
+const scrollLeadIn = 24;
 
 type TabIcon = { readonly paths: ReadonlyArray<string>; readonly viewBox: string };
 
-/** What each tab is drawn as on a phone: the same drawings the chips, the pane strip and the bottom bar give these things. */
-const tabIcons: Readonly<Record<string, TabIcon>> = {
+// The same drawings the chips, the pane strip and the bottom bar give these things.
+const tabIcons = {
   Companions: chipIcons.companion,
   Errand: chipIcons.errand,
   Errands: { paths: [errandsIconPath], viewBox: "0 0 20 20" },
@@ -25,12 +27,12 @@ const tabIcons: Readonly<Record<string, TabIcon>> = {
   Realm: chipIcons.realm,
   Ritual: chipIcons.ritual,
   Rituals: chipIcons.ritual,
-};
+} satisfies Record<string, TabIcon>;
 
-/**
- * One tab of the phone's bar: its icon alone, and while selected the icon with its name unfolding beside it, over an
- * underline. The name is measured once, and the width it unfolds to animates up to it.
- */
+/** The names a pane's tab can carry, each drawn as an icon on a phone. */
+export type TabName = keyof typeof tabIcons;
+
+/** One tab of the phone's bar: its icon alone, or while selected the icon with its name unfolded beside it. */
 function IconTab({
   icon,
   isSelected,
@@ -38,13 +40,14 @@ function IconTab({
   onFocus,
   onPress,
 }: {
-  icon: TabIcon | undefined;
+  icon: TabIcon;
   isSelected: boolean;
   name: string;
   /** Told where the tab starts once it is selected, so the bar can scroll it into view. */
   onFocus: (x: number) => void;
   onPress: () => void;
 }) {
+  // The name is measured once, and the width it unfolds to animates up to it, over an underline.
   const [labelWidth, setLabelWidth] = useState(0);
   const unfolded = useRef(new Animated.Value(isSelected ? 1 : 0)).current;
   useEffect(() => {
@@ -56,8 +59,6 @@ function IconTab({
     }).start();
   }, [isSelected, unfolded]);
   const ink = isSelected ? colors.accentText : colors.textMuted;
-  // Without an icon the name is all the tab has, so it shows always.
-  const isNameAlone = icon === undefined;
   return (
     <Pressable
       accessibilityLabel={name}
@@ -69,22 +70,20 @@ function IconTab({
       onPress={onPress}
       style={[local.tab, isSelected && local.tabSelected]}
     >
-      {icon !== undefined && (
-        <Svg
-          fill="none"
-          height={22}
-          stroke={ink}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.7}
-          viewBox={icon.viewBox}
-          width={22}
-        >
-          {icon.paths.map((path) => (
-            <Path d={path} key={path} />
-          ))}
-        </Svg>
-      )}
+      <Svg
+        fill="none"
+        height={22}
+        stroke={ink}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.7}
+        viewBox={icon.viewBox}
+        width={22}
+      >
+        {icon.paths.map((path) => (
+          <Path d={path} key={path} />
+        ))}
+      </Svg>
       {/* The name, drawn off sight once to learn how wide it is. */}
       <Text
         accessibilityElementsHidden
@@ -98,9 +97,9 @@ function IconTab({
       </Text>
       <Animated.View
         style={{
-          opacity: isNameAlone ? 1 : unfolded,
+          opacity: unfolded,
           overflow: "hidden",
-          width: isNameAlone ? labelWidth : unfolded.interpolate({ inputRange: [0, 1], outputRange: [0, labelWidth] }),
+          width: unfolded.interpolate({ inputRange: [0, 1], outputRange: [0, labelWidth] }),
         }}
       >
         <Text numberOfLines={1} style={[local.label, { color: ink, width: labelWidth }]}>
@@ -111,11 +110,8 @@ function IconTab({
   );
 }
 
-/**
- * The tabs under a pane's header select the body shown within that pane. On a phone they are a bar of icons that runs
- * edge to edge under the header: the selected tab unfolds its name beside its icon, and the others stay icons.
- */
-export function PaneTabs<Name extends string>({
+/** The tabs under a pane's header, which select the body shown within that pane. */
+export function PaneTabs<Name extends TabName>({
   isTouch = false,
   names,
   onSelect,
@@ -127,6 +123,8 @@ export function PaneTabs<Name extends string>({
   selected: Name;
 }) {
   const scroller = useRef<ScrollViewInstance>(null);
+  // On a phone they are a bar of icons running edge to edge under the header: the selected tab unfolds its name beside
+  // its icon, and the others stay icons.
   if (isTouch)
     return (
       <View style={local.bar}>
@@ -144,7 +142,7 @@ export function PaneTabs<Name extends string>({
               isSelected={selected === name}
               key={name}
               name={name}
-              onFocus={(x) => scroller.current?.scrollTo({ animated: true, x: Math.max(0, x - 24) })}
+              onFocus={(x) => scroller.current?.scrollTo({ animated: true, x: Math.max(0, x - scrollLeadIn) })}
               onPress={() => onSelect(name)}
             />
           ))}

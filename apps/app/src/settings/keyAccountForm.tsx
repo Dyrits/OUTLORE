@@ -20,6 +20,7 @@ import {
   modelsPlaceholderOf,
   namedModelsOf,
   submittedKeyOf,
+  submittedNewKeyOf,
 } from "./providerRules";
 import { providerStyles } from "./providerStyles";
 
@@ -60,8 +61,8 @@ export function AddKeyAccount({
     setModels("");
   };
   const add = () => {
-    const submitted = submittedKeyOf({ isBusy, key });
-    if (submitted === null || !canSubmitNewKeyAccount({ isBusy, key, models, provider })) return;
+    const submitted = submittedNewKeyOf({ isBusy, key, models, provider });
+    if (submitted === null) return;
     setBusy(true);
     client
       .request({

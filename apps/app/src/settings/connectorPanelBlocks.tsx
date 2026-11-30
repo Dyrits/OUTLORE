@@ -83,6 +83,7 @@ export function InstallBlock({
   const [apps, setApps] = useState(() => chosenAppsOf(card));
   const [address, setAddress] = useState(() => card.instance?.defaultUrl ?? "");
   if (!isInstalling) return <Button label="Install" onPress={() => setInstalling(true)} />;
+  const instanceUrl = installAddressOf(card, address);
   return (
     <View style={local.stack}>
       {card.notice !== null && <Text style={styles.body}>{card.notice}</Text>}
@@ -122,9 +123,7 @@ export function InstallBlock({
                 connectorId: card.id,
                 hasConfirmedNotice: true,
                 ...(card.apps.length > 0 ? { apps } : {}),
-                ...(installAddressOf(card, address) === undefined
-                  ? {}
-                  : { instanceUrl: installAddressOf(card, address) }),
+                ...(instanceUrl === null ? {} : { instanceUrl }),
               });
               setInstalling(false);
               if (card.apps.length > 0 && !isRemote) {
