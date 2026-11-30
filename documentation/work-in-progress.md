@@ -2,7 +2,7 @@
 
 ## Retry after a failed wake · 2026-11-30 · built and tested; no live turn
 
-CHG-0812 in `0.2.14-Pre-Alpha`: Retry after a turn no message started (Claude Code's wake after a background command, failed at the 5-hour limit) did nothing because no message waited; it now writes a "Retry: the last turn failed…" note, not the owner's own words, and runs it on the chosen Companion. The new test fails without the change.
+CHG-0812 in `0.2.14-Pre-Alpha`: Retry after a turn no message started (Claude Code's wake after a background command, failed at the 5-hour limit) did nothing because no message waited; it now writes a fixed "Retry: the last turn failed…" note without the failure's text, not the owner's own words, and runs it on the chosen Companion, reopening an ended quest with its journal entry first (CHG-0813, review of PR 7). The new test fails without the change.
 Next: with a real thread at a limit, change the Companion and press Retry; look at the note in the conversation; confirm the owner's thread was this case (a Failed thread with nothing waiting), since no failed thread of that kind was in the database when checked.
 
 ## Phone bar icons and pane icon tabs · 2026-11-30 · built and typechecked; phone not looked at
