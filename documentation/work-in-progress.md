@@ -1,5 +1,12 @@
 # Work in progress
 
+## Review round on the connectors, key accounts and phone tabs · 2026-11-30 · reviewed, fixed and verified on branch `feat/connector-gaps-api-key-fixes`; window, phone and live checks pending
+
+CHG-0813 and CHG-0814 in `0.2.14-Pre-Alpha`: the Standards and Specifications review of CHG-0797 to CHG-0811 (24 findings, none blocking, none dismissed) was applied, and its new backup-Companion test found a real hang (CHG-0814).
+[Proof](verification/2026-11-30-review-round-connectors-keys-tabs.md).
+Open for the owner: SPC-07 (the errand starter keeps the segmented tabs on a phone) and the Companion button's wording for a key account that reads signed out.
+Next: the phone look at CHG-0797, reinstall GitLab at `https://gitlab.hipay.org`, check GitHub lists its tools, add a real key and send a turn.
+
 ## Connector gaps: Failed listing, GitHub session, GitLab address · 2026-11-30 · built and tested; no live token
 
 CHG-0798, CHG-0799 and CHG-0800 in `0.2.14-Pre-Alpha`: a tool listing that fails in the class `Failed` now warns the thread and shows Needs connecting (in memory, cleared by the next good listing); GitHub's entry opens an MCP session before listing; GitLab's Install step takes the address of the owner's own GitLab (`<address>/api/v4/mcp`), chosen at install. [Proof](verification/2026-11-30-connector-gaps.md): the new tests fail without the changes.
