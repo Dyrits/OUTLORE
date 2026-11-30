@@ -9,6 +9,7 @@ import {
   modelsPlaceholderOf,
   namedModelsOf,
   submittedKeyOf,
+  submittedNewKeyOf,
   versionOf,
 } from "../../src/settings/providerRules";
 
@@ -83,6 +84,15 @@ describe("submitting an API key", () => {
   it("refuses a key of only whitespace in both forms", () => {
     expect(canSubmitNewKeyAccount({ isBusy: false, key: "  \n ", models: "", provider: "zai" })).toBe(false);
     expect(canSubmitReplacementKey({ isBusy: false, key: "   " })).toBe(false);
+  });
+
+  it("sends the new account's key only when the button would be enabled, so Enter and the button cannot diverge", () => {
+    const form = { isBusy: false, key: "  sk-1\n", models: "", provider: "openrouter" } as const;
+    expect(submittedNewKeyOf(form)).toBeNull();
+    expect(canSubmitNewKeyAccount(form)).toBe(false);
+    expect(submittedNewKeyOf({ ...form, models: "model-a" })).toBe("sk-1");
+    expect(canSubmitNewKeyAccount({ ...form, models: "model-a" })).toBe(true);
+    expect(submittedNewKeyOf({ ...form, isBusy: true, models: "model-a" })).toBeNull();
   });
 
   it("sends the key trimmed, as pasted keys often carry a line end", () => {

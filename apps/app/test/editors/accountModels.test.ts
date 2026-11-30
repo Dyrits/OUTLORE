@@ -1,7 +1,7 @@
 import { AccountId, type HarnessInfo, type HarnessList } from "@outlore/contracts";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
-import { harnessOfAccount, modelsOf, tabsOf } from "../../src/editors/accountModels";
+import { accountModelLabelOf, harnessOfAccount, modelsOf, tabsOf } from "../../src/editors/accountModels";
 
 const work = Schema.decodeSync(AccountId)("work");
 const model = (id: string) => ({ id, label: id });
@@ -84,5 +84,16 @@ describe("modelsOf and harnessOfAccount", () => {
     expect(modelsOf(info, null).map((option) => option.id)).toEqual(["sonnet"]);
     expect(modelsOf(info, work).map((option) => option.id)).toEqual(["claude-first"]);
     expect(harnessOfAccount(info, null)?.models.map((option) => option.id)).toEqual(["sonnet"]);
+  });
+});
+
+describe("the Companion button's model label", () => {
+  const named = list([harness("claude", [own({ models: [{ id: "sonnet", label: "Team Sonnet" }] }), added()])]);
+
+  it("is the label the account gives the model, else the harness's, else the model's own name", () => {
+    expect(accountModelLabelOf(named, "claude", null, "sonnet")).toBe("Team Sonnet");
+    expect(accountModelLabelOf(named, "claude", work, "claude-first")).toBe("claude-first");
+    expect(accountModelLabelOf(named, "claude", work, "default")).toBe("Default model");
+    expect(accountModelLabelOf(null, "claude", null, "sonnet")).toBe("Sonnet");
   });
 });

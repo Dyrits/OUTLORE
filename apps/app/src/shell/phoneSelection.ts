@@ -160,11 +160,9 @@ export const barSlotsOf = (selection: PhoneSelection) => ({
   hasQuests: selection.realm !== null || selection.quest !== null,
 });
 
-/**
- * The icons of the Quests and Errands tabs: the crossed swords and the errand list's three branches while nothing is
- * chosen, and the quest's own sword and the errand's own branch once it is, so the bar says what it returns to.
- */
+/** The icons of the Quests and Errands tabs: each the list's own while nothing is chosen, else that quest's or errand's own. */
 export const barIconsOf = (selection: PhoneSelection) => ({
+  // So the bar says what it returns to: the crossed swords and the three branches, or the one sword and the one branch.
   errands: selection.errand === null ? ("errands" as const) : ("errand" as const),
   quests: selection.quest === null ? ("swords" as const) : ("sword" as const),
 });

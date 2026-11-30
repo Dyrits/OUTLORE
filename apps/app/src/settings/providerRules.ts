@@ -44,8 +44,8 @@ export const modelsPlaceholderOf = (provider: KeyProviderName): string =>
 export const submittedKeyOf = ({ isBusy, key }: { readonly isBusy: boolean; readonly key: string }): string | null =>
   isBusy || key.trim() === "" ? null : key.trim();
 
-/** Whether the Add API key account form can be submitted. */
-export const canSubmitNewKeyAccount = ({
+/** The key the Add API key account form sends, or null while it cannot be submitted: one rule for its button and Enter. */
+export const submittedNewKeyOf = ({
   isBusy,
   key,
   models,
@@ -55,8 +55,12 @@ export const canSubmitNewKeyAccount = ({
   readonly key: string;
   readonly models: string;
   readonly provider: KeyProviderName;
-}): boolean =>
-  submittedKeyOf({ isBusy, key }) !== null && (!isModelListRequired(provider) || namedModelsOf(models).length > 0);
+}): string | null =>
+  !isModelListRequired(provider) || namedModelsOf(models).length > 0 ? submittedKeyOf({ isBusy, key }) : null;
+
+/** Whether the Add API key account form can be submitted. */
+export const canSubmitNewKeyAccount = (form: Parameters<typeof submittedNewKeyOf>[0]): boolean =>
+  submittedNewKeyOf(form) !== null;
 
 /** Whether the Replace API key form can be submitted. */
 export const canSubmitReplacementKey = ({ isBusy, key }: { readonly isBusy: boolean; readonly key: string }): boolean =>

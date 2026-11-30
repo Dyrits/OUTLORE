@@ -4,14 +4,31 @@ import {
   type HarnessList,
   type HarnessName,
   harnessNames,
+  type ModelChoice,
   type ModelOption,
 } from "@outlore/contracts";
+import { modelLabelOf } from "../foundation/formatting";
 
 export { harnessNames };
 
 /** The models a harness offers one account: that account's own list when the host read it, else the harness's. */
 export const modelsOf = (info: HarnessInfo | undefined, accountId: AccountId | null): ReadonlyArray<ModelOption> =>
   info?.accounts.find((account) => account.id === accountId)?.models ?? info?.models ?? [];
+
+/** The label of a model as one account of a harness names it, for the Companion button. */
+export const accountModelLabelOf = (
+  harnesses: HarnessList | null | undefined,
+  harness: HarnessName,
+  accountId: AccountId | null,
+  model: ModelChoice,
+): string =>
+  modelLabelOf(
+    model,
+    modelsOf(
+      harnesses?.harnesses.find((candidate) => candidate.name === harness),
+      accountId,
+    ),
+  );
 
 /** The harness as one account sees it: its models are that account's. */
 export const harnessOfAccount = (
