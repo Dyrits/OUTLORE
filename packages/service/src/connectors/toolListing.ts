@@ -16,14 +16,14 @@ import type { SecretMissing, VaultPort, VaultUnavailable } from "./vaultPort.ts"
 /** A failure of a call or a listing, whichever part of it failed: the server, a missing secret, or the Vault. */
 export type CredentialedFailure = BackendFailure | SecretMissing | VaultUnavailable;
 
-/** What a failure comes to: the public class, and whether it is the server that refused the credentials. */
+/** What a failure comes to: the public class, whether the server answered with something the adapter cannot read (class Failed), and whether it is the server that refused the credentials. */
 export const failureOutcomeOf = (
   failure: CredentialedFailure,
-): { errorClass: ConnectorErrorClass; isRefused: boolean } =>
+): { errorClass: ConnectorErrorClass; isFailed: boolean; isRefused: boolean } =>
   failure._tag === "BackendFailure"
-    ? { errorClass: failure.class, isRefused: failure.class === "Disconnected" }
+    ? { errorClass: failure.class, isFailed: failure.class === "Failed", isRefused: failure.class === "Disconnected" }
     : // A missing secret or an unreadable Vault is not a refusal by the server: the connector shows what it lacks, and nothing is written for it, since the state is read again each time.
-      { errorClass: "Disconnected", isRefused: false };
+      { errorClass: "Disconnected", isFailed: false, isRefused: false };
 
 /** The tools a server listed that a thread may be offered by name. */
 const usableNamesOf = (tools: ReadonlyArray<BackendTool>) => {
@@ -45,10 +45,10 @@ export const makeToolListing = (dependencies: {
   readonly backends: ConnectorBackends["Service"];
   readonly vault: VaultPort["Service"];
   /** The address of a connector's own server chosen at install, or null for its default; absent, every connector is at its default. */
-  readonly instanceUrlOf?: (connectorId: string) => Effect.Effect<string | null>;
+  readonly readInstanceUrl?: (connectorId: string) => Effect.Effect<string | null>;
 }) => {
   const { backends, vault } = dependencies;
-  const instanceUrlOf = dependencies.instanceUrlOf ?? (() => Effect.succeed(null));
+  const readInstanceUrl = dependencies.readInstanceUrl ?? (() => Effect.succeed(null));
   const opened = new Map<string, ConnectorBackend>();
   const cache = new Map<string, ReadonlyArray<BackendTool>>();
   // Connectors whose last listing failed in class Failed: kept in memory only, so a listing that works clears it without the owner doing anything.
@@ -62,7 +62,7 @@ export const makeToolListing = (dependencies: {
           const existing = opened.get(entry.id);
           if (existing !== undefined) return Effect.succeed(existing);
           return restore(
-            instanceUrlOf(entry.id).pipe(
+            readInstanceUrl(entry.id).pipe(
               Effect.flatMap((instanceUrl) => backends.open(entryAtInstance(entry, instanceUrl))),
             ),
           ).pipe(Effect.tap((backend) => Effect.sync(() => void opened.set(entry.id, backend))));
@@ -86,7 +86,7 @@ export const makeToolListing = (dependencies: {
       Effect.catch((failure) =>
         Effect.sync((): Listing => {
           cache.delete(entry.id);
-          if (failureOutcomeOf(failure).errorClass === "Failed") failedListings.add(entry.id);
+          if (failureOutcomeOf(failure).isFailed) failedListings.add(entry.id);
           else failedListings.delete(entry.id);
           return { _tag: "Failed", failure };
         }),

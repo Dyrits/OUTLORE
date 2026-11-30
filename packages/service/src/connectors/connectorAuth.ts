@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { type Changes, invalid, notFound, ServiceFailure } from "../core/index.ts";
 import { probeApplePermissions } from "./applePermission.ts";
-import { credentialsOf, defaultAppsOf, entryOf, instanceBackendOf, isOAuthEntry, oauthSecretKind } from "./catalog.ts";
+import { credentialsOf, defaultAppsOf, entryAtInstance, entryOf, isOAuthEntry, oauthSecretKind } from "./catalog.ts";
 import { type CallDependencies, narrowPermittedTools } from "./connectorCall.ts";
 import { type CardDependencies, readCard } from "./connectorCards.ts";
 import { readConnectorRecord, writeNeeds } from "./connectorStore.ts";
@@ -54,7 +54,10 @@ export const signInConnector = (dependencies: AuthFlowDependencies, connectorId:
     if (record === null || record.isRemoving) {
       return yield* invalid("Install that connector before signing in.");
     }
-    const session = yield* runOAuthSignIn(instanceBackendOf(entry, record.instanceUrl), {
+    // The sign-in runs against the owner's own server when one was chosen at install, so its token is the one that server accepts.
+    const reached = entryAtInstance(entry, record.instanceUrl);
+    if (!isOAuthEntry(reached)) return yield* invalid("That connector does not sign in through OAuth.");
+    const session = yield* runOAuthSignIn(reached.backend, {
       openBrowser: dependencies.openBrowser,
     }).pipe(Effect.mapError((failure) => new ServiceFailure({ kind: "ExecutionFailure", message: failure.message })));
     yield* dependencies.vault.putOrReplace(entry.id, oauthSecretKind, encodeOAuthSession(session)).pipe(

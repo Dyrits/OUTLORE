@@ -130,12 +130,12 @@ export const isRunnableOn = (entry: CatalogEntry, platform: NodeJS.Platform) =>
   entry.platform === "Any" || platform === "darwin";
 
 /** An entry whose backend is the Streamable-HTTP one, which is where OAuth sign-in happens. */
-export type HttpCatalogEntry = CatalogEntry & { readonly backend: Extract<CatalogBackend, { readonly _tag: "Http" }> };
+type HttpCatalogEntry = CatalogEntry & { readonly backend: Extract<CatalogBackend, { readonly _tag: "Http" }> };
 
 /**
  * The address the owner typed for a connector's own server, in the form it is kept (https, no trailing slash), or null when the entry has no server of its own to choose or the address is not one a key may be sent to: not https, carrying a user or password, a query or a fragment.
  */
-export const instanceUrlOf = (entry: CatalogEntry, input: string): string | null => {
+export const parseInstanceUrl = (entry: CatalogEntry, input: string): string | null => {
   if (entry.instance === undefined || entry.backend._tag !== "Http") return null;
   let url: URL;
   try {
@@ -148,17 +148,11 @@ export const instanceUrlOf = (entry: CatalogEntry, input: string): string | null
   return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
 };
 
-/** The Http backend of an entry reached at the owner's own server, or as the entry has it when no address was chosen. */
-export const instanceBackendOf = (entry: HttpCatalogEntry, instanceUrl: string | null) =>
-  instanceUrl === null || entry.instance === undefined
-    ? entry.backend
-    : { ...entry.backend, url: `${instanceUrl}${entry.instance.path}` };
-
 /** The entry as its connector reaches it: at the owner's own server when one was chosen at install. */
 export const entryAtInstance = (entry: CatalogEntry, instanceUrl: string | null): CatalogEntry =>
   instanceUrl === null || entry.instance === undefined || entry.backend._tag !== "Http"
     ? entry
-    : { ...entry, backend: instanceBackendOf({ ...entry, backend: entry.backend }, instanceUrl) };
+    : { ...entry, backend: { ...entry.backend, url: `${instanceUrl}${entry.instance.path}` } };
 
 /** Whether an entry authenticates through the generic MCP OAuth 2.1 browser sign-in flow. */
 export const isOAuthEntry = (entry: CatalogEntry): entry is HttpCatalogEntry =>

@@ -136,7 +136,7 @@ const make = (options: ConnectorsOptions) =>
     const provided = Effect.provideService(SqlClient.SqlClient, sql);
     const listing = makeToolListing({
       backends,
-      instanceUrlOf: (connectorId) =>
+      readInstanceUrl: (connectorId) =>
         readConnectorRecord(connectorId).pipe(
           provided,
           Effect.map((record) => record?.instanceUrl ?? null),
@@ -181,7 +181,7 @@ const make = (options: ConnectorsOptions) =>
         if (hadFailedListing) yield* changes.publish;
         return;
       }
-      if (failureOutcomeOf(result.failure).errorClass === "Failed") {
+      if (failureOutcomeOf(result.failure).isFailed) {
         // A server that answers with an unusable listing is not a refusal: nothing is stored, the Charter reads it from memory, and the next good listing clears it.
         if (threadId !== null) yield* notices.warn(threadId, failedListingWarningOf(entry.name));
         if (!hadFailedListing) yield* changes.publish;

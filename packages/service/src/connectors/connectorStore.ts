@@ -36,18 +36,18 @@ type ConnectorRow = {
   readonly options: string;
 };
 
-const recordOf = (row: ConnectorRow): ConnectorRecord => ({
-  apps: Option.match(decodeOptions(row.options), { onNone: () => null, onSome: (options) => options.apps ?? null }),
-  id: row.id,
-  installedAt: row.installedAt,
-  instanceUrl: Option.match(decodeOptions(row.options), {
-    onNone: () => null,
-    onSome: (options) => options.instanceUrl ?? null,
-  }),
-  isEnabled: row.isEnabled === 1,
-  isRemoving: row.isRemoving === 1,
-  needs: row.needs,
-});
+const recordOf = (row: ConnectorRow): ConnectorRecord => {
+  const options = Option.getOrNull(decodeOptions(row.options));
+  return {
+    apps: options?.apps ?? null,
+    id: row.id,
+    installedAt: row.installedAt,
+    instanceUrl: options?.instanceUrl ?? null,
+    isEnabled: row.isEnabled === 1,
+    isRemoving: row.isRemoving === 1,
+    needs: row.needs,
+  };
+};
 
 /** Every installed connector, in the order they were installed. */
 export const readConnectorRecords = Effect.gen(function* () {

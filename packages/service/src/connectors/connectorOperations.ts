@@ -3,7 +3,7 @@ import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
 import type { ConnectorCalls } from "./calls.ts";
-import { catalogToolOf, defaultAppsOf, entryOf, instanceUrlOf, isRunnableOn, isToolName } from "./catalog.ts";
+import { catalogToolOf, defaultAppsOf, entryOf, isRunnableOn, isToolName, parseInstanceUrl } from "./catalog.ts";
 import { narrowSnapshotsToOffered, type StateDependencies } from "./connectorState.ts";
 import {
   type ChoiceLevel,
@@ -63,7 +63,7 @@ export const installConnector = Effect.fnUntraced(function* (
   const apps = entry.apps.length === 0 ? null : [...new Set(request.apps ?? defaultAppsOf(entry))];
   if (request.instanceUrl !== undefined && entry.instance === undefined)
     return yield* invalid(`${entry.name} has no server of your own to choose.`);
-  const instanceUrl = request.instanceUrl === undefined ? null : instanceUrlOf(entry, request.instanceUrl);
+  const instanceUrl = request.instanceUrl === undefined ? null : parseInstanceUrl(entry, request.instanceUrl);
   if (request.instanceUrl !== undefined && instanceUrl === null)
     return yield* invalid(
       `Give the address of your ${entry.name} server as https://, with no user, password or query: a key is never sent over plain http.`,
