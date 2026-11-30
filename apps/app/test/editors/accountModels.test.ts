@@ -85,6 +85,14 @@ describe("modelsOf and harnessOfAccount", () => {
     expect(modelsOf(info, work).map((option) => option.id)).toEqual(["claude-first"]);
     expect(harnessOfAccount(info, null)?.models.map((option) => option.id)).toEqual(["sonnet"]);
   });
+
+  it("offers a signed-out account no model, not the models the computer's own sign-in has", () => {
+    const signedOut = harness("claude", [own({ models: [model("sonnet")] }), added({ signIn: "SignedOut" })]);
+    expect(modelsOf(signedOut, work)).toEqual([]);
+    expect(harnessOfAccount(signedOut, work)?.models).toEqual([]);
+    // The account that is signed in keeps its models.
+    expect(modelsOf(signedOut, null).map((option) => option.id)).toEqual(["sonnet"]);
+  });
 });
 
 describe("the Companion button's model label", () => {

@@ -81,7 +81,7 @@ Standing permissions still apply. Full access approvals appear in the history as
 
 ### Permissions page
 
-- The Workshop has no Permissions section of its own (CHG-0813). Permissions are part of the **Companions** section, as the owner asked, and global for now: a **Permissions** card there holds the one default permission mode, chosen inline from the four modes, with what the chosen mode means, which threads it covers (every thread without a mode of its own, whichever companion runs it), and what the sandbox lacks at the modes that lean on it. A mode of a companion's or a model's own is a later extension that would sit in the same card; it does not exist yet, and the setting stays the one `defaultPermissionMode`. On a phone the card is part of the same section.
+- The Workshop has no Permissions section of its own (CHG-0819). Permissions are part of the **Companions** section, as the owner asked, and global for now: a **Permissions** card there holds the one default permission mode, chosen inline from the four modes, with what the chosen mode means, which threads it covers (every thread without a mode of its own, whichever companion runs it), and what the sandbox lacks at the modes that lean on it. A mode of a companion's or a model's own is a later extension that would sit in the same card; it does not exist yet, and the setting stays the one `defaultPermissionMode`. On a phone the card is part of the same section.
 - A row of that card, **Standing permissions and history**, opens the Permissions page with:
   - the standing permissions, each with its scope, widenable to everywhere and removable;
   - the history of every answer across threads, filterable by mission.

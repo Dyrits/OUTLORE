@@ -11,9 +11,15 @@ import { modelLabelOf } from "../foundation/formatting";
 
 export { harnessNames };
 
-/** The models a harness offers one account: that account's own list when the host read it, else the harness's. */
-export const modelsOf = (info: HarnessInfo | undefined, accountId: AccountId | null): ReadonlyArray<ModelOption> =>
-  info?.accounts.find((account) => account.id === accountId)?.models ?? info?.models ?? [];
+/**
+ * The models a harness offers one account: that account's own list when the host read it, else the harness's. A
+ * signed-out account offers none: the harness's list comes from another sign-in, which it must not lend.
+ */
+export const modelsOf = (info: HarnessInfo | undefined, accountId: AccountId | null): ReadonlyArray<ModelOption> => {
+  const account = info?.accounts.find((candidate) => candidate.id === accountId);
+  if (account?.signIn === "SignedOut") return [];
+  return account?.models ?? info?.models ?? [];
+};
 
 /** The label of a model as one account of a harness names it, for the Companion button. */
 export const accountModelLabelOf = (

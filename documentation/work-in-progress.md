@@ -10,8 +10,13 @@ Next: the phone look at CHG-0797, reinstall GitLab at `https://gitlab.hipay.org`
 
 ## Permissions in the Companions section · 2026-11-30 · built and tested; window and phone not looked at
 
-CHG-0813 in `0.2.14-Pre-Alpha`: the Workshop's Permissions section is gone; the Companions section has a Permissions card with the one global default permission mode chosen inline and a row that opens the Permissions page (standing permissions and history only). The Workshop opens at Look and feel. [Proof](verification/2026-11-30-companion-permissions.md): the tests failed before the change.
+CHG-0819 in `0.2.14-Pre-Alpha`: the Workshop's Permissions section is gone; the Companions section has a Permissions card with the one global default permission mode chosen inline and a row that opens the Permissions page (standing permissions and history only). The Workshop opens at Look and feel. [Proof](verification/2026-11-30-companion-permissions.md): the tests failed before the change.
 Next: look at the card in the light and dark themes on the desktop and on a phone (the card's length under the Presets card, the narrow layout, the phone's "Let threads use this phone" card beneath it); a mode of a companion's or model's own is the later step the card's wording leaves room for.
+
+## PR #6 review fixes · 2026-12-01 · built and tested; replies to CodeRabbit not yet posted
+
+CHG-0820: the Auto note says each command asks; a signed-out account offers no model in the runner editor; a listing that a removal replaced writes nothing and a secret is not sent through the removed installation's backend. The review's other connector findings are answered by `main` (CHG-0815 to CHG-0817). [Proof](verification/2026-11-30-pr6-review-fixes.md).
+Next: push the branch and answer the review threads (the owner approves each); the earlier look at the Permissions card is still open.
 
 ## Connector gaps: Failed listing, GitHub session, GitLab address · 2026-11-30 · built and tested; no live token
 

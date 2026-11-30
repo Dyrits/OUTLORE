@@ -1,8 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 import type { ConnectorChoiceLevel } from "@outlore/contracts";
-import { Effect } from "effect";
-import type { ConnectorBackend } from "../../src/connectors/backend.ts";
-import { failureOf, fakeBackendsLayer } from "../fixtures/connectorBackend.ts";
+import { Effect, Fiber } from "effect";
+import type { BackendTool, ConnectorBackend } from "../../src/connectors/backend.ts";
+import { Connectors } from "../../src/connectors/index.ts";
+import { failureOf, fakeBackendsLayer, testSecret } from "../fixtures/connectorBackend.ts";
 import { install, inWorld, untilIdle, untilReplies } from "../fixtures/connectorWorld.ts";
 import { call, send, startMission } from "../fixtures/service.ts";
 import { folderIn } from "../work/guildmasterHelpers.ts";
@@ -20,6 +21,38 @@ const flakyCalendar = () => {
   };
   return { backend, state };
 };
+
+const listedTools: ReadonlyArray<BackendTool> = [
+  { description: "Lists events.", inputSchema: { type: "object" }, name: "list-events" },
+];
+
+/**
+ * A server whose listings, once gated, each wait for the test to release them and are answered in the order given:
+ * the way overlapping refreshes are made deterministic. Before that it lists fine.
+ */
+const gatedCalendar = (answers: ReadonlyArray<"Disconnected" | "Failed" | "Listed">) => {
+  const run = { entered: 0, isGated: false, released: new Set<number>() };
+  const backend: ConnectorBackend = {
+    call: () => Effect.fail(failureOf("Failed")),
+    close: Effect.void,
+    listTools: () => {
+      if (!run.isGated) return Effect.succeed(listedTools);
+      const mine = ++run.entered;
+      return Effect.gen(function* () {
+        while (!run.released.has(mine)) yield* Effect.sleep("5 millis");
+        const answer = answers[mine - 1];
+        if (answer === "Failed" || answer === "Disconnected") return yield* Effect.fail(failureOf(answer));
+        return listedTools;
+      });
+    },
+  };
+  return { backend, run };
+};
+
+const until = (isMet: () => boolean) =>
+  Effect.gen(function* () {
+    while (!isMet()) yield* Effect.sleep("5 millis");
+  });
 
 const cardOf = () =>
   call({ _tag: "ListConnectors" }).pipe(Effect.map((cards) => cards.find((card) => card.id === "calendar")));
@@ -99,6 +132,31 @@ describe("a connector whose tool listing fails with the class Failed", () => {
         expect(done.handovers.map((line) => line.text)).toEqual([
           "Calendar could not be reached, so this turn goes on without it.",
         ]);
+        expect(yield* cardOf()).toMatchObject({ needs: null, state: "Ready" });
+      }),
+    );
+  });
+
+  it.live("ignores the answer of a listing that a removal replaced, so a reinstalled connector keeps its state", () => {
+    // A refresh is under way when the connector is removed and installed again under the same id. Its answer, a
+    // refusal, is about the connector that was removed: it must not mark the new one Needs connecting.
+    const { backend, run } = gatedCalendar(["Disconnected", "Listed"]);
+    return inWorld({ backends: fakeBackendsLayer({ calendar: backend }) }, (world) =>
+      Effect.gen(function* () {
+        const connectors = yield* Connectors;
+        yield* install("calendar");
+        run.isGated = true;
+        const stale = yield* Effect.forkChild(connectors.refresh("calendar"));
+        yield* until(() => run.entered === 1);
+
+        yield* call({ _tag: "RemoveConnector", connectorId: "calendar" });
+        world.vault.put("calendar", "API key", testSecret);
+        run.released.add(2);
+        yield* install("calendar");
+        expect(yield* cardOf()).toMatchObject({ needs: null, state: "Ready" });
+
+        run.released.add(1);
+        yield* Fiber.join(stale);
         expect(yield* cardOf()).toMatchObject({ needs: null, state: "Ready" });
       }),
     );

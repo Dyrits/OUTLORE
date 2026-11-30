@@ -87,9 +87,8 @@ describe("the Permissions card of the Companions section", () => {
 
 describe("wording what the sandbox lacks", () => {
   it("says commands run without it at Auto and Full access, each with what still asks", () => {
-    expect(sandboxNoteOf("Auto", "No sandbox.")).toBe(
-      "No sandbox. Commands run without it; only sensitive actions ask.",
-    );
+    // With no sandbox on the computer, a command asks at Auto (action-approval specification, Permission modes).
+    expect(sandboxNoteOf("Auto", "No sandbox.")).toBe("No sandbox. Commands run without it, and each one asks.");
     expect(sandboxNoteOf("FullAccess", "No sandbox.")).toBe("No sandbox. Commands run without it and without asking.");
   });
 

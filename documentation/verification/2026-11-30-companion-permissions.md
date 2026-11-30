@@ -2,7 +2,7 @@
 
 - **Verdict:** not proven (the menu, the initial section and the card's behavior are proven; how it looks and reads awaits the owner)
 - **Work:** branch `mission/companion-permissions-settings-b2049030`, `3f552a22` on `9e2640bf` plus the wrap-up refactor (`sandboxNoteOf`)
-- **Agreement:** the owner's request (2026-11-30: "Permissions should be in the Companions tab, part of the companion configuration. Could be global, or configured individually per model/companion. Let's make it global for now."), CHG-0813, the Permission modes and Permissions page paragraphs of [action-approval specifications](../capabilities/action-approval/specifications.md)
+- **Agreement:** the owner's request (2026-11-30: "Permissions should be in the Companions tab, part of the companion configuration. Could be global, or configured individually per model/companion. Let's make it global for now."), CHG-0819, the Permission modes and Permissions page paragraphs of [action-approval specifications](../capabilities/action-approval/specifications.md)
 - **Environment:** macOS 27.2, Vitest 5 of `apps/app`; no window, simulator or browser was started
 - **Date:** 2026-11-30
 
@@ -11,7 +11,7 @@
 | # | Claim | Source | Verdict |
 | --- | --- | --- | --- |
 | C1 | The Workshop's menu lists no Permissions section and still lists Companions | request | proven |
-| C2 | The Workshop opens at Look and feel on every start and returns there when the owner leaves it | request, CHG-0813 | proven |
+| C2 | The Workshop opens at Look and feel on every start and returns there when the owner leaves it | request, CHG-0819 | proven |
 | C3 | The Companions section's Permissions card offers the four modes, shows the chosen one with its meaning and its scope, and changes the one global default through its `onChange` | request | proven (the card; its place in the section is typechecked, not rendered) |
 | C4 | A row of the card opens the standing permissions and history, which the Permissions page still holds | request, point 2 | proven for the row; the page's lists are unchanged code |
 | C5 | The sandbox's problem shows only at Auto and Full access, worded as the page worded it (`sandboxNoteOf`) | the page's earlier behavior | proven |

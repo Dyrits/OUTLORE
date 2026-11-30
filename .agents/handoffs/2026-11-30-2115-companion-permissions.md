@@ -11,12 +11,12 @@ The Workshop has no Permissions section; the permission mode is part of the Comp
 
 ## State
 
-- Work commit `Put the permission mode in the Workshop's Companions section (CHG-0813)` (`3f552a22`) and refactor commit `Move the sandbox note's wording out of the Permissions card and record the mutation proof (CHG-0813)` (`22fccb45`), both on the branch above, on top of local `main` at `9e2640bf`. Verified: both commits passed the pre-commit hook (Biome, typecheck, related tests).
+- Work commit `Put the permission mode in the Workshop's Companions section (CHG-0813)` (`db21d715`) and refactor commit `Move the sandbox note's wording out of the Permissions card and record the mutation proof (CHG-0813)` (`81338653`), both on the branch above, on top of `main`. The commit subjects keep `CHG-0813`, the number they were made under; main's Retry work took it, so the work is `CHG-0819` in the changelog. Verified: both commits passed the pre-commit hook (Biome, typecheck, related tests).
 - The Companions section holds a Permissions card (`apps/app/src/settings/permissionModeCard.tsx`, wired by `permissionsSetting.tsx`) with the one `defaultPermissionMode`; a row opens `PermissionsScreen`, which keeps only the standing permissions and the history. Verified: files read and tests pass (`cd apps/app && bunx vitest run test/settings test/shell`: 33 files, 303 tests).
 - Review: no open Standards or Specifications findings. One Standards refactor accepted and applied (`sandboxNoteOf` in `permissionModes.ts`); one smell dismissed (`vi.mock("react-native")` in the card test is the pattern of ten app tests). Open as a gap, not a finding: no test renders `SettingsScreen`, so the card's place in the Companions section is typechecked, not rendered.
 - Proof: [2026-11-30-companion-permissions.md](../../documentation/verification/2026-11-30-companion-permissions.md), verdict not proven only because C7 (the look in both themes, desktop and phone) awaits the owner; C1 to C6 proven with before-and-after and four mutations.
-- Integrated by merge, on the owner's decision to include the three unpublished local-main commits (connector gaps and API key fixes, `c45c5756`, `9d84eebe`, `9e2640bf`): merge commit `Merge origin/main into companion-permissions-settings` (`d81a9dba`) brought in `origin/main` (`bd0798ab`, the merge of PR #5). No conflicts, and the merged tree is identical to that of `22fccb45` (verified with `git rev-parse HEAD^{tree}`), so no history was rewritten and no code changed. Nothing is pushed.
-- PR plan: push the branch to `origin/mission/companion-permissions-settings-b2049030` and open one pull request into `main` that carries the permissions work (CHG-0813) and the three connector commits; both steps await the owner's approval.
+- History: first built on local `main` with three unpublished connector commits and merged with `origin/main` once, then rebased twice onto `main` (2026-12-01, after pull requests 7 and 8). The connector commits are in `main` through pull request 8, so this branch carries the Permissions work and the review fixes of PR #6 (CHG-0820). Of the review's connector findings, the ones pull request 8's own review round had already fixed (the failed-listing mark, overlapping listings, a sign-in outliving its connector, the downgrade hazard; CHG-0815 to CHG-0817) are dropped in favour of `main`'s; the two it had not — a listing that a removal replaced, and a secret used through the removed installation's backend — are fixed here, on top of `main`'s versions of the same files.
+- PR #6 (`mission/companion-permissions-settings-b2049030` into `main`) carries the permissions work (CHG-0819) and its review fixes (CHG-0820); each push and each reply on it awaits the owner's approval.
 - `test/editors/presetChooser.test.ts` fails to parse with and without this work (verified): pre-existing.
 
 ## Decisions
@@ -38,7 +38,7 @@ The Workshop has no Permissions section; the permission mode is part of the Comp
 
 ## Sources
 
-- [Changelog entry CHG-0813](../../documentation/changelog/0.2.14-Pre-Alpha.md)
+- [Changelog entry CHG-0819](../../documentation/changelog/0.2.14-Pre-Alpha.md)
 - [Proof](../../documentation/verification/2026-11-30-companion-permissions.md)
 - [action-approval specifications, Permission modes and Permissions page](../../documentation/capabilities/action-approval/specifications.md)
 - `apps/app/src/settings/permissionModeCard.tsx`, `permissionsSetting.tsx`, `settingsSections.ts`, `apps/app/src/shell/location.ts`

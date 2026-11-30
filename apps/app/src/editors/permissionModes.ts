@@ -31,7 +31,7 @@ export const sandboxNoteOf = (mode: ThreadPermissionMode, sandboxProblem: string
   sandboxProblem === null
     ? null
     : mode === "Auto"
-      ? `${sandboxProblem} Commands run without it; only sensitive actions ask.`
+      ? `${sandboxProblem} Commands run without it, and each one asks.`
       : mode === "FullAccess"
         ? `${sandboxProblem} Commands run without it and without asking.`
         : null;

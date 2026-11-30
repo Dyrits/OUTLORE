@@ -178,6 +178,8 @@ const make = (options: ConnectorsOptions) =>
     /** Lists a connector's tools again; a failure warns the thread that starts the turn, when one is named. */
     const refreshFor = Effect.fnUntraced(function* (entry: CatalogEntry, threadId: string | null) {
       const result = yield* listing.refresh(entry);
+      // The connector was removed (and perhaps installed again under its id) while the server was asked: the answer is about what was removed.
+      if (result.isStale) return;
       if (result._tag === "Listed") {
         // Whether the mark went is read where the listing ended: a call that began before another one's failure still clears it.
         if (result.clearedFailure) yield* changes.publish;
