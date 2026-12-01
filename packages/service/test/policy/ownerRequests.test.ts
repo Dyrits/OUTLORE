@@ -27,8 +27,8 @@ describe("the owner naming a structural action", () => {
       }),
     ).toBe(true);
     expect(
-      isNamedByOwner("Rename the realm Ideas to Notions.", {
-        operation: "RenameRealm",
+      isNamedByOwner("Rename the outpost Ideas to Notions.", {
+        operation: "RenameOutpost",
         targets: ["Ideas"],
         value: "Notions",
       }),
@@ -59,7 +59,7 @@ describe("the owner naming a structural action", () => {
       isNamedByOwner("Rename Old notes to Weekly report draft.", { ...archive, operation: "Rename", value: "x" }),
     ).toBe(false);
     expect(isNamedByOwner("Archive Report.", archive)).toBe(false);
-    expect(isNamedByOwner("Make Ideas.", { operation: "CreateRealm", targets: ["Ideas"], value: null })).toBe(false);
+    expect(isNamedByOwner("Make Ideas.", { operation: "CreateOutpost", targets: ["Ideas"], value: null })).toBe(false);
   });
 
   it("never takes a short target or a target inside a longer name", () => {
@@ -94,22 +94,22 @@ describe("the owner naming a structural action", () => {
     expect(isNamedByOwner("Archive Report.", shared)).toBe(false);
   });
 
-  it("does not find a realm folder inside a longer path", () => {
-    const realm: NamedAction = {
-      operation: "CreateRealm",
+  it("does not find an outpost folder inside a longer path", () => {
+    const outpost: NamedAction = {
+      operation: "CreateOutpost",
       targets: ["/dummy/root"],
       value: null,
     };
-    expect(isNamedByOwner("Create a realm at /dummy/root.", realm)).toBe(true);
-    expect(isNamedByOwner("Create a realm at /dummy/root/projects/app.", realm)).toBe(false);
+    expect(isNamedByOwner("Create an outpost at /dummy/root.", outpost)).toBe(true);
+    expect(isNamedByOwner("Create an outpost at /dummy/root/projects/app.", outpost)).toBe(false);
   });
 
-  it("does not find a realm folder inside a longer path whose next part starts with a separator or symbol", () => {
-    const garden: NamedAction = { operation: "CreateRealm", targets: ["Garden"], value: "/dummy/root" };
-    expect(isNamedByOwner("Create realm Garden at /dummy/root.", garden)).toBe(true);
+  it("does not find an outpost folder inside a longer path whose next part starts with a separator or symbol", () => {
+    const garden: NamedAction = { operation: "CreateOutpost", targets: ["Garden"], value: "/dummy/root" };
+    expect(isNamedByOwner("Create outpost Garden at /dummy/root.", garden)).toBe(true);
     for (const quoted of ['"/dummy/root"', "`/dummy/root/`", "(/dummy/root/)", "**/dummy/root**", "«/dummy/root»"])
-      expect(isNamedByOwner(`Create realm Garden at ${quoted}.`, garden), quoted).toBe(true);
-    expect(isNamedByOwner("Create realm Garden at /dummy/root/.", garden)).toBe(true);
+      expect(isNamedByOwner(`Create outpost Garden at ${quoted}.`, garden), quoted).toBe(true);
+    expect(isNamedByOwner("Create outpost Garden at /dummy/root/.", garden)).toBe(true);
     for (const longer of [
       "/dummy/root//projects/app",
       "/dummy/root/😺",
@@ -117,17 +117,17 @@ describe("the owner naming a structural action", () => {
       "/dummy/root/@x",
       "/dummy/root/*",
     ])
-      expect(isNamedByOwner(`Create realm Garden at ${longer}.`, garden), longer).toBe(false);
+      expect(isNamedByOwner(`Create outpost Garden at ${longer}.`, garden), longer).toBe(false);
   });
 
-  it("does not find a realm folder at the end of a longer path", () => {
-    const garden: NamedAction = { operation: "CreateRealm", targets: ["Garden"], value: "/dummy/root" };
+  it("does not find an outpost folder at the end of a longer path", () => {
+    const garden: NamedAction = { operation: "CreateOutpost", targets: ["Garden"], value: "/dummy/root" };
     for (const longer of ["/other//dummy/root", "/😺/dummy/root", "/(x)/dummy/root"])
-      expect(isNamedByOwner(`Create realm Garden at ${longer}.`, garden), longer).toBe(false);
+      expect(isNamedByOwner(`Create outpost Garden at ${longer}.`, garden), longer).toBe(false);
   });
 
-  it("finds a realm folder only as a whole path, however the owner quotes or ends it", () => {
-    const garden: NamedAction = { operation: "CreateRealm", targets: ["Garden"], value: "/dummy/root" };
+  it("finds an outpost folder only as a whole path, however the owner quotes or ends it", () => {
+    const garden: NamedAction = { operation: "CreateOutpost", targets: ["Garden"], value: "/dummy/root" };
     const accepted = [
       "/dummy/root.",
       "/dummy/root/ now.",
@@ -141,7 +141,7 @@ describe("the owner naming a structural action", () => {
       "/dummy/root, ok.",
     ];
     for (const phrasing of accepted)
-      expect(isNamedByOwner(`Create realm Garden at ${phrasing}`, garden), phrasing).toBe(true);
+      expect(isNamedByOwner(`Create outpost Garden at ${phrasing}`, garden), phrasing).toBe(true);
     const refused = [
       "/dummy/root.bak now.",
       "/dummy/root-old now.",
@@ -160,11 +160,11 @@ describe("the owner naming a structural action", () => {
       '/x"/dummy/root now.',
     ];
     for (const phrasing of refused)
-      expect(isNamedByOwner(`Create realm Garden at ${phrasing}`, garden), phrasing).toBe(false);
+      expect(isNamedByOwner(`Create outpost Garden at ${phrasing}`, garden), phrasing).toBe(false);
   });
 
   it("never lets a quoted path stand for its shorter prefix, and needs the closing quote", () => {
-    const garden: NamedAction = { operation: "CreateRealm", targets: ["Garden"], value: "/Users/me/Google" };
+    const garden: NamedAction = { operation: "CreateOutpost", targets: ["Garden"], value: "/Users/me/Google" };
     for (const phrasing of [
       '"/Users/me/Google Drive/work"',
       "`/Users/me/Google Drive/work`",
@@ -173,16 +173,16 @@ describe("the owner naming a structural action", () => {
       '"/Users/me/Google, Drive/work"',
       '"/Users/me/Google',
     ])
-      expect(isNamedByOwner(`Create realm Garden at ${phrasing}.`, garden), phrasing).toBe(false);
+      expect(isNamedByOwner(`Create outpost Garden at ${phrasing}.`, garden), phrasing).toBe(false);
     for (const phrasing of ['"/Users/me/Google"', "`/Users/me/Google/`", "“/Users/me/Google”", "'/Users/me/Google'"])
-      expect(isNamedByOwner(`Create realm Garden at ${phrasing}.`, garden), phrasing).toBe(true);
+      expect(isNamedByOwner(`Create outpost Garden at ${phrasing}.`, garden), phrasing).toBe(true);
   });
 
   it("asks when an unquoted path is followed by what may be the rest of a path with a space", () => {
-    const garden: NamedAction = { operation: "CreateRealm", targets: ["Garden"], value: "/Users/me/Google" };
-    expect(isNamedByOwner("Create realm Garden at /Users/me/Google Drive/work.", garden)).toBe(false);
-    expect(isNamedByOwner("Create realm Garden at /Users/me/Google now.", garden)).toBe(true);
-    expect(isNamedByOwner("Create realm Garden at /Users/me/Google.", garden)).toBe(true);
+    const garden: NamedAction = { operation: "CreateOutpost", targets: ["Garden"], value: "/Users/me/Google" };
+    expect(isNamedByOwner("Create outpost Garden at /Users/me/Google Drive/work.", garden)).toBe(false);
+    expect(isNamedByOwner("Create outpost Garden at /Users/me/Google now.", garden)).toBe(true);
+    expect(isNamedByOwner("Create outpost Garden at /Users/me/Google.", garden)).toBe(true);
   });
 
   it("keeps a quoted name whole when splitting a message into requests", () => {
@@ -200,11 +200,11 @@ describe("the owner naming a structural action", () => {
       ["Arrête Rapport hebdomadaire.", { ...rapport, operation: "Stop", value: null }],
       ["Termine Rapport hebdomadaire.", { ...rapport, operation: "Done", value: null }],
       ["Renomme Rapport hebdomadaire en Bilan.", { ...rapport, operation: "Rename", value: "Bilan" }],
-      ["Renomme le royaume Idées en Notions.", { operation: "RenameRealm", targets: ["Idées"], value: "Notions" }],
-      ["Ajoute un royaume Jardin.", { operation: "CreateRealm", targets: ["Jardin"], value: null }],
+      ["Renomme l'avant-poste Idées en Notions.", { operation: "RenameOutpost", targets: ["Idées"], value: "Notions" }],
+      ["Ajoute un avant-poste Jardin.", { operation: "CreateOutpost", targets: ["Jardin"], value: null }],
       [
-        "Crée un royaume Jardin dans /dummy/root.",
-        { operation: "CreateRealm", targets: ["Jardin"], value: "/dummy/root" },
+        "Crée un avant-poste Jardin dans /dummy/root.",
+        { operation: "CreateOutpost", targets: ["Jardin"], value: "/dummy/root" },
       ],
       [
         "Active shouldShowFinishedQuests",

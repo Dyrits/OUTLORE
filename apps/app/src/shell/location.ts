@@ -3,7 +3,7 @@ import type { QuestPage } from "../foundation/pageNavigation";
 import type { RitualFormTarget } from "../rituals/ritualFormNavigation";
 import { initialSettingsSection, type SettingsSectionId } from "../settings/settingsSections";
 import { archiveParentOf, resumablePlaces } from "./navigation";
-import type { RealmListing } from "./questTree";
+import type { OutpostListing } from "./questTree";
 import type { Place } from "./sidebar";
 
 /** Where a quest opened in a narrow window returns to on Back: the channel or the Chronicle it was opened from. */
@@ -15,7 +15,7 @@ export type Location = {
   openMission: MissionId | null;
   openThread: ThreadId | null;
   selectedMission: MissionId | null;
-  listedRealm: RealmListing | null;
+  listedOutpost: OutpostListing | null;
   settingsSection: SettingsSectionId;
   isPermissionsOpen: boolean;
   openCount: number;
@@ -41,7 +41,7 @@ export type NavigationEvent =
   | { type: "backFromQuest" }
   | { type: "thread"; missionId: MissionId; id: ThreadId | null; origin?: QuestOrigin }
   | { type: "select"; id: MissionId | null }
-  | { type: "channel"; listing: RealmListing | null; shouldShowQuests?: boolean }
+  | { type: "channel"; listing: OutpostListing | null; shouldShowQuests?: boolean }
   | { type: "parent"; quest: { workspaceId: string | null; workspaceName: string | null } }
   | { type: "close" }
   | { type: "host" }
@@ -59,7 +59,7 @@ export const initialLocation = (resumed: string | null): Location => ({
   isErrandStarterOpen: false,
   isMenuOpen: false,
   isPermissionsOpen: false,
-  listedRealm: null,
+  listedOutpost: null,
   listRequest: null,
   openCount: 0,
   openMission: null,
@@ -148,7 +148,7 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
     };
   if (event.type === "backFromQuest")
     // A quest opened from the channel returns to it; one opened from the Chronicle, or from the phone's bar, returns to
-    // the Chronicle (the bar's Back goes to the realm's channel with a `parent` event instead).
+    // the Chronicle (the bar's Back goes to the outpost's channel with a `parent` event instead).
     return location.questReturn === "channel"
       ? { ...uncovered(location), listRequest: location.listRequest, openMission: null, openThread: null }
       : { ...resolved(location, { place: "Chronicle", type: "place" }) };
@@ -156,7 +156,7 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
   if (event.type === "host")
     return {
       ...uncovered(location),
-      listedRealm: null,
+      listedOutpost: null,
       openMission: null,
       openThread: null,
       selectedMission: null,
@@ -164,12 +164,12 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
   if (event.type === "channel")
     return {
       ...resolved(location, { place: "Channel", type: "place" }),
-      listedRealm: event.listing,
+      listedOutpost: event.listing,
       listRequest: event.shouldShowQuests ? { tab: "quests" } : null,
     };
   if (event.type === "parent") {
     const parent = archiveParentOf(event.quest);
-    return { ...resolved(location, { place: parent.place, type: "place" }), listedRealm: parent.listing };
+    return { ...resolved(location, { place: parent.place, type: "place" }), listedOutpost: parent.listing };
   }
   if (event.type === "select") return { ...location, selectedMission: event.id };
   if (event.type === "page") return { ...location, page: event.page };
@@ -192,8 +192,8 @@ export const panelScopeOf = (location: Location) => ({
   openCount: location.openCount,
   openMission: location.openMission,
   openThread: location.openThread,
+  outpost: location.place === "Channel" ? (location.listedOutpost?.id ?? null) : null,
   page: location.page,
   place: location.place,
-  realm: location.place === "Channel" ? (location.listedRealm?.id ?? null) : null,
   section: location.place === "Settings" ? location.settingsSection : null,
 });

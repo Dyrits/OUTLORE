@@ -13,7 +13,7 @@ import { afterEach } from "vitest";
 import { call, fixture } from "./service.ts";
 
 // What the Ritual tests share: a service to run in, and the requests that make and run a Ritual. A Ritual is an
-// entity of its realm (CHG-0616): each run an errand beneath it, its conversation the run history (rituals.ts).
+// entity of its outpost (CHG-0616): each run an errand beneath it, its conversation the run history (rituals.ts).
 
 const fixtures: ReturnType<typeof fixture>[] = [];
 afterEach(() => {
@@ -39,7 +39,7 @@ export const create = (
   instruction: string,
   more: {
     fallbacks?: ReadonlyArray<RitualCompanion>;
-    /** The quest the Ritual comes from, whose realm it then shares (Rituals, Creation). */
+    /** The quest the Ritual comes from, whose outpost it then shares (Rituals, Creation). */
     originMissionId?: string;
     schedule?: RitualSchedule;
     title?: string;

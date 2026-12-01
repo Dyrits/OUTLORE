@@ -11,7 +11,7 @@ import { barHeight, withOpacity } from "./phoneShell";
 const sheetGap = 10;
 
 /**
- * The floating sheet above the bar (CHG-0773) where the owner chooses a realm, a quest, or an errand; choosing lands in
+ * The floating sheet above the bar (CHG-0773) where the owner chooses an outpost, a quest, or an errand; choosing lands in
  * that one's chat. A press outside the sheet closes it.
  */
 export function PhoneChooser({

@@ -29,7 +29,7 @@ const openQuestsErrandOf = (sql: SqlClient.SqlClient) =>
   sql`${isQuestKindOf(sql, "owner")} AND ${isQuestStandingOf(sql, ["open"])} AND ${isErrandShownOf(sql)}`;
 
 /**
- * The Chronicle's feed and record (CHG-0569, conversation-panes): what asks for the owner across realms and the
+ * The Chronicle's feed and record (CHG-0569, conversation-panes): what asks for the owner across outposts and the
  * Borderlands — unread replies and results, open Attention requests, failures — each with its unread state, beside
  * the routine events of History. One attention update per conversation: replies and results group into one entry
  * counting its messages, and a waiting or failed conversation appears once, whatever its age, so a standing request
@@ -39,8 +39,8 @@ export const readChronicle = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const rows = yield* sql<ChronicleRow>`
     WITH items AS (
-      SELECT 'realm:' || id AS id, 'RealmOpened' AS kind, name AS title, created_at AS at, 1 AS count, 0 AS isUnread,
-        NULL AS messageId, NULL AS missionId, NULL AS threadId, id AS realmId FROM workspaces WHERE archived_at IS NULL
+      SELECT 'outpost:' || id AS id, 'OutpostOpened' AS kind, name AS title, created_at AS at, 1 AS count, 0 AS isUnread,
+        NULL AS messageId, NULL AS missionId, NULL AS threadId, id AS outpostId FROM workspaces WHERE archived_at IS NULL
       UNION ALL
       SELECT 'quest:' || m.id, 'QuestOpened', m.title, m.created_at, 1, 0, NULL, m.id, NULL, top.workspace_id
         FROM ${questsFrom(sql)} WHERE ${isVisibleQuestOf(sql)}
@@ -84,7 +84,7 @@ export const readChronicle = Effect.gen(function* () {
         GROUP BY t.id
     )
     SELECT items.*, CASE
-      WHEN items.kind = 'RealmOpened' THEN 'Realm'
+      WHEN items.kind = 'OutpostOpened' THEN 'Outpost'
       WHEN items.threadId IS NULL OR items.threadId = m.top_thread_id THEN 'Quest'
       ELSE 'Errand' END AS source,
     CASE WHEN items.kind = 'Waiting' THEN

@@ -82,18 +82,18 @@ describe("revealing the rail location", () => {
   });
   it("keeps the selected quest within the placement limit without changing its fold", () => {
     const quests = ["first", "second", "selected"].map((id) => quest(id));
-    const outline = railOutlineOf({ borderlands: quests, realms: [] }, "selected", new Set(), 1);
+    const outline = railOutlineOf({ borderlands: quests, outposts: [] }, "selected", new Set(), 1);
     expect(outline.borderlands.quests.preview.map((each) => each.id)).toEqual(["selected"]);
     expect(outline.isQuestOpen("selected")).toBe(false);
     expect(outline.isQuestOpen("first")).toBe(false);
   });
   it("keeps the selected quest folded when the owner folds it", () => {
-    const outline = railOutlineOf({ borderlands: [quest("selected")], realms: [] }, "selected", new Set());
+    const outline = railOutlineOf({ borderlands: [quest("selected")], outposts: [] }, "selected", new Set());
     expect(outline.isQuestOpen("selected")).toBe(false);
   });
   it("keeps one quest open when another quest is selected", () => {
     const outline = railOutlineOf(
-      { borderlands: [quest("first"), quest("second")], realms: [] },
+      { borderlands: [quest("first"), quest("second")], outposts: [] },
       "second",
       new Set(["first"]),
     );
@@ -102,7 +102,7 @@ describe("revealing the rail location", () => {
   });
   it("fills the remaining slots in placement order", () => {
     const quests = [quest("first"), quest("second"), quest("running", "Underway"), quest("fourth", "Underway")];
-    const outline = railOutlineOf({ borderlands: quests, realms: [] }, "second", new Set(), 2);
+    const outline = railOutlineOf({ borderlands: quests, outposts: [] }, "second", new Set(), 2);
     expect(outline.borderlands.quests.preview.map((each) => each.id)).toEqual(["first", "second"]);
   });
 });

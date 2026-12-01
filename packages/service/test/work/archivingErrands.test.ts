@@ -76,7 +76,7 @@ describe("a quest waiting for the owner", () => {
   it.live("is Resting after a completed turn, and Fresh before anything is sent", () =>
     withService(
       Effect.gen(function* () {
-        const empty = yield* call({ _tag: "StartEmptyQuest", realmId: null, requestId: "empty" });
+        const empty = yield* call({ _tag: "StartEmptyQuest", outpostId: null, requestId: "empty" });
         expect((yield* read(empty.missionId)).mission.state).toBe("Fresh");
         const { missionId } = yield* start("Hello");
         const detail = yield* settle(missionId, (current) => current.thread.state === "Resting");

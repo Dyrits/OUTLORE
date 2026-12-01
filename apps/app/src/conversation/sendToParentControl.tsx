@@ -15,8 +15,8 @@ export function SendToParentControl({
   isChecked: boolean;
   onToggleChecked: () => void;
   onToggleFullContext: (shouldIncludeFullContext: boolean) => void;
-  /** What the target is: a realm for a quest, shown with the hash that names it, or the quest an errand sits in. */
-  parentKind: Extract<ChipKind, "quest" | "realm">;
+  /** What the target is: an outpost for a quest, shown with the hash that names it, or the quest an errand sits in. */
+  parentKind: Extract<ChipKind, "quest" | "outpost">;
   parentLabel: string;
 }) {
   return (

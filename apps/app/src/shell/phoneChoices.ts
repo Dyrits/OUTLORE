@@ -17,12 +17,12 @@ export type PhoneChoice = {
 
 const countOf = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
-/** The realms in the owner's order, then the Borderlands, each with how many quests it holds. */
-export const realmChoicesOf = (placements: Placements, selection: PhoneSelection): ReadonlyArray<PhoneChoice> => [
-  ...placements.realms.map(
+/** The outposts in the owner's order, then the Borderlands, each with how many quests it holds. */
+export const outpostChoicesOf = (placements: Placements, selection: PhoneSelection): ReadonlyArray<PhoneChoice> => [
+  ...placements.outposts.map(
     ({ quests, workspace }): PhoneChoice => ({
-      choice: { kind: "realm", realm: { id: workspace.id, name: workspace.name } },
-      isSelected: selection.realm?.id === workspace.id,
+      choice: { kind: "outpost", outpost: { id: workspace.id, name: workspace.name } },
+      isSelected: selection.outpost?.id === workspace.id,
       key: workspace.id,
       name: workspace.name,
       note: countOf(quests.length, "quest"),
@@ -30,23 +30,23 @@ export const realmChoicesOf = (placements: Placements, selection: PhoneSelection
     }),
   ),
   {
-    choice: { kind: "realm", realm: { id: null, name: borderlandsName } },
-    isSelected: selection.realm !== null && selection.realm.id === null,
+    choice: { kind: "outpost", outpost: { id: null, name: borderlandsName } },
+    isSelected: selection.outpost !== null && selection.outpost.id === null,
     key: "borderlands",
     name: borderlandsName,
-    note: `Quests with no realm · ${countOf(placements.borderlands.length, "quest")}`,
+    note: `Quests with no outpost · ${countOf(placements.borderlands.length, "quest")}`,
     state: null,
   },
 ];
 
-/** The quests of the chosen realm, newest activity first as the sidebar lists them; none while no realm is chosen. */
+/** The quests of the chosen outpost, newest activity first as the sidebar lists them; none while no outpost is chosen. */
 export const questChoicesOf = (placements: Placements, selection: PhoneSelection): ReadonlyArray<PhoneChoice> => {
-  const { realm } = selection;
-  if (realm === null) return [];
+  const { outpost } = selection;
+  if (outpost === null) return [];
   const quests =
-    realm.id === null
+    outpost.id === null
       ? placements.borderlands
-      : (placements.realms.find(({ workspace }) => workspace.id === realm.id)?.quests ?? []);
+      : (placements.outposts.find(({ workspace }) => workspace.id === outpost.id)?.quests ?? []);
   return quests.map(
     (quest): PhoneChoice => ({
       choice: { id: quest.id, kind: "quest" },
@@ -77,17 +77,17 @@ export const errandChoicesOf = (
 
 /** The title a sheet carries for what it chooses. */
 export const choiceTitleOf = (kind: ChoiceKind, selection: PhoneSelection, questTitle: string | null): string => {
-  if (kind === "realm") return "Choose a realm";
-  if (kind === "quest") return `Choose a quest in ${selection.realm?.name ?? borderlandsName}`;
+  if (kind === "outpost") return "Choose an outpost";
+  if (kind === "quest") return `Choose a quest in ${selection.outpost?.name ?? borderlandsName}`;
   return `Choose an errand in ${questTitle ?? "the quest"}`;
 };
 
 /** The creation row that opens a sheet: what it names and where it makes it. */
 export type PhoneCreation = { readonly name: string; readonly note: string };
 
-/** The row that opens each sheet: it makes a realm, a quest in the chosen realm, or an errand of the chosen quest. */
+/** The row that opens each sheet: it makes an outpost, a quest in the chosen outpost, or an errand of the chosen quest. */
 export const creationOf = (kind: ChoiceKind, selection: PhoneSelection, questTitle: string | null): PhoneCreation => {
-  if (kind === "realm") return { name: "New realm", note: "Name a folder or a repository" };
-  if (kind === "quest") return { name: "New quest", note: `In ${selection.realm?.name ?? borderlandsName}` };
+  if (kind === "outpost") return { name: "New outpost", note: "Name a folder or a repository" };
+  if (kind === "quest") return { name: "New quest", note: `In ${selection.outpost?.name ?? borderlandsName}` };
   return { name: "New errand", note: `In ${questTitle ?? "the quest"}` };
 };

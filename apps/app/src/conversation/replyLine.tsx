@@ -66,7 +66,7 @@ export function ReplyLine({
 /**
  * A quest as a block (conversation panes): what Chronicler or the owner made of it, its state, a sample of its last
  * exchange and how long ago it last moved. Pressing it opens the quest in the next pane; it is marked while that pane is
- * open. The reply line in a realm's conversation and the realm's Quests tab both show quests this way.
+ * open. The reply line in an outpost's conversation and the outpost's Quests tab both show quests this way.
  */
 export function QuestCard({
   actions,
@@ -98,7 +98,7 @@ export function QuestCard({
 }
 
 /**
- * A Ritual as a block, as the realm's Quests tab lists it beside the quests (CHG-0616): the moon's meaning carried by
+ * A Ritual as a block, as the outpost's Quests tab lists it beside the quests (CHG-0616): the moon's meaning carried by
  * its label, its schedule in place of a quest's last exchange, and its runs openable as errands once pressed.
  */
 export function RitualReplyCard({ onOpen, ritual }: { onOpen: () => void; ritual: MissionSummary }) {

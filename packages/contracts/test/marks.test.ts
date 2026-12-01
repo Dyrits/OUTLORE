@@ -51,7 +51,7 @@ describe("the table of message marks", () => {
   it("writes a word with its mark's character", () => {
     expect(markedWordOf("skill", "architect")).toBe("$architect");
     expect(markedWordOf("path", "src/")).toBe("+src/");
-    expect(markedWordOf("mention", "realm:r1")).toBe("#realm:r1");
+    expect(markedWordOf("mention", "outpost:r1")).toBe("#outpost:r1");
     expect(hasMark("pay $5", "skill")).toBe(true);
     expect(hasMark("pay 5", "skill")).toBe(false);
   });
@@ -78,9 +78,9 @@ describe("the table of message marks", () => {
 
 describe("the words each mark forms", () => {
   it("reads a mark's word only at the start of a word, from its own character", () => {
-    expect(referenceTokensOf("see #quest:q-1, then #realm:r1.")).toEqual([
+    expect(referenceTokensOf("see #quest:q-1, then #outpost:r1.")).toEqual([
       { end: 14, path: "quest:q-1", start: 4 },
-      { end: 30, path: "realm:r1", start: 21 },
+      { end: 32, path: "outpost:r1", start: 21 },
     ]);
     expect(pathTokensOf("open +src/index.ts.")).toEqual([{ end: 18, path: "src/index.ts", start: 5 }]);
     expect(skillTokensOf("use $architect, please")).toEqual([{ end: 14, name: "architect", start: 4 }]);
@@ -103,8 +103,8 @@ describe("the words each mark forms", () => {
 
 describe("the filter on words a thread wrote", () => {
   it("drops the mark of a reference token so it cannot grant reach", () => {
-    expect(withoutReachMarks("try #quest:q1 and #side-quest:t1, #realm:r1 and #errand:e1")).toBe(
-      "try quest:q1 and side-quest:t1, realm:r1 and errand:e1",
+    expect(withoutReachMarks("try #quest:q1 and #side-quest:t1, #outpost:r1 and #errand:e1")).toBe(
+      "try quest:q1 and side-quest:t1, outpost:r1 and errand:e1",
     );
   });
 

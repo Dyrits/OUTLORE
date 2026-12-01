@@ -70,7 +70,7 @@ export function Composer({
   /** The skills a `$` offers; a `$`-name matching one is highlighted. */
   skills?: ReadonlyArray<Skill>;
   /**
-   * What a `#` names: realms, quests, and errands; and what a `+` names: the files and folders of the workspace when it
+   * What a `#` names: outposts, quests, and errands; and what a `+` names: the files and folders of the workspace when it
    * has a path (CHG-0181, CHG-0777). Without it, neither offers anything.
    */
   mentions?: {

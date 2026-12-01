@@ -3,7 +3,7 @@ import { recencyHeadingOf } from "./questRecency";
 
 /** Names the conversation with its source type when the host provides one. */
 export const chronicleTitleOf = (item: ChronicleItem): string => {
-  const source = item.source ?? (item.kind === "RealmOpened" ? "Realm" : item.threadId === null ? "Quest" : null);
+  const source = item.source ?? (item.kind === "OutpostOpened" ? "Outpost" : item.threadId === null ? "Quest" : null);
   return source === null ? item.title : `${source} · ${item.title}`;
 };
 
@@ -13,8 +13,8 @@ export const chroniclePhrases = {
   Failed: "Failed",
   Finished: "Quest finished",
   Moved: "Quest moved",
+  OutpostOpened: "Outpost opened",
   QuestOpened: "Quest started",
-  RealmOpened: "Realm opened",
   Replies: "New replies",
   Waiting: "Waiting for your answer",
 } satisfies Record<ChronicleItem["kind"], string>;
@@ -25,8 +25,8 @@ export const chronicleUrgencies = {
   Failed: "Failure",
   Finished: "Routine",
   Moved: "Routine",
+  OutpostOpened: "Routine",
   QuestOpened: "Routine",
-  RealmOpened: "Routine",
   Replies: "Unread",
   Waiting: "Request",
 } as const satisfies Record<ChronicleItem["kind"], "Failure" | "Request" | "Unread" | "Routine">;

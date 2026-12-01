@@ -11,7 +11,7 @@ import { SqlClient } from "effect/sql";
 // A thread of any depth is `t`. Callers whose tables carry other names pass them.
 
 /**
- * What a quest is for: the owner's own, Chronicler's own (permanent, one global and one per realm channel), or a
+ * What a quest is for: the owner's own, Chronicler's own (permanent, one global and one per outpost channel), or a
  * Companion's: the hidden one-thread quest in which a second model answers a message the owner mentioned it in
  * (`missions.is_companion`, CHG-0781). The owner's lists never hold the last two.
  */
@@ -144,7 +144,7 @@ export const isChroniclerTopThread = Effect.fnUntraced(function* (threadId: stri
   return rows.length > 0;
 });
 
-/** Whether the thread belongs to a realm's or the Borderlands' Chronicler, rather than the global one. */
+/** Whether the thread belongs to an outpost's or the Borderlands' Chronicler, rather than the global one. */
 export const isChroniclerChannelThread = Effect.fnUntraced(function* (threadId: string) {
   const sql = yield* SqlClient.SqlClient;
   const rows = yield* sql<{ id: string }>`
@@ -154,7 +154,7 @@ export const isChroniclerChannelThread = Effect.fnUntraced(function* (threadId: 
 });
 
 /**
- * Chronicler's quest and top thread in one conversation: the global one for a null channel, a realm's for its id, the
+ * Chronicler's quest and top thread in one conversation: the global one for a null channel, an outpost's for its id, the
  * Borderlands' for "borderlands". Null before it has been made.
  */
 export const readChroniclerPlace = Effect.fnUntraced(function* (channel: string | null) {
@@ -165,7 +165,7 @@ export const readChroniclerPlace = Effect.fnUntraced(function* (channel: string 
   return place ?? null;
 });
 
-/** Makes a quest Chronicler's own, for a conversation channel: null for the global one, a realm's id, or "borderlands". */
+/** Makes a quest Chronicler's own, for a conversation channel: null for the global one, an outpost's id, or "borderlands". */
 export const makeQuestChronicler = Effect.fnUntraced(function* (missionId: string, channel: string | null) {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`UPDATE missions SET is_guildmaster = 1, chronicler_channel = ${channel} WHERE id = ${missionId}`;

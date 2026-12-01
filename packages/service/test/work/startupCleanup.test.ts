@@ -55,7 +55,7 @@ describe("startup reconciliation before any upload can start", () => {
       }).pipe(Effect.provide(value.layer));
     }),
   );
-  it.live("keeps unknown scratch folders and a deleted quest folder registered as a realm", () =>
+  it.live("keeps unknown scratch folders and a deleted quest folder registered as an outpost", () =>
     Effect.gen(function* () {
       const value = register(fixture());
       const unknown = join(value.directory, "missions", "owner-folder");

@@ -1,11 +1,13 @@
 # Work in progress
 
-## Realm workspaces: designed, not built · 2026-12-01 · documentation on branch `worktree/realms-redesign`
+## Realm workspaces (0.3.0-Alpha) · 2026-12-01 · Batch 1 built and verified on `worktree/realms-redesign` (starting revision `8a53245a`)
 
 CHG-0863 to CHG-0868 in `0.3.0-Alpha`: Realms become top-level workspaces on one host with a Crest, theme (seven Classic presets or Crest-level Custom with WCAG 4.5:1/3:1 contrast clamping) and Look, today's realm becomes an Outpost, the sidebar follows the owner's two chosen proposals (Quick open search, Needs you and Running, Outposts line, pinned Arrangements, a floating Crest pill in Icons or Dots mode), and panes split up to 4 columns by 2 rows.
 Specified in [realm-workspaces](capabilities/realm-workspaces/specifications.md) with a [blueprint](capabilities/realm-workspaces/blueprint.md), [0030](architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md), [0031](architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md), and [Crest theming research](research/crest-theming-2026-12-01.md); three mockup rounds are in `art-direction/2026-12-01-realm-sidebar-options*.html`, and [proof](verification/2026-12-01-realm-workspaces-docs/README.md).
-The branch is not merged into `main` until ready for `0.3.0-Alpha` (`0.2.15-Pre-Alpha` shipped on `main`).
-Next: settle the blueprint's Open list (including whether the phone side menu adopts the Crest mobile layout), then build in the order of the blueprint, starting with the rename of realm to Outpost.
+Batch 1 (mechanical rename of `realm` to `outpost` + migration `0084_rename_realm_to_outpost`) is built, reviewed, and verified on `worktree/realms-redesign`: 314 files updated and `*realm*` paths renamed across `packages/` and `apps/` while keeping `workspaces`, `workspaceId`, historical migrations, vendored `mcp-icloud.cjs`, and RFC HTTP `WWW-Authenticate` `realm="..."` fixtures intact.
+Migration `0084_rename_realm_to_outpost` rewrites `connector_choices.kind` (`Realm` to `Outpost`), replaces `connector_choices_realm` with `connector_choices_outpost`, renames `realm_archived_quests` to `outpost_archived_quests` and `realm_path` to `outpost_path`, rewrites stored `#realm:<id>` tokens to `#outpost:<id>`, and migrates `settings` `$.backgroundCheckIns.realmIds` to `$.backgroundCheckIns.outpostIds` (tested in `packages/service/test/core/latestStoreMigrations.test.ts`).
+Reviewed across Standards (`STD-01`–`STD-08` resolved; `STD-07` deferred to Batches 3–4) and Specifications (`SPEC-01`–`SPEC-03` resolved); [proof](verification/2026-12-01-outpost-rename-batch1.md) (C1–C3 proven).
+Next: proceed to Batch 2 (the `realms` table, `Iskios` default Realm migration, `pinned_at`, Realm scopes for Lore/Connectors/Companion, `questPlacement.ts`, `realmActivity.ts`, and Chronicle `realmId` filter); blueprint Open items (Outposts recent order, Crest pill overflow, phone side menu layout) stay pending for Batch 4.
 
 ## Dependencies updated and audited · 2026-12-01 · built and tested; no packaged build
 

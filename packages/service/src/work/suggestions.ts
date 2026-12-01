@@ -4,7 +4,7 @@ import { SqlClient, type SqlError } from "effect/sql";
 import { Changes, invalid, notFound, readSettings, type ServiceFailure, toolText } from "../core/index.ts";
 import { makeOwnerWaits } from "./attention.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
-import { readOptionalRealm } from "./guildmasterPlace.ts";
+import { readOptionalOutpost } from "./guildmasterPlace.ts";
 import { resumeInTurn } from "./lifecycle.ts";
 import { findMissions, findMissionsTextOf, maxMatches } from "./matching.ts";
 import { insertErrandReply } from "./messaging.ts";
@@ -18,8 +18,8 @@ import type { ArgumentsOf, ToolHandlers } from "./threadTools.ts";
 /** What a thread's off-topic suggestion came to; what the thread is told is the tool's concern. */
 export type Suggested =
   | { readonly _tag: "UnknownThread" }
-  /** Chronicler named a realm that no folder is tied to: no card is made (the owner would see the Borderlands). */
-  | { readonly _tag: "UnknownRealm"; readonly given: string }
+  /** Chronicler named an outpost that no folder is tied to: no card is made (the owner would see the Borderlands). */
+  | { readonly _tag: "UnknownOutpost"; readonly given: string }
   /** The thread is not at work in a turn, so the owner was not asked. */
   | { readonly _tag: "NotAsked" }
   /** With the setting on and nothing matching, a new mission opened without asking. */
@@ -132,7 +132,7 @@ export const suggestionsLayer = Layer.effect(
       text: string,
       title: string,
       matches: ReadonlyArray<string>,
-      realmPath: string | null,
+      outpostPath: string | null,
       tier: string | null,
       isGuildmaster: boolean,
     ) =>
@@ -143,8 +143,8 @@ export const suggestionsLayer = Layer.effect(
         record: (id, now) =>
           Effect.gen(function* () {
             const proposal = isGuildmaster ? yield* insertErrandReply(threadId, text, null).pipe(Effect.orDie) : null;
-            yield* sql`INSERT INTO suggestions (id, mission_id, thread_id, text, title, matches, asked_at, realm_path, tier, proposal_message_id)
-              VALUES (${id}, ${missionId}, ${threadId}, ${text}, ${title}, ${JSON.stringify(matches)}, ${now}, ${realmPath}, ${tier}, ${proposal})`;
+            yield* sql`INSERT INTO suggestions (id, mission_id, thread_id, text, title, matches, asked_at, outpost_path, tier, proposal_message_id)
+              VALUES (${id}, ${missionId}, ${threadId}, ${text}, ${title}, ${JSON.stringify(matches)}, ${now}, ${outpostPath}, ${tier}, ${proposal})`;
           }),
         threadId,
       });
@@ -159,9 +159,9 @@ export const suggestionsLayer = Layer.effect(
           channel: string | null;
           isGuildmaster: number;
           missionId: string;
-          realmId: string | null;
+          outpostId: string | null;
         }>`SELECT t.mission_id AS missionId, ${isQuestKindOf(sql, "chronicler")} AS isGuildmaster, m.chronicler_channel AS channel,
-              t.workspace_id AS realmId
+              t.workspace_id AS outpostId
             FROM threads t JOIN missions m ON m.id = t.mission_id WHERE t.id = ${threadId}`;
         if (caller === undefined) return unchanged<Suggested>({ _tag: "UnknownThread" });
         // Chronicler's own quest is never a place to continue (find_missions leaves it out too).
@@ -177,15 +177,15 @@ export const suggestionsLayer = Layer.effect(
           .slice(0, maxMatches);
         const isGuildmaster = caller.isGuildmaster === 1;
         const isChannel = isGuildmaster && caller.channel !== null;
-        const { isNamed, realm } =
+        const { isNamed, outpost } =
           isGuildmaster && !isChannel
-            ? yield* readOptionalRealm(args.realm)
-            : ({ isNamed: false, realm: null } as const);
-        if (isNamed && realm === null)
-          return unchanged<Suggested>({ _tag: "UnknownRealm", given: args.realm?.trim() ?? "" });
+            ? yield* readOptionalOutpost(args.outpost)
+            : ({ isNamed: false, outpost: null } as const);
+        if (isNamed && outpost === null)
+          return unchanged<Suggested>({ _tag: "UnknownOutpost", given: args.outpost?.trim() ?? "" });
         if (isChannel && named.length === 0) {
-          // A realm or Borderlands channel opens a quest directly under the owner's message with the channel's Companion.
-          const channelOpened = yield* openFromChannel(threadId, text, title, caller.realmId).pipe(
+          // An outpost or Borderlands channel opens a quest directly under the owner's message with the channel's Companion.
+          const channelOpened = yield* openFromChannel(threadId, text, title, caller.outpostId).pipe(
             Effect.catch(() => Effect.succeed(null)),
           );
           if (channelOpened !== null) {
@@ -214,7 +214,7 @@ export const suggestionsLayer = Layer.effect(
           text,
           title,
           matches,
-          realm?.path ?? null,
+          outpost?.path ?? null,
           isGuildmaster && !isChannel ? (args.tier ?? null) : null,
           isGuildmaster && !isChannel,
         );

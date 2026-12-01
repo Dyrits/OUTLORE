@@ -4,13 +4,13 @@ import { Text, View } from "react-native";
 import { BudgetScreen, BudgetStopCard } from "../editors/budgets";
 import { newRequestId, type ServiceClient } from "../foundation/client";
 import { companionLabelOf, harnessLabels } from "../foundation/formatting";
+import { outpostMarkOf } from "../foundation/outpostMark";
 import { usePageNavigation } from "../foundation/pageNavigation";
 import { allMissions } from "../foundation/queries";
-import { realmMarkOf } from "../foundation/realmMark";
 import { styles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Composer } from "../ui/controls";
-import { ChannelHeader, ChroniclerHeader, RealmNote } from "./chroniclerHeader";
+import { ChannelHeader, ChroniclerHeader, OutpostNote } from "./chroniclerHeader";
 import { chroniclerStyles as local } from "./chroniclerStyles";
 import { type CompanionsTab, CompanionsTabLayout } from "./companionsTabLayout";
 import { ConversationFailure, ConversationFeed } from "./conversationFeed";
@@ -19,7 +19,7 @@ import { RepliesProvider } from "./replies";
 import { findNewlyAnchoredQuest } from "./replyLineLabels";
 import { useThreadConversation } from "./useThreadConversation";
 
-/** The loaded Chronicle or realm-channel chat: its header, notices, feed, and composer. */
+/** The loaded Chronicle or outpost-channel chat: its header, notices, feed, and composer. */
 export function ChroniclerChat({
   alternateBody,
   channel,
@@ -28,9 +28,9 @@ export function ChroniclerChat({
   companions,
   onBack,
   onOpenMission,
-  onRealm,
+  onOutpost,
   place,
-  realmPath,
+  outpostPath,
   tabs,
   viewing,
 }: {
@@ -41,20 +41,20 @@ export function ChroniclerChat({
   companions?: CompanionsTab | undefined;
   onBack?: (() => void) | undefined;
   onOpenMission: (id: MissionId) => void;
-  onRealm: (path: string | null) => void;
+  onOutpost: (path: string | null) => void;
   place: GuildmasterPlace;
-  realmPath: string | null;
+  outpostPath: string | null;
   tabs?: ReactNode;
   viewing: Viewing;
 }) {
   const { data: known } = useServiceQuery(client, allMissions);
-  const realms = known?.workspaces ?? [];
-  // A realm tied to no folder has a null path too, so no path chosen matches none of them (CHG-0161).
-  const realm =
+  const outposts = known?.workspaces ?? [];
+  // An outpost tied to no folder has a null path too, so no path chosen matches none of them (CHG-0161).
+  const outpost =
     channel === undefined
-      ? (realms.find((candidate) => realmPath !== null && candidate.path === realmPath) ?? null)
-      : (realms.find((candidate) => candidate.id === channel.id) ?? null);
-  const path = realm?.path ?? null;
+      ? (outposts.find((candidate) => outpostPath !== null && candidate.path === outpostPath) ?? null)
+      : (outposts.find((candidate) => candidate.id === channel.id) ?? null);
+  const path = outpost?.path ?? null;
   const { data: detail, error } = useServiceQuery(client, {
     _tag: "ReadMission",
     missionId: place.missionId,
@@ -62,11 +62,11 @@ export function ChroniclerChat({
   });
   const conversation = useThreadConversation(client, detail, place.threadId, path, {
     isChronicler: true,
-    realmPath: path,
+    outpostPath: path,
     viewing,
   });
   const { draft, skills, terminal, actionError, entries, act, anchors, hasLoadedAnchors } = conversation;
-  // Auto-open a quest pane when the realm channel Companion opens a new quest directly under a message.
+  // Auto-open a quest pane when the outpost channel Companion opens a new quest directly under a message.
   const seenAnchors = useRef<Set<ThreadId> | null>(null);
   useEffect(() => {
     if (channel === undefined || !hasLoadedAnchors) return;
@@ -115,7 +115,7 @@ export function ChroniclerChat({
           harness: thread.harness,
           messageId: message.id,
           model: thread.model,
-          ...(realm === null ? {} : { realmPath: realm.path }),
+          ...(outpost === null ? {} : { outpostPath: outpost.path }),
           requestId: newRequestId(),
         })
         .then((started) => onOpenMission(started.missionId)),
@@ -125,7 +125,7 @@ export function ChroniclerChat({
   const mark =
     channel === undefined
       ? thread.state
-      : realmMarkOf(
+      : outpostMarkOf(
           (known?.missions ?? [])
             .filter((mission) => mission.workspaceId === channel.id)
             .map((mission) => mission.state),
@@ -143,7 +143,7 @@ export function ChroniclerChat({
             if (channel === undefined) return;
             void act(
               client
-                .request({ _tag: "StartEmptyQuest", realmId: channel.id, requestId: newRequestId() })
+                .request({ _tag: "StartEmptyQuest", outpostId: channel.id, requestId: newRequestId() })
                 .then((started) => onOpenMission(started.missionId)),
             );
           }}
@@ -167,8 +167,8 @@ export function ChroniclerChat({
             companions={companions}
             composer={(accessory) => (
               <>
-                {channel === undefined && realm !== null && (
-                  <RealmNote name={realm.name} onClear={() => onRealm(null)} />
+                {channel === undefined && outpost !== null && (
+                  <OutpostNote name={outpost.name} onClear={() => onOutpost(null)} />
                 )}
                 <QueuedMessageTray
                   isInTurn={thread.actions.isInTurn}
@@ -186,7 +186,7 @@ export function ChroniclerChat({
                   accessory={accessory}
                   attachments={{ client, refusal: conversation.refusal }}
                   dictation={{ client }}
-                  mentions={{ client, workspacePath: realm?.path ?? null }}
+                  mentions={{ client, workspacePath: outpost?.path ?? null }}
                   onSend={conversation.send}
                   {...(canStop ? { onStop: conversation.stop } : {})}
                   placeholder={conversation.placeholder}
@@ -212,7 +212,7 @@ export function ChroniclerChat({
                   onOpenMission={onOpenMission}
                   onSelectThread={() => {}}
                   thread={thread}
-                  workspacePath={realm?.path ?? null}
+                  workspacePath={outpost?.path ?? null}
                 />
               )
             }

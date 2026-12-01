@@ -77,7 +77,7 @@ function RestoreErrand({ client, threadId }: { client: ServiceClient; threadId: 
 
 /**
  * The quest's side panel as its conversation shows it (thread-panel): the quest, then what the selected thread runs
- * with, how full its context window is and what fills it, its realm, lore, skills, and what it spent.
+ * with, how full its context window is and what fills it, its outpost, lore, skills, and what it spent.
  */
 export function ThreadPanel({
   client,

@@ -53,7 +53,7 @@ const idleIn = (folder: string | null) =>
 
 describe("naming an own copy", () => {
   it("joins the title's words with dashes and adds the thread's short id", () => {
-    expect(ownCopyNameOf("Fix the Sidebar: realms!", "0f3a9c21-77aa-4b2e")).toBe("fix-the-sidebar-realms-0f3a9c21");
+    expect(ownCopyNameOf("Fix the Sidebar: outposts!", "0f3a9c21-77aa-4b2e")).toBe("fix-the-sidebar-outposts-0f3a9c21");
   });
 
   it("keeps only the short id for a title with no letters or digits", () => {
@@ -137,7 +137,7 @@ describe("opening a thread with an own copy", () => {
   });
 
   it.live(
-    "marks ownCopy missing without blaming the realm folder, and keeps both errands Fulfilled when marked done",
+    "marks ownCopy missing without blaming the outpost folder, and keeps both errands Fulfilled when marked done",
     () => {
       const { layer } = live();
       const folder = repository();
@@ -155,7 +155,7 @@ describe("opening a thread with an own copy", () => {
         const secondCopy = (yield* read(started.missionId, secondId)).thread.ownCopy;
         if (firstCopy === null || secondCopy === null) return yield* Effect.die(new Error("missing ownCopy"));
 
-        // Deleting both worktrees while leaving the realm folder intact holds both errands when messaged.
+        // Deleting both worktrees while leaving the outpost folder intact holds both errands when messaged.
         rmSync(firstCopy.path, { recursive: true });
         rmSync(secondCopy.path, { recursive: true });
         yield* call({ _tag: "SendMessage", delivery: null, requestId: "m1", text: "Continue.", threadId: firstId });

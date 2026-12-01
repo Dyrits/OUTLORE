@@ -1,7 +1,7 @@
 import {
-  chroniclerRealmKey,
+  chroniclerOutpostKey,
   type DayText,
-  deletedRealmKey,
+  deletedOutpostKey,
   maxUsageDays,
   type UsageDimension,
   type UsageFilter,
@@ -62,7 +62,7 @@ export const turnColumns: KeyColumns = { mission: reportedMissionOf("th.mission_
 /**
  * The SQL that gives a row its key under a dimension (see `UsageFilter`). The result is spliced into queries as text, so
  * it must stay constant: `dimension` is a closed set decoded at the socket, never a name from the owner. Quests and
- * realms are read through the `mi` (quest), `qt` (its top thread), and `w` (its realm) tables of `questJoinsOf`; a
+ * outposts are read through the `mi` (quest), `qt` (its top thread), and `w` (its outpost) tables of `questJoinsOf`; a
  * harness, model, or account is only known from usage rows, so a read of other rows never selects by them.
  */
 export const keyOf = (dimension: UsageDimension, columns: KeyColumns) => {
@@ -71,22 +71,24 @@ export const keyOf = (dimension: UsageDimension, columns: KeyColumns) => {
     Day: `date(${columns.time} / 1000, 'unixepoch', 'localtime')`,
     Harness: "COALESCE(u.harness, '')",
     Model: "COALESCE(u.model, '')",
+    // Chronicler's own quest and quests deleted since they spent are no outpost's; a quest in none is in the Borderlands (key empty).
+    Outpost: `CASE WHEN mi.id IS NULL THEN '${deletedOutpostKey}' WHEN ${questKindTextOf("chronicler", "mi")} THEN '${chroniclerOutpostKey}' ELSE COALESCE(qt.workspace_id, '') END`,
     Quest: columns.mission,
-    // Chronicler's own quest and quests deleted since they spent are no realm's; a quest in none is in the Borderlands (key empty).
-    Realm: `CASE WHEN mi.id IS NULL THEN '${deletedRealmKey}' WHEN ${questKindTextOf("chronicler", "mi")} THEN '${chroniclerRealmKey}' ELSE COALESCE(qt.workspace_id, '') END`,
   } satisfies Record<UsageDimension, string>;
   return keys[dimension];
 };
 
-/** The tables that tell a quest's title, kind, and realm from the mission column `mission`. */
+/** The tables that tell a quest's title, kind, and outpost from the mission column `mission`. */
 export const questJoinsOf = (mission: string) =>
   `LEFT JOIN missions mi ON mi.id = ${mission}
    LEFT JOIN threads qt ON qt.id = mi.top_thread_id
    LEFT JOIN workspaces w ON w.id = qt.workspace_id`;
 
-/** Whether every filter can select rows that are not usage rows: a quest, a realm, or a day tells where a message or a turn belongs. */
+/** Whether every filter can select rows that are not usage rows: a quest, an outpost, or a day tells where a message or a turn belongs. */
 export const arePlaceFilters = (filters: ReadonlyArray<UsageFilter>) =>
-  filters.every((filter) => filter.dimension === "Realm" || filter.dimension === "Quest" || filter.dimension === "Day");
+  filters.every(
+    (filter) => filter.dimension === "Outpost" || filter.dimension === "Quest" || filter.dimension === "Day",
+  );
 
 /**
  * The WHERE of a read over the days of `bounds`, the end excluded, and the filters, one for each dimension (the last

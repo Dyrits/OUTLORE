@@ -9,10 +9,10 @@ import { allMissions, listedMissions } from "../foundation/queries";
 import { type PhoneHeader, PhoneHeaderSetter } from "../foundation/shellContext";
 import { colors } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { NewRealmModal } from "../realms/newRealmModal";
+import { NewOutpostModal } from "../outposts/newOutpostModal";
 import type { Location, NavigationEvent } from "./location";
 import { barBottom, PhoneBar } from "./phoneBar";
-import { choiceTitleOf, creationOf, errandChoicesOf, questChoicesOf, realmChoicesOf } from "./phoneChoices";
+import { choiceTitleOf, creationOf, errandChoicesOf, outpostChoicesOf, questChoicesOf } from "./phoneChoices";
 import { PhoneChooser } from "./phoneChooser";
 import {
   type Choice,
@@ -21,7 +21,7 @@ import {
   chosenEventOf,
   emptySelection,
   heldChoiceOf,
-  questRealmOf,
+  questOutpostOf,
   reconcileSelection,
   selectionOf,
   tappedTabOf,
@@ -34,7 +34,7 @@ import { useStartQuest } from "./useStartQuest";
 
 /**
  * The phone's frame (CHG-0773): a top bar over the content, and the floating bar of tabs over it all. The bar grows as
- * the owner chooses: the Chronicle and Realms tabs, then Quests once a realm is chosen and Errands once a quest is. A
+ * the owner chooses: the Chronicle and Outposts tabs, then Quests once an outpost is chosen and Errands once a quest is. A
  * choice lands in that one's chat, whose composer sits above the bar; a tab is tapped to show its choice and held to
  * change it. The side menu holds the hosts and the places the bar leaves out. The quest panel and the side menu take
  * the content's place or lie over it while the open conversation stays mounted, so it and its draft are kept.
@@ -61,25 +61,28 @@ export function NarrowShell({
   const isKeyboardOpen = useKeyboardHeight() > 0;
   const isBarShown = shell.hasBar && !isKeyboardOpen;
   const clearance = barClearanceOf(barBottom);
-  // The realm, quest and errand the bar holds follow the screen on show, and stay while another screen shows.
+  // The outpost, quest and errand the bar holds follow the screen on show, and stay while another screen shows.
   const { data: listed } = useServiceQuery(client, listedMissions);
-  const questRealm = questRealmOf(listed?.missions.find((mission) => mission.id === location.openMission) ?? null);
+  const questOutpost = questOutpostOf(listed?.missions.find((mission) => mission.id === location.openMission) ?? null);
   const [selection, setSelection] = useState(emptySelection);
   const [chooser, setChooser] = useState<ChoiceKind | null>(null);
   const [header, setHeader] = useState<PhoneHeader | null>(null);
-  const [isNamingRealm, setNamingRealm] = useState(false);
+  const [isNamingOutpost, setNamingOutpost] = useState(false);
   // The sheet closes whenever another screen or the side menu comes on show.
-  const { isMenuOpen, listedRealm, openMission, openThread, place } = location;
+  const { isMenuOpen, listedOutpost, openMission, openThread, place } = location;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the screen or side menu on show is what closes the sheet.
-  useEffect(() => setChooser(null), [isMenuOpen, listedRealm, openMission, openThread, place]);
-  const { data: everything } = useServiceQuery(client, chooser === "realm" || chooser === "quest" ? allMissions : null);
+  useEffect(() => setChooser(null), [isMenuOpen, listedOutpost, openMission, openThread, place]);
+  const { data: everything } = useServiceQuery(
+    client,
+    chooser === "outpost" || chooser === "quest" ? allMissions : null,
+  );
   const { data: questDetail } = useServiceQuery(
     client,
     chooser === "errand" && selection.quest !== null
       ? { _tag: "ReadMission", missionId: selection.quest, threadId: null }
       : null,
   );
-  const followed = selectionOf(selection, location, questRealm);
+  const followed = selectionOf(selection, location, questOutpost);
   const reconciled =
     listed === null
       ? followed
@@ -94,7 +97,7 @@ export function NarrowShell({
     if (chooser === "errand") return errandChoicesOf(questDetail?.threads ?? [], selection);
     if (everything === null) return [];
     const placements = placementsOf(everything.missions, everything.workspaces);
-    return chooser === "realm" ? realmChoicesOf(placements, selection) : questChoicesOf(placements, selection);
+    return chooser === "outpost" ? outpostChoicesOf(placements, selection) : questChoicesOf(placements, selection);
   }, [chooser, everything, questDetail, selection]);
   const tapTab = (tab: ChoosingTab) => {
     const result = tappedTabOf(tab, selection, shell.tab);
@@ -111,14 +114,14 @@ export function NarrowShell({
   };
   const quest = useStartQuest(
     client,
-    selection.realm?.id == null ? null : WorkspaceId.make(selection.realm.id),
+    selection.outpost?.id == null ? null : WorkspaceId.make(selection.outpost.id),
     (missionId) => dispatch({ id: null, missionId, type: "thread" }),
   );
-  // The sheet's first row makes a realm, a quest in the chosen realm, or an errand of the chosen quest.
+  // The sheet's first row makes an outpost, a quest in the chosen outpost, or an errand of the chosen quest.
   const create = () => {
-    if (chooser === "realm") {
+    if (chooser === "outpost") {
       setChooser(null);
-      setNamingRealm(true);
+      setNamingOutpost(true);
     } else if (chooser === "quest") void quest.start();
     else if (selection.quest !== null) {
       setChooser(null);
@@ -135,7 +138,7 @@ export function NarrowShell({
       const back = phoneBackOf(
         current.location,
         current.showsDetails,
-        current.selection.realm,
+        current.selection.outpost,
         current.chooser !== null,
       );
       if (back === null) return false;
@@ -200,12 +203,12 @@ export function NarrowShell({
               />
             )}
           </View>
-          {isNamingRealm && (
-            <NewRealmModal
+          {isNamingOutpost && (
+            <NewOutpostModal
               client={client}
               initial={{ name: "", path: "" }}
               isFolderRequired={false}
-              onCancel={() => setNamingRealm(false)}
+              onCancel={() => setNamingOutpost(false)}
             />
           )}
           <SideMenu

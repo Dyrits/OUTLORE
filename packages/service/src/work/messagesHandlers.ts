@@ -67,7 +67,7 @@ export const messagesHandlers = ({ commands }: Pick<HandlerDependencies, "comman
               attachmentIds,
               frameMessageId: send.frameMessageId ?? null,
               isQueued: delivery === "Queue",
-              realmPath: send.realmPath ?? null,
+              outpostPath: send.outpostPath ?? null,
               sentToParent: send.sendToParent ?? null,
               text,
               threadId: send.threadId,

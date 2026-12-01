@@ -4,7 +4,7 @@ import type { Location } from "./location";
 export const hasConversationPanes = ({ openMission, place }: Pick<Location, "openMission" | "place">): boolean =>
   place === "Channel" || openMission !== null;
 
-/** A realm channel or the Borderlands when no realm is selected. */
+/** An outpost channel or the Borderlands when no outpost is selected. */
 export const channelOf = (id: string | null | undefined, name: string | null | undefined) => ({
   id: id ?? null,
   name: name ?? "Borderlands",
@@ -20,13 +20,13 @@ export const windowViewOf = (location: Location) => {
       channel === null
         ? null
         : {
-            ...channelOf(channel.listedRealm?.id, channel.listedRealm?.name),
+            ...channelOf(channel.listedOutpost?.id, channel.listedOutpost?.name),
             questsRequest: channel.listRequest?.tab === "quests" ? channel.listRequest : null,
           },
     errandsRequest: location.listRequest?.tab === "errands" ? location.listRequest : null,
     isErrandStarterOpen: location.isErrandStarterOpen,
     isPermissionsOpen: location.isPermissionsOpen,
-    listedRealm: location.listedRealm,
+    listedOutpost: location.listedOutpost,
     openCount: location.openCount,
     openMission: location.openMission,
     openThread: location.openThread,

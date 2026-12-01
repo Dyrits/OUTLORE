@@ -4,7 +4,7 @@ import { archiveParentOf, detailsModeOf } from "../../src/shell/navigation";
 const view = { openMission: null, selectedMission: null };
 
 describe("returning after a quest archive", () => {
-  it("returns to the quest's realm channel instead of the last visited screen", () => {
+  it("returns to the quest's outpost channel instead of the last visited screen", () => {
     expect(archiveParentOf({ workspaceId: "garden", workspaceName: "Garden" })).toEqual({
       listing: { id: "garden", name: "Garden" },
       place: "Channel",

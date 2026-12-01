@@ -40,7 +40,7 @@ export function Conversation({
   selectedThreadId: ThreadId | null;
   /** Opens or closes the quest's side panel. */
   onSetDetails: (isOpen: boolean) => void;
-  /** Goes to the quest's parent view: its realm's quests, or the Borderlands; null while the quest has not loaded. */
+  /** Goes to the quest's parent view: its outpost's quests, or the Borderlands; null while the quest has not loaded. */
   onBack: (quest: { workspaceId: string | null; workspaceName: string | null } | null) => void;
   /** Starts an errand of the quest, from the header's icon on a narrow window; none where the window has panes. */
   onNewErrand?: (() => void) | undefined;

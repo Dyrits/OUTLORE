@@ -41,13 +41,13 @@ export const recencyGroupsOf = (missions: ReadonlyArray<MissionSummary>, now: nu
 };
 
 /**
- * The quests the History tab lists for one realm (null for the Borderlands): its active quests, with its archived ones
+ * The quests the History tab lists for one outpost (null for the Borderlands): its active quests, with its archived ones
  * among them when the owner asks, latest first once grouped.
  */
 export const historyQuestsOf = (
   active: ReadonlyArray<MissionSummary>,
   archived: ReadonlyArray<MissionSummary>,
-  realmId: MissionSummary["workspaceId"],
+  outpostId: MissionSummary["workspaceId"],
   isArchivedShown: boolean,
 ): ReadonlyArray<MissionSummary> =>
-  [...active, ...(isArchivedShown ? archived : [])].filter((mission) => mission.workspaceId === realmId);
+  [...active, ...(isArchivedShown ? archived : [])].filter((mission) => mission.workspaceId === outpostId);

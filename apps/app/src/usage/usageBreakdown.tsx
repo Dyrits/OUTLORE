@@ -16,7 +16,7 @@ import {
 import { dimensionNames, isFilterChosen, recordDetailOf, rowLabelOf } from "./usageLabels";
 
 /** The breakdowns the page offers, in order. Skills are not among them: their usage cannot yet be attributed reliably (budget-control, Reserves usage page). */
-const breakdownTabs: ReadonlyArray<UsageDimension> = ["Harness", "Model", "Realm", "Quest", "Account", "Day"];
+const breakdownTabs: ReadonlyArray<UsageDimension> = ["Harness", "Model", "Outpost", "Quest", "Account", "Day"];
 
 /** The tabs of the breakdown: choosing one divides the same usage another way. */
 export function BreakdownTabs({

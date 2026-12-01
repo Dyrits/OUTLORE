@@ -8,9 +8,9 @@ import { listViewSummaries } from "./missionSummaries.ts";
 /** Missions in these states come first: they need the owner. */
 const statesNeedingOwner: ReadonlyArray<MissionState> = ["Attention", "Failed"];
 
-/** The dashboard's filters: the Archived view or not, a state, a workspace, a search text, and the realm's Rituals. */
+/** The dashboard's filters: the Archived view or not, a state, a workspace, a search text, and the outpost's Rituals. */
 export type MissionFilters = {
-  /** Whether the realm's Rituals come with the quests, as ritual rows among them (CHG-0616). */
+  /** Whether the outpost's Rituals come with the quests, as ritual rows among them (CHG-0616). */
   readonly includeRituals?: boolean;
   readonly isArchived: boolean;
   readonly search: string | null;
@@ -43,7 +43,7 @@ export const listMissions = Effect.fnUntraced(function* (filters: MissionFilters
     archivedAt: number | null;
   }>`SELECT id, name, path, archived_at AS archivedAt FROM workspaces
     ORDER BY COALESCE(position, 1000000), name COLLATE NOCASE`;
-  // Every realm shows on the board, even with no quest yet; the Archived view lists only the realms it has quests in.
+  // Every outpost shows on the board, even with no quest yet; the Archived view lists only the outposts it has quests in.
   const workspaces = known.filter((workspace) =>
     filters.isArchived ? ids.has(workspace.id) : workspace.archivedAt === null,
   );

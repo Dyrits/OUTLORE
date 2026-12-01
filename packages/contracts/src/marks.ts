@@ -1,4 +1,4 @@
-// The marks the owner types in a message to name something: `#` a realm, quest, or errand, `+` a file or folder, `$` a
+// The marks the owner types in a message to name something: `#` an outpost, quest, or errand, `+` a file or folder, `$` a
 // skill, and `@` a Companion (thread-messaging, CHG-0777). Each mark is described once here: its character, the words
 // it forms, what its chips draw, what delivery tells the thread, and whether it opens reach. The composer's trigger, the
 // chips, the delivery notes, and the filter on words a thread wrote all read this table, so a change to a mark is made
@@ -12,10 +12,10 @@ export type MentionToken = {
 };
 
 /** The kinds of thing a `#` reference names; an errand is a thread beneath a quest's top thread. */
-export const mentionKinds = ["quest", "side-quest", "realm"] as const;
+export const mentionKinds = ["quest", "side-quest", "outpost"] as const;
 
 /** The kinds of chip the marks draw, each a key of the app's chip icons. */
-export type MarkChipKind = "quest" | "errand" | "realm" | "file" | "folder" | "skill" | "companion";
+export type MarkChipKind = "quest" | "errand" | "outpost" | "file" | "folder" | "skill" | "companion";
 
 /** What one mark is, as every reader sees it. */
 type MessageMark = {
@@ -33,7 +33,7 @@ type MessageMark = {
 
 const characters = { companion: "@", mention: "#", path: "+", skill: "$" } as const;
 
-/** The marks, by what they name: a mention is a quest, errand, or realm; a path a file or folder; a skill; a Companion. */
+/** The marks, by what they name: a mention is a quest, errand, or outpost; a path a file or folder; a skill; a Companion. */
 export const messageMarks = {
   // A model the owner asks inside the conversation (thread-messaging, Mentioning a Companion with @): the model answers,
   // so its words are never delivered to the thread they are written in; the heading opens the line that tells the main
@@ -47,7 +47,7 @@ export const messageMarks = {
   },
   mention: {
     character: characters.mention,
-    chipKinds: ["quest", "errand", "realm"],
+    chipKinds: ["quest", "errand", "outpost"],
     deliveryHeading: `The owner mentioned these with ${characters.mention}, as context: decide from their words whether to look at each or write to it.`,
     grantsReach: true,
     // `errand` is the owner's word for `side-quest`: dropped from a thread's text as well, though it is no token.
@@ -128,7 +128,7 @@ const companionBody = "companion:[a-z]+:[A-Za-z0-9-]+:[A-Za-z0-9_%-]+";
 /** The `@companion:<harness>:<account or ->:<model>` words in a message: the position of each `@`, and the word without it. */
 export const companionWordsOf = (text: string) => wordsOf(text, "companion", companionBody);
 
-/** The `#quest:<id>`, `#side-quest:<id>`, and `#realm:<id>` words in a message: the position of each `#`, and the word without it. */
+/** The `#quest:<id>`, `#side-quest:<id>`, and `#outpost:<id>` words in a message: the position of each `#`, and the word without it. */
 export const referenceTokensOf = (text: string) => wordsOf(text, "mention", referenceBody);
 
 /**

@@ -34,19 +34,19 @@ export const readViewingLine = Effect.fnUntraced(function* (threadId: string, vi
     : `the quest "${quest.title}" (id ${quest.id})`;
 });
 
-/** The realms known, one line each, so Chronicler can name one when it proposes a quest or manages a realm. */
-const readRealmLines = Effect.gen(function* () {
+/** The outposts known, one line each, so Chronicler can name one when it proposes a quest or manages an outpost. */
+const readOutpostLines = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
-  // A quest is placed by its realm's folder, so a realm tied to no folder cannot hold a proposed quest yet (CHG-0161,
-  // decision record 0015); it is listed for the realm tools, and marked.
-  const realms = yield* sql<{ name: string; path: string | null }>`
+  // A quest is placed by its outpost's folder, so an outpost tied to no folder cannot hold a proposed quest yet (CHG-0161,
+  // decision record 0015); it is listed for the outpost tools, and marked.
+  const outposts = yield* sql<{ name: string; path: string | null }>`
     SELECT name, path FROM workspaces WHERE archived_at IS NULL ORDER BY name`;
-  return realms.length === 0
-    ? ["No realm exists yet; a quest opens with no realm."]
-    : realms.map((realm) =>
-        realm.path === null
-          ? `- ${realm.name}: tied to no folder (a quest cannot be proposed in it from here yet)`
-          : `- ${realm.name}: ${realm.path}`,
+  return outposts.length === 0
+    ? ["No outpost exists yet; a quest opens with no outpost."]
+    : outposts.map((outpost) =>
+        outpost.path === null
+          ? `- ${outpost.name}: tied to no folder (a quest cannot be proposed in it from here yet)`
+          : `- ${outpost.name}: ${outpost.path}`,
       );
 });
 
@@ -57,7 +57,7 @@ const firstSentenceOf = (text: string) => {
 };
 
 /**
- * What Chronicler's turn starts from besides its instructions: the realms, and the dashboard as text, one line
+ * What Chronicler's turn starts from besides its instructions: the outposts, and the dashboard as text, one line
  * per quest that is not archived (quest coordination, Context). Built from stored data; Chronicler never keeps it.
  */
 export const readGuildmasterContext = Effect.gen(function* () {
@@ -67,11 +67,11 @@ export const readGuildmasterContext = Effect.gen(function* () {
     id: string;
     lastActivityAt: number;
     opening: string | null;
-    realm: string | null;
+    outpost: string | null;
     title: string;
     total: number;
   }>`
-    SELECT m.id, m.title, m.last_activity_at AS lastActivityAt, j.briefing, w.name AS realm, COUNT(*) OVER () AS total,
+    SELECT m.id, m.title, m.last_activity_at AS lastActivityAt, j.briefing, w.name AS outpost, COUNT(*) OVER () AS total,
       ${openingRequestOf(sql)} AS opening
     FROM missions m
       JOIN threads top ON top.id = m.top_thread_id
@@ -85,7 +85,7 @@ export const readGuildmasterContext = Effect.gen(function* () {
   const lines = rows.map((row) => {
     const about = firstSentenceOf(row.briefing?.trim() ? row.briefing : (row.opening ?? ""));
     const when = timeOf(row.lastActivityAt);
-    return `- "${row.title}" (id ${row.id}) · ${summaries.get(row.id)?.state ?? "Resting"} · ${row.realm ?? "no realm"} · last active ${when} UTC${about === "" ? "" : ` · ${about}`}`;
+    return `- "${row.title}" (id ${row.id}) · ${summaries.get(row.id)?.state ?? "Resting"} · ${row.outpost ?? "no outpost"} · last active ${when} UTC${about === "" ? "" : ` · ${about}`}`;
   });
   const omitted = Math.max(0, (rows[0]?.total ?? 0) - rows.length);
   const { tiers } = yield* readSettings;
@@ -99,8 +99,8 @@ export const readGuildmasterContext = Effect.gen(function* () {
     SELECT m.title, r.schedule, r.is_on AS isOn FROM rituals r JOIN missions m ON m.id = r.mission_id
     WHERE ${isQuestStandingOf(sql, unarchivedStandings)} ORDER BY m.title`;
   return [
-    "# Realms",
-    ...(yield* readRealmLines),
+    "# Outposts",
+    ...(yield* readOutpostLines),
     "",
     "# Tiers (pass tier to suggest_mission or create_ritual by how demanding the work is)",
     ...tierLines,

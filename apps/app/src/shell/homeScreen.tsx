@@ -6,7 +6,7 @@ import { styles } from "../foundation/styles";
 import { colors, fontSizes, fonts } from "../foundation/theme";
 import { Button } from "../ui/button";
 
-/** What the window shows while no quest is open: the sidebar holds every realm and quest, so this only offers a start. */
+/** What the window shows while no quest is open: the sidebar holds every outpost and quest, so this only offers a start. */
 export function HomeScreen({ client, onOpen }: { client: ServiceClient; onOpen: (id: MissionId) => void }) {
   const [isStarting, setStarting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -14,7 +14,7 @@ export function HomeScreen({ client, onOpen }: { client: ServiceClient; onOpen: 
     setStarting(true);
     setFailure(null);
     try {
-      const quest = await client.request({ _tag: "StartEmptyQuest", realmId: null, requestId: newRequestId() });
+      const quest = await client.request({ _tag: "StartEmptyQuest", outpostId: null, requestId: newRequestId() });
       onOpen(quest.missionId);
     } catch (reason) {
       setFailure(messageOf(reason));

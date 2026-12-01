@@ -18,7 +18,7 @@ const scopeOf = (permission: StandingPermission) =>
   isEverywhere(permission)
     ? "Everywhere"
     : permission.workspaceId !== null
-      ? `In realm ${permission.workspaceName}`
+      ? `In outpost ${permission.workspaceName}`
       : `In ${permission.missionTitle}`;
 
 /**

@@ -31,11 +31,11 @@ afterEach(() => {
 const allToolNames = (Object.keys(threadTools) satisfies ReadonlyArray<string>).toSorted();
 const allPhoneTools = new Set(Object.keys(phoneToolDefinitions));
 const chroniclerOnlyTools: ReadonlyArray<ThreadToolName> = [
-  "create_realm",
+  "create_outpost",
   "read_app_guide",
   "read_control_history",
   "read_settings",
-  "rename_realm",
+  "rename_outpost",
 ];
 const ritualStructuralTools: ReadonlyArray<ThreadToolName> = ["act_on_mission", "change_setting"];
 const allChroniclerTools: ReadonlyArray<ThreadToolName> = [...chroniclerOnlyTools, ...ritualStructuralTools];
@@ -211,7 +211,9 @@ describe("thread kind rules and tool scope", () => {
         expect(yield* tool(companionThreadId, "read_journal", {})).toContain(
           "no Outlore tools beyond asking the owner",
         );
-        expect(yield* tool(ritualRunId, "create_realm", { name: "Nope" })).toContain("Only Chronicler makes realms");
+        expect(yield* tool(ritualRunId, "create_outpost", { name: "Nope" })).toContain(
+          "Only Chronicler makes outposts",
+        );
         expect(yield* tool(ritualRunId, "read_control_history", {})).toContain("Only Chronicler reads this");
       }).pipe(Effect.provide(setup().layer)),
   );

@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { call, settle, startNamed } from "./service.ts";
 
-// The usage page's cases (usageReport.test.ts, usageFilters.test.ts) share one small world: three quests in two realms and
+// The usage page's cases (usageReport.test.ts, usageFilters.test.ts) share one small world: three quests in two outposts and
 // the Borderlands, and a month of turns across harnesses, models, billing kinds, and known and unknown prices.
 
 export const isIdle = (detail: { thread: { state: string } }) => detail.thread.state === "Resting";
@@ -65,7 +65,7 @@ export const seed = (rows: readonly Seed[]) =>
     }
   });
 
-/** Three quests: one in the realm Atlas, one in the realm Borealis, one in the Borderlands. */
+/** Three quests: one in the outpost Atlas, one in the outpost Borealis, one in the Borderlands. */
 export const quests = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const made = [];
@@ -74,11 +74,11 @@ export const quests = Effect.gen(function* () {
     yield* settle(quest.missionId, isIdle);
     made.push(quest);
   }
-  yield* sql`INSERT INTO workspaces (id, name, path, created_at) VALUES ('realm-atlas', 'Atlas', NULL, 1), ('realm-borealis', 'Borealis', NULL, 2)`;
+  yield* sql`INSERT INTO workspaces (id, name, path, created_at) VALUES ('outpost-atlas', 'Atlas', NULL, 1), ('outpost-borealis', 'Borealis', NULL, 2)`;
   const [atlas, borealis, borderlands] = made;
   if (atlas === undefined || borealis === undefined || borderlands === undefined) return yield* Effect.die("quests");
-  yield* sql`UPDATE threads SET workspace_id = 'realm-atlas' WHERE mission_id = ${atlas.missionId}`;
-  yield* sql`UPDATE threads SET workspace_id = 'realm-borealis' WHERE mission_id = ${borealis.missionId}`;
+  yield* sql`UPDATE threads SET workspace_id = 'outpost-atlas' WHERE mission_id = ${atlas.missionId}`;
+  yield* sql`UPDATE threads SET workspace_id = 'outpost-borealis' WHERE mission_id = ${borealis.missionId}`;
   const [threadAtlas] = yield* sql<{ id: string }>`SELECT id FROM threads WHERE mission_id = ${atlas.missionId}`;
   const [threadBorealis] = yield* sql<{ id: string }>`SELECT id FROM threads WHERE mission_id = ${borealis.missionId}`;
   const [threadBorderlands] = yield* sql<{
@@ -91,7 +91,7 @@ export const quests = Effect.gen(function* () {
   };
 });
 
-/** The usage of the cases below: several harnesses, models, realms, days, billing kinds, known and unknown prices. */
+/** The usage of the cases below: several harnesses, models, outposts, days, billing kinds, known and unknown prices. */
 export const standard = Effect.gen(function* () {
   const { atlas, borealis, borderlands } = yield* quests;
   yield* seed([

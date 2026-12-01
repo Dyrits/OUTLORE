@@ -5,11 +5,11 @@ import { SqlClient } from "effect/sql";
 import { advance, claude, codex, create, readRitual, replies, runErrandOf, withService } from "../fixtures/rituals.ts";
 import { call, read, start, temporary } from "../fixtures/service.ts";
 
-// A Ritual's schedule and editing (CHG-0616): a Ritual is an entity of its realm instead of a quest of its own,
-// so its runs are errands beneath it and its conversation holds only the run history. The realm's lists keep
+// A Ritual's schedule and editing (CHG-0616): a Ritual is an entity of its outpost instead of a quest of its own,
+// so its runs are errands beneath it and its conversation holds only the run history. The outpost's lists keep
 // the quests apart from the rituals until they ask to include them.
 
-// The realm's mission list, plain (without the realm's Rituals) or with them drawn as ritual rows (CHG-0616).
+// The outpost's mission list, plain (without the outpost's Rituals) or with them drawn as ritual rows (CHG-0616).
 const listMissions = (workspaceId: string | null, includeRituals: boolean | "omit") => {
   const request: Extract<Request, { _tag: "ListMissions" }> = {
     _tag: "ListMissions",
@@ -160,10 +160,10 @@ describe("the schedule", () => {
 });
 
 describe("where a Ritual lives", () => {
-  it.live("takes its realm from the quest it was made from, and refuses an origin quest that does not exist", () =>
+  it.live("takes its outpost from the quest it was made from, and refuses an origin quest that does not exist", () =>
     withService(
       Effect.gen(function* () {
-        const folder = yield* Effect.sync(() => temporary("origin-realm-"));
+        const folder = yield* Effect.sync(() => temporary("origin-outpost-"));
         const quest = yield* start("The plan", folder);
         const created = yield* create("runner", { originMissionId: quest.missionId });
         const questDetail = yield* read(quest.missionId);
@@ -171,7 +171,7 @@ describe("where a Ritual lives", () => {
         expect(detail.mission.workspaceId).toBe(questDetail.mission.workspaceId);
         expect((yield* readRitual(created.missionId))?.originMissionId).toBe(quest.missionId);
 
-        // It is a ritual row of the origin quest's realm, and the plain quest lists stay without it.
+        // It is a ritual row of the origin quest's outpost, and the plain quest lists stay without it.
         const plain = yield* listMissions(detail.mission.workspaceId, "omit");
         expect(plain.missions.map((mission) => mission.id)).not.toContain(created.missionId);
         const withRituals = yield* listMissions(detail.mission.workspaceId, true);

@@ -53,7 +53,7 @@ export const PaneHost = memo(function PaneHost({
 }: {
   client: ServiceClient;
   errandsRequest: object | null;
-  /** Whether the realm's channel was open when this quest opened: it then starts open beside the quest. */
+  /** Whether the outpost's channel was open when this quest opened: it then starts open beside the quest. */
   isChannelOpen?: boolean;
   /** Whether the Workshop covers the panes: they stay as they are, out of sight, and take no part in the details panel. */
   isParked?: boolean;
@@ -91,7 +91,7 @@ export const PaneHost = memo(function PaneHost({
     else if (data !== null) setThreads(data.threads);
   }, [data, missionId]);
   const threads = missionId === null ? noThreads : loadedThreads;
-  // Resolve the quest's realm synchronously from the cached mission list so ChannelPane never flashes Borderlands while ReadMission loads.
+  // Resolve the quest's outpost synchronously from the cached mission list so ChannelPane never flashes Borderlands while ReadMission loads.
   const listedMission = missionList?.missions.find((mission) => mission.id === missionId) ?? null;
   const hasChannelSource = missionId === null || listedMission !== null || data !== null;
   const workspaceId =

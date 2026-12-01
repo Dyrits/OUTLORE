@@ -12,7 +12,7 @@ import { historyQuestsOf, recencyGroupsOf } from "./questRecency";
 import { toggledFold } from "./questTree";
 
 /**
- * The History tab of a channel's pane: every quest of the realm or the Borderlands, latest first by the quest's own
+ * The History tab of a channel's pane: every quest of the outpost or the Borderlands, latest first by the quest's own
  * activity, under Today, Yesterday, and the months, each with its errands (CHG-0686).
  */
 export function ChannelHistory({
@@ -20,14 +20,14 @@ export function ChannelHistory({
   isTouch = false,
   onOpen,
   onOpenThread,
-  realmId,
+  outpostId,
 }: {
   client: ServiceClient;
   isTouch?: boolean;
   onOpen: (missionId: MissionId) => void;
   /** Opens an errand of a quest. */
   onOpenThread: (missionId: MissionId, threadId: ThreadId) => void;
-  realmId: WorkspaceId | null;
+  outpostId: WorkspaceId | null;
 }) {
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   // Quests start unfolded here, so their errands show; the owner folds any quest or errand.
@@ -37,15 +37,15 @@ export function ChannelHistory({
   // Archived quests stay out until the owner asks; they are read from the Archived view and drawn among the rest.
   const [isArchivedShown, setIsArchivedShown] = useState(false);
   const { data: archived } = useServiceQuery(client, archivedMissions);
-  // The realm's things: its quests and, beside them, its Rituals (CHG-0616).
-  const missions = historyQuestsOf(data?.missions ?? [], archived?.missions ?? [], realmId, isArchivedShown);
+  // The outpost's things: its quests and, beside them, its Rituals (CHG-0616).
+  const missions = historyQuestsOf(data?.missions ?? [], archived?.missions ?? [], outpostId, isArchivedShown);
   const archivedIds: ReadonlySet<string> = new Set((archived?.missions ?? []).map((mission) => mission.id));
   const now = Date.now();
   return (
     <ScrollView contentContainerStyle={[local.content, isTouch && local.touchContent]} style={local.page}>
       <ToggleRow label="Show archived quests" onChange={setIsArchivedShown} value={isArchivedShown} />
       {data !== null && data !== undefined && missions.length === 0 && (
-        <EmptyBoard line={realmId === null ? "No quest here yet." : "No quest in this realm yet."} />
+        <EmptyBoard line={outpostId === null ? "No quest here yet." : "No quest in this outpost yet."} />
       )}
       {recencyGroupsOf(missions, now).map((group) => (
         <View key={group.heading} style={local.group}>
@@ -61,7 +61,7 @@ export function ChannelHistory({
               onOpen={onOpen}
               onOpenThread={onOpenThread}
               onToggle={toggle}
-              realms={data?.workspaces ?? []}
+              outposts={data?.workspaces ?? []}
               shouldShowAgentThreads={settings?.shouldShowAgentThreads ?? true}
             />
           ))}

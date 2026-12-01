@@ -115,7 +115,7 @@ export const scopeLabelOf = (row: {
   ({
     Global: "Global",
     Thread: row.isTopThread ? `Quest "${row.missionTitle ?? ""}"` : `Errand "${row.threadTitle ?? "a deleted errand"}"`,
-    Workspace: `Realm ${row.workspaceName ?? ""}`,
+    Workspace: `Outpost ${row.workspaceName ?? ""}`,
   })[row.scope];
 
 /** What a stored lore entry or change rests on, or null when it records none. */
@@ -174,7 +174,7 @@ const agentLabelOf = (row: LoreEntryRow) =>
   ({
     Global: "global",
     Thread: row.isTopThread ? "quest" : `errand "${row.threadTitle ?? ""}"`,
-    Workspace: "realm",
+    Workspace: "outpost",
   })[row.scope];
 
 /** Lore as a thread reads it in full: one line each, with its identifier, scope, and kind. */

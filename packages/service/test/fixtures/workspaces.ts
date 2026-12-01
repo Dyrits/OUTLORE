@@ -7,7 +7,7 @@ import { afterEach } from "vitest";
 import { fakeHarnessLayer, Service, serviceLayer } from "../../src/index.ts";
 import { call } from "./service.ts";
 
-// What the workspace and realm tests share: a service with folders to choose, requests that fail, and a mission to start.
+// What the workspace and outpost tests share: a service with folders to choose, requests that fail, and a mission to start.
 
 const directories: string[] = [];
 afterEach(() => {

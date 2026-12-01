@@ -60,7 +60,7 @@ afterEach(() => {
 });
 
 describe.runIf(canOpenTerminal)("conversation shells", () => {
-  it("starts in the home folder without a realm and keeps shell state when reopened", async () => {
+  it("starts in the home folder without an outpost and keeps shell state when reopened", async () => {
     const home = folder();
     const { terminals } = manager(hostOf(home));
     terminals.open("host", "quest", null);
@@ -70,17 +70,17 @@ describe.runIf(canOpenTerminal)("conversation shells", () => {
     await expect.poll(() => terminals.open("host", "quest", null).output).toContain("STATE=kept");
   });
 
-  it("starts at the realm root and isolates shells belonging to different conversations", async () => {
+  it("starts at the outpost root and isolates shells belonging to different conversations", async () => {
     const home = folder();
-    const realm = folder();
+    const outpost = folder();
     const { terminals } = manager(hostOf(home));
-    terminals.open("host", "realm", realm);
+    terminals.open("host", "outpost", outpost);
     terminals.open("host", "home", null);
-    terminals.write("host", "realm", "printf 'ROOT=%s\\n' \"$PWD\"\r");
+    terminals.write("host", "outpost", "printf 'ROOT=%s\\n' \"$PWD\"\r");
     terminals.write("host", "home", "printf 'ROOT=%s\\n' \"$PWD\"\r");
-    await expect.poll(() => terminals.open("host", "realm", realm).output).toContain(`ROOT=${realm}`);
+    await expect.poll(() => terminals.open("host", "outpost", outpost).output).toContain(`ROOT=${outpost}`);
     await expect.poll(() => terminals.open("host", "home", null).output).toContain(`ROOT=${home}`);
-    expect(terminals.open("host", "home", null).output).not.toContain(`ROOT=${realm}`);
+    expect(terminals.open("host", "home", null).output).not.toContain(`ROOT=${outpost}`);
   });
 
   it("keeps the host window's shell and a paired device's separate, whatever asks", async () => {
@@ -167,13 +167,13 @@ describe("the fence around a paired device's shell", () => {
   it("names the conversation's folder and the terminals' temporary folder writable, and the Vault unreadable", () => {
     const wrapped = wrappedFencedCommandOf(
       { command: "/usr/bin/sandbox-exec", hidden: ["/data/vault"], kind: "seatbelt" },
-      ["/work/realm", "/data/terminal-tmp"],
+      ["/work/outpost", "/data/terminal-tmp"],
       "/bin/zsh",
       ["-l"],
     );
     expect(wrapped.command).toBe("/usr/bin/sandbox-exec");
     expect(wrapped.args).toContain("-D");
-    expect(wrapped.args).toContain("W0=/work/realm");
+    expect(wrapped.args).toContain("W0=/work/outpost");
     expect(wrapped.args).toContain("W1=/data/terminal-tmp");
     expect(wrapped.args).toContain("H0=/data/vault");
     const profile = String(wrapped.args[wrapped.args.indexOf("-p") + 1]);

@@ -42,7 +42,8 @@ const advance = (duration: Parameters<typeof TestClock.adjust>[0]) =>
     for (let index = 0; index < 20; index++) yield* Effect.yieldNow;
   });
 
-const realmList = () => call({ _tag: "ListMissions", isArchived: false, search: null, state: null, workspaceId: null });
+const outpostList = () =>
+  call({ _tag: "ListMissions", isArchived: false, search: null, state: null, workspaceId: null });
 
 describe("starting a mission", () => {
   it.effect(
@@ -156,24 +157,24 @@ describe("starting a mission", () => {
   );
 });
 
-describe("starting an empty quest in a realm", () => {
-  it.effect("is called Quest and is Fresh in the realm, and a first message leaves the name to its top thread", () =>
+describe("starting an empty quest in an outpost", () => {
+  it.effect("is called Quest and is Fresh in the outpost, and a first message leaves the name to its top thread", () =>
     Effect.gen(function* () {
-      const folder = mkdtempSync(join(tmpdir(), "outlore-realm-"));
+      const folder = mkdtempSync(join(tmpdir(), "outlore-outpost-"));
       directories.push(folder);
-      yield* call({ _tag: "CreateRealm", name: "Garden", path: folder });
-      const [realm] = (yield* realmList()).workspaces;
-      const realmId = realm?.id ?? null;
-      const started = yield* call({ _tag: "StartEmptyQuest", realmId, requestId: "e1" });
-      const replayed = yield* call({ _tag: "StartEmptyQuest", realmId, requestId: "e1" });
+      yield* call({ _tag: "CreateOutpost", name: "Garden", path: folder });
+      const [outpost] = (yield* outpostList()).workspaces;
+      const outpostId = outpost?.id ?? null;
+      const started = yield* call({ _tag: "StartEmptyQuest", outpostId, requestId: "e1" });
+      const replayed = yield* call({ _tag: "StartEmptyQuest", outpostId, requestId: "e1" });
       expect(replayed).toEqual(started);
 
       const listed = () =>
         call({ _tag: "ListMissions", isArchived: false, search: null, state: null, workspaceId: null });
       const [empty] = (yield* listed()).missions;
       expect(empty).toMatchObject({ id: started.missionId, state: "Fresh", title: "Quest" });
-      expect(empty?.workspaceId).toBe(realmId);
-      expect((yield* read(started.missionId)).thread.workspace?.path).toBe(realm?.path);
+      expect(empty?.workspaceId).toBe(outpostId);
+      expect((yield* read(started.missionId)).thread.workspace?.path).toBe(outpost?.path);
       expect((yield* read(started.missionId)).messages).toHaveLength(0);
 
       yield* call({
@@ -190,22 +191,22 @@ describe("starting an empty quest in a realm", () => {
   );
 });
 
-describe("starting an empty quest in a realm with no folder or in the Borderlands", () => {
+describe("starting an empty quest in an outpost with no folder or in the Borderlands", () => {
   it.effect(
-    "places it in the realm, with no folder to work in, or in the Borderlands, and refuses an unknown realm",
+    "places it in the outpost, with no folder to work in, or in the Borderlands, and refuses an unknown outpost",
     () =>
       Effect.gen(function* () {
-        yield* call({ _tag: "CreateRealm", name: "Garden", path: null });
-        const [realm] = (yield* realmList()).workspaces;
-        const placed = yield* call({ _tag: "StartEmptyQuest", realmId: realm?.id ?? null, requestId: "f1" });
-        const borderlands = yield* call({ _tag: "StartEmptyQuest", realmId: null, requestId: "f2" });
-        const refused = yield* failureOf({ _tag: "StartEmptyQuest", realmId: "missing" as never, requestId: "f3" });
-        expect(refused).toMatchObject({ kind: "InvalidInput", message: "No such realm." });
+        yield* call({ _tag: "CreateOutpost", name: "Garden", path: null });
+        const [outpost] = (yield* outpostList()).workspaces;
+        const placed = yield* call({ _tag: "StartEmptyQuest", outpostId: outpost?.id ?? null, requestId: "f1" });
+        const borderlands = yield* call({ _tag: "StartEmptyQuest", outpostId: null, requestId: "f2" });
+        const refused = yield* failureOf({ _tag: "StartEmptyQuest", outpostId: "missing" as never, requestId: "f3" });
+        expect(refused).toMatchObject({ kind: "InvalidInput", message: "No such outpost." });
 
-        const byId = new Map((yield* realmList()).missions.map((each) => [each.id, each]));
-        expect(byId.get(placed.missionId)).toMatchObject({ workspaceId: realm?.id, workspaceName: "garden" });
+        const byId = new Map((yield* outpostList()).missions.map((each) => [each.id, each]));
+        expect(byId.get(placed.missionId)).toMatchObject({ workspaceId: outpost?.id, workspaceName: "garden" });
         expect(byId.get(borderlands.missionId)).toMatchObject({ workspaceId: null, workspaceName: null });
-        // A realm with no folder gives its quests no workspace: they work in the quest's scratch folder.
+        // An outpost with no folder gives its quests no workspace: they work in the quest's scratch folder.
         expect((yield* read(placed.missionId)).thread.workspace).toBeNull();
       }).pipe(Effect.provide(live(databaseFile()))),
   );

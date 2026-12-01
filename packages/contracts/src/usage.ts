@@ -2,17 +2,17 @@ import { Schema } from "effect";
 import { BillingKind, Consumption, TokenUsage } from "./budgets.ts";
 import { HarnessName } from "./harnesses.ts";
 
-// The Reserves usage page (budget-control, Reserves usage page): what Outlore's turns used, shown by harness, model, realm,
+// The Reserves usage page (budget-control, Reserves usage page): what Outlore's turns used, shown by harness, model, outpost,
 // and quest over a period of local calendar days, with the gaps in what is known.
 
 /** The longest range of days a usage read covers: the graph shows a bar for each. */
 export const maxUsageDays = 366;
 
-/** The realm key of Chronicler's own quest, which is in no realm. */
-export const chroniclerRealmKey = "~chronicler";
+/** The outpost key of Chronicler's own quest, which is in no outpost. */
+export const chroniclerOutpostKey = "~chronicler";
 
-/** The realm key of quests deleted after they spent. */
-export const deletedRealmKey = "~deleted";
+/** The outpost key of quests deleted after they spent. */
+export const deletedOutpostKey = "~deleted";
 
 /** A local calendar day as `YYYY-MM-DD`. */
 export const DayText = Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/));
@@ -26,13 +26,13 @@ export const UsagePeriod = Schema.Union([
 export type UsagePeriod = typeof UsagePeriod.Type;
 
 /** What a breakdown divides the usage by, and so what a filter selects. */
-export const UsageDimension = Schema.Literals(["Harness", "Model", "Realm", "Quest", "Account", "Day"]);
+export const UsageDimension = Schema.Literals(["Harness", "Model", "Outpost", "Quest", "Account", "Day"]);
 export type UsageDimension = typeof UsageDimension.Type;
 
 /**
- * One selected row of a breakdown, by its key: the harness name, the model identifier, the realm's id, the quest's id,
- * `harness/accountId`, or the day. An empty key is what was not recorded (or, for a realm, the Borderlands); a realm
- * can also be `chroniclerRealmKey` or `deletedRealmKey`.
+ * One selected row of a breakdown, by its key: the harness name, the model identifier, the outpost's id, the quest's id,
+ * `harness/accountId`, or the day. An empty key is what was not recorded (or, for an outpost, the Borderlands); an outpost
+ * can also be `chroniclerOutpostKey` or `deletedOutpostKey`.
  */
 export const UsageFilter = Schema.Struct({ dimension: UsageDimension, key: Schema.String });
 export type UsageFilter = typeof UsageFilter.Type;
@@ -51,7 +51,7 @@ export const UsageRow = Schema.Struct({
   /** The one harness every turn of the row ran on, else null. */
   harness: Schema.NullOr(HarnessName),
   key: Schema.String,
-  /** The name the owner gave (a realm, a quest, an account), null when the row has none to give. */
+  /** The name the owner gave (an outpost, a quest, an account), null when the row has none to give. */
   name: Schema.NullOr(Schema.String),
 });
 export type UsageRow = typeof UsageRow.Type;

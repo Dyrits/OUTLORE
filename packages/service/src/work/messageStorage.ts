@@ -16,8 +16,8 @@ export const appendMessage = Effect.fnUntraced(function* (message: {
   readonly harness?: HarnessName | null;
   /** The model that wrote an agent reply, as the harness named it; null otherwise. */
   readonly model?: string | null;
-  /** The realm's folder the owner attached to the message, for Chronicler; null otherwise. */
-  readonly realmPath?: string | null;
+  /** The outpost's folder the owner attached to the message, for Chronicler; null otherwise. */
+  readonly outpostPath?: string | null;
   /** What labels the sender beside its model, when it is no thread: a Companion's account; null otherwise. */
   readonly senderTitle?: string | null;
   /** The "Also send to" scope when the owner also echoed this message to the parent; null otherwise. */
@@ -32,11 +32,11 @@ export const appendMessage = Effect.fnUntraced(function* (message: {
   const [next] = yield* sql<{ sequence: number }>`
       SELECT COALESCE(MAX(sequence), 0) + 1 AS sequence FROM messages WHERE thread_id = ${message.threadId}`;
   yield* sql`INSERT INTO messages
-        (id, mission_id, thread_id, sender_kind, sender_thread_id, is_result, is_queued, text, sequence, sent_at, sender_title, model, harness, realm_path, sent_to_parent, viewing, is_conversation_only)
+        (id, mission_id, thread_id, sender_kind, sender_thread_id, is_result, is_queued, text, sequence, sent_at, sender_title, model, harness, outpost_path, sent_to_parent, viewing, is_conversation_only)
       VALUES (${messageId}, ${message.missionId}, ${message.threadId}, ${message.senderKind}, ${message.fromThreadId},
         ${message.isResult ? 1 : 0}, ${message.isQueued ? 1 : 0}, ${message.text}, ${next?.sequence ?? 1}, ${message.now},
         COALESCE(${message.senderTitle ?? null}, (SELECT title FROM threads WHERE id = ${message.fromThreadId})), ${message.model ?? null}, ${message.harness ?? null},
-        ${message.realmPath ?? null}, ${message.sentToParent ?? null}, ${message.viewing ?? null}, ${message.isConversationOnly === true ? 1 : 0})`;
+        ${message.outpostPath ?? null}, ${message.sentToParent ?? null}, ${message.viewing ?? null}, ${message.isConversationOnly === true ? 1 : 0})`;
   yield* touchMission(message.missionId, message.now);
   return messageId;
 });

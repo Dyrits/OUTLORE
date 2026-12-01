@@ -118,7 +118,7 @@ describe("message attachments: images added to the owner's messages", () => {
   it.live("leaves an empty quest called Quest after its first image-only message", () =>
     withService(
       Effect.gen(function* () {
-        const quest = yield* call({ _tag: "StartEmptyQuest", realmId: null, requestId: crypto.randomUUID() });
+        const quest = yield* call({ _tag: "StartEmptyQuest", outpostId: null, requestId: crypto.randomUUID() });
         const image = yield* add("shot.png", png());
         yield* sendWith(quest.threadId, "", [image.id]);
         const detail = yield* settle(quest.missionId, idle);
@@ -131,7 +131,7 @@ describe("message attachments: images added to the owner's messages", () => {
   it.live("includes attached images on the thread root of a quest's first message and of an anchored errand", () =>
     withService(
       Effect.gen(function* () {
-        const quest = yield* call({ _tag: "StartEmptyQuest", realmId: null, requestId: crypto.randomUUID() });
+        const quest = yield* call({ _tag: "StartEmptyQuest", outpostId: null, requestId: crypto.randomUUID() });
         const openingImage = yield* add("opening.png", png());
         yield* sendWith(quest.threadId, "First message", [openingImage.id]);
         const detail = yield* settle(quest.missionId, idle);

@@ -1,7 +1,7 @@
 import type { Settings, Tier, WorkspaceChoice, WorkspaceId } from "@outlore/contracts";
 import { isSameStack, presetChangeOf, presetsOf } from "../editors/presets";
 import type { Runner } from "../editors/runners";
-import { realmLabelOf } from "../realms/realmLabels";
+import { outpostLabelOf } from "../outposts/outpostLabels";
 
 /** One Companion the proposal card offers: the owner's default, or a tier the owner set in the Workshop. */
 export type CompanionChoice = {
@@ -43,19 +43,19 @@ export const selectedChoiceOf = (choices: ReadonlyArray<CompanionChoice>, runner
 /** Whether the owner has set any tier (the default always comes first); with none, the card offers no Companion row. */
 export const hasTiers = (choices: ReadonlyArray<CompanionChoice>) => choices.length > 1;
 
-/** One realm the proposal card offers: the folder a new quest is placed by, and its label. */
-export type RealmOption = {
+/** One outpost the proposal card offers: the folder a new quest is placed by, and its label. */
+export type OutpostOption = {
   readonly id: WorkspaceId;
   readonly label: string;
   readonly path: string | null;
 };
 
 /**
- * The realms the proposal card offers, every active realm, labelled by the shared rule that adds the parent folder
- * when two active realms share a name (mission-tracking, Realm names).
+ * The outposts the proposal card offers, every active outpost, labelled by the shared rule that adds the parent folder
+ * when two active outposts share a name (mission-tracking, Outpost names).
  */
-export const realmOptionsOf = (realms: ReadonlyArray<WorkspaceChoice>): ReadonlyArray<RealmOption> =>
-  realms
-    .map((realm) => ({ id: realm.id, label: realmLabelOf(realm, realms), path: realm.path }))
-    // Realms sharing a name are told apart, and ordered, by their labels.
+export const outpostOptionsOf = (outposts: ReadonlyArray<WorkspaceChoice>): ReadonlyArray<OutpostOption> =>
+  outposts
+    .map((outpost) => ({ id: outpost.id, label: outpostLabelOf(outpost, outposts), path: outpost.path }))
+    // Outposts sharing a name are told apart, and ordered, by their labels.
     .sort((current, next) => current.label.localeCompare(next.label));

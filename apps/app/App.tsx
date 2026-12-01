@@ -20,7 +20,7 @@ import { appStyles as styles } from "./src/shell/appStyles";
 import { initialLocation, navigate, panelScopeOf, type QuestOrigin } from "./src/shell/location";
 import { detailsModeOf } from "./src/shell/navigation";
 import { useAttentionNotice } from "./src/shell/notifications";
-import type { RealmListing } from "./src/shell/questTree";
+import type { OutpostListing } from "./src/shell/questTree";
 import { Shell } from "./src/shell/shell";
 import type { Place } from "./src/shell/sidebar";
 import { useWorkshopMenu } from "./src/shell/useWorkshopMenu";
@@ -62,7 +62,7 @@ export function App() {
     const openSideQuest = (missionId: MissionId, id: ThreadId, origin?: QuestOrigin) =>
       dispatch(origin === undefined ? { id, missionId, type: "thread" } : { id, missionId, origin, type: "thread" });
     const goTo = (place: Place) => dispatch({ place, type: "place" });
-    const openChannel = (listing: RealmListing | null) => dispatch({ listing, type: "channel" });
+    const openChannel = (listing: OutpostListing | null) => dispatch({ listing, type: "channel" });
     return {
       navigation: {
         backFromQuest: () => dispatch({ type: "backFromQuest" }),
@@ -90,7 +90,7 @@ export function App() {
         onOpenChronicle: () => goTo("Chronicle"),
         onOpenErrands: (id: MissionId) => dispatch({ id, shouldShowErrands: true, type: "quest" }),
         onOpenMission: openMissionFromAnywhere,
-        onOpenQuestsTab: (listing: RealmListing | null) =>
+        onOpenQuestsTab: (listing: OutpostListing | null) =>
           dispatch({ listing, shouldShowQuests: true, type: "channel" }),
         onOpenThread: openSideQuest,
       },
@@ -145,9 +145,9 @@ export function App() {
   ) : null;
   const archiveNavigation = useMemo(
     () => ({
+      outpost: () => dispatch({ place: "Home", type: "place" }),
       quest: (quest: { workspaceId: string | null; workspaceName: string | null }) =>
         dispatch({ quest, type: "parent" }),
-      realm: () => dispatch({ place: "Home", type: "place" }),
     }),
     [],
   );

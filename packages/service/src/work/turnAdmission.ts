@@ -9,10 +9,10 @@ import { markContextDelivered, readCompanionContext, refuseExchanges } from "./c
 import { type CompanionThread, readCompanionOfThread } from "./companionThreads.ts";
 import { recordPendingHandover } from "./handover.ts";
 import { holdThread, mayTakeTurn, startRunning } from "./lifecycle.ts";
+import { isQuestOutpostArchived } from "./outpostAccess.ts";
 import { readOwnCopy } from "./ownCopies.ts";
 import { deliverMessages, listPending } from "./pendingMessages.ts";
 import { isErrandShownOf, isQuestStandingOf } from "./questVisibility.ts";
-import { isQuestRealmArchived } from "./realmAccess.ts";
 import { readThreadKind, threadKindRules } from "./threadKind.ts";
 import { effectiveModeOf } from "./threadPermissionMode.ts";
 import { maxRunning, runningCountOf } from "./treeLimits.ts";
@@ -75,7 +75,7 @@ const refuseOverBudget = Effect.fnUntraced(function* (companion: CompanionThread
 });
 
 /**
- * Admits pending messages only when the thread, realm, workspace, budget, and running limit permit work. A background wake
+ * Admits pending messages only when the thread, outpost, workspace, budget, and running limit permit work. A background wake
  * is admitted under the same limits with no message: its harness began work on its own, such as Claude Code when a
  * background command ended, and messages that wait are left for the turn after it.
  */
@@ -97,7 +97,7 @@ const admit = Effect.fnUntraced(function* (threadId: string, isBackgroundWake: b
             AND (${!isBackgroundWake} OR ${isQuestStandingOf(sql, ["open"])})`;
   // Attention can hold a turn still running in its harness; Stopped always needs an explicit resume.
   if (thread === undefined || !mayTakeTurn(thread.state)) return null;
-  if (yield* isQuestRealmArchived(thread.missionId)) return null;
+  if (yield* isQuestOutpostArchived(thread.missionId)) return null;
   const pending = yield* listPending(threadId, false);
   if (pending.length === 0 && !isBackgroundWake) return null;
   if ((yield* runningCountOf(thread.missionId)) >= maxRunning) return null;

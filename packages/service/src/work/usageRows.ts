@@ -70,8 +70,8 @@ export const names = {
   Day: "NULL",
   Harness: "NULL",
   Model: "NULL",
+  Outpost: `CASE WHEN mi.id IS NULL THEN NULL WHEN ${questKindTextOf("chronicler", "mi")} THEN '${chroniclerName}' ELSE w.name END`,
   Quest: `CASE WHEN ${questKindTextOf("chronicler", "mi")} THEN '${chroniclerName}' ELSE mi.title END`,
-  Realm: `CASE WHEN mi.id IS NULL THEN NULL WHEN ${questKindTextOf("chronicler", "mi")} THEN '${chroniclerName}' ELSE w.name END`,
 } satisfies Record<UsageDimension, string>;
 
 /** Biggest first: rows with a price by cost, then rows with none by tokens; days newest first. */

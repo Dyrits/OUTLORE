@@ -71,7 +71,7 @@ export const consumeReceipt = Effect.fnUntraced(function* <Tool extends Structur
 
 /** What a structural tool says when its action was not authorized, or changed before it could run. */
 export const notAuthorizedText =
-  "Not done: the owner did not authorize this exact action, or its quest, realm, setting, turn, or threads at work changed meanwhile. Nothing was changed.";
+  "Not done: the owner did not authorize this exact action, or its quest, outpost, setting, turn, or threads at work changed meanwhile. Nothing was changed.";
 
 /**
  * Authorizes one structural tool call by provenance, outside any transaction, then runs it with a one-use receipt.

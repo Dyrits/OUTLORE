@@ -2,8 +2,8 @@ import type { MissionDetail, MissionId, ThreadId } from "@outlore/contracts";
 import { memo, useMemo, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
+import { inOutpostOf } from "../foundation/outpostFilter";
 import { listedMissions } from "../foundation/queries";
-import { inRealmOf } from "../foundation/realmFilter";
 import { styles } from "../foundation/styles";
 import { colors, stateLabels, stateTones } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
@@ -96,7 +96,7 @@ function useStableChoices<Id extends string>(choices: ReadonlyArray<TitleChoice<
 }
 
 /**
- * The quest's title with a menu of the realm's quests.
+ * The quest's title with a menu of the outpost's quests.
  * The shared missions query changes whenever any quest does, so this re-renders then; the menu below renders again only when its own choices or state differ.
  */
 function QuestTitle({
@@ -117,7 +117,7 @@ function QuestTitle({
   const title = detail.thread.title;
   const current = useMemo(() => ({ id, state, title }), [id, state, title]);
   const choices = useStableChoices(
-    inRealmOf(data?.missions ?? [], detail.mission.workspaceId, isRitual ? "Ritual" : "Quest").map((mission) => ({
+    inOutpostOf(data?.missions ?? [], detail.mission.workspaceId, isRitual ? "Ritual" : "Quest").map((mission) => ({
       id: mission.id,
       state: mission.state,
       title: mission.title,
@@ -137,7 +137,7 @@ function QuestTitle({
 
 /**
  * The thread's title. In a pane, `onShowParent` shows the parent's tab instead of a menu: a quest's Quests tab of its
- * realm, an errand's Errands tab of its quest. Without it, a quest or an errand keeps the menu of its siblings.
+ * outpost, an errand's Errands tab of its quest. Without it, a quest or an errand keeps the menu of its siblings.
  */
 export function ThreadTitle({
   client,

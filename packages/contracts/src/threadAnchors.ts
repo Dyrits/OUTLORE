@@ -36,8 +36,8 @@ export const ReplyToMessage = Schema.TaggedStruct("ReplyToMessage", {
   harness: Schema.optionalKey(HarnessName),
   messageId: MessageId,
   model: ModelChoice,
-  /** The realm's folder a quest starts in, from the Chronicle's realm menu; absent starts it in none. */
-  realmPath: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  /** The outpost's folder a quest starts in, from the Chronicle's outpost menu; absent starts it in none. */
+  outpostPath: Schema.optionalKey(Schema.NullOr(Schema.String)),
   requestId: RequestId,
   /** The first message; absent in the Chronicle starts an empty quest, whose own composer takes it. An errand needs one. */
   text: Schema.optionalKey(OwnerMessageText),

@@ -29,7 +29,7 @@ describe("narrowing the usage page", () => {
 
         const narrowed = yield* usage(last30, [
           { dimension: "Harness", key: "claude" },
-          { dimension: "Realm", key: "realm-atlas" },
+          { dimension: "Outpost", key: "outpost-atlas" },
         ]);
         expect(narrowed.amounts.turns).toBe(1);
         expect(narrowed.records.rows.map((record) => record.model)).toEqual(["claude-sonnet-5-5"]);
@@ -38,7 +38,7 @@ describe("narrowing the usage page", () => {
         expect(quest.amounts.turns).toBe(3);
         const day = yield* usage(last30, [{ dimension: "Day", key: dayText(2) }]);
         expect(day.amounts.turns).toBe(3);
-        const borderlands = yield* usage(last30, [{ dimension: "Realm", key: "" }]);
+        const borderlands = yield* usage(last30, [{ dimension: "Outpost", key: "" }]);
         expect(borderlands.amounts.turns).toBe(2);
         const unrecorded = yield* usage(last30, [{ dimension: "Model", key: "" }]);
         expect(unrecorded.amounts.turns).toBe(1);
@@ -117,9 +117,9 @@ describe("narrowing the usage page", () => {
         // Which harness a turn without usage ran on is unknown, so the count stays out under such a filter.
         const filtered = yield* usage(last30, [{ dimension: "Harness", key: "claude" }]);
         expect(filtered.gaps.turnsWithoutUsage).toBeNull();
-        const inRealm = yield* usage(last30, [{ dimension: "Realm", key: "realm-atlas" }]);
+        const inOutpost = yield* usage(last30, [{ dimension: "Outpost", key: "outpost-atlas" }]);
         // Quest A's own turn without a record, and the one added.
-        expect(inRealm.gaps.turnsWithoutUsage).toBe(2);
+        expect(inOutpost.gaps.turnsWithoutUsage).toBe(2);
       }),
     ),
   );

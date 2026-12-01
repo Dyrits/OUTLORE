@@ -40,12 +40,12 @@ describe("whether this screen may open a terminal", () => {
 
 describe("the key one conversation's shell is named by", () => {
   it("carries its thread and starting folder, with the owner's home when there is none", () => {
-    expect(bareTerminalIdOf("quest", "/code/realm")).toBe("quest:/code/realm");
+    expect(bareTerminalIdOf("quest", "/code/outpost")).toBe("quest:/code/outpost");
     expect(bareTerminalIdOf("quest", null)).toBe("quest:home");
   });
 
   it("becomes its full key with the asking screen's scope, as the frames carry it", () => {
-    expect(terminalKeyOf("host", "quest:/code/realm")).toBe("host:quest:/code/realm");
+    expect(terminalKeyOf("host", "quest:/code/outpost")).toBe("host:quest:/code/outpost");
     expect(terminalKeyOf("remote", "quest:home")).toBe("remote:quest:home");
   });
 });

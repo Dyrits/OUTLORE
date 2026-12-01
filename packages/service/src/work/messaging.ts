@@ -5,8 +5,8 @@ import { invalid, notFound } from "../core/index.ts";
 import { attachToMessage } from "./attachments.ts";
 import { resetOwnerChatter, resetResultChatter } from "./chatter.ts";
 import { appendMessage } from "./messageStorage.ts";
+import { requireActiveQuestOutpost } from "./outpostAccess.ts";
 import { isErrandArchivedOf, isNotBeingDeletedOf } from "./questVisibility.ts";
-import { requireActiveQuestRealm } from "./realmAccess.ts";
 
 // The thread inbox routes messages and tracks what still waits for delivery (thread-messaging).
 
@@ -75,8 +75,8 @@ type NewMessage = {
   readonly isQueued: boolean;
   /** Whether it is a result reported by a thread beneath (thread-tree, Results). */
   readonly isResult: boolean;
-  /** The realm's folder the owner attached, for Chronicler (quest coordination). */
-  readonly realmPath?: string | null;
+  /** The outpost's folder the owner attached, for Chronicler (quest coordination). */
+  readonly outpostPath?: string | null;
   /** The "Also send to" scope when the owner also echoed this message to the parent. */
   readonly sentToParent?: SendToParentScope | null;
   readonly text: string;
@@ -96,7 +96,7 @@ export const insertMessage = Effect.fnUntraced(function* (message: NewMessage) {
     WHERE id = ${message.threadId} AND ${isNotBeingDeletedOf(sql, "threads")}`;
   if (thread === undefined) return yield* notFound("No such thread.");
   if (thread.isArchived === 1) return yield* invalid("This errand is archived. Restore it to write in it.");
-  yield* requireActiveQuestRealm(thread.missionId);
+  yield* requireActiveQuestOutpost(thread.missionId);
   if (message.fromThreadId === null) {
     yield* resetOwnerChatter(message.threadId);
     // The owner writing in a Done or archived mission continues it; its threads record what follows
@@ -137,7 +137,7 @@ export const insertUserMessage = (
   text: string,
   isQueued: boolean,
   attachmentIds: ReadonlyArray<string> = [],
-  realmPath: string | null = null,
+  outpostPath: string | null = null,
   viewing: string | null = null,
   sentToParent: SendToParentScope | null = null,
 ) =>
@@ -146,7 +146,7 @@ export const insertUserMessage = (
     fromThreadId: null,
     isQueued,
     isResult: false,
-    realmPath,
+    outpostPath,
     sentToParent,
     text,
     threadId,

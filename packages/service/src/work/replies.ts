@@ -53,8 +53,8 @@ type Choice = {
 export const replyToMessage = Effect.fnUntraced(function* (input: {
   readonly choice: Choice;
   readonly messageId: string;
-  /** The realm's folder a quest starts in, from the Chronicle's realm menu; an errand always follows its quest. */
-  readonly realmPath: string | null;
+  /** The outpost's folder a quest starts in, from the Chronicle's outpost menu; an errand always follows its quest. */
+  readonly outpostPath: string | null;
   /** The first message, or null to start an empty quest in the Chronicle, which its own composer then fills. */
   readonly text: string | null;
 }) {
@@ -86,9 +86,9 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
     const started = yield* insertQuest(
       {
         firstMessage: input.text,
-        realm: null,
-        realmId: message.workspaceId,
-        shouldInheritRealmPermissions: true,
+        outpost: null,
+        outpostId: message.workspaceId,
+        shouldInheritOutpostPermissions: true,
         shouldRememberChoices: input.text !== null,
         title: newQuestTitle,
       },
@@ -98,7 +98,7 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
         harness: input.choice.harness,
         model: input.choice.model,
       },
-      message.channel === null ? input.realmPath : null,
+      message.channel === null ? input.outpostPath : null,
     );
     // Chronicler hears of this quest's result, Attention, and failure, as of a quest it opened.
     if (message.channel === null)

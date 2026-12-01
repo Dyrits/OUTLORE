@@ -14,8 +14,8 @@ export const SendMessage = Schema.TaggedStruct("SendMessage", {
   delivery: Schema.NullOr(MessageDelivery),
   /** When set, sends a follow-up inside that Companion frame and addresses its Companions by default (CHG-0787). */
   frameMessageId: Schema.optionalKey(MessageId),
-  /** The realm's folder the owner attached, for the Chronicler: a quest it opens starts there. */
-  realmPath: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  /** The outpost's folder the owner attached, for the Chronicler: a quest it opens starts there. */
+  outpostPath: Schema.optionalKey(Schema.NullOr(Schema.String)),
   requestId: RequestId,
   /** Also echo this message to the parent conversation, with either this message alone or the full child context. */
   sendToParent: Schema.optionalKey(SendToParentScope),

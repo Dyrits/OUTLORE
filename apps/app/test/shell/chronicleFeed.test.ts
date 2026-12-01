@@ -27,8 +27,8 @@ const entry = (
   kind,
   messageId: null,
   missionId: null,
+  outpostId: null,
   questionId: null,
-  realmId: null,
   threadId: null,
   title: id,
   ...over,
@@ -66,7 +66,7 @@ describe("the Chronicle's feed", () => {
     expect(needsAttentionOf([entry("started", "QuestOpened", now)])).toEqual([]);
     // The Unread filter holds the unread request and the unread replies, each latest first, not the read failure.
     expect(unreadCountOf([...items, entry("routine", "Finished", now)])).toBe(2);
-    expect(unreadCountOf([...items, entry("start", "RealmOpened", now)])).toBe(2);
+    expect(unreadCountOf([...items, entry("start", "OutpostOpened", now)])).toBe(2);
   });
 
   it("groups attention updates by conversation, ranked by their most urgent entry", () => {
@@ -93,7 +93,7 @@ describe("the Chronicle's feed", () => {
   });
 
   it("labels older events whose type is clear from their data", () => {
-    expect(chronicleTitleOf(entry("Palace", "RealmOpened", now))).toBe("Realm · Palace");
+    expect(chronicleTitleOf(entry("Palace", "OutpostOpened", now))).toBe("Outpost · Palace");
     expect(chronicleTitleOf(entry("Hello", "QuestOpened", now))).toBe("Quest · Hello");
     expect(chronicleTitleOf(entry("Hello", "Replies", now, { threadId: ThreadId.make("thread") }))).toBe("Hello");
   });
@@ -125,6 +125,6 @@ describe("the Chronicle's feed", () => {
     expect(urgencyOf(entry("x", "Waiting", now))).toBe("Request");
     expect(urgencyOf(entry("x", "Replies", now, { isUnread: true }))).toBe("Unread");
     expect(urgencyOf(entry("x", "Moved", now))).toBe("Routine");
-    expect(urgencyOf(entry("x", "RealmOpened", now))).toBe("Routine");
+    expect(urgencyOf(entry("x", "OutpostOpened", now))).toBe("Routine");
   });
 });

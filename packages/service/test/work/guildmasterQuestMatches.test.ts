@@ -119,7 +119,7 @@ describe("finding a quest that already fits", () => {
     }).pipe(Effect.provide(setup().layer)),
   );
 
-  it.live("opens a new quest in the realm the owner named when the owner chooses to open one anyway", () => {
+  it.live("opens a new quest in the outpost the owner named when the owner chooses to open one anyway", () => {
     const { directory, layer } = setup();
     return Effect.gen(function* () {
       const folder = folderIn(directory, "billing");
@@ -127,7 +127,7 @@ describe("finding a quest that already fits", () => {
       const place = yield* guildmaster;
       const args = {
         missions: [existing.missionId],
-        realm: "billing",
+        outpost: "billing",
         text: "A second look at PAY-481",
         title: "Second look",
       };

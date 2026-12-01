@@ -12,5 +12,5 @@ export const clip = (text: string, length: number) => (text.length <= length ? t
 export const threadsLineOf = (count: number) => (count === 1 ? "1 thread" : `${count} threads`);
 
 /** Where a quest or a Ritual Chronicler made is, in the words it is told. */
-export const placeOf = (realm: { readonly name: string } | null) =>
-  realm === null ? "with no realm" : `in the realm ${realm.name}`;
+export const placeOf = (outpost: { readonly name: string } | null) =>
+  outpost === null ? "with no outpost" : `in the outpost ${outpost.name}`;

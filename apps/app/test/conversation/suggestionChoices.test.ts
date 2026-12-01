@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   companionChoicesOf,
   hasTiers,
-  realmOptionsOf,
+  outpostOptionsOf,
   selectedChoiceOf,
 } from "../../src/conversation/suggestionChoices";
 
@@ -72,18 +72,18 @@ describe("the Companions a proposal card offers", () => {
   });
 });
 
-describe("offering realms on a quest proposal", () => {
-  const realm = (id: string, name: string, path: string | null) =>
+describe("offering outposts on a quest proposal", () => {
+  const outpost = (id: string, name: string, path: string | null) =>
     ({ id: WorkspaceId.make(id), name, path }) satisfies WorkspaceChoice;
 
-  it("tells two realms of the same name apart by their parent folder, keeping each one's folder", () => {
-    const options = realmOptionsOf([realm("b", "app", "/client-b/app"), realm("a", "app", "/client-a/app")]);
+  it("tells two outposts of the same name apart by their parent folder, keeping each one's folder", () => {
+    const options = outpostOptionsOf([outpost("b", "app", "/client-b/app"), outpost("a", "app", "/client-a/app")]);
     expect(options.map((option) => option.label)).toEqual(["app · client-a", "app · client-b"]);
     expect(options.map((option) => option.path)).toEqual(["/client-a/app", "/client-b/app"]);
   });
 
-  it("keeps a unique name as it is and offers a realm tied to no folder too", () => {
-    const options = realmOptionsOf([realm("g", "Garden", "/home/garden"), realm("n", "Notes", null)]);
+  it("keeps a unique name as it is and offers an outpost tied to no folder too", () => {
+    const options = outpostOptionsOf([outpost("g", "Garden", "/home/garden"), outpost("n", "Notes", null)]);
     expect(options).toEqual([
       { id: "g", label: "Garden", path: "/home/garden" },
       { id: "n", label: "Notes", path: null },

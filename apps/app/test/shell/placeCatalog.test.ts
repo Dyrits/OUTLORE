@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { menuPlaces, resumablePlaces, screenNames } from "../../src/shell/placeCatalog";
 
-// A Ritual is one of its realm's things, drawn beside the quests where its realm lists them: it is no place of its own
+// A Ritual is one of its outpost's things, drawn beside the quests where its outpost lists them: it is no place of its own
 // (CHG-0616), so the menu opens only the places that remain.
 
 describe("the menu of places (CHG-0449)", () => {

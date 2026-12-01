@@ -100,8 +100,8 @@ describe("a drag that carries a quest", () => {
     expect(dragCarriesQuest(["application/x-outlore-quest"])).toBe(true);
   });
 
-  it("is not a realm's or a file's drag", () => {
-    expect(dragCarriesQuest(["application/x-outlore-realm"])).toBe(false);
+  it("is not an outpost's or a file's drag", () => {
+    expect(dragCarriesQuest(["application/x-outlore-outpost"])).toBe(false);
     expect(dragCarriesQuest(["Files"])).toBe(false);
   });
 });

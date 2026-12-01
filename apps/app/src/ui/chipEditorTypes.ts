@@ -4,11 +4,11 @@ import type { ChipKind } from "./chips";
 
 // What the message box's text field offers the composer, whether it can draw chips inside its text (web) or not.
 
-/** A skill, workspace path, quest, errand, or realm chosen from a list: how it reads in the message and how it shows as a chip. */
+/** A skill, workspace path, quest, errand, or outpost chosen from a list: how it reads in the message and how it shows as a chip. */
 export type Chip = {
   readonly kind: ChipKind;
   readonly label: string;
-  /** What the message holds in its place, such as `$architect`, `+src/`, or `#realm:<id>`. */
+  /** What the message holds in its place, such as `$architect`, `+src/`, or `#outpost:<id>`. */
   readonly token: string;
 };
 

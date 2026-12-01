@@ -2,7 +2,7 @@ import type { MissionId, WorkspaceId } from "@outlore/contracts";
 import { useRef, useState } from "react";
 import { messageOf, newRequestId, type ServiceClient } from "../foundation/client";
 
-export function useStartQuest(client: ServiceClient, realmId: WorkspaceId | null, onOpen: (id: MissionId) => void) {
+export function useStartQuest(client: ServiceClient, outpostId: WorkspaceId | null, onOpen: (id: MissionId) => void) {
   const pending = useRef(false);
   const [isStarting, setStarting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -12,7 +12,7 @@ export function useStartQuest(client: ServiceClient, realmId: WorkspaceId | null
     setStarting(true);
     setFailure(null);
     try {
-      const quest = await client.request({ _tag: "StartEmptyQuest", realmId, requestId: newRequestId() });
+      const quest = await client.request({ _tag: "StartEmptyQuest", outpostId, requestId: newRequestId() });
       onOpen(quest.missionId);
     } catch (reason) {
       setFailure(messageOf(reason));

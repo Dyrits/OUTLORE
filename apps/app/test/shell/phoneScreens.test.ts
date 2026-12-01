@@ -30,7 +30,7 @@ const questId = "quest" as MissionId;
 const errandId = "errand" as ThreadId;
 const studioHostId = "studio" as HostId;
 const noop = () => {};
-const creation = { name: "New realm", note: "Name a folder or a repository" };
+const creation = { name: "New outpost", note: "Name a folder or a repository" };
 
 let fakeClient: ServiceClient;
 
@@ -57,15 +57,15 @@ describe("rendering the phone's bar", () => {
         onHold: noop,
         onTap: noop,
         selection: emptySelection,
-        tab: "realms",
+        tab: "outposts",
       }),
     );
-    for (const name of ["Chronicle", "Realms", "Quests", "Errands"]) expect(markup).toContain(`aria-label="${name}"`);
+    for (const name of ["Chronicle", "Outposts", "Quests", "Errands"]) expect(markup).toContain(`aria-label="${name}"`);
     expect(hiddenSlots(markup)).toBe(2);
   });
 
-  it("opens Quests once a realm is chosen, and Errands once a quest is", () => {
-    const realm = { id: "realm", name: "Realm" };
+  it("opens Quests once an outpost is chosen, and Errands once a quest is", () => {
+    const outpost = { id: "outpost", name: "Outpost" };
     const draw = (selection: Parameters<typeof PhoneBar>[0]["selection"]) =>
       renderToStaticMarkup(
         createElement(PhoneBar, {
@@ -74,18 +74,18 @@ describe("rendering the phone's bar", () => {
           onHold: noop,
           onTap: noop,
           selection,
-          tab: "realms",
+          tab: "outposts",
         }),
       );
-    expect(hiddenSlots(draw({ errand: null, quest: null, realm }))).toBe(1);
-    expect(hiddenSlots(draw({ errand: null, quest: questId, realm }))).toBe(0);
+    expect(hiddenSlots(draw({ errand: null, outpost, quest: null }))).toBe(1);
+    expect(hiddenSlots(draw({ errand: null, outpost, quest: questId }))).toBe(0);
   });
 
-  it("draws with a realm, a quest and an errand chosen", () => {
+  it("draws with an outpost, a quest and an errand chosen", () => {
     const selection = {
       errand: errandId,
+      outpost: { id: "outpost", name: "Outpost" },
       quest: questId,
-      realm: { id: "realm", name: "Realm" },
     };
     const markup = renderToStaticMarkup(
       createElement(PhoneBar, {
@@ -133,7 +133,7 @@ describe("normalizing quest thread selection and errand header order", () => {
 describe("rendering the phone's sheet", () => {
   const choices: ReadonlyArray<PhoneChoice> = [
     {
-      choice: { kind: "realm", realm: { id: "one", name: "One" } },
+      choice: { kind: "outpost", outpost: { id: "one", name: "One" } },
       isSelected: true,
       key: "one",
       name: "One",
@@ -141,11 +141,11 @@ describe("rendering the phone's sheet", () => {
       state: null,
     },
     {
-      choice: { kind: "realm", realm: { id: null, name: "Borderlands" } },
+      choice: { kind: "outpost", outpost: { id: null, name: "Borderlands" } },
       isSelected: false,
       key: "borderlands",
       name: "Borderlands",
-      note: "Quests with no realm · 1 quest",
+      note: "Quests with no outpost · 1 quest",
       state: null,
     },
   ];
@@ -159,11 +159,11 @@ describe("rendering the phone's sheet", () => {
         onChoose: noop,
         onClose: noop,
         onCreate: noop,
-        title: "Choose a realm",
+        title: "Choose an outpost",
       }),
     );
-    expect(markup).toContain("Choose a realm");
-    expect(markup).toContain("New realm");
+    expect(markup).toContain("Choose an outpost");
+    expect(markup).toContain("New outpost");
     expect(markup).toContain("2 quests");
     expect(markup).toContain("Borderlands");
     expect(markup.match(/✓/g)).toHaveLength(1);

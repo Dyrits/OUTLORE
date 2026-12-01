@@ -9,8 +9,8 @@ import { fallbackNoteOf, ritualStartOf } from "./guildmasterCompanions.ts";
 import { settingWriterOfCaller } from "./guildmasterPlace.ts";
 import { readRitualPreflight, readSettingChange } from "./guildmasterPreflight.ts";
 import { placeOf, threadsLineOf } from "./guildmasterText.ts";
+import { deriveOutpostCreation, deriveOutpostRename } from "./outpostActions.ts";
 import { isVisibleQuestOf, questsFrom } from "./questVisibility.ts";
-import { deriveRealmCreation, deriveRealmRename } from "./realmActions.ts";
 import { readRitualEdit } from "./ritualEdits.ts";
 import type { ScopedAction } from "./ritualScope.ts";
 import { mayCallThreadTool, readThreadKind } from "./threadKind.ts";
@@ -25,8 +25,8 @@ import { readRunningTurnId } from "./turnAdmission.ts";
 export type StructuralTool =
   | "act_on_mission"
   | "change_setting"
-  | "create_realm"
-  | "rename_realm"
+  | "create_outpost"
+  | "rename_outpost"
   | "create_ritual"
   | "edit_ritual";
 
@@ -154,21 +154,21 @@ const deriveSettingChange = Effect.fnUntraced(function* (args: ArgumentsOf<"chan
   });
 });
 
-/** `create_ritual` as a structural action: the Ritual with its Companion, realm, and schedule, always asked. */
+/** `create_ritual` as a structural action: the Ritual with its Companion, outpost, and schedule, always asked. */
 const deriveRitualCreation = Effect.fnUntraced(function* (args: ArgumentsOf<"create_ritual">, callerId: string) {
   const checked = yield* readRitualPreflight(callerId, args);
   if (checked._tag === "Refused") return null;
-  const { originMissionId, realm, realmId, title } = checked;
+  const { originMissionId, outpost, outpostId, title } = checked;
   const { companion, fallbacks } = ritualStartOf(yield* readSettings, args);
   return {
     details: { companion, fallbacks, instruction: args.instruction, schedule: args.schedule },
     named: { operation: "CreateRitual", targets: [title], value: null },
     scoped: null,
-    // A Ritual runs unattended, so the owner always sees its instruction, schedule, realm, and Companion before it
+    // A Ritual runs unattended, so the owner always sees its instruction, schedule, outpost, and Companion before it
     // exists: naming the title in a message authorizes none of them (audit SA-01, SA-05).
     shouldAsk: true,
-    state: { companion, fallbacks, originMissionId, realm, realmId, title },
-    summary: `Create the Ritual "${title}", ${JSON.stringify(args.schedule)}, ${placeOf(realm)}, on ${companion.harness} ${companion.model}${fallbackNoteOf(fallbacks, args.tier ?? null)}.`,
+    state: { companion, fallbacks, originMissionId, outpost, outpostId, title },
+    summary: `Create the Ritual "${title}", ${JSON.stringify(args.schedule)}, ${placeOf(outpost)}, on ${companion.harness} ${companion.model}${fallbackNoteOf(fallbacks, args.tier ?? null)}.`,
   } satisfies Found;
 });
 
@@ -176,14 +176,14 @@ const deriveRitualCreation = Effect.fnUntraced(function* (args: ArgumentsOf<"cre
 const deriveRitualEdit = Effect.fnUntraced(function* (args: ArgumentsOf<"edit_ritual">, callerId: string) {
   const checked = yield* readRitualEdit(callerId, args);
   if (checked._tag === "Refused") return null;
-  const { before, changes, realm, ritualId } = checked;
+  const { before, changes, outpost, ritualId } = checked;
   return {
-    details: { changes, realm },
+    details: { changes, outpost },
     named: { operation: "EditRitual", targets: [before.title], value: null },
     scoped: null,
     shouldAsk: true,
-    state: { before, realm, ritualId },
-    summary: `Edit the Ritual "${before.title}" ${placeOf(realm)}.`,
+    state: { before, outpost, ritualId },
+    summary: `Edit the Ritual "${before.title}" ${placeOf(outpost)}.`,
   } satisfies Found;
 });
 
@@ -191,10 +191,10 @@ const deriveRitualEdit = Effect.fnUntraced(function* (args: ArgumentsOf<"edit_ri
 const structuralTools: { readonly [Tool in StructuralTool]: StructuralSpec<Tool> } = {
   act_on_mission: { derive: deriveQuestAction },
   change_setting: { derive: deriveSettingChange },
-  create_realm: { derive: deriveRealmCreation },
+  create_outpost: { derive: deriveOutpostCreation },
   create_ritual: { derive: deriveRitualCreation },
   edit_ritual: { derive: deriveRitualEdit },
-  rename_realm: { derive: deriveRealmRename },
+  rename_outpost: { derive: deriveOutpostRename },
 };
 
 /** Derives the structural action a tool call would take; null when the tool's own checks will refuse it. Exported for the test that pins the receipt's fingerprint. */

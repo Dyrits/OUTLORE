@@ -20,8 +20,8 @@ export type Topic = typeof Topic.Type;
  */
 export const queryTopics = {
   BrowseFolders: ["work"],
-  FindArchivedRealm: ["work"],
-  ListArchivedRealms: ["work"],
+  FindArchivedOutpost: ["work"],
+  ListArchivedOutposts: ["work"],
   ListCompanions: [],
   ListConnectors: [],
   ListHarnesses: [],

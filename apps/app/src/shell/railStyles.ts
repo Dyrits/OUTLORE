@@ -75,7 +75,7 @@ export const local = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  // A group with nothing in it yet: the sidebar's two sections, and a realm without quests. Muted, italic, and in
+  // A group with nothing in it yet: the sidebar's two sections, and an outpost without quests. Muted, italic, and in
   // line with the text of the rows the group would list.
   emptyGroup: {
     color: colors.textMuted,
@@ -85,7 +85,7 @@ export const local = StyleSheet.create({
     paddingLeft: 6 + chevronWidth,
     paddingVertical: 4,
   },
-  emptyRealm: {
+  emptyOutpost: {
     color: colors.textMuted,
     fontFamily: fonts.sans,
     fontSize: fontSizes.md,
@@ -120,20 +120,20 @@ export const local = StyleSheet.create({
     paddingVertical: 4,
   },
   newQuestHovered: { backgroundColor: colors.controlActive },
-  questError: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.sm, paddingVertical: 2 },
-  /** The fixed place at the end of a quest row: its state dot, or on hover its archive or delete mark. */
-  questMark: { alignItems: "center", height: 18, justifyContent: "center", width: 18 },
-  // A realm's name takes the width it needs and shrinks when the row is short. It must not be built on `rowText`: that
+  // An outpost's name takes the width it needs and shrinks when the row is short. It must not be built on `rowText`: that
   // carries `flex: 1`, and Yoga (the phone's layout) reads `flexBasis: "auto"` as unset and so takes `flex`'s basis of 0,
   // which left the name no width on a phone while the web build, following CSS, showed it.
-  realmText: {
+  outpostText: {
     color: colors.onGround,
     flexShrink: 1,
     fontFamily: fonts.sans,
     fontSize: fontSizes.base,
     fontWeight: "600",
   },
-  realmTextEnd: { flex: 1 },
+  outpostTextEnd: { flex: 1 },
+  questError: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.sm, paddingVertical: 2 },
+  /** The fixed place at the end of a quest row: its state dot, or on hover its archive or delete mark. */
+  questMark: { alignItems: "center", height: 18, justifyContent: "center", width: 18 },
   // A Ritual's row among the quests (CHG-0616): dimmed while off, its schedule muted at the row's end, and a dot
   // while a run is underway.
   ritualOff: { opacity: 0.6 },
@@ -160,7 +160,7 @@ export const local = StyleSheet.create({
   rowTextSelected: { color: colors.text, fontWeight: "600" },
   // A finger needs a taller target than a pointer: rows on a device that cannot hover.
   rowTouch: { minHeight: 40 },
-  // A section's label row: the height and text size of the sidebar's other rows, so Realms and Borderlands read as rows.
+  // A section's label row: the height and text size of the sidebar's other rows, so Outposts and Borderlands read as rows.
   sectionRow: {
     alignItems: "center",
     borderRadius: radii.md,

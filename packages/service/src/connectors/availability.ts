@@ -5,17 +5,17 @@
 export type SwitchChoice = "On" | "Off";
 
 /**
- * Who asks: a quest (an errand and a Ritual's quest are quests of their own, and an errand's subject is its quest's), with the realm its top thread is in at the time of asking, or Chronicler, which follows the global switch alone.
+ * Who asks: a quest (an errand and a Ritual's quest are quests of their own, and an errand's subject is its quest's), with the outpost its top thread is in at the time of asking, or Chronicler, which follows the global switch alone.
  */
 export type Subject =
   | { readonly _tag: "Chronicler" }
-  | { readonly _tag: "Quest"; readonly missionId: string; readonly realmId: string | null };
+  | { readonly _tag: "Quest"; readonly missionId: string; readonly outpostId: string | null };
 
 /** The explicit choices stored for one connector. */
 export type ConnectorChoices = {
   readonly borderlands: SwitchChoice | null;
   readonly quests: ReadonlyMap<string, SwitchChoice>;
-  readonly realms: ReadonlyMap<string, SwitchChoice>;
+  readonly outposts: ReadonlyMap<string, SwitchChoice>;
 };
 
 /** What the store holds of one connector that decides whether a thread may be given its tools. */
@@ -31,11 +31,11 @@ export type Standing = {
 };
 
 /** No choice anywhere. */
-export const noChoices: ConnectorChoices = { borderlands: null, quests: new Map(), realms: new Map() };
+export const noChoices: ConnectorChoices = { borderlands: null, outposts: new Map(), quests: new Map() };
 
 /**
- * Whether the connector is usable by the subject: installed, connected, not being removed and switched on globally, and then the quest's own choice, else the choice of its placement (its realm, or the Borderlands only for a quest with no realm: they are alternatives, never a chain), else On.
- * A realm's or the Borderlands' Inherit means the global switch.
+ * Whether the connector is usable by the subject: installed, connected, not being removed and switched on globally, and then the quest's own choice, else the choice of its placement (its outpost, or the Borderlands only for a quest with no outpost: they are alternatives, never a chain), else On.
+ * An outpost's or the Borderlands' Inherit means the global switch.
  */
 export const isUsableBy = (standing: Standing, subject: Subject) => {
   if (!standing.isInstalled || standing.isRemoving || !standing.isConnected || !standing.isEnabled) return false;
@@ -43,7 +43,9 @@ export const isUsableBy = (standing: Standing, subject: Subject) => {
   const own = standing.choices.quests.get(subject.missionId);
   if (own !== undefined) return own === "On";
   const placement =
-    subject.realmId === null ? standing.choices.borderlands : (standing.choices.realms.get(subject.realmId) ?? null);
+    subject.outpostId === null
+      ? standing.choices.borderlands
+      : (standing.choices.outposts.get(subject.outpostId) ?? null);
   return placement === null || placement === "On";
 };
 

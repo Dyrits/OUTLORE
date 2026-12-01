@@ -9,28 +9,28 @@ import { useIslandFrame } from "../foundation/islands";
 import { listedMissions } from "../foundation/queries";
 import { colors } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { NewOutpostModal } from "../outposts/newOutpostModal";
+import { outpostLabelOf } from "../outposts/outpostLabels";
 import { MoveQuestModal } from "../quests/moveQuestModal";
 import { type Destination, type MoveConfirmation, moveConfirmationOf } from "../quests/questMove";
-import { NewRealmModal } from "../realms/newRealmModal";
-import { realmLabelOf } from "../realms/realmLabels";
 import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
 import { FoldChevron } from "../ui/foldChevron";
 import { SettingsIcon } from "../ui/settingsIcons";
 import { unreadCountOf } from "./chronicleFeed";
-import { DropTarget, RealmDragSource } from "./questDrag";
-import { placementsOf, type RealmListing, reorderedRealmIds, toggledFold } from "./questTree";
-import { Chevron, NewQuestIcon, NewRealmIcon, useRowActions } from "./railActions";
+import { isRosterEmpty } from "./outpostRoster";
+import { DropTarget, OutpostDragSource } from "./questDrag";
+import { type OutpostListing, placementsOf, reorderedOutpostIds, toggledFold } from "./questTree";
+import { Chevron, NewOutpostIcon, NewQuestIcon, useRowActions } from "./railActions";
 import { railOutlineOf } from "./railOutline";
 import { PlacementRows } from "./railPlacementRows";
-import { RealmHeader } from "./railQuests";
+import { OutpostHeader } from "./railQuests";
 import { Divider, Row, ShowAll } from "./railRows";
 import { isHovered, local } from "./railStyles";
-import { isRosterEmpty } from "./realmRoster";
 
 export type { Place } from "./placeCatalog";
 
 /** The two sections that fold under a heading, named as the heading shows them. */
-type Section = "Realms" | "Borderlands";
+type Section = "Outposts" | "Borderlands";
 
 /** A set of ids the owner toggles, as the expanded and collapsed rows of the tree. */
 const useToggles = () => {
@@ -46,9 +46,9 @@ export type SidebarProps = {
   width: DimensionValue;
   onOpenMission: (id: MissionId) => void;
   onOpenErrands: (id: MissionId) => void;
-  onOpenQuestsTab: (listing: RealmListing | null) => void;
-  /** Opens the page that lists all of a realm's quests. */
-  onOpenChannel?: ((listing: RealmListing | null) => void) | undefined;
+  onOpenQuestsTab: (listing: OutpostListing | null) => void;
+  /** Opens the page that lists all of an outpost's quests. */
+  onOpenChannel?: ((listing: OutpostListing | null) => void) | undefined;
   onOpenChronicle?: (() => void) | undefined;
   /** Opens an errand of a quest. */
   onOpenThread: (missionId: MissionId, threadId: ThreadId) => void;
@@ -63,8 +63,8 @@ export type SidebarProps = {
 };
 
 /**
- * The left sidebar (CHG-0449): each realm with its quests; the quests that
- * are in no realm as ordinary rows; the buttons that visit a realm and start a quest; and at the foot the menu of the other
+ * The left sidebar (CHG-0449): each outpost with its quests; the quests that
+ * are in no outpost as ordinary rows; the buttons that visit an outpost and start a quest; and at the foot the menu of the other
  * places. Quests nest their errands at every depth, and the sidebar opens the path to the thread that is open.
  */
 export const Sidebar = memo(function Sidebar({
@@ -89,10 +89,10 @@ export const Sidebar = memo(function Sidebar({
   const unreadCount = unreadCountOf(chronicle ?? []);
   const placements = placementsOf(data?.missions ?? [], data?.workspaces ?? []);
   const islands = useIslandFrame();
-  // The menu that makes a realm, tied to a folder or to none.
+  // The menu that makes an outpost, tied to a folder or to none.
   const [isCreating, setIsCreating] = useState(false);
-  const [realmFolds, setRealmFolds] = useState<ReadonlyMap<WorkspaceId, boolean>>(new Map());
-  // Realms and Borderlands fold under their headings, each the same way as a realm.
+  const [outpostFolds, setOutpostFolds] = useState<ReadonlyMap<WorkspaceId, boolean>>(new Map());
+  // Outposts and Borderlands fold under their headings, each the same way as an outpost.
   const foldedSections = useToggles();
   const isFolded = (section: Section) => foldedSections.set.has(section);
   const openQuests = useToggles();
@@ -111,19 +111,19 @@ export const Sidebar = memo(function Sidebar({
     openThread,
     shouldShowAgentThreads: settings?.shouldShowAgentThreads ?? true,
   };
-  // The active realms: a Ritual's realm missing from them is archived, which its row marks.
-  const realms = data?.workspaces ?? [];
+  // The active outposts: a Ritual's outpost missing from them is archived, which its row marks.
+  const outposts = data?.workspaces ?? [];
 
-  // Starts an empty quest and opens it; its realm unfolds to show it, and a refusal shows under the realm.
+  // Starts an empty quest and opens it; its outpost unfolds to show it, and a refusal shows under the outpost.
   const [newQuestFailure, setNewQuestFailure] = useState<{ message: string; groupId: string } | null>(null);
-  const startQuest = (groupId: string, realmId: WorkspaceId | null) => {
+  const startQuest = (groupId: string, outpostId: WorkspaceId | null) => {
     setNewQuestFailure(null);
     client
-      .request({ _tag: "StartEmptyQuest", realmId, requestId: newRequestId() })
+      .request({ _tag: "StartEmptyQuest", outpostId, requestId: newRequestId() })
       .then((started) => {
-        if (realmId !== null) setRealmFolds((current) => new Map(current).set(realmId, false));
+        if (outpostId !== null) setOutpostFolds((current) => new Map(current).set(outpostId, false));
         // The section the new quest stands in unfolds too.
-        const section: Section = groupId === "none" ? "Borderlands" : "Realms";
+        const section: Section = groupId === "none" ? "Borderlands" : "Outposts";
         foldedSections.setSet((current) => new Set([...current].filter((id) => id !== section)));
         onOpenMission(started.missionId);
       })
@@ -145,68 +145,68 @@ export const Sidebar = memo(function Sidebar({
       setPendingMove({ confirmation, destination, missionId: mission.id });
   };
 
-  // A new Ritual opens as the conversation area's own screen (CHG-0643), taking the realm it was started in.
+  // A new Ritual opens as the conversation area's own screen (CHG-0643), taking the outpost it was started in.
   const { open: openRitualForm } = useRitualFormNavigation();
 
-  // A realm dropped on another realm takes the place before or after it; the whole new order is saved.
-  const dropRealmOn = (targetId: WorkspaceId) => (movedId: string, side: "before" | "after") => {
-    const order = reorderedRealmIds(
-      placements.realms.map((each) => each.workspace),
+  // An outpost dropped on another outpost takes the place before or after it; the whole new order is saved.
+  const dropOutpostOn = (targetId: WorkspaceId) => (movedId: string, side: "before" | "after") => {
+    const order = reorderedOutpostIds(
+      placements.outposts.map((each) => each.workspace),
       movedId,
       targetId,
       side,
     );
     if (order === null) return;
     client
-      .request({ _tag: "ReorderRealms", workspaceIds: order.map((id) => id as WorkspaceId) })
+      .request({ _tag: "ReorderOutposts", workspaceIds: order.map((id) => id as WorkspaceId) })
       .catch((reason) => setNewQuestFailure({ groupId: targetId, message: messageOf(reason) }));
   };
 
   /**
-   * A realm: its name with the folder mark when it is tied to a folder, its quests beneath it while it is
+   * An outpost: its name with the folder mark when it is tied to a folder, its quests beneath it while it is
    * unfolded, and the button for a new quest.
    */
-  const realmRow = ({ roster, workspace }: (typeof outline.realms)[number]) => {
-    const realm = { id: workspace.id, name: workspace.name, path: workspace.path };
+  const outpostRow = ({ roster, workspace }: (typeof outline.outposts)[number]) => {
+    const outpost = { id: workspace.id, name: workspace.name, path: workspace.path };
     const isEmpty = isRosterEmpty(roster);
-    const isClosed = realmFolds.get(realm.id) ?? isEmpty;
+    const isClosed = outpostFolds.get(outpost.id) ?? isEmpty;
     return (
       <DropTarget
-        key={realm.id}
-        onDropQuest={dropOn({ id: realm.id, name: realm.name })}
-        onDropRealm={dropRealmOn(realm.id)}
+        key={outpost.id}
+        onDropOutpost={dropOutpostOn(outpost.id)}
+        onDropQuest={dropOn({ id: outpost.id, name: outpost.name })}
       >
         <View>
-          <RealmDragSource realmId={realm.id}>
-            <RealmHeader
+          <OutpostDragSource outpostId={outpost.id}>
+            <OutpostHeader
               isOpen={!isClosed}
-              name={realmLabelOf(realm, data?.workspaces ?? [])}
+              name={outpostLabelOf(outpost, data?.workspaces ?? [])}
               {...(onOpenChannel === undefined
                 ? {}
-                : { onOpenChannel: () => onOpenChannel({ id: realm.id, name: realm.name }) })}
-              onNewQuest={() => startQuest(realm.id, realm.id)}
-              onNewRitual={() => openRitualForm({ kind: "create", originMissionId: null, realmPath: realm.path })}
-              onToggle={() => setRealmFolds((current) => new Map(current).set(realm.id, !isClosed))}
-              path={realm.path}
+                : { onOpenChannel: () => onOpenChannel({ id: outpost.id, name: outpost.name }) })}
+              onNewQuest={() => startQuest(outpost.id, outpost.id)}
+              onNewRitual={() => openRitualForm({ kind: "create", originMissionId: null, outpostPath: outpost.path })}
+              onToggle={() => setOutpostFolds((current) => new Map(current).set(outpost.id, !isClosed))}
+              path={outpost.path}
               questCount={roster.quests.count}
             />
-          </RealmDragSource>
-          {failureUnder(realm.id)}
-          {!isClosed && isEmpty && <Text style={local.emptyRealm}>No quests yet</Text>}
+          </OutpostDragSource>
+          {failureUnder(outpost.id)}
+          {!isClosed && isEmpty && <Text style={local.emptyOutpost}>No quests yet</Text>}
           {!isClosed && (
             <PlacementRows
               isQuestOpen={outline.isQuestOpen}
+              outposts={outposts}
               questProps={questProps}
               quests={roster.quests.preview}
-              realms={realms}
               rituals={roster.rituals.preview}
             />
           )}
           {!isClosed && roster.quests.count > roster.quests.preview.length && (
             <ShowAll
               label={`Show all ${roster.quests.count} quests`}
-              onPress={() => onOpenQuestsTab({ id: realm.id, name: realm.name })}
-              subject={realm.name}
+              onPress={() => onOpenQuestsTab({ id: outpost.id, name: outpost.name })}
+              subject={outpost.name}
             />
           )}
         </View>
@@ -244,18 +244,18 @@ export const Sidebar = memo(function Sidebar({
         )}
         <SectionTitle
           action={{
-            icon: <NewRealmIcon color={colors.textMuted} />,
-            label: "Visit a new realm",
+            icon: <NewOutpostIcon color={colors.textMuted} />,
+            label: "Visit a new outpost",
             onPress: () => setIsCreating(true),
           }}
-          isOpen={!isFolded("Realms")}
-          onToggle={() => foldedSections.toggle("Realms")}
-          title="Realms"
+          isOpen={!isFolded("Outposts")}
+          onToggle={() => foldedSections.toggle("Outposts")}
+          title="Outposts"
         />
-        {!isFolded("Realms") && outline.realms.length === 0 && (
-          <Text style={local.emptyGroup}>No realm to visit yet.</Text>
+        {!isFolded("Outposts") && outline.outposts.length === 0 && (
+          <Text style={local.emptyGroup}>No outpost to visit yet.</Text>
         )}
-        {!isFolded("Realms") && outline.realms.map(realmRow)}
+        {!isFolded("Outposts") && outline.outposts.map(outpostRow)}
         <Divider />
         <SectionTitle
           action={{
@@ -275,9 +275,9 @@ export const Sidebar = memo(function Sidebar({
         {!isFolded("Borderlands") && (
           <PlacementRows
             isQuestOpen={outline.isQuestOpen}
+            outposts={outposts}
             questProps={questProps}
             quests={borderlandQuests}
-            realms={realms}
             rituals={outline.borderlands.rituals.preview}
           />
         )}
@@ -297,12 +297,16 @@ export const Sidebar = memo(function Sidebar({
           confirmation={pendingMove.confirmation}
           onCancel={() => setPendingMove(null)}
           onConfirm={() =>
-            client.request({ _tag: "MoveQuest", missionId: pendingMove.missionId, realmId: pendingMove.destination.id })
+            client.request({
+              _tag: "MoveQuest",
+              missionId: pendingMove.missionId,
+              outpostId: pendingMove.destination.id,
+            })
           }
         />
       )}
       {isCreating && (
-        <NewRealmModal
+        <NewOutpostModal
           client={client}
           initial={{ name: "", path: "" }}
           isFolderRequired={false}
@@ -314,8 +318,8 @@ export const Sidebar = memo(function Sidebar({
 });
 
 /**
- * A quiet label over a group of the sidebar; pressing it folds or unfolds the group. Its creation button (a new realm, a
- * new quest) stands at the end, shown like a realm's buttons: on hover or keyboard focus, and always on a device that
+ * A quiet label over a group of the sidebar; pressing it folds or unfolds the group. Its creation button (a new outpost, a
+ * new quest) stands at the end, shown like an outpost's buttons: on hover or keyboard focus, and always on a device that
  * cannot hover.
  */
 function SectionTitle({

@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { toolRefusal } from "../core/index.ts";
 import { definitionOf, optionalText, optionalWhole, text } from "./toolDefinition.ts";
 
-// The thread tools only Chronicler uses (thread tool catalogue, threadTools.ts): acting on quests and realms, settings, the app guide, and its own history.
+// The thread tools only Chronicler uses (thread tool catalogue, threadTools.ts): acting on quests and outposts, settings, the app guide, and its own history.
 
 /** Chronicler's tools, by name. */
 export const chroniclerToolDefinitions = {
@@ -31,16 +31,16 @@ export const chroniclerToolDefinitions = {
       ),
     }),
   }),
-  create_realm: definitionOf({
+  create_outpost: definitionOf({
     description:
-      "Only Chronicler uses it, at the owner's request: make a realm, tied to a folder or to none. It runs at once when the owner's own message in this turn asked for a realm by that name (and folder) plainly; otherwise it asks the owner one Allow or Deny question naming them and waits.",
+      "Only Chronicler uses it, at the owner's request: make an outpost, tied to a folder or to none. It runs at once when the owner's own message in this turn asked for an outpost by that name (and folder) plainly; otherwise it asks the owner one Allow or Deny question naming them and waits.",
     invalid: toolRefusal("Invalid arguments: give name; folder is optional."),
     isUnasked: true,
     schema: Schema.Struct({
       folder: optionalText(
-        "The folder's full path, when the realm is tied to a folder; left out for a realm tied to none.",
+        "The folder's full path, when the outpost is tied to a folder; left out for an outpost tied to none.",
       ),
-      name: text("The realm's name, at most 80 characters."),
+      name: text("The outpost's name, at most 80 characters."),
     }),
   }),
   read_app_guide: definitionOf({
@@ -72,14 +72,14 @@ export const chroniclerToolDefinitions = {
     isUnasked: true,
     schema: Schema.Struct({}),
   }),
-  rename_realm: definitionOf({
+  rename_outpost: definitionOf({
     description:
-      "Only Chronicler uses it, at the owner's request: rename a realm. It runs at once when the owner's own message in this turn named that realm and its new name plainly; otherwise it asks the owner one Allow or Deny question naming them and waits.",
-    invalid: toolRefusal("Invalid arguments: give realm and name."),
+      "Only Chronicler uses it, at the owner's request: rename an outpost. It runs at once when the owner's own message in this turn named that outpost and its new name plainly; otherwise it asks the owner one Allow or Deny question naming them and waits.",
+    invalid: toolRefusal("Invalid arguments: give outpost and name."),
     isUnasked: true,
     schema: Schema.Struct({
-      name: text("The realm's new name, at most 80 characters."),
-      realm: text("The name or folder of one of the realms listed in your context."),
+      name: text("The outpost's new name, at most 80 characters."),
+      outpost: text("The name or folder of one of the outposts listed in your context."),
     }),
   }),
 };

@@ -4,17 +4,17 @@ import { invalid, notFound } from "../core/index.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { updateJournal } from "./journal.ts";
 import { isHeldForOf, isRunningOf, releaseThread } from "./lifecycle.ts";
+import { requireActiveOutpost } from "./outpostAccess.ts";
 import { placeQuestOrigin } from "./questOrigins.ts";
 import { isNotBeingDeletedOf, isVisibleQuestOf, questsFrom } from "./questVisibility.ts";
-import { requireActiveRealm } from "./realmAccess.ts";
 
-// Quest moves (mission-tracking, Quest placement and moves): a quest's realm is its top thread's workspace, inherited
-// by its errands, so a move rewrites that one column across the whole tree. Realm lore and standing permissions
+// Quest moves (mission-tracking, Quest placement and moves): a quest's outpost is its top thread's workspace, inherited
+// by its errands, so a move rewrites that one column across the whole tree. Outpost lore and standing permissions
 // are keyed by the same id, so they follow the destination without being copied.
 
 /**
- * Moves a quest, with every thread of its tree, to a realm or, with null, to the Borderlands. Refused for an unknown
- * quest or realm, and while any thread of the tree is in a turn: a move never stops threads. A move to where the quest
+ * Moves a quest, with every thread of its tree, to an outpost or, with null, to the Borderlands. Refused for an unknown
+ * quest or outpost, and while any thread of the tree is in a turn: a move never stops threads. A move to where the quest
  * already is changes nothing.
  *
  * A thread held only for its missing folder (workspace-attachment, Missing folder) is freed and woken: the folder it
@@ -25,37 +25,37 @@ import { requireActiveRealm } from "./realmAccess.ts";
  * turn. What the thread must learn, that it was moved and where it works now, goes into the journal, which every turn's
  * note carries. Files, branches, and own copies are not touched.
  */
-export const moveQuest = Effect.fn("moveQuest")(function* (missionId: string, realmId: string | null) {
+export const moveQuest = Effect.fn("moveQuest")(function* (missionId: string, outpostId: string | null) {
   const sql = yield* SqlClient.SqlClient;
   const [mission] = yield* sql<{
     topThreadId: string;
   }>`SELECT m.top_thread_id AS topThreadId FROM ${questsFrom(sql)} WHERE m.id = ${missionId} AND ${isVisibleQuestOf(sql)}`;
   if (mission === undefined) return yield* notFound("No such quest.");
-  if (realmId !== null) yield* requireActiveRealm(realmId);
+  if (outpostId !== null) yield* requireActiveOutpost(outpostId);
   const [destination] =
-    realmId === null
+    outpostId === null
       ? [{ name: null, path: null }]
       : yield* sql<{
           name: string | null;
           path: string | null;
-        }>`SELECT name, path FROM workspaces WHERE id = ${realmId}`;
-  if (destination === undefined) return yield* invalid("No such realm.");
+        }>`SELECT name, path FROM workspaces WHERE id = ${outpostId}`;
+  if (destination === undefined) return yield* invalid("No such outpost.");
   const [running] = yield* sql<{ count: number }>`SELECT COUNT(*) AS count FROM threads
     WHERE mission_id = ${missionId} AND ${isRunningOf(sql, "threads")}`;
   if ((running?.count ?? 0) > 0)
     return yield* invalid("A thread of this quest is at work. Stop it, then move the quest.");
   const [misplaced] = yield* sql<{ count: number }>`SELECT COUNT(*) AS count FROM threads
-    WHERE mission_id = ${missionId} AND workspace_id IS NOT ${realmId}`;
+    WHERE mission_id = ${missionId} AND workspace_id IS NOT ${outpostId}`;
   if ((misplaced?.count ?? 0) === 0) return unchanged(null);
   const [source] = yield* sql<{ workspaceId: string | null; name: string | null }>`SELECT w.id AS workspaceId,
     w.name FROM missions m
     JOIN threads top ON top.id = m.top_thread_id LEFT JOIN workspaces w ON w.id = top.workspace_id
     WHERE m.id = ${missionId}`;
-  yield* sql`UPDATE threads SET workspace_id = ${realmId} WHERE mission_id = ${missionId}`;
+  yield* sql`UPDATE threads SET workspace_id = ${outpostId} WHERE mission_id = ${missionId}`;
   // The move goes to History as a routine event (CHG-0569): where the quest came from and went, once per move.
   const at = yield* Clock.currentTimeMillis;
   yield* sql`INSERT INTO quest_moves (id, mission_id, from_workspace_id, to_workspace_id, at)
-    VALUES (${crypto.randomUUID()}, ${missionId}, ${source?.workspaceId ?? null}, ${realmId}, ${at})`;
+    VALUES (${crypto.randomUUID()}, ${missionId}, ${source?.workspaceId ?? null}, ${outpostId}, ${at})`;
   yield* placeQuestOrigin(mission.topThreadId);
   const held = yield* sql<{ id: string }>`SELECT t.id FROM threads t
     WHERE t.mission_id = ${missionId} AND ${isHeldForOf(sql, "MissingWorkspace")} AND ${isNotBeingDeletedOf(sql)}`;
@@ -64,7 +64,7 @@ export const moveQuest = Effect.fn("moveQuest")(function* (missionId: string, re
   yield* updateJournal(
     missionId,
     { kind: "user" },
-    `Moved by the user from ${source?.name ?? "no realm"} to ${destination.name ?? "no realm"} (${where}). Earlier messages may refer to the former place; the realm lore available now is the destination's.`,
+    `Moved by the user from ${source?.name ?? "no outpost"} to ${destination.name ?? "no outpost"} (${where}). Earlier messages may refer to the former place; the outpost lore available now is the destination's.`,
     null,
   );
   return changed(null, { threadsToWake: held.map((thread) => thread.id) });

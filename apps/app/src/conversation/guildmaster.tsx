@@ -12,7 +12,7 @@ import type { CompanionsTab } from "./companionsTabLayout";
 /**
  * The Chronicle: Chronicler's one permanent conversation, the first pane of the window (CHG-0564).
  * It takes any request, looks for a quest that already fits, offers to continue it or proposes a new one as a card for the owner to open, and shows each quest it opened as a reply line under its message (quest coordination).
- * A realm chosen on a realm's page is attached to the next message.
+ * An outpost chosen on an outpost's page is attached to the next message.
  * `chrome` is the buttons at the end of its header: fold, or close on a narrow window.
  */
 export function ChroniclerConversation({
@@ -23,12 +23,12 @@ export function ChroniclerConversation({
   companions,
   onBack,
   onOpenMission,
-  onRealm,
-  realmPath,
+  onOutpost,
+  outpostPath,
   tabs,
   viewing,
 }: {
-  /** Shown in place of the conversation and its composer, under the tabs (a realm's Quests tab); undefined shows the conversation. */
+  /** Shown in place of the conversation and its composer, under the tabs (an outpost's Quests tab); undefined shows the conversation. */
   alternateBody?: ReactNode;
   /** The buttons at the end of the header, which the pane that holds the conversation chooses. */
   channel?: { id: WorkspaceId | null; name: string } | undefined;
@@ -37,8 +37,8 @@ export function ChroniclerConversation({
   companions?: CompanionsTab | undefined;
   onBack?: (() => void) | undefined;
   onOpenMission: (id: MissionId) => void;
-  onRealm: (path: string | null) => void;
-  realmPath: string | null;
+  onOutpost: (path: string | null) => void;
+  outpostPath: string | null;
   /** The tabs under the header, which the pane that holds the conversation chooses. */
   tabs?: ReactNode;
   /** The screen the panel is open beside, which Chronicler reads with each message. */
@@ -65,9 +65,9 @@ export function ChroniclerConversation({
       key={place.threadId}
       onBack={onBack}
       onOpenMission={onOpenMission}
-      onRealm={onRealm}
+      onOutpost={onOutpost}
+      outpostPath={outpostPath}
       place={place}
-      realmPath={realmPath}
       tabs={tabs}
       viewing={viewing}
     />

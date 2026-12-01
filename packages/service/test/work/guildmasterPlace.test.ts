@@ -71,7 +71,7 @@ describe("keeping the Guildmaster's place", () => {
     }).pipe(Effect.scoped, Effect.provide(setup().layer)),
   );
 
-  it.live("starts a turn from its own instructions, the realms, and the quests as a list, not a journal", () => {
+  it.live("starts a turn from its own instructions, the outposts, and the quests as a list, not a journal", () => {
     const { directory, layer } = setup();
     return Effect.gen(function* () {
       const folder = folderIn(directory, "app");

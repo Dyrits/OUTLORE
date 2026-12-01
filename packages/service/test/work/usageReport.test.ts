@@ -35,7 +35,7 @@ describe("reading the usage page", () => {
         expect(report.breakdowns.map((breakdown) => breakdown.dimension)).toEqual([
           "Harness",
           "Model",
-          "Realm",
+          "Outpost",
           "Quest",
           "Account",
           "Day",
@@ -108,7 +108,7 @@ describe("reading the usage page", () => {
     ),
   );
 
-  it.live("divides it by realm and by quest, with the Borderlands, Chronicler, and deleted quests told apart", () =>
+  it.live("divides it by outpost and by quest, with the Borderlands, Chronicler, and deleted quests told apart", () =>
     withService(
       Effect.gen(function* () {
         const { atlas, borealis, borderlands } = yield* standard;
@@ -118,12 +118,12 @@ describe("reading the usage page", () => {
         yield* sql`INSERT INTO usage (turn_id, mission_id, thread_id, ended_at, input, output, cache_read, cache_creation, billing, harness, model, estimate)
           VALUES ('turn-gone', 'mission-gone', 'thread-gone', ${dayAt(1)}, 1, 1, 0, 0, 'Subscription', 'claude', 'claude-sonnet-5-5', 0.25)`;
         const { breakdowns } = yield* usage();
-        const realms = breakdowns.find((breakdown) => breakdown.dimension === "Realm")?.rows ?? [];
-        expect(Object.fromEntries(realms.map((row) => [row.key, row.name]))).toEqual({
+        const outposts = breakdowns.find((breakdown) => breakdown.dimension === "Outpost")?.rows ?? [];
+        expect(Object.fromEntries(outposts.map((row) => [row.key, row.name]))).toEqual({
           "~chronicler": "Chronicler (assistant)",
           "~deleted": null,
-          "realm-atlas": "Atlas",
-          "realm-borealis": "Borealis",
+          "outpost-atlas": "Atlas",
+          "outpost-borealis": "Borealis",
         });
         const questRows = breakdowns.find((breakdown) => breakdown.dimension === "Quest")?.rows ?? [];
         expect(questRows.find((row) => row.key === atlas.mission)?.name).toBe("Quest A");
@@ -134,15 +134,15 @@ describe("reading the usage page", () => {
     ),
   );
 
-  it.live("puts a quest with no realm in the Borderlands, under the empty realm key", () =>
+  it.live("puts a quest with no outpost in the Borderlands, under the empty outpost key", () =>
     withService(
       Effect.gen(function* () {
         yield* standard;
         const { breakdowns } = yield* usage();
-        const realms = breakdowns.find((breakdown) => breakdown.dimension === "Realm")?.rows ?? [];
-        expect(realms.find((row) => row.key === "")?.amounts.turns).toBe(2);
-        expect(realms.find((row) => row.key === "realm-atlas")?.amounts.turns).toBe(3);
-        expect(realms.find((row) => row.key === "realm-borealis")?.amounts.turns).toBe(1);
+        const outposts = breakdowns.find((breakdown) => breakdown.dimension === "Outpost")?.rows ?? [];
+        expect(outposts.find((row) => row.key === "")?.amounts.turns).toBe(2);
+        expect(outposts.find((row) => row.key === "outpost-atlas")?.amounts.turns).toBe(3);
+        expect(outposts.find((row) => row.key === "outpost-borealis")?.amounts.turns).toBe(1);
       }),
     ),
   );
@@ -250,7 +250,7 @@ describe("reading the usage page", () => {
     ),
   );
 
-  it.live("reads the usage a real turn leaves, with its harness, model, and realm", () =>
+  it.live("reads the usage a real turn leaves, with its harness, model, and outpost", () =>
     withService(
       Effect.gen(function* () {
         const quest = yield* start("usage 100 50 1000 20");

@@ -9,9 +9,9 @@ import { colors, stateTones } from "../foundation/theme";
 import { useEnding } from "../foundation/useEnding";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { EndingConfirmation } from "../quests/missionActions";
-import { DeleteRitualButton, realmArchivedNotice } from "../rituals/ritualCard";
+import { DeleteRitualButton, outpostArchivedNotice } from "../rituals/ritualCard";
 import { scheduleLabelOf } from "../rituals/ritualLabels";
-import { isRealmArchivedOf, runIsUnderwayOf } from "../rituals/ritualRow";
+import { isOutpostArchivedOf, runIsUnderwayOf } from "../rituals/ritualRow";
 import { ChipIcon } from "../ui/chips";
 import { DragSource } from "./questDrag";
 import { folderCueOf } from "./questTree";
@@ -207,7 +207,7 @@ export function Quest({
 
 /**
  * One Ritual beside the quests of its placement (CHG-0616): the moon, its schedule, a dot while a run is underway,
- * dimmed while off, and the realm-archived notice for a Ritual of an archived realm. It opens in the pane like a quest,
+ * dimmed while off, and the outpost-archived notice for a Ritual of an archived outpost. It opens in the pane like a quest,
  * and folds the same way to show its runs as errands. Its only mark is Delete: a Ritual archives nothing, and its
  * one confirmation names what is lost.
  */
@@ -223,7 +223,7 @@ export function RitualRow({
   onToggleThread,
   openMission,
   openThread,
-  realms,
+  outposts,
   shouldShowAgentThreads,
 }: {
   client: ServiceClient;
@@ -237,8 +237,8 @@ export function RitualRow({
   onToggleThread: (id: string) => void;
   openMission: MissionId | null;
   openThread: ThreadId | null;
-  /** The active realms, from which a missing one means a Ritual's realm is archived. */
-  realms: ReadonlyArray<WorkspaceChoice>;
+  /** The active outposts, from which a missing one means a Ritual's outpost is archived. */
+  outposts: ReadonlyArray<WorkspaceChoice>;
   shouldShowAgentThreads: boolean;
 }) {
   const ritual = mission.ritual;
@@ -246,7 +246,7 @@ export function RitualRow({
   const [isDeleting, setIsDeleting] = useState(false);
   if (ritual === null) return null;
   const isHere = openMission === mission.id;
-  const isRealmArchived = isRealmArchivedOf(mission, realms);
+  const isOutpostArchived = isOutpostArchivedOf(mission, outposts);
   // A Ritual dimmed reads off: it runs only when run by hand while its switch is off (rituals).
   const dim = !ritual.isOn ? { moon: local.ritualOff, schedule: local.ritualOff, title: local.ritualOff } : null;
   return (
@@ -314,9 +314,9 @@ export function RitualRow({
           <DeleteRitualButton client={client} onError={setError} ritualId={ritual.id} title={mission.title} />
         </View>
       )}
-      {isRealmArchived && (
+      {isOutpostArchived && (
         <View style={{ paddingLeft: chevronWidth }}>
-          <Text style={local.emptyRealm}>{realmArchivedNotice}</Text>
+          <Text style={local.emptyOutpost}>{outpostArchivedNotice}</Text>
         </View>
       )}
       {error !== null && <Text style={local.questError}>{error}</Text>}
@@ -324,17 +324,17 @@ export function RitualRow({
   );
 }
 
-/** The mark before a realm's name: the folder for a realm tied to one, the hash that names a channel for one tied to none. */
-function RealmMark({ path }: { path: string | null }) {
+/** The mark before an outpost's name: the folder for an outpost tied to one, the hash that names a channel for one tied to none. */
+function OutpostMark({ path }: { path: string | null }) {
   if (folderCueOf({ path }) !== null) return <FolderCue path={path} />;
-  return <ChipIcon color={colors.textMuted} kind="realm" size={14} />;
+  return <ChipIcon color={colors.textMuted} kind="outpost" size={14} />;
 }
 
 /**
- * A realm's row: its name with the folder mark when it is tied to a folder or a hash when it is tied to none, its quest count, and its chevron,
+ * An outpost's row: its name with the folder mark when it is tied to a folder or a hash when it is tied to none, its quest count, and its chevron,
  * always; its new-quest buttons while hovered or focused, and always on a device that cannot hover (CHG-0497).
  */
-export function RealmHeader({
+export function OutpostHeader({
   isOpen,
   name,
   onOpenChannel,
@@ -348,7 +348,7 @@ export function RealmHeader({
   name: string;
   onOpenChannel?: () => void;
   onNewQuest: () => void;
-  /** Schedules a new Ritual in this realm (CHG-0616); its form opens with the realm taken. */
+  /** Schedules a new Ritual in this outpost (CHG-0616); its form opens with the outpost taken. */
   onNewRitual?: (() => void) | undefined;
   onToggle: () => void;
   path: string | null;
@@ -375,11 +375,11 @@ export function RealmHeader({
         onPress={onOpenChannel ?? onToggle}
         style={local.rowMain}
       >
-        <RealmMark path={path} />
-        <Text numberOfLines={1} style={local.realmText}>
+        <OutpostMark path={path} />
+        <Text numberOfLines={1} style={local.outpostText}>
           {name}
         </Text>
-        <View style={local.realmTextEnd} />
+        <View style={local.outpostTextEnd} />
         <Count isShown={isShown} value={questCount} />
       </Pressable>
       <View style={actionsStyle}>

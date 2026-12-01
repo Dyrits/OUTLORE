@@ -42,8 +42,8 @@ describe("reading the app guide", () => {
     ["What does the ! do in the message box?", "messages"],
     ["how do I attach an image to a message", "messages"],
     ["How do I pair my phone with Outlore?", "pairing"],
-    ["what is a realm", "realms"],
-    ["Can a quest be in no realm?", "realms"],
+    ["what is an outpost", "outposts"],
+    ["Can a quest be in no outpost?", "outposts"],
     ["how much will this cost me, can I set a budget", "budgets"],
     ["Why did it ask me to Allow a command", "approvals"],
     ["how do I switch a thread from Claude to Codex", "companions"],
@@ -88,14 +88,14 @@ describe("reading the app guide", () => {
       expect(body("companions")).not.toMatch(/Harnesses card/);
     });
 
-    it("distinguishes quest and realm mentions and explains archiving an empty quest", () => {
-      expect(body("quests")).toMatch(/realm.*context only/i);
-      expect(body("realms")).not.toMatch(/never deletes a realm or a quest/i);
-      expect(body("realms")).toMatch(/archiv.*empty quest.*delet/i);
+    it("distinguishes quest and outpost mentions and explains archiving an empty quest", () => {
+      expect(body("quests")).toMatch(/outpost.*context only/i);
+      expect(body("outposts")).not.toMatch(/never deletes an outpost or a quest/i);
+      expect(body("outposts")).toMatch(/archiv.*empty quest.*delet/i);
     });
 
     it("does not promise the unbuilt own copy or one-button merge as available", () => {
-      const text = body("realms");
+      const text = body("outposts");
       expect(text).toMatch(/own copy/i);
       expect(text).toMatch(/not built/i);
       expect(text).not.toMatch(/merged back with one button/i);
@@ -151,7 +151,7 @@ describe("reading the app guide", () => {
   });
 
   it("returns at most two topics", () => {
-    expect(topicsOf("quest realm ritual budget lore approval").length).toBeLessThanOrEqual(2);
+    expect(topicsOf("quest outpost ritual budget lore approval").length).toBeLessThanOrEqual(2);
   });
 
   it("is in Chronicler's instructions, with the rule to say so when it does not know", () => {

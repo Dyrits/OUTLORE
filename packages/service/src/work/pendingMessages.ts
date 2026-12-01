@@ -33,16 +33,16 @@ export const listPending = Effect.fnUntraced(function* (threadId: string, isStee
     hasParent: number;
     isResult: number;
     isOwner: number;
-    realmName: string | null;
-    realmPath: string | null;
+    outpostName: string | null;
+    outpostPath: string | null;
     sentToParent: SendToParentScope | null;
     viewing: string | null;
   }>`
       SELECT m.id, m.text, m.sender_thread_id AS fromThreadId, COALESCE(s.title, m.sender_title) AS fromTitle,
         (t.parent_id IS NOT NULL) AS hasParent, m.is_result AS isResult, (${isOwnerMessageOf(sql)}) AS isOwner,
-        m.realm_path AS realmPath, w.name AS realmName, m.sent_to_parent AS sentToParent, m.viewing AS viewing
+        m.outpost_path AS outpostPath, w.name AS outpostName, m.sent_to_parent AS sentToParent, m.viewing AS viewing
       FROM messages m JOIN threads t ON t.id = m.thread_id
-        LEFT JOIN threads s ON s.id = m.sender_thread_id LEFT JOIN workspaces w ON w.path = m.realm_path
+        LEFT JOIN threads s ON s.id = m.sender_thread_id LEFT JOIN workspaces w ON w.path = m.outpost_path
       WHERE m.thread_id = ${threadId} AND ${isPendingDeliveryOf(sql)}
         AND ${isSteering ? sql`m.is_queued = 0` : sql`1 = 1`}
       ORDER BY m.sequence`;
@@ -54,7 +54,7 @@ export const listPending = Effect.fnUntraced(function* (threadId: string, isStee
   return yield* Effect.forEach(
     rows,
     Effect.fnUntraced(function* (row) {
-      // The owner's `#` mentions of quests, errands, and realms are resolved as they are delivered (CHG-0181).
+      // The owner's `#` mentions of quests, errands, and outposts are resolved as they are delivered (CHG-0181).
       const note = row.isOwner === 1 ? yield* readMentionNote(row.text) : "";
       return {
         attachments: attachments.get(row.id) ?? [],
@@ -63,7 +63,8 @@ export const listPending = Effect.fnUntraced(function* (threadId: string, isStee
           ...row,
           hasParent: row.hasParent === 1,
           isResult: row.isResult === 1,
-          realm: row.realmPath === null ? null : { name: row.realmName ?? row.realmPath, path: row.realmPath },
+          outpost:
+            row.outpostPath === null ? null : { name: row.outpostName ?? row.outpostPath, path: row.outpostPath },
           sentToParent: row.sentToParent,
           text: row.fromThreadId === null ? `${addSkillInstructions(row.text, skills)}${note}` : row.text,
           viewing: row.viewing,
@@ -143,7 +144,7 @@ const deliveredTextOf = (message: {
   readonly fromTitle: string | null;
   readonly hasParent: boolean;
   readonly isResult: boolean;
-  readonly realm: { readonly name: string; readonly path: string } | null;
+  readonly outpost: { readonly name: string; readonly path: string } | null;
   readonly sentToParent: SendToParentScope | null;
   readonly text: string;
   readonly viewing: string | null;
@@ -151,10 +152,10 @@ const deliveredTextOf = (message: {
   message.fromThreadId === null && message.fromTitle === null
     ? [
         message.text,
-        ...(message.realm === null
+        ...(message.outpost === null
           ? []
           : [
-              `[The owner chose the realm "${message.realm.name}" (${message.realm.path}) for this message: any new quest opens there.]`,
+              `[The owner chose the outpost "${message.outpost.name}" (${message.outpost.path}) for this message: any new quest opens there.]`,
             ]),
         ...(message.sentToParent === null ? [] : [sentToParentNoteOf(message.sentToParent, message.hasParent)]),
         ...(message.viewing === null

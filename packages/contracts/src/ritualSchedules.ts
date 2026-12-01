@@ -38,7 +38,7 @@ export const RitualCard = Schema.Struct({
   lastRunState: Schema.NullOr(RitualRunState),
   /** The next scheduled run, or null while the Ritual is off. */
   nextRunAt: Schema.NullOr(Schema.Number),
-  /** The quest the Ritual was made from, whose realm it took, or null; a link, nothing else inherited. */
+  /** The quest the Ritual was made from, whose outpost it took, or null; a link, nothing else inherited. */
   originMissionId: Schema.NullOr(MissionId),
   schedule: RitualSchedule,
 });

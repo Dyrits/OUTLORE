@@ -1,10 +1,10 @@
 import type { MissionId, MissionSummary, ThreadId, ThreadSummary } from "@outlore/contracts";
-import { realmMarkOf } from "../foundation/realmMark";
+import { outpostMarkOf } from "../foundation/outpostMark";
 import { childStatusOf } from "./childNotches";
+import { inOutpostOf } from "./outpostRoster";
 import type { PaneSlot } from "./paneChain";
 import type { PaneContent, PaneId } from "./paneIds";
 import type { NotchPart } from "./paneStrip";
-import { inRealmOf } from "./realmRoster";
 
 /** Width reserved for a full notch. */
 export const notchWidth = 26;
@@ -65,16 +65,16 @@ export function paneNotchesOf({
 }) {
   const mission = missions.find((entry) => entry.id === missionId);
   const kindOf = {
-    channel: channel.id === null ? "borderlands" : "realm",
+    channel: channel.id === null ? "borderlands" : "outpost",
     errand: "errand",
     quest: mission?.ritual == null ? "quest" : "ritual",
     starter: "errand",
   } satisfies Record<PaneContent["kind"], NotchPart["kind"]>;
-  // The dot of a folded pane: a realm shows the mark derived from its quests (it has no status), the quest its own
+  // The dot of a folded pane: an outpost shows the mark derived from its quests (it has no status), the quest its own
   // status, and an errand its status rolled up with the errands beneath it.
   const notchStateOf = (content: PaneContent, summary: NotchThread | undefined): NotchPart["state"] => {
     if (content.kind === "channel")
-      return realmMarkOf(inRealmOf(missions, channel.id, "Quest").map(({ state }) => state));
+      return outpostMarkOf(inOutpostOf(missions, channel.id, "Quest").map(({ state }) => state));
     if (content.kind === "starter") return null;
     if (content.kind === "quest") return mission?.state ?? summary?.shownState ?? null;
     return summary?.shownState ?? null;
@@ -98,7 +98,7 @@ export function paneNotchesOf({
   };
   const childNotchesOfPane = (content: PaneContent): ReadonlyArray<NotchPart> => {
     if (content.kind === "channel")
-      return childPartsOf("quest", childStatusOf(inRealmOf(missions, channel.id, "Quest")), startQuest, () =>
+      return childPartsOf("quest", childStatusOf(inOutpostOf(missions, channel.id, "Quest")), startQuest, () =>
         openList(content.id),
       );
     if (content.kind === "quest")

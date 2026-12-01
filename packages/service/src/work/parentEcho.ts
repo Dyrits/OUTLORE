@@ -50,7 +50,7 @@ const noWakes: ReadonlyArray<string> = [];
 
 /**
  * Echoes an owner message from a quest or errand into its parent conversation.
- * Errands wake their parent quest; quests post to their realm or Borderlands channel without waking Chronicler.
+ * Errands wake their parent quest; quests post to their outpost or Borderlands channel without waking Chronicler.
  */
 export const echoUserMessageToParent = Effect.fnUntraced(function* (
   threadId: string,

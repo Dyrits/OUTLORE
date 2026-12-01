@@ -166,7 +166,7 @@ describe("asking before structural actions the owner did not name", () => {
     Effect.gen(function* () {
       const place = yield* guildmaster;
       const quest = yield* startIdle("Keep this quest");
-      yield* call({ _tag: "CreateRealm", name: "Ideas", path: null });
+      yield* call({ _tag: "CreateOutpost", name: "Ideas", path: null });
       const cases: ReadonlyArray<readonly [string, object, string]> = [
         [
           "act_on_mission",
@@ -178,11 +178,15 @@ describe("asking before structural actions the owner did not name", () => {
           { setting: "shouldShowFinishedQuests", value: "true" },
           "Change the setting shouldShowFinishedQuests from false to true.",
         ],
-        ["create_realm", { name: "Unrequested realm" }, 'Make the realm "unrequested-realm", tied to no folder.'],
         [
-          "rename_realm",
-          { name: "Unrequested realm", realm: "Ideas" },
-          'Rename the realm "ideas" to "unrequested-realm".',
+          "create_outpost",
+          { name: "Unrequested outpost" },
+          'Make the outpost "unrequested-outpost", tied to no folder.',
+        ],
+        [
+          "rename_outpost",
+          { name: "Unrequested outpost", outpost: "Ideas" },
+          'Rename the outpost "ideas" to "unrequested-outpost".',
         ],
       ];
       for (const [name, args, summary] of cases) {
@@ -198,7 +202,7 @@ describe("asking before structural actions the owner did not name", () => {
         yield* settle(place.missionId, isIdle, place.threadId);
       }
       expect((yield* read(quest.missionId)).mission.title).toBe("Keep this quest");
-      expect((yield* listed).workspaces.map((realm) => realm.name)).toEqual(["ideas"]);
+      expect((yield* listed).workspaces.map((outpost) => outpost.name)).toEqual(["ideas"]);
       expect((yield* call({ _tag: "ReadSettings" })).shouldShowFinishedQuests).toBe(false);
     }).pipe(Effect.provide(setup().layer)),
   );

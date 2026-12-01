@@ -40,7 +40,7 @@ const states = [
   "Pinned",
   "Deleted",
 ] as const satisfies ReadonlyArray<LoreStateFilter | null>;
-const scopeNames = { Global: "Global", Thread: "Quest and errands", Workspace: "Realm" } as const satisfies Record<
+const scopeNames = { Global: "Global", Thread: "Quest and errands", Workspace: "Outpost" } as const satisfies Record<
   LoreScope,
   string
 >;
@@ -60,7 +60,7 @@ export function LoreScreen({
   onBack: () => void;
   threadId: ThreadId | null;
   title: string;
-  /** Only the lore of this realm's own scope, as for the realm panel's lore. */
+  /** Only the lore of this outpost's own scope, as for the outpost panel's lore. */
   workspaceId?: WorkspaceId | null;
 }) {
   const hasSidebar = useHasSidebar();
@@ -116,7 +116,7 @@ export function LoreScreen({
             </View>
           )}
           <View style={[styles.filters, styles.raised]}>
-            {/* A realm's lore is all of its own scope, so there is nothing to choose between. */}
+            {/* An outpost's lore is all of its own scope, so there is nothing to choose between. */}
             {workspaceId === null && (
               <Choice
                 accessibilityLabel="Scope"

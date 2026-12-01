@@ -53,7 +53,7 @@ export const reconcileStartupFiles = Effect.gen(function* () {
       for (const entry of entries) {
         if (entry.isDirectory() && questFolder.test(entry.name) && !keptQuests.has(entry.name)) {
           const path = join(scratch, entry.name);
-          // Preserve the same registered-realm protection as a normal deletion.
+          // Preserve the same registered-outpost protection as a normal deletion.
           yield* attemptCleanup(path, removeScratch(path));
         }
       }

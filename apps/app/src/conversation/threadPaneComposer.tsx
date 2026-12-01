@@ -98,7 +98,7 @@ export function ThreadPaneComposer({
           isChecked={alsoSendToParent}
           onToggleChecked={() => setAlsoSendToParent((current) => !current)}
           onToggleFullContext={setIncludeFullContext}
-          parentKind={thread.parentId === null ? "realm" : "quest"}
+          parentKind={thread.parentId === null ? "outpost" : "quest"}
           parentLabel={parentLabel}
           shouldIncludeFullContext={shouldIncludeFullContext}
         />

@@ -4,24 +4,24 @@ import { parentTargetLabelOf, sendToParentScopeOf } from "../../src/conversation
 import { detailOf } from "../fixtures/conversation";
 
 describe("sendToParent helpers", () => {
-  it("names the parent thread for an errand and the realm or Borderlands for a quest", () => {
+  it("names the parent thread for an errand and the outpost or Borderlands for a quest", () => {
     const base = detailOf([], "quest-top");
     const quest: MissionDetail = { ...base, thread: { ...base.thread, parentId: null } };
     expect(parentTargetLabelOf(quest)).toBe("Borderlands");
 
-    const realmQuest: MissionDetail = {
+    const outpostQuest: MissionDetail = {
       ...quest,
       thread: {
         ...quest.thread,
         workspace: {
-          id: WorkspaceId.make("realm-1"),
+          id: WorkspaceId.make("outpost-1"),
           isMissing: false,
           name: "Outlore",
           path: "/repo",
         },
       },
     };
-    expect(parentTargetLabelOf(realmQuest)).toBe("Outlore");
+    expect(parentTargetLabelOf(outpostQuest)).toBe("Outlore");
 
     const errand: MissionDetail = {
       ...quest,

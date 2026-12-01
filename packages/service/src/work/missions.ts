@@ -7,8 +7,8 @@ import { applyDefaultBudget } from "./budgetChanges.ts";
 import { budgetRefusalOf } from "./budgetScopes.ts";
 import { insertJournal } from "./journal.ts";
 import { insertMessage } from "./messaging.ts";
-import { requireActiveRealm } from "./realmAccess.ts";
-import { readRealmPermissionMode } from "./threadPermissionMode.ts";
+import { requireActiveOutpost } from "./outpostAccess.ts";
+import { readOutpostPermissionMode } from "./threadPermissionMode.ts";
 import { newQuestTitle } from "./titles.ts";
 import { attachWorkspace } from "./workspaces.ts";
 
@@ -21,17 +21,17 @@ export const insertMission = Effect.fnUntraced(function* (
   choice: RunnerChoice & { readonly effort: EffortChoice; readonly model: ModelChoice },
   workspacePath: string | null,
   shouldRememberChoices = true,
-  realm: { name: string } | null = null,
+  outpost: { name: string } | null = null,
   attachmentIds: ReadonlyArray<string> = [],
-  realmId?: string | null,
+  outpostId?: string | null,
 ) {
   const started = yield* insertQuest(
     {
       attachmentIds,
       firstMessage: text,
-      realm,
-      ...(realmId === undefined ? {} : { realmId }),
-      shouldInheritRealmPermissions: true,
+      outpost,
+      ...(outpostId === undefined ? {} : { outpostId }),
+      shouldInheritOutpostPermissions: true,
       shouldRememberChoices,
       title: newQuestTitle,
     },
@@ -57,21 +57,21 @@ export const insertQuest = Effect.fnUntraced(function* (
     readonly attachmentIds?: ReadonlyArray<string>;
     readonly firstMessage: string | null;
     /**
-     * The realm to place the quest in, by id, instead of by `workspacePath`; it must exist. A realm tied to no folder
+     * The outpost to place the quest in, by id, instead of by `workspacePath`; it must exist. An outpost tied to no folder
      * gives the quest its lore and no folder to work in. Null with a null path places the quest in the Borderlands.
      */
-    readonly realmId?: string | null;
+    readonly outpostId?: string | null;
     readonly isChannel?: boolean;
     readonly isTitleByOwner?: boolean;
-    readonly realm: { name: string } | null;
-    readonly shouldInheritRealmPermissions?: boolean;
+    readonly outpost: { name: string } | null;
+    readonly shouldInheritOutpostPermissions?: boolean;
     readonly shouldRememberChoices: boolean;
     readonly title: string;
   },
   choice: RunnerChoice & { readonly effort: EffortChoice; readonly model: ModelChoice },
   workspacePath: string | null,
 ) {
-  const { realm, shouldRememberChoices } = quest;
+  const { outpost, shouldRememberChoices } = quest;
   const sql = yield* SqlClient.SqlClient;
   const global = yield* readGlobalBudget;
   // A reached global budget refuses new missions (budget-control, Reaching a limit).
@@ -85,15 +85,15 @@ export const insertQuest = Effect.fnUntraced(function* (
   // A reached account budget refuses a quest started on that account (budget-control, Reaching a limit).
   const accountBudgetRefusal = yield* budgetRefusalOf(null, { accountId, harness }, "Account");
   if (quest.isChannel !== true && accountBudgetRefusal !== null) return yield* invalid(accountBudgetRefusal);
-  const realmId = quest.realmId ?? null;
-  if (realmId !== null) {
-    yield* requireActiveRealm(realmId);
+  const outpostId = quest.outpostId ?? null;
+  if (outpostId !== null) {
+    yield* requireActiveOutpost(outpostId);
   }
   const workspaceId =
-    realmId !== null ? realmId : workspacePath === null ? null : yield* attachWorkspace(workspacePath, realm);
+    outpostId !== null ? outpostId : workspacePath === null ? null : yield* attachWorkspace(workspacePath, outpost);
   const permissionMode =
-    quest.shouldInheritRealmPermissions === true && workspaceId !== null
-      ? yield* readRealmPermissionMode(workspaceId)
+    quest.shouldInheritOutpostPermissions === true && workspaceId !== null
+      ? yield* readOutpostPermissionMode(workspaceId)
       : null;
   const now = yield* Clock.currentTimeMillis;
   const missionId = yield* newId;

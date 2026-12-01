@@ -44,21 +44,21 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
     }),
     NewMission: Effect.fnUntraced(function* (chosen) {
       const sql = yield* SqlClient.SqlClient;
-      // The realm the owner chose on the card (null for the Borderlands) over the one proposed.
-      const [source] = yield* sql<{ channel: string | null; realmId: string | null }>`
-        SELECT m.chronicler_channel AS channel, t.workspace_id AS realmId
+      // The outpost the owner chose on the card (null for the Borderlands) over the one proposed.
+      const [source] = yield* sql<{ channel: string | null; outpostId: string | null }>`
+        SELECT m.chronicler_channel AS channel, t.workspace_id AS outpostId
         FROM threads t JOIN missions m ON m.id = t.mission_id WHERE t.id = ${suggestion.threadId}`;
       const isChannel = source?.channel != null;
-      const realmId =
-        chosen.realmId !== undefined
-          ? chosen.realmId
-          : chosen.realmPath === undefined && isChannel
-            ? source.realmId
+      const outpostId =
+        chosen.outpostId !== undefined
+          ? chosen.outpostId
+          : chosen.outpostPath === undefined && isChannel
+            ? source.outpostId
             : undefined;
       const chosenPath =
-        realmId !== undefined ? null : chosen.realmPath === undefined ? suggestion.realmPath : chosen.realmPath;
+        outpostId !== undefined ? null : chosen.outpostPath === undefined ? suggestion.outpostPath : chosen.outpostPath;
       if (chosenPath !== null && (yield* sql`SELECT id FROM workspaces WHERE path = ${chosenPath}`).length === 0)
-        return yield* invalid("No realm is tied to that folder.");
+        return yield* invalid("No outpost is tied to that folder.");
       // Left out, the harness and account are the suggesting thread's, as Open as new mission prefills them.
       return yield* openMission(
         suggestion.text,
@@ -72,7 +72,7 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
         },
         chosenPath,
         suggestion.isFromGuildmaster && !isChannel,
-        realmId,
+        outpostId,
       ).pipe(Effect.tap((opened) => setCardBackups(opened.targetThreadId, chosen.backups)));
     }),
   });

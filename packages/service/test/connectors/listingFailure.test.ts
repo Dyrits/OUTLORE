@@ -71,9 +71,9 @@ describe("a connector whose tool listing fails with the class Failed", () => {
           yield* install("calendar");
           const started = yield* startMission({ text: "Hello", workspacePath: folderIn(world.directory, "alpha") });
           const done = yield* untilIdle(started.missionId);
-          const realmId = done.mission.workspaceId;
-          if (realmId === null) throw new Error("Expected a quest in a realm");
-          const realm = { _tag: "Realm", realmId } as const;
+          const outpostId = done.mission.workspaceId;
+          if (outpostId === null) throw new Error("Expected a quest in an outpost");
+          const outpost = { _tag: "Outpost", outpostId } as const;
           const quest = { _tag: "Quest", missionId: started.missionId } as const;
           expect(done.handovers.map((line) => line.text)).toEqual([
             "Calendar could not list its tools, so this turn goes on without it.",
@@ -83,7 +83,7 @@ describe("a connector whose tool listing fails with the class Failed", () => {
             state: "NeedsConnecting",
           };
           expect(yield* cardOf()).toMatchObject(expected);
-          for (const level of [{ _tag: "Borderlands" } as const, realm, quest])
+          for (const level of [{ _tag: "Borderlands" } as const, outpost, quest])
             expect(yield* choiceAt(level), level._tag).toMatchObject({ state: "NeedsConnecting" });
           expect(JSON.stringify(done)).not.toContain("UPSTREAM");
 
@@ -91,7 +91,7 @@ describe("a connector whose tool listing fails with the class Failed", () => {
           yield* send(started.threadId, "Again");
           yield* untilReplies(started.missionId, 2);
           expect(yield* cardOf()).toMatchObject({ needs: null, state: "Ready" });
-          for (const level of [{ _tag: "Borderlands" } as const, realm, quest])
+          for (const level of [{ _tag: "Borderlands" } as const, outpost, quest])
             expect(yield* choiceAt(level), level._tag).toMatchObject({ state: "Ready" });
         }),
       );

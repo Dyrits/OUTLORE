@@ -27,17 +27,17 @@ export const withdrawn: Resolution = {
   targetTitle: null,
 };
 
-/** Opens a mission with only the off-topic part, under the proposed title, with no workspace unless the owner chose a realm. */
+/** Opens a mission with only the off-topic part, under the proposed title, with no workspace unless the owner chose an outpost. */
 export const openMission = Effect.fnUntraced(function* (
   text: string,
   title: string,
   choice: Parameters<typeof insertMission>[1],
-  realmPath: string | null = null,
+  outpostPath: string | null = null,
   isFromGuildmaster = false,
-  realmId?: string | null,
+  outpostId?: string | null,
 ) {
   const sql = yield* SqlClient.SqlClient;
-  const started = yield* insertMission(text, choice, realmPath, false, null, [], realmId);
+  const started = yield* insertMission(text, choice, outpostPath, false, null, [], outpostId);
   // Chronicler hears of this quest's result, Attention, and failure from now on (hearing back).
   if (isFromGuildmaster) yield* sql`UPDATE missions SET opened_by_guildmaster = 1 WHERE id = ${started.missionId}`;
   if (titleOf(title) !== "") yield* proposeTitle(started.missionId, title);
@@ -67,7 +67,7 @@ export const openWithoutAsking = Effect.fnUntraced(function* (threadId: string, 
       yield* recordResolvedCard({
         callerId: threadId,
         isRitual: false,
-        realmPath: null,
+        outpostPath: null,
         target: { missionId: opened.targetMissionId, threadId: opened.targetThreadId, title: opened.targetTitle },
         text,
         title,
@@ -78,12 +78,12 @@ export const openWithoutAsking = Effect.fnUntraced(function* (threadId: string, 
   return resolution;
 });
 
-/** Opens a quest directly from a realm or Borderlands channel, anchored to the owner's latest message with no second bubble. */
+/** Opens a quest directly from an outpost or Borderlands channel, anchored to the owner's latest message with no second bubble. */
 export const openFromChannel = Effect.fnUntraced(function* (
   threadId: string,
   text: string,
   title: string,
-  realmId: string | null,
+  outpostId: string | null,
 ) {
   const sql = yield* SqlClient.SqlClient;
   return yield* sql.withTransaction(
@@ -106,7 +106,7 @@ export const openFromChannel = Effect.fnUntraced(function* (
         },
         null,
         false,
-        realmId,
+        outpostId,
       );
       if (channel !== undefined) {
         yield* sql`UPDATE threads SET backups = ${channel.backups}, permission_mode = ${channel.permissionMode}

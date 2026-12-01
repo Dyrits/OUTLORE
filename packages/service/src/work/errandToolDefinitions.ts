@@ -168,7 +168,7 @@ export const errandToolDefinitions = {
           description: "The ids of the missions from find_missions that fit, best first, at most 3.",
         }),
       ),
-      realm: optionalText("Chronicler only: the realm for a new quest, when the owner chose or named one."),
+      outpost: optionalText("Chronicler only: the outpost for a new quest, when the owner chose or named one."),
       text: text("The off-topic part of the owner's message, as written."),
       tier: Schema.optionalKey(
         TierName.annotate({

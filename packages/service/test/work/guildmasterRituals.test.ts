@@ -24,7 +24,7 @@ describe("creating a Ritual", () => {
       const place = yield* guildmaster;
       const args = {
         instruction: "Say hello to me",
-        realm: "app",
+        outpost: "app",
         schedule: { _tag: "Hourly", hours: 1 },
         title: "Hourly hello",
       };
@@ -55,7 +55,7 @@ describe("creating a Ritual", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.live("creates an approved Ritual from a quest and refuses an unknown realm", () =>
+  it.live("creates an approved Ritual from a quest and refuses an unknown outpost", () =>
     Effect.gen(function* () {
       const quest = yield* startIdle("Some quest");
       const args = { instruction: "Ping", schedule: { _tag: "Daily", time: "07:00" }, title: "Ping" };
@@ -66,8 +66,8 @@ describe("creating a Ritual", () => {
         yield* approvedCall({ missionId: quest.missionId, threadId }, "create_ritual", { ...args, title: "Pong" }),
       ).toContain('Created the Ritual "Pong"');
       const place = yield* guildmaster;
-      expect(yield* tool(place.threadId, "create_ritual", { ...args, realm: "nowhere" })).toContain(
-        'no realm "nowhere"',
+      expect(yield* tool(place.threadId, "create_ritual", { ...args, outpost: "nowhere" })).toContain(
+        'no outpost "nowhere"',
       );
       expect(yield* call({ _tag: "ListRituals" })).toMatchObject([
         { originMissionId: quest.missionId, title: "Pong" },
@@ -76,12 +76,12 @@ describe("creating a Ritual", () => {
     }).pipe(Effect.provide(setup().layer)),
   );
 
-  it.live("creates in a folderless realm from its conversation", () =>
+  it.live("creates in a folderless outpost from its conversation", () =>
     Effect.gen(function* () {
-      yield* call({ _tag: "CreateRealm", name: "Ideas", path: null });
-      const realm = (yield* listed).workspaces.find(({ name }) => name === "ideas");
-      if (realm === undefined) throw new Error("Missing realm fixture.");
-      const place = yield* call({ _tag: "ReadGuildmaster", channelId: realm.id });
+      yield* call({ _tag: "CreateOutpost", name: "Ideas", path: null });
+      const outpost = (yield* listed).workspaces.find(({ name }) => name === "ideas");
+      if (outpost === undefined) throw new Error("Missing outpost fixture.");
+      const place = yield* call({ _tag: "ReadGuildmaster", channelId: outpost.id });
       const args = { instruction: "Ping", schedule: { _tag: "Daily", time: "07:00" }, title: "Ping" };
       expect(yield* approvedCall(place, "create_ritual", args)).toContain('Created the Ritual "Ping"');
       const quests = yield* call({
@@ -90,12 +90,12 @@ describe("creating a Ritual", () => {
         isArchived: false,
         search: null,
         state: null,
-        workspaceId: realm.id,
+        workspaceId: outpost.id,
       });
       expect(quests.missions).toMatchObject([{ ritual: { originMissionId: null }, title: "Ping" }]);
-      const other = yield* startIdle("Outside the realm");
+      const other = yield* startIdle("Outside the outpost");
       const refused = yield* tool(other.threadId, "edit_ritual", { instruction: "Pong", ritual: "Ping" });
-      expect(refused).toBe("No such Ritual in this realm.");
+      expect(refused).toBe("No such Ritual in this outpost.");
     }).pipe(Effect.provide(setup().layer)),
   );
 

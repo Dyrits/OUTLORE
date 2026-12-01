@@ -210,7 +210,7 @@ describe("naming a folder from a paired device", () => {
       workspacePath,
     });
 
-  it.live("refuses a folder outside the roots that is no realm, for every request that names a folder", () => {
+  it.live("refuses a folder outside the roots that is no outpost, for every request that names a folder", () => {
     const { outside, layer } = setUp();
     return Effect.gen(function* () {
       const refused = yield* startFrom(pairedDevice, outside);
@@ -227,7 +227,7 @@ describe("naming a folder from a paired device", () => {
       ).toContain("outside the browsable roots");
       expect(
         (yield* pairedDevice.failureOf({
-          _tag: "CreateRealm",
+          _tag: "CreateOutpost",
           name: "Elsewhere",
           path: outside,
         })).message,
@@ -235,7 +235,7 @@ describe("naming a folder from a paired device", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.live("lets a paired device use a folder under a root, and one the host already attached as a realm", () => {
+  it.live("lets a paired device use a folder under a root, and one the host already attached as an outpost", () => {
     const { home, outside, layer } = setUp();
     return Effect.gen(function* () {
       yield* start(outside);

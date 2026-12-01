@@ -27,7 +27,7 @@ const askChroniclerFromDevice = (text: string) =>
       {
         _tag: "SendMessage",
         delivery: null,
-        realmPath: null,
+        outpostPath: null,
         requestId: crypto.randomUUID(),
         text,
         threadId: place.threadId,

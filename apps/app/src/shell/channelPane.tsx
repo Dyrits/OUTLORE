@@ -19,12 +19,12 @@ import { allMissions } from "../foundation/queries";
 import { colors, fontSizes } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { LoreScreen } from "../lore/lore";
-import { RealmPanel } from "../quests/questPanel";
+import { OutpostPanel } from "../quests/questPanel";
 import { ChannelHistory } from "./channelHistory";
 import { ChannelQuests } from "./channelQuests";
 
 /** The tabs of a channel's pane. */
-export type ChannelTab = "Missives" | "Quests" | "Realm" | "Rituals" | "History" | "Companions";
+export type ChannelTab = "Missives" | "Quests" | "Outpost" | "Rituals" | "History" | "Companions";
 
 /** The tab a channel's pane last showed, kept by the screen so the pane opened beside the next quest starts there. */
 export type ChannelTabMemory = MutableRefObject<{ channelId: string | null; tab: ChannelTab } | null>;
@@ -90,8 +90,8 @@ const local = StyleSheet.create({
 });
 
 /**
- * A channel's pane (conversation panes): Missives is its conversation, Quests lists the realm's quests in the same
- * pane, and History lists all of them by recency, with their errands. The tab resets with the channel, so each realm opens on its conversation, and stays when a quest opens.
+ * A channel's pane (conversation panes): Missives is its conversation, Quests lists the outpost's quests in the same
+ * pane, and History lists all of them by recency, with their errands. The tab resets with the channel, so each outpost opens on its conversation, and stays when a quest opens.
  */
 const ChannelBody = memo(function ChannelBody({
   channel,
@@ -123,32 +123,32 @@ const ChannelBody = memo(function ChannelBody({
   }, [listRequest]);
   const id = channel.id === null ? null : WorkspaceId.make(channel.id);
   const { data } = useServiceQuery(client, allMissions);
-  const realm = data?.workspaces.find((each) => each.id === id) ?? null;
+  const outpost = data?.workspaces.find((each) => each.id === id) ?? null;
   const [isLoreOpen, setLoreOpen] = useState(false);
   const openLore = useCallback(() => setLoreOpen(true), []);
   const closeLore = useCallback(() => setLoreOpen(false), []);
-  const realmMissions = useMemo(
-    () => (realm === null ? [] : (data?.missions ?? []).filter((mission) => mission.workspaceId === realm.id)),
-    [data?.missions, realm],
+  const outpostMissions = useMemo(
+    () => (outpost === null ? [] : (data?.missions ?? []).filter((mission) => mission.workspaceId === outpost.id)),
+    [data?.missions, outpost],
   );
   const channelProp = useMemo(() => ({ id, name: channel.name }), [id, channel.name]);
-  const realmPanel =
-    realm === null ? undefined : isLoreOpen ? (
+  const outpostPanel =
+    outpost === null ? undefined : isLoreOpen ? (
       <LoreScreen
         client={client}
         onBack={closeLore}
         threadId={null}
-        title={`Lore · ${realm.name}`}
-        workspaceId={realm.id}
+        title={`Lore · ${outpost.name}`}
+        workspaceId={outpost.id}
       />
     ) : (
-      <RealmPanel
+      <OutpostPanel
         client={client}
-        key={realm.id}
-        missions={realmMissions}
+        key={outpost.id}
+        missions={outpostMissions}
         onOpenLore={openLore}
         onSelect={onOpenMission}
-        realm={realm}
+        outpost={outpost}
       />
     );
   return (
@@ -160,7 +160,7 @@ const ChannelBody = memo(function ChannelBody({
             isTouch={onBack !== undefined}
             key={tab}
             onOpen={onOpenMission}
-            realmId={id}
+            outpostId={id}
             show={tab}
           />
         ) : tab === "History" ? (
@@ -169,10 +169,10 @@ const ChannelBody = memo(function ChannelBody({
             isTouch={onBack !== undefined}
             onOpen={onOpenMission}
             onOpenThread={onOpenThread}
-            realmId={id}
+            outpostId={id}
           />
-        ) : tab === "Realm" ? (
-          realmPanel
+        ) : tab === "Outpost" ? (
+          outpostPanel
         ) : undefined
       }
       channel={channelProp}
@@ -184,17 +184,17 @@ const ChannelBody = memo(function ChannelBody({
       }}
       onBack={onBack}
       onOpenMission={onOpenMission}
-      onRealm={() => {}}
-      realmPath={null}
+      onOutpost={() => {}}
+      outpostPath={null}
       tabs={
         <PaneTabs
           isTouch={onBack !== undefined}
           names={
-            realm === null
+            outpost === null
               ? ["Missives", "Quests", "Rituals", "History", "Companions"]
               : onBack !== undefined
-                ? ["Missives", "Quests", "Rituals", "History", "Realm", "Companions"]
-                : ["Missives", "Realm", "Quests", "Rituals", "History", "Companions"]
+                ? ["Missives", "Quests", "Rituals", "History", "Outpost", "Companions"]
+                : ["Missives", "Outpost", "Quests", "Rituals", "History", "Companions"]
           }
           onSelect={setTab}
           selected={tab}

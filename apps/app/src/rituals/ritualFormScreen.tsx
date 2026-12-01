@@ -61,8 +61,8 @@ function RitualFormBody({
   onClose: () => void;
   onOpened: (missionId: MissionId) => void;
   ritual: Ritual | null;
-  /** Where a new Ritual begins, or null for the edit's own saved realm. */
-  target: { kind: "create"; originMissionId: MissionId | null; realmPath: string | null } | null;
+  /** Where a new Ritual begins, or null for the edit's own saved outpost. */
+  target: { kind: "create"; originMissionId: MissionId | null; outpostPath: string | null } | null;
 }) {
   return (
     <ScrollView contentContainerStyle={ritualStyles.content} style={ritualStyles.page}>
@@ -73,7 +73,7 @@ function RitualFormBody({
       </View>
       <RitualForm
         client={client}
-        initialWorkspacePath={target?.realmPath ?? null}
+        initialWorkspacePath={target?.outpostPath ?? null}
         onCancel={onClose}
         onDone={onOpened}
         originMissionId={target?.originMissionId ?? null}

@@ -9,8 +9,8 @@ import { changed, unchanged } from "./followUps.ts";
 import { refuseGuildmaster } from "./guildmasterPlace.ts";
 import { updateJournal } from "./journal.ts";
 import { haltThreads, isAtWorkOf } from "./lifecycle.ts";
+import { requireActiveQuestOutpost } from "./outpostAccess.ts";
 import { isNotBeingDeletedOf, isQuestStandingOf } from "./questVisibility.ts";
-import { requireActiveQuestRealm } from "./realmAccess.ts";
 import { timedSweep } from "./timedSweep.ts";
 
 /** The journal entry for each way a mission ends or continues (mission-journal, When a mission ends). */
@@ -81,7 +81,7 @@ export const endMission = Effect.fn("endMission")(function* (
   missionId: string,
   ending: MissionEnding,
   snapshot: string,
-  source: "owner" | "Chronicler" | "auto-archive" | "realm archive" = "owner",
+  source: "owner" | "Chronicler" | "auto-archive" | "outpost archive" = "owner",
 ) {
   const sql = yield* SqlClient.SqlClient;
   const [mission] = yield* sql<{
@@ -108,7 +108,7 @@ export const endMission = Effect.fn("endMission")(function* (
     WHERE m.id = ${missionId}`;
   if (parent === undefined) return yield* notFound("No such quest.");
   const placement = { workspaceId: parent.workspaceId, workspaceName: parent.workspaceName };
-  if (ending === "Archived" && source !== "realm archive" && (yield* isEmptyQuest(missionId))) {
+  if (ending === "Archived" && source !== "outpost archive" && (yield* isEmptyQuest(missionId))) {
     const deleted = yield* eraseEmptyQuest(parent.topThreadId);
     return changed(placement, deleted.followUps);
   }
@@ -129,7 +129,7 @@ export const reopenMission = Effect.fn("reopenMission")(function* (missionId: st
   const [mission] = yield* sql<{ ending: string | null }>`SELECT ending FROM missions WHERE id = ${missionId}`;
   if (mission === undefined) return yield* notFound("No such mission.");
   if (mission.ending === null) return yield* invalid("This mission has not ended.");
-  yield* requireActiveQuestRealm(missionId);
+  yield* requireActiveQuestOutpost(missionId);
   yield* sql`UPDATE missions SET ending = NULL WHERE id = ${missionId}`;
   yield* updateJournal(missionId, { kind: "user" }, journalEntries.Reopened, null);
   return changed(null);

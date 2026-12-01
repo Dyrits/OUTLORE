@@ -156,7 +156,7 @@ const restrictedTools: ReadonlyMap<string, ToolRestriction> = new Map(
   Object.entries({
     act_on_mission: { allowed: structuralKinds, refusal: "Only Chronicler acts on quests." },
     change_setting: { allowed: structuralKinds, refusal: "Only Chronicler changes the settings here." },
-    create_realm: { allowed: chroniclerKinds, refusal: "Only Chronicler makes realms here." },
+    create_outpost: { allowed: chroniclerKinds, refusal: "Only Chronicler makes outposts here." },
     open_thread: {
       allowed: threadOpeningKinds,
       refusal: "Not opened: Chronicler opens no threads. Propose a quest, or continue one, with suggest_mission.",
@@ -164,7 +164,7 @@ const restrictedTools: ReadonlyMap<string, ToolRestriction> = new Map(
     read_app_guide: { allowed: chroniclerKinds, refusal: "Only Chronicler reads the app guide here." },
     read_control_history: { allowed: chroniclerKinds, refusal: "Only Chronicler reads this." },
     read_settings: { allowed: chroniclerKinds, refusal: "Only Chronicler reads the settings here." },
-    rename_realm: { allowed: chroniclerKinds, refusal: "Only Chronicler renames realms here." },
+    rename_outpost: { allowed: chroniclerKinds, refusal: "Only Chronicler renames outposts here." },
     update_journal: {
       allowed: journalWritingKinds,
       refusal:

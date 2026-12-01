@@ -7,8 +7,8 @@ const mentionables: ReadonlyArray<Mentionable> = [
   { detail: "Outlore", id: "q1", kind: "quest", trail: ["Fix login"] },
   { detail: "Outlore", id: "t1", kind: "side-quest", trail: ["Fix login", "Write tests"] },
   { detail: null, id: "q2", kind: "quest", trail: ["Read my emails"] },
-  { detail: "/code/iskios", id: "r1", kind: "realm", trail: ["outlore"] },
-  { detail: null, id: "r2", kind: "realm", trail: ["no-folder"] },
+  { detail: "/code/iskios", id: "r1", kind: "outpost", trail: ["outlore"] },
+  { detail: null, id: "r2", kind: "outpost", trail: ["no-folder"] },
 ];
 const entries: ReadonlyArray<WorkspaceEntry> = [
   { kind: "folder", path: "src/" },
@@ -21,14 +21,17 @@ const labelsOf = (rows: ReadonlyArray<MenuRow>) =>
 describe("offering what a # names", () => {
   it("shows the three categories for a bare #", () => {
     expect(labelsOf(mentionMenuOf({ category: null, mentionables, query: "" }))).toEqual([
-      "category:realms",
+      "category:outposts",
       "category:quests",
       "category:errands",
     ]);
   });
 
   it("lists a chosen category's items, errands as Quest › Errand", () => {
-    expect(labelsOf(mentionMenuOf({ category: "realms", mentionables, query: "" }))).toEqual(["outlore", "no-folder"]);
+    expect(labelsOf(mentionMenuOf({ category: "outposts", mentionables, query: "" }))).toEqual([
+      "outlore",
+      "no-folder",
+    ]);
     expect(labelsOf(mentionMenuOf({ category: "quests", mentionables, query: "" }))).toEqual([
       "Fix login",
       "Read my emails",
@@ -43,7 +46,7 @@ describe("offering what a # names", () => {
     expect(labelsOf(rows)).toEqual(["heading:quests", "Fix login", "heading:errands", "Fix login › Write tests"]);
     expect(selectableRowsOf(rows).every((row) => row.type === "option")).toBe(true);
     expect(labelsOf(mentionMenuOf({ category: null, mentionables, query: "OUT" }))).toEqual([
-      "heading:realms",
+      "heading:outposts",
       "outlore",
     ]);
     expect(labelsOf(mentionMenuOf({ category: null, mentionables, query: "zzz" }))).toEqual([]);
@@ -53,7 +56,7 @@ describe("offering what a # names", () => {
     const chips = mentionMenuOf({ category: null, mentionables, query: "e" }).flatMap((row) =>
       row.type === "option" ? [row.chip] : [],
     );
-    expect(chips).toContainEqual({ kind: "realm", label: "outlore", token: "#realm:r1" });
+    expect(chips).toContainEqual({ kind: "outpost", label: "outlore", token: "#outpost:r1" });
     expect(chips).toContainEqual({ kind: "quest", label: "Read my emails", token: "#quest:q2" });
     const [errand] = mentionMenuOf({ category: "errands", mentionables, query: "" });
     expect(errand?.type === "option" ? errand.chip : null).toEqual({
@@ -95,13 +98,13 @@ describe("moving through the # list with the keys", () => {
 });
 
 describe("drawing the references of a sent message as chips", () => {
-  it("shows a quest, errand, and realm by name and a + path by its entry", () => {
-    const text = "See #quest:q1, #side-quest:t1 in #realm:r1 and +src/";
+  it("shows a quest, errand, and outpost by name and a + path by its entry", () => {
+    const text = "See #quest:q1, #side-quest:t1 in #outpost:r1 and +src/";
     const chips = chipsOf(text, { entries: new Map([["src/", "folder"]]), mentionables, skills: [] });
     expect(chips.map((chip) => [chip.kind, chip.label])).toEqual([
       ["quest", "Fix login"],
       ["errand", "Fix login › Write tests"],
-      ["realm", "outlore"],
+      ["outpost", "outlore"],
       ["folder", "src/"],
     ]);
     expect(text.slice(chips[0]?.start, chips[0]?.end)).toBe("#quest:q1");
@@ -114,8 +117,8 @@ describe("drawing the references of a sent message as chips", () => {
     expect(chips.map((chip) => [chip.kind, chip.label])).toEqual([["skill", "iterate"]]);
   });
 
-  it("no longer reads the words written before # named quests, errands, and realms", () => {
-    const old = "@quest:q1 @side-quest:t1 @realm:r1 @src/";
+  it("no longer reads the words written before # named quests, errands, and outposts", () => {
+    const old = "@quest:q1 @side-quest:t1 @outpost:r1 @src/";
     expect(chipsOf(old, { entries: new Map([["src/", "folder"]]), mentionables, skills: [] })).toEqual([]);
   });
 

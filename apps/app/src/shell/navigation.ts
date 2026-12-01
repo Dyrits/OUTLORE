@@ -4,7 +4,7 @@ export { resumablePlaces } from "./placeCatalog";
 export const archiveParentOf = <Id extends string>(quest: { workspaceId: Id | null; workspaceName: string | null }) =>
   quest.workspaceId === null
     ? { listing: null, place: "Channel" as const }
-    : { listing: { id: quest.workspaceId, name: quest.workspaceName ?? "Realm" }, place: "Channel" as const };
+    : { listing: { id: quest.workspaceId, name: quest.workspaceName ?? "Outpost" }, place: "Channel" as const };
 
 /** Whether the screen offers details the owner can explicitly open. */
 export type DetailsMode = "none" | "toggle";

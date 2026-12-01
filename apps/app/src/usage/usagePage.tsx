@@ -25,7 +25,7 @@ const metrics: ReadonlyArray<UsageMetric> = ["Cost", "Tokens"];
 
 /**
  * The Reserves usage page (budget-control, Reserves usage page): what Outlore's turns used, divided by harness,
- * Companion (model), realm, and quest, over the last 7 or 30 days or a range, as cost or tokens. Choosing a row, a
+ * Companion (model), outpost, and quest, over the last 7 or 30 days or a range, as cost or tokens. Choosing a row, a
  * harness, or a day narrows the totals and the turn records to it, and leaves the other rows in view to choose instead.
  */
 /** The report's body: scrolling on a page of its own, plain where a Workshop section already scrolls. */

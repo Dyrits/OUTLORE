@@ -12,29 +12,29 @@ import { chipOfMentionable } from "./chipPlaces";
 import type { ChipKind } from "./chips";
 
 // What the list above the message box offers after a typed `#`, `@` or `+` (CHG-0181, CHG-0777, CHG-0781): a bare `#` shows
-// the categories (realms, quests, errands), a chosen category its items, and any text after the `#` the matches of every
+// the categories (outposts, quests, errands), a chosen category its items, and any text after the `#` the matches of every
 // category under its heading; a bare `@` shows the Companion category, which lists the models of the signed-in accounts,
 // and any text after it the matching models under that heading; a `+` shows the files and folders of the workspace,
 // narrowed by what follows it.
 
 /** The groups a `#` or an `@` names things from. */
-export type MentionCategory = "realms" | "quests" | "errands" | "companions";
+export type MentionCategory = "outposts" | "quests" | "errands" | "companions";
 
 /** Each category's heading and the icon it shows. */
 export const mentionCategories = {
   companions: { kind: "companion", label: "Companions" },
   errands: { kind: "errand", label: "Errands" },
+  outposts: { kind: "outpost", label: "Outposts" },
   quests: { kind: "quest", label: "Quests" },
-  realms: { kind: "realm", label: "Realms" },
 } as const satisfies Record<MentionCategory, { readonly kind: ChipKind; readonly label: string }>;
 
 /** The kind of reference each of a `#`'s categories lists. */
-const mentionKinds = { errands: "side-quest", quests: "quest", realms: "realm" } as const satisfies Record<
+const mentionKinds = { errands: "side-quest", outposts: "outpost", quests: "quest" } as const satisfies Record<
   Exclude<MentionCategory, "companions">,
   Mentionable["kind"]
 >;
 
-const categories = ["realms", "quests", "errands"] as const;
+const categories = ["outposts", "quests", "errands"] as const;
 
 /** One line of the list: a category to open, a heading over a category's matches, or an item to put in the message. */
 export type MenuRow =
@@ -51,7 +51,7 @@ const MIXED_LIMIT = 5;
 
 const mentionableOptionOf = (mentionable: Mentionable): MenuRow => ({
   chip: chipOfMentionable(mentionable),
-  description: mentionable.detail ?? (mentionable.kind === "realm" ? "Tied to no folder" : "No realm"),
+  description: mentionable.detail ?? (mentionable.kind === "outpost" ? "Tied to no folder" : "No outpost"),
   key: `${mentionable.kind}:${mentionable.id}`,
   type: "option",
 });
@@ -65,7 +65,7 @@ const entryOptionOf = (entry: WorkspaceEntry): MenuRow => ({
 
 /**
  * The list for what follows a typed `#`. With nothing typed after it: the categories, or the chosen category's items.
- * With text: each category's matches under its heading, a quest or realm matching on its name and an errand on its path
+ * With text: each category's matches under its heading, a quest or outpost matching on its name and an errand on its path
  * (`Quest › Errand`).
  */
 export const mentionMenuOf = (given: {

@@ -7,9 +7,9 @@ import { effortLabel, harnessLabels, modelLabelOf } from "../foundation/formatti
 import { countedOf } from "../foundation/labels";
 import { styles } from "../foundation/styles";
 import { useEnding } from "../foundation/useEnding";
+import { missingFolderOf } from "../outposts/missingFolder";
+import { MissingFolderNotice } from "../outposts/workspaces";
 import { EndingConfirmation } from "../quests/missionActions";
-import { missingFolderOf } from "../realms/missingFolder";
-import { MissingFolderNotice } from "../realms/workspaces";
 import { takesTurnsIn } from "../rituals/ritualRow";
 import { ChronicleTargetContext, matchesThread } from "./chronicleTarget";
 import { type CompanionsTab, CompanionsTabLayout } from "./companionsTabLayout";
@@ -75,7 +75,7 @@ export function ThreadPane({
     detail,
     thread.id,
     thread.workspace?.path ?? null,
-    { isChronicler: false, realmPath: null, viewing: null },
+    { isChronicler: false, outpostPath: null, viewing: null },
     terminalFolderOf(thread),
     target !== null && matchesThread(target, thread.id, thread.parentId === null) ? target : null,
   );
@@ -155,8 +155,8 @@ export function ThreadPane({
               {thread.accountId === null ? "" : ` (${thread.accountLabel})`} · {modelLabelOf(thread.model)} ·{" "}
               {effortLabel(thread.effort)} ·{" "}
               {thread.workspace === null
-                ? "No realm: the quest's scratch folder"
-                : `Realm ${thread.workspace.name} · ${thread.workspace.path}`}
+                ? "No outpost: the quest's scratch folder"
+                : `Outpost ${thread.workspace.name} · ${thread.workspace.path}`}
               {thread.workspace?.isMissing === true && " · folder missing"}
               {thread.workspace?.isMissing !== true && thread.ownCopy?.isMissing === true && " · own copy missing"}
             </Text>

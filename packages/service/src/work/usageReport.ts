@@ -19,7 +19,7 @@ import { type AmountRow, amountColumns, amountsOf, compareRows, harnessOf, names
 import { boundsOf, keyOf, questJoinsOf, type UsageBounds, usageColumns, whereOf } from "./usageScope.ts";
 
 // The Reserves usage page's read (budget-control, Reserves usage page): the turns of a period and filters, summed, divided
-// by harness, model, realm, quest, account, and day, and listed. A realm is the quest's today, so moving a quest moves
+// by harness, model, outpost, quest, account, and day, and listed. An outpost is the quest's today, so moving a quest moves
 // its earlier turns with it; the turns themselves keep the harness, model, and account they ran on.
 
 /** The most turns the page lists; the rest are counted. */

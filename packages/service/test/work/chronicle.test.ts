@@ -30,12 +30,12 @@ describe("the Chronicle's attention feed and reads (CHG-0569)", () => {
     ),
   );
 
-  it.live("identifies the realm in its opening event", () =>
+  it.live("identifies the outpost in its opening event", () =>
     withService(
       Effect.gen(function* () {
-        yield* call({ _tag: "CreateRealm", name: "Palace", path: null });
-        expect((yield* chronicle()).find((each) => each.kind === "RealmOpened")).toMatchObject({
-          source: "Realm",
+        yield* call({ _tag: "CreateOutpost", name: "Palace", path: null });
+        expect((yield* chronicle()).find((each) => each.kind === "OutpostOpened")).toMatchObject({
+          source: "Outpost",
           title: "palace",
         });
       }),
@@ -83,7 +83,7 @@ describe("the Chronicle's attention feed and reads (CHG-0569)", () => {
   it.live("records a quest's move in the history", () =>
     withService(
       Effect.gen(function* () {
-        yield* call({ _tag: "CreateRealm", name: "Palace", path: null });
+        yield* call({ _tag: "CreateOutpost", name: "Palace", path: null });
         const quest = yield* start("Hello there");
         yield* settle(quest.missionId, (detail) => detail.thread.state === "Resting");
         const list = yield* call({
@@ -95,11 +95,11 @@ describe("the Chronicle's attention feed and reads (CHG-0569)", () => {
         });
         const palace = list.workspaces.find((workspace) => workspace.name === "palace");
         expect(palace).toBeDefined();
-        yield* call({ _tag: "MoveQuest", missionId: quest.missionId, realmId: palace?.id ?? null });
+        yield* call({ _tag: "MoveQuest", missionId: quest.missionId, outpostId: palace?.id ?? null });
         const after = yield* chronicle();
         expect(after.find((each) => each.kind === "Moved" && each.missionId === quest.missionId)).toMatchObject({
           isUnread: false,
-          realmId: palace?.id ?? null,
+          outpostId: palace?.id ?? null,
         });
       }),
     ),

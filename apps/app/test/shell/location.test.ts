@@ -14,7 +14,7 @@ describe("opening the window", () => {
     expect(initialLocation("Settings").place).toBe("Settings");
   });
   it("opens the Workshop at its first section, Look and feel, however the window resumed", () => {
-    for (const resumed of [null, "Settings", "Realms", "unknown"])
+    for (const resumed of [null, "Settings", "Outposts", "unknown"])
       expect(initialLocation(resumed).settingsSection).toBe("defaults");
   });
   it("returns the Workshop to its first section once the owner goes to another destination", () => {
@@ -29,8 +29,8 @@ describe("opening the window", () => {
 });
 
 describe("navigating the window", () => {
-  it("returns from a channel quest to the same realm and Quests request", () => {
-    const listing = { id: "realm", name: "Realm" };
+  it("returns from a channel quest to the same outpost and Quests request", () => {
+    const listing = { id: "outpost", name: "Outpost" };
     const channel = navigate(initialLocation(null), { listing, shouldShowQuests: true, type: "channel" });
     const opened = navigate(channel, { id: quest, origin: "channel", type: "quest" });
     expect(windowViewOf(opened).questReturn).toBe("channel");
@@ -59,21 +59,25 @@ describe("navigating the window", () => {
     expect(navigate(errand, { type: "backFromQuest" }).place).toBe("Chronicle");
   });
 
-  it("returns a quest picked from the bar to the Chronicle when no realm is told, however the quest was reached", () => {
+  it("returns a quest picked from the bar to the Chronicle when no outpost is told, however the quest was reached", () => {
     const channel = navigate(initialLocation(null), { listing: null, type: "channel" });
     const opened = navigate(channel, { id: quest, type: "quest" });
     const back = navigate(opened, { type: "backFromQuest" });
     expect(back).toMatchObject({ openMission: null, openThread: null, place: "Chronicle" });
   });
 
-  it("returns a quest to its realm's channel with a parent event, as the bar's Back does", () => {
+  it("returns a quest to its outpost's channel with a parent event, as the bar's Back does", () => {
     const opened = navigate(initialLocation(null), { id: quest, type: "quest" });
-    const back = navigate(opened, { quest: { workspaceId: "realm", workspaceName: "Realm" }, type: "parent" });
-    expect(back).toMatchObject({ listedRealm: { id: "realm", name: "Realm" }, openMission: null, place: "Channel" });
+    const back = navigate(opened, { quest: { workspaceId: "outpost", workspaceName: "Outpost" }, type: "parent" });
+    expect(back).toMatchObject({
+      listedOutpost: { id: "outpost", name: "Outpost" },
+      openMission: null,
+      place: "Channel",
+    });
   });
 
-  it("opens the requested realm or Borderlands on its Quests tab on every press", () => {
-    for (const listing of [{ id: "realm", name: "Realm" }, null]) {
+  it("opens the requested outpost or Borderlands on its Quests tab on every press", () => {
+    for (const listing of [{ id: "outpost", name: "Outpost" }, null]) {
       const action = { listing, shouldShowQuests: true, type: "channel" } as const;
       const first = navigate(initialLocation(null), action);
       const second = navigate(first, action);
@@ -135,26 +139,26 @@ describe("navigating the window", () => {
     expect(closed.place).toBe("Lore");
     expect(closed.isMenuOpen).toBe(false);
   });
-  it("returns an archived quest to its parent realm's channel", () => {
+  it("returns an archived quest to its parent outpost's channel", () => {
     const next = navigate(initialLocation(null), {
-      quest: { workspaceId: "realm", workspaceName: "Realm" },
+      quest: { workspaceId: "outpost", workspaceName: "Outpost" },
       type: "parent",
     });
     expect(next.place).toBe("Channel");
-    expect(next.listedRealm).toEqual({ id: "realm", name: "Realm" });
+    expect(next.listedOutpost).toEqual({ id: "outpost", name: "Outpost" });
   });
   it("clears host-specific selections and coverings when choosing another host", () => {
     const next = navigate(
       {
         ...initialLocation(null),
-        listedRealm: { id: "realm", name: "Realm" },
+        listedOutpost: { id: "outpost", name: "Outpost" },
         openMission: quest,
         openThread: thread,
       },
       { type: "host" },
     );
     expect(next).toMatchObject({
-      listedRealm: null,
+      listedOutpost: null,
       openMission: null,
       openThread: null,
     });
@@ -203,10 +207,10 @@ describe("the Ritual form over the conversation area", () => {
   it("covers a quest without leaving it, and Back returns to the same panes", () => {
     const inQuest = navigate(initialLocation(null), { id: quest, type: "quest" });
     const covered = navigate(inQuest, {
-      target: { kind: "create", originMissionId: quest, realmPath: null },
+      target: { kind: "create", originMissionId: quest, outpostPath: null },
       type: "ritualForm",
     });
-    expect(covered.ritualForm).toEqual({ kind: "create", originMissionId: quest, realmPath: null });
+    expect(covered.ritualForm).toEqual({ kind: "create", originMissionId: quest, outpostPath: null });
     // The quest stays open beneath the form, so its panes wait as they were and keep their state.
     expect(covered.openMission).toBe(quest);
     const back = navigate(covered, { target: null, type: "ritualForm" });
@@ -217,7 +221,7 @@ describe("the Ritual form over the conversation area", () => {
 
   it("closes with a destination, so a saved Ritual replaces the form with its conversation", () => {
     const covered = navigate(navigate(initialLocation(null), { id: quest, type: "quest" }), {
-      target: { kind: "create", originMissionId: null, realmPath: "/realm" },
+      target: { kind: "create", originMissionId: null, outpostPath: "/outpost" },
       type: "ritualForm",
     });
     const saved = navigate(covered, { id: ritual, type: "quest" });
@@ -228,11 +232,11 @@ describe("the Ritual form over the conversation area", () => {
   it("closes the side menu it was opened from, as any newly opened screen's own coverings", () => {
     const menu = navigate(initialLocation(null), { isOpen: true, type: "menu" });
     const covered = navigate(menu, {
-      target: { kind: "create", originMissionId: null, realmPath: null },
+      target: { kind: "create", originMissionId: null, outpostPath: null },
       type: "ritualForm",
     });
     expect(covered.isMenuOpen).toBe(false);
-    expect(windowViewOf(covered).ritualForm).toEqual({ kind: "create", originMissionId: null, realmPath: null });
+    expect(windowViewOf(covered).ritualForm).toEqual({ kind: "create", originMissionId: null, outpostPath: null });
   });
 });
 

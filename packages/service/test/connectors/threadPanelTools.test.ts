@@ -52,10 +52,10 @@ describe("the connector tools in a thread's panel", () => {
     inWorld({}, (world) =>
       Effect.gen(function* () {
         yield* install("calendar");
-        const quest = yield* startMission({ text: "Hello", workspacePath: folderIn(world.directory, "realm") });
+        const quest = yield* startMission({ text: "Hello", workspacePath: folderIn(world.directory, "outpost") });
         const detail = yield* untilIdle(quest.missionId);
-        const realmId = detail.mission.workspaceId;
-        if (realmId === null) throw new Error("Expected a realm");
+        const outpostId = detail.mission.workspaceId;
+        if (outpostId === null) throw new Error("Expected an outpost");
         const errand = yield* call({
           _tag: "OpenThread",
           effort: "default",
@@ -70,10 +70,10 @@ describe("the connector tools in a thread's panel", () => {
           _tag: "SetConnectorSwitch",
           choice: "Off",
           connectorId: "calendar",
-          level: { _tag: "Realm", realmId },
+          level: { _tag: "Outpost", outpostId },
         });
         expect((yield* call({ _tag: "ReadThreadPanel", threadId: errand.threadId })).connectorTools).toEqual([]);
-        yield* call({ _tag: "MoveQuest", missionId: quest.missionId, realmId: null });
+        yield* call({ _tag: "MoveQuest", missionId: quest.missionId, outpostId: null });
         expect(
           (yield* call({ _tag: "ReadThreadPanel", threadId: errand.threadId })).connectorTools.length,
         ).toBeGreaterThan(0);

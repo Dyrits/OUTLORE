@@ -8,7 +8,7 @@ import {
   folderCueOf,
   placementsOf,
   questListRowsOf,
-  reorderedRealmIds,
+  reorderedOutpostIds,
   toggledFold,
 } from "../../src/shell/questTree";
 
@@ -86,16 +86,16 @@ describe("the errands a quest lists in the sidebar", () => {
 
 const quest = (id: string, workspaceId: string | null, lastActivityAt: number) =>
   ({ id, lastActivityAt, workspaceId }) as unknown as MissionSummary;
-const realm = (id: string, name: string, path: string | null = `/${name}`) =>
+const outpost = (id: string, name: string, path: string | null = `/${name}`) =>
   ({ id, name, path }) as unknown as WorkspaceChoice;
 
 describe("the placements of quests", () => {
   const placements = placementsOf(
     [quest("q1", "w2", 1), quest("q2", null, 5), quest("q3", "w2", 9), quest("q4", null, 2), quest("q5", "w3", 3)],
-    [realm("w2", "Zeta"), realm("w1", "Alpha"), realm("w3", "Middle", null)],
+    [outpost("w2", "Zeta"), outpost("w1", "Alpha"), outpost("w3", "Middle", null)],
   );
 
-  it("puts the quests of no realm in the Borderlands, latest first", () => {
+  it("puts the quests of no outpost in the Borderlands, latest first", () => {
     expect(placements.borderlands.map((each) => each.id)).toEqual(["q2", "q4"]);
   });
 
@@ -110,9 +110,9 @@ describe("the placements of quests", () => {
     expect(ordered.borderlands.map((each) => each.id)).toEqual(["resting", "failed"]);
   });
 
-  it("lists realms in the order the service gave, with their own quests latest first, and keeps a realm with none", () => {
+  it("lists outposts in the order the service gave, with their own quests latest first, and keeps an outpost with none", () => {
     expect(
-      placements.realms.map((each) => [each.workspace.name, each.quests.map((candidate) => candidate.id)]),
+      placements.outposts.map((each) => [each.workspace.name, each.quests.map((candidate) => candidate.id)]),
     ).toEqual([
       ["Zeta", ["q3", "q1"]],
       ["Alpha", []],
@@ -121,13 +121,13 @@ describe("the placements of quests", () => {
   });
 });
 
-describe("the folder cue beside a realm's name", () => {
-  it("shows for a realm tied to a folder, naming the folder's full path", () => {
-    expect(folderCueOf(realm("w1", "App", "/Users/owner/Code/app"))).toBe("Tied to /Users/owner/Code/app");
+describe("the folder cue beside an outpost's name", () => {
+  it("shows for an outpost tied to a folder, naming the folder's full path", () => {
+    expect(folderCueOf(outpost("w1", "App", "/Users/owner/Code/app"))).toBe("Tied to /Users/owner/Code/app");
   });
 
-  it("does not show for a realm tied to no folder", () => {
-    expect(folderCueOf(realm("w2", "Ideas", null))).toBeNull();
+  it("does not show for an outpost tied to no folder", () => {
+    expect(folderCueOf(outpost("w2", "Ideas", null))).toBeNull();
   });
 });
 
@@ -179,17 +179,17 @@ describe("the quests the History tab lists", () => {
     expect(historyQuestsOf(active, archived, "r1" as never, false).map((each) => each.id)).toEqual(["a"]);
   });
 
-  it("adds the realm's archived quests when shown, and none of another realm's", () => {
+  it("adds the outpost's archived quests when shown, and none of another outpost's", () => {
     expect(historyQuestsOf(active, archived, "r1" as never, true).map((each) => each.id)).toEqual(["a", "c"]);
     expect(historyQuestsOf(active, archived, null, true).map((each) => each.id)).toEqual(["d"]);
   });
 });
 
 describe("folding the sidebar's sections", () => {
-  it("folds Realms on a press and unfolds it on the next, leaving Borderlands and The Keep as they were", () => {
-    const folded = toggledFold(new Set(["Keep"]), "Realms");
-    expect([...folded].sort()).toEqual(["Keep", "Realms"]);
-    expect([...toggledFold(folded, "Realms")]).toEqual(["Keep"]);
+  it("folds Outposts on a press and unfolds it on the next, leaving Borderlands and The Keep as they were", () => {
+    const folded = toggledFold(new Set(["Keep"]), "Outposts");
+    expect([...folded].sort()).toEqual(["Keep", "Outposts"]);
+    expect([...toggledFold(folded, "Outposts")]).toEqual(["Keep"]);
   });
 
   it("folds Borderlands and The Keep the same way", () => {
@@ -242,19 +242,19 @@ describe("the full quest list's rows", () => {
   });
 });
 
-describe("putting a dragged realm in another place", () => {
-  const realms = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "x" }, { id: "y" }];
-  it("lands before or after the realm it is dropped on", () => {
-    expect(reorderedRealmIds(realms, "a", "c", "before")).toEqual(["b", "a", "c", "x", "y"]);
-    expect(reorderedRealmIds(realms, "a", "c", "after")).toEqual(["b", "c", "a", "x", "y"]);
-    expect(reorderedRealmIds(realms, "c", "a", "before")).toEqual(["c", "a", "b", "x", "y"]);
-    expect(reorderedRealmIds(realms, "y", "x", "before")).toEqual(["a", "b", "c", "y", "x"]);
-    expect(reorderedRealmIds(realms, "a", "y", "after")).toEqual(["b", "c", "x", "y", "a"]);
+describe("putting a dragged outpost in another place", () => {
+  const outposts = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "x" }, { id: "y" }];
+  it("lands before or after the outpost it is dropped on", () => {
+    expect(reorderedOutpostIds(outposts, "a", "c", "before")).toEqual(["b", "a", "c", "x", "y"]);
+    expect(reorderedOutpostIds(outposts, "a", "c", "after")).toEqual(["b", "c", "a", "x", "y"]);
+    expect(reorderedOutpostIds(outposts, "c", "a", "before")).toEqual(["c", "a", "b", "x", "y"]);
+    expect(reorderedOutpostIds(outposts, "y", "x", "before")).toEqual(["a", "b", "c", "y", "x"]);
+    expect(reorderedOutpostIds(outposts, "a", "y", "after")).toEqual(["b", "c", "x", "y", "a"]);
   });
-  it("does nothing when dropped on itself, on an unknown realm, or where it already stands", () => {
-    expect(reorderedRealmIds(realms, "a", "a", "before")).toBeNull();
-    expect(reorderedRealmIds(realms, "a", "nope", "after")).toBeNull();
-    expect(reorderedRealmIds(realms, "b", "a", "after")).toBeNull();
-    expect(reorderedRealmIds(realms, "a", "b", "before")).toBeNull();
+  it("does nothing when dropped on itself, on an unknown outpost, or where it already stands", () => {
+    expect(reorderedOutpostIds(outposts, "a", "a", "before")).toBeNull();
+    expect(reorderedOutpostIds(outposts, "a", "nope", "after")).toBeNull();
+    expect(reorderedOutpostIds(outposts, "b", "a", "after")).toBeNull();
+    expect(reorderedOutpostIds(outposts, "a", "b", "before")).toBeNull();
   });
 });

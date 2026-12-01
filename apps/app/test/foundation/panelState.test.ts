@@ -19,9 +19,11 @@ describe("navigating with the right-hand panel", () => {
     ).toEqual({ content: null, hostId: null, scope: "workshop:permissions" });
   });
 
-  it("closes details when navigating to another quest or realm", () => {
+  it("closes details when navigating to another quest or outpost", () => {
     expect(panelAt({ content: { tab: "quest" }, hostId: null, scope: "quest:one" }, "quest:two").content).toBeNull();
-    expect(panelAt({ content: { tab: "quest" }, hostId: null, scope: "realm:one" }, "realm:two").content).toBeNull();
+    expect(
+      panelAt({ content: { tab: "quest" }, hostId: null, scope: "outpost:one" }, "outpost:two").content,
+    ).toBeNull();
   });
 
   it("carries Chronicler's own picker without changing its selection", () => {

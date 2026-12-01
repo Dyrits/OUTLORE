@@ -15,7 +15,7 @@ export const searchInvalid = toolRefusal(
 );
 /** What each lore scope means, as the tools' descriptions give it to a thread. */
 export const scopeHelp =
-  "thread: this errand and the threads beneath it (on a quest's top thread, saving at thread puts the lore on the quest, but searching with thread leaves it out: search it with mission); mission: the quest and all its threads; workspace: the realm, with or without a folder, and all its quests; global: everywhere, after the owner's approval.";
+  "thread: this errand and the threads beneath it (on a quest's top thread, saving at thread puts the lore on the quest, but searching with thread leaves it out: search it with mission); mission: the quest and all its threads; workspace: the outpost, with or without a folder, and all its quests; global: everywhere, after the owner's approval.";
 
 // The lore thread tools (scoped-intel, thread tool catalogue, threadTools.ts).
 

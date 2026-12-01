@@ -1,7 +1,7 @@
+import { type PlacementRoster, rosterOf } from "./outpostRoster";
 import type { Placements } from "./questTree";
-import { type PlacementRoster, rosterOf } from "./realmRoster";
 
-/** The normal sidebar quota of quests for each realm and for quests in no realm. */
+/** The normal sidebar quota of quests for each outpost and for quests in no outpost. */
 const sidebarQuestLimit = 4;
 
 /** Placement rosters with the current quest revealed, ready for the rail to draw. */
@@ -16,6 +16,6 @@ export const railOutlineOf = (
   return {
     borderlands: rosterOfPlacement(placements.borderlands),
     isQuestOpen: (id: string) => openQuests.has(id),
-    realms: placements.realms.map((realm) => ({ ...realm, roster: rosterOfPlacement(realm.quests) })),
+    outposts: placements.outposts.map((outpost) => ({ ...outpost, roster: rosterOfPlacement(outpost.quests) })),
   };
 };

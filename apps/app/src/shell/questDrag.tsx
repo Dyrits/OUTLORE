@@ -1,4 +1,4 @@
-import type { DragSourceProps, DropTargetProps, RealmDragSourceProps } from "./questDragTypes";
+import type { DragSourceProps, DropTargetProps, OutpostDragSourceProps } from "./questDragTypes";
 
 /** Dragging needs the web build: elsewhere a quest row is drawn as it is. */
 export function DragSource({ children }: DragSourceProps) {
@@ -10,7 +10,7 @@ export function DropTarget({ children }: DropTargetProps) {
   return <>{children}</>;
 }
 
-/** Dragging needs the web build: elsewhere a realm heading is drawn as it is. */
-export function RealmDragSource({ children }: RealmDragSourceProps) {
+/** Dragging needs the web build: elsewhere an outpost heading is drawn as it is. */
+export function OutpostDragSource({ children }: OutpostDragSourceProps) {
   return <>{children}</>;
 }

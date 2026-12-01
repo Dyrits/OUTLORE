@@ -37,7 +37,7 @@ export type RitualRow = {
   readonly id: string;
   readonly instruction: string;
   readonly isOn: number;
-  readonly isRealmArchived: number;
+  readonly isOutpostArchived: number;
   /** Whether a run errand beneath the Ritual is still at work, so no other run may start. */
   readonly isRunUnderway: number;
   readonly lastRunAt: number | null;
@@ -73,7 +73,7 @@ export const readRows = Effect.fnUntraced(function* (
   return yield* sql<RitualRow>`
       SELECT r.id, r.mission_id AS missionId, m.top_thread_id AS threadId, m.title,
         r.authority, r.instruction, r.schedule, r.primary_companion AS primaryCompanion, r.fallbacks, r.is_on AS isOn,
-        EXISTS (SELECT 1 FROM workspaces w WHERE w.id = t.workspace_id AND w.archived_at IS NOT NULL) AS isRealmArchived,
+        EXISTS (SELECT 1 FROM workspaces w WHERE w.id = t.workspace_id AND w.archived_at IS NOT NULL) AS isOutpostArchived,
         r.next_run_at AS nextRunAt, r.last_run_at AS lastRunAt, r.last_run_state AS lastRunState,
         r.fallback_step AS fallbackStep, r.created_at AS createdAt, r.origin_mission_id AS originMissionId,
         EXISTS (SELECT 1 FROM threads e WHERE e.parent_id = m.top_thread_id AND ${isNotBeingDeletedOf(sql, "e")}
@@ -89,7 +89,7 @@ const ritualOf = (row: RitualRow): Ritual => ({
   id: RitualId.make(row.id),
   instruction: row.instruction,
   isOn: row.isOn === 1,
-  isRealmArchived: row.isRealmArchived === 1,
+  isOutpostArchived: row.isOutpostArchived === 1,
   lastRunAt: row.lastRunAt,
   lastRunState: runStateOf(row.lastRunState, row.runThreadState ?? "Resting"),
   missionId: MissionId.make(row.missionId),
@@ -122,44 +122,44 @@ const renameMission = Effect.fnUntraced(function* (missionId: string, threadId: 
   yield* sql`UPDATE threads SET title = ${title} WHERE id = ${threadId}`;
 });
 
-/** The realm and folder a Ritual made from a quest works in: the quest's own, wherever the quest is. */
-const originRealmOf = Effect.fnUntraced(function* (originMissionId: string) {
+/** The outpost and folder a Ritual made from a quest works in: the quest's own, wherever the quest is. */
+const originOutpostOf = Effect.fnUntraced(function* (originMissionId: string) {
   const sql = yield* SqlClient.SqlClient;
-  const [origin] = yield* sql<{ realmId: string | null }>`
-      SELECT t.workspace_id AS realmId FROM missions m JOIN threads t ON t.id = m.top_thread_id
+  const [origin] = yield* sql<{ outpostId: string | null }>`
+      SELECT t.workspace_id AS outpostId FROM missions m JOIN threads t ON t.id = m.top_thread_id
       WHERE m.id = ${originMissionId} AND ${isNotBeingDeletedOf(sql)}`;
   if (origin === undefined) return yield* notFound("No such quest.");
-  return origin.realmId;
+  return origin.outpostId;
 });
 
 /**
  * Creates a Ritual and the mission that holds it. Nothing runs yet, nothing of the origin quest's comes along
- * beyond its realm, and nothing is written in the Ritual's conversation until its first run leaves its trigger.
+ * beyond its outpost, and nothing is written in the Ritual's conversation until its first run leaves its trigger.
  */
 export const createRitual = Effect.fnUntraced(function* (input: {
   /** The owner's reviewed scope, already validated (ritualScope.ts); empty when left out. */
   readonly scope?: RitualScope;
   readonly fallbacks: ReadonlyArray<RitualCompanion>;
   readonly instruction: string;
-  /** The quest the Ritual is made from, when there is one; its realm and folder to work in are then taken from it. */
+  /** The quest the Ritual is made from, when there is one; its outpost and folder to work in are then taken from it. */
   readonly originMissionId: string | null;
   readonly primary: RitualCompanion;
-  readonly realm: { name: string } | null;
-  /** The realm conversation that made the Ritual, when it has no origin quest. */
-  readonly realmId?: string | null;
+  readonly outpost: { name: string } | null;
+  /** The outpost conversation that made the Ritual, when it has no origin quest. */
+  readonly outpostId?: string | null;
   readonly schedule: RitualSchedule;
   readonly title: string;
   readonly workspacePath: string | null;
 }) {
   const sql = yield* SqlClient.SqlClient;
-  const origin = input.originMissionId === null ? null : { realmId: yield* originRealmOf(input.originMissionId) };
+  const origin = input.originMissionId === null ? null : { outpostId: yield* originOutpostOf(input.originMissionId) };
   const quest = yield* insertQuest(
     {
       firstMessage: null,
       isTitleByOwner: true,
-      // An origin quest names the realm; folder and realm names matter only when there is none.
-      realm: origin === null ? input.realm : null,
-      realmId: origin === null ? (input.realmId ?? null) : origin.realmId,
+      // An origin quest names the outpost; folder and outpost names matter only when there is none.
+      outpost: origin === null ? input.outpost : null,
+      outpostId: origin === null ? (input.outpostId ?? null) : origin.outpostId,
       shouldRememberChoices: false,
       title: input.title,
     },
@@ -196,8 +196,8 @@ export const updateRitual = Effect.fnUntraced(function* (input: {
   const sql = yield* SqlClient.SqlClient;
   const [row] = yield* readRows({ id: input.ritualId });
   if (row === undefined) return yield* notFound("No such Ritual.");
-  if (input.isOn && row.isRealmArchived === 1)
-    return yield* invalid("Restore this Ritual's archived realm before switching it on.");
+  if (input.isOn && row.isOutpostArchived === 1)
+    return yield* invalid("Restore this Ritual's archived outpost before switching it on.");
   const now = yield* Clock.currentTimeMillis;
   const schedule = JSON.stringify(input.schedule);
   const isSameTiming = row.schedule === schedule && (row.isOn === 1) === input.isOn;

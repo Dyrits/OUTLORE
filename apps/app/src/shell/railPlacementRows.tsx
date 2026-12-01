@@ -8,14 +8,14 @@ export function PlacementRows({
   quests,
   questProps,
   isQuestOpen,
-  realms,
+  outposts,
   rituals,
 }: {
   quests: readonly MissionSummary[];
   rituals: readonly MissionSummary[];
   questProps: Omit<ComponentProps<typeof Quest>, "isOpen" | "mission">;
   isQuestOpen: (id: string) => boolean;
-  realms: ComponentProps<typeof RitualRow>["realms"];
+  outposts: ComponentProps<typeof RitualRow>["outposts"];
 }) {
   return (
     <>
@@ -29,7 +29,7 @@ export function PlacementRows({
           isOpen={isQuestOpen(mission.id)}
           key={mission.id}
           mission={mission}
-          realms={realms}
+          outposts={outposts}
         />
       ))}
     </>

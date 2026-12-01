@@ -23,7 +23,7 @@ const ritual = Schema.decodeUnknownSync(RitualSchema)({
   id: "rit_1",
   instruction: "Summarise the day.",
   isOn: false,
-  isRealmArchived: false,
+  isOutpostArchived: false,
   lastRunAt: null,
   lastRunState: null,
   missionId: "m_ritual",
@@ -50,19 +50,19 @@ const screenMarkupOf = (target: Parameters<typeof RitualFormScreen>[0]["target"]
 
 describe("the Ritual form as the conversation area's own screen", () => {
   it("draws a new Ritual over the panes it covers, with a Back and the regular Companion selector", () => {
-    const markup = screenMarkupOf({ kind: "create", originMissionId: null, realmPath: null });
+    const markup = screenMarkupOf({ kind: "create", originMissionId: null, outpostPath: null });
     expect(markup).toContain("← Back");
     expect(markup).toContain("New Ritual");
     expect(count(markup, 'aria-label="Search models"')).toBe(1);
   });
 
-  it("derives a new Ritual from the quest it is scheduled from, without choosing a realm folder", () => {
+  it("derives a new Ritual from the quest it is scheduled from, without choosing an outpost folder", () => {
     const markup = screenMarkupOf({
       kind: "create",
       originMissionId: "m_quest" as MissionId,
-      realmPath: null,
+      outpostPath: null,
     });
-    expect(markup).toContain("This Ritual takes the realm of the quest it is scheduled from.");
+    expect(markup).toContain("This Ritual takes the outpost of the quest it is scheduled from.");
   });
 
   it("gives every fallback the regular selector, too", () => {
