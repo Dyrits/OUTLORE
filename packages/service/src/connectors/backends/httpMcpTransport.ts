@@ -35,9 +35,16 @@ export const refuse = (
     upstream: words,
   });
 
-/** The class of failure an HTTP status is. */
-const failureClassOf = (status: number): ConnectorErrorClass =>
-  status === 401 || status === 403 ? "Disconnected" : status === 429 || status >= 500 ? "Unreachable" : "Failed";
+/**
+ * The class of failure an HTTP status is.
+ * A 400 that carries a `WWW-Authenticate: Bearer` challenge is the server refusing the credential, though RFC 6750 asks a 401 for it: GitHub's remote MCP server answers 400 with `error="invalid_token"` when the token is not in one of its formats (a pasted `Bearer ` prefix, quotes, a stray character).
+ */
+const failureClassOf = (status: number, challenge: string | null): ConnectorErrorClass =>
+  status === 401 || status === 403 || (status === 400 && challenge !== null && /^\s*bearer\b/i.test(challenge))
+    ? "Disconnected"
+    : status === 429 || status >= 500
+      ? "Unreachable"
+      : "Failed";
 
 /** A matching JSON-RPC reply, excluding notifications and other requests on an event stream. */
 const messageOf = (body: string, id: number) => {
@@ -137,7 +144,7 @@ export const ask = (
       return yield* refuse("Failed", sessionExpiredWords, response.status);
     }
     if (response.status < 200 || response.status >= 300) {
-      const errorClass = failureClassOf(response.status);
+      const errorClass = failureClassOf(response.status, response.headers.get("www-authenticate"));
       return yield* refuse(errorClass, failureWordsOf[errorClass], response.status);
     }
     // A 2xx answer with no JSON-RPC message in it is the server's failure, not a network one.
@@ -177,7 +184,7 @@ export const notify = (
       return yield* refuse("Failed", redirectWords, response.status);
     }
     if (response.status < 200 || response.status >= 300) {
-      const errorClass = failureClassOf(response.status);
+      const errorClass = failureClassOf(response.status, response.headers.get("www-authenticate"));
       return yield* refuse(errorClass, failureWordsOf[errorClass], response.status);
     }
   });

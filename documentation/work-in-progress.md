@@ -53,6 +53,11 @@ Reviewed across Standards (`STD-1`–`STD-6` resolved) and Specifications (`SPEC
 [Proof](verification/2026-11-27-run-command-from-message.md): C1–C3 proven and reproduced in a fresh context (`bunx biome check` 16 files clean, 7-workspace `bun run typecheck` exit 0, `CI=1 bun run test apps/app` 133 files / 1,099 passed / 6 skipped); C4 awaiting human judgment.
 Next: look at the Run button beside Copy in a live desktop window (light and dark themes), click Run on a single-line and multi-line `bash` block when the terminal is closed, hidden, running, and exited, and record Delivery once accepted.
 
+## GitHub connector offered no tools · 2026-12-01 · fixed and tested; live listing awaits the owner's token
+
+CHG-0822 in `0.2.15-Pre-Alpha` (branch `fix/connectors`): GitHub's remote MCP server is stateless and serves a sessionless `tools/list`; its HTTP 400 means the stored token is in none of GitHub's formats, which the adapter classed `Failed`. A 400 with a Bearer challenge is now `Disconnected` (card Needs connecting with its refusal reason). [Proof](verification/2026-12-01-github-listing.md).
+Next: re-store the GitHub token (check it has no `Bearer ` prefix or stray character) and open the Charter; decide whether a `Failed` listing needs a stored reason on the card (C7 of the proof).
+
 ## Connector access diagnosis · 2026-11-27 · diagnosed and documented; fixes not built
 
 No CHG number (debug only, nothing changed): a thread receives no connector tools although the owner connected them, and each of the four installed connectors is unusable for its own reason — composio was never given its API key; gitlab's stored PAT is refused by the hardcoded `https://gitlab.com/api/v4/mcp` (the owner's GitLab is self-hosted); github's PAT is stored and Ready but its sessionless `tools/list` fails silently (class `Failed`: no thread warning, no mark, empty cache), so it offers no tools; atlassian's browser sign-in stored no session under the pre-CHG-0785 app. The full claims, live evidence and reproduction commands are in [the diagnosis](verification/2026-11-27-connector-access-diagnosis.md), the session state in [the handoff](../.agents/handoffs/2026-11-27-1431-connector-access-diagnosis.md).
