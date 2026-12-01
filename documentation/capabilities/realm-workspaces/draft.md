@@ -3,7 +3,7 @@
 Open items only, from a brainstorm with the owner (2026-12-01).
 Nothing here is built, and nothing is a specification yet.
 The owner agreed the direction below but asked for no implementation now: one more Pre-Alpha release ships first, and this work becomes the next release, the Alpha.
-Mockups: [sidebar options](../../art-direction/2026-12-01-realm-sidebar-options.html).
+Mockups: [sidebar options, round one](../../art-direction/2026-12-01-realm-sidebar-options.html) and [ten more proposals, round two](../../art-direction/2026-12-01-realm-sidebar-options-2.html), made after the owner found round one's big pin tiles too large.
 Related: [mission-tracking](../mission-tracking/specifications.md), [conversation-panes](../conversation-panes/specifications.md), [device-pairing](../device-pairing/specifications.md), [ADR 0015](../../architecture-decision-record/0015-realms-tied-or-not-and-one-borderlands.md), [Crest inspiration](../../inspirations.md#crest-crestbrowsercom-source).
 
 ## Problem and intended outcome
@@ -32,7 +32,7 @@ Target hierarchy: `Realm > Outpost > Quest > Errand`.
 
 ## Open decisions
 
-1. Sidebar option for the inside of a Realm (six in the mockups; see their trade-offs). The owner has not chosen.
+1. Sidebar option for the inside of a Realm (six in round one, ten in round two, mixable; see their trade-offs). The owner has not chosen. Pins must be small: no large tile grid.
 2. Whether Errands leave the sidebar (options 1, 2, 3, 5, 6) or stay as two previews (option 4).
 3. Look per Realm or per device.
 4. Name of the default Realm, and whether one Realm receives all existing data.

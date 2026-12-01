@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outlore sidebar inside a Realm: ten more proposals</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, sans-serif; background: #e9eaec; color: #1f2328; }
+body[data-look="dark"] { background: #16171a; color: #e6e8eb; }
+main { max-width: 1280px; margin: auto; padding: 32px 24px 96px; }
+h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: -.03em; }
+h2 { margin: 44px 0 6px; font-size: 20px; letter-spacing: -.02em; }
+.lead { margin: 0 0 18px; max-width: 78ch; color: #555b63; }
+body[data-look="dark"] .lead, body[data-look="dark"] .note { color: #9aa1ab; }
+.note { color: #5d646c; font-size: 13px; max-width: 78ch; margin: 4px 0 14px; }
+.toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0 22px; }
+.toolbar button, .seg button { border: 1px solid #b9bec5; background: #fff; border-radius: 7px; padding: 5px 11px; font: inherit; cursor: pointer; color: #1f2328; }
+.toolbar button[aria-pressed="true"] { background: #1f2328; color: #fff; }
+body[data-look="dark"] .toolbar button { background: #24262b; color: #e6e8eb; border-color: #3a3d44; }
+body[data-look="dark"] .toolbar button[aria-pressed="true"] { background: #e6e8eb; color: #16171a; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 26px 22px; align-items: start; }
+figure { margin: 0; min-width: 0; }
+figcaption { margin-top: 9px; font-size: 13px; color: #4b525a; }
+body[data-look="dark"] figcaption { color: #a4abb4; }
+figcaption b { display: block; color: inherit; font-size: 14px; margin-bottom: 2px; }
+figcaption em { font-style: normal; color: #2d7a4f; }
+figcaption u { text-decoration: none; color: #a0452c; }
+
+/* The sidebar: tokens derive from the Realm's hue, intensity, base and look. */
+.sb {
+  --h: 155; --s: 18; --sm: 1; --ct: 0;
+  --S: calc(var(--s) * var(--sm) * 1%);
+  --bg: hsl(var(--h) var(--S) 95%);
+  --panel: hsl(var(--h) var(--S) 91%);
+  --sel: hsl(var(--h) calc(var(--s) * var(--sm) * 1.4%) 86%);
+  --line: hsl(var(--h) var(--S) 84%);
+  --ink: hsl(var(--h) calc(var(--s) * var(--sm) * .8%) calc(20% - var(--ct) * 1%));
+  --mut: hsl(var(--h) calc(var(--s) * var(--sm) * .5%) calc(42% - var(--ct) * 1%));
+  --acc: hsl(var(--h) 55% 38%);
+  display: flex; flex-direction: column; height: 560px; width: 100%; max-width: 330px;
+  background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  font-size: 13.5px; position: relative;
+}
+body[data-look="dark"] .sb {
+  --bg: hsl(var(--h) var(--S) 11%);
+  --panel: hsl(var(--h) var(--S) 15%);
+  --sel: hsl(var(--h) calc(var(--s) * var(--sm) * 1.3%) 21%);
+  --line: hsl(var(--h) var(--S) 22%);
+  --ink: hsl(var(--h) calc(var(--s) * var(--sm) * .6%) calc(90% + var(--ct) * 1%));
+  --mut: hsl(var(--h) calc(var(--s) * var(--sm) * .5%) calc(64% + var(--ct) * 1%));
+  --acc: hsl(var(--h) 62% 68%);
+}
+:where(.sb) button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; text-align: start; }
+.sb-body { flex: 1; overflow: hidden; padding: 10px 8px 6px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.hd { display: flex; align-items: center; gap: 8px; padding: 2px 6px 4px; }
+.hd .nm { font-weight: 700; font-size: 15px; }
+.hd .hs { color: var(--mut); font-size: 11.5px; }
+.hd .sp { flex: 1; }
+.ring { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--acc); border-right-color: var(--line); }
+.lbl { color: var(--mut); font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; padding: 8px 8px 2px; }
+.row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; min-height: 28px; width: 100%; }
+.row:hover { background: var(--panel); }
+.row.cur { background: var(--sel); font-weight: 650; }
+.row .ct { margin-left: auto; color: var(--mut); font-size: 11.5px; }
+.row .tag { font-size: 10.5px; padding: 1px 6px; border-radius: 99px; background: var(--panel); color: var(--mut); margin-left: auto; white-space: nowrap; }
+.row .chev { width: 10px; color: var(--mut); font-size: 9px; }
+.ind { padding-left: 20px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--mut); }
+.dot.run { background: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 25%, transparent); }
+.dot.wait { background: #d99a1d; }
+.dot.done { background: transparent; border: 1.5px solid var(--mut); }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 2px 2px; }
+.tile { aspect-ratio: 1; border-radius: 11px; background: var(--panel); display: grid; place-items: center; position: relative; font-size: 18px; }
+.tile small { position: absolute; bottom: 2px; font-size: 9px; color: var(--mut); }
+.tile i { position: absolute; top: 4px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #d99a1d; }
+.tile.cur { background: var(--sel); outline: 1.5px solid var(--acc); }
+.chips { display: flex; gap: 5px; flex-wrap: wrap; padding: 2px 4px 4px; }
+.chip { padding: 3px 10px; border-radius: 99px; background: var(--panel); font-size: 12px; }
+.chip.cur { background: var(--acc); color: var(--bg); }
+.rail { display: flex; flex: 1; min-height: 0; margin: -10px -8px -6px 0; }
+.rail-col { width: 48px; background: var(--panel); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0; border-right: 1px solid var(--line); }
+.av { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--bg); border: 1px solid var(--line); }
+.av.cur { background: var(--acc); color: var(--bg); border-color: var(--acc); }
+.rail-main { flex: 1; padding: 10px 8px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sep { height: 1px; background: var(--line); margin: 4px 6px; }
+
+/* The bottom bar: Workshop and profile, the Realm Crests, quick search. */
+.bar { display: flex; align-items: center; gap: 4px; padding: 7px 8px; border-top: 1px solid var(--line); background: var(--panel); }
+.bar .ic { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--mut); font-size: 15px; flex: none; }
+.bar .ic:hover { background: var(--sel); }
+.bar kbd { font: 11px ui-monospace, monospace; color: var(--mut); border: 1px solid var(--line); border-radius: 6px; padding: 2px 5px; background: var(--bg); }
+.crests { flex: 1; display: flex; justify-content: center; align-items: center; gap: 6px; }
+.crest { --ch: 155; --cs: 55; width: 26px; height: 30px; display: grid !important; place-items: center; padding: 0; position: relative;
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); background: hsl(var(--ch) calc(var(--cs) * 1%) 42%); color: #fff; font-size: 13px; opacity: .72; transition: transform .12s; }
+.crest:hover { opacity: 1; transform: translateY(-1px); }
+.crest.cur { opacity: 1; transform: scale(1.12); filter: drop-shadow(0 0 0 var(--ink)); }
+.crest.cur::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 2px var(--bg); }
+.crest.off { filter: grayscale(.85); opacity: .5; }
+.crest.off::before { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: #c0392b; }
+.crest.add { background: transparent; border: 0; color: var(--mut); clip-path: none; font-size: 18px; opacity: 1; width: 22px; }
+.cdot { position: absolute; z-index: 2; bottom: 1px; width: 6px; height: 6px; border-radius: 50%; background: #d99a1d; right: -1px; }
+
+
+.grid.two { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+figure.wide { grid-column: span 2; }
+.win { display: flex; gap: 8px; padding: 8px; border-radius: 16px; border: 1px solid #cfd3d8; background: #d6dadf; height: 576px; }
+body[data-look="dark"] .win { background: #0d0e10; border-color: #2c2f35; }
+.win .sb { width: 268px; flex: none; height: 100%; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.pane { flex: 1; background: #fff; border-radius: 12px; border: 1px solid #cfd3d8; padding: 12px; font-size: 12.5px; color: #4b525a; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: hidden; }
+body[data-look="dark"] .pane { background: #1b1d21; border-color: #2c2f35; color: #a4abb4; }
+.pane b { color: #1f2328; font-size: 13px; } body[data-look="dark"] .pane b { color: #e6e8eb; }
+.bub { background: #eef0f2; border-radius: 9px; padding: 6px 9px; } body[data-look="dark"] .bub { background: #26292e; }
+.panes { flex: 1; display: grid; gap: 8px; min-height: 0; }
+.tabs { display: flex; gap: 4px; align-items: center; padding: 2px 2px 0; }
+.tab { display: flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 9px 9px 0 0; background: rgba(0,0,0,.05); font-size: 12px; max-width: 160px; white-space: nowrap; overflow: hidden; color: #4b525a; }
+.tab.cur { background: #fff; color: #1f2328; font-weight: 650; }
+.tab.pin { padding: 6px 9px; }
+body[data-look="dark"] .tab { background: rgba(255,255,255,.05); color: #a4abb4; } body[data-look="dark"] .tab.cur { background: #1b1d21; color: #e6e8eb; }
+.stripe { position: relative; padding-left: 14px; }
+.stripe::before { content: ''; position: absolute; left: 5px; top: 5px; bottom: 5px; width: 3px; border-radius: 2px; background: var(--oc, var(--acc)); }
+.legend { display: flex; gap: 10px; padding: 2px 8px 6px; font-size: 11.5px; color: var(--mut); flex-wrap: wrap; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; background: var(--oc); }
+.av2 { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--oc, var(--acc)); flex: none; }
+.av2.sq { border-radius: 8px; }
+.two-l { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.two-l small { color: var(--mut); font-size: 11px; }
+.st { margin-left: auto; text-align: right; font-size: 11px; color: var(--mut); }
+.st b { display: inline-block; min-width: 16px; text-align: center; background: var(--acc); color: var(--bg); border-radius: 99px; padding: 0 5px; font-size: 10.5px; margin-left: 4px; }
+.mini { display: grid; gap: 2px; width: 34px; height: 22px; flex: none; }
+.mini span { background: var(--acc); opacity: .45; border-radius: 2px; }
+.mini span.on { opacity: .95; }
+.search { display: flex; align-items: center; gap: 8px; margin: 2px 4px; padding: 8px 10px; border-radius: 10px; background: var(--panel); color: var(--mut); }
+.search kbd { margin-left: auto; font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
+.card { margin: 2px 4px; padding: 8px 10px; border-radius: 10px; background: var(--panel); display: flex; gap: 8px; align-items: center; }
+.card.hot { background: color-mix(in srgb, #d99a1d 18%, var(--panel)); }
+.fly { position: absolute; z-index: 5; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.2); padding: 8px; }
+.pill-dock { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; box-shadow: 0 6px 18px rgba(0,0,0,.15); }
+.vcrests { display: flex; flex-direction: column; gap: 6px; align-items: center; margin-top: auto; padding-bottom: 4px; }
+.rail-sb { width: 56px !important; align-items: center; }
+.rail-sb .sb-body { padding: 10px 0; align-items: center; gap: 8px; width: 100%; }
+.ringav { position: relative; }
+.ringav::after { content: ''; position: absolute; inset: -3px; border-radius: 12px; border: 2px solid transparent; }
+.ringav.run::after { border-color: var(--acc); } .ringav.wait::after { border-color: #d99a1d; }
+.fade1 { opacity: 1; } .fade2 { opacity: .75; } .fade3 { opacity: .5; }
+.hint { font-size: 11px; color: var(--mut, #6b727a); padding: 2px 10px; }
+</style>
+</head>
+<body data-look="light">
+<main>
+  <h1>The sidebar inside a Realm: ten more proposals</h1>
+  <p class="lead">Second round, 2026-12-01, after the owner found the first pins too big. Nothing here is agreed. Ideas come from the notes in <code>inspirations.md</code>: Melon (a favorites strip, Outposts as folders, a Today list, splits as sidebar items), Crest and Arc (the Realm switcher at the bottom), yoji (state words, counts, browser-style tabs), Delta (hover actions) and Zen (a compact rail). Press a Crest to change Realm. Several proposals can be mixed: each card says which parts are separable.</p>
+  <div class="toolbar">
+    <span>Look</span>
+    <button type="button" id="light" aria-pressed="true">Light</button>
+    <button type="button" id="dark" aria-pressed="false">Dark</button>
+  </div>
+  <div class="grid two" id="options"></div>
+</main>
+
+<script>
+const REALMS = [
+  { id: 'personal', name: 'Personal', host: 'MacBook Air', online: true, h: 155, s: 18, sm: 1, ct: 0, g: '✦', attn: 1,
+    outposts: [
+      { n: 'outlore', q: [['Pre-alpha release', 'run', 2, 1, 'now'], ['Realm redesign', 'wait', 1, 1, '4 min'], ['Android crash on pairing', 'done', 0, 0, '2 d']] },
+      { n: 'dotfiles', q: [['Fish prompt', 'done', 0, 0, '5 d']] } ],
+    loose: [['Trip planning', 'wait', 0, 0, '1 h'], ['Tax receipts', 'done', 0, 0, '3 d']], rituals: 3 },
+  { id: 'pro', name: 'Pro', host: 'Work PC', online: true, h: 255, s: 20, sm: 1, ct: 0, g: '♜', attn: 0,
+    outposts: [
+      { n: 'payments-api', q: [['Refund webhook', 'run', 3, 1, 'now'], ['Idempotency keys', 'wait', 0, 0, '20 min'], ['Vault limit', 'done', 1, 0, '1 d']] },
+      { n: 'checkout-web', q: [['3DS redirect bug', 'run', 1, 1, '2 min']] },
+      { n: 'infra', q: [['Rotate API keys', 'done', 0, 0, '4 d']] } ],
+    loose: [['Quarterly review notes', 'done', 0, 0, '6 d']], rituals: 5 },
+  { id: 'lab', name: 'Lab', host: 'Home server', online: false, h: 28, s: 24, sm: 1, ct: 0, g: '☘', attn: 0,
+    outposts: [ { n: 'homelab', q: [['Backups audit', 'done', 0, 0, '9 d']] } ], loose: [], rituals: 1 }
+];
+let cur = 0;
+const $ = (s) => document.querySelector(s);
+const dot = (st) => `<span class="dot ${st}"></span>`;
+const WORD = { run: 'Working', wait: 'Waiting', done: 'Done' };
+const crestStyle = (r) => `--ch:${r.h};--cs:${r.sm === 0 ? 0 : 55}`;
+const crests = (vertical) => REALMS.map((r, i) =>
+  `<button class="crest${i === cur ? ' cur' : ''}${r.online ? '' : ' off'}" style="${crestStyle(r)}" data-realm="${i}" title="${r.name} · ${r.host}${r.online ? '' : ' (unreachable)'}">${r.g}${r.attn && i !== cur ? '<span class="cdot"></span>' : ''}</button>`).join('') +
+  `<button class="crest add" title="New Realm">+</button>`;
+const bar = () => `<div class="bar"><button class="ic" title="Workshop and profile">⚙</button><div class="crests">${crests()}</div><button class="ic" title="Search"><kbd>⌘K</kbd></button></div>`;
+const wait = (r) => r.online ? '' : `<div class="note" style="padding:8px 10px;margin:0">${r.host} is unreachable. Only the Realm's card shows. Retry from the Crest.</div>`;
+const oc = (r, i) => `hsl(${(r.h + 20 + i * 55) % 360} 55% 48%)`;
+const allQ = (r) => r.outposts.flatMap((o, i) => o.q.map((q) => ({ q, o: o.n, i })));
+const loose = (r) => r.loose.map((q) => ({ q, o: 'Borderlands', i: r.outposts.length }));
+const everyQ = (r) => allQ(r).concat(loose(r));
+const active = (l) => l.filter((x) => x.q[1] !== 'done');
+const qrow = (x, opt = {}) => `<button class="row${opt.ind ? ' ind' : ''}" style="${opt.style || ''}">${dot(x.q[1])}${x.q[0]}${opt.tag ? `<span class="tag">${x.o}</span>` : ''}${opt.age ? `<span class="ct">${x.q[4]}</span>` : (x.q[2] && opt.err ? `<span class="ct">${x.q[2]}</span>` : '')}</button>`;
+const hdPlain = (r, extra = '') => `<div class="hd"><span class="nm">${r.name}</span><span class="hs">${r.online ? r.host : r.host + ' · unreachable'}</span><span class="sp"></span>${extra}<span class="ring" title="Usage"></span></div>`;
+const chron = (r) => `<button class="row" title="Chronicle">✺ Chronicle<span class="ct">${r.attn ? r.attn + ' waiting' : ''}</span></button>`;
+const mini = (cols, rows, areas) => `<span class="mini" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${areas.map((a) => `<span class="${a[1] ? 'on' : ''}" style="${a[0]}"></span>`).join('')}</span>`;
+const MINI = {
+  chain: () => mini(3, 1, [['', 0], ['', 1], ['', 0]]),
+  grid: () => mini(2, 2, [['', 1], ['', 0], ['', 0], ['', 0]]),
+  pair: () => mini(2, 1, [['', 1], ['', 0]]),
+  tall: () => mini(2, 2, [['grid-row:span 2', 1], ['', 0], ['', 0]])
+};
+const shell = (r, inner, extraBar) => `<div class="sb">${inner}${extraBar === undefined ? bar() : extraBar}</div>`;
+const pinChip = (g, t, hot) => `<button class="tile" style="aspect-ratio:auto;width:28px;height:28px;border-radius:8px;font-size:14px;${hot ? 'outline:1.5px solid var(--acc);' : ''}" title="${t}">${g}${hot ? '<i style="top:2px;right:2px;width:6px;height:6px"></i>' : ''}</button>`;
+
+const OPTIONS = [
+  /* 1 */ { t: '1. Favorites strip: tiny icon chips, then the tree', wide: 0,
+    note: 'Pins are 28 px chips in one line; names appear on hover. Separable: the strip alone can replace the big tiles anywhere.',
+    f: (r) => shell(r, `<div class="sb-body">${hdPlain(r)}
+      <div class="chips" style="gap:6px;padding:2px 6px 6px">${pinChip('✺', 'Chronicle', r.attn)}${pinChip('◌', 'Borderlands')}${pinChip('↻', 'Rituals')}${pinChip('✎', 'Chronicler')}<span style="width:1px;background:var(--line);margin:3px 2px"></span>${pinChip('P', 'Pinned: Pre-alpha release')}${pinChip('R', 'Pinned: Realm redesign')}</div>
+      ${wait(r)}${r.outposts.map((o) => `<button class="row"><span class="chev">▾</span><b>${o.n}</b><span class="ct">${active(o.q.map((q) => ({ q }))).length}</span></button>${active(o.q.map((q) => ({ q }))).map((x) => qrow(x, { ind: 1, err: 1 })).join('')}`).join('')}</div>`) },
+  /* 2 */ { t: '2. Pinned rows, then a Today list that fades (Arc)', wide: 0,
+    note: 'No tiles at all: pins are rows with a pin mark. Today lists unpinned quests by recency, older ones fade, and idle ones leave on their own.',
+    f: (r) => { const q = everyQ(r); const pins = q.filter((x) => x.q[3]); const rest = q.filter((x) => !x.q[3] && x.q[1] !== 'done');
+      return shell(r, `<div class="sb-body">${hdPlain(r)}<div class="lbl">Pinned</div>${chron(r)}<button class="row">◌ Borderlands<span class="ct">${r.loose.length}</span></button>${pins.map((x) => qrow(x, { tag: 1 }).replace('<span class="dot', '<span style="font-size:10px">📌</span><span class="dot')).join('')}
+      <div class="sep"></div><div class="lbl">Today</div>${wait(r)}${rest.map((x, i) => qrow(x, { tag: 1, style: `opacity:${1 - i * .2}` })).join('')}<button class="row" style="color:var(--mut)">Outposts (${r.outposts.length}) ▸</button></div>`); } },
+  /* 3 */ { t: '3. Melon three tiers: favorites, Outposts as folders, Today', wide: 0,
+    note: 'Favorites cap at half the sidebar height. A saved split (a layout) lives in the list as one item with a mini-map.',
+    f: (r) => shell(r, `<div class="sb-body">
+      <div class="chips" style="gap:5px;padding:2px 4px">${['✺', '◌', '↻', '✎', 'P', 'R'].map((g, i) => pinChip(g, 'favorite', i === 0 && r.attn)).join('')}</div>
+      <div class="hd" style="padding-top:6px"><span class="nm" style="font-size:13px">${r.g} ${r.name}</span><span class="hs">${r.host}</span></div>${wait(r)}
+      ${r.outposts.slice(0, 2).map((o, i) => `<button class="row"><span class="chev">${i ? '▸' : '▾'}</span>▣ ${o.n}<span class="ct">${o.q.length}</span></button>${i ? '' : o.q.slice(0, 2).map((q) => qrow({ q }, { ind: 1 })).join('')}`).join('')}
+      <button class="row">${MINI.chain()} Release review<span class="ct">3 panes</span></button>
+      <div class="lbl">Today</div>${active(loose(r)).concat(active(allQ(r)).slice(2)).slice(0, 3).map((x, i) => qrow(x, { tag: 1, style: `opacity:${1 - i * .25}` })).join('')}</div>`) },
+  /* 4 */ { t: '4. Breadcrumb header: pick the Outpost, list only its quests', wide: 0,
+    note: 'Depth disappears: the header is Realm › Outpost with a dropdown, shown open. Pins are a thin line of chips. Errands stay a count.',
+    f: (r) => shell(r, `<div class="sb-body" style="position:relative">
+      <div class="hd"><span class="crest cur" style="${crestStyle(r)};width:22px;height:26px;opacity:1;transform:none;font-size:11px">${r.g}</span><span class="hs">${r.name} ›</span><span class="nm">${r.outposts[0].n} ▾</span><span class="sp"></span>${`<span class="tag" style="margin:0">✺ ${r.attn || ''}</span>`}</div>
+      <div class="chips" style="padding:0 6px 2px"><span class="chip">◌ Borderlands</span><span class="chip">↻ Rituals</span><span class="chip">✎</span><span class="chip">📌 2</span></div>${wait(r)}
+      <div class="fly" style="left:12px;top:84px;width:200px"><div class="lbl" style="padding-top:2px">Outposts in ${r.name}</div>${r.outposts.map((o, i) => `<button class="row${i === 0 ? ' cur' : ''}">▣ ${o.n}<span class="ct">${o.q.length}</span></button>`).join('')}<button class="row">◌ Borderlands</button><button class="row" style="color:var(--mut)">+ New Outpost</button></div>
+      <div style="margin-top:196px">${r.outposts[0].q.map((q) => qrow({ q }, { err: 1 })).join('')}</div></div>`) },
+  /* 5 */ { t: '5. Compact rail with a hover flyout (Zen)', wide: 0,
+    note: 'A 56 px rail of Outpost avatars with state rings; pressing or hovering one opens its quests in a flyout. Crests stack at the foot. Best when panes need the width; the phone does not use it.',
+    f: (r) => `<div style="display:flex;gap:8px;align-items:stretch;position:relative;height:560px">
+      <div class="sb rail-sb"><div class="sb-body">${pinChip('✺', 'Chronicle', r.attn)}${pinChip('◌', 'Borderlands')}<span class="sep" style="width:24px;margin:0"></span>
+        ${r.outposts.map((o, i) => { const st = o.q.some((q) => q[1] === 'run') ? 'run' : o.q.some((q) => q[1] === 'wait') ? 'wait' : ''; return `<button class="av2 sq ringav ${st}" style="--oc:${oc(r, i)};border-radius:9px;width:32px;height:32px">${o.n[0].toUpperCase()}</button>`; }).join('')}
+        <div class="vcrests">${crests()}</div></div></div>
+      <div class="fly sb" style="position:static;height:auto;flex:1;align-self:flex-start;margin-top:56px;padding:8px;max-width:none"><div class="hd" style="padding-top:0"><span class="nm">${r.outposts[0].n}</span><span class="hs">${r.name}</span></div>${r.outposts[0].q.map((q) => qrow({ q }, { err: 1 })).join('')}<div class="hint">Flyout, shown on hover</div></div></div>` },
+  /* 6 */ { t: '6. Pins as browser tabs above the panes', wide: 1,
+    note: 'Pinned and open quests are tabs over the conversation area, as in yoji. The sidebar keeps only the Outposts and the quest list. Separable: tabs alone work with any sidebar.',
+    f: (r) => `<div class="win"><div class="sb">${`<div class="sb-body">${hdPlain(r)}${chron(r)}<button class="row">◌ Borderlands<span class="ct">${r.loose.length}</span></button><button class="row">↻ Rituals<span class="ct">${r.rituals}</span></button><div class="lbl">Outposts</div>${wait(r)}${r.outposts.map((o) => `<button class="row"><span class="chev">▾</span><b>${o.n}</b></button>${active(o.q.map((q) => ({ q }))).map((x) => qrow(x, { ind: 1 })).join('')}`).join('')}</div>`}${bar()}</div>
+      <div class="main"><div class="tabs"><span class="tab pin" title="Chronicle">✺</span><span class="tab pin">◌</span><span class="tab cur">${dot('run')}${everyQ(r)[0].q[0]}</span><span class="tab">${dot('wait')}${everyQ(r)[1] ? everyQ(r)[1].q[0] : ''}</span><span class="tab">+</span></div>
+        <div class="panes" style="grid-template-columns:1.2fr 1fr"><div class="pane"><b>${everyQ(r)[0].q[0]}</b><span class="bub">Pre-flight checks are green.</span><span class="bub">Tagging the release now.</span></div><div class="pane"><b>Errand: changelog</b><span class="bub">Drafting the notes.</span></div></div></div></div>` },
+  /* 7 */ { t: '7. Inbox rows with avatars and state words (yoji)', wide: 0,
+    note: 'Rows show an Outpost avatar, one state word and the time; a count marks what needs the owner. Outposts are a footer of icons that filter.',
+    f: (r) => shell(r, `<div class="sb-body">
+      <button class="row" style="min-height:26px;padding:3px 8px">✺ Chronicle<span class="st">${r.attn ? `<b>${r.attn}</b>` : ''}</span></button><button class="row" style="min-height:26px;padding:3px 8px">◌ Borderlands</button><button class="row" style="min-height:26px;padding:3px 8px">↻ Rituals</button>
+      <div class="lbl">Quests</div>${wait(r)}
+      ${active(everyQ(r)).concat(everyQ(r).filter((x) => x.q[1] === 'done').slice(0, 1)).map((x) => `<button class="row" style="min-height:40px;--oc:${oc(r, x.i)}"><span class="av2">${x.o[0].toUpperCase()}</span><span class="two-l"><span>${x.q[0]}</span><small>${x.o}</small></span><span class="st">${WORD[x.q[1]]}<br>${x.q[4]}${x.q[1] === 'wait' ? '<b>1</b>' : ''}</span></button>`).join('')}
+      <div class="lbl" style="margin-top:auto">Outposts</div><div class="chips">${r.outposts.map((o, i) => `<span class="av2 sq" style="--oc:${oc(r, i)}" title="${o.n}">${o.n[0].toUpperCase()}</span>`).join('')}<span class="av2 sq" style="--oc:var(--mut)" title="Borderlands">◌</span></div></div>`) },
+  /* 8 */ { t: '8. Search first, a Now list, Outposts as a flyout row', wide: 0,
+    note: 'Almost empty at rest: a search field, what needs the owner, then one line of Outposts. Crests float as a pill. Fast for a few quests, thin for a browsing habit.',
+    f: (r) => shell(r, `<div class="sb-body"><div class="hd"><span class="crest cur" style="${crestStyle(r)};width:22px;height:26px;opacity:1;transform:none;font-size:11px">${r.g}</span><span class="nm">${r.name}</span><span class="hs">${r.host}</span><span class="sp"></span><span class="tag" style="margin:0">✺ ${r.attn || 0}</span></div>
+      <div class="search">⌕ Go to a quest, Outpost, Ritual… <kbd>⌘K</kbd></div>${wait(r)}
+      <div class="lbl">Needs you</div>${active(everyQ(r)).filter((x) => x.q[1] === 'wait').map((x) => `<div class="card hot">${dot('wait')}<span class="two-l"><span>${x.q[0]}</span><small>${x.o} · ${x.q[4]}</small></span></div>`).join('') || '<div class="hint">Nothing waits.</div>'}
+      <div class="lbl">Running</div>${active(everyQ(r)).filter((x) => x.q[1] === 'run').map((x) => `<div class="card">${dot('run')}<span class="two-l"><span>${x.q[0]}</span><small>${x.o} · ${x.q[2]} errands</small></span></div>`).join('')}
+      <div class="lbl">Outposts</div><div class="chips">${r.outposts.map((o) => `<span class="chip">${o.n} ▸</span>`).join('')}<span class="chip">◌</span><span class="chip">↻</span></div></div>`, `<div style="height:62px"></div><div class="pill-dock"><button class="ic" style="width:24px">⚙</button>${crests()}</div>`) },
+  /* 9 */ { t: '9. One flat list with Outpost color stripes and a legend', wide: 0,
+    note: 'Each Outpost has a color; quests carry it as a stripe, so there are no groups. Pressing a legend dot filters. A star pins and sorts first.',
+    f: (r) => { const q = everyQ(r).filter((x) => x.q[1] !== 'done'); const sorted = q.filter((x) => x.q[3]).concat(q.filter((x) => !x.q[3]));
+      return shell(r, `<div class="sb-body">${hdPlain(r, `<span class="tag" style="margin:0 4px 0 0">✺ ${r.attn || 0}</span>`)}
+      <div class="legend">${r.outposts.map((o, i) => `<span><i style="--oc:${oc(r, i)}"></i>${o.n}</span>`).join('')}<span><i style="--oc:var(--mut)"></i>Borderlands</span></div>${wait(r)}
+      ${sorted.map((x) => `<button class="row stripe" style="--oc:${oc(r, x.i)}">${dot(x.q[1])}${x.q[0]}<span class="ct">${x.q[3] ? '★' : x.q[4]}</span></button>`).join('')}
+      <div class="sep"></div><button class="row" style="color:var(--mut)">◌ Borderlands · ↻ Rituals · ▣ Outposts</button></div>`); } },
+  /* 10 */ { t: '10. Splits as sidebar items, saved layouts as pins (Melon)', wide: 1,
+    note: 'A split stays one row with a mini-map and can be pinned; opening it restores the pane tree. Pins are layouts and quests. Separable: the Layouts section alone fits any option.',
+    f: (r) => `<div class="win"><div class="sb"><div class="sb-body">${hdPlain(r)}${chron(r)}
+      <div class="lbl">Layouts</div>
+      <button class="row cur">${MINI.tall()} Release review<span class="ct">3</span></button><button class="row">${MINI.grid()} Incident<span class="ct">4</span></button><button class="row">${MINI.pair()} Quest + errand<span class="ct">2</span></button>
+      <div class="lbl">Outposts</div>${wait(r)}${r.outposts.map((o) => `<button class="row"><span class="chev">▸</span><b>${o.n}</b><span class="ct">${active(o.q.map((q) => ({ q }))).length}</span></button>`).join('')}<button class="row">◌ Borderlands<span class="ct">${r.loose.length}</span></button></div>${bar()}</div>
+      <div class="main"><div class="panes" style="grid-template-columns:1.2fr 1fr;grid-template-rows:1fr 1fr"><div class="pane" style="grid-row:span 2"><b>${everyQ(r)[0].q[0]}</b><span class="bub">Pre-flight checks are green.</span><span class="bub">Tagging the release now.</span></div><div class="pane"><b>Errand: changelog</b><span class="bub">Drafting the notes.</span></div><div class="pane"><b>Errand: installers</b><span class="bub">Building four installers.</span></div></div>
+        <div class="hint" style="padding:0 4px">At most four panes; a drop on an edge adds a pane, and one pane left collapses the split.</div></div></div>` }
+];
+
+function applyVars(el, r) {
+  el.style.setProperty('--h', r.h); el.style.setProperty('--s', r.s); el.style.setProperty('--sm', r.sm); el.style.setProperty('--ct', r.ct);
+}
+function render() {
+  const r = REALMS[cur];
+  $('#options').innerHTML = OPTIONS.map((o) => `<figure class="${o.wide ? 'wide' : ''}"><div class="host">${o.f(r)}</div><figcaption><b>${o.t}</b>${o.note}</figcaption></figure>`).join('');
+  document.querySelectorAll('#options .sb').forEach((el) => applyVars(el, r));
+  document.querySelectorAll('#options .fly, #options .win, #options .main').forEach((el) => applyVars(el, r));
+  document.querySelectorAll('[data-realm]').forEach((b) => { b.onclick = () => { cur = +b.dataset.realm; render(); }; });
+}
+const look = (v) => { document.body.dataset.look = v; $('#light').setAttribute('aria-pressed', v === 'light'); $('#dark').setAttribute('aria-pressed', v === 'dark'); };
+$('#light').onclick = () => look('light'); $('#dark').onclick = () => look('dark');
+render();
+</script>
+</body>
+</html>
