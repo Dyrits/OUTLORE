@@ -6,7 +6,7 @@
   },
   {
     "match": "Received: 65.61",
-    "reply": "Confirmed: one pass, one failure, off by exactly one cent.\n\nI changed `totalOf` to work in integer cents:\n\n```ts\nconst cents = (value: number) => Math.round(value * 100);\nconst subtotal = lines.reduce(\n  (sum, line) => sum + cents(line.price * line.quantity * (1 - discount)), 0);\nreturn Math.round(subtotal * (1 + vat)) / 100;\n```\n\n`bun test`: **2 pass, 0 fail**. I'll open a side-quest for the regression cases."
+    "reply": "Confirmed: one pass, one failure, off by exactly one cent.\n\nI changed `totalOf` to work in integer cents:\n\n```ts\nconst cents = (value: number) => Math.round(value * 100);\nconst subtotal = lines.reduce(\n  (sum, line) => sum + cents(line.price * line.quantity * (1 - discount)), 0);\nreturn Math.round(subtotal * (1 + vat)) / 100;\n```\n\n`bun test`: **2 pass, 0 fail**. I'll open an errand for the regression cases."
   },
   {
     "match": "Review the diff before I merge",

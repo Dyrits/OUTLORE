@@ -3,6 +3,7 @@ def R(req):
     out = subprocess.run(["python3", "/tmp/outlore-demo/scripts/req.py", json.dumps(req)], capture_output=True, text=True).stdout
     return json.loads(out.strip().splitlines()[-1])
 ids = {}
+R({"_tag":"RenameHost","name":"Studio"})
 R({"_tag":"CreateRealm","crest":None,"name":"storefront","path":"/tmp/storefront"})
 R({"_tag":"CreateRealm","crest":None,"name":"design-system","path":None})
 def start(key, text, harness, model, effort, path):

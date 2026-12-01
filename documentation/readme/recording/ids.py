@@ -14,7 +14,7 @@ add("Write regression tests for half-cent lines",
 
 `bun test`: **8 pass, 0 fail**. Summary sent to the quest.""",
  [msg(A["threadId"], "6 regression cases added to test/cart.test.ts; all 8 tests pass.")], delay=800)
-add("6 regression cases added", "The side-quest's 6 cases pass against the fix. Ready for review.")
+add("6 regression cases added", "The errand's 6 cases pass against the fix. Ready for review.")
 add("Draft the 2.4 release notes",
 """## Storefront 2.4
 

@@ -8,7 +8,7 @@ with sync_playwright() as p:
     b = p.chromium.connect_over_cdp("http://127.0.0.1:9377"); pg = b.contexts[0].pages[0]
     cdp = pg.context.new_cdp_session(pg)
     cdp.send("Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 2, "mobile": False})
-    box = lambda: pg.locator("[role=textbox][contenteditable=true]").last
+    exec(open("/tmp/outlore-demo/scenes/common.py").read())
     def typed(text, delay=45):
         for ch in text:
             pg.keyboard.type(ch); pg.wait_for_timeout(delay)
@@ -18,11 +18,16 @@ with sync_playwright() as p:
         cdp.send("Page.screencastFrameAck", {"sessionId": ev["sessionId"]})
     cdp.on("Page.screencastFrame", on_frame)
     setup = scene.replace(".py", ".setup.py")
-    if os.path.exists(setup): exec(open(setup).read())
+    if os.path.exists(setup):
+        try: exec(open(setup).read())
+        except Exception as e:
+            pg.screenshot(path=f"/tmp/outlore-demo/shots/fail-{name}-setup.png"); print("SETUP FAILED:", str(e)[:400]); raise SystemExit(1)
     pg.wait_for_timeout(600)
     cdp.send("Page.startScreencast", {"format": "png", "maxWidth": W*2, "maxHeight": H*2, "everyNthFrame": 1})
     pg.wait_for_timeout(700)
-    exec(open(scene).read())
+    try: exec(open(scene).read())
+    except Exception as e:
+        pg.screenshot(path=f"/tmp/outlore-demo/shots/fail-{name}.png"); print("SCENE FAILED:", str(e)[:400]); raise SystemExit(1)
     pg.wait_for_timeout(300)
     # keep the final state on screen; a still frame produces no screencast events, so stamp it
     end = time.time()
