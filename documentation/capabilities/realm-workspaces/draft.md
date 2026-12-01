@@ -23,17 +23,14 @@ The agreed behavior is in the [specifications](specifications.md) (CHG-0823, CHG
 
 ## Proposed, not yet agreed
 
-1. **Theme controls**: a base palette (One, Slate, Iskios, Black & white) plus hue, intensity, emblem, Look and contrast, per Realm (the owner asked for a customizable per-Realm theme; these controls are the recommendation). State colors never take the tint. Layout (Islands, Flat) stays a device setting.
-2. **Scopes**: a Realm scope for Lore between Outpost and global; a default Companion and presets per Realm; Connectors installed and connected per host and enabled per Realm; Rituals stay per Outpost with an aggregated view per Realm; Budgets per Realm later.
-3. **Chronicle**: per Realm in the first build (the Realm's updates and reminders only). Attention marks for other hosts' Realms need several live connections and are deferred.
-4. **A Realm name** is unique on its host.
-5. **Phone**: the bar's Realms tab becomes Outposts; the Crests go in the side menu's bottom row, with the current Crest in the header; Hosts move to the Workshop.
+Nothing is proposed any more: the owner agreed the earlier proposals on 2026-12-01 (CHG-0825) and they are in the [specifications](specifications.md).
 
 ## Open decisions
 
-1. **How a pinned Arrangement is shown** when the quest has one pane (a quest alone): proposed, a plain quest row, not a mini-map.
-2. **What a split tree restores** when a pane's errand was archived or deleted: proposed, the pane is dropped and the rest keeps its shape.
-3. **The open-panes state today** (checked in code, 2026-12-01): the pane row is a chain (`paneChain.ts`, `maxPanes = 3`), the navigation state lives in memory only (`Location` reducer, no URL), only pane widths are stored (one global array by depth under `outlore:pane-weights-2`), and folds, focus and the open errand are lost on restart. A per-quest tree needs a new device-side store; the phone flow (`narrowAppScreen.tsx`) does not use the chain.
+1. **Deleting a Realm that holds content**: the owner agreed a warning with counts (CHG-0825); open is whether the content is erased or archived and restorable. Recommended: archive it, as Outposts are, and erase only on a second explicit step.
+2. **How a pinned Arrangement is shown** when the quest has one pane (a quest alone): proposed, a plain quest row, not a mini-map.
+3. **What a split tree restores** when a pane's errand was archived or deleted: proposed, the pane is dropped and the rest keeps its shape.
+4. **The open-panes state today** (checked in code, 2026-12-01): the pane row is a chain (`paneChain.ts`, `maxPanes = 3`), the navigation state lives in memory only (`Location` reducer, no URL), only pane widths are stored (one global array by depth under `outlore:pane-weights-2`), and folds, focus and the open errand are lost on restart. A per-quest tree needs a new device-side store; the phone flow (`narrowAppScreen.tsx`) does not use the chain.
 
 ## Terms in the glossary
 

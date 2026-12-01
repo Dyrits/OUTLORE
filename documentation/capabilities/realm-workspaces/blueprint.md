@@ -10,7 +10,8 @@ Facts about the code come from a read of the code on 2026-12-01 (the pane, host,
 Host service:
 
 - **Outposts** (`packages/service/src/work/outpost*.ts`, renamed from `realm*.ts`, 11 files): today's realm lifecycle (create, rename, reorder, archive, restore) under its new name. Interface: the nine requests of `realmRequests.ts` become `CreateOutpost`, `CreateRepositoryOutpost`, `RenameOutpost`, `ReorderOutposts`, `PreviewOutpostArchive`, `ArchiveOutpost`, `ListArchivedOutposts`, `FindArchivedOutpost`, `RestoreOutpost`, each now taking a `realmId`. Invariant: an Outpost belongs to exactly one Realm, and the table stays `workspaces`.
-- **Realms** (`packages/service/src/work/realms.ts`, new): the Realm record and its theme. Interface: `ListRealms`, `CreateRealm {name, crest, theme, look}`, `UpdateRealm`, `ReorderRealms`, with `Realm = {id, name, crest: {hue, emblem}, theme: {base, hue, intensity, contrast}, look, position}`. Invariants: the host always has at least one Realm; the migration creates Iskios; the Realm card is the only part a device caches.
+- **Realms** (`packages/service/src/work/realms.ts`, new): the Realm record and its theme. Interface: `ListRealms`, `CreateRealm {name, crest, theme, look}`, `UpdateRealm`, `ReorderRealms`, `PreviewRealmDelete` (counts of Outposts, quests and lore entries), `DeleteRealm`, with `Realm = {id, name, crest: {hue, emblem}, theme: {base, hue, intensity, contrast}, look, position}`. Invariants: a name is unique on the host; the host always has at least one Realm, and the last cannot be deleted; the migration creates Iskios; the Realm card is the only part a device caches.
+- **Realm scopes** (`packages/service/src/lore/`, `connectors/`, `work/companions*`, in place): Lore gains the `Realm` scope (the `lore.ts` literals and `loreContext.ts` text, with a read order of thread, quest, Outpost, Realm, global); `connector_choices` gains a `Realm` level above the Outpost; a Realm's default Companion and presets are fields of the Realm record read when a quest starts. Interface: a quest's effective lore, connectors and Companion are each resolved by one function that walks quest, Outpost, Realm, global.
 - **Quest placement** (`packages/service/src/work/questPlacement.ts`, new, replacing about twelve top-thread joins in `missionSummaries`, `mentions`, `usageScope`, `ending`, `realmAccess`, `chronicle`, `ritualStore` and `questMoves`): the one place that says which Realm and Outpost a quest is in. Interface: `placementOf(missionId) → {realmId, outpostId | null}`, `place(missionId, outpost | null)`. Invariant: `missions.realm_id` always equals its Outpost's `realm_id`; a quest of no Outpost carries its Realm directly (the Borderlands).
 - **Realm activity** (`packages/service/src/work/realmActivity.ts`, new): what the sidebar's Needs you and Running lists read. Interface: `ReadRealmActivity {realmId} → {needsYou: Row[], running: Row[]}` where a row is a quest or errand, its Outpost, its state and since when. It derives from the open questions and thread states that `ListOpenQuestions` and the mission summaries already hold. Chronicle gains a `realmId` filter in the same step.
 - **Outpost rename migration** (`packages/service/src/core/*StoreMigrations.ts`, after `0083_companion_frames`): rewrites the persisted literals before the new meaning of `realm` exists: `connector_choices.kind 'Realm'`, the usage dimension `Realm`, the Chronicle kinds, and the `#realm:<id>` tokens in stored message text. Interface: a migration that is idempotent and reversible only by restore from backup, as the others are.
@@ -29,9 +30,9 @@ App:
 
 ## Data
 
-- **Host** (`outlore.sqlite`): `realms` (id, name, crest hue and emblem, theme fields, look, position, created_at); `workspaces.realm_id` (the Outposts); `missions.realm_id`; a nullable `pinned_at` on `workspaces` and `missions` for the Pins if they live on the host (see Open). The old `workspaces.crest` column is dropped or left unread.
+- **Host** (`outlore.sqlite`): `realms` (id, name, crest hue and emblem, theme fields, look, position, created_at); `workspaces.realm_id` (the Outposts); `missions.realm_id`; a nullable `pinned_at` on `workspaces` and `missions` for the Pins (kept on the host, CHG-0825); `lore` rows and `connector_choices` rows gain the Realm level; the Realm record holds a default Companion and presets. The old `workspaces.crest` column is dropped or left unread.
 - **Device**: the Realm cards by `(hostId, realmId)` and the Arrangements by `(hostId, questId)`, in the storage each platform already uses for its preferences.
-- Not touched: lore, connector choices, permissions, Rituals and budgets keep their per-Outpost scopes until the draft's proposals are agreed; they follow the Outpost's `realm_id`.
+- Permissions, Rituals and budgets keep their scopes and follow the Outpost's `realm_id`.
 
 ## Seams
 
@@ -50,6 +51,7 @@ App:
 | 5. Split limits and fold order | Arrangement: property tests of `open`, `splitDown`, `dropOnEdge` and `layoutOf` over random sizes. |
 | 6. Needs you and Running are exact | Realm activity: a service test on a Realm with quests and errands in every state. |
 | 7. No former realm name remains; old mentions open | A grep test of the contracts, service and app, plus a migration test of a stored `#realm:` token. |
+| 8. Realm scopes apply and deletion warns | Realm scopes and Realms: service tests of the resolution order (lore, connectors, Companion) across two Realms, and of `PreviewRealmDelete` and `DeleteRealm` including the last-Realm refusal. |
 
 ## Requirements
 
@@ -69,10 +71,8 @@ App:
 
 ## Open
 
-- **Pins on the host or the device.** Recommended: the host, as a `pinned_at` on the Outpost or quest, so a Pin shows on every device; the Arrangement's mini-map comes from the local device, and a quest with none shows as a plain row.
-- **How Realms are deleted.** Recommended: no deletion in 0.3.0-Alpha, only rename and reorder, since the specification says nothing; archiving a Realm is a later specification.
+- **What deleting a non-empty Realm does to its content.** The owner agreed deletion with a warning that counts what is left; whether the content is erased or archived (kept in the Archive and restorable, as Outposts are) is not decided. Recommended: archive it, consistent with the existing Outpost archive, and erase only on a second explicit step.
 - **The Outposts line's "recent" order.** Recommended: the last activity of any quest in the Outpost, from the mission summaries.
 - **The source of the Needs you rows for errands.** Recommended: confirm that `ListOpenQuestions` and the mission summaries carry errand states; if not, add them to `ReadRealmActivity`.
 - **How the Crests overflow the pill** with many Realms. Recommended: shrink to a minimum, then scroll with edge fades.
-- **Lore, Connector, Rituals and Companion scopes per Realm** wait for the draft's proposals.
-- **The hand-off to the phone's side menu** (Crests in a bottom row, Outposts in the bar) is proposed in the draft and not designed here.
+- **The phone's side menu and bar** (Crests in a bottom row, the Outposts tab) are specified but not designed module by module here: `narrowAppScreen.tsx` and `phoneSelection.ts` (78 realm references) need their own pass.

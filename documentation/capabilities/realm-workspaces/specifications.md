@@ -1,6 +1,6 @@
 # Realm workspaces
 
-Status: agreed 2026-12-01 (CHG-0823, CHG-0824); not built.
+Status: agreed 2026-12-01 (CHG-0823, CHG-0824, CHG-0825); not built.
 It is planned for 0.3.0-Alpha, after one more Pre-Alpha release.
 Open items and proposals are in the [draft](draft.md); the design is in [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md).
 Technical design: [blueprint](blueprint.md).
@@ -23,6 +23,8 @@ Terms are in the [glossary](../../glossary.md): Realm, Outpost, Crest, Arrangeme
 - When the owner creates a Realm, they choose its host (this computer, or a paired host) and may add a host from there. The host menu at the top of the sidebar no longer exists; hosts are listed and managed in the Workshop.
 - The first start after the update creates one Realm named **Iskios** on the host, holding every existing Outpost and every quest of no Outpost. Nothing else changes for the owner's data.
 - Each Realm has its own Borderlands: the quests of the Realm that belong to no Outpost.
+- A Realm's name is unique on its host. The Realm's Chronicle shows only that Realm's updates and reminders; the attention of other hosts' Realms is not shown.
+- The owner can rename and reorder a Realm, and delete it. A host always keeps at least one Realm, so the last one cannot be deleted. Deleting a Realm that holds anything first shows a warning with the counts of its Outposts, quests and lore entries and asks to confirm; an empty Realm is deleted at once. What deletion does to the content is open in the [draft](draft.md).
 
 ### Switching Realm
 
@@ -35,7 +37,7 @@ Terms are in the [glossary](../../glossary.md): Realm, Outpost, Crest, Arrangeme
 ### Crest and theme
 
 - A Realm's Crest is a shield colored from the Realm's hue and carrying an emblem; the owner chooses the emblem and the hue and may shuffle them.
-- A Realm has a theme the owner customizes, and its own Look (light or dark, or following the system). The controls of the theme (a base palette, a hue, an intensity, a contrast) are proposed in the [draft](draft.md).
+- A Realm has a theme the owner customizes, and its own Look (light or dark, or following the system). The theme is a base palette (One, Iskios, Black & white or Slate), a hue, an intensity (how much the surfaces take the tint) and a contrast.
 - State colors (running, waiting, failed) never take the tint.
 - The Islands and Flat layouts and their settings stay a setting of the device, not of the Realm.
 - Editing a Realm's theme shows at once.
@@ -60,14 +62,28 @@ From top to bottom:
 - Each quest remembers its **Arrangement** on each device (which of its panes are open and how they are split) and opens as it was left, including after the app is restarted.
 - **Pin** adds a shortcut to a quest's Arrangement in the sidebar. A quest with a single pane shows as a plain row. Unpin removes only the shortcut.
 - An Arrangement belongs to one quest and its errands. Archiving a quest hides its Pin and restoring the quest brings it back.
-- Arrangements are kept on the device and not shared between devices.
+- Arrangements are kept on the device and not shared between devices. A Pin is kept on the host, so it appears on every device of the Realm; where a device has no Arrangement for the quest, the Pin shows as a plain row.
+
+### What belongs to a Realm
+
+- **Lore** gains a Realm scope between an Outpost and global: lore of a Realm is read by every quest in its Outposts and Borderlands and by no other Realm. The Lore scope earlier called a realm's is now the Outpost's.
+- **Connectors** stay installed and connected once for the host, and are enabled for a Realm, with the Outpost and quest levels below it.
+- A Realm has a default Companion and Companion presets, which its Outposts and quests use unless they choose their own.
+- **Rituals** stay in their Outpost, and the Realm lists the Rituals of all its Outposts.
+- Per-Realm budgets are not part of this work.
+
+### Phone
+
+- The phone's bar keeps its tabs, with Realms renamed **Outposts** and the Chronicle's icon unchanged.
+- The Crests are in the side menu, in the same bottom row as on the desktop, and the header shows the current Realm's Crest. Hosts are managed in the Workshop and no longer listed in the side menu.
+- The single-pane flow stays: one pane at a time, and an Arrangement with several panes opens as a sheet listing its panes.
 
 ### Splits
 
 - The panes of a quest can be split into at most 4 columns and 2 rows (8 panes), in any shape.
 - A Reply still opens its conversation to the right of its source. The owner splits a pane from its menu (Split down, Split right) or by dragging a conversation to a pane's edge, and resizes the splits by their edges.
 - A row keeps only the columns that fit at the minimum pane width (380 px); the least recently used panes fold to the notches at the edge, and one press brings a folded pane back.
-- On a phone or a narrow window one pane shows at a time: the single-pane flow stays, as the [requirement](../../requirements.md) of the same features in every app asks.
+- On a phone or a narrow window one pane shows at a time ([Phone](#phone)), as the [requirement](../../requirements.md) of the same features in every app asks.
 
 ### Outposts
 
@@ -85,6 +101,7 @@ Agent-checkable:
 5. A split tree never exceeds 4 columns and 2 rows, no pane is narrower than 380 px, and folding follows the least recently used order.
 6. Needs you and Running list exactly the quests and errands in those states in the Realm, and no errand appears elsewhere in the sidebar.
 7. No `realm` identifier survives for what is now an Outpost (a search for the former names in the contracts, the service and the app), and old `#realm:` mentions still open their Outpost.
+8. A Realm's lore is read only by quests in that Realm; a connector enabled for one Realm is not usable in another; a Realm's default Companion applies to a new quest of its Outposts; deleting a non-empty Realm warns with exact counts and a Realm with nothing in it is deleted without a warning, and the last Realm cannot be deleted.
 
 Human acceptance (the owner's, on a real window and a real phone): the look and feel of the Crest row, the recoloring, the flyout and the splits at 1440 px and on a wide screen, and the phone's single-pane flow.
 
@@ -97,12 +114,13 @@ Human acceptance (the owner's, on a real window and a real phone): the look and 
 
 ## Dependencies
 
-[mission-tracking](../mission-tracking/specifications.md) (quests, Outposts, the sidebar), [conversation-panes](../conversation-panes/specifications.md) (panes, notches, Islands), [device-pairing](../device-pairing/specifications.md) (hosts), [scoped-intel](../scoped-intel/specifications.md), [rituals](../rituals/specifications.md) and [connectors](../connectors/specifications.md) (which keep their per-Outpost scopes until the draft's proposals are agreed).
+[mission-tracking](../mission-tracking/specifications.md) (quests, Outposts, the sidebar), [conversation-panes](../conversation-panes/specifications.md) (panes, notches, Islands), [device-pairing](../device-pairing/specifications.md) (hosts), [scoped-intel](../scoped-intel/specifications.md) (the new Realm scope), [rituals](../rituals/specifications.md), [connectors](../connectors/specifications.md) (enabled per Realm), [companion-presets](../companion-presets/specifications.md) (a default per Realm) and [budget-control](../budget-control/specifications.md).
 
 ## Exclusions
 
 - Moving a Realm to another host, and moving an Outpost or a quest between Realms.
 - A Chronicle or Needs you list across hosts (it would need several live host links).
 - Several themes per Realm, and per-Realm budgets.
+- A Chronicle or attention marks across hosts.
 - Tabs of conversations inside a pane (the owner chose splits over tabs, 2026-12-01).
 - Production code: the [blueprint](blueprint.md) designs it, and it is built after the next Pre-Alpha release.

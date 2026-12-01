@@ -376,7 +376,7 @@ Saved facts, preferences, and decisions, each held at one lore scope. One item i
 _Avoid_: Memory, note, knowledge, intel
 
 **Lore scope**:
-Where a lore entry belongs: an errand, a quest, a realm, or global.
+Where a lore entry belongs: an errand, a quest, a realm, or global (from 0.3.0-Alpha: an errand, a quest, an Outpost, a Realm, or global).
 See [lore scopes](capabilities/scoped-intel/specifications.md#scopes) for visibility and Guildmaster's access exception.
 
 **Lore kind**:
