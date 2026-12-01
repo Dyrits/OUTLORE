@@ -55,7 +55,7 @@ Version 1 serves the installation's owner. In future hosted missions, only the h
 
 ### Working outside the sandbox
 
-- **The owner may let commands leave the sandbox without a question** (CHG-0295). Before CHG-0617 this was a separate setting on the Permissions page, off by default and global; since CHG-0617 it is one part of a permission mode: only **Full access** lets commands leave the sandbox without a question. It exists because exact-command permissions almost never repeat: in three days about 120 escapes were asked and 6 were answered by a saved permission (CHG-0294).
+- **The owner may let commands leave the sandbox without a question** (CHG-0295). Before CHG-0617 this was a separate setting on the Permissions page (now the Permissions card of the Companions section), off by default and global; since CHG-0617 it is one part of a permission mode: only **Full access** lets commands leave the sandbox without a question. It exists because exact-command permissions almost never repeat: in three days about 120 escapes were asked and 6 were answered by a saved permission (CHG-0294).
 - **What it changes, at Full access.** An escape from the sandbox (Claude Code's `dangerouslyDisableSandbox`, any escalation Codex asks for, and OpenCode's prompt when its containment cannot be confirmed) runs without a question and leaves a line in the thread and in the Permissions history, like a sandboxed command. The sandbox then holds nothing for such a command, which runs with the owner's full access to the computer and its network.
 - **What it does not change.** A thread still asks, through `request_approval`, before what it judges consequential (pushing code, publishing, deploying, posting, sending, paying, deleting outside its folder, anything that cannot be undone); its instructions say so, and that judgment is the thread's own, not enforced by Outlore. A request to widen a sandbox, and a file change made by the harness's own tool outside the thread's folder and its worktrees, still ask; the one-time confirmation for a thread folder that is a link still asks.
 
@@ -81,8 +81,8 @@ Standing permissions still apply. Full access approvals appear in the history as
 
 ### Permissions page
 
-- Settings has a **Permissions** row showing the default mode, for example "Permissions · Auto". It opens a page with:
-  - the default permission mode, with what each mode means and which threads it covers;
+- The Workshop has no Permissions section of its own (CHG-0819). Permissions are part of the **Companions** section, as the owner asked, and global for now: a **Permissions** card there holds the one default permission mode, chosen inline from the four modes, with what the chosen mode means, which threads it covers (every thread without a mode of its own, whichever companion runs it), and what the sandbox lacks at the modes that lean on it. A mode of a companion's or a model's own is a later extension that would sit in the same card; it does not exist yet, and the setting stays the one `defaultPermissionMode`. On a phone the card is part of the same section.
+- A row of that card, **Standing permissions and history**, opens the Permissions page with:
   - the standing permissions, each with its scope, widenable to everywhere and removable;
   - the history of every answer across threads, filterable by mission.
 - Each answered question also stays in its thread as a short line with the action, the answer, the time, and the device, for example "Allowed `git push` · 14:02 · phone". Withdrawn questions, and harness prompts run without a question, are recorded the same way.

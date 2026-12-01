@@ -6,9 +6,9 @@ import { type GuideTopic, permissionModeLabels } from "./appGuideText.ts";
 export const setupGuideTopics: ReadonlyArray<GuideTopic> = [
   {
     body: [
-      `Each harness runs its commands in a sandbox that limits damage to the computer's files and processes. A thread runs under one of four permission modes (${permissionModeLabels}), chosen per thread or from the Workshop default: Auto asks before consequential actions and sandbox escapes; AutoAcceptEdits runs edits inside the folder unasked and asks before commands; Supervised asks before commands and edits; FullAccess allows commands outside the sandbox without asking and runs tool calls unasked.`,
+      `Each harness runs its commands in a sandbox that limits damage to the computer's files and processes. A thread runs under one of four permission modes (${permissionModeLabels}), chosen per thread or from the default in the Workshop's Companions section: Auto asks before consequential actions and sandbox escapes; AutoAcceptEdits runs edits inside the folder unasked and asks before commands; Supervised asks before commands and edits; FullAccess allows commands outside the sandbox without asking and runs tool calls unasked.`,
       "An approval question says in plain words what the thread wants to do; Show details reveals the exact command. The buttons are Allow (this once), Always allow (a standing permission for that exact action), and Deny, with an optional message saying what to do instead. A thread with an open question is in Attention.",
-      "Standing permissions are listed in the Workshop's Permissions card, where each can be removed.",
+      "Standing permissions are listed on the Permissions page, opened from the Permissions card in the Workshop's Companions section, where each can be removed.",
       "Words never approve a command: not a quoted message, not a Ritual's instruction, nothing a thread writes.",
     ].join("\n"),
     id: "approvals",

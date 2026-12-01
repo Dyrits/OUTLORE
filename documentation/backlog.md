@@ -3,6 +3,9 @@
 - **Connector gaps, live checks** (connectors; built 2026-11-30 as CHG-0798 to CHG-0800, [proof](verification/2026-11-30-connector-gaps.md)).
   Remaining: install GitLab against `https://gitlab.hipay.org` with a real token, check GitHub lists its tools after the session handshake (CHG-0799 is unproven live), and decide whether other static-key HTTP entries should open a session too.
 
+- **A connector's token keyed by the server it was given for** (connectors, CHG-0820; review finding on PR #6).
+  A token is picked by connector and kind, so a build from before CHG-0800 would send a self-managed GitLab token to GitLab.com after a downgrade (documented as a known hazard in the connectors specifications). Key the Vault entry by the connector and its server if downgrades ever need to be safe (a build already out cannot be changed).
+
 - **API key accounts: live check and non-Claude harnesses** (provider-accounts, CHG-0775; [ADR 0029](architecture-decision-record/0029-api-key-accounts-keep-the-key-in-the-vault-and-hand-it-to-one-harness.md)).
   The seven Specifications findings (`SPEC-01`–`SPEC-07`) were resolved in CHG-0805 to CHG-0811 (2026-11-30). Run a live turn on an endpoint provider, decide on `WebSearch` for third-party endpoints, and extend API key accounts to Codex, OpenCode, Pi, Gemini, Cline, and other harnesses once each harness's command-env scrub is verified.
 

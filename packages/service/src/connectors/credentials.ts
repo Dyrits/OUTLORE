@@ -15,10 +15,12 @@ import { SecretMissing, type VaultPort, type VaultUnavailable } from "./vaultPor
 
 /** Creates a per-connector credential runner that lends Vault secrets and refreshes OAuth sessions under a lock. */
 export const makeCredentialRunner = (dependencies: {
+  /** How many times the connector was forgotten: a secret is used only for the installation its backend was opened for. */
+  readonly generationOf: (connectorId: string) => number;
   readonly openBackend: (entry: CatalogEntry) => Effect.Effect<ConnectorBackend>;
   readonly vault: VaultPort["Service"];
 }) => {
-  const { openBackend, vault } = dependencies;
+  const { generationOf, openBackend, vault } = dependencies;
   const refreshes = new Map<string, Semaphore.Semaphore>();
   const refreshLockOf = (connectorId: string) => {
     const existing = refreshes.get(connectorId);
@@ -29,7 +31,7 @@ export const makeCredentialRunner = (dependencies: {
   };
 
   /** Refreshes an OAuth session under the connector's lock and stores the new session in the Vault. */
-  const refreshOAuthSession = (connectorId: string, staleAccessToken: string | null) =>
+  const refreshOAuthSession = (connectorId: string, staleAccessToken: string | null, isCurrent: () => boolean) =>
     refreshLockOf(connectorId).withPermit(
       Effect.gen(function* () {
         const currentRaw = yield* vault.withSecret(connectorId, oauthSecretKind, (raw) => Effect.succeed(raw));
@@ -60,9 +62,11 @@ export const makeCredentialRunner = (dependencies: {
         );
         const encoded = encodeOAuthSession(refreshed);
         // Retry once on transient Vault write failure; keep using the rotated token for the in-flight call even if saving fails.
-        yield* vault
-          .putOrReplace(connectorId, oauthSecretKind, encoded)
-          .pipe(Effect.retry({ times: 1 }), Effect.ignore);
+        // Not saved when the connector was forgotten meanwhile: the id may belong to a new installation by now.
+        if (isCurrent())
+          yield* vault
+            .putOrReplace(connectorId, oauthSecretKind, encoded)
+            .pipe(Effect.retry({ times: 1 }), Effect.ignore);
         return {
           secrets: [currentRaw, encoded, ...oauthSecretsOf(current), ...oauthSecretsOf(refreshed)],
           session: refreshed,
@@ -73,6 +77,7 @@ export const makeCredentialRunner = (dependencies: {
   const runWithOAuth = <A, E, R>(
     entry: CatalogEntry,
     backend: ConnectorBackend,
+    isCurrent: () => boolean,
     use: (
       backend: ConnectorBackend,
       secret: string | null,
@@ -93,7 +98,7 @@ export const makeCredentialRunner = (dependencies: {
       let active = initial;
       let secrets: ReadonlyArray<string> = [initialRaw, ...oauthSecretsOf(initial)];
       if (isSessionExpired(initial, nowMillis) && initial.refreshToken !== null) {
-        const refreshed = yield* refreshOAuthSession(entry.id, initial.accessToken);
+        const refreshed = yield* refreshOAuthSession(entry.id, initial.accessToken, isCurrent);
         active = refreshed.session;
         secrets = [...secrets, ...refreshed.secrets];
       }
@@ -103,7 +108,7 @@ export const makeCredentialRunner = (dependencies: {
       const isDisconnected =
         fieldOf(failure, "_tag") === "BackendFailure" && fieldOf(failure, "class") === "Disconnected";
       if (!isDisconnected || active.refreshToken === null) return yield* Effect.fail(failure);
-      const refreshed = yield* refreshOAuthSession(entry.id, active.accessToken);
+      const refreshed = yield* refreshOAuthSession(entry.id, active.accessToken, isCurrent);
       const allSecrets = [...secrets, ...refreshed.secrets];
       return yield* use(backend, refreshed.session.accessToken, allSecrets, "OAuth");
     });
@@ -119,7 +124,28 @@ export const makeCredentialRunner = (dependencies: {
     ) => Effect.Effect<A, E, R>,
   ): Effect.Effect<A, E | BackendFailure | SecretMissing | VaultUnavailable, R> =>
     Effect.gen(function* () {
+      const generation = generationOf(entry.id);
+      const isCurrent = () => generationOf(entry.id) === generation;
       const backend = yield* openBackend(entry);
+      // The backend was opened for one installation and the secret is read by the connector's id alone: a secret is never sent through a backend of an installation that was forgotten meanwhile (a removal, and a new install at another address).
+      const useIfCurrent = (
+        opened: ConnectorBackend,
+        secret: string | null,
+        redactionSecrets: ReadonlyArray<string>,
+        auth: BackendAuthKind,
+      ): Effect.Effect<A, E | BackendFailure, R> =>
+        // Decided when the request is about to be sent, not when the effect is built.
+        Effect.suspend(
+          (): Effect.Effect<A, E | BackendFailure, R> =>
+            isCurrent()
+              ? use(opened, secret, redactionSecrets, auth)
+              : Effect.fail(
+                  new BackendFailure({
+                    class: "Unreachable",
+                    upstream: "The connector changed while the request was being prepared.",
+                  }),
+                ),
+        );
       return yield* Match.valueTags(credentialsOf(entry), {
         Either: ({ kind }) =>
           vault
@@ -127,19 +153,20 @@ export const makeCredentialRunner = (dependencies: {
             .pipe(
               Effect.flatMap((hasOAuth) =>
                 hasOAuth
-                  ? runWithOAuth(entry, backend, use)
-                  : vault.withSecret(entry.id, kind, (secret) => use(backend, secret, [secret], "Secret")),
+                  ? runWithOAuth(entry, backend, isCurrent, useIfCurrent)
+                  : vault.withSecret(entry.id, kind, (secret) => useIfCurrent(backend, secret, [secret], "Secret")),
               ),
             ),
-        Key: ({ kind }) => vault.withSecret(entry.id, kind, (secret) => use(backend, secret, [secret], "Secret")),
-        None: () => use(backend, null, [], "Secret"),
+        Key: ({ kind }) =>
+          vault.withSecret(entry.id, kind, (secret) => useIfCurrent(backend, secret, [secret], "Secret")),
+        None: () => useIfCurrent(backend, null, [], "Secret"),
         OAuth: () =>
           vault
             .holds(entry.id, oauthSecretKind)
             .pipe(
               Effect.flatMap((hasOAuth) =>
                 hasOAuth
-                  ? runWithOAuth(entry, backend, use)
+                  ? runWithOAuth(entry, backend, isCurrent, useIfCurrent)
                   : Effect.fail(new SecretMissing({ connector: entry.id, kind: oauthSecretKind })),
               ),
             ),

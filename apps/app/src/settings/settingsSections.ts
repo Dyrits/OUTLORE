@@ -1,6 +1,5 @@
 /** The Workshop's sections, in the order the menu lists them; the page shows the one chosen. */
 export const settingsSections = [
-  { icon: "shield", id: "permissions", label: "Permissions" },
   { icon: "sliders", id: "defaults", label: "Look and feel" },
   { icon: "code", id: "providers", label: "Providers" },
   { icon: "sliders", id: "companions", label: "Companions" },
@@ -15,6 +14,5 @@ export const settingsSections = [
 /** The identifier of a section of the Workshop. */
 export type SettingsSectionId = (typeof settingsSections)[number]["id"];
 
-/** A theme or look reload returns to Look and feel; an ordinary start keeps Permissions as the initial section. */
-export const settingsSectionOf = (resumedPlace: string | null): SettingsSectionId =>
-  resumedPlace === "Settings" ? "defaults" : "permissions";
+/** The section the Workshop opens at on every start and every arrival: the first of the menu, Look and feel. */
+export const initialSettingsSection: SettingsSectionId = settingsSections[0].id;

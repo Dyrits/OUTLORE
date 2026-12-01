@@ -8,6 +8,16 @@ Open for the owner: SPC-07 (the errand starter keeps the segmented tabs on a pho
 CHG-0815 to CHG-0817 answer CodeRabbit's reviews of pull request 8 (the review round of CHG-0818 was renumbered when `main` took CHG-0813): a failed listing stays marked through an unreachable one, a signed-out account lists no models, a key account never meets the host's `ANTHROPIC_BASE_URL`, a removal stops an open browser sign-in, a paired device cannot choose a connector's server address, and the rollback hazard of a self-hosted GitLab's credential is written down (binding the credential to its address is a later decision); a sign-in keeps an earlier failed-listing mark and overlapping listings publish what they did (CHG-0817).
 Next: the phone look at CHG-0797, reinstall GitLab at `https://gitlab.hipay.org`, check GitHub lists its tools, add a real key and send a turn.
 
+## Permissions in the Companions section · 2026-11-30 · built and tested; window and phone not looked at
+
+CHG-0819 in `0.2.14-Pre-Alpha`: the Workshop's Permissions section is gone; the Companions section has a Permissions card with the one global default permission mode chosen inline and a row that opens the Permissions page (standing permissions and history only). The Workshop opens at Look and feel. [Proof](verification/2026-11-30-companion-permissions.md): the tests failed before the change.
+Next: look at the card in the light and dark themes on the desktop and on a phone (the card's length under the Presets card, the narrow layout, the phone's "Let threads use this phone" card beneath it); a mode of a companion's or model's own is the later step the card's wording leaves room for.
+
+## PR #6 review fixes · 2026-12-01 · built and tested; replies to CodeRabbit not yet posted
+
+CHG-0820: the Auto note says each command asks; a signed-out account offers no model in the runner editor; a listing that a removal replaced writes nothing and a secret is not sent through the removed installation's backend. The review's other connector findings are answered by `main` (CHG-0815 to CHG-0817). [Proof](verification/2026-11-30-pr6-review-fixes.md).
+Next: push the branch and answer the review threads (the owner approves each); the earlier look at the Permissions card is still open.
+
 ## Connector gaps: Failed listing, GitHub session, GitLab address · 2026-11-30 · built and tested; no live token
 
 CHG-0798, CHG-0799 and CHG-0800 in `0.2.14-Pre-Alpha`: a tool listing that fails in the class `Failed` now warns the thread and shows Needs connecting (in memory, cleared by the next good listing); GitHub's entry opens an MCP session before listing; GitLab's Install step takes the address of the owner's own GitLab (`<address>/api/v4/mcp`), chosen at install. [Proof](verification/2026-11-30-connector-gaps.md): the new tests fail without the changes.

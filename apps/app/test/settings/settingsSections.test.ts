@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { settingsSectionOf, settingsSections } from "../../src/settings/settingsSections";
+import { initialSettingsSection, settingsSections } from "../../src/settings/settingsSections";
 
 describe("the Settings sections", () => {
   it("holds the Connectors section, where the Charter's Code Mode switch went", () => {
@@ -9,16 +9,17 @@ describe("the Settings sections", () => {
   it("holds the Reserves section, the usage report that used to be a place of its own", () => {
     expect(settingsSections.map((section) => section.id)).toContain("reserves");
   });
+
+  it("lists no Permissions section: the permissions are part of the Companions section", () => {
+    expect(settingsSections.map((section) => section.id)).not.toContain("permissions");
+    expect(settingsSections.map((section) => section.label)).not.toContain("Permissions");
+    expect(settingsSections.map((section) => section.id)).toContain("companions");
+  });
 });
 
-describe("resuming the Workshop after an appearance change", () => {
-  it("keeps Look and feel open when a theme or look reload returns to Settings", () => {
-    expect(settingsSectionOf("Settings")).toBe("defaults");
-  });
-
-  it("keeps Permissions as the initial section on an ordinary start", () => {
-    expect(settingsSectionOf(null)).toBe("permissions");
-    expect(settingsSectionOf("Realms")).toBe("permissions");
-    expect(settingsSectionOf("unknown")).toBe("permissions");
+describe("the Workshop's initial section", () => {
+  it("is the first section of the menu, Look and feel, now that Permissions no longer leads it", () => {
+    expect(initialSettingsSection).toBe(settingsSections[0].id);
+    expect(initialSettingsSection).toBe("defaults");
   });
 });

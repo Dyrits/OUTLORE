@@ -37,8 +37,20 @@ const usableNamesOf = (tools: ReadonlyArray<BackendTool>) => {
 
 /** The result of asking a server for its tools; each says whether it changed the failed-listing mark, read at the moment it did, so overlapping listings of one connector publish what happened and not what they saw when they began. */
 export type Listing =
-  | { readonly _tag: "Listed"; readonly tools: ReadonlyArray<BackendTool>; readonly clearedFailure: boolean }
-  | { readonly _tag: "Failed"; readonly failure: CredentialedFailure; readonly markedFailed: boolean };
+  | {
+      readonly _tag: "Listed";
+      readonly tools: ReadonlyArray<BackendTool>;
+      readonly clearedFailure: boolean;
+      /** Whether the connector was forgotten while this listing was under way: its answer is about what was forgotten, and nothing may act on it. */
+      readonly isStale: boolean;
+    }
+  | {
+      readonly _tag: "Failed";
+      readonly failure: CredentialedFailure;
+      readonly markedFailed: boolean;
+      /** Whether the connector was forgotten while this listing was under way: its answer is about what was forgotten, and nothing may act on it. */
+      readonly isStale: boolean;
+    };
 
 /** The servers opened so far and the tools each last listed. */
 export const makeToolListing = (dependencies: {
@@ -53,6 +65,9 @@ export const makeToolListing = (dependencies: {
   const cache = new Map<string, ReadonlyArray<BackendTool>>();
   // Connectors whose last listing failed in class Failed: kept in memory only, so a listing that works clears it without the owner doing anything.
   const failedListings = new Set<string>();
+  // How many times each connector was forgotten (removed, or refused): a listing that began before answers about what was forgotten, so it must not write the state of what replaced the connector under its id.
+  const generations = new Map<string, number>();
+  const generationOf = (connectorId: string) => generations.get(connectorId) ?? 0;
   const opening = Semaphore.makeUnsafe(1);
 
   const openBackend = (entry: CatalogEntry) =>
@@ -70,29 +85,35 @@ export const makeToolListing = (dependencies: {
       ),
     );
 
-  const { withCredentials } = makeCredentialRunner({ openBackend, vault });
+  const { withCredentials } = makeCredentialRunner({ generationOf, openBackend, vault });
 
   /** Asks the server for its tools again, keeping them on success and forgetting them on failure. */
   const refresh = (entry: CatalogEntry): Effect.Effect<Listing> =>
-    withCredentials(entry, (backend, secret, redactionSecrets, auth) =>
-      backend.listTools(secret, auth).pipe(Effect.map((tools) => redactedTools(tools, redactionSecrets))),
-    ).pipe(
-      Effect.map((tools): Listing => {
-        const usable = usableNamesOf(tools);
-        cache.set(entry.id, usable);
-        const clearedFailure = failedListings.delete(entry.id);
-        return { _tag: "Listed", clearedFailure, tools: usable };
-      }),
-      Effect.catch((failure) =>
-        Effect.sync((): Listing => {
-          cache.delete(entry.id);
-          // An unreachable server says nothing about an earlier unreadable answer: the mark stays until a listing succeeds or the connector is forgotten.
-          const markedFailed = failureOutcomeOf(failure).isFailed && !failedListings.has(entry.id);
-          if (markedFailed) failedListings.add(entry.id);
-          return { _tag: "Failed", failure, markedFailed };
+    Effect.suspend(() => {
+      const generation = generationOf(entry.id);
+      const isCurrent = () => generationOf(entry.id) === generation;
+      return withCredentials(entry, (backend, secret, redactionSecrets, auth) =>
+        backend.listTools(secret, auth).pipe(Effect.map((tools) => redactedTools(tools, redactionSecrets))),
+      ).pipe(
+        Effect.map((tools): Listing => {
+          const usable = usableNamesOf(tools);
+          if (!isCurrent()) return { _tag: "Listed", clearedFailure: false, isStale: true, tools: usable };
+          cache.set(entry.id, usable);
+          const clearedFailure = failedListings.delete(entry.id);
+          return { _tag: "Listed", clearedFailure, isStale: false, tools: usable };
         }),
-      ),
-    );
+        Effect.catch((failure) =>
+          Effect.sync((): Listing => {
+            if (!isCurrent()) return { _tag: "Failed", failure, isStale: true, markedFailed: false };
+            cache.delete(entry.id);
+            // An unreachable server says nothing about an earlier unreadable answer: the mark stays until a listing succeeds or the connector is forgotten.
+            const markedFailed = failureOutcomeOf(failure).isFailed && !failedListings.has(entry.id);
+            if (markedFailed) failedListings.add(entry.id);
+            return { _tag: "Failed", failure, isStale: false, markedFailed };
+          }),
+        ),
+      );
+    });
 
   const reset = (connectorId: string, isForgetting: boolean) =>
     opening.withPermit(
@@ -100,7 +121,10 @@ export const makeToolListing = (dependencies: {
         const backend = opened.get(connectorId);
         opened.delete(connectorId);
         cache.delete(connectorId);
-        if (isForgetting) failedListings.delete(connectorId);
+        if (isForgetting) {
+          generations.set(connectorId, generationOf(connectorId) + 1);
+          failedListings.delete(connectorId);
+        }
         return backend === undefined ? Effect.void : backend.close;
       }),
     );
