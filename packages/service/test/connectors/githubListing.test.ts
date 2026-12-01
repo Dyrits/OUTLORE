@@ -3,9 +3,10 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { connectorBackendsLayer } from "../../src/connectors/backends/defaultBackends.ts";
 import { httpMcpBackend } from "../../src/connectors/backends/httpMcp.ts";
+import { hasBearerChallenge } from "../../src/connectors/backends/httpMcpTransport.ts";
 import type { CatalogBackend, CatalogEntry } from "../../src/connectors/catalog.ts";
 import { githubEntry } from "../../src/connectors/entries/github.ts";
-import { numberFieldOf, textFieldOf } from "../../src/core/index.ts";
+import { fieldOf, textFieldOf } from "../../src/core/index.ts";
 import { install, inWorld, untilIdle } from "../fixtures/connectorWorld.ts";
 import { listTools } from "../fixtures/mcp.ts";
 import { call, startMission } from "../fixtures/service.ts";
@@ -36,7 +37,7 @@ const authAnswerOf = (request: IncomingMessage) => {
 
 type Stand = { readonly sessionHeaders: Array<string | undefined>; readonly url: string };
 
-const githubStandIn = (options: { readonly garbage?: boolean } = {}) =>
+const githubStandIn = (options: { readonly garbage?: boolean; readonly wwwAuthenticate?: string } = {}) =>
   Effect.acquireRelease(
     Effect.callback<Stand & { readonly close: () => void }, Error>((resume) => {
       const sessionHeaders: Array<string | undefined> = [];
@@ -50,7 +51,7 @@ const githubStandIn = (options: { readonly garbage?: boolean } = {}) =>
             response
               .writeHead(refusal.status, {
                 "content-type": "text/plain; charset=utf-8",
-                "www-authenticate": refusal.www,
+                "www-authenticate": options.wwwAuthenticate ?? refusal.www,
               })
               .end(
                 refusal.status === 400 ? "bad request: Authorization header is badly formatted\n" : "unauthorized\n",
@@ -58,9 +59,9 @@ const githubStandIn = (options: { readonly garbage?: boolean } = {}) =>
             return;
           }
           const message: unknown = JSON.parse(Buffer.concat(chunks).toString());
-          const id = numberFieldOf(message, "id");
+          const id = fieldOf(message, "id");
           const method = textFieldOf(message, "method");
-          if (id === null) {
+          if (typeof id !== "number") {
             response.writeHead(202).end();
             return;
           }
@@ -176,4 +177,41 @@ describe("the GitHub connector's tool listing", () => {
       ),
     ),
   );
+
+  it.live("matches a Bearer challenge in any position on HTTP 400 and ignores look-alike schemes", () =>
+    Effect.gen(function* () {
+      const multi = yield* githubStandIn({
+        wwwAuthenticate: `Basic realm="mcp", ${challenge("invalid_token", "Invalid token")}`,
+      }).pipe(
+        Effect.flatMap((stand) => Effect.flip(httpMcpBackend(httpOf(stand.url)).listTools(`Bearer ${goodToken}`))),
+      );
+      expect(multi.httpStatus).toBe(400);
+      expect(multi.class).toBe("Disconnected");
+
+      const lookAlike = yield* githubStandIn({ wwwAuthenticate: 'Bearer-Other realm="mcp"' }).pipe(
+        Effect.flatMap((stand) => Effect.flip(httpMcpBackend(httpOf(stand.url)).listTools(`Bearer ${goodToken}`))),
+      );
+      expect(lookAlike.httpStatus).toBe(400);
+      expect(lookAlike.class).toBe("Failed");
+    }),
+  );
+});
+
+describe("hasBearerChallenge", () => {
+  it("matches complete case-insensitive Bearer schemes in any challenge position", () => {
+    expect(hasBearerChallenge("Bearer")).toBe(true);
+    expect(hasBearerChallenge('bearer error="invalid_token"')).toBe(true);
+    expect(hasBearerChallenge('Basic realm="mcp", Bearer error="invalid_token"')).toBe(true);
+    expect(hasBearerChallenge('Basic realm="mcp", error="x", Bearer')).toBe(true);
+  });
+
+  it("rejects look-alike schemes, auth-params named bearer, and Bearer inside quoted strings", () => {
+    expect(hasBearerChallenge("")).toBe(false);
+    expect(hasBearerChallenge('Basic realm="mcp"')).toBe(false);
+    expect(hasBearerChallenge('Bearer-Other realm="mcp"')).toBe(false);
+    expect(hasBearerChallenge('Basic realm="mcp", Bearer-Other')).toBe(false);
+    expect(hasBearerChallenge('Basic realm="mcp", bearer="true"')).toBe(false);
+    expect(hasBearerChallenge('Basic realm="a, Bearer b"')).toBe(false);
+    expect(hasBearerChallenge('Basic realm="a \\" , Bearer b"')).toBe(false);
+  });
 });
