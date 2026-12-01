@@ -5,18 +5,19 @@ import type { FileChange } from "../core/index.ts";
 import { PriceTable, type TurnOutcome, touchMission } from "../core/index.ts";
 import { readContextLimit } from "../lore/index.ts";
 import { callDescriptionOf, saveActivityChange } from "./activities.ts";
-import { fallBackToBackup, resetBackupStep } from "./backups.ts";
+import { resetBackupStep } from "./backups.ts";
 import { enforceBudgets } from "./budgets.ts";
 import { answerExchanges, refuseExchanges, releaseContext } from "./companionExchanges.ts";
 import { readCompanionOfThread } from "./companionThreads.ts";
 import { readLatestContextUsed, recordContextReading } from "./contextReadings.ts";
 import { contextLimitLineOf, hasReachedLimit } from "./contextWarning.ts";
+import { fallBackAfterFailure } from "./fallbackChain.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { insertThreadLine, isRunnerChangedSince, isSessionOfThread } from "./handover.ts";
 import { endTurn, failTurn } from "./lifecycle.ts";
 import { insertReply } from "./messaging.ts";
 import { deliverMessages, listThreadsWithPending } from "./pendingMessages.ts";
-import { fallBackAfterFailure, finishRitualRun } from "./rituals.ts";
+import { finishRitualRun } from "./rituals.ts";
 import { readThreadKind, threadKindRules } from "./threadKind.ts";
 import { type Admitted, isCurrentTurn } from "./turnAdmission.ts";
 import type { TurnScope } from "./turnScopes.ts";
@@ -193,12 +194,8 @@ export const recordTurnFailure = Effect.fnUntraced(function* (
   yield* touchMission(turn.missionId, now);
   const threadsToWake: string[] = [];
   if (shouldFallBack && !(yield* isRunnerChangedSince(threadId, turn))) {
-    if (turnEnd === "finishRitualRun") {
-      const ritual = yield* fallBackAfterFailure(threadId, reason);
-      threadsToWake.push(...ritual.followUps.threadsToWake);
-    }
-    const backup = yield* fallBackToBackup(threadId, reason);
-    threadsToWake.push(...backup.followUps.threadsToWake);
+    const fallback = yield* fallBackAfterFailure(threadId, reason);
+    threadsToWake.push(...fallback.followUps.threadsToWake);
   }
   return changed(null, {
     threadsToWake: [...new Set([...threadsToWake, ...(yield* listThreadsWithPending(turn.missionId, threadId))])],

@@ -10,9 +10,9 @@ import {
   notFound,
   readGlobalBudget,
 } from "../core/index.ts";
-import { fallBackToBackup } from "./backups.ts";
 import { accountLabelOf, type BudgetScope, isScopeReached, scopeOfStop, threadsWhere } from "./budgetScopes.ts";
 import { enforceBudgets, insertEvent, insertGlobalEvent, releaseBudgets, stopScope } from "./budgets.ts";
+import { fallBackAtBudget } from "./fallbackChain.ts";
 import { changed } from "./followUps.ts";
 import { haltThreads, isHeldForOf, releaseThread } from "./lifecycle.ts";
 
@@ -72,7 +72,7 @@ export const switchAtBudget = Effect.fnUntraced(function* (stopId: string) {
   // undone when it has no backup to take.
   yield* releaseThread(stop.threadId);
   const reason = `Account ${yield* accountLabelOf(scope)} reached its budget`;
-  const switched = yield* fallBackToBackup(stop.threadId, reason, { isOtherAccountRequired: true });
+  const switched = yield* fallBackAtBudget(stop.threadId, reason);
   if (!switched.followUps.isChanged)
     return yield* invalid("This thread has no backup Companion on another account that can take this message.");
   const others = (yield* heldThreadsOf(scope)).filter((thread) => thread.id !== stop.threadId);
