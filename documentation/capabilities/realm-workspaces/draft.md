@@ -18,13 +18,13 @@ Target hierarchy: `Realm > Outpost > Quest > Errand`.
 2. **Borderlands per Realm**: the quests of a Realm that belong to no Outpost. Quests need an explicit realm; today it is derived from the top thread's workspace.
 3. **A Realm is an entity of its host** (a `realms` table in the host's `outlore.sqlite`, with name, Crest, and theme). Its host binding is the host it was created on. The device caches each Realm's card keyed by `(hostId, realmId)` so Crests of unreachable hosts still show. A Realm does not move between hosts.
 4. **Rename in code first**: one mechanical batch turns `realm` into `outpost` (contracts, service, app), guided by the typecheck, before the new Realm exists. The `workspaces` table keeps its name. A host refuses a paired device of another release, so the renamed contracts need no wire compatibility.
-5. **Splits**: an arbitrary tree of horizontal and vertical splits, capped at four leaves. A Reply still opens to the right of its source. The layout is stored on the device, per Realm. Panes never mix Realms. A phone flattens the tree to a stack by recency. To be tried in the build.
+5. **Splits**: an arbitrary tree of horizontal and vertical splits, at most 4 columns and 2 rows (8 panes) in any shape (the owner, 2026-12-01). A row keeps only the columns that fit at the minimum pane width (380 px today); the least recently used panes fold to notches. A Reply still opens to the right of its source. The layout is stored on the device, per Realm. Panes never mix Realms. A phone flattens the tree to a stack by recency. To be tried in the build.
 6. **Crests come back**, reduced: a Realm's Crest is a fixed shield whose color derives from its hue, with an emblem. CHG-0452 removed the first system.
 
 ## Agreed, second part (owner, 2026-12-01; CHG-0823)
 
 1. **Sidebar**: round two's proposals 8 and 10, "especially 10": search first, a Needs you and Running list, Outposts on one line with a flyout, Crests as a floating pill, and saved split layouts as the pins, each a mini-map. [Round three](../../art-direction/2026-12-01-realm-sidebar-options-3.html) mixes them.
-2. It implies: no quest list at rest, Errands never in the sidebar, a layout is per Realm and per device with at most four panes, a layout row shows the worst state of its panes, and on a phone a layout opens as a sheet listing its panes.
+2. It implies: no quest list at rest, Errands never in the sidebar, a layout is per Realm and per device with at most 4 columns and 2 rows, a layout row shows the worst state of its panes, and on a phone a layout opens as a sheet listing its panes.
 3. **Look per Realm**, since the theme is per Realm ("it depends", the owner guessed per Realm).
 4. **Default Realm** of the migration: named **Iskios**, holding every existing Outpost and quest of no Outpost.
 5. **Alpha version**: `0.3.0-Alpha` (the owner's proposal, to confirm at the release).
