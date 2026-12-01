@@ -366,6 +366,24 @@ describe("a process that wakes itself between turns", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("runs a wake on the live process although its restart key has changed since the last turn", () =>
+    Effect.gen(function* () {
+      const { connections, protocol, resumed } = wakingProtocolOf();
+      const pool = yield* makeHarnessProcesses(protocol, { idleTimeout: "10 minutes" });
+      yield* pool.runTurn(turnRequestOf({ model: "haiku" }));
+      stir(connections);
+
+      // The wake carries no prompt, so a key built again at its start (connectors, access) must not retire its process.
+      const outcome = yield* pool
+        .runTurn(turnRequestOf({ isBackgroundWake: true, model: "sonnet", text: "" }))
+        .pipe(Effect.result);
+      expect(outcome._tag).toBe("Success");
+      expect(resumed).toHaveLength(1);
+      expect(connections).toHaveLength(1);
+      expect(connections[0]?.isClosed).toBe(false);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("closes the process when its wake is refused, which would otherwise run unseen", () =>
     Effect.gen(function* () {
       const { closed, connections, protocol, signals } = wakingProtocolOf();

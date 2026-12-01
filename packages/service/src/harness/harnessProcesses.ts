@@ -86,7 +86,9 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
     const runKey = runKeyOf(request);
     const key = yield* Effect.sync(() => protocol.restartKeyOf(request));
     const existing = entries.get(runKey);
-    if (existing !== undefined && (existing.key !== key || existing.connection.hasExited())) close(runKey);
+    // A wake runs the work its own process began, with no prompt to carry a changed setting: its key, built again from what the thread is now (connectors, access), does not retire that process; the next turn with a prompt restarts it.
+    const isKeyChanged = existing !== undefined && existing.key !== key && request.isBackgroundWake !== true;
+    if (existing !== undefined && (isKeyChanged || existing.connection.hasExited())) close(runKey);
     const kept = entries.get(runKey);
     if (kept !== undefined) {
       if (kept.idleTimer !== null) clearTimeout(kept.idleTimer);
