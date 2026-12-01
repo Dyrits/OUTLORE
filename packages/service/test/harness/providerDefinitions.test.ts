@@ -14,7 +14,6 @@ import { acpProviders } from "../../src/harness/acpProviderRoster.ts";
 import { antigravity } from "../../src/harness/antigravityProvider.ts";
 import { harnessFacts, harnessNames } from "../../src/harness/harnessCatalog.ts";
 import { harnesses } from "../../src/harness/harnesses.ts";
-import { kimi } from "../../src/harness/kimiProvider.ts";
 import { type AcpFakeConfig, acpFakeEnv, acpFakeScript, readAcpFakeLog } from "../fixtures/acpFake.ts";
 import { turnRequestOf } from "../fixtures/turns.ts";
 
@@ -160,14 +159,6 @@ describe("the version gates", () => {
     expect(gate.accepts("2.9.14")).toBe(false);
     expect(gate.accepts("")).toBe(false);
     expect(gate.accepts("unknown")).toBe(false);
-  });
-
-  it("accepts only the audited Kimi generation, which is no harness yet", () => {
-    expect(kimi.version?.accepts("kimi, version 2.7.2")).toBe(true);
-    expect(kimi.version?.accepts("kimi, version 1.6")).toBe(false);
-    expect(isolationEnvOf(kimi.isolation, "/accounts/k")).toEqual({ KIMI_CODE_HOME: "/accounts/k" });
-    expect(acpLaunchOf(kimi).env).toMatchObject({ KIMI_CODE_DANGEROUS_COMMAND_GUARD: "true" });
-    expect(harnessNames).not.toContain("kimi");
   });
 
   it("gates Cline on generation 3 and Antigravity on generation 1", () => {

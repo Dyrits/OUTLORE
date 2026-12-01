@@ -11,7 +11,13 @@ import {
   readSettings,
   reportedChangeOf,
 } from "../core/index.ts";
-import { type HarnessTools, qualifiedToolNameOf, removedAccountReasonOf, toolServerName } from "../harness/index.ts";
+import {
+  type HarnessTools,
+  harnessFacts,
+  qualifiedToolNameOf,
+  removedAccountReasonOf,
+  toolServerName,
+} from "../harness/index.ts";
 import type { Vault } from "../vault/index.ts";
 import { keyProblemOf } from "./accountKeys.ts";
 import type { Approvals } from "./approvals.ts";
@@ -92,9 +98,9 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
     const { shouldStreamReplies, shouldUseCodeMode } = yield* local(readSettings);
     const terms = yield* local(readApprovalTerms(threadId, turn.harness).pipe(Effect.provideService(Harness, harness)));
     const { context, cwd, isInWorkspace, note } = yield* local(prepareStartingContext(threadId));
-    // A new session gets the whole conversation. Codex may omit interrupted input from its resumed context.
+    // A new session gets the whole conversation; a harness that drops interrupted input from a resumed session gets it replayed.
     const interrupted =
-      turn.sessionId !== null && turn.harness === "codex"
+      turn.sessionId !== null && !harnessFacts[turn.harness].canResumeInterruptedInput
         ? yield* local(readInterruptedConversation(threadId, turn.turnId, turn.model))
         : null;
     const history =

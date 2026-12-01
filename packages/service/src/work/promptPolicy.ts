@@ -105,8 +105,7 @@ export const makePromptPolicy = Effect.fnUntraced(function* ({
     const authority = yield* readAuthorityHarness(threadId).pipe(Effect.provideService(SqlClient.SqlClient, sql));
     return yield* needsOf({
       canWorkOutsideSandbox: terms.canWorkOutsideSandbox,
-      containment:
-        authority === null ? "Unprotected" : (harness.containmentOf?.(authority, terms.approvalLevel) ?? "Unprotected"),
+      containment: authority === null ? "Unprotected" : harness.containmentOf(authority, terms.approvalLevel),
       editFolders: stored === null ? [] : editFoldersOf(threadId, stored),
       input,
       isEscape,

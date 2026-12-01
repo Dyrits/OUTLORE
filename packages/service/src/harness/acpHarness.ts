@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { type Containment, type HarnessAdapter, readImages, type SteeredMessage } from "../core/index.ts";
+import { readImages, type SteeredMessage, unprotectedAdapterOf } from "../core/index.ts";
 import type { AcpConnection, AcpHarnessOptions } from "./acpDialect.ts";
 import { steerAcpPrompt } from "./acpPrompt.ts";
 import { acpRestartKeyOf } from "./acpSession.ts";
@@ -55,7 +55,4 @@ const acpProtocolOf = (options: AcpHarnessOptions): HarnessProtocol<AcpConnectio
  * These agents run without a sandbox Outlore enforces here, so the adapter reports Unprotected: every tool call it asks about asks the owner.
  */
 export const makeAcpHarness = (options: AcpHarnessOptions) =>
-  Effect.map(
-    makeHarnessProcesses(acpProtocolOf(options), options),
-    (adapter) => ({ ...adapter, containmentOf: (): Containment => "Unprotected" }) satisfies HarnessAdapter,
-  );
+  Effect.map(makeHarnessProcesses(acpProtocolOf(options), options), unprotectedAdapterOf);

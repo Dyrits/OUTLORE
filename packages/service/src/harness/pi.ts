@@ -9,6 +9,7 @@ import {
   type TurnRequest,
   textFieldOf,
   turnMessageOf,
+  unprotectedAdapterOf,
 } from "../core/index.ts";
 import { accountEnvironmentOf } from "./harnessCatalog.ts";
 import { type HarnessConnection, type HarnessProtocol, makeHarnessProcesses } from "./harnessProcesses.ts";
@@ -251,4 +252,4 @@ const piProtocolOf = (options: PiOptions): HarnessProtocol<PiConnection> => ({
 
 /** Runs each thread on one kept Pi process with every tool source denied; the processes close with the scope that made them. */
 export const makePiHarness = (options: PiOptions): Effect.Effect<HarnessAdapter, never, Scope.Scope> =>
-  makeHarnessProcesses(piProtocolOf(options), options);
+  Effect.map(makeHarnessProcesses(piProtocolOf(options), options), unprotectedAdapterOf);

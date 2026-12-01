@@ -1,4 +1,10 @@
-import { type HarnessName, harnessDescriptors, harnessLabels, harnessNames } from "@outlore/contracts";
+import {
+  type HarnessName,
+  harnessDescriptors,
+  harnessLabels,
+  harnessNames,
+  type ImageInputSupport,
+} from "@outlore/contracts";
 import { Record } from "effect";
 import { isComputerOnly, isolationEnvOf } from "./accountIsolation.ts";
 import { keyEnvironmentOf } from "./accountKeys.ts";
@@ -6,14 +12,13 @@ import { acpHarnessServiceFacts } from "./acpHarnessFacts.ts";
 import { type AcpSignInCommand, acpSignInOf, type VersionGate } from "./acpProviderDefinition.ts";
 import { acpProviders } from "./acpProviderRoster.ts";
 import {
-  claudeCheapestModel,
   claudeModels,
   type HarnessServiceFacts,
   nativeHarnessServiceFacts,
   type SandboxAdvice,
 } from "./nativeHarnessFacts.ts";
 
-export { claudeCheapestModel, claudeModels, harnessLabels, harnessNames, type SandboxAdvice };
+export { claudeModels, harnessLabels, harnessNames, type SandboxAdvice };
 
 // What Outlore knows of each harness without running it (provider-accounts).
 // The registry (harnesses.ts) adds how each one runs; these facts stay apart so the modules a harness's adapter needs can read them.
@@ -21,13 +26,20 @@ export { claudeCheapestModel, claudeModels, harnessLabels, harnessNames, type Sa
 /** A harness's own sign-in command: its arguments and the environment it runs with. */
 export type SignInCommand = AcpSignInCommand;
 
+/** Every plan-limit window covers every model when a harness does not group windows by model. */
+const allModelsMatch = () => true;
+
 /** What Outlore knows of one harness without running it. */
 export type HarnessFacts = Omit<
   HarnessServiceFacts,
-  "legacyExecutable" | "sandboxAdvice" | "signInArgs" | "signInEnv"
+  "isPlanLimitFor" | "legacyExecutable" | "sandboxAdvice" | "signInArgs" | "signInEnv"
 > & {
   /** The usual model company when the model's own identifier names none, derived from `harnessDescriptors`. */
   readonly company: string;
+  /** Whether the harness reads attached images: always, never yet, or per model from its model list, derived from `harnessDescriptors`. */
+  readonly imageInput: ImageInputSupport;
+  /** Whether a plan-limit window with `label` applies to `model`. */
+  readonly isPlanLimitFor: (label: string, model: string) => boolean;
   /** The harness's name as the owner reads it, derived from `harnessDescriptors`. */
   readonly label: string;
   /** An older executable name preferred when already installed on `PATH`, or null when none exists. */
@@ -45,12 +57,14 @@ const harnessServiceFacts = {
   ...nativeHarnessServiceFacts,
 } as const satisfies Record<HarnessName, HarnessServiceFacts>;
 
-/** Each harness's facts, by name, with its shared label and company derived from `@outlore/contracts`. */
+/** Each harness's facts, by name, with its shared label, company, and image support derived from `@outlore/contracts`. */
 export const harnessFacts: Record<HarnessName, HarnessFacts> = Record.map(
   harnessServiceFacts,
   (facts: HarnessServiceFacts, name): HarnessFacts => ({
     ...facts,
     company: harnessDescriptors[name].company,
+    imageInput: harnessDescriptors[name].imageInput,
+    isPlanLimitFor: facts.isPlanLimitFor ?? allModelsMatch,
     label: harnessDescriptors[name].label,
     legacyExecutable: facts.legacyExecutable ?? null,
     sandboxAdvice: facts.sandboxAdvice ?? null,

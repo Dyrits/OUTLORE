@@ -1,10 +1,14 @@
 import {
   harnessLabels as contractHarnessLabels,
   harnessNames as contractHarnessNames,
+  type HarnessName,
   harnessDescriptors,
+  type ImageInputSupport,
+  type ModelChoice,
 } from "@outlore/contracts";
 import { Effect, Record } from "effect";
 import { describe, expect, it } from "vitest";
+import type { Containment } from "../../src/core/index.ts";
 import {
   approvalInstructionsOf,
   commandEnvVarOf,
@@ -15,6 +19,7 @@ import {
   harnessNames,
   makeHarnessRouter,
 } from "../../src/harness/index.ts";
+import { contextLimitLineOf } from "../../src/work/contextWarning.ts";
 
 describe("deriving service harness tables from one definition", () => {
   it("re-exports harnessLabels and harnessNames directly from contracts", () => {
@@ -75,7 +80,7 @@ describe("deriving service harness tables from one definition", () => {
     }
   });
 
-  it("builds a router covering every registered harness from harnesses", () =>
+  it("builds a router covering every registered harness with a containment answer and Vault denial report", () =>
     Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
@@ -85,9 +90,160 @@ describe("deriving service harness tables from one definition", () => {
             sandboxProblem: "disabled in unit test",
           });
           for (const name of harnessNames) {
-            expect(["Sandboxed", "Unprotected"]).toContain(router.containmentOf?.(name, "RiskyOnly"));
+            const containment = router.containmentOf(name, "RiskyOnly");
+            expect(["Sandboxed", "Unprotected"]).toContain(containment);
+            if (harnessFacts[name].containment === "Unprotected") {
+              expect(containment).toBe("Unprotected");
+              expect(yield* router.readVaultDenial(name, "/tmp/unused-vault")).toMatchObject({
+                harness: name,
+                status: "AsksFirst",
+              });
+            }
           }
+          expect(router.containmentOf("codex", "RiskyOnly")).toBe("Sandboxed");
+          expect(router.containmentOf("claude", "RiskyOnly")).toBe("Unprotected");
         }),
       ),
     ));
+
+  it("declares containment, sandbox escalation, image support, compaction, resume, cheapest model, and plan-limit matching for every registered harness", () => {
+    const expected = {
+      antigravity: {
+        canCompactItself: false,
+        canResumeInterruptedInput: true,
+        cheapestModel: "default",
+        containment: "Unprotected",
+        hasAutomaticEscalation: false,
+        hasGroupedPlanLimits: true,
+        imageInput: "Supported",
+      },
+      claude: {
+        canCompactItself: true,
+        canResumeInterruptedInput: true,
+        cheapestModel: "claude-haiku-5-5",
+        containment: "Sandboxed",
+        hasAutomaticEscalation: false,
+        hasGroupedPlanLimits: false,
+        imageInput: "Supported",
+      },
+      cline: {
+        canCompactItself: false,
+        canResumeInterruptedInput: true,
+        cheapestModel: "default",
+        containment: "Unprotected",
+        hasAutomaticEscalation: false,
+        hasGroupedPlanLimits: false,
+        imageInput: "Supported",
+      },
+      codex: {
+        canCompactItself: false,
+        canResumeInterruptedInput: false,
+        cheapestModel: "default",
+        containment: "Sandboxed",
+        hasAutomaticEscalation: true,
+        hasGroupedPlanLimits: false,
+        imageInput: "PerModel",
+      },
+      copilot: {
+        canCompactItself: false,
+        canResumeInterruptedInput: true,
+        cheapestModel: "default",
+        containment: "Unprotected",
+        hasAutomaticEscalation: false,
+        hasGroupedPlanLimits: false,
+        imageInput: "Supported",
+      },
+      cursor: {
+        canCompactItself: false,
+        canResumeInterruptedInput: true,
+        cheapestModel: "default",
+        containment: "Unprotected",
+        hasAutomaticEscalation: false,
+        hasGroupedPlanLimits: false,
+        imageInput: "Supported",
+      },
+      devin: {
+        canCompactItself: false,
+        canResumeInterruptedInput: true,
+        cheapestModel: "default",
+        containment: "Unprotected",
+        hasAutomaticEscalation: false,
+        hasGroupedPlanLimits: false,
+        imageInput: "Supported",
+      },
+      hermes: {
+        canCompactItself: false,
+        canResumeInterruptedInput: true,
+        cheapestModel: "default",
+        containment: "Unprotected",
+        hasAutomaticEscalation: false,
+        hasGroupedPlanLimits: false,
+        imageInput: "Supported",
+      },
+      muse: {
+        canCompactItself: false,
+        canResumeInterruptedInput: true,
+        cheapestModel: "default",
+        containment: "Unprotected",
+        hasAutomaticEscalation: false,
+        hasGroupedPlanLimits: false,
+        imageInput: "Supported",
+      },
+      opencode: {
+        canCompactItself: false,
+        canResumeInterruptedInput: true,
+        cheapestModel: "default",
+        containment: "Sandboxed",
+        hasAutomaticEscalation: false,
+        hasGroupedPlanLimits: false,
+        imageInput: "Supported",
+      },
+      pi: {
+        canCompactItself: false,
+        canResumeInterruptedInput: true,
+        cheapestModel: "default",
+        containment: "Unprotected",
+        hasAutomaticEscalation: false,
+        hasGroupedPlanLimits: false,
+        imageInput: "Unsupported",
+      },
+      vibe: {
+        canCompactItself: false,
+        canResumeInterruptedInput: true,
+        cheapestModel: "default",
+        containment: "Unprotected",
+        hasAutomaticEscalation: false,
+        hasGroupedPlanLimits: false,
+        imageInput: "Supported",
+      },
+    } satisfies Record<
+      HarnessName,
+      {
+        readonly canCompactItself: boolean;
+        readonly canResumeInterruptedInput: boolean;
+        readonly cheapestModel: ModelChoice;
+        readonly containment: Containment;
+        readonly hasAutomaticEscalation: boolean;
+        readonly hasGroupedPlanLimits: boolean;
+        readonly imageInput: ImageInputSupport;
+      }
+    >;
+
+    for (const name of harnessNames) {
+      const facts = harnessFacts[name];
+      const row = expected[name];
+      expect(facts.containment, name).toBe(row.containment);
+      expect(facts.canCompactItself, name).toBe(row.canCompactItself);
+      expect(facts.canResumeInterruptedInput, name).toBe(row.canResumeInterruptedInput);
+      expect(facts.cheapestModel, name).toBe(row.cheapestModel);
+      expect(facts.imageInput, name).toBe(row.imageInput);
+      expect(facts.imageInput, name).toBe(harnessDescriptors[name].imageInput);
+      expect(facts.sandboxAdvice?.hasAutomaticEscalation ?? false, name).toBe(row.hasAutomaticEscalation);
+      if (facts.containment === "Unprotected") expect(facts.sandboxAdvice, name).toBeNull();
+      expect(facts.isPlanLimitFor("Others · Weekly", "gemini-4-neon-medium"), name).toBe(!row.hasGroupedPlanLimits);
+      const line = contextLimitLineOf({ isSoftLimit: true, tokens: 100_000 }, name);
+      if (row.canCompactItself) expect(line, name).toContain(`${facts.label} also compacts on its own`);
+      else expect(line, name).not.toContain("also compacts on its own");
+    }
+  });
 });

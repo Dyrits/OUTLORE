@@ -1,4 +1,5 @@
 import type { HarnessName } from "@outlore/contracts";
+import { harnessFacts } from "../harness/index.ts";
 
 // The line a thread gets when its context reaches the limit (thread-panel, The context gauge; CHG-0509).
 
@@ -18,10 +19,10 @@ export const contextLimitLineOf = (
     : `This thread's context has reached its model's window of ${size} tokens, so the model may lose early detail or fail.`;
   const offer =
     "To compact it, open a new errand for the next part of the work: the quest's journal carries what this thread learned.";
-  const own =
-    harness === "claude"
-      ? " Claude Code also compacts on its own near its model's window, and says so here when it does."
-      : "";
+  const facts = harnessFacts[harness];
+  const own = facts.canCompactItself
+    ? ` ${facts.label} also compacts on its own near its model's window, and says so here when it does.`
+    : "";
   return `${reached} ${offer}${own}`;
 };
 

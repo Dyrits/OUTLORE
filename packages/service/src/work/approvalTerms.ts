@@ -23,8 +23,7 @@ export const readApprovalTerms = Effect.fnUntraced(function* (threadId: string, 
   const permissions = yield* listThreadPermissions(threadId);
   return {
     ...modeTerms,
-    // A harness whose adapter reports nothing counts as unprotected, as Approvals judges it (approvals.ts).
-    containment: harness.containmentOf?.(harnessName, modeTerms.approvalLevel) ?? "Unprotected",
+    containment: harness.containmentOf(harnessName, modeTerms.approvalLevel),
     permissionKinds: permissionKindsOf(permissions),
   } satisfies ApprovalTerms;
 });

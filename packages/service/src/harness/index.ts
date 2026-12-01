@@ -20,7 +20,6 @@ export { claudeChoicesOf, claudePromptAnswerOf } from "./claudeChoices.ts";
 export { type CodexOptions, makeCodexHarness } from "./codex.ts";
 export { fakeHarnessLayer } from "./fakeHarness.ts";
 export {
-  claudeCheapestModel,
   commandEnvVarOf,
   defaultCommandOf,
   harnessFacts,

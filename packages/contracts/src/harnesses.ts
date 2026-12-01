@@ -3,32 +3,37 @@ import { AccountId } from "./ids.ts";
 
 // Harnesses and the provider accounts they sign in with (provider-accounts).
 
-/** One harness's shared identity: its owner-facing label, usual model company, and display order. */
+/** Whether a harness reads attached images: always, never yet, or decided per model from its model list (message-attachments). */
+export type ImageInputSupport = "Supported" | "PerModel" | "Unsupported";
+
+/** One harness's shared identity: its owner-facing label, usual model company, image support, and display order. */
 export type HarnessDescriptor = {
   /** The usual model company when the model's own identifier names none. */
   readonly company: string;
+  /** Whether the harness reads attached images: always, never yet, or per model from its model list. */
+  readonly imageInput: ImageInputSupport;
   /** The harness's name as the owner reads it. */
   readonly label: string;
   /** The harness's position across pickers, Settings, and usage charts, lowest first. */
   readonly order: number;
 };
 
-/** Every harness's shared identity, keyed by wire name: the single source of truth for names, labels, companies, and display order. */
+/** Every harness's shared identity, keyed by wire name: the single source of truth for names, labels, companies, image support, and display order. */
 export const harnessDescriptors = {
   // Antigravity fronts Google's Gemini models; GitHub Copilot fronts GitHub's; Devin fronts Cognition's.
-  antigravity: { company: "Google", label: "Gemini (Antigravity)", order: 11 },
-  claude: { company: "Anthropic", label: "Claude Code", order: 0 },
+  antigravity: { company: "Google", imageInput: "Supported", label: "Gemini (Antigravity)", order: 11 },
+  claude: { company: "Anthropic", imageInput: "Supported", label: "Claude Code", order: 0 },
   // Hermes, Muse, Pi, Cline, and Cursor front several companies' models behind their own runtime, so each harness's name stands in for one.
-  cline: { company: "Cline", label: "Cline", order: 9 },
-  codex: { company: "OpenAI", label: "Codex", order: 1 },
-  copilot: { company: "GitHub", label: "GitHub Copilot", order: 8 },
-  cursor: { company: "Cursor", label: "Cursor", order: 7 },
-  devin: { company: "Cognition", label: "Devin", order: 10 },
-  hermes: { company: "Hermes", label: "Hermes", order: 4 },
-  muse: { company: "Muse", label: "Muse", order: 5 },
-  opencode: { company: "OpenCode", label: "OpenCode", order: 2 },
-  pi: { company: "Pi", label: "Pi", order: 6 },
-  vibe: { company: "Mistral", label: "Mistral Vibe", order: 3 },
+  cline: { company: "Cline", imageInput: "Supported", label: "Cline", order: 9 },
+  codex: { company: "OpenAI", imageInput: "PerModel", label: "Codex", order: 1 },
+  copilot: { company: "GitHub", imageInput: "Supported", label: "GitHub Copilot", order: 8 },
+  cursor: { company: "Cursor", imageInput: "Supported", label: "Cursor", order: 7 },
+  devin: { company: "Cognition", imageInput: "Supported", label: "Devin", order: 10 },
+  hermes: { company: "Hermes", imageInput: "Supported", label: "Hermes", order: 4 },
+  muse: { company: "Muse", imageInput: "Supported", label: "Muse", order: 5 },
+  opencode: { company: "OpenCode", imageInput: "Supported", label: "OpenCode", order: 2 },
+  pi: { company: "Pi", imageInput: "Unsupported", label: "Pi", order: 6 },
+  vibe: { company: "Mistral", imageInput: "Supported", label: "Mistral Vibe", order: 3 },
 } as const satisfies Record<string, HarnessDescriptor>;
 
 // Uses `.sort` on the fresh array returned by `Record.keys` because Hermes on Android lacks `Array.prototype.toSorted`.

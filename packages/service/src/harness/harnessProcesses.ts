@@ -233,5 +233,5 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
     readPlanLimits: () => Effect.succeed(null),
     runTurn,
     steer,
-  } satisfies HarnessAdapter;
+  } satisfies Omit<HarnessAdapter, "containmentOf" | "readVaultDenial">;
 });

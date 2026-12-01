@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { HarnessTools, harnessLabels, type Runner } from "../harness/index.ts";
+import { HarnessTools, harnessFacts, harnessLabels, type Runner } from "../harness/index.ts";
 import { configDirectoryOf } from "./accounts.ts";
 import { isNotBeingDeletedOf } from "./questVisibility.ts";
 import { AccountsRoot } from "./threads.ts";
@@ -9,20 +9,21 @@ import { AccountsRoot } from "./threads.ts";
 // does not, instead of letting the harness drop them without a word.
 
 /**
- * Why the runner cannot read images, or null when it can or nothing says it cannot. Claude Code reads them; Codex
- * lists each model's input kinds, and its own default is the first it lists; OpenCode's agent advertises images
- * but says nothing per model, so an unlisted or unknown model is allowed.
+ * Why the runner cannot read images, or null when it can or nothing says it cannot.
+ * Reads image support from `harnessFacts`: unsupported harnesses refuse at once, per-model harnesses check the model's own `inputsImages` flag, and supported harnesses allow it.
  */
 export const imageRefusalOf = Effect.fnUntraced(function* (runner: Pick<Runner, "accountId" | "harness" | "model">) {
-  if (runner.harness === "pi")
-    return `${harnessLabels.pi} cannot read images yet. Choose a Companion that can, or send the message without them.`;
-  if (runner.harness !== "codex") return null;
+  const support = harnessFacts[runner.harness].imageInput;
+  const label = harnessLabels[runner.harness];
+  if (support === "Unsupported")
+    return `${label} cannot read images yet. Choose a Companion that can, or send the message without them.`;
+  if (support === "Supported") return null;
   const tools = yield* HarnessTools;
   const accountsRoot = yield* AccountsRoot;
-  const models = yield* tools.listModels("codex", configDirectoryOf(accountsRoot, runner.accountId));
+  const models = yield* tools.listModels(runner.harness, configDirectoryOf(accountsRoot, runner.accountId));
   const model = runner.model === "default" ? models[0] : models.find((option) => option.id === runner.model);
   return model?.inputsImages === false
-    ? `${harnessLabels.codex} ${model.label} cannot read images. Choose a Companion that can, or send the message without them.`
+    ? `${label} ${model.label} cannot read images. Choose a Companion that can, or send the message without them.`
     : null;
 });
 
