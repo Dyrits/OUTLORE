@@ -53,10 +53,10 @@ Reviewed across Standards (`STD-1`–`STD-6` resolved) and Specifications (`SPEC
 [Proof](verification/2026-11-27-run-command-from-message.md): C1–C3 proven and reproduced in a fresh context (`bunx biome check` 16 files clean, 7-workspace `bun run typecheck` exit 0, `CI=1 bun run test apps/app` 133 files / 1,099 passed / 6 skipped); C4 awaiting human judgment.
 Next: look at the Run button beside Copy in a live desktop window (light and dark themes), click Run on a single-line and multi-line `bash` block when the terminal is closed, hidden, running, and exited, and record Delivery once accepted.
 
-## GitHub connector offered no tools · 2026-12-01 · fixed and tested; live listing awaits the owner's token
+## Atlassian Vault limit and GitHub 400 token refusal · 2026-12-01 · fixed and tested; live checks await the owner's browser and token
 
-CHG-0822 in `0.2.15-Pre-Alpha` (branch `fix/connectors`): GitHub's remote MCP server is stateless and serves a sessionless `tools/list`; its HTTP 400 means the stored token is in none of GitHub's formats, which the adapter classed `Failed`. A 400 with a Bearer challenge is now `Disconnected` (card Needs connecting with its refusal reason). [Proof](verification/2026-12-01-github-listing.md).
-Next: re-store the GitHub token (check it has no `Bearer ` prefix or stray character) and open the Charter; decide whether a `Failed` listing needs a stored reason on the card (C7 of the proof).
+CHG-0821 and CHG-0822 in `0.2.15-Pre-Alpha` (branch `fix/connectors`): raised the Vault's secret limit from 8,192 to 65,536 characters so Atlassian's OAuth session fits (`vault.ts`), and classed an HTTP 400 carrying a `WWW-Authenticate: Bearer` challenge as `Disconnected` so a malformed GitHub token marks the card Needs connecting with its refusal reason (`httpMcpTransport.ts`). [Proof](verification/2026-12-01-github-listing.md).
+Next: rebuild/restart the app, press "Sign in in browser" on Atlassian, and re-store a clean GitHub token (no `Bearer ` prefix or stray character) if GitHub flips to Needs connecting.
 
 ## Connector access diagnosis · 2026-11-27 · diagnosed and documented; fixes not built
 

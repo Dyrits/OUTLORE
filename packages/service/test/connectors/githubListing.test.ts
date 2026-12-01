@@ -105,16 +105,18 @@ const entryAt = (url: string): CatalogEntry => ({
 const httpOf = (url: string) => entryAt(url).backend as Extract<CatalogBackend, { _tag: "Http" }>;
 
 describe("the GitHub connector's tool listing", () => {
-  it.live("lists the tools of a well-formed token with no session, as GitHub's stateless server serves it", () =>
-    githubStandIn().pipe(
-      Effect.flatMap((stand) =>
-        Effect.gen(function* () {
-          const tools = yield* httpMcpBackend(httpOf(stand.url)).listTools(goodToken);
-          expect(tools.map((tool) => tool.name)).toEqual(["get_me"]);
-          expect(stand.sessionHeaders).toEqual([undefined]);
-        }),
+  it.live(
+    "lists the tools of a well-formed token against GitHub's stateless server (which returns no session id)",
+    () =>
+      githubStandIn().pipe(
+        Effect.flatMap((stand) =>
+          Effect.gen(function* () {
+            const tools = yield* httpMcpBackend(httpOf(stand.url)).listTools(goodToken);
+            expect(tools.map((tool) => tool.name)).toEqual(["get_me"]);
+            expect(stand.sessionHeaders).toEqual([undefined, undefined, undefined]);
+          }),
+        ),
       ),
-    ),
   );
 
   it.live(
