@@ -28,6 +28,7 @@ Target hierarchy: `Realm > Outpost > Quest > Errand`.
 3. **Look per Realm**, since the theme is per Realm ("it depends", the owner guessed per Realm).
 4. **Default Realm** of the migration: named **Iskios**, holding every existing Outpost and quest of no Outpost.
 5. **Alpha version**: `0.3.0-Alpha` (the owner's proposal, to confirm at the release).
+6. **The Outposts line with many Outposts**: the first four by recent activity, then a "+N" that opens a searchable list; pinned Outposts first (the owner, 2026-12-01).
 
 ## Proposed, not yet agreed
 
@@ -41,9 +42,8 @@ Target hierarchy: `Realm > Outpost > Quest > Errand`.
 ## Open decisions
 
 1. **Layout lifecycle** (the owner, 2026-12-01: "a layout would be attached to a quest, and we unpin it to remove it"). Proposed: a layout is anchored to one quest (its first pane) and its errands, listed in that quest's Outpost flyout and pinned from there; it stays until the owner unpins it; archiving the quest hides its layouts, and restoring the quest brings them back. To confirm: whether a layout may hold panes of several quests.
-2. **The Outposts line with many Outposts**: proposed, the first four by recent activity, then a "+N" that opens a searchable list; pinned Outposts first.
-3. Where the open panes are kept today. Checked: the device keeps only preferences in browser storage (the sidebar's width and hidden state, the Islands layout, the color scheme, pairing); the open pane chain was not found there, so it seems to follow the current selection. Not traced further; settle it when specifying how layouts are saved.
-4. **Order of work**: one big iteration for the whole Alpha, specified and engineered later (the owner, 2026-12-01).
+2. Where the open panes are kept today. Checked: the device keeps only preferences in browser storage (the sidebar's width and hidden state, the Islands layout, the color scheme, pairing); the open pane chain was not found there, so it seems to follow the current selection. Not traced further; settle it when specifying how layouts are saved.
+3. **Order of work**: one big iteration for the whole Alpha, specified and engineered later (the owner, 2026-12-01).
 
 ## Terms to carry into the glossary when this is built
 
