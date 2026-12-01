@@ -61,8 +61,9 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
+- To resume the architecture audit of 2026-12-01 (6 of its 14 candidates implemented on `refactor/architecture-audit-2026-12-01`, CHG-0830 to CHG-0855, Biome, typecheck and 4,020 tests passing; the pull request, a live click-through and the held-back candidates remain), read the [current handoff](.agents/handoffs/2026-12-01-0952-architecture-audit-implemented.md). Handoffs are shared and committed.
+
 - To resume the Atlassian Vault limit and GitHub 400 token refusal fixes (`CHG-0821` and `CHG-0822` on `fix/connectors`, rebased onto `origin/main` at `c0f6fd77`, Biome, 7-workspace typecheck and tests passing; PR merge and live Atlassian sign-in / GitHub token checks remain), read the [current handoff](.agents/handoffs/2026-12-01-0945-atlassian-vault-github-400.md). Handoffs are shared and committed.
 
 - To resume the overall architecture audit of 2026-12-01 (14 deepening candidates in `documentation/architecture-audit/architecture-audit-2026-12-01-0910.html`; top: one thread status module, quick win: harness containment on the harness definition; the owner has not yet picked a candidate), read the [current handoff](.agents/handoffs/2026-12-01-0925-architecture-audit.md). Handoffs are shared and committed.
 
-- To resume the connector gaps, API key account fixes and their review round (CHG-0797 to CHG-0814 on `feat/connector-gaps-api-key-fixes`, all findings applied, Biome, typecheck and 3,496 tests pass; the pull request, the phone look and the live GitLab, GitHub and key checks remain), read the [current handoff](.agents/handoffs/2026-11-30-2330-connectors-api-keys-review-round.md). Handoffs are shared and committed.
