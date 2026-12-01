@@ -1,1 +1,1 @@
-exec(open("/tmp/outlore-demo/scenes/common.py").read()); go('Fix checkout rounding'); bottom()
+exec(open("/tmp/outlore-demo/scenes/common.py").read()); fresh(); go('Fix checkout rounding'); bottom()

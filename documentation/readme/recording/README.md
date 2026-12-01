@@ -1,11 +1,17 @@
 # Recording the README media
 
-The GIFs and screenshots in `documentation/readme/` come from the real desktop app at version 0.1.1-Prototype (commit `ae217e40`) on isolated data, driven by Playwright over the Chrome DevTools Protocol.
-The agents' replies are scripted: a temporary patch lets the echo harness answer from `demo.base.json` and run thread tools (side-quest reports, mentions, Outlore suggestions, a failed turn for the backup).
+The GIFs and screenshots in `documentation/readme/` come from the real desktop app at version `0.2.13-Pre-Alpha` (recorded from commit `18b1c0bf`) on isolated data under `/tmp/outlore-demo`, driven by Playwright over the Chrome DevTools Protocol.
+The agents' replies are scripted: `demo-harness.patch` lets the fake harness answer from `demo.base.json`, expose realistic model labels, and run thread tools (errand reports, mentions, Chronicler routing, and a failed turn for the backup companion), while pointing the built-in terminal at `OUTLORE_DEMO_SHELL`.
 The patch is for recording only; never commit it.
 
-To reproduce the original recording, check out `ae217e40` in a separate worktree and follow the copy of this guide at that revision.
-Use the patch, environment variable names, and script paths from that same revision.
+To reproduce the recording from this revision:
 
-The kit needs Bun, Python 3 with `playwright`, `ffmpeg`, and the dependencies of that revision.
-Its results go to `/tmp/iskios-demo/out/`.
+1. Apply `documentation/readme/recording/demo-harness.patch` in a clean worktree and build the desktop app (`bun run --cwd apps/desktop build`).
+2. Start the Expo web renderer on port 8123 (`bun run --cwd apps/app web -- --port 8123`).
+3. Run `bash documentation/readme/recording/prepare.sh` from the repository root to populate `/tmp/outlore-demo` and initialize the demo `storefront` realm.
+4. Run `OUTLORE_REPO="$PWD" bash /tmp/outlore-demo/scripts/all.sh` to launch the app on isolated data (`OUTLORE_HARNESS=fake`, `OUTLORE_DATA_DIR=/tmp/outlore-demo/data`) and record the six GIFs (`terminal`, `sidequest`, `handover`, `backup`, `mention`, `iskios`).
+5. Run `python3 /tmp/outlore-demo/scripts/hero.py` to capture the six screenshots (`quest-light`, `quest-dark`, `chronicle`, `companions`, `workshop-connectors`, `phone`) from the finished demo realm.
+6. Revert `demo-harness.patch` before committing.
+
+The kit needs Bun, Python 3 with `playwright`, `ffmpeg`, and the workspace dependencies.
+Its results go to `/tmp/outlore-demo/out/`.
