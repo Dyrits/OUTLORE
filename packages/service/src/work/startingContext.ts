@@ -17,6 +17,7 @@ import { journalContextOf, journalInstructions } from "./journal.ts";
 import { openerContextOf } from "./openerContext.ts";
 import { readOwnCopy } from "./ownCopies.ts";
 import { isQuestKindOf } from "./questVisibility.ts";
+import { type ThreadKind, threadKindOf, threadKindRules } from "./threadKind.ts";
 import { namingLineOf } from "./titles.ts";
 import { prepareWorkingFolder, readThreadWorkspace, ScratchRoot } from "./workspaces.ts";
 
@@ -46,14 +47,10 @@ export type Sections = {
 
 /** Whom a starting context is for: a thread, or one about to be opened. */
 export type Subject = {
-  /** Whether it is a realm or Borderlands channel conversation. */
-  readonly isChannel: boolean;
-  /** Whether it is a Companion answering a mention, which starts from the owner's words and the conversation, not a journal. */
-  readonly isCompanion: boolean;
-  /** Whether it is Chronicler's thread, which starts from the realms and the quest list, not a journal. */
-  readonly isGuildmaster: boolean;
   /** Whether the owner explicitly named the mission, which keeps the naming nudge off even if they chose "Quest". */
   readonly isTitleByUser: boolean;
+  /** The thread's kind, which selects its instructions, journal, position line, and naming nudge. */
+  readonly kind: ThreadKind;
   /** The thread whose scope the lore comes from: the thread itself, or the opener of one about to be opened. */
   readonly loreThreadId: string;
   readonly missionId: string;
@@ -66,26 +63,35 @@ export type Subject = {
 /** The tokens of a part that may be absent: none when it is. */
 export const tokensOfPart = (part: string | null) => (part === null ? 0 : tokensOf(part));
 
+const instructionsByKind = {
+  channel: (subject: Subject) => [guildmasterInstructionsOf(subject.position.threadId, true), loreInstructions],
+  chronicler: (subject: Subject) => [guildmasterInstructionsOf(subject.position.threadId, false), loreInstructions],
+  companion: (subject: Subject) => [companionInstructionsOf(subject.position.threadId)],
+  thread: (subject: Subject) => [threadInstructionsOf(subject.position), journalInstructions, loreInstructions],
+} satisfies Record<(typeof threadKindRules)[ThreadKind]["instructions"], (subject: Subject) => ReadonlyArray<string>>;
+
+const journalByKind = {
+  briefingOnly: (subject: Subject) => journalContextOf(subject.missionId, { isBriefingOnly: true }),
+  chronicler: () => readGuildmasterContext,
+  full: (subject: Subject) => journalContextOf(subject.missionId, { isBriefingOnly: false }),
+  none: () => Effect.succeed(""),
+} satisfies Record<
+  (typeof threadKindRules)[ThreadKind]["journal"],
+  (subject: Subject) => Effect.Effect<string, unknown, SqlClient.SqlClient>
+>;
+
 /** Reads every text section of a thread's starting context. */
 export const readSections = Effect.fnUntraced(function* (subject: Subject, workspace: string) {
+  const rules = threadKindRules[subject.kind];
   return {
     budget: yield* budgetLineOf(subject.missionId, yield* accountOfThread(subject.position.threadId)),
-    instructions: (subject.isCompanion
-      ? [companionInstructionsOf(subject.position.threadId)]
-      : subject.isGuildmaster
-        ? [guildmasterInstructionsOf(subject.position.threadId, subject.isChannel), loreInstructions]
-        : [threadInstructionsOf(subject.position), journalInstructions, loreInstructions]
-    ).join("\n\n"),
-    journal: subject.isCompanion
-      ? ""
-      : subject.isGuildmaster
-        ? yield* readGuildmasterContext
-        : yield* journalContextOf(subject.missionId, { isBriefingOnly: subject.position.isAside }),
+    instructions: instructionsByKind[rules.instructions](subject).join("\n\n"),
+    journal: yield* journalByKind[rules.journal](subject),
     lore: yield* loreContextOf(subject.loreThreadId),
     openerMessages: openerContextOf(subject.openerMessages, subject.openerTail),
-    position: subject.isCompanion
-      ? ""
-      : [positionLineOf(subject.position), namingLineOf(subject)].filter((line) => line !== null).join(" "),
+    position: rules.hasPositionLine
+      ? [positionLineOf(subject.position), namingLineOf(subject)].filter((line) => line !== null).join(" ")
+      : "",
     workspace,
   } satisfies Sections;
 });
@@ -109,6 +115,7 @@ export const readThreadSubject = Effect.fnUntraced(function* (threadId: string) 
     isChannel: number;
     isCompanion: number;
     isGuildmaster: number;
+    isRitualRun: number;
     isTitleByUser: number;
     missionId: string;
     openerMessages: string | null;
@@ -121,6 +128,8 @@ export const readThreadSubject = Effect.fnUntraced(function* (threadId: string) 
       SELECT t.mission_id AS missionId, t.harness, t.title, t.parent_id AS parentId, p.title AS parentTitle,
         t.is_aside AS isAside, t.opener_messages AS openerMessages, t.opener_tail AS openerTail,
         ${isQuestKindOf(sql, "chronicler")} AS isGuildmaster, ${isQuestKindOf(sql, "companion")} AS isCompanion,
+        (t.parent_id IS NOT NULL AND t.parent_id = m.top_thread_id
+          AND EXISTS (SELECT 1 FROM rituals r WHERE r.mission_id = m.id)) AS isRitualRun,
         m.is_title_by_user AS isTitleByUser,
         (m.chronicler_channel IS NOT NULL) AS isChannel,
         (SELECT COUNT(*) FROM turns u WHERE u.thread_id = t.id) AS turnCount,
@@ -128,24 +137,33 @@ export const readThreadSubject = Effect.fnUntraced(function* (threadId: string) 
       FROM threads t JOIN missions m ON m.id = t.mission_id LEFT JOIN threads p ON p.id = t.parent_id
       WHERE t.id = ${threadId}`;
   if (row === undefined) return yield* notFound("No such thread.");
-  const position = {
-    guildmasterId: row.isGuildmaster === 1 ? null : row.guildmasterId,
+  const kind = threadKindOf({
+    hasParent: row.parentId !== null,
     isAside: row.isAside === 1,
+    isChannel: row.isChannel === 1,
+    isChronicler: row.isGuildmaster === 1,
+    isCompanion: row.isCompanion === 1,
+    isRitualRun: row.isRitualRun === 1,
+  });
+  const position = {
+    guildmasterId: threadKindRules[kind].isChronicler ? null : row.guildmasterId,
+    isAside: kind === "aside",
     parent: row.parentId === null ? null : { id: row.parentId, title: row.parentTitle ?? "" },
     threadId,
     title: row.title,
   };
   // A Companion reads the lore of the conversation it was asked in.
-  const [companion] = yield* sql<{ parentThreadId: string }>`
-    SELECT parent_thread_id AS parentThreadId FROM companion_threads WHERE thread_id = ${threadId}`;
+  const [companion] =
+    kind === "companion"
+      ? yield* sql<{ parentThreadId: string }>`
+          SELECT parent_thread_id AS parentThreadId FROM companion_threads WHERE thread_id = ${threadId}`
+      : [];
   return {
     harness: row.harness,
     ownCopy: yield* readOwnCopy(threadId),
     subject: {
-      isChannel: row.isChannel === 1,
-      isCompanion: row.isCompanion === 1,
-      isGuildmaster: row.isGuildmaster === 1,
       isTitleByUser: row.isTitleByUser === 1,
+      kind,
       loreThreadId: companion?.parentThreadId ?? threadId,
       missionId: row.missionId,
       openerMessages: row.openerMessages,

@@ -5,7 +5,6 @@ import { journalTextOf, missionOf, readJournalText, updateJournal } from "./jour
 import { isVisibleQuestOf } from "./questVisibility.ts";
 import { mayReadJournal } from "./reach.ts";
 import type { ToolHandlers } from "./threadTools.ts";
-import { isAside } from "./tree.ts";
 
 /** Answers the journal's thread tools; `commit` runs a change in one transaction and announces it. */
 export const journalToolsOf = (
@@ -33,7 +32,6 @@ export const journalToolsOf = (
     const rewrite = briefing === undefined ? null : { basedOn: basedOn ?? null, briefing };
     return commit(
       Effect.gen(function* () {
-        if (yield* isAside(threadId)) return { _tag: "Aside" } as const;
         const missionId = yield* missionOf(threadId);
         return yield* updateJournal(missionId, { kind: "thread", threadId }, entry, rewrite);
       }),
@@ -41,10 +39,6 @@ export const journalToolsOf = (
       Effect.map(
         (outcome): ToolAnswer =>
           Match.valueTags(outcome, {
-            Aside: () =>
-              toolRefusal(
-                "Not recorded: an aside does not update the journal. Send your parent a thread message with what is relevant; it decides what to record.",
-              ),
             Recorded: (recorded) =>
               toolText(`Recorded entry ${recorded.number}. The briefing is at version ${recorded.version}.`),
             Refused: (refused) =>

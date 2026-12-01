@@ -13,6 +13,7 @@ import { readOwnCopy } from "./ownCopies.ts";
 import { deliverMessages, listPending } from "./pendingMessages.ts";
 import { isErrandShownOf, isQuestStandingOf } from "./questVisibility.ts";
 import { isQuestRealmArchived } from "./realmAccess.ts";
+import { readThreadKind, threadKindRules } from "./threadKind.ts";
 import { effectiveModeOf } from "./threadPermissionMode.ts";
 import { maxRunning, runningCountOf } from "./treeLimits.ts";
 import { readThreadWorkspace } from "./workspaces.ts";
@@ -110,7 +111,11 @@ const admit = Effect.fnUntraced(function* (threadId: string, isBackgroundWake: b
     return null;
   }
   // A Companion over its budget is not held in a quest the owner cannot see: it answers in the conversation that it cannot.
-  const companion = yield* readCompanionOfThread(threadId);
+  const kind = yield* readThreadKind(threadId);
+  const companion =
+    kind !== null && threadKindRules[kind].budgetStop === "refuseExchanges"
+      ? yield* readCompanionOfThread(threadId)
+      : null;
   const isHeld =
     companion === null ? yield* holdIfReached(threadId, thread.missionId) : yield* refuseOverBudget(companion);
   if (isHeld) {

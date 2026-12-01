@@ -11,6 +11,7 @@ import { readLatestContextUsed } from "./contextReadings.ts";
 import type { PhoneLink } from "./phoneLink.ts";
 import { PlanLimits } from "./planLimits.ts";
 import { readSentContextSize } from "./startingContextSizing.ts";
+import { readThreadKind } from "./threadKind.ts";
 import { toolListingOf } from "./threadTools.ts";
 import { readAuthorityHarness } from "./turnAdmission.ts";
 
@@ -73,6 +74,7 @@ export const readThreadPanel = Effect.fnUntraced(function* (
       SELECT mission_id AS missionId, model, backups FROM threads WHERE id = ${threadId}`;
   if (thread === undefined) return yield* notFound("No such thread.");
   const harness = yield* readAuthorityHarness(threadId);
+  const kind = yield* readThreadKind(threadId);
   const phoneTools = yield* phone.offeredTools;
   const [spent] = yield* sql<{ cost: number; tokens: number; turnCount: number }>`
       SELECT ${sql.literal(spendingColumns)}, COUNT(*) AS turnCount FROM usage u WHERE u.thread_id = ${threadId}`;
@@ -82,9 +84,12 @@ export const readThreadPanel = Effect.fnUntraced(function* (
     connectorTools: yield* connectors.panelTools(threadId),
     consumption: yield* readThreadConsumption(threadId),
     context: yield* readContextGauge(threadId, thread.model),
-    outloreTools: toolListingOf(harness !== null && harnessFacts[harness].hasPromptTool, phoneTools).map(
-      (tool) => tool.name,
-    ),
+    outloreTools:
+      kind === null
+        ? []
+        : toolListingOf(kind, harness !== null && harnessFacts[harness].hasPromptTool, phoneTools).map(
+            (tool) => tool.name,
+          ),
     planLimits: yield* readThreadPlanLimits(threadId),
     spending: { cost: spent?.cost ?? 0, tokens: spent?.tokens ?? 0 },
     turnCount: spent?.turnCount ?? 0,

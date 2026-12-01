@@ -1,11 +1,9 @@
 import type { SenderKind } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { toolRefusal, toolText } from "../core/index.ts";
+import { toolText } from "../core/index.ts";
 import { endMission, previewEnding } from "./ending.ts";
 import { changed, unchanged } from "./followUps.ts";
-import { isStructuralCaller } from "./guildmasterDerivation.ts";
-import { isGuildmasterThread } from "./guildmasterPlace.ts";
 import { readQuestAction } from "./guildmasterPreflight.ts";
 import { consumeReceipt, notAuthorizedText } from "./guildmasterProvenance.ts";
 import { clip, threadsLineOf } from "./guildmasterText.ts";
@@ -32,7 +30,6 @@ export const refuseAction = (text: string) => unchanged<ActedOnQuest>({ _tag: "R
  * runs, or the owner's Allow. Chronicler calls it, and a Ritual's own thread within its scope; never on its own initiative.
  */
 export const actOnMission = Effect.fnUntraced(function* (callerId: string, args: ArgumentsOf<"act_on_mission">) {
-  if (!(yield* isStructuralCaller(callerId, "act_on_mission"))) return refuseAction("Only Chronicler acts on quests.");
   const checked = yield* readQuestAction(args);
   if (checked._tag === "Refused") return refuseAction(checked.text);
   const { ids, quest } = checked;
@@ -74,7 +71,6 @@ export const readControlHistory = Effect.fnUntraced(function* (
   args: ArgumentsOf<"read_control_history">,
 ) {
   const sql = yield* SqlClient.SqlClient;
-  if (!(yield* isGuildmasterThread(callerId))) return toolRefusal("Only Chronicler reads this.");
   const count = Math.min(Math.max(args.count ?? 10, 1), 40);
   const query = (args.query ?? "").trim().toLowerCase();
   const rows = yield* sql<{ sequence: number; sender: string; text: string }>`

@@ -3,7 +3,6 @@ import { Effect, Match } from "effect";
 import { SqlClient } from "effect/sql";
 import { type ToolAnswer, toolRefusal, toolText } from "../core/index.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
-import { isGuildmasterThread } from "./guildmasterPlace.ts";
 import { consumeReceipt, notAuthorizedText } from "./guildmasterProvenance.ts";
 import { checkRealmCreation, checkRealmRename } from "./realmChecks.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
@@ -24,7 +23,6 @@ const countRealms = Effect.gen(function* () {
 /** `create_realm`: makes a realm, tied to a folder or to none; refused for a name or a folder that a realm already has. */
 export const createRealmByGuildmaster = Effect.fnUntraced(
   function* (callerId: string, args: ArgumentsOf<"create_realm">) {
-    if (!(yield* isGuildmasterThread(callerId))) return refused("Only Chronicler makes realms here.");
     return yield* Match.valueTags(yield* checkRealmCreation(args), {
       Clear: Effect.fnUntraced(function* (checked) {
         const { folder, name } = checked;
@@ -49,7 +47,6 @@ export const createRealmByGuildmaster = Effect.fnUntraced(
 /** `rename_realm`: renames a realm; refused for an unknown realm or a name another realm has. */
 export const renameRealmByGuildmaster = Effect.fnUntraced(
   function* (callerId: string, args: ArgumentsOf<"rename_realm">) {
-    if (!(yield* isGuildmasterThread(callerId))) return refused("Only Chronicler renames realms here.");
     return yield* Match.valueTags(yield* checkRealmRename(args), {
       Clear: Effect.fnUntraced(function* (checked) {
         if (!(yield* consumeReceipt(callerId, "rename_realm", args))) return refused(notAuthorizedText);

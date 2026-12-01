@@ -25,55 +25,20 @@ const idle = (text = "Hello") =>
 
 describe("asking unnamed quests and errands to name themselves", () => {
   it("asks only quests still called Quest and errands still called Errand, never Chronicler, asides, or owner-named quests", () => {
-    expect(
-      namingLineOf({
-        isGuildmaster: false,
-        isTitleByUser: false,
-        position: { isAside: false, parent: null, title: "Quest" },
-      }),
-    ).toContain('It is still "Quest": call set_mission_title now');
-    expect(
-      namingLineOf({
-        isGuildmaster: false,
-        isTitleByUser: false,
-        position: { isAside: false, parent: { id: "p", title: "Q" }, title: "Errand" },
-      }),
-    ).toContain('It is still "Errand": call set_mission_title now');
-    expect(
-      namingLineOf({
-        isGuildmaster: true,
-        isTitleByUser: false,
-        position: { isAside: false, parent: null, title: "Quest" },
-      }),
-    ).toBeNull();
-    expect(
-      namingLineOf({
-        isGuildmaster: false,
-        isTitleByUser: true,
-        position: { isAside: false, parent: null, title: "Quest" },
-      }),
-    ).toBeNull();
-    expect(
-      namingLineOf({
-        isGuildmaster: false,
-        isTitleByUser: false,
-        position: { isAside: true, parent: { id: "p", title: "Q" }, title: "Errand" },
-      }),
-    ).toBeNull();
-    expect(
-      namingLineOf({
-        isGuildmaster: false,
-        isTitleByUser: false,
-        position: { isAside: false, parent: null, title: "Named" },
-      }),
-    ).toBeNull();
-    expect(
-      namingLineOf({
-        isGuildmaster: false,
-        isTitleByUser: false,
-        position: { isAside: false, parent: { id: "p", title: "Q" }, title: "Named" },
-      }),
-    ).toBeNull();
+    expect(namingLineOf({ isTitleByUser: false, kind: "quest", position: { title: "Quest" } })).toContain(
+      'It is still "Quest": call set_mission_title now',
+    );
+    expect(namingLineOf({ isTitleByUser: false, kind: "errand", position: { title: "Errand" } })).toContain(
+      'It is still "Errand": call set_mission_title now',
+    );
+    expect(namingLineOf({ isTitleByUser: false, kind: "chronicler", position: { title: "Quest" } })).toBeNull();
+    expect(namingLineOf({ isTitleByUser: false, kind: "channel", position: { title: "Quest" } })).toBeNull();
+    expect(namingLineOf({ isTitleByUser: true, kind: "quest", position: { title: "Quest" } })).toBeNull();
+    expect(namingLineOf({ isTitleByUser: false, kind: "aside", position: { title: "Errand" } })).toBeNull();
+    expect(namingLineOf({ isTitleByUser: false, kind: "companion", position: { title: "Quest" } })).toBeNull();
+    expect(namingLineOf({ isTitleByUser: false, kind: "ritualRun", position: { title: "Errand" } })).toBeNull();
+    expect(namingLineOf({ isTitleByUser: false, kind: "quest", position: { title: "Named" } })).toBeNull();
+    expect(namingLineOf({ isTitleByUser: false, kind: "errand", position: { title: "Named" } })).toBeNull();
   });
 
   it.live("keeps asking an unnamed quest on a later turn, and stops once it names itself", () => {
