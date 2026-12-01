@@ -360,6 +360,7 @@ Harness integration highlights (2026-11-27): Claude Code `v2.1.332` added MCP-sh
   Added coding-agent browser control (`/guides/coding-agents/`, `8a909b14`), opt-in per Space/Sub-Space group with macOS code-signature verification on first connect, always-prompt for private windows, and `CREST_BACKGROUND_LAUNCH=1`.
   Documented Sub-Spaces sharing sign-ins, passwords, extensions, and agent access with `"Shared by <Primary>'s Sub-Spaces."` footer labels and `Separate Pinned Tabs`; Crest Studio Banner and Gradient styles are moot for Outlore after CHG-0452.
   Taken: none yet; OS code-signature verification for local browser automation callers and explicit "Shared by …" inheritance labels are candidates.
+- **Update** (2026-12-01, from `main` at `aa74c853`; [research/crest-theming-2026-12-01.md](research/crest-theming-2026-12-01.md)): studied per-Space theming (OKLCH/OKLab math, mud avoidance, APCA text-tone selection, device-local `DeviceAppearance` vs synced `SpaceBranding`), concrete WCAG contrast failures on built-in palettes (`Ocean` 2.37:1, `Crest` 3.02:1, `Orchid` 3.12:1) and overrides, and `CrestMobile`'s swipe-between-Spaces pager and floating glass action pill.
 - **License**: MPL-2.0. Ideas are written independently; the crest figures carry their own CC BY 3.0 credits. Check the license's file-level terms before copying any of its files.
 - **Check on**: its [releases](https://github.com/crest-browser/Crest/releases) and [guides](https://crestbrowser.com/guides/), especially its coding-agent browser control and Sub-Space grouping.
 

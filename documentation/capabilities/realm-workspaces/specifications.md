@@ -1,6 +1,6 @@
 # Realm workspaces
 
-Status: agreed 2026-12-01 (CHG-0823, CHG-0824, CHG-0825); not built.
+Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); not built.
 It is planned for 0.3.0-Alpha, after one more Pre-Alpha release.
 Open items and proposals are in the [draft](draft.md); the design is in [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md).
 Technical design: [blueprint](blueprint.md).
@@ -24,30 +24,32 @@ Terms are in the [glossary](../../glossary.md): Realm, Outpost, Crest, Arrangeme
 - The first start after the update creates one Realm named **Iskios** on the host, holding every existing Outpost and every quest of no Outpost. Nothing else changes for the owner's data.
 - Each Realm has its own Borderlands: the quests of the Realm that belong to no Outpost.
 - A Realm's name is unique on its host. The Realm's Chronicle shows only that Realm's updates and reminders; the attention of other hosts' Realms is not shown.
-- The owner can rename and reorder a Realm, and delete it. A host always keeps at least one Realm, so the last one cannot be deleted. Deleting a Realm that holds anything first shows a warning with the counts of its Outposts, quests and lore entries and asks to confirm; an empty Realm is deleted at once. What deletion does to the content is open in the [draft](draft.md).
+- The owner can rename and reorder a Realm, and delete it. A host always keeps at least one Realm, so the last one cannot be deleted. Deleting a Realm that holds anything first shows a warning with the counts of its Outposts, quests and lore entries and asks to confirm; an empty Realm is deleted at once. Deleting a Realm that holds content archives it with its Outposts and quests, so it can be restored whole from the Archive; erasing it for good is a second, explicit step there.
 
 ### Switching Realm
 
-- The Crests of every known host's Realms are in a row at the bottom of the sidebar, in a floating pill with the Workshop button (profile and settings) beside them. Search is the field at the top of the sidebar, opened also by ⌘K.
+- The Crests of every known host's Realms are in a row at the bottom of the sidebar, in a floating pill with the Workshop button (profile and settings) beside them. Search is the field at the top of the sidebar; it opens Quick open.
 - Choosing a Crest of the connected host changes the sidebar content, the theme and the Look at once, with no reload and without losing what is open in the other Realms.
 - Choosing a Crest of another host switches to that host as the host menu does today: open work is closed, the host's link opens, and each quest opens as its Arrangement was left.
 - A Crest whose host is unreachable is dimmed with a mark. Opening it says the host is unreachable and offers a retry. The app never shows another host's content in its place ([requirements](../../requirements.md): A Realm stays on its host).
 - The Crests of hosts that are not connected come from the Realm cards the device last saw; a Realm created on a host the device has never reached does not appear.
+- The pill shows the Realms as **Icons** (each Realm's Crest) or as **Dots** (one small dot per Realm, the current one filled), a setting of the device in Look and feel with Icons by default; hovering a dot names its Realm, and an unreachable Realm's dot is dimmed like its Crest.
 
 ### Crest and theme
 
 - A Realm's Crest is a shield colored from the Realm's hue and carrying an emblem; the owner chooses the emblem and the hue and may shuffle them.
-- A Realm has a theme the owner customizes, and its own Look (light or dark, or following the system). The theme is a base palette (One, Iskios, Black & white or Slate), a hue, an intensity (how much the surfaces take the tint) and a contrast.
+- A Realm has its own theme and its own Look (light, dark, or following the system). The theme editor offers two clean modes: **Classic** (pick one of seven clean, MIT-sourced or built-in themes with official Light and Dark variants, **One**, **Iskios**, **Black & white**, **Catppuccin** Latte/Mocha, **Rosé Pine** Dawn/Main, **Flexoki** Light/Dark, or **Tokyo Night** Day/Night, with no tweaking needed; any former Slate choice maps to One) and **Custom** (Crest Browser's level of customization, starting from a base palette with hue, optional 2-to-3 stop gradient, intensity, texture, and contrast, kept clean and elegant).
 - State colors (running, waiting, failed) never take the tint.
 - The Islands and Flat layouts and their settings stay a setting of the device, not of the Realm.
 - Editing a Realm's theme shows at once.
+- Every Classic and Custom theme stays readable across its whole surface (including every stop of a gradient) whatever the customization and Look: text on its surface reaches a contrast ratio of at least 4.5:1, and icons, borders of controls and large text at least 3:1. The colors are computed to meet these ratios, so the editor cannot make a theme that fails them, and the state colors are never tinted.
 
 ### The sidebar of a Realm
 
 From top to bottom:
 
 1. The Realm's name, its host, the Chronicle's attention count and the usage ring.
-2. The search field (⌘K).
+2. The search field, which opens Quick open (⌘K).
 3. **Needs you**: the quests and errands waiting for the owner (a question, an approval), each with its Outpost and how long it has waited.
 4. **Running**: the quests and errands running now, each with its Outpost and its errand count.
 5. **Pinned Arrangements**: one row per Pin, with a small map of the quest's panes and the worst state among them.
@@ -57,11 +59,23 @@ From top to bottom:
 - The sidebar shows no list of quests at rest and shows no errands: errands are panes, counts, and rows of Needs you and Running while they wait or run.
 - Pins are small: one row, never a grid of large tiles.
 
+### Quick open
+
+- **Quick open** is a window centered over the panes, like a browser's new tab, opened by the search field, by ⌘K, and by ⌘T for a new pane.
+- Its field searches the quests, errands and Outposts of the current Realm by name; with an empty field it lists the recently opened quests, then the actions.
+- Each row shows the item's Outpost and state; Enter opens a quest as its Arrangement was left, or switches to it when it is already open, and ⌘Enter opens it in a new split.
+- Quests of the host's other Realms come after the current Realm's, each with its Realm's Crest, and opening one switches Realm.
+- The Realms of other hosts are listed by name only, from their cards, and opening one switches host; their quests are not searched, since one host link is open at a time.
+- The actions are New quest, New quest in an Outpost, Reopen the last closed pane, Open the Chronicle, Open the Archive and Open the Workshop, each with its shortcut.
+- On the phone, Quick open is a full-screen sheet opened by the search button of the side menu.
+
 ### Arrangements and Pins
 
 - Each quest remembers its **Arrangement** on each device (which of its panes are open and how they are split) and opens as it was left, including after the app is restarted.
+- An Outpost can be pinned too, and pinned Outposts come first on the Outposts line.
 - **Pin** adds a shortcut to a quest's Arrangement in the sidebar. A quest with a single pane shows as a plain row. Unpin removes only the shortcut.
 - An Arrangement belongs to one quest and its errands. Archiving a quest hides its Pin and restoring the quest brings it back.
+- When a quest is reopened and one of its panes shows an errand that has since been archived or deleted, that pane is dropped and the others keep their shape.
 - Arrangements are kept on the device and not shared between devices. A Pin is kept on the host, so it appears on every device of the Realm; where a device has no Arrangement for the quest, the Pin shows as a plain row.
 
 ### What belongs to a Realm
@@ -75,7 +89,7 @@ From top to bottom:
 ### Phone
 
 - The phone's bar keeps its tabs, with Realms renamed **Outposts** and the Chronicle's icon unchanged.
-- The Crests are in the side menu, in the same bottom row as on the desktop, and the header shows the current Realm's Crest. Hosts are managed in the Workshop and no longer listed in the side menu.
+- The Crests are in the side menu, in the same bottom row as on the desktop and with the same Icons or Dots setting, and the header shows the current Realm's Crest. Hosts are managed in the Workshop and no longer listed in the side menu.
 - The single-pane flow stays: one pane at a time, and an Arrangement with several panes opens as a sheet listing its panes.
 
 ### Splits
@@ -102,6 +116,10 @@ Agent-checkable:
 6. Needs you and Running list exactly the quests and errands in those states in the Realm, and no errand appears elsewhere in the sidebar.
 7. No `realm` identifier survives for what is now an Outpost (a search for the former names in the contracts, the service and the app), and old `#realm:` mentions still open their Outpost.
 8. A Realm's lore is read only by quests in that Realm; a connector enabled for one Realm is not usable in another; a Realm's default Companion applies to a new quest of its Outposts; deleting a non-empty Realm warns with exact counts and a Realm with nothing in it is deleted without a warning, and the last Realm cannot be deleted.
+9. Archiving a Realm with its content, restoring it whole from the Archive, and the second explicit step that erases it for good, behave as above, and the last Realm cannot be deleted.
+10. A Pin follows its Realm to a device with no Arrangement for the quest and shows there as a plain row; editing a Realm's theme shows at once.
+11. Quick open lists the current Realm's matches before the other Realms' of the host, never searches another host, and Enter on an open quest focuses its pane instead of opening a second one.
+12. For every Classic theme and every Custom theme across its full control ranges and Looks (including every stop of any gradient), each pair of a text color and its surface reaches 4.5:1 and each icon or control border 3:1.
 
 Human acceptance (the owner's, on a real window and a real phone): the look and feel of the Crest row, the recoloring, the flyout and the splits at 1440 px and on a wide screen, and the phone's single-pane flow.
 
@@ -121,6 +139,5 @@ Human acceptance (the owner's, on a real window and a real phone): the look and 
 - Moving a Realm to another host, and moving an Outpost or a quest between Realms.
 - A Chronicle or Needs you list across hosts (it would need several live host links).
 - Several themes per Realm, and per-Realm budgets.
-- A Chronicle or attention marks across hosts.
 - Tabs of conversations inside a pane (the owner chose splits over tabs, 2026-12-01).
 - Production code: the [blueprint](blueprint.md) designs it, and it is built after the next Pre-Alpha release.

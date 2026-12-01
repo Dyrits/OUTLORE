@@ -14,23 +14,20 @@ Target hierarchy: `Realm > Outpost > Quest > Errand`.
 
 ## Agreed
 
-The agreed behavior is in the [specifications](specifications.md) (CHG-0823, CHG-0824). Agreed in the thread and not repeated there:
+The agreed behavior is in the [specifications](specifications.md) (CHG-0863 to CHG-0868). Agreed in the thread and not repeated there:
 
 1. **Rename in code first**, then the new Realm ([0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md)); `workspaces` keeps its name.
 2. **Alpha version**: `0.3.0-Alpha` (the owner's proposal, to confirm at the release).
 3. **Order of work**: one big iteration for the whole Alpha, specified and engineered now, built after the next Pre-Alpha.
 4. **Sidebar mockups**: [round one](../../art-direction/2026-12-01-realm-sidebar-options.html), [round two](../../art-direction/2026-12-01-realm-sidebar-options-2.html) and [round three](../../art-direction/2026-12-01-realm-sidebar-options-3.html); they still say "Layouts" for what is now an Arrangement.
 
-## Proposed, not yet agreed
-
-Nothing is proposed any more: the owner agreed the earlier proposals on 2026-12-01 (CHG-0825) and they are in the [specifications](specifications.md).
-
 ## Open decisions
 
-1. **Deleting a Realm that holds content**: the owner agreed a warning with counts (CHG-0825); open is whether the content is erased or archived and restorable. Recommended: archive it, as Outposts are, and erase only on a second explicit step.
-2. **How a pinned Arrangement is shown** when the quest has one pane (a quest alone): proposed, a plain quest row, not a mini-map.
-3. **What a split tree restores** when a pane's errand was archived or deleted: proposed, the pane is dropped and the rest keeps its shape.
-4. **The open-panes state today** (checked in code, 2026-12-01): the pane row is a chain (`paneChain.ts`, `maxPanes = 3`), the navigation state lives in memory only (`Location` reducer, no URL), only pane widths are stored (one global array by depth under `outlore:pane-weights-2`), and folds, focus and the open errand are lost on restart. A per-quest tree needs a new device-side store; the phone flow (`narrowAppScreen.tsx`) does not use the chain.
+None for the owner. The decisions left are technical and are the blueprint's Open list.
+
+## Technical notes
+
+- **The open-panes state today** (checked in code, 2026-12-01): the pane row is a chain (`paneChain.ts`, `maxPanes = 3`), the navigation state lives in memory only (`Location` reducer, no URL), only pane widths are stored (one global array by depth under `outlore:pane-weights-2`), and folds, focus and the open errand are lost on restart. A per-quest tree needs a new device-side store; the phone flow (`narrowAppScreen.tsx`) does not use the chain.
 
 ## Terms in the glossary
 

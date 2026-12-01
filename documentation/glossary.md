@@ -16,7 +16,7 @@ User-authored text and historical service messages are not rewritten.
 | Top-level mission thread | Quest |
 | Model selected to do the work | Companion |
 | Thread opened beneath another thread | Errand (formerly Side-quest, renamed 2026-11-18, CHG-0449 and CHG-0456) |
-| Grouping of missions with shared lore, tied or not to a workspace | Realm |
+| Grouping of missions with shared lore, tied or not to a workspace | Realm (Outpost from 0.3.0-Alpha, inside a Realm) |
 | Autonomous mission, with no workspace and no shared lore | A quest in the Borderlands |
 | Control conversation | Chronicler's conversation (formerly Guild Hall) |
 | Entity the user talks with in Control | Chronicler (formerly Guildmaster, CHG-0173) |
@@ -132,10 +132,11 @@ _Avoid_: Permission, access, scope
 **Theme**:
 The owner chooses One, Iskios, Black & white, or Slate in the Workshop.
 One is the default, and each theme comes in a dark and a light **Look**.
+From 0.3.0-Alpha each Realm has its own theme, built from one of these as its base palette.
 _Avoid_: Skin, style
 
 **Look**:
-A theme's dark or light variant; the owner may follow the system's. Called the color scheme in code.
+A theme's dark or light variant; the owner may follow the system's. Called the color scheme in code. From 0.3.0-Alpha it is set for each Realm.
 _Avoid_: Mode, appearance
 
 **Iskios**:
@@ -207,24 +208,24 @@ _Avoid_: Project, repo, directory
 
 **Realm**:
 Until 0.3.0-Alpha, a grouping of quests with lore shared across its quests, tied to one workspace (a repository or folder) or to none.
-From 0.3.0-Alpha (agreed, CHG-0823), a top-level workspace such as Personal or Pro: it lives on one host, has its own Crest, theme and Look, and holds Outposts and its own Borderlands. What the app calls a realm today becomes an **Outpost**.
+From 0.3.0-Alpha (agreed, CHG-0863), a top-level workspace such as Personal or Pro: it lives on one host, has its own Crest, theme and Look, and holds Outposts and its own Borderlands. What the app calls a realm today becomes an **Outpost**.
 _Avoid_: Space, profile, account (a Realm is not a sign-in)
 
 **Outpost**:
-Agreed for 0.3.0-Alpha (CHG-0823): a grouping of quests inside a Realm, with lore shared across its quests, tied to one workspace (a repository or folder) or to none. It is today's realm under its new name, so the hierarchy reads Realm, Outpost, quest, errand.
+A grouping of quests inside a Realm, with lore shared across its quests, tied to one workspace (a repository or folder) or to none. It is today's realm under its new name, so the hierarchy reads Realm, Outpost, quest, errand.
 _Avoid_: Domain, project, folder
 _Why_: Domain is too abstract and clashes with web and DDD domains; an Outpost is a place held inside a Realm.
 
 **Crest**:
-Agreed for 0.3.0-Alpha: a Realm's emblem, a shield colored from the Realm's hue and carrying its emblem, shown in the row of Crests at the bottom of the sidebar to switch Realm. The first crests were removed in CHG-0452.
+A Realm's emblem: a shield colored from the Realm's hue and carrying a symbol, shown in the row of Crests at the bottom of the sidebar to switch Realm.
 _Avoid_: Badge, avatar, icon
 
 **Arrangement**:
-Agreed for 0.3.0-Alpha: the panes a quest has open and how they are split (up to 4 columns and 2 rows), remembered for each quest on each device and restored when the quest is opened.
+The panes a quest has open and how they are split (up to 4 columns and 2 rows), remembered for each quest on each device and restored when the quest is opened.
 _Avoid_: Layout (taken by Islands and Flat), saved view, workspace
 
 **Pin**:
-Agreed for 0.3.0-Alpha: a shortcut in the sidebar to an Outpost or to a quest's Arrangement. Unpinning removes only the shortcut, never the quest or its remembered Arrangement.
+A shortcut in the sidebar to an Outpost or to a quest's Arrangement. Unpinning removes only the shortcut, never the quest or its remembered Arrangement.
 _Avoid_: Favorite, bookmark
 
 **Borderlands**:

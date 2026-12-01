@@ -2,10 +2,10 @@
 
 ## Realm workspaces: designed, not built · 2026-12-01 · documentation on branch `worktree/realms-redesign`
 
-CHG-0823 and CHG-0824 in `0.3.0-Alpha`: Realms become top-level workspaces on one host with a Crest, theme and Look, today's realm becomes an Outpost, the sidebar follows the owner's two chosen proposals (search first, Needs you and Running, Outposts line, pinned Arrangements, a floating Crest pill), and panes split up to 4 columns by 2 rows.
-Specified in [realm-workspaces](capabilities/realm-workspaces/specifications.md) with a [blueprint](capabilities/realm-workspaces/blueprint.md), [0030](architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md); three mockup rounds are in `art-direction/2026-12-01-realm-sidebar-options*.html`.
-The branch is pushed and not merged: it waits for the next Pre-Alpha release.
-Next: settle the draft's proposals and open decisions (the blueprint's Open list: where Pins live, deleting a Realm), then build in the order of the blueprint, starting with the rename of realm to Outpost.
+CHG-0863 to CHG-0868 in `0.3.0-Alpha`: Realms become top-level workspaces on one host with a Crest, theme (seven Classic presets or Crest-level Custom with WCAG 4.5:1/3:1 contrast clamping) and Look, today's realm becomes an Outpost, the sidebar follows the owner's two chosen proposals (Quick open search, Needs you and Running, Outposts line, pinned Arrangements, a floating Crest pill in Icons or Dots mode), and panes split up to 4 columns by 2 rows.
+Specified in [realm-workspaces](capabilities/realm-workspaces/specifications.md) with a [blueprint](capabilities/realm-workspaces/blueprint.md), [0030](architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md), [0031](architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md), and [Crest theming research](research/crest-theming-2026-12-01.md); three mockup rounds are in `art-direction/2026-12-01-realm-sidebar-options*.html`, and [proof](verification/2026-12-01-realm-workspaces-docs/README.md).
+The branch is not merged into `main` until ready for `0.3.0-Alpha` (`0.2.15-Pre-Alpha` shipped on `main`).
+Next: settle the blueprint's Open list (including whether the phone side menu adopts the Crest mobile layout), then build in the order of the blueprint, starting with the rename of realm to Outpost.
 
 ## Dependencies updated and audited · 2026-12-01 · built and tested; no packaged build
 

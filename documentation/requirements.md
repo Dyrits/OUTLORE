@@ -58,7 +58,7 @@
 - **Host can outlive the desktop app**: at the owner's choice, a host keeps running after its desktop app closes and stays usable from browsers and paired devices; otherwise it starts and stops with the desktop app.
   Source: the user, 2026-11-14 (CHG-0282). Reason: a host such as a Mac mini must stay reachable without a window open on it.
 - **A Realm stays on its host**: what a Realm shows and does comes only from its own host, and the app never falls back to another host when that one is unreachable: it shows the Realm as unreachable and offers a retry.
-  Source: the user, 2026-12-01 (CHG-0823), with the device-pairing agreement that nothing is aimed at the wrong computer. Reason: a Realm is bound to one host, and acting on another computer's files by mistake is unsafe.
+  Source: the user, 2026-12-01 (CHG-0863), with the device-pairing agreement that nothing is aimed at the wrong computer. Reason: a Realm is bound to one host, and acting on another computer's files by mistake is unsafe.
   Check: a test that an unreachable host's Realm opens no other host's content, in the desktop, web and phone apps.
 - **Same features in every app**: no feature depends on the desktop shell; the desktop app, the web app, and later the mobile app offer the same features, and what concerns only the device in hand (its window, its icon) gets the nearest equivalent on each.
   Source: the user, 2026-11-14 (CHG-0282). Reason: a feature built in the desktop shell is one the web app cannot have.
