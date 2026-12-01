@@ -151,6 +151,23 @@ describe("walking a fallback chain after a failure", () => {
       }),
     ),
   );
+
+  it.live("follows the errand's own backups once the Ritual's run is Failed and the owner retries", () =>
+    withService(
+      Effect.gen(function* () {
+        const chain = yield* setupChain("Ritual fallbacks", []);
+        yield* call({ _tag: "SetThreadBackups", backups: [codex], threadId: chain.threadId });
+        // The Ritual has no Companion left: the run is Failed, and the errand is as the failure left it.
+        yield* fallBackAfterFailure(chain.threadId, "Rate limit reached");
+        expect((yield* readRitual(chain.missionId))?.lastRunState).toBe("Failed");
+
+        // The retried turn fails again: the Ritual no longer has a run under way, so the thread's own backups apply.
+        const outcome = yield* fallBackAfterFailure(chain.threadId, "Rate limit reached");
+        expect(outcome.followUps.isChanged).toBe(true);
+        expect((yield* read(chain.missionId, chain.threadId)).thread).toMatchObject({ harness: "codex" });
+      }),
+    ),
+  );
 });
 
 describe("walking a fallback chain at an account budget", () => {
