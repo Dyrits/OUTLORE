@@ -347,20 +347,23 @@ describe("a process that wakes itself between turns", () => {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("fails a background turn if the process that signalled the wake has exited", () =>
+  it.effect.each([
+    { keyState: "unchanged", model: "haiku" },
+    { keyState: "changed", model: "sonnet" },
+  ])("fails a wake from an exited process when the restart key is $keyState", ({ model }) =>
     Effect.gen(function* () {
       const { connections, protocol, resumed, signals } = wakingProtocolOf();
       const pool = yield* makeHarnessProcesses(protocol, { idleTimeout: "10 minutes" });
       const asked = yield* Deferred.make<void>();
       pool.onBackgroundWake(() => Deferred.succeed(asked, void 0).pipe(Effect.as(true)));
-      yield* pool.runTurn(turnRequestOf());
+      yield* pool.runTurn(turnRequestOf({ model: "haiku" }));
       stir(connections);
       signal(signals);
       yield* Deferred.await(asked);
       connections[0]?.close();
 
-      const outcome = yield* pool.runTurn(turnRequestOf({ isBackgroundWake: true, text: "" })).pipe(Effect.result);
-      expect(outcome._tag).toBe("Failure");
+      const failure = yield* pool.runTurn(turnRequestOf({ isBackgroundWake: true, model, text: "" })).pipe(Effect.flip);
+      expect(failure.reason).toBe("The harness process that woke this thread is no longer available.");
       expect(resumed).toHaveLength(0);
       expect(connections).toHaveLength(1);
     }).pipe(Effect.scoped),
@@ -381,6 +384,22 @@ describe("a process that wakes itself between turns", () => {
       expect(resumed).toHaveLength(1);
       expect(connections).toHaveLength(1);
       expect(connections[0]?.isClosed).toBe(false);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("restarts the process on the next prompted turn after a wake with a changed restart key", () =>
+    Effect.gen(function* () {
+      const { connections, protocol } = wakingProtocolOf();
+      const pool = yield* makeHarnessProcesses(protocol, { idleTimeout: "10 minutes" });
+      const initial = yield* pool.runTurn(turnRequestOf({ model: "haiku" }));
+      stir(connections);
+
+      const wake = yield* pool.runTurn(turnRequestOf({ isBackgroundWake: true, model: "sonnet", text: "" }));
+      expect(wake.sessionId).toBe(initial.sessionId);
+
+      const next = yield* pool.runTurn(turnRequestOf({ model: "sonnet" }));
+      expect(next.sessionId).not.toBe(initial.sessionId);
+      expect(connections.map((connection) => connection.isClosed)).toEqual([true, false]);
     }).pipe(Effect.scoped),
   );
 
