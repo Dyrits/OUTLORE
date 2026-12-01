@@ -137,6 +137,50 @@ describe("listing tools", () => {
     expect(description).toContain("tool_0(input:");
     expect(description).toContain("tool_29(input:");
   });
+
+  it("keeps the instructions and says how to list the tools it omits when even the compact declarations do not fit", () => {
+    const many = Array.from({ length: 900 }, (_, index) => ({
+      connector: "bulk",
+      description: "Does one thing.",
+      inputSchema: { properties: { id: { type: "string" } }, required: ["id"], type: "object" },
+      name: `bulk__operation-number-${index}`,
+      tool: `operation-number-${index}`,
+    }));
+    const ownListed = Object.entries(threadTools)
+      .filter(([name]) => mayCallThreadTool("quest", name) && !name.startsWith("phone_"))
+      .map(([name, definition]) => ({
+        description: definition.description,
+        inputSchema: definition.inputSchema,
+        name,
+      }));
+    const tools = offeredToolsOf(ownListed, many, { isCovered: isCoveredByCodeMode }, true);
+    const description = tools.find((tool) => tool.name === "run_code")?.description ?? "";
+    expect(description.length).toBeLessThanOrEqual(24_000);
+    expect(description).toContain("declare const outlore: {");
+    expect(description).toContain("operation_number_0(input:");
+    expect(description).not.toContain("operation_number_899(input:");
+    expect(description).toContain("Object.keys(connectors.<connector>)");
+    expect(description).toContain("Write an async arrow function in plain JavaScript");
+    expect(description).toContain("Example: async () =>");
+    expect(description).toContain("it may make at most");
+  });
+
+  it("declares every connector tool in full when the declarations fit", () => {
+    const few = [
+      {
+        connector: "calendar",
+        description: "Lists events.",
+        inputSchema: { properties: { day: { description: "The day.", type: "string" } }, type: "object" },
+        name: "calendar__list-events",
+        tool: "list-events",
+      },
+    ];
+    const tools = offeredToolsOf([], few, { isCovered: isCoveredByCodeMode }, true);
+    const description = tools.find((tool) => tool.name === "run_code")?.description ?? "";
+    expect(description).toContain("/** Lists events. */");
+    expect(description).toContain("/** The day. */");
+    expect(description).not.toContain("not declared here");
+  });
 });
 
 describe("calling connector tools from code", () => {
