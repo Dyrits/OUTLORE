@@ -5,7 +5,7 @@ A local-first desktop workspace for working with AI agents across twelve harness
 Keep a piece of work in one quest, delegate parts of it into errands, and choose the harness, model, account, and effort for each thread.
 Follow quests and errands side by side in conversation panes, answer approval requests from one Chronicle, and hand a thread over to another harness with its history intact.
 
-Outlore is in **alpha** (currently 0.2.13-Pre-Alpha) and serves one user.
+Outlore is in **alpha** (currently 0.2.14-Pre-Alpha) and serves one user.
 Until the first stable release, what you save (settings, quests, accounts) is not guaranteed to carry over from one release to the next; each release's notes list its breaking changes.
 Open **Workshop → Remote access → Pair a device** on the host to use it from another desktop app, a web browser, or the Android app through an end-to-end encrypted relay.
 Push notifications, multiplayer, daily background check-ins, computer use, and Craft workflow automation remain planned work, and a background host and a merge button for a thread's own copy are not built yet.
@@ -15,7 +15,7 @@ See the [work in progress](documentation/work-in-progress.md) for current verifi
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="documentation/readme/quest-dark.png">
-  <img alt="A quest in Outlore: the realm and quest tree on the left, a conversation handed over from Claude Code to Codex in the middle, and the quest's context, journal, and lore on the right." src="documentation/readme/quest-light.png">
+  <img alt="Outlore in the Islands layout: the Chronicle and realms sidebar on the left, the storefront Chronicler channel in the middle, and the Fix checkout rounding quest on the right." src="documentation/readme/quest-light.png">
 </picture>
 
 ## A task, not a bot
@@ -33,9 +33,7 @@ Quests in no realm live in the **Borderlands**.
 
 ## See it work
 
-The recordings below, and the screenshot at the top of this page, come from the real application at version 0.1.1-Prototype (recorded from commit `ae217e40`; the [recording guide](documentation/readme/recording/README.md) says how).
-The window has changed since: quests and errands now open side by side in conversation panes, the default Islands layout floats each pane as a card, and `#` now mentions a quest, an errand, or a realm where the recording of mentions still shows `@`.
-The behavior they show is still how Outlore works.
+The recordings and screenshots on this page come from the real application at version 0.2.13-Pre-Alpha (recorded from commit `18b1c0bf`; the [recording guide](documentation/readme/recording/README.md) says how).
 The agents' replies are scripted, so the demonstration runs without a provider account.
 
 ### A terminal in the conversation
@@ -51,7 +49,7 @@ The shell runs in the host's service, so a paired device can open one too, insid
 Open an errand beneath any quest and give it another model and effort.
 It reports back to its parent when it is done, and its reply line in the quest shows its state and latest exchange.
 
-![An errand opened on Sonnet 5.5 at medium effort writes the tests and reports back to the quest running on Opus 5.5.](documentation/readme/side-quest.gif)
+![An errand opens side by side from the Errands tab on Sonnet 5.5, writes the regression tests, and reports back to the quest.](documentation/readme/side-quest.gif)
 
 ### Switch agents mid-conversation
 
@@ -66,14 +64,14 @@ List the Companions a thread falls back to when a turn fails, on any harness.
 The next one takes over with the conversation so far.
 Save a Companion and its backups as a preset to pick them together next time.
 
-![A Codex backup is added; Claude Code hits its usage limit, and the thread falls back to Codex, which writes the release notes.](documentation/readme/backup-companion.gif)
+![Sonnet with Codex backup is configured; Claude Code hits its usage limit, and the thread falls back to Codex.](documentation/readme/backup-companion.gif)
 
 ### Quests that reference and call each other
 
 Mention a quest, an errand, or a realm with `#` so that a thread can read its journal or write to it, attach a file or folder path with `+`, name a skill with `$`, or address an inline Companion with `@`.
 The other quest answers back when it has news.
 
-![Release 2.4 mentions Fix checkout rounding, reads its journal, and asks to be told once the fix is merged; the other quest replies.](documentation/readme/mentions.gif)
+![Release 2.4 mentions #Fix checkout rounding, reads its journal, and asks to be told once the fix is merged; the other quest replies.](documentation/readme/mentions.gif)
 
 ### Chronicler
 
@@ -81,10 +79,6 @@ Chronicler is the assistant you tell what you need, in a realm's channel or in t
 It finds the quest that already covers the request and offers to continue there, or proposes a new one.
 
 ![Chronicler suggests continuing in Fix checkout rounding, forwards the request, and the quest answers.](documentation/readme/iskios.gif)
-
-## New since these recordings
-
-These features arrived after the recordings above and are not in them.
 
 ### Conversation panes
 
@@ -95,6 +89,8 @@ A realm's channel has **Missives**, **Realm**, **Quests**, **Rituals**, **Histor
 On a phone, one pane shows at a time, with Back returning to the channel, tab, or Chronicle you came from.
 A floating bar holds the phone's tabs, **Chronicle**, **Realms**, **Quests**, and **Errands**; Quests and Errands appear once a realm or a quest is chosen, and hold or tap each to change the choice.
 Its quest and errand icons show whether one is open, and a pane's tabs are an icon bar whose selected tab unfolds its name.
+
+<img src="documentation/readme/phone.png" alt="Phone view of the Release 2.4 quest with inter-quest replies and the floating Chronicle, Realms, Quests, and Errands bar." width="320">
 
 ### Reply to start work
 
@@ -109,6 +105,8 @@ One feed, with an unread badge, gathers replies, results, failures, and the requ
 Opening an entry takes you to the message or request in its pane.
 A quest left in Attention for four hours, or Resting for twelve, gets a linked reminder in its realm's Missives.
 
+![The Chronicle Attention view listing unread replies across realms and Borderlands quests.](documentation/readme/chronicle.png)
+
 ### Companions beside the main one
 
 Type `@` in a quest's or errand's message box to put a question to another model without switching the thread's own Companion.
@@ -116,6 +114,8 @@ Its answer sits in a frame under your message, where you can follow up with it, 
 A Companion that cannot answer, because it is signed out or at a limit its plan reports, says so in its own answer.
 
 The Companions tab itself shows each preset as a card (its numbered models, provider icon, and effort) beside one chain editor, used alike in a thread and in the Workshop.
+
+![The Companions tab showing preset cards on the left and the fallback chain editor for Sonnet with Codex backup on the right.](documentation/readme/companions.png)
 
 ### Permission modes
 
@@ -134,6 +134,8 @@ Create one with **+ Ritual**, with **Schedule as a Ritual** from an open quest, 
 Install a connector once from the Workshop, connect it, and enable it for a realm, the Borderlands, or a quest.
 A 30-connector catalog is offered: Composio; Apple's applications on macOS (Calendar, Reminders, Notes, Contacts, Mail, Messages, and Safari, counted as one connector); and 28 other hosted MCP connectors authenticated with an API key, an OAuth 2.1 browser sign-in, or neither.
 Their keys stay in the Vault, encrypted and hidden from the harnesses' sandboxes.
+
+![Workshop's Connectors section showing the built-in connector catalog and installation card.](documentation/readme/workshop-connectors.png)
 
 ## What you can do
 
@@ -194,7 +196,7 @@ The interface uses guild names for familiar concepts:
 | Chronicle | The feed of updates and requests across every realm |
 | Missive | A message in a conversation, as a pane's Missives tab lists them |
 | Ritual | A recurring instruction on a schedule, kept in its realm |
-| Workshop | Application settings, opened from the gear in the desktop top bar or the Workshop row on a narrow screen |
+| Workshop | Application settings, opened from the Workshop button at the bottom of the sidebar |
 | Attention | A thread needs your attention |
 | Resting, Underway, Fulfilled | A thread waiting for your turn, at work, or done |
 
@@ -388,13 +390,20 @@ Later dictations reuse the model and work offline.
 Development runs and custom engines can set `OUTLORE_WHISPER_CLI` and `OUTLORE_WHISPER_MODEL` before starting Outlore.
 
 Pushes to `main` and pull requests targeting it run lint, typechecking, tests, and the web app's build through the [desktop workflow](.github/workflows/package.yml).
-Push a version tag such as `0.2.13-Pre-Alpha` (no `v` prefix) to build macOS arm64 and x64, Windows x64, and Linux x64 installers and publish them on [GitHub Releases](https://github.com/Dyrits/OUTLORE/releases).
+Push a version tag such as `0.2.14-Pre-Alpha` (no `v` prefix) to build macOS arm64 and x64, Windows x64, and Linux x64 installers and publish them on [GitHub Releases](https://github.com/Dyrits/OUTLORE/releases).
 The tag sets the packaged app version (a leading `v`, if present, is dropped); tags containing a hyphen produce prereleases.
 The release is published only after all four installers and the Android app are built and uploaded.
 Installers download directly as `.dmg`, `.exe`, and `.AppImage` files without an extra ZIP wrapper.
-The same tag builds the Android app, the one Expo app built natively (`apps/app`): an `android` job stamps the tag into the app's release, makes the `android/` project with `expo prebuild` (it is generated, not committed), builds the APK with Gradle, and attaches `Outlore-<version>-android.apk`, listed in `SHA512SUMS.txt`, to the release. The app has no local service: it pairs with a running host from a pairing code and keeps the pairing in the phone's secure store. It needs four repository secrets, since an update installs over the previous app only when both carry the same key and a release is never signed with a throwaway one: `ANDROID_KEYSTORE_BASE64` (the keystore file, base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. A tag without them fails the `android` job and so the release. Make the keystore once and keep a copy: `keytool -genkeypair -v -keystore outlore-release.jks -alias outlore -keyalg RSA -keysize 2048 -validity 10000`, then `base64 -i outlore-release.jks | pbcopy` for the first secret. A manual run (**Run workflow**) without the secrets builds an APK signed with the debug key, named `...-android-debug-signed.apk`, to check the build. The Android app is a prerelease like the rest and is installed from the file (Android asks to allow installing from the browser or file manager).
+The same tag builds the Android app, the one Expo app built natively (`apps/app`): an `android` job stamps the tag into the app's release, makes the `android/` project with `expo prebuild` (it is generated, not committed), builds the APK with Gradle, and attaches `Outlore-<version>-android.apk`, listed in `SHA512SUMS.txt`, to the release.
+The app has no local service: it pairs with a running host from a pairing code and keeps the pairing in the phone's secure store.
+It needs four repository secrets, since an update installs over the previous app only when both carry the same key and a release is never signed with a throwaway one: `ANDROID_KEYSTORE_BASE64` (the keystore file, base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
+A tag without them fails the `android` job and so the release.
+Make the keystore once and keep a copy: `keytool -genkeypair -v -keystore outlore-release.jks -alias outlore -keyalg RSA -keysize 2048 -validity 10000`, then `base64 -i outlore-release.jks | pbcopy` for the first secret.
+A manual run (**Run workflow**) without the secrets builds an APK signed with the debug key, named `...-android-debug-signed.apk`, to check the build.
+The Android app is a prerelease like the rest and is installed from the file (Android asks to allow installing from the browser or file manager).
 A release also carries `SHA512SUMS.txt` (what the macOS app checks its download against) and the `latest*.yml` files that `electron-updater` reads on Windows and Linux; the release is not published without them.
-After the release is published, the same tag also puts the relay Worker and the web app online: a `relay` job stamps the tag into the web app's release, builds the site, deploys `packages/relay` with Wrangler, and checks the live address (`https://outlore.dyrits.workers.dev`). It needs the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; `bun run deploy` in `packages/relay` does the same by hand.
+After the release is published, the same tag also puts the relay Worker and the web app online: a `relay` job stamps the tag into the web app's release, builds the site, deploys `packages/relay` with Wrangler, and checks the live address (`https://outlore.dyrits.workers.dev`).
+It needs the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; `bun run deploy` in `packages/relay` does the same by hand.
 Run `bun apps/desktop/scripts/check-update.ts <older Outlore.app> <newer Outlore-…-mac-…dmg>` to watch a packaged app update itself from a local stand-in for GitHub.
 The workflow also supports **Run workflow** manually for test builds, which upload direct installer files to the run's **Artifacts** section without publishing a release.
 Actions artifacts expire after 14 days; release assets remain until removed.
