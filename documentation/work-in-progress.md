@@ -1,5 +1,10 @@
 # Work in progress
 
+## Dependencies updated and audited · 2026-12-01 · built and tested; no packaged build
+
+CHG-0862 in `0.2.15-Pre-Alpha`: `bun audit` found cross-spawn 7.0.6 (critical) and zod 3.25.76 (high, only through `@anthropic-ai/sandbox-runtime`); root `overrides` now force cross-spawn 7.1.2 and zod 4.6.7 and the audit is clean. Effect 4.1.7, Electron 45.5.0, vitest 5.1.2, Biome 2.6.9, werift 0.29.2, Expo 58.0.26 and other patch bumps went in; react, react-dom and react-native-svg stay at Expo's pins, and the majors (TypeScript 7, `@types/node` 26, `@electron/fuses` 2, cross-spawn 8) were left.
+Next: a packaged installer build, the app on a phone, and a live Claude Code turn to prove the zod 4 override under the sandbox library; drop the zod override when `@anthropic-ai/sandbox-runtime` ships on zod 4.
+
 ## A wake keeps its process when only the connector tools changed · 2026-12-01 · built and tested; no live turn
 
 CHG-0861 in `0.2.15-Pre-Alpha`: a Claude Code wake after a background command rebuilt its restart key from the thread's current connector snapshot and access, so a change since the last turn closed the process that had woken and the turn failed with "The harness process that woke this thread is no longer available."; a wake now keeps its live process when only the connector tools changed (the protocol's `wakeKeyOf`), while a changed permission, sandbox, folder or account still ends it and fails the wake, as CodeRabbit's review of PR 12 asked. [Proof](verification/2026-12-01-wake-restart-key.md): the new test fails without the change.

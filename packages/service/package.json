@@ -11,21 +11,21 @@
   },
   "dependencies": {
     "@anthropic-ai/sandbox-runtime": "0.0.83",
-    "@effect/sql-sqlite-node": "4.1.4",
+    "@effect/sql-sqlite-node": "4.1.7",
     "@jitl/quickjs-singlefile-mjs-release-sync": "0.32.0",
     "@muse-code/sdk": "1.4.25",
     "@outlore/channel": "workspace:*",
     "@outlore/contracts": "workspace:*",
     "@outlore/controller": "workspace:*",
     "@outlore/relay": "workspace:*",
-    "effect": "4.1.4",
+    "effect": "4.1.7",
     "node-pty": "^1.1.0",
     "quickjs-emscripten-core": "0.32.0",
-    "werift": "^0.28.0",
-    "ws": "8.23.0"
+    "werift": "^0.29.2",
+    "ws": "8.23.1"
   },
   "devDependencies": {
-    "@types/node": "^24",
+    "@types/node": "^24.19.4",
     "@types/ws": "8.18.2"
   }
 }
