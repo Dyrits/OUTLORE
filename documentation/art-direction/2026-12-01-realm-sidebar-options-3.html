@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outlore sidebar: proposals 8 and 10 combined</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, sans-serif; background: #e9eaec; color: #1f2328; }
+body[data-look="dark"] { background: #16171a; color: #e6e8eb; }
+main { max-width: 1280px; margin: auto; padding: 32px 24px 96px; }
+h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: -.03em; }
+h2 { margin: 44px 0 6px; font-size: 20px; letter-spacing: -.02em; }
+.lead { margin: 0 0 18px; max-width: 78ch; color: #555b63; }
+body[data-look="dark"] .lead, body[data-look="dark"] .note { color: #9aa1ab; }
+.note { color: #5d646c; font-size: 13px; max-width: 78ch; margin: 4px 0 14px; }
+.toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0 22px; }
+.toolbar button, .seg button { border: 1px solid #b9bec5; background: #fff; border-radius: 7px; padding: 5px 11px; font: inherit; cursor: pointer; color: #1f2328; }
+.toolbar button[aria-pressed="true"] { background: #1f2328; color: #fff; }
+body[data-look="dark"] .toolbar button { background: #24262b; color: #e6e8eb; border-color: #3a3d44; }
+body[data-look="dark"] .toolbar button[aria-pressed="true"] { background: #e6e8eb; color: #16171a; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 26px 22px; align-items: start; }
+figure { margin: 0; min-width: 0; }
+figcaption { margin-top: 9px; font-size: 13px; color: #4b525a; }
+body[data-look="dark"] figcaption { color: #a4abb4; }
+figcaption b { display: block; color: inherit; font-size: 14px; margin-bottom: 2px; }
+figcaption em { font-style: normal; color: #2d7a4f; }
+figcaption u { text-decoration: none; color: #a0452c; }
+
+/* The sidebar: tokens derive from the Realm's hue, intensity, base and look. */
+.sb {
+  --h: 155; --s: 18; --sm: 1; --ct: 0;
+  --S: calc(var(--s) * var(--sm) * 1%);
+  --bg: hsl(var(--h) var(--S) 95%);
+  --panel: hsl(var(--h) var(--S) 91%);
+  --sel: hsl(var(--h) calc(var(--s) * var(--sm) * 1.4%) 86%);
+  --line: hsl(var(--h) var(--S) 84%);
+  --ink: hsl(var(--h) calc(var(--s) * var(--sm) * .8%) calc(20% - var(--ct) * 1%));
+  --mut: hsl(var(--h) calc(var(--s) * var(--sm) * .5%) calc(42% - var(--ct) * 1%));
+  --acc: hsl(var(--h) 55% 38%);
+  display: flex; flex-direction: column; height: 560px; width: 100%; max-width: 330px;
+  background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  font-size: 13.5px; position: relative;
+}
+body[data-look="dark"] .sb {
+  --bg: hsl(var(--h) var(--S) 11%);
+  --panel: hsl(var(--h) var(--S) 15%);
+  --sel: hsl(var(--h) calc(var(--s) * var(--sm) * 1.3%) 21%);
+  --line: hsl(var(--h) var(--S) 22%);
+  --ink: hsl(var(--h) calc(var(--s) * var(--sm) * .6%) calc(90% + var(--ct) * 1%));
+  --mut: hsl(var(--h) calc(var(--s) * var(--sm) * .5%) calc(64% + var(--ct) * 1%));
+  --acc: hsl(var(--h) 62% 68%);
+}
+:where(.sb) button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; text-align: start; }
+.sb-body { flex: 1; overflow: hidden; padding: 10px 8px 6px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.hd { display: flex; align-items: center; gap: 8px; padding: 2px 6px 4px; }
+.hd .nm { font-weight: 700; font-size: 15px; }
+.hd .hs { color: var(--mut); font-size: 11.5px; }
+.hd .sp { flex: 1; }
+.ring { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--acc); border-right-color: var(--line); }
+.lbl { color: var(--mut); font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; padding: 8px 8px 2px; }
+.row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; min-height: 28px; width: 100%; }
+.row:hover { background: var(--panel); }
+.row.cur { background: var(--sel); font-weight: 650; }
+.row .ct { margin-left: auto; color: var(--mut); font-size: 11.5px; }
+.row .tag { font-size: 10.5px; padding: 1px 6px; border-radius: 99px; background: var(--panel); color: var(--mut); margin-left: auto; white-space: nowrap; }
+.row .chev { width: 10px; color: var(--mut); font-size: 9px; }
+.ind { padding-left: 20px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--mut); }
+.dot.run { background: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 25%, transparent); }
+.dot.wait { background: #d99a1d; }
+.dot.done { background: transparent; border: 1.5px solid var(--mut); }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 2px 2px; }
+.tile { aspect-ratio: 1; border-radius: 11px; background: var(--panel); display: grid; place-items: center; position: relative; font-size: 18px; }
+.tile small { position: absolute; bottom: 2px; font-size: 9px; color: var(--mut); }
+.tile i { position: absolute; top: 4px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #d99a1d; }
+.tile.cur { background: var(--sel); outline: 1.5px solid var(--acc); }
+.chips { display: flex; gap: 5px; flex-wrap: wrap; padding: 2px 4px 4px; }
+.chip { padding: 3px 10px; border-radius: 99px; background: var(--panel); font-size: 12px; }
+.chip.cur { background: var(--acc); color: var(--bg); }
+.rail { display: flex; flex: 1; min-height: 0; margin: -10px -8px -6px 0; }
+.rail-col { width: 48px; background: var(--panel); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0; border-right: 1px solid var(--line); }
+.av { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--bg); border: 1px solid var(--line); }
+.av.cur { background: var(--acc); color: var(--bg); border-color: var(--acc); }
+.rail-main { flex: 1; padding: 10px 8px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sep { height: 1px; background: var(--line); margin: 4px 6px; }
+
+/* The bottom bar: Workshop and profile, the Realm Crests, quick search. */
+.bar { display: flex; align-items: center; gap: 4px; padding: 7px 8px; border-top: 1px solid var(--line); background: var(--panel); }
+.bar .ic { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--mut); font-size: 15px; flex: none; }
+.bar .ic:hover { background: var(--sel); }
+.bar kbd { font: 11px ui-monospace, monospace; color: var(--mut); border: 1px solid var(--line); border-radius: 6px; padding: 2px 5px; background: var(--bg); }
+.crests { flex: 1; display: flex; justify-content: center; align-items: center; gap: 6px; }
+.crest { --ch: 155; --cs: 55; width: 26px; height: 30px; display: grid !important; place-items: center; padding: 0; position: relative;
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); background: hsl(var(--ch) calc(var(--cs) * 1%) 42%); color: #fff; font-size: 13px; opacity: .72; transition: transform .12s; }
+.crest:hover { opacity: 1; transform: translateY(-1px); }
+.crest.cur { opacity: 1; transform: scale(1.12); filter: drop-shadow(0 0 0 var(--ink)); }
+.crest.cur::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 2px var(--bg); }
+.crest.off { filter: grayscale(.85); opacity: .5; }
+.crest.off::before { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: #c0392b; }
+.crest.add { background: transparent; border: 0; color: var(--mut); clip-path: none; font-size: 18px; opacity: 1; width: 22px; }
+.cdot { position: absolute; z-index: 2; bottom: 1px; width: 6px; height: 6px; border-radius: 50%; background: #d99a1d; right: -1px; }
+
+
+.grid.two { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+figure.wide { grid-column: span 2; }
+.win { display: flex; gap: 8px; padding: 8px; border-radius: 16px; border: 1px solid #cfd3d8; background: #d6dadf; height: 576px; }
+body[data-look="dark"] .win { background: #0d0e10; border-color: #2c2f35; }
+.win .sb { width: 268px; flex: none; height: 100%; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.pane { flex: 1; background: #fff; border-radius: 12px; border: 1px solid #cfd3d8; padding: 12px; font-size: 12.5px; color: #4b525a; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: hidden; }
+body[data-look="dark"] .pane { background: #1b1d21; border-color: #2c2f35; color: #a4abb4; }
+.pane b { color: #1f2328; font-size: 13px; } body[data-look="dark"] .pane b { color: #e6e8eb; }
+.bub { background: #eef0f2; border-radius: 9px; padding: 6px 9px; } body[data-look="dark"] .bub { background: #26292e; }
+.panes { flex: 1; display: grid; gap: 8px; min-height: 0; }
+.tabs { display: flex; gap: 4px; align-items: center; padding: 2px 2px 0; }
+.tab { display: flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 9px 9px 0 0; background: rgba(0,0,0,.05); font-size: 12px; max-width: 160px; white-space: nowrap; overflow: hidden; color: #4b525a; }
+.tab.cur { background: #fff; color: #1f2328; font-weight: 650; }
+.tab.pin { padding: 6px 9px; }
+body[data-look="dark"] .tab { background: rgba(255,255,255,.05); color: #a4abb4; } body[data-look="dark"] .tab.cur { background: #1b1d21; color: #e6e8eb; }
+.stripe { position: relative; padding-left: 14px; }
+.stripe::before { content: ''; position: absolute; left: 5px; top: 5px; bottom: 5px; width: 3px; border-radius: 2px; background: var(--oc, var(--acc)); }
+.legend { display: flex; gap: 10px; padding: 2px 8px 6px; font-size: 11.5px; color: var(--mut); flex-wrap: wrap; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; background: var(--oc); }
+.av2 { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--oc, var(--acc)); flex: none; }
+.av2.sq { border-radius: 8px; }
+.two-l { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.two-l small { color: var(--mut); font-size: 11px; }
+.st { margin-left: auto; text-align: right; font-size: 11px; color: var(--mut); }
+.st b { display: inline-block; min-width: 16px; text-align: center; background: var(--acc); color: var(--bg); border-radius: 99px; padding: 0 5px; font-size: 10.5px; margin-left: 4px; }
+.mini { display: grid; gap: 2px; width: 34px; height: 22px; flex: none; }
+.mini span { background: var(--acc); opacity: .45; border-radius: 2px; }
+.mini span.on { opacity: .95; }
+.search { display: flex; align-items: center; gap: 8px; margin: 2px 4px; padding: 8px 10px; border-radius: 10px; background: var(--panel); color: var(--mut); }
+.search kbd { margin-left: auto; font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
+.card { margin: 2px 4px; padding: 8px 10px; border-radius: 10px; background: var(--panel); display: flex; gap: 8px; align-items: center; }
+.card.hot { background: color-mix(in srgb, #d99a1d 18%, var(--panel)); }
+.fly { position: absolute; z-index: 5; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.2); padding: 8px; }
+.pill-dock { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; box-shadow: 0 6px 18px rgba(0,0,0,.15); }
+.vcrests { display: flex; flex-direction: column; gap: 6px; align-items: center; margin-top: auto; padding-bottom: 4px; }
+.rail-sb { width: 56px !important; align-items: center; }
+.rail-sb .sb-body { padding: 10px 0; align-items: center; gap: 8px; width: 100%; }
+.ringav { position: relative; }
+.ringav::after { content: ''; position: absolute; inset: -3px; border-radius: 12px; border: 2px solid transparent; }
+.ringav.run::after { border-color: var(--acc); } .ringav.wait::after { border-color: #d99a1d; }
+.fade1 { opacity: 1; } .fade2 { opacity: .75; } .fade3 { opacity: .5; }
+.hint { font-size: 11px; color: var(--mut, #6b727a); padding: 2px 10px; }
+
+.stack { display: grid; gap: 30px; }
+.phones { display: flex; gap: 26px; flex-wrap: wrap; align-items: flex-start; }
+.phone { width: 300px; height: 590px; border-radius: 28px; border: 6px solid #2a2c30; overflow: hidden; position: relative; background: var(--bg); }
+.phone .sb { height: 100%; max-width: none; border: 0; border-radius: 0; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; border-radius: 18px 18px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.25); padding: 12px 10px 18px; }
+.scrim { position: absolute; inset: 0; background: rgba(0,0,0,.3); z-index: 5; }
+.phone-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.win { height: 680px; }
+.win .sb-body { padding-bottom: 76px; }
+.win .card { padding: 6px 10px; }
+.phone .sb-body { padding-bottom: 20px; }
+</style>
+</head>
+<body data-look="light">
+<main>
+  <h1>Proposals 8 and 10 combined</h1>
+  <p class="lead">Third round, 2026-12-01. From proposal 8: a search field first, what needs the owner, then Outposts as one line with a flyout, and Crests as a floating pill. From proposal 10: saved split layouts as the pins, each drawn as a small map of its panes. Nothing is agreed. Press a Crest to change Realm, and toggle the Look.</p>
+  <div class="toolbar">
+    <span>Look</span>
+    <button type="button" id="light" aria-pressed="true">Light</button>
+    <button type="button" id="dark" aria-pressed="false">Dark</button>
+  </div>
+  <div class="stack" id="stack"></div>
+
+  <h2>Rules this mix implies</h2>
+  <ol class="note" style="line-height:1.7">
+    <li>The sidebar shows no quest list at rest. A quest is reached by search, by Needs you or Running, by its Outpost flyout, or by a layout.</li>
+    <li>A layout is a saved split tree of at most four panes. It is per Realm and per device, never stored on the host. Opening it restores the panes; saving one is a pane menu action.</li>
+    <li>A layout row carries the worst state of its panes (a waiting pane makes its dot amber), so a pin still says what needs you.</li>
+    <li>Errands never appear in the sidebar: they are panes, counts in the flyout, and rows in Needs you and Running when they wait or run.</li>
+    <li>On a phone a layout becomes one row that opens a sheet listing its panes; a split never draws.</li>
+    <li>Unreachable host: the Crest is dimmed, the lists are replaced by one line with a retry, and the layouts of the Realm stay visible but disabled.</li>
+  </ol>
+</main>
+
+<script>
+const REALMS = [
+  { id: 'personal', name: 'Personal', host: 'MacBook Air', online: true, h: 155, s: 18, sm: 1, ct: 0, g: '✦', attn: 1,
+    outposts: [
+      { n: 'outlore', q: [['Pre-alpha release', 'run', 2, 'now'], ['Realm redesign', 'wait', 1, '4 min'], ['Android crash on pairing', 'done', 0, '2 d']] },
+      { n: 'dotfiles', q: [['Fish prompt', 'done', 0, '5 d']] } ],
+    loose: [['Trip planning', 'wait', 0, '1 h'], ['Tax receipts', 'done', 0, '3 d']],
+    layouts: [['Release review', 'tall', 3, 'wait'], ['Quest + errand', 'pair', 2, 'run']], rituals: 3 },
+  { id: 'pro', name: 'Pro', host: 'Work PC', online: true, h: 255, s: 20, sm: 1, ct: 0, g: '♜', attn: 0,
+    outposts: [
+      { n: 'payments-api', q: [['Refund webhook', 'run', 3, 'now'], ['Idempotency keys', 'wait', 0, '20 min'], ['Vault limit', 'done', 1, '1 d']] },
+      { n: 'checkout-web', q: [['3DS redirect bug', 'run', 1, '2 min']] },
+      { n: 'infra', q: [['Rotate API keys', 'done', 0, '4 d']] } ],
+    loose: [['Quarterly review notes', 'done', 0, '6 d']],
+    layouts: [['Incident', 'grid', 4, 'run'], ['Webhook work', 'tall', 3, 'wait']], rituals: 5 },
+  { id: 'lab', name: 'Lab', host: 'Home server', online: false, h: 28, s: 24, sm: 1, ct: 0, g: '☘', attn: 0,
+    outposts: [ { n: 'homelab', q: [['Backups audit', 'done', 0, '9 d']] } ], loose: [], layouts: [['Backups', 'pair', 2, 'done']], rituals: 1 }
+];
+let cur = 0;
+const $ = (s) => document.querySelector(s);
+const dot = (st) => `<span class="dot ${st}"></span>`;
+const crestStyle = (r) => `--ch:${r.h};--cs:${r.sm === 0 ? 0 : 55}`;
+const crests = () => REALMS.map((r, i) =>
+  `<button class="crest${i === cur ? ' cur' : ''}${r.online ? '' : ' off'}" style="${crestStyle(r)}" data-realm="${i}" title="${r.name} · ${r.host}${r.online ? '' : ' (unreachable)'}">${r.g}${r.attn && i !== cur ? '<span class="cdot"></span>' : ''}</button>`).join('') +
+  `<button class="crest add" title="New Realm">+</button>`;
+const every = (r) => r.outposts.flatMap((o) => o.q.map((q) => ({ q, o: o.n }))).concat(r.loose.map((q) => ({ q, o: 'Borderlands' })));
+const MAP = {
+  tall: () => `<span class="mini" style="grid-template-columns:1.2fr 1fr;grid-template-rows:1fr 1fr"><span class="on" style="grid-row:span 2"></span><span></span><span></span></span>`,
+  grid: () => `<span class="mini" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr"><span class="on"></span><span></span><span></span><span></span></span>`,
+  pair: () => `<span class="mini" style="grid-template-columns:1fr 1fr"><span class="on"></span><span></span></span>`
+};
+const off = (r) => r.online ? '' : `<div class="note" style="padding:6px 10px;margin:0">${r.host} is unreachable. <u style="text-decoration:underline;cursor:pointer">Retry</u></div>`;
+const head = (r) => `<div class="hd"><span class="crest cur" style="${crestStyle(r)};width:22px;height:26px;opacity:1;transform:none;font-size:11px">${r.g}</span><span class="nm">${r.name}</span><span class="hs">${r.online ? r.host : r.host + ' · unreachable'}</span><span class="sp"></span><span class="tag" style="margin:0" title="Chronicle">✺ ${r.attn || 0}</span><span class="ring" title="Usage"></span></div>`;
+const card = (x, hot) => `<div class="card${hot ? ' hot' : ''}">${dot(x.q[1])}<span class="two-l"><span>${x.q[0]}</span><small>${x.o} · ${x.q[1] === 'wait' ? x.q[3] : (x.q[2] ? x.q[2] + (x.q[2] === 1 ? ' errand' : ' errands') : x.q[3])}</small></span></div>`;
+function body(r, openOutpost) {
+  const need = every(r).filter((x) => x.q[1] === 'wait'); const run = every(r).filter((x) => x.q[1] === 'run');
+  return `<div class="sb-body">${head(r)}
+    <div class="search">⌕ Go to… <kbd>⌘K</kbd></div>${off(r)}
+    ${r.online ? `<div class="lbl">Needs you</div>${need.map((x) => card(x, 1)).join('') || '<div class="hint">Nothing waits.</div>'}<div class="lbl">Running</div>${run.map((x) => card(x)).join('') || '<div class="hint">Nothing runs.</div>'}` : ''}
+    <div class="lbl">Layouts</div>
+    ${r.layouts.map((l, i) => `<button class="row${i === 0 && r.online ? ' cur' : ''}" style="${r.online ? '' : 'opacity:.5'}">${MAP[l[1]]()}${l[0]}<span class="ct">${l[3] === 'wait' ? dot('wait') + ' ' : l[3] === 'run' ? dot('run') + ' ' : ''}${l[2]}</span></button>`).join('')}
+    <div class="lbl">Outposts</div>
+    <div class="chips">${r.outposts.map((o, i) => `<span class="chip${openOutpost === i ? ' cur' : ''}">${o.n} ▸</span>`).join('')}<span class="chip">◌ ${r.loose.length}</span><span class="chip">↻ ${r.rituals}</span></div>
+  </div>`;
+}
+const dock = (r) => `<div style="height:62px"></div><div class="pill-dock"><button class="ic" style="width:24px;border:0;background:none;color:inherit;cursor:pointer" title="Workshop and profile">⚙</button>${crests()}</div>`;
+const panes = (r) => `<div class="main"><div class="panes" style="grid-template-columns:1.2fr 1fr;grid-template-rows:1fr 1fr">
+  <div class="pane" style="grid-row:span 2"><b>${every(r)[0].q[0]}</b><span class="bub">Pre-flight checks are green.</span><span class="bub">Tagging the release now.</span></div>
+  <div class="pane"><b>Errand: changelog</b><span class="bub">Drafting the notes.</span></div>
+  <div class="pane"><b>Errand: installers</b><span class="bub">Building four installers.</span></div></div></div>`;
+const flyout = (r) => { const o = r.outposts[0]; return `<div class="fly sb" style="left:282px;top:430px;width:250px;height:auto;max-width:none;display:block;padding:8px"><div class="hd" style="padding-top:0"><span class="nm" style="font-size:13px">▣ ${o.n}</span><span class="hs">in ${r.name}</span></div>
+  ${o.q.map((q) => `<button class="row">${dot(q[1])}${q[0]}<span class="ct">${q[2] ? q[2] + ' err.' : q[3]}</span></button>`).join('')}
+  <div class="sep"></div><button class="row" style="color:var(--mut)">＋ New quest here</button><button class="row" style="color:var(--mut)">⌸ Open Outpost channel</button></div>`; };
+
+function frames(r) {
+  const win = (extra) => `<div class="win" style="position:relative"><div class="sb" style="position:relative">${body(r, extra === 'fly' ? 0 : -1)}${dock(r)}</div>${panes(r)}${extra === 'fly' ? flyout(r) : ''}</div>`;
+  const ph = (inner, sheet) => `<div class="phone"><div class="sb" style="position:relative"><div class="phone-top"><span style="font-size:18px">☰</span><span class="crest cur" style="${crestStyle(r)};opacity:1;transform:none;font-size:11px">${r.g}</span><b>${r.name}</b><span style="margin-left:auto;color:var(--mut);font-size:11.5px">✺ ${r.attn || 0}</span></div>${inner}${sheet || ''}</div></div>`;
+  const phBody = body(r, -1).replace(/<div class="hd">.*?<\/div>(?=\s*<div class="search">)/s, '');
+  return [
+    ['A. Desktop at rest', 'Search, Needs you, Running, the layouts as pins, and the Outposts on one line. The panes show the open layout.', win()],
+    ['B. Pressing an Outpost opens its flyout', 'The flyout lists the Outpost\'s quests with their errand counts, over the panes, and closes on a choice or Escape.', win('fly')],
+    ['C. Phone: a layout is one row that opens a sheet', 'The Crests live in the side menu (the ☰), as agreed. The phone shows one pane at a time, so a layout opens as a list of its panes.',
+      `<div class="phones">${ph(phBody)}${ph(phBody, `<div class="scrim"></div><div class="sb sheet" style="height:auto;max-width:none;display:block"><div class="lbl" style="padding-top:0">Release review · 3 panes</div><button class="row cur">${dot('wait')}Realm redesign</button><button class="row">Errand: changelog</button><button class="row">Errand: installers</button></div>`)}</div>`]
+  ];
+}
+function render() {
+  const r = REALMS[cur];
+  $('#stack').innerHTML = frames(r).map(([t, n, h]) => `<figure><div>${h}</div><figcaption><b>${t}</b>${n}</figcaption></figure>`).join('');
+  document.querySelectorAll('.sb').forEach((el) => { el.style.setProperty('--h', r.h); el.style.setProperty('--s', r.s); el.style.setProperty('--sm', r.sm); el.style.setProperty('--ct', r.ct); });
+  document.querySelectorAll('[data-realm]').forEach((b) => { b.onclick = () => { cur = +b.dataset.realm; render(); }; });
+}
+const look = (v) => { document.body.dataset.look = v; $('#light').setAttribute('aria-pressed', v === 'light'); $('#dark').setAttribute('aria-pressed', v === 'dark'); };
+$('#light').onclick = () => look('light'); $('#dark').onclick = () => look('dark');
+render();
+</script>
+</body>
+</html>

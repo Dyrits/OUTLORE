@@ -3,7 +3,7 @@
 Open items only, from a brainstorm with the owner (2026-12-01).
 Nothing here is built, and nothing is a specification yet.
 The owner agreed the direction below but asked for no implementation now: one more Pre-Alpha release ships first, and this work becomes the next release, the Alpha.
-Mockups: [sidebar options, round one](../../art-direction/2026-12-01-realm-sidebar-options.html) and [ten more proposals, round two](../../art-direction/2026-12-01-realm-sidebar-options-2.html), made after the owner found round one's big pin tiles too large.
+Mockups: [sidebar options, round one](../../art-direction/2026-12-01-realm-sidebar-options.html) and [ten more proposals, round two](../../art-direction/2026-12-01-realm-sidebar-options-2.html), made after the owner found round one's big pin tiles too large, and [round three, proposals 8 and 10 combined](../../art-direction/2026-12-01-realm-sidebar-options-3.html).
 Related: [mission-tracking](../mission-tracking/specifications.md), [conversation-panes](../conversation-panes/specifications.md), [device-pairing](../device-pairing/specifications.md), [ADR 0015](../../architecture-decision-record/0015-realms-tied-or-not-and-one-borderlands.md), [Crest inspiration](../../inspirations.md#crest-crestbrowsercom-source).
 
 ## Problem and intended outcome
@@ -20,6 +20,13 @@ Target hierarchy: `Realm > Outpost > Quest > Errand`.
 4. **Rename in code first**: one mechanical batch turns `realm` into `outpost` (contracts, service, app), guided by the typecheck, before the new Realm exists. The `workspaces` table keeps its name. A host refuses a paired device of another release, so the renamed contracts need no wire compatibility.
 5. **Splits**: an arbitrary tree of horizontal and vertical splits, capped at four leaves. A Reply still opens to the right of its source. The layout is stored on the device, per Realm. Panes never mix Realms. A phone flattens the tree to a stack by recency. To be tried in the build.
 6. **Crests come back**, reduced: a Realm's Crest is a fixed shield whose color derives from its hue, with an emblem. CHG-0452 removed the first system.
+
+## Leaning (owner, 2026-12-01)
+
+The owner likes round two's proposal 8 (search first, a Needs you and Running list, Outposts on one line with a flyout, Crests as a floating pill) and proposal 10 (saved split layouts as sidebar pins, each a mini-map).
+Round three mixes them.
+It implies: no quest list at rest, Errands never in the sidebar, a layout is per Realm and per device with at most four panes, a layout row shows the worst state of its panes, and on a phone a layout opens as a sheet listing its panes.
+Not yet confirmed by the owner as a decision.
 
 ## Proposed, not yet agreed
 
