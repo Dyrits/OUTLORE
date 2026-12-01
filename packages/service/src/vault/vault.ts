@@ -26,8 +26,8 @@ export type SecretRequest = {
   readonly secret: Secret.Redacted<string>;
 };
 
-/** The longest secret the Vault takes: a key or a token, never a document. */
-const longestSecret = 8192;
+/** The longest secret the Vault takes: a key or an OAuth session (access and refresh tokens, which a provider such as Atlassian makes several thousand characters long), never a document. */
+const longestSecret = 65_536;
 
 const fail = (kind: VaultFailure["kind"], message: string) => new VaultFailure({ kind, message });
 const isConnectorId = Schema.is(ConnectorId);
@@ -102,7 +102,7 @@ export const makeVault = (options: VaultOptions) =>
         value !== "" &&
         value.length <= longestSecret
         ? Effect.succeed(value)
-        : Effect.fail(fail("Invalid", "A secret needs a connector, a kind and a value of up to 8,192 characters."));
+        : Effect.fail(fail("Invalid", "A secret needs a connector, a kind and a value of up to 65,536 characters."));
     };
 
     /** The record as stored: sealed under the key, its date from the clock. */
