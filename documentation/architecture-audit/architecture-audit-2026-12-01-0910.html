@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Architecture review for Outlore · 2026-12-01 · overall</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+
+      mermaid.initialize({ flowchart: { curve: "basis" }, securityLevel: "loose", startOnLoad: true, theme: "neutral" });
+    </script>
+    <style>
+      .seam { border-style: dashed !important; }
+      .leak { color: #dc2626; border-color: #dc2626 !important; }
+      .deep { color: #f8fafc; background: linear-gradient(135deg, #0f172a, #1e293b); }
+      .faded { opacity: 0.45; }
+      .schem { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; }
+      .diagram { min-height: 280px; }
+      pre.mermaid { background: transparent; }
+    </style>
+  </head>
+  <body class="bg-stone-50 text-slate-900 font-sans">
+    <main class="max-w-5xl mx-auto px-6 py-12 space-y-14">
+      <header class="space-y-4">
+        <h1 class="font-serif text-3xl">Outlore · architecture review · 2026-12-01 · overall</h1>
+        <p class="text-sm text-slate-600">
+          Scope: the whole repository, weighted by commits since 2026-11-15. Three read-only explorers covered
+          <span class="font-mono">service/src/work</span> + <span class="font-mono">core</span>, the harness, connector, Vault, remote and desktop modules, and
+          <span class="font-mono">apps/app</span> + <span class="font-mono">packages/contracts</span>. Counts are by search on 2026-12-01 (main @ 9e2640bf, fix/retry-failed-wake @ 18b1c0bf).
+          Read first: conventions, glossary, the decision records of each area, the 11-21, 11-24 and 11-27 audits.
+        </p>
+        <div class="flex flex-wrap gap-4 text-xs schem text-slate-600">
+          <span class="border border-slate-400 px-2 py-1">solid box = module</span>
+          <span class="border border-dashed border-slate-400 px-2 py-1">dashed = seam</span>
+          <span class="border border-red-600 text-red-600 px-2 py-1">red = leakage</span>
+          <span class="deep px-2 py-1">dark = deep module</span>
+        </div>
+        <div class="rounded-lg border border-slate-200 bg-white p-4 text-sm grid md:grid-cols-3 gap-4">
+          <div><p class="schem text-emerald-700">Delivered since earlier audits</p><p>11-27 #1 quest visibility, #2 turn scope, #3 message marks · 11-24 S1-S6, H1-H5, P1, P2, S2 · 11-21 C3, A1, B4</p></div>
+          <div><p class="schem text-amber-700">Partly done</p><p>11-21 C1 inbox declares the wake (<span class="font-mono">threadsToWake</span> still threaded by hand, 74 sites in 26 files) · C2 background wake · C5 Codex restart key · P3 Island frame · P4 window composition</p></div>
+          <div><p class="schem text-red-700">Regressed or open</p><p>11-24 H1 regressed in <span class="font-mono">vault/</span> (candidate 5) · one-harness branches grew 4 → 7 · 11-21 C4 unread predicate · P5 sidebar row anatomy (deferred by the owner)</p></div>
+        </div>
+      </header>
+
+      <section class="space-y-14" id="candidates">
+        <!-- ═════════ 1 ═════════ -->
+        <article class="space-y-5" id="thread-status">
+          <h2 class="font-serif text-2xl">1 · One thread status module states what each state allows</h2>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded bg-emerald-100 text-emerald-800 px-2 py-1 font-semibold">Strong</span>
+            <span class="rounded bg-slate-200 text-slate-700 px-2 py-1">local-substitutable (SQLite)</span>
+            <span class="rounded bg-red-100 text-red-800 px-2 py-1">2 shipped bugs: CHG-0764, CHG-0812</span>
+          </div>
+          <p class="font-mono text-sm text-slate-700 leading-relaxed">
+            work/lifecycle.ts · work/turnAdmission.ts:98 · work/pendingMessages.ts:89 · work/threadRecovery.ts · work/attention.ts:34 · work/ritualStore.ts:25 ·
+            work/treeLimits.ts:28 · work/budgets.ts:74 · work/questMoves.ts:44 · app conversation/conversationFeed.tsx:113
+          </p>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">Before · 9 modules, 9 state lists</p>
+              <pre class="mermaid">
+flowchart LR
+  T[(threads.state)]
+  A[turnAdmission] -.->|"not Underway/Attention/Stopped"| T
+  P[pendingMessages] -.->|"not U/A/S/Failed/Fulfilled"| T
+  R[threadRecovery] -.->|resume, retry| T
+  AT[attention] -.->|isInTurn again| T
+  RS[ritualStore] -.->|busyStates copy| T
+  X["treeLimits · budgets · questMoves"] -.->|running ×3| T
+  F[app conversationFeed] -.->|own Retry rule| T
+  L[lifecycle] -->|writes| T
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class A,P,R,AT,RS,X,F leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">After · one interface, TS predicate + SQL fragment per question</p>
+              <div class="flex flex-col gap-3 mt-4">
+                <div class="flex flex-wrap gap-2 text-xs">
+                  <span class="border border-slate-400 px-2 py-1">admission</span><span class="border border-slate-400 px-2 py-1">sweep</span><span class="border border-slate-400 px-2 py-1">recovery</span><span class="border border-slate-400 px-2 py-1">limits · budgets · moves</span><span class="border border-slate-400 px-2 py-1">app via threadActionsOf</span>
+                </div>
+                <div class="deep rounded p-4 border-4 border-slate-900">
+                  <p class="schem">Thread status module</p>
+                  <p class="text-sm mt-1">mayTakeTurn · maySweep · isAtWork · isRunning · canRetry · canResume</p>
+                  <p class="text-xs opacity-60 mt-2">states and transitions private</p>
+                </div>
+                <div class="border border-dashed border-slate-400 px-2 py-1 text-xs schem text-center">threads (SQLite)</div>
+              </div>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Writes are local to <span class="font-mono">lifecycle.ts</span>, but the questions about a state are re-spelled in 9 modules with different sets; CHG-0764 (sweep woke a Fulfilled sibling) and CHG-0812 (Retry) came from that drift. Read from the code: a Failed thread later held by a budget keeps its <span class="font-mono">failure</span>, the app shows Retry and <span class="font-mono">retryThread</span> refuses.</p>
+          <p><strong>Solution.</strong> Deepen <span class="font-mono">lifecycle.ts</span> into the thread status module that answers every question, in TypeScript and SQL, the <span class="font-mono">questVisibility.ts</span> pattern; <span class="font-mono">threadActionsOf</span> gains <span class="font-mono">canRetry</span> and the app reads it.</p>
+          <ul class="list-disc pl-6 text-sm">
+            <li>Locality: a state change is one edit</li>
+            <li>Leverage: one interface, about 12 call sites</li>
+            <li>One table test: state × blocker × question</li>
+            <li>App and service cannot disagree on Retry</li>
+          </ul>
+        </article>
+
+        <!-- ═════════ 2 ═════════ -->
+        <article class="space-y-5" id="thread-kind">
+          <h2 class="font-serif text-2xl">2 · A thread's kind decides its tools, instructions and limits in one module</h2>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded bg-emerald-100 text-emerald-800 px-2 py-1 font-semibold">Strong</span>
+            <span class="rounded bg-slate-200 text-slate-700 px-2 py-1">in-process + SQLite lookup</span>
+          </div>
+          <p class="font-mono text-sm text-slate-700 leading-relaxed">
+            work/threadTools.ts:47 · work/mcp.ts · work/askOwner.ts:11-22 · work/threadToolHandlers.ts:148 · guildmaster*.ts (6 "Only Chronicler" checks) ·
+            work/startingContext.ts:47-90 · work/turns.ts · work/turnAdmission.ts:113
+          </p>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">Before · the rule in three layers, none complete</p>
+              <div class="space-y-2 mt-3 text-sm">
+                <div class="h-12 border-l-4 border-red-600 bg-red-50 px-3 flex items-center">listing: same 25 tools for every kind</div>
+                <div class="h-12 border-l-4 border-red-600 bg-red-50 px-3 flex items-center">caller refusal: Companion, chatter</div>
+                <div class="h-12 border-l-4 border-red-600 bg-red-50 px-3 flex items-center">handlers: isGuildmasterThread ×6</div>
+                <div class="h-12 border-l-4 border-red-600 bg-red-50 px-3 flex items-center">readSections: 3 nested ternaries</div>
+                <div class="h-12 border-l-4 border-red-600 bg-red-50 px-3 flex items-center">completeTurn: Companion copy, Ritual finish</div>
+              </div>
+              <p class="text-xs text-slate-500 mt-2">29 files branch on kind · isGuildmaster 38 sites · isAside 30</p>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">After · one band</p>
+              <div class="deep rounded p-5 mt-3 border-4 border-slate-900" style="min-height: 210px">
+                <p class="schem">Thread kind module</p>
+                <p class="text-sm mt-2">Chronicler · channel · quest · errand · aside · Companion · Ritual run</p>
+                <p class="text-sm mt-2">→ tools listed and callable · instruction blocks · journal · budget stop · turn end</p>
+                <p class="text-xs opacity-60 mt-3">listing, call check, readSections, admission, completeTurn read it</p>
+              </div>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> What each kind may do is spread over 29 files; every quest and errand lists 7 Chronicler-only tools (about 1.1k tokens a turn) that its handlers refuse, and a Companion lists 25 tools to call 2.</p>
+          <p><strong>Solution.</strong> One module owns the kinds and, per kind, its tools, instructions, journal, budget stop and turn end; the existing quest kinds in <span class="font-mono">questVisibility.ts</span> are the seed.</p>
+          <ul class="list-disc pl-6 text-sm">
+            <li>Locality: a new kind is one row</li>
+            <li>Leverage: replaces about 10 refusal sites</li>
+            <li>Table test: kind × tool, listing and call together</li>
+            <li>About 1.1k fewer tokens per errand turn</li>
+          </ul>
+          <div class="rounded border border-amber-300 bg-amber-50 px-4 py-2 text-sm">ADR 0005: the service still enforces authority at call time; only the listing becomes kind-scoped. A thread's kind never changes, so the listing stays stable for the prompt cache.</div>
+        </article>
+
+        <!-- ═════════ 3 ═════════ -->
+        <article class="space-y-5" id="connector-health">
+          <h2 class="font-serif text-2xl">3 · One connector health module decides what a failure does and when a connector is Ready</h2>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded bg-emerald-100 text-emerald-800 px-2 py-1 font-semibold">Strong</span>
+            <span class="rounded bg-slate-200 text-slate-700 px-2 py-1">in-process + local-substitutable (SQLite, Vault)</span>
+            <span class="rounded bg-red-100 text-red-800 px-2 py-1">bug class of CHG-0814</span>
+          </div>
+          <p class="font-mono text-sm text-slate-700 leading-relaxed">
+            connectors/toolListing.ts:20-26, :75-95 · connectors.ts:176-192 · connectorCall.ts:95-118 · connectorAuth.ts:84-101 · connectorCards.ts:78-91 ·
+            connectorChoiceCards.ts:52-58 · connectorState.ts:83-95 · connectorErrors.ts · connectorNeeds.ts
+          </p>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">Before · 3 reaction sites, 4 stores, 2 Ready formulas</p>
+              <pre class="mermaid">
+flowchart TB
+  F[failureOutcomeOf] --> A[refreshFor]
+  F --> B[recordFailure]
+  F --> C[sign-in]
+  A -.-> N[(needs column)]
+  B -.-> M[failedListings in memory]
+  C -.-> N
+  A -.-> V[Vault holds]
+  K1[connector cards] -.->|every app allowed| N
+  K2[choice cards] -.->|some app allowed| N
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class A,B,C,K1,K2 leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">After</p>
+              <pre class="mermaid">
+flowchart TB
+  O["failure · class × occasion"] --> H[Connector health module]
+  H --> S[(store · notices · publish)]
+  K1[cards] --> H
+  K2[choice cards] --> H
+  T[offered tools] --> H
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class H deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Health lives in 4 places and "connected" means two things for Apple apps; CHG-0814 was one reaction site missing one failure class, and its fix added a third store.</p>
+          <p><strong>Solution.</strong> One module owns the states and the transition for each failure class and occasion (turn start, call, sign-in, refresh), and returns what the thread and the owner are told.</p>
+          <ul class="list-disc pl-6 text-sm">
+            <li>Locality: next failure class is one row</li>
+            <li>Leverage: 3 reaction sites, 3 readers</li>
+            <li>Tests through <span class="font-mono">Connectors</span>; listingFailure.test.ts already there</li>
+          </ul>
+        </article>
+
+        <!-- ═════════ 4 ═════════ -->
+        <article class="space-y-5" id="provider-account">
+          <h2 class="font-serif text-2xl">4 · One provider account module resolves an account's kind, launch environment and version</h2>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded bg-emerald-100 text-emerald-800 px-2 py-1 font-semibold">Strong</span>
+            <span class="rounded bg-slate-200 text-slate-700 px-2 py-1">local-substitutable (Vault fake)</span>
+          </div>
+          <p class="font-mono text-sm text-slate-700 leading-relaxed">
+            harness/accountKeys.ts (process-global Map) · harnessCatalog.ts:86 accountEnvironmentOf (17 calls, 13 files) · claude.ts:123 · claudePlanLimits.ts:77 ·
+            work/keyAccounts.ts · work/planLimits.ts:73 · work/accountKeys.ts · companionRefusals.ts
+          </p>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">Before · two answers to "is it a key account?"</p>
+              <pre class="mermaid">
+flowchart LR
+  W[work/accountKeys] --> G[(global Map)]
+  G --> E[accountEnvironmentOf ×17]
+  C1["claude.ts · claudePlanLimits · keyAccounts"] -.->|memory| G
+  C2["planLimits · prepareAccountKey · companionRefusals"] -.->|SQL key_provider| D[(accounts)]
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class G,C1,C2 leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">After</p>
+              <pre class="mermaid">
+flowchart LR
+  V[(Vault)] --> P[Provider account module]
+  D[(accounts)] --> P
+  P -->|"kind · environment · version"| A[harness adapters]
+  P --> L[plan limits]
+  P --> S[sign-in status]
+  P --> T[turn admission]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class P deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> An account is a folder path (<span class="font-mono">configDirectory</span>, 126 places in <span class="font-mono">harness/</span>) plus a global filled by <span class="font-mono">work/</span>; while the Vault is locked the memory answer says "not a key account", and each caller patched that case its own way.</p>
+          <p><strong>Solution.</strong> An Effect module resolves an account into its kind, its launch environment and a version that restarts its process; adapters receive the resolved account.</p>
+          <ul class="list-disc pl-6 text-sm">
+            <li>Locality: the locked-Vault case decided once</li>
+            <li>Leverage: 17 call sites</li>
+            <li>Tests use a layer, not a global to clear</li>
+          </ul>
+        </article>
+
+        <!-- ═════════ 5 ═════════ -->
+        <article class="space-y-5" id="harness-facts">
+          <h2 class="font-serif text-2xl">5 · A harness's containment and quirks are facts of its definition</h2>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded bg-emerald-100 text-emerald-800 px-2 py-1 font-semibold">Strong</span>
+            <span class="rounded bg-slate-200 text-slate-700 px-2 py-1">in-process</span>
+            <span class="rounded bg-red-100 text-red-800 px-2 py-1">latent fail-open · 11-24 H1 regressed</span>
+          </div>
+          <p class="font-mono text-sm text-slate-700 leading-relaxed">
+            vault/vaultLayer.ts:12 · vault/protection.ts:17-18 · core/execution.ts:62-70 · containmentOf in 5 adapters · readVaultDenial in 3 ·
+            harness/instructions.ts:37 · core/sandbox.ts · work/turnRunner.ts:97 · work/vision.ts:17,19 · work/contextWarning.ts:22 · work/guildmasterPlace.ts:29 · work/companionRefusals.ts:30
+          </p>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">Before · facts spread by name</p>
+              <div class="grid grid-cols-2 gap-2 mt-3 text-xs">
+                <div class="border leak px-2 py-2">vaultLayer: [claude, codex, opencode, vibe]</div>
+                <div class="border leak px-2 py-2">protection: own 4 labels</div>
+                <div class="border leak px-2 py-2">containmentOf? default Unprotected</div>
+                <div class="border leak px-2 py-2">readVaultDenial? default AsksFirst</div>
+                <div class="border leak px-2 py-2">work/: 7 <span class="font-mono">harness === "x"</span> branches</div>
+                <div class="border leak px-2 py-2">instructions: <span class="font-mono">=== "codex"</span></div>
+              </div>
+              <p class="text-xs text-slate-500 mt-3">12 harnesses registered · 4 known to the Vault</p>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">After</p>
+              <pre class="mermaid">
+flowchart TB
+  D["Harness definition<br/>containment · denial probe · reads images · compacts itself · resumes interrupted input · cheapest model"]
+  D --> R[router]
+  D --> V[Vault probe report: every harness]
+  D --> P[protection labels]
+  D --> W["work/: vision, contextWarning, turnRunner …"]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class D deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Whether a harness enforces a sandbox is answered by two optional adapter methods with two defaults and restated in two lists of 4 out of 12 harnesses; a future sandboxed harness missing from <span class="font-mono">vaultLayer.ts</span> makes the Vault accept secrets it never checked. One-harness branches in <span class="font-mono">work/</span> grew from 4 to 7.</p>
+          <p><strong>Solution.</strong> The harness definition states its containment, its probe and its quirks; the router, the Vault, the labels and <span class="font-mono">work/</span> read them.</p>
+          <ul class="list-disc pl-6 text-sm">
+            <li>Locality: a new harness is one definition</li>
+            <li>Deletion: two lists, two defaults, 7 branches</li>
+            <li>One test: every harness has an answer</li>
+          </ul>
+          <div class="rounded border border-amber-300 bg-amber-50 px-4 py-2 text-sm">Fits ADR 0022 and 0008. Merged from two explorers (harness containment, harness facts in work/).</div>
+        </article>
+
+        <!-- ═════════ 6 ═════════ -->
+        <article class="space-y-5" id="preset-session">
+          <h2 class="font-serif text-2xl">6 · The Companion preset editing session lives in one module</h2>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded bg-emerald-100 text-emerald-800 px-2 py-1 font-semibold">Strong</span>
+            <span class="rounded bg-slate-200 text-slate-700 px-2 py-1">in-process</span>
+            <span class="rounded bg-red-100 text-red-800 px-2 py-1">3 race fixes in 2 days</span>
+          </div>
+          <p class="font-mono text-sm text-slate-700 leading-relaxed">
+            settings/workshopDraft.ts · settings/workshopTabs.tsx · settings/workshopCompanions.tsx · editors/companionPicker.tsx · editors/presetEditor.tsx ·
+            editors/presetChainEditor.tsx · editors/useDraftStack.ts · editors/useThreadPresets.ts · conversation/openThreadForm.tsx:110-123 · settings/presetActions.tsx
+          </p>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">Before · one session, implemented twice</p>
+              <pre class="mermaid">
+flowchart LR
+  W[Workshop] --> S1[("workshopDraft · workshopKept · workshopSaving")]
+  T[thread Companions tab] --> S2[("own kept · selectionRef")]
+  W --> E[PresetChainEditor own lock]
+  T --> E
+  O[openThreadForm] -.->|4 inline edits| X[ChangeCompanionPreset]
+  U[useThreadPresets] -.->|same 4| X
+  PA[presetActions] -.-> X
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class S1,S2,E,O,U,PA leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">After · two adapters justify the seam</p>
+              <div class="flex flex-col gap-3 mt-4">
+                <div class="deep rounded p-4 border-4 border-slate-900">
+                  <p class="schem">Preset session module (.ts)</p>
+                  <p class="text-sm mt-1">selection · per-preset drafts · add draft · in-flight saves · stale-answer rule · edits sent</p>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <div class="border seam border-slate-400 px-2 py-2">Workshop adapter: outlives redraws</div>
+                  <div class="border seam border-slate-400 px-2 py-2">thread tab adapter: per component</div>
+                </div>
+                <div class="text-xs text-slate-500 text-center faded">components only draw</div>
+              </div>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Pure helpers were extracted and tested, but the three races (e469ba7b, bee30b59, d3b8c635) lived in the calls; kept drafts sit in two stores and "still selected?" has four guards.</p>
+          <p><strong>Solution.</strong> One plain module owns the session; the Workshop and the thread tab are two adapters over it.</p>
+          <ul class="list-disc pl-6 text-sm">
+            <li>Locality: race class fixed once</li>
+            <li>The 3 bug scenarios become Node tests</li>
+            <li>Drops render tests with <span class="font-mono">vi.mock</span></li>
+          </ul>
+        </article>
+
+        <!-- ═════════ 7 ═════════ -->
+        <article class="space-y-5" id="thread-opening">
+          <h2 class="font-serif text-2xl">7 · One thread opening module decides what a new thread is and inherits</h2>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded bg-amber-100 text-amber-800 px-2 py-1 font-semibold">Worth exploring</span>
+            <span class="rounded bg-slate-200 text-slate-700 px-2 py-1">local-substitutable (SQLite)</span>
+          </div>
+          <p class="font-mono text-sm text-slate-700 leading-relaxed">work/missions.ts:104 · work/companionThreads.ts:74 · work/tree.ts:126 (407 lines) · work/rituals.ts:61 · work/admission.ts:23-33</p>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">Before · 7 openers, 3 INSERTs of 11, 13, 18 columns</p>
+              <pre class="mermaid">
+flowchart LR
+  Q[insertQuest] --> I1[INSERT threads]
+  C[ensureCompanionThread] --> I2[INSERT threads]
+  O["tree.ts openers ×4 · beginRun"] --> I3[recordThread INSERT]
+  AD[admission.runnerOf*] -.->|predicted runner| X((≠ recorded))
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class I1,I2,I3,AD leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">After</p>
+              <pre class="mermaid">
+flowchart LR
+  O[7 openers: only what differs] --> M["Thread opening module<br/>runner + inheritance · checks · record · first message · wake"]
+  M --> DB[(threads + messages)]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class M deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Each opener re-decides inheritance; the runner checked for images is computed apart from the runner recorded, and the budget check runs for quests and agents only.</p>
+          <p><strong>Solution.</strong> One module resolves, checks and records the new thread and returns the wake.</p>
+          <ul class="list-disc pl-6 text-sm"><li>Locality: a new inherited setting is one edit</li><li>Checked runner is the recorded runner</li><li>tree.ts below its soft limit</li></ul>
+        </article>
+
+        <!-- ═════════ 8 ═════════ -->
+        <article class="space-y-5" id="fallback-chain">
+          <h2 class="font-serif text-2xl">8 · One fallback chain for backup Companions and Ritual fallbacks</h2>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded bg-amber-100 text-amber-800 px-2 py-1 font-semibold">Worth exploring</span>
+            <span class="rounded bg-slate-200 text-slate-700 px-2 py-1">local-substitutable (SQLite)</span>
+          </div>
+          <p class="font-mono text-sm text-slate-700 leading-relaxed">work/backups.ts:53-80 · work/rituals.ts:163-183 · work/turns.ts:189-191 · work/budgetChanges.ts:75</p>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">Before · same loop twice, both run after every failure</p>
+              <pre class="mermaid">
+flowchart LR
+  F[recordTurnFailure] --> R["fallBackAfterFailure<br/>rituals.fallback_step"]
+  F --> B["fallBackToBackup<br/>threads.backup_step"]
+  R --> C[changeThreadRunner]
+  B --> C
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class R,B leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">After</p>
+              <pre class="mermaid">
+flowchart LR
+  F[recordTurnFailure] --> K["Fallback chain<br/>list · step · skip rule"]
+  G[budgetChanges] --> K
+  S1[thread backups] -.->|source| K
+  S2[Ritual fallbacks] -.->|source| K
+  K --> C[changeThreadRunner]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class K deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Two copies with two step columns and two names; only a comment (<span class="font-mono">backups: []</span> on run errands) keeps both from switching the runner.</p>
+          <p><strong>Solution.</strong> One chain module with two sources, called once on failure.</p>
+          <ul class="list-disc pl-6 text-sm"><li>One "passed over" rule</li><li>One chain test, both sources</li><li>Glossary converges on one term</li></ul>
+        </article>
+
+        <!-- ═════════ 9 ═════════ -->
+        <article class="space-y-5" id="thread-fence">
+          <h2 class="font-serif text-2xl">9 · The thread fence: what a thread's sandbox may write and must not read, decided once</h2>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded bg-amber-100 text-amber-800 px-2 py-1 font-semibold">Worth exploring</span>
+            <span class="rounded bg-slate-200 text-slate-700 px-2 py-1">local-substitutable (fs, git) · 3 real adapters</span>
+          </div>
+          <p class="font-mono text-sm text-slate-700 leading-relaxed">work/promptPolicy.ts:84-90 · harness/worktrees.ts:66-69 · claudeArgs.ts:163-176 · codexProtocol.ts:70-72 · codexVaultProfile.ts · openCodeSandbox.ts:162-167 · core/wrappedSandbox.ts</p>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">Before · CHG-0273 rule spelled 4 ways</p>
+              <div class="space-y-2 mt-3 text-sm">
+                <div class="border leak px-3 py-2">approvals: folder + worktrees, every harness</div>
+                <div class="border leak px-3 py-2">Claude Code: folder + worktrees, Vault hidden</div>
+                <div class="border leak px-3 py-2">Codex: .git grants + Vault, no worktrees</div>
+                <div class="border leak px-3 py-2">OpenCode: folder only</div>
+              </div>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">After</p>
+              <pre class="mermaid">
+flowchart TB
+  F["Thread fence(turn)<br/>writable · hidden · worktrees"]
+  F --> A1[Claude Code settings]
+  F --> A2[Codex profile]
+  F --> A3[Seatbelt / bwrap]
+  F --> C[containment of edits]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class F deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Approvals count worktrees as contained for every harness, but only Claude Code's sandbox writes them.</p>
+          <p><strong>Solution.</strong> Compute each turn's fence once; each adapter translates it.</p>
+          <ul class="list-disc pl-6 text-sm"><li>Locality for CHG-0273-style changes</li><li>Approvals and sandboxes cannot disagree</li><li>Refines ADR 0022, 0025</li></ul>
+        </article>
+
+        <!-- ═════════ 10 ═════════ -->
+        <article class="space-y-5" id="query-identity">
+          <h2 class="font-serif text-2xl">10 · A read's cache identity is its request</h2>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded bg-amber-100 text-amber-800 px-2 py-1 font-semibold">Worth exploring</span>
+            <span class="rounded bg-slate-200 text-slate-700 px-2 py-1">in-process</span>
+          </div>
+          <p class="font-mono text-sm text-slate-700 leading-relaxed">foundation/useServiceQuery.ts · foundation/queries.ts · foundation/requestSharing.ts · 75 call sites</p>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">Before · two identities</p>
+              <pre class="mermaid">
+flowchart LR
+  C[component] -->|"request + hand key"| Q["cache[key]"]
+  Q --> R["RequestSharing[JSON(request)]"]
+  N["ReadThreadPanel ×4 keys<br/>ReadAccountBudgets ×4<br/>ReadChronicle ×3"] -.-> Q
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class Q,N leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">After</p>
+              <pre class="mermaid">
+flowchart LR
+  C[component] -->|request| Q["cache[canonical(request)]"]
+  Q --> R["RequestSharing (same canonical)"]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class Q deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> The hand key alone identifies the entry; identical requests sit under several keys, each its own copy and subscription, and a key missing a request field keeps the old request.</p>
+          <p><strong>Solution.</strong> The hook derives identity from the request, as <span class="font-mono">requestSharing</span> already does.</p>
+          <ul class="list-disc pl-6 text-sm"><li>About 45 hand keys deleted</li><li>Collision and stale-key classes vanish</li></ul>
+        </article>
+
+        <!-- ═════════ 11 ═════════ -->
+        <article class="space-y-5" id="navigation-seam">
+          <h2 class="font-serif text-2xl">11 · Navigation reached through one seam, not drilled callbacks</h2>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded bg-amber-100 text-amber-800 px-2 py-1 font-semibold">Worth exploring</span>
+            <span class="rounded bg-slate-200 text-slate-700 px-2 py-1">in-process</span>
+          </div>
+          <p class="font-mono text-sm text-slate-700 leading-relaxed">App.tsx:59-97 · foundation/archiveNavigation.ts · foundation/pageNavigation.ts · rituals/ritualFormNavigation.ts · 25 files with onOpenMission</p>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">Before · 8 hops, 17 files only forward</p>
+              <div class="space-y-1 mt-3 text-xs">
+                <div class="h-7 border-l-4 border-slate-900 bg-slate-100 px-3 flex items-center">App (dispatch) → 5 wrappers</div>
+                <div class="h-7 border-l-4 border-red-600 bg-red-50 px-3 flex items-center">shell</div>
+                <div class="h-7 border-l-4 border-red-600 bg-red-50 px-3 flex items-center">paneHost</div>
+                <div class="h-7 border-l-4 border-red-600 bg-red-50 px-3 flex items-center">threadSlot</div>
+                <div class="h-7 border-l-4 border-red-600 bg-red-50 px-3 flex items-center">paneThread</div>
+                <div class="h-7 border-l-4 border-red-600 bg-red-50 px-3 flex items-center">threadPane</div>
+                <div class="h-7 border-l-4 border-red-600 bg-red-50 px-3 flex items-center">conversation</div>
+                <div class="h-7 border-l-4 border-red-600 bg-red-50 px-3 flex items-center">conversationEntries</div>
+                <div class="h-7 border-l-4 border-emerald-600 bg-emerald-50 px-3 flex items-center">messageBubble (calls)</div>
+              </div>
+              <p class="text-xs text-slate-500 mt-2">+ 3 contexts whose default is a silent no-op</p>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">After</p>
+              <pre class="mermaid">
+flowchart TB
+  L[location reducer] --> N[Navigation seam: verbs]
+  N --> A[messageBubble]
+  N --> B[replyLine]
+  N --> C[threadTitle]
+  N --> D[sidebar]
+  N --> E[chronicleActivity]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class N deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Three mechanisms for "go to a quest or errand"; a new link target threads through every level, and a missing provider fails silently.</p>
+          <p><strong>Solution.</strong> The location owner provides one navigation seam; forwarders drop the props.</p>
+          <ul class="list-disc pl-6 text-sm"><li>A new destination is one verb</li><li>App and test fake: two adapters</li><li>17 forwarding files shrink</li></ul>
+        </article>
+
+        <!-- ═════════ 12 ═════════ -->
+        <article class="space-y-5" id="launch-description">
+          <h2 class="font-serif text-2xl">12 · A harness process's restart key is the description of its start</h2>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded bg-amber-100 text-amber-800 px-2 py-1 font-semibold">Worth exploring</span>
+            <span class="rounded bg-slate-200 text-slate-700 px-2 py-1">in-process</span>
+          </div>
+          <p class="font-mono text-sm text-slate-700 leading-relaxed">claude.ts:63-80 · codex.ts:51-63 · pi.ts:133-140 · muse.ts:121-130 · acpSession.ts:16-24 · harnessProtocol.ts:54 · harnessProcesses.ts:87</p>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">Before · 5 hand-written lists beside the start</p>
+              <pre class="mermaid">
+flowchart LR
+  A[adapter.start] --> P[pool]
+  K["adapter.restartKeyOf ×5<br/>ACP key lacks the folder"] -.-> P
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class K leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">After</p>
+              <pre class="mermaid">
+flowchart LR
+  A["adapter.launchOf: command · args · env · folder · tools"] --> P["pool: start + digest = key"]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class P deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Restart inputs are listed apart from start inputs and already differ (the ACP key, covering 8 harnesses, lacks the folder; Codex runs <span class="font-mono">profileOf</span> twice).</p>
+          <p><strong>Solution.</strong> The start is data; the pool digests it into the key. Also closes 11-21 C5.</p>
+          <ul class="list-disc pl-6 text-sm"><li>New launch input restarts for free</li><li>"Change restarts" tested once in the pool</li></ul>
+        </article>
+
+        <!-- ═════════ 13 ═════════ -->
+        <article class="space-y-5" id="request-groups">
+          <h2 class="font-serif text-2xl">13 · A request group declares its request, result, source rule and topics together</h2>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded bg-slate-200 text-slate-800 px-2 py-1 font-semibold">Speculative</span>
+            <span class="rounded bg-slate-200 text-slate-700 px-2 py-1">in-process</span>
+          </div>
+          <p class="font-mono text-sm text-slate-700 leading-relaxed">contracts/src/requests.ts · results.ts · requestSources.ts · topics.ts · index.ts · 7 group files</p>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">Before · one request, up to 6 places</p>
+              <pre class="mermaid">
+flowchart LR
+  X[XRequest.ts] --> U[requests.ts]
+  X --> R[results.ts]
+  X --> S[requestSources.ts]
+  X --> T[topics.ts]
+  X --> I[index.ts]
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class U,R,S,T,I leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">After</p>
+              <pre class="mermaid">
+flowchart LR
+  G["group file: request + result + rule + topics"] --> V["spread into union · Results · rules · topics"]
+  V --> H[derived host-only list for review]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class G deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Central tables are the hottest contracts files (34, 31, 24, 20 commits since 11-15): merge churn across worktrees. Every list is already compile- or test-checked, so no bug.</p>
+          <p><strong>Solution.</strong> Co-locate per request; keep a derived view of who may send what.</p>
+          <ul class="list-disc pl-6 text-sm"><li>Locality: a new request is one file</li><li>Fewer merge conflicts</li></ul>
+        </article>
+
+        <!-- ═════════ 14 ═════════ -->
+        <article class="space-y-5" id="device-admission">
+          <h2 class="font-serif text-2xl">14 · Device admission as Effect code</h2>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded bg-slate-200 text-slate-800 px-2 py-1 font-semibold">Speculative</span>
+            <span class="rounded bg-slate-200 text-slate-700 px-2 py-1">local-substitutable (channel)</span>
+          </div>
+          <p class="font-mono text-sm text-slate-700 leading-relaxed">remote/hostRuntime.ts:50-73 · remote/hostAuthentication.ts:66 · remote/hostSession.ts:39-64</p>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">Before · a round trip</p>
+              <pre class="mermaid">
+flowchart LR
+  E[Effect] --> P[runPromise] --> A["async authenticateDevice + setTimeout"] --> C[Effect.callback]
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class P,A,C leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-white p-4 diagram">
+              <p class="schem text-slate-500 mb-2">After</p>
+              <pre class="mermaid">
+flowchart LR
+  E["authenticate(channel) as Effect"] --> B[one error seam]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a,stroke-width:3px;
+  class E deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Effects turned into Promises and back; <span class="font-mono">reportFailure</span> 11 times in 3 files against the top-level-logging convention.</p>
+          <p><strong>Solution.</strong> Authentication becomes an Effect over the channel.</p>
+          <ul class="list-disc pl-6 text-sm"><li>Refusal grace testable with TestClock</li></ul>
+        </article>
+      </section>
+
+      <section class="space-y-3" id="side-notes">
+        <h2 class="font-serif text-xl">Side notes (not ranked)</h2>
+        <ul class="list-disc pl-6 text-sm space-y-1">
+          <li>12 app test files use <span class="font-mono">vi.mock</span>, which conventions forbid; 11 mock <span class="font-mono">react-native</span>, already aliased in vitest.config.ts.</li>
+          <li><span class="font-mono">harness/kimiProvider.ts</span> and <span class="font-mono">harness/grok.ts</span> are imported only by tests: the deletion test leaves production unchanged.</li>
+          <li>The 6 ACP providers are listed in 4 modules; only <span class="font-mono">harnesses.ts</span> is checked for completeness by the compiler.</li>
+          <li>Store migrations: 7 files named by age; Effect's Migrator skips an id at or below the latest applied, so a branch migration can be skipped (0054 was lost, 0066 repairs one). One migration per file, numbered by release, is cheap.</li>
+          <li>"Active realm" (<span class="font-mono">archived_at IS NULL</span>) spelled in about 10 places; "Borderlands" fallback name in 3 app modules.</li>
+          <li>Untested hooks: usePaneChain, useThreadConversation, useSidebarOverlay, useConversationFeed. 12 app files exceed the 256-line soft limit (questPanel.tsx 490).</li>
+          <li>Checked and deep: service.ts layer order, threads/turnRunner/turnScopes after CHG-0780, the thread tool catalogue, missionDetail, apps/desktop, vault/keyCustody (4 adapters), the harness registry.</li>
+        </ul>
+      </section>
+
+      <section class="rounded-xl border-2 border-slate-900 bg-white p-6 space-y-3" id="top-recommendation">
+        <h2 class="font-serif text-2xl">Top recommendation</h2>
+        <p>
+          <a class="underline font-semibold" href="#thread-status">1 · One thread status module</a>: two shipped bugs (CHG-0764, CHG-0812) came from this drift, a third is visible in the code
+          (Retry offered on a held Failed thread, then refused), and it sits on the branch in progress (<span class="font-mono">fix/retry-failed-wake</span>).
+        </p>
+        <p class="text-sm text-slate-600">
+          Quick win beside it: <a class="underline" href="#harness-facts">5 · harness facts on the definition</a>, the only latent fail-open, small and in-process.
+          Next: <a class="underline" href="#connector-health">3 · connector health</a> (latest bug class) and <a class="underline" href="#thread-kind">2 · thread kind</a> (token cost every errand turn).
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
