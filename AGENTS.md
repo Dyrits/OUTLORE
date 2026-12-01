@@ -61,9 +61,9 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
+- To resume the wake restart-key fix after CodeRabbit's review of PR 12 (CHG-0861 on `fix/wake-restart-key`, rebased onto `origin/main` at `d11269a5`: a wake keeps its process when only the connector tools changed, a changed permission or sandbox still fails it; pool and Claude tests pass; the force-with-lease push, the reply on the PR and a live check remain), read the [current handoff](.agents/handoffs/2026-12-01-1425-wake-restart-key-review.md). Handoffs are shared and committed.
+
 - To resume the architecture audit of 2026-12-01 (6 of its 14 candidates implemented on `refactor/architecture-audit-2026-12-01`, CHG-0830 to CHG-0855, Biome, typecheck and 4,020 tests passing; the pull request, a live click-through and the held-back candidates remain), read the [current handoff](.agents/handoffs/2026-12-01-0952-architecture-audit-implemented.md). Handoffs are shared and committed.
 
 - To resume the Atlassian Vault limit and GitHub 400 token refusal fixes (`CHG-0821` and `CHG-0822` on `fix/connectors`, rebased onto `origin/main` at `c0f6fd77`, Biome, 7-workspace typecheck and tests passing; PR merge and live Atlassian sign-in / GitHub token checks remain), read the [current handoff](.agents/handoffs/2026-12-01-0945-atlassian-vault-github-400.md). Handoffs are shared and committed.
-
-- To resume the overall architecture audit of 2026-12-01 (14 deepening candidates in `documentation/architecture-audit/architecture-audit-2026-12-01-0910.html`; top: one thread status module, quick win: harness containment on the harness definition; the owner has not yet picked a candidate), read the [current handoff](.agents/handoffs/2026-12-01-0925-architecture-audit.md). Handoffs are shared and committed.
 

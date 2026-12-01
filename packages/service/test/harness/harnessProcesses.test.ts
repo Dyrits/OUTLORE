@@ -263,7 +263,8 @@ describe("a process that wakes itself between turns", () => {
     const resumed: Array<TurnRequest> = [];
     const protocol: HarnessProtocol<WakingConnection> = {
       interrupt: () => Effect.succeed(true),
-      restartKeyOf: (request) => request.model,
+      // As Claude Code's: the connector tools listed at the process's start join the key, but a wake need not match them.
+      restartKeyOf: (request) => JSON.stringify([request.model, request.access.connectorTools]),
       runTurn: (connection, request) =>
         Effect.gen(function* () {
           if (request.isBackgroundWake === true) resumed.push(request);
@@ -294,9 +295,14 @@ describe("a process that wakes itself between turns", () => {
           return connection;
         }),
       steer: () => Effect.succeed(true),
+      wakeKeyOf: (request) => request.model,
     };
     return { closed, connections, protocol, resumed, signals, started };
   };
+
+  /** A turn request whose offered connector tools are `connectorTools`. */
+  const withTools = (connectorTools: ReadonlyArray<string>, fields: Partial<TurnRequest> = {}) =>
+    turnRequestOf({ ...fields, access: { ...turnRequestOf().access, connectorTools } });
 
   it.effect("asks its listener for a turn and runs it on the same process", () =>
     Effect.gen(function* () {
@@ -347,22 +353,75 @@ describe("a process that wakes itself between turns", () => {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("fails a background turn if the process that signalled the wake has exited", () =>
+  it.effect.each([
+    { keyState: "unchanged", model: "haiku" },
+    { keyState: "changed", model: "sonnet" },
+  ])("fails a wake from an exited process when the restart key is $keyState", ({ model }) =>
     Effect.gen(function* () {
       const { connections, protocol, resumed, signals } = wakingProtocolOf();
       const pool = yield* makeHarnessProcesses(protocol, { idleTimeout: "10 minutes" });
       const asked = yield* Deferred.make<void>();
       pool.onBackgroundWake(() => Deferred.succeed(asked, void 0).pipe(Effect.as(true)));
-      yield* pool.runTurn(turnRequestOf());
+      yield* pool.runTurn(turnRequestOf({ model: "haiku" }));
       stir(connections);
       signal(signals);
       yield* Deferred.await(asked);
       connections[0]?.close();
 
-      const outcome = yield* pool.runTurn(turnRequestOf({ isBackgroundWake: true, text: "" })).pipe(Effect.result);
-      expect(outcome._tag).toBe("Failure");
+      const failure = yield* pool.runTurn(turnRequestOf({ isBackgroundWake: true, model, text: "" })).pipe(Effect.flip);
+      expect(failure.reason).toBe("The harness process that woke this thread is no longer available.");
       expect(resumed).toHaveLength(0);
       expect(connections).toHaveLength(1);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("runs a wake on the live process although the connector tools changed since the last turn", () =>
+    Effect.gen(function* () {
+      const { connections, protocol, resumed } = wakingProtocolOf();
+      const pool = yield* makeHarnessProcesses(protocol, { idleTimeout: "10 minutes" });
+      yield* pool.runTurn(withTools([]));
+      stir(connections);
+
+      // The wake carries no prompt, so a snapshot of connectors taken again at its start must not retire its process.
+      const outcome = yield* pool
+        .runTurn(withTools(["github"], { isBackgroundWake: true, text: "" }))
+        .pipe(Effect.result);
+      expect(outcome._tag).toBe("Success");
+      expect(resumed).toHaveLength(1);
+      expect(connections).toHaveLength(1);
+      expect(connections[0]?.isClosed).toBe(false);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("ends the process and fails a wake whose access changed, which it would run under unprotected", () =>
+    Effect.gen(function* () {
+      const { connections, protocol, resumed } = wakingProtocolOf();
+      const pool = yield* makeHarnessProcesses(protocol, { idleTimeout: "10 minutes" });
+      yield* pool.runTurn(turnRequestOf({ model: "haiku" }));
+      stir(connections);
+
+      const failure = yield* pool
+        .runTurn(turnRequestOf({ isBackgroundWake: true, model: "sonnet", text: "" }))
+        .pipe(Effect.flip);
+      expect(failure.reason).toBe("The harness process that woke this thread is no longer available.");
+      expect(resumed).toHaveLength(0);
+      expect(connections.map((connection) => connection.isClosed)).toEqual([true]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("restarts the process on the next prompted turn after a wake with other connector tools", () =>
+    Effect.gen(function* () {
+      const { connections, protocol } = wakingProtocolOf();
+      const pool = yield* makeHarnessProcesses(protocol, { idleTimeout: "10 minutes" });
+      const initial = yield* pool.runTurn(withTools([]));
+      stir(connections);
+
+      const wake = yield* pool.runTurn(withTools(["github"], { isBackgroundWake: true, text: "" }));
+      expect(wake.sessionId).toBe(initial.sessionId);
+
+      const next = yield* pool.runTurn(withTools(["github"]));
+      expect(next.sessionId).not.toBe(initial.sessionId);
+      expect(connections.map((connection) => connection.isClosed)).toEqual([true, false]);
     }).pipe(Effect.scoped),
   );
 

@@ -85,8 +85,13 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
   const acquire = Effect.fnUntraced(function* (request: TurnRequest) {
     const runKey = runKeyOf(request);
     const key = yield* Effect.sync(() => protocol.restartKeyOf(request));
+    const wakeKey = yield* Effect.sync(() => protocol.wakeKeyOf?.(request) ?? key);
     const existing = entries.get(runKey);
-    if (existing !== undefined && (existing.key !== key || existing.connection.hasExited())) close(runKey);
+    // A wake runs the work its own process began and has no prompt to carry a change to it: only the part of the key it must match ends that process, so connectors that changed since the last turn no longer fail it (CHG-0861), while a changed permission, sandbox, folder or account still does. The next turn with a prompt restarts the process over the whole key.
+    const isKeyChanged =
+      existing !== undefined &&
+      (request.isBackgroundWake === true ? existing.wakeKey !== wakeKey : existing.key !== key);
+    if (existing !== undefined && (isKeyChanged || existing.connection.hasExited())) close(runKey);
     const kept = entries.get(runKey);
     if (kept !== undefined) {
       if (kept.idleTimer !== null) clearTimeout(kept.idleTimer);
@@ -103,6 +108,7 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
       key,
       settling: null,
       turn: null,
+      wakeKey,
     };
     entries.set(runKey, entry);
     return entry;
