@@ -239,4 +239,36 @@ describe("running a thread on the Antigravity CLI", () => {
       ),
     );
   });
+
+  it.live("disables Antigravity's native subagent, workflow, schedule, and swarm tools on session/new", () => {
+    const directory = mkdtempSync(join(tmpdir(), "outlore-antigravity-disabled-tools-"));
+    const log = join(directory, "calls");
+    return Effect.gen(function* () {
+      const harness = yield* harnessOf(log, join(directory, "gemini-home"), {
+        replyText: "Done",
+        systemPromptAppend: true,
+      });
+      yield* harness.runTurn(turnRequestOf({ context: "Quest context", text: "hi" }));
+      const entry = acpFakeRequest(log, "session/new");
+      expect(entry.params?._meta).toEqual({
+        antigravity: {
+          disabledTools: [
+            "define_subagent",
+            "invoke_subagent",
+            "manage_subagents",
+            "run_workflow",
+            "schedule",
+            "send_message",
+            "swarm",
+          ],
+          systemPrompt: { append: "Quest context" },
+        },
+      });
+    }).pipe(
+      Effect.scoped,
+      Effect.ensuring(
+        Effect.sync(() => rmSync(directory, { force: true, maxRetries: 5, recursive: true, retryDelay: 50 })),
+      ),
+    );
+  });
 });

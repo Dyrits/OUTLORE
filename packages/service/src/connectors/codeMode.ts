@@ -3,7 +3,14 @@ import { type ToolAnswer, toolRefusal } from "../core/index.ts";
 import { splitListedName } from "./catalog.ts";
 import type { CodeExecutor } from "./codeExecutor.ts";
 import { CodeCallFailure, type CodeFunction, type CodeFunctions, type CodeRun, defaultCodeLimits } from "./codeRun.ts";
-import { type Binding, declarationOf, identifierOf, type OwnTool, ownDeclarationOf } from "./codeTypes.ts";
+import {
+  type Binding,
+  type DeclarationOptions,
+  declarationOf,
+  identifierOf,
+  type OwnTool,
+  ownDeclarationOf,
+} from "./codeTypes.ts";
 import type { ConnectorGateway, ConnectorTool } from "./gateway.ts";
 
 // Code Mode (connectors specification, Code Mode; CHG-0324, CHG-0441, CHG-0446): with the setting on, a thread is offered one tool that runs a short program calling the tools of its tool server, in place of listing each of them: its connectors' tools as `connectors.<connector>.<tool>` and Outlore's own thread tools as `outlore.<tool>`, but not the few that must stay direct.
@@ -19,6 +26,11 @@ export const maxWorkStartsPerRun = 5;
 
 /** The most characters of a run's answer a thread reads, as Cloudflare's Code Mode caps its own (about 6,000 tokens). */
 const maxAnswerCharacters = 24_000;
+
+/**
+ * The most characters `run_code`'s tool description may carry, so verbose remote connector schemas never push `run_code` past a harness's MCP tool-description limit and cause it to drop the tool (observed on Antigravity 1.5.18 with Atlassian's 82 KB description, 2026-12-01).
+ */
+export const maxDescriptionCharacters = 24_000;
 
 /** Outlore's own thread tools as Code Mode reaches them; the tool server builds it for one thread. */
 export type OwnTools = {
@@ -53,14 +65,29 @@ const exampleOf = (bindings: ReadonlyArray<Binding>, covered: ReadonlyArray<OwnT
     : `\n\nExample: async () => { const answer = await outlore.${identifierOf(own.name)}({ /* its input */ }); return answer; }`;
 };
 
-const descriptionOf = (
+const descriptionTiers: ReadonlyArray<{
+  readonly connector: DeclarationOptions;
+  readonly own: DeclarationOptions;
+}> = [
+  { connector: {}, own: {} },
+  { connector: { maxPropertyComment: 0, maxToolComment: 160 }, own: {} },
+  { connector: { maxPropertyComment: 0, maxToolComment: 0 }, own: {} },
+  { connector: { maxPropertyComment: 0, maxToolComment: 0 }, own: { maxPropertyComment: 0, maxToolComment: 160 } },
+  {
+    connector: { maxPropertyComment: 0, maxToolComment: 0, shouldCollapseInput: true },
+    own: { maxPropertyComment: 0, maxToolComment: 0 },
+  },
+];
+
+const renderDescription = (
   bindings: ReadonlyArray<Binding>,
   covered: ReadonlyArray<OwnTool>,
   direct: ReadonlyArray<string>,
+  tier: { readonly connector: DeclarationOptions; readonly own: DeclarationOptions },
 ) => {
   const declarations = [
-    ...(covered.length === 0 ? [] : [ownDeclarationOf(covered)]),
-    ...(bindings.length === 0 ? [] : [declarationOf(bindings)]),
+    ...(covered.length === 0 ? [] : [ownDeclarationOf(covered, tier.own)]),
+    ...(bindings.length === 0 ? [] : [declarationOf(bindings, tier.connector)]),
   ].join("\n\n");
   const stays =
     direct.length === 0
@@ -72,6 +99,20 @@ Available:
 ${declarations}
 
 Write an async arrow function in plain JavaScript (no TypeScript types) that returns the result; a function body ending in return also works. Each call returns the tool's result, parsed from JSON when it is JSON. A call is checked exactly as a direct call to the tool would be: a call the owner denies, or to a connector or tool that is switched off, or that is refused, throws an Error with the reason, and a call that asks the owner waits for the answer.${stays} The program has no files, network, environment or modules: only outlore, connectors and console.log, whose lines come back with the result. It stops after ${defaultCodeLimits.cpuMillis / 1000} seconds of running time (waiting for a call does not count) or ${defaultCodeLimits.maxCalls} calls, and it may make at most ${maxWorkStartsPerRun} calls that start or redirect other work (open_thread, send_thread_message, interrupt_thread).${exampleOf(bindings, covered)}`;
+};
+
+const descriptionOf = (
+  bindings: ReadonlyArray<Binding>,
+  covered: ReadonlyArray<OwnTool>,
+  direct: ReadonlyArray<string>,
+) => {
+  let rendered = "";
+  for (const tier of descriptionTiers) {
+    rendered = renderDescription(bindings, covered, direct, tier);
+    if (rendered.length <= maxDescriptionCharacters) return rendered;
+  }
+  const suffix = "\n// Additional declarations omitted to stay within the tool description limit.";
+  return `${rendered.slice(0, maxDescriptionCharacters - suffix.length)}${suffix}`;
 };
 
 /** The listing entry of Code Mode's tool for these tools, or null when there is nothing to call. */
