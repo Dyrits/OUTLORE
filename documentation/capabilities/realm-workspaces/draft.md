@@ -40,10 +40,10 @@ Target hierarchy: `Realm > Outpost > Quest > Errand`.
 
 ## Open decisions
 
-1. How a layout is saved, named, pinned and restored (pane menu action, a name, per Realm and device), and what happens to a layout whose quest is archived.
-2. How the Outposts line behaves with many Outposts (overflow, order, pinned Outposts).
-3. Where the pane chain is stored today (to check) and whether splits reuse it.
-4. The order of work: rename batch, Realm entity and migration, bottom bar and Crests, theme, splits.
+1. **Layout lifecycle** (the owner, 2026-12-01: "a layout would be attached to a quest, and we unpin it to remove it"). Proposed: a layout is anchored to one quest (its first pane) and its errands, listed in that quest's Outpost flyout and pinned from there; it stays until the owner unpins it; archiving the quest hides its layouts, and restoring the quest brings them back. To confirm: whether a layout may hold panes of several quests.
+2. **The Outposts line with many Outposts**: proposed, the first four by recent activity, then a "+N" that opens a searchable list; pinned Outposts first.
+3. Where the open panes are kept today. Checked: the device keeps only preferences in browser storage (the sidebar's width and hidden state, the Islands layout, the color scheme, pairing); the open pane chain was not found there, so it seems to follow the current selection. Not traced further; settle it when specifying how layouts are saved.
+4. **Order of work**: one big iteration for the whole Alpha, specified and engineered later (the owner, 2026-12-01).
 
 ## Terms to carry into the glossary when this is built
 
