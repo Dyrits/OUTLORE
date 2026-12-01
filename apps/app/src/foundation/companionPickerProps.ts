@@ -1,6 +1,7 @@
 import type {
   AccountId,
   BackupCompanion,
+  CompanionPresetEdit,
   EffortChoice,
   HarnessList,
   HarnessName,
@@ -18,17 +19,13 @@ export type Preset = {
   readonly runner: Omit<Tier, "backups">;
 };
 
-/** What a Companion picker needs to offer the presets: those the owner set, the backups of the stack in use (null while unread, so none is marked chosen too early), and what choosing one does. */
+/** What a Companion picker needs to offer the presets: those the owner set, the backups of the stack in use (null while unread, so none is marked chosen too early), what choosing one does, and how the library is edited. */
 export type PresetChoice = {
   readonly backups: ReadonlyArray<BackupCompanion> | null;
+  /** Sends one edit of the Companion preset library (Add, SetStack, Rename, Delete); omitted when read-only. */
+  readonly onEdit?: (edit: CompanionPresetEdit) => Promise<unknown>;
   readonly onPreset: (preset: Preset) => void;
   readonly presets: ReadonlyArray<Preset>;
-  readonly onSavePreset?: (name: string, stack: Tier) => Promise<unknown>;
-  /** Replaces a saved preset's whole stack, such as the one a thread's Companion was changed from. */
-  readonly onOverwritePreset?: (name: string, stack: Tier) => Promise<unknown>;
-  /** Renames a saved preset; with `onDeletePreset`, edit mode offers the Workshop's Rename and Delete. */
-  readonly onRenamePreset?: (name: string, nextName: string) => Promise<unknown>;
-  readonly onDeletePreset?: (name: string) => Promise<unknown>;
 };
 
 /** What the picker shows and can change; `RunnerPickers` owns the rules for each change. */

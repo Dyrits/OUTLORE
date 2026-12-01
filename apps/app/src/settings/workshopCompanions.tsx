@@ -1,55 +1,30 @@
 import type { Tier } from "@outlore/contracts";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { PresetChainEditor } from "../editors/presetChainEditor";
 import { PresetChooser } from "../editors/presetChooser";
+import { ownValue } from "../editors/presetDrafts";
 import { type PresetEntry, panelLayoutOf } from "../editors/presetEntries";
+import { addLockKey, sendPresetEdit } from "../editors/presetSession";
 import { useHarnesses } from "../editors/runners";
-import { keptRenamed, keptWith, keptWithout, liveDraftsOf, ownValue } from "../editors/useDraftStack";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { styles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { companionStyles } from "./companionStyles";
 import { DraftPreset } from "./draftPreset";
-import { PresetActions, savePresetEdit } from "./presetActions";
+import { PresetActions } from "./presetActions";
 import { tierNames } from "./tierNames";
-import {
-  draftSeedOf,
-  renamedFocusOf,
-  useWorkshopDraft,
-  useWorkshopKept,
-  useWorkshopSaving,
-  workshopDraft,
-  workshopKept,
-  workshopSaving,
-} from "./workshopDraft";
-import { customFocusOf, type WorkshopFocus, type WorkshopPreset } from "./workshopTabs";
+import { draftSeedOf, useWorkshopSession, workshopSession } from "./workshopDraft";
+import { customFocusOf, type WorkshopFocus } from "./workshopTabs";
 
 /** The Workshop's Companions panel opens on the default stack or the selected preset. */
-export function WorkshopCompanions({
-  client,
-  focus,
-  lastPreset,
-  onFocus,
-}: {
-  client: ServiceClient;
-  /** What the tab shows; the page's tables and the tab's tabs share it. */
-  focus: WorkshopFocus;
-  /** The preset the Presets tab opens on. */
-  lastPreset: WorkshopPreset;
-  onFocus: (focus: WorkshopFocus) => void;
-}) {
+export function WorkshopCompanions({ client }: { client: ServiceClient }) {
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" }, "settings");
   const { data: harnesses } = useHarnesses(client);
-  const draft = useWorkshopDraft();
+  const session = useWorkshopSession();
   const [error, setError] = useState<string | null>(null);
   const [width, setWidth] = useState<number | null>(null);
-  // Each Companion's unsaved chain, kept while another is shown and listed at once.
-  const kept = useWorkshopKept();
-  const saving = useWorkshopSaving();
-  const setKept = workshopKept.set;
-  const focusRef = useRef(focus);
-  focusRef.current = focus;
+  workshopSession.bind({ applied: null, send: sendPresetEdit(client) });
   if (settings === null) return <Text style={companionStyles.note}>Reading the settings…</Text>;
   const defaults = {
     accountId: null,
@@ -60,26 +35,33 @@ export function WorkshopCompanions({
   const custom = settings.companionPresets?.custom ?? [];
   const presets = [
     ...tierNames.map(({ hint, name }) => ({
-      focus: name,
+      focus: name as WorkshopFocus,
       hint: `${hint} Chronicler picks it for work of this weight.`,
       name: settings.companionPresets?.tierNames[name] ?? name,
-      save: (stack: Tier) => client.request({ _tag: "ChangeSettings", change: { tiers: { [name]: stack } } }),
+      save: (stack: Tier) =>
+        workshopSession.track(name, () =>
+          client.request({ _tag: "ChangeSettings", change: { tiers: { [name]: stack } } }),
+        ),
       stack: settings.tiers[name],
     })),
-    ...custom.map(({ name, stack }) => ({
-      focus: customFocusOf(name),
-      hint: null,
-      name,
-      save: (next: typeof stack) => savePresetEdit(client, { _tag: "SetStack", name, stack: next }),
-      stack,
-    })),
+    ...custom.map(({ name, stack }) => {
+      const focus = customFocusOf(name);
+      return {
+        focus: focus as WorkshopFocus,
+        hint: null,
+        name,
+        save: (next: typeof stack) => workshopSession.overwrite(focus, name, next),
+        stack,
+      };
+    }),
   ];
   const defaultStack = { ...defaults, backups: settings.backups };
-  const drafts = liveDraftsOf(kept, (key) =>
+  const drafts = workshopSession.liveDrafts((key) =>
     key === "Default" ? defaultStack : (presets.find((candidate) => candidate.focus === key)?.stack ?? null),
   );
-  const selected = focus;
+  const selected = session.selected;
   const preset = presets.find((candidate) => candidate.focus === selected);
+  const draft = session.isAdding ? session.addDraft : null;
   const isDraft = draft !== null;
   const stack = preset?.stack ?? null;
   const saveStack = (next: Tier) => {
@@ -109,16 +91,16 @@ export function WorkshopCompanions({
           isAdding={isDraft}
           isChainListed={true}
           notes={notes}
-          onAdd={() => workshopDraft.set(draftSeedOf({ defaultStack, defaults, drafts, selected, stack }))}
+          onAdd={() => workshopSession.startAdd(draftSeedOf({ defaultStack, defaults, drafts, selected, stack }))}
           onPreset={(_chosen, id) => {
             const row = rows.find((candidate) => candidate.focus === id);
-            if (row !== undefined) onFocus(row.focus);
+            if (row !== undefined) workshopSession.select(row.focus);
           }}
         />
       </View>
       <View style={companionStyles.details}>
         {draft !== null ? (
-          <DraftPreset client={client} draft={draft} lastPreset={lastPreset} onFocus={onFocus} />
+          <DraftPreset client={client} draft={draft} isSaving={workshopSession.isSaving(addLockKey)} />
         ) : selected === "Default" || preset === undefined ? (
           <View key="default" style={companionStyles.tier}>
             <Text style={companionStyles.note}>
@@ -130,11 +112,11 @@ export function WorkshopCompanions({
               harnesses={harnesses}
               initial={ownValue(drafts, "Default")}
               isPrimaryAccountShown={false}
-              isSaving={(ownValue(saving, "Default") ?? 0) > 0}
+              isSaving={workshopSession.isSaving("Default")}
               name="Default"
-              onDraft={(next) => setKept((current) => keptWith(current, "Default", defaultStack, next))}
+              onDraft={(next) => workshopSession.keep("Default", defaultStack, next)}
               onSave={(next) =>
-                workshopSaving.track("Default", () =>
+                workshopSession.track("Default", () =>
                   client.request({
                     _tag: "ChangeSettings",
                     change: {
@@ -168,32 +150,14 @@ export function WorkshopCompanions({
                   client={client}
                   harnesses={harnesses}
                   initial={ownValue(drafts, preset.focus)}
-                  isSaving={(ownValue(saving, preset.focus) ?? 0) > 0}
+                  isSaving={workshopSession.isSaving(preset.focus)}
                   name={preset.name}
-                  onDraft={(next) => setKept((current) => keptWith(current, preset.focus, stack, next))}
-                  onSave={(next) => workshopSaving.track(preset.focus, () => preset.save(next))}
-                  onSaveAs={async (name, next) => {
-                    await workshopSaving.track(preset.focus, () =>
-                      savePresetEdit(client, { _tag: "Add", name, stack: next }),
-                    );
-                    if (focusRef.current === preset.focus && workshopDraft.get() === null) onFocus(customFocusOf(name));
-                  }}
+                  onDraft={(next) => workshopSession.keep(preset.focus, stack, next)}
+                  onSave={preset.save}
+                  onSaveAs={(name, next) => workshopSession.saveAs(name, next, preset.focus)}
                   stack={stack}
                 />
-                <PresetActions
-                  client={client}
-                  key={preset.name}
-                  name={preset.name}
-                  onDeleted={() => setKept((current) => keptWithout(current, preset.focus))}
-                  onRenamed={(nextName) => {
-                    const nextFocus = renamedFocusOf(preset.focus, nextName);
-                    if (nextFocus !== preset.focus) {
-                      setKept((current) => keptRenamed(current, preset.focus, nextFocus));
-                      workshopSaving.rename(preset.focus, nextFocus);
-                    }
-                    if (focusRef.current === preset.focus && workshopDraft.get() === null) onFocus(nextFocus);
-                  }}
-                />
+                <PresetActions focus={preset.focus} key={preset.name} name={preset.name} />
               </>
             )}
           </View>

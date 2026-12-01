@@ -1,29 +1,17 @@
 import type { Tier } from "@outlore/contracts";
 import { Text, View } from "react-native";
 import { PresetChainEditor } from "../editors/presetChainEditor";
+import { addLockKey } from "../editors/presetSession";
 import { useHarnesses } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
 import { companionStyles } from "./companionStyles";
-import { savePresetEdit } from "./presetActions";
-import { workshopDraft } from "./workshopDraft";
-import { customFocusOf, type WorkshopFocus, type WorkshopPreset } from "./workshopTabs";
+import { lastWorkshopPreset, workshopSession } from "./workshopDraft";
 
 /**
  * A preset not yet made: it is edited in the same chain editor as every preset, kept as a draft, and saved under a name.
  * The tab then shows the new preset.
  */
-export function DraftPreset({
-  client,
-  draft,
-  lastPreset,
-  onFocus,
-}: {
-  client: ServiceClient;
-  draft: Tier;
-  /** Where Discard returns to. */
-  lastPreset: WorkshopPreset;
-  onFocus: (focus: WorkshopFocus) => void;
-}) {
+export function DraftPreset({ client, draft, isSaving }: { client: ServiceClient; draft: Tier; isSaving: boolean }) {
   const { data: harnesses } = useHarnesses(client);
   return (
     <View style={companionStyles.tier}>
@@ -34,16 +22,13 @@ export function DraftPreset({
         client={client}
         harnesses={harnesses}
         isNew={true}
+        isSaving={isSaving}
         name="New preset"
-        onDiscard={() => onFocus(lastPreset)}
+        onDiscard={() => workshopSession.select(lastWorkshopPreset())}
         onDraft={(next) => {
-          if (next !== null) workshopDraft.set(next);
+          if (next !== null) workshopSession.editAdd(next);
         }}
-        onSave={async () => undefined}
-        onSaveAs={async (name, stack) => {
-          await savePresetEdit(client, { _tag: "Add", name, stack });
-          onFocus(customFocusOf(name));
-        }}
+        onSaveAs={(name, stack) => workshopSession.saveAs(name, stack, addLockKey)}
         stack={draft}
       />
     </View>

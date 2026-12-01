@@ -2,14 +2,15 @@ import type { Request, Settings, ThreadId } from "@outlore/contracts";
 import { actWith } from "../foundation/acting";
 import type { ServiceClient } from "../foundation/client";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { type PresetChoice, presetChangeOf, presetStackRequest, presetsOf } from "./presets";
+import { sendPresetEdit } from "./presetSession";
+import { type PresetChoice, presetChangeOf, presetsOf } from "./presets";
 
 /** What a thread's presets ask of the service: the one request it sends. */
 type PresetClient = { request: (request: Request) => Promise<unknown> };
 
 /**
- * The presets of a thread's Companions tab for the settings and backups read: what choosing one asks of the service, a failure shown through `setError`, and what saves a preset.
- * Saving a preset (`onOverwritePreset`, also edit mode's) sends only `ChangeCompanionPreset`: it never changes the thread's Companion.
+ * The presets of a thread's Companions tab for the settings and backups read: what choosing one asks of the service, a failure shown through `setError`, and what edits the library.
+ * Editing a preset sends only `ChangeCompanionPreset`; the session decides whether to hand it over to the thread.
  */
 export const presetChoiceOf = (
   client: PresetClient,
@@ -19,13 +20,9 @@ export const presetChoiceOf = (
   setError: (error: string | null) => void,
 ): PresetChoice => ({
   backups,
-  onDeletePreset: (name) => client.request({ _tag: "ChangeCompanionPreset", edit: { _tag: "Delete", name } }),
-  onOverwritePreset: (name, stack) => client.request(presetStackRequest(name, stack)),
+  onEdit: sendPresetEdit(client),
   onPreset: (preset) =>
     actWith(setError)(client.request({ _tag: "ChangeThreadRunner", ...presetChangeOf(preset), threadId })),
-  onRenamePreset: (name, nextName) =>
-    client.request({ _tag: "ChangeCompanionPreset", edit: { _tag: "Rename", name, nextName } }),
-  onSavePreset: (name, stack) => client.request({ _tag: "ChangeCompanionPreset", edit: { _tag: "Add", name, stack } }),
   presets: presetsOf(settings.tiers, settings.companionPresets),
 });
 

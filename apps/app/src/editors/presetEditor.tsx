@@ -1,12 +1,12 @@
 import type { HarnessList, Tier } from "@outlore/contracts";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import type { PresetChoice } from "../foundation/companionPickerProps";
 import { colors, fontSizes, fonts, outline, radii } from "../foundation/theme";
 import { PresetChainEditor } from "./presetChainEditor";
+import { ownValue } from "./presetDrafts";
 import { PresetManagement } from "./presetManagement";
+import { addLockKey, type PresetSession } from "./presetSession";
 import { type Preset, presetChangeOf } from "./presets";
-import { ownValue } from "./useDraftStack";
 
 /** The header row of a companion editor card: its name at the left and optional actions at the right. */
 export function DetailsHeader({ action, title }: { action?: ReactNode; title: string }) {
@@ -28,6 +28,7 @@ export function PresetEditor({
   harnesses,
   initial = null,
   isNew = false,
+  isSaving = false,
   management,
   name,
   onDiscard,
@@ -41,6 +42,8 @@ export function PresetEditor({
   initial?: Tier | null;
   /** Whether the stack is a new or unsaved companion. */
   isNew?: boolean;
+  /** Whether a save of this companion is in flight, keeping the editor locked until it settles. */
+  isSaving?: boolean;
   /** Rename and Delete for a saved companion, when the surface can offer them. */
   management?: { onDelete: () => Promise<unknown>; onRename: (nextName: string) => Promise<unknown> };
   name: string;
@@ -60,6 +63,7 @@ export function PresetEditor({
         harnesses={harnesses}
         initial={initial}
         isNew={isNew}
+        isSaving={isSaving}
         name={name}
         stack={stack}
         {...(onDiscard === undefined ? {} : { onDiscard })}
@@ -73,52 +77,33 @@ export function PresetEditor({
 
 /** Chooses which companion editor card a thread's Companions tab draws: a new draft, the selected preset, or an unsaved stack. */
 export function ThreadPresetCard({
-  captureSelection = () => () => true,
+  canEdit,
   chosen,
   drafts,
   harnesses,
   isAdding,
-  onCancelAdd,
-  onDelete,
-  onDraft,
-  onRename,
-  presetChoice,
+  session,
   stack,
 }: {
-  /** Captures the live selection when a save begins and reports whether that selection still holds when it settles. */
-  captureSelection?: () => () => boolean;
+  canEdit: boolean;
   chosen: Preset | undefined;
   drafts: Readonly<Record<string, Tier>>;
   harnesses: HarnessList | null;
   isAdding: boolean;
-  onCancelAdd: () => void;
-  onDelete: (name: string) => Promise<unknown>;
-  onDraft: (name: string, saved: Tier, next: Tier | null) => void;
-  onRename: (from: string, to: string) => Promise<unknown>;
-  presetChoice: PresetChoice;
+  session: PresetSession<string>;
   stack: Tier;
 }) {
-  const { onDeletePreset, onOverwritePreset, onRenamePreset, onSavePreset } = presetChoice;
-  const saveNew =
-    onSavePreset === undefined
-      ? undefined
-      : async (nextName: string, nextStack: Tier) => {
-          const isStillSelected = captureSelection();
-          await onSavePreset(nextName, nextStack);
-          if (!isStillSelected()) return;
-          onCancelAdd();
-          presetChoice.onPreset({ backups: nextStack.backups, name: nextName, runner: nextStack });
-        };
   if (isAdding) {
     return (
       <PresetEditor
         harnesses={harnesses}
         isNew={true}
+        isSaving={session.isSaving(addLockKey)}
         key="new-companion"
         name="New companion"
-        onDiscard={onCancelAdd}
+        onDiscard={session.cancelAdd}
         stack={stack}
-        {...(saveNew === undefined ? {} : { onSaveAs: saveNew })}
+        {...(canEdit ? { onSaveAs: (nextName, nextStack) => session.saveAs(nextName, nextStack, addLockKey) } : {})}
       />
     );
   }
@@ -127,41 +112,34 @@ export function ThreadPresetCard({
       <PresetEditor
         harnesses={harnesses}
         isNew={true}
+        isSaving={session.isSaving("current")}
         key="current-companion"
         name="Current companion"
         stack={stack}
-        {...(saveNew === undefined ? {} : { onSaveAs: saveNew })}
+        {...(canEdit ? { onSaveAs: (nextName, nextStack) => session.saveAs(nextName, nextStack, "current") } : {})}
       />
     );
   }
   const saved = presetChangeOf(chosen);
-  const management =
-    onRenamePreset !== undefined && onDeletePreset !== undefined
-      ? {
-          onDelete: () => onDelete(chosen.name),
-          onRename: (nextName: string) => onRename(chosen.name, nextName),
-        }
-      : undefined;
   return (
     <PresetEditor
       harnesses={harnesses}
       initial={ownValue(drafts, chosen.name)}
+      isSaving={session.isSaving(chosen.name)}
       key={chosen.name}
       name={chosen.name}
-      onDraft={(next) => onDraft(chosen.name, saved, next)}
+      onDraft={(next) => session.keep(chosen.name, saved, next)}
       stack={saved}
-      {...(management === undefined ? {} : { management })}
-      {...(onOverwritePreset === undefined
-        ? {}
-        : {
-            onSave: async (nextStack) => {
-              const isStillSelected = captureSelection();
-              await onOverwritePreset(chosen.name, nextStack);
-              if (!isStillSelected()) return;
-              presetChoice.onPreset({ backups: nextStack.backups, name: chosen.name, runner: nextStack });
+      {...(canEdit
+        ? {
+            management: {
+              onDelete: () => session.remove(chosen.name, chosen.name),
+              onRename: (nextName) => session.rename(chosen.name, chosen.name, nextName),
             },
-          })}
-      {...(saveNew === undefined ? {} : { onSaveAs: saveNew })}
+            onSave: (nextStack) => session.overwrite(chosen.name, chosen.name, nextStack),
+            onSaveAs: (nextName, nextStack) => session.saveAs(nextName, nextStack, chosen.name),
+          }
+        : {})}
     />
   );
 }

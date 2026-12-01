@@ -7,7 +7,7 @@ import {
   liveDraftsOf,
   ownValue,
   shownStackOf,
-} from "../../src/editors/useDraftStack";
+} from "../../src/editors/presetDrafts";
 
 const stack = (model: string, backups: Tier["backups"] = []): Tier => ({
   accountId: null,
