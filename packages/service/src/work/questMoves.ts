@@ -3,7 +3,7 @@ import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { updateJournal } from "./journal.ts";
-import { releaseThread, waitsInTurn } from "./lifecycle.ts";
+import { isHeldForOf, isRunningOf, releaseThread } from "./lifecycle.ts";
 import { placeQuestOrigin } from "./questOrigins.ts";
 import { isNotBeingDeletedOf, isVisibleQuestOf, questsFrom } from "./questVisibility.ts";
 import { requireActiveRealm } from "./realmAccess.ts";
@@ -41,7 +41,7 @@ export const moveQuest = Effect.fn("moveQuest")(function* (missionId: string, re
         }>`SELECT name, path FROM workspaces WHERE id = ${realmId}`;
   if (destination === undefined) return yield* invalid("No such realm.");
   const [running] = yield* sql<{ count: number }>`SELECT COUNT(*) AS count FROM threads
-    WHERE mission_id = ${missionId} AND (state = 'Underway' OR ${sql.literal(waitsInTurn)})`;
+    WHERE mission_id = ${missionId} AND ${isRunningOf(sql, "threads")}`;
   if ((running?.count ?? 0) > 0)
     return yield* invalid("A thread of this quest is at work. Stop it, then move the quest.");
   const [misplaced] = yield* sql<{ count: number }>`SELECT COUNT(*) AS count FROM threads
@@ -58,7 +58,7 @@ export const moveQuest = Effect.fn("moveQuest")(function* (missionId: string, re
     VALUES (${crypto.randomUUID()}, ${missionId}, ${source?.workspaceId ?? null}, ${realmId}, ${at})`;
   yield* placeQuestOrigin(mission.topThreadId);
   const held = yield* sql<{ id: string }>`SELECT t.id FROM threads t
-    WHERE t.mission_id = ${missionId} AND t.state = 'Attention' AND t.blocker = 'MissingWorkspace' AND ${isNotBeingDeletedOf(sql)}`;
+    WHERE t.mission_id = ${missionId} AND ${isHeldForOf(sql, "MissingWorkspace")} AND ${isNotBeingDeletedOf(sql)}`;
   for (const thread of held) yield* releaseThread(thread.id);
   const where = destination.path === null ? "no folder: it works in its own scratch folder" : destination.path;
   yield* updateJournal(

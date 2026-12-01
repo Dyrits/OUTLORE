@@ -14,15 +14,13 @@ import { SqlClient } from "effect/sql";
 import { invalid, newId, nextRunAfter, notFound } from "../core/index.ts";
 import { deleteThread, previewDeletion } from "./deleting.ts";
 import { changed } from "./followUps.ts";
+import { isAtWorkOf } from "./lifecycle.ts";
 import { insertQuest } from "./missions.ts";
 import { isNotBeingDeletedOf } from "./questVisibility.ts";
 import { runStateOf, scheduleOf } from "./ritualSchedule.ts";
 
 // The Rituals' stored side (rituals): reading a Ritual with where its run stands, and creating, updating, and deleting
 // it. Starting its runs and the scheduler are in rituals.ts.
-
-/** The states in which a Ritual's run errand is still at work, so another run would pile onto it. */
-const busyStates = ["Underway", "Attention", "Waiting"] as const;
 
 /** Decodes a stored Companion. */
 export const decodeCompanion = Schema.decodeUnknownSync(RitualCompanionSchema);
@@ -79,7 +77,7 @@ export const readRows = Effect.fnUntraced(function* (
         r.next_run_at AS nextRunAt, r.last_run_at AS lastRunAt, r.last_run_state AS lastRunState,
         r.fallback_step AS fallbackStep, r.created_at AS createdAt, r.origin_mission_id AS originMissionId,
         EXISTS (SELECT 1 FROM threads e WHERE e.parent_id = m.top_thread_id AND ${isNotBeingDeletedOf(sql, "e")}
-          AND e.state IN ${sql.in(busyStates)}) AS isRunUnderway,
+          AND ${isAtWorkOf(sql, "e")}) AS isRunUnderway,
         (SELECT e.state FROM threads e WHERE e.parent_id = m.top_thread_id AND ${isNotBeingDeletedOf(sql, "e")}
           AND e.is_aside = 0 ORDER BY e.rowid DESC LIMIT 1) AS runThreadState
       FROM rituals r JOIN missions m ON m.id = r.mission_id JOIN threads t ON t.id = m.top_thread_id

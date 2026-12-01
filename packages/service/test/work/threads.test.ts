@@ -321,12 +321,19 @@ describe("offering the owner a thread's actions", () => {
     Effect.gen(function* () {
       const started = yield* start("wait 60000");
       const running = yield* settle(started.missionId, (current) => current.thread.state === "Underway");
-      expect(running.thread.actions).toEqual({ canOpenBeneath: true, canResume: false, canStop: true, isInTurn: true });
+      expect(running.thread.actions).toEqual({
+        canOpenBeneath: true,
+        canResume: false,
+        canRetry: false,
+        canStop: true,
+        isInTurn: true,
+      });
       yield* call({ _tag: "StopThread", threadId: started.threadId });
       const stopped = yield* read(started.missionId);
       expect(stopped.thread.actions).toEqual({
         canOpenBeneath: true,
         canResume: false,
+        canRetry: false,
         canStop: false,
         isInTurn: false,
       });

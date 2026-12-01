@@ -14,7 +14,7 @@ import { fallBackToBackup } from "./backups.ts";
 import { accountLabelOf, type BudgetScope, isScopeReached, scopeOfStop, threadsWhere } from "./budgetScopes.ts";
 import { enforceBudgets, insertEvent, insertGlobalEvent, releaseBudgets, stopScope } from "./budgets.ts";
 import { changed } from "./followUps.ts";
-import { haltThreads, releaseThread } from "./lifecycle.ts";
+import { haltThreads, isHeldForOf, releaseThread } from "./lifecycle.ts";
 
 // The owner's answers to a budget stop, and the budget changes they make (budget-control, Reaching a limit): carry on, switch to a backup, or raise the limit.
 
@@ -23,7 +23,7 @@ const heldThreadsOf = Effect.fnUntraced(function* (scope: BudgetScope) {
   const sql = yield* SqlClient.SqlClient;
   return yield* sql<{ id: string; missionId: string }>`
       SELECT id, mission_id AS missionId FROM threads
-      WHERE blocker = 'Budget' AND state = 'Attention' AND ${threadsWhere(sql, scope)}`;
+      WHERE ${isHeldForOf(sql, "Budget", "threads")} AND ${threadsWhere(sql, scope)}`;
 });
 
 /** A budget stop still waiting for the owner's answer; fails when there is none, or it was answered. */

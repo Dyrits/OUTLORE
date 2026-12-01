@@ -1,7 +1,8 @@
+import type { ThreadState } from "@outlore/contracts";
 import { Clock, Deferred, Effect } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 import { type Changes, newId, touchMission } from "../core/index.ts";
-import { holdInTurn } from "./lifecycle.ts";
+import { holdInTurn, isRunning } from "./lifecycle.ts";
 
 /** What a turn waits on the owner for: its record, written when the wait opens, and what ends it. */
 export interface OwnerWait {
@@ -28,11 +29,10 @@ export const makeOwnerWaits = <Resolution>(sql: SqlClient.SqlClient, changes: Ch
     const isAtWork = yield* sql
       .withTransaction(
         Effect.gen(function* () {
-          const [thread] = yield* sql<{ state: string; blocker: string | null }>`
+          const [thread] = yield* sql<{ state: ThreadState; blocker: string | null }>`
             SELECT state, blocker FROM threads WHERE id = ${wait.threadId}`;
           // A thread no longer at work, such as one just stopped whose harness is still exiting, is not asked.
-          if (thread === undefined || thread.blocker !== null || !["Underway", "Attention"].includes(thread.state))
-            return false;
+          if (thread === undefined || !isRunning(thread)) return false;
           waiting.set(id, deferred);
           const now = yield* Clock.currentTimeMillis;
           yield* wait.record(id, now);

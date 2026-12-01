@@ -1,4 +1,4 @@
-import type { EffortChoice, HarnessName, ModelChoice, ThreadPermissionMode } from "@outlore/contracts";
+import type { EffortChoice, HarnessName, ModelChoice, ThreadPermissionMode, ThreadState } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { Changes, newId, readSettings, touchMission } from "../core/index.ts";
@@ -8,7 +8,7 @@ import { holdIfReached } from "./budgets.ts";
 import { markContextDelivered, readCompanionContext, refuseExchanges } from "./companionExchanges.ts";
 import { type CompanionThread, readCompanionOfThread } from "./companionThreads.ts";
 import { recordPendingHandover } from "./handover.ts";
-import { holdThread, startRunning } from "./lifecycle.ts";
+import { holdThread, mayTakeTurn, startRunning } from "./lifecycle.ts";
 import { readOwnCopy } from "./ownCopies.ts";
 import { deliverMessages, listPending } from "./pendingMessages.ts";
 import { isErrandShownOf, isQuestStandingOf } from "./questVisibility.ts";
@@ -82,7 +82,7 @@ const admit = Effect.fnUntraced(function* (threadId: string, isBackgroundWake: b
   const sql = yield* SqlClient.SqlClient;
   const changes = yield* Changes;
   const [thread] = yield* sql<{
-    state: string;
+    state: ThreadState;
     missionId: string;
     sessionId: string | null;
     model: ModelChoice;
@@ -95,7 +95,7 @@ const admit = Effect.fnUntraced(function* (threadId: string, isBackgroundWake: b
           WHERE t.id = ${threadId} AND ${isErrandShownOf(sql)}
             AND (${!isBackgroundWake} OR ${isQuestStandingOf(sql, ["open"])})`;
   // Attention can hold a turn still running in its harness; Stopped always needs an explicit resume.
-  if (thread === undefined || ["Underway", "Attention", "Stopped"].includes(thread.state)) return null;
+  if (thread === undefined || !mayTakeTurn(thread.state)) return null;
   if (yield* isQuestRealmArchived(thread.missionId)) return null;
   const pending = yield* listPending(threadId, false);
   if (pending.length === 0 && !isBackgroundWake) return null;

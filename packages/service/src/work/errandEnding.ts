@@ -1,10 +1,11 @@
+import type { ThreadState } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound, touchMission } from "../core/index.ts";
 import { eraseEmptyErrand } from "./deleting.ts";
 import { emptyErrandCondition } from "./emptyQuest.ts";
 import { changed } from "./followUps.ts";
-import { activeStates, haltThreads, relaxAncestors } from "./lifecycle.ts";
+import { haltThreads, isAtWork, relaxAncestors } from "./lifecycle.ts";
 import { isNotBeingDeletedOf } from "./questVisibility.ts";
 
 // Ending an errand on its own (thread-tree, Thread states): marking it done, reopening it, archiving, and restoring.
@@ -57,7 +58,7 @@ const readErrandTree = Effect.fnUntraced(function* (threadId: string) {
     missionId: string;
     parentArchivedAt: number | null;
     parentId: string | null;
-    state: string;
+    state: ThreadState;
   }>`WITH RECURSIVE subtree(id) AS (
       SELECT id FROM threads WHERE id = ${threadId}
       UNION ALL SELECT t.id FROM threads t JOIN subtree s ON t.parent_id = s.id
@@ -84,7 +85,7 @@ export const archiveThread = Effect.fn("archiveThread")(function* (threadId: str
   // An errand that holds nothing is deleted rather than kept, as an empty quest is.
   if (empty?.isEmpty === 1) return yield* eraseEmptyErrand(threadId);
   const ids = rows.map((row) => row.id);
-  const working = rows.filter((row) => activeStates.includes(row.state)).map((row) => row.id);
+  const working = rows.filter((row) => isAtWork(row.state)).map((row) => row.id);
   const now = yield* Clock.currentTimeMillis;
   yield* haltThreads(working, "Stopped");
   yield* sql`UPDATE threads SET archived_at = ${now} WHERE id IN ${sql.in(ids)} AND archived_at IS NULL`;

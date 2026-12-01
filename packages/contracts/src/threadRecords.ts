@@ -109,6 +109,8 @@ export const ThreadActions = Schema.Struct({
   canOpenBeneath: Schema.Boolean,
   /** Whether it is Stopped and continues with Resume (thread-tree, Stopping). */
   canResume: Schema.Boolean,
+  /** Whether Retry can run on it now (a failed turn that may take a turn, or a missing workspace hold); absent from older hosts (CHG-0830). */
+  canRetry: Schema.optionalKey(Schema.Boolean),
   /** Whether it is at work, so Stop ends its work (thread-tree, Stopping). */
   canStop: Schema.Boolean,
   /** Whether it is at work in a turn: a message can join it, and Interrupt ends it (thread-messaging). */

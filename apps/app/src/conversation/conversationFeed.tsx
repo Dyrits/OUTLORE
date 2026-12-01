@@ -110,7 +110,8 @@ export function ConversationFailure({
           ? "Your next message retries it."
           : "Retry runs it again on the Companion chosen below; your next message retries it too."}
       </Text>
-      {!thread.actions.isInTurn && thread.state !== "Stopped" && (
+      {(thread.actions.canRetry ??
+        (!thread.actions.isInTurn && thread.state !== "Stopped" && thread.blocker === null)) && (
         <Pressable
           accessibilityRole="button"
           onPress={() => conversation.act(client.request({ _tag: "RetryThread", threadId: thread.id }))}

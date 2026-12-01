@@ -1,5 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
+import { isUnreadAtOf } from "../../src/work/chronicle.ts";
 import { call, open, settle, start, withService } from "../fixtures/service.ts";
 
 const chronicle = () => call({ _tag: "ReadChronicle" });
@@ -99,6 +101,25 @@ describe("the Chronicle's attention feed and reads (CHG-0569)", () => {
           isUnread: false,
           realmId: palace?.id ?? null,
         });
+      }),
+    ),
+  );
+
+  it.live("decides unread with one predicate for both column expressions and numeric read timestamps", () =>
+    withService(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const [fromColumn] = yield* sql<{ after: number; equal: number; neverRead: number }>`
+          SELECT
+            ${isUnreadAtOf(sql, "200", "100")} AS after,
+            ${isUnreadAtOf(sql, "100", "100")} AS equal,
+            ${isUnreadAtOf(sql, "1", "NULL")} AS neverRead`;
+        expect(fromColumn).toEqual({ after: 1, equal: 0, neverRead: 1 });
+        const [fromNumber] = yield* sql<{ after: number; equal: number }>`
+          SELECT
+            ${isUnreadAtOf(sql, "200", 100)} AS after,
+            ${isUnreadAtOf(sql, "100", 100)} AS equal`;
+        expect(fromNumber).toEqual({ after: 1, equal: 0 });
       }),
     ),
   );
