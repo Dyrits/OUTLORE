@@ -1,0 +1,55 @@
+# Realm workspaces: draft
+
+Open items only, from a brainstorm with the owner (2026-12-01).
+Nothing here is built, and nothing is a specification yet.
+The owner agreed the direction below but asked for no implementation now: one more Pre-Alpha release ships first, and this work becomes the next release, the Alpha.
+Mockups: [sidebar options](../../art-direction/2026-12-01-realm-sidebar-options.html).
+Related: [mission-tracking](../mission-tracking/specifications.md), [conversation-panes](../conversation-panes/specifications.md), [device-pairing](../device-pairing/specifications.md), [ADR 0015](../../architecture-decision-record/0015-realms-tied-or-not-and-one-borderlands.md), [Crest inspiration](../../inspirations.md#crest-crestbrowsercom-source).
+
+## Problem and intended outcome
+
+The sidebar nests Realm, quest and errand, a global host menu sits above everything, and four global themes give no sense of place.
+The owner wants a browser-like workspace switcher: a **Realm** (`Personal`, `Pro`) is a top-level workspace with its own host, theme and Crest, and the old Realm becomes an **Outpost** inside it.
+Target hierarchy: `Realm > Outpost > Quest > Errand`.
+
+## Agreed (owner, 2026-12-01)
+
+1. **Outpost** names what is called a Realm today (a folder, a repository, or none, inside a Realm). Domain was rejected: too abstract, and it clashes with domains in the outline and in web addresses.
+2. **Borderlands per Realm**: the quests of a Realm that belong to no Outpost. Quests need an explicit realm; today it is derived from the top thread's workspace.
+3. **A Realm is an entity of its host** (a `realms` table in the host's `outlore.sqlite`, with name, Crest, and theme). Its host binding is the host it was created on. The device caches each Realm's card keyed by `(hostId, realmId)` so Crests of unreachable hosts still show. A Realm does not move between hosts.
+4. **Rename in code first**: one mechanical batch turns `realm` into `outpost` (contracts, service, app), guided by the typecheck, before the new Realm exists. The `workspaces` table keeps its name. A host refuses a paired device of another release, so the renamed contracts need no wire compatibility.
+5. **Splits**: an arbitrary tree of horizontal and vertical splits, capped at four leaves. A Reply still opens to the right of its source. The layout is stored on the device, per Realm. Panes never mix Realms. A phone flattens the tree to a stack by recency. To be tried in the build.
+6. **Crests come back**, reduced: a Realm's Crest is a fixed shield whose color derives from its hue, with an emblem. CHG-0452 removed the first system.
+
+## Proposed, not yet agreed
+
+1. **Theme**: a base palette (One, Slate, Iskios, Black & white) plus hue, intensity, emblem, Look and contrast, per Realm. State colors never take the tint. Layout (Islands, Flat) stays a device setting.
+2. **Scopes**: a Realm scope for Lore between Outpost and global; a default Companion and presets per Realm; Connectors installed and connected per host and enabled per Realm; Rituals stay per Outpost with an aggregated view per Realm; Budgets per Realm later.
+3. **Chronicle**: per Realm in the first build. Attention marks for other hosts' Realms need several live connections and are deferred.
+4. **Unreachable host**: its Crest is dimmed with a mark, and opening it says the host is unreachable and offers a retry. Never a fallback to another host.
+5. **Phone**: the bar's Realms tab becomes Outposts; the Crests go in the side menu's bottom row, with the current Crest in the header; Hosts move to the Workshop.
+6. **Default Realm** created by the migration holds every existing Outpost and quest of no Outpost.
+
+## Open decisions
+
+1. Sidebar option for the inside of a Realm (six in the mockups; see their trade-offs). The owner has not chosen.
+2. Whether Errands leave the sidebar (options 1, 2, 3, 5, 6) or stay as two previews (option 4).
+3. Look per Realm or per device.
+4. Name of the default Realm, and whether one Realm receives all existing data.
+5. Where the pane chain is stored today (to check) and whether splits reuse it.
+6. The Alpha's version string and the order of work: rename batch, Realm entity and migration, bottom bar and Crests, theme, splits.
+
+## Terms to carry into the glossary when this is built
+
+**Realm** (redefined): a top-level workspace on one host, with Outposts, its own Borderlands, a Crest and a theme.
+**Outpost**: a Realm's grouping of quests, tied to a folder or repository or to none (today's Realm).
+**Crest**: a Realm's emblem on a shield, colored from its hue.
+**Borderlands**: quests of a Realm that belong to no Outpost.
+The glossary keeps today's meaning until the Alpha ships, because the app still says Realm for what becomes an Outpost.
+
+## Migration sketch
+
+1. Contracts: `Realm` (id, name, Crest, theme, order); `Outpost` (today's Realm, with a `realmId`).
+2. SQLite: a `realms` table; `realm_id` on `workspaces` and on `missions` (so Borderlands quests have one) and on Realm-scoped lore rows; the default Realm backfills all existing rows.
+3. Device: a cache of Realm cards keyed by `(hostId, realmId)`, and the split layout per Realm.
+4. A new ADR replaces the placement rule of ADR 0015.

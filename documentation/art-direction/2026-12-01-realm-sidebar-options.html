@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outlore sidebar inside a Realm: six options</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, sans-serif; background: #e9eaec; color: #1f2328; }
+body[data-look="dark"] { background: #16171a; color: #e6e8eb; }
+main { max-width: 1280px; margin: auto; padding: 32px 24px 96px; }
+h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: -.03em; }
+h2 { margin: 44px 0 6px; font-size: 20px; letter-spacing: -.02em; }
+.lead { margin: 0 0 18px; max-width: 78ch; color: #555b63; }
+body[data-look="dark"] .lead, body[data-look="dark"] .note { color: #9aa1ab; }
+.note { color: #5d646c; font-size: 13px; max-width: 78ch; margin: 4px 0 14px; }
+.toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0 22px; }
+.toolbar button, .seg button { border: 1px solid #b9bec5; background: #fff; border-radius: 7px; padding: 5px 11px; font: inherit; cursor: pointer; color: #1f2328; }
+.toolbar button[aria-pressed="true"] { background: #1f2328; color: #fff; }
+body[data-look="dark"] .toolbar button { background: #24262b; color: #e6e8eb; border-color: #3a3d44; }
+body[data-look="dark"] .toolbar button[aria-pressed="true"] { background: #e6e8eb; color: #16171a; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 26px 22px; align-items: start; }
+figure { margin: 0; min-width: 0; }
+figcaption { margin-top: 9px; font-size: 13px; color: #4b525a; }
+body[data-look="dark"] figcaption { color: #a4abb4; }
+figcaption b { display: block; color: inherit; font-size: 14px; margin-bottom: 2px; }
+figcaption em { font-style: normal; color: #2d7a4f; }
+figcaption u { text-decoration: none; color: #a0452c; }
+
+/* The sidebar: tokens derive from the Realm's hue, intensity, base and look. */
+.sb {
+  --h: 155; --s: 18; --sm: 1; --ct: 0;
+  --S: calc(var(--s) * var(--sm) * 1%);
+  --bg: hsl(var(--h) var(--S) 95%);
+  --panel: hsl(var(--h) var(--S) 91%);
+  --sel: hsl(var(--h) calc(var(--s) * var(--sm) * 1.4%) 86%);
+  --line: hsl(var(--h) var(--S) 84%);
+  --ink: hsl(var(--h) calc(var(--s) * var(--sm) * .8%) calc(20% - var(--ct) * 1%));
+  --mut: hsl(var(--h) calc(var(--s) * var(--sm) * .5%) calc(42% - var(--ct) * 1%));
+  --acc: hsl(var(--h) 55% 38%);
+  display: flex; flex-direction: column; height: 560px; width: 100%; max-width: 330px;
+  background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  font-size: 13.5px; position: relative;
+}
+body[data-look="dark"] .sb {
+  --bg: hsl(var(--h) var(--S) 11%);
+  --panel: hsl(var(--h) var(--S) 15%);
+  --sel: hsl(var(--h) calc(var(--s) * var(--sm) * 1.3%) 21%);
+  --line: hsl(var(--h) var(--S) 22%);
+  --ink: hsl(var(--h) calc(var(--s) * var(--sm) * .6%) calc(90% + var(--ct) * 1%));
+  --mut: hsl(var(--h) calc(var(--s) * var(--sm) * .5%) calc(64% + var(--ct) * 1%));
+  --acc: hsl(var(--h) 62% 68%);
+}
+:where(.sb) button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; text-align: start; }
+.sb-body { flex: 1; overflow: hidden; padding: 10px 8px 6px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.hd { display: flex; align-items: center; gap: 8px; padding: 2px 6px 4px; }
+.hd .nm { font-weight: 700; font-size: 15px; }
+.hd .hs { color: var(--mut); font-size: 11.5px; }
+.hd .sp { flex: 1; }
+.ring { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--acc); border-right-color: var(--line); }
+.lbl { color: var(--mut); font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; padding: 8px 8px 2px; }
+.row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; min-height: 28px; width: 100%; }
+.row:hover { background: var(--panel); }
+.row.cur { background: var(--sel); font-weight: 650; }
+.row .ct { margin-left: auto; color: var(--mut); font-size: 11.5px; }
+.row .tag { font-size: 10.5px; padding: 1px 6px; border-radius: 99px; background: var(--panel); color: var(--mut); margin-left: auto; white-space: nowrap; }
+.row .chev { width: 10px; color: var(--mut); font-size: 9px; }
+.ind { padding-left: 20px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--mut); }
+.dot.run { background: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 25%, transparent); }
+.dot.wait { background: #d99a1d; }
+.dot.done { background: transparent; border: 1.5px solid var(--mut); }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 2px 2px; }
+.tile { aspect-ratio: 1; border-radius: 11px; background: var(--panel); display: grid; place-items: center; position: relative; font-size: 18px; }
+.tile small { position: absolute; bottom: 2px; font-size: 9px; color: var(--mut); }
+.tile i { position: absolute; top: 4px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #d99a1d; }
+.tile.cur { background: var(--sel); outline: 1.5px solid var(--acc); }
+.chips { display: flex; gap: 5px; flex-wrap: wrap; padding: 2px 4px 4px; }
+.chip { padding: 3px 10px; border-radius: 99px; background: var(--panel); font-size: 12px; }
+.chip.cur { background: var(--acc); color: var(--bg); }
+.rail { display: flex; flex: 1; min-height: 0; margin: -10px -8px -6px 0; }
+.rail-col { width: 48px; background: var(--panel); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0; border-right: 1px solid var(--line); }
+.av { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--bg); border: 1px solid var(--line); }
+.av.cur { background: var(--acc); color: var(--bg); border-color: var(--acc); }
+.rail-main { flex: 1; padding: 10px 8px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sep { height: 1px; background: var(--line); margin: 4px 6px; }
+
+/* The bottom bar: Workshop and profile, the Realm Crests, quick search. */
+.bar { display: flex; align-items: center; gap: 4px; padding: 7px 8px; border-top: 1px solid var(--line); background: var(--panel); }
+.bar .ic { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--mut); font-size: 15px; flex: none; }
+.bar .ic:hover { background: var(--sel); }
+.bar kbd { font: 11px ui-monospace, monospace; color: var(--mut); border: 1px solid var(--line); border-radius: 6px; padding: 2px 5px; background: var(--bg); }
+.crests { flex: 1; display: flex; justify-content: center; align-items: center; gap: 6px; }
+.crest { --ch: 155; --cs: 55; width: 26px; height: 30px; display: grid !important; place-items: center; padding: 0; position: relative;
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); background: hsl(var(--ch) calc(var(--cs) * 1%) 42%); color: #fff; font-size: 13px; opacity: .72; transition: transform .12s; }
+.crest:hover { opacity: 1; transform: translateY(-1px); }
+.crest.cur { opacity: 1; transform: scale(1.12); filter: drop-shadow(0 0 0 var(--ink)); }
+.crest.cur::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 2px var(--bg); }
+.crest.off { filter: grayscale(.85); opacity: .5; }
+.crest.off::before { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: #c0392b; }
+.crest.add { background: transparent; border: 0; color: var(--mut); clip-path: none; font-size: 18px; opacity: 1; width: 22px; }
+.cdot { position: absolute; z-index: 2; bottom: 1px; width: 6px; height: 6px; border-radius: 50%; background: #d99a1d; right: -1px; }
+
+/* Customizer */
+.studio { display: grid; grid-template-columns: 260px 1fr; gap: 24px; background: #fff; border: 1px solid #cfd3d8; border-radius: 14px; padding: 20px; max-width: 760px; }
+body[data-look="dark"] .studio { background: #1d1f23; border-color: #33363c; }
+.studio label { display: grid; gap: 3px; font-size: 12px; color: #5d646c; margin-bottom: 10px; }
+body[data-look="dark"] .studio label { color: #9aa1ab; }
+.studio input, .studio select { font: inherit; padding: 4px 6px; }
+.studio input[type=range] { padding: 0; }
+.huebar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, hsl(0 60% 50%), hsl(60 60% 50%), hsl(120 60% 50%), hsl(180 60% 50%), hsl(240 60% 50%), hsl(300 60% 50%), hsl(360 60% 50%)); }
+.pre { display: grid; place-items: center; gap: 10px; }
+.bigcrest { width: 92px; height: 106px; clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); display: grid; place-items: center; font-size: 42px; color: #fff; }
+
+/* Android */
+.phones { display: flex; gap: 24px; flex-wrap: wrap; }
+.phone { width: 300px; height: 590px; border-radius: 28px; border: 6px solid #2a2c30; overflow: hidden; position: relative; background: var(--bg); }
+.phone .sb { height: 100%; max-width: none; border: 0; border-radius: 0; }
+.phone .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+.phone .menu { position: absolute; inset: 0 70px 0 0; border-radius: 0 18px 18px 0; max-width: none; height: auto; }
+.floatbar { position: absolute; left: 14px; right: 14px; bottom: 14px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); display: flex; justify-content: space-around; padding: 9px 6px; font-size: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.18); color: var(--ink); }
+.floatbar .on { font-weight: 700; color: var(--acc); }
+.phone-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+
+/* Splits */
+.splits { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.diag { display: grid; gap: 4px; height: 150px; padding: 6px; background: #cfd3d8; border-radius: 10px; }
+body[data-look="dark"] .diag { background: #2a2d33; }
+.diag div { background: #fff; border-radius: 6px; display: grid; place-items: center; font-size: 11.5px; color: #4b525a; }
+body[data-look="dark"] .diag div { background: #1d1f23; color: #a4abb4; }
+.diag .nt { background: #b9bec5; width: 14px; }
+body[data-look="dark"] .diag .nt { background: #3a3d44; }
+</style>
+</head>
+<body data-look="light">
+<main>
+  <h1>The sidebar inside a Realm: six options</h1>
+  <p class="lead">Static mockups for brainstorming, 2026-12-01. Nothing here is agreed. Each sidebar shows the same data: Realms at the bottom as Crests, pins at the top, and a different way to organize Outposts, quests and Rituals. Press a Crest to switch Realm: its colors, host and content change in every mockup. A red dot on a Crest means its host is unreachable.</p>
+  <div class="toolbar">
+    <span>Look</span>
+    <button type="button" id="light" aria-pressed="true">Light</button>
+    <button type="button" id="dark" aria-pressed="false">Dark</button>
+  </div>
+
+  <div class="grid" id="options"></div>
+
+  <h2>Per-Realm theme customizer</h2>
+  <p class="note">Recommendation C: a base palette (One, Slate, Iskios, Black &amp; white), plus a hue, an intensity, an emblem, a Look and a contrast. The Crest derives from the hue and the emblem. State colors (running, waiting) never take the tint. Editing changes the Realm selected above, in every mockup at once.</p>
+  <div class="studio">
+    <div class="pre">
+      <div class="bigcrest" id="big"></div>
+      <b id="bigname"></b>
+      <span class="note" id="bighost" style="margin:0"></span>
+    </div>
+    <div>
+      <label>Name <input id="f-name"></label>
+      <label>Emblem <select id="f-glyph"></select></label>
+      <label>Hue <input id="f-hue" type="range" min="0" max="360"><div class="huebar"></div></label>
+      <label>Intensity (how much the surfaces take the tint) <input id="f-int" type="range" min="0" max="40"></label>
+      <label>Base palette <select id="f-base"><option value="1">One (neutral)</option><option value=".75">Slate</option><option value="1.25">Iskios (navy)</option><option value="0">Black &amp; white</option></select></label>
+      <label>Contrast <input id="f-ct" type="range" min="-4" max="8"></label>
+      <p class="note">Look (System, Light or Dark) stays a global toggle above in this mockup. Open question: per Realm or per device.</p>
+    </div>
+  </div>
+
+  <h2>Android: Crests in the side menu</h2>
+  <p class="lead">The floating bar keeps Chronicle, Outposts, Quests and Errands (the old Realms tab becomes Outposts). The Realm Crests move into the side menu, in the same bottom row as the desktop, and the header shows the current Crest.</p>
+  <div class="phones" id="phones"></div>
+
+  <h2>Splits: arbitrary tree, capped at four leaves</h2>
+  <p class="note">A Reply still opens to the right of its source. A pane menu adds Split down, and dragging to an edge splits. The layout belongs to the device and to the Realm (never stored on the host), and panes never mix Realms because one host is connected at a time. On a phone the tree flattens to a stack by recency.</p>
+  <div class="splits">
+    <figure><div class="diag" style="grid-template-columns:1fr 1fr 1fr"><div>Channel (Outpost)</div><div>Quest</div><div>Errand</div></div><figcaption><b>Default chain</b>Same as today.</figcaption></figure>
+    <figure><div class="diag" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr"><div style="grid-row:span 2">Quest</div><div>Errand A</div><div>Errand B</div></div><figcaption><b>Split down</b>Two errands stacked beside their quest.</figcaption></figure>
+    <figure><div class="diag" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr"><div>Quest A</div><div>Quest B</div><div>Errand A1</div><div>Errand B1</div></div><figcaption><b>Four leaves (the cap)</b>Two quests, each with an errand underneath.</figcaption></figure>
+    <figure><div class="diag" style="grid-template-columns:14px 1fr 1fr"><div class="nt"></div><div>Quest</div><div>Errand</div></div><figcaption><b>Folded leaf</b>The least recently used leaf of a row folds to a notch when the window narrows.</figcaption></figure>
+  </div>
+</main>
+
+<script>
+const GLYPHS = ['✦', '⚔', '☾', '❖', '⚓', '♜', '☘', '✺'];
+const REALMS = [
+  { id: 'personal', name: 'Personal', host: 'MacBook Air', online: true, h: 155, s: 18, sm: 1, ct: 0, g: '✦', attn: 1,
+    outposts: [
+      { n: 'outlore', pin: true, q: [['Pre-alpha release', 'run', 2], ['Realm redesign', 'wait', 1], ['Android crash on pairing', 'done', 0]] },
+      { n: 'dotfiles', pin: false, q: [['Fish prompt', 'done', 0]] } ],
+    loose: [['Trip planning', 'wait', 0], ['Tax receipts', 'done', 0]], rituals: 3 },
+  { id: 'pro', name: 'Pro', host: 'Work PC', online: true, h: 255, s: 20, sm: 1, ct: 0, g: '♜', attn: 0,
+    outposts: [
+      { n: 'payments-api', pin: true, q: [['Refund webhook', 'run', 3], ['Idempotency keys', 'wait', 0], ['Vault limit', 'done', 1]] },
+      { n: 'checkout-web', pin: false, q: [['3DS redirect bug', 'run', 1]] },
+      { n: 'infra', pin: false, q: [['Rotate API keys', 'done', 0]] } ],
+    loose: [['Quarterly review notes', 'done', 0]], rituals: 5 },
+  { id: 'lab', name: 'Lab', host: 'Home server', online: false, h: 28, s: 24, sm: 1, ct: 0, g: '☘', attn: 0,
+    outposts: [ { n: 'homelab', pin: false, q: [['Backups audit', 'done', 0]] } ], loose: [], rituals: 1 }
+];
+let cur = 0;
+const $ = (s) => document.querySelector(s);
+const dot = (st) => `<span class="dot ${st}"></span>`;
+const crestStyle = (r) => `--ch:${r.h};--cs:${r.sm === 0 ? 0 : 55}`;
+const crests = () => REALMS.map((r, i) =>
+  `<button class="crest${i === cur ? ' cur' : ''}${r.online ? '' : ' off'}" style="${crestStyle(r)}" data-realm="${i}" title="${r.name} · ${r.host}${r.online ? '' : ' (unreachable)'}">${r.g}${r.attn && i !== cur ? '<span class="cdot"></span>' : ''}</button>`).join('') +
+  `<button class="crest add" title="New Realm">+</button>`;
+const bar = () => `<div class="bar"><button class="ic" title="Workshop and profile">⚙</button><div class="crests">${crests()}</div><button class="ic" title="Search"><kbd>⌘K</kbd></button></div>`;
+const head = (r, extra = '') => `<div class="hd"><span class="nm">${r.name}</span><span class="hs">${r.online ? r.host : r.host + ' · unreachable'}</span><span class="sp"></span>${extra}<span class="ring" title="Usage"></span></div>`;
+const wait = (r) => r.online ? '' : `<div class="note" style="padding:8px 10px;margin:0">${r.host} is unreachable. Showing the Realm's card only. Retry from the Crest, or open Workshop → Hosts.</div>`;
+const pinTiles = (r) => `<div class="tiles">
+  <button class="tile cur" title="Chronicle"><i></i>✺<small>Chronicle</small></button>
+  <button class="tile" title="Borderlands">◌<small>Border</small></button>
+  <button class="tile" title="Rituals">↻<small>Rituals</small></button>
+  <button class="tile" title="Chronicler">✎<small>Chronicler</small></button></div>`;
+const pinRows = (r) => `<button class="row cur">✺ Chronicle <span class="ct">${r.attn ? r.attn + ' waiting' : ''}</span></button>
+  <button class="row">◌ Borderlands <span class="ct">${r.loose.length}</span></button>
+  <button class="row">↻ Rituals <span class="ct">${r.rituals}</span></button>`;
+const quest = (q, ind = true) => `<button class="row${ind ? ' ind' : ''}">${dot(q[1])}${q[0]}${q[2] ? `<span class="ct">${q[2]} ${q[2] === 1 ? 'errand' : 'errands'}</span>` : ''}</button>`;
+const active = (list) => list.filter((q) => q[1] !== 'done');
+
+const OPTIONS = [
+  { t: '1. Pins and grouped quests (Arc style)', good: 'Familiar, shows everything of the Realm at a glance.', bad: 'Needs a second look to find a quest in a long Outpost.',
+    f: (r) => `<div class="sb-body">${head(r)}${pinTiles(r)}<div class="lbl">Outposts</div>${wait(r)}
+      ${r.outposts.map((o) => `<button class="row"><span class="chev">▾</span><b>${o.n}</b><span class="ct">${active(o.q).length}</span></button>${active(o.q).map((q) => quest(q)).join('')}`).join('')}
+      ${r.outposts.some((o) => o.q.some((q) => q[1] === 'done')) ? '<button class="row ind" style="color:var(--mut)">Finished (hidden)</button>' : ''}</div>` },
+  { t: '2. Pins plus one flat list with Outpost tags (Zen style)', good: 'Shallowest: no groups, the newest activity on top.', bad: 'Outposts with many quests drown the others.',
+    f: (r) => `<div class="sb-body">${head(r)}${pinTiles(r)}<div class="lbl">Active quests</div>${wait(r)}
+      ${r.outposts.flatMap((o) => active(o.q).map((q) => [q, o.n])).concat(r.loose.filter((q) => q[1] !== 'done').map((q) => [q, 'Borderlands'])).map(([q, n]) => `<button class="row">${dot(q[1])}${q[0]}<span class="tag">${n}</span></button>`).join('')}</div>` },
+  { t: '3. Outposts as chips filtering the list', good: 'One screen per Outpost, minimal depth.', bad: 'No overview, and chips overflow past about four Outposts.',
+    f: (r) => `<div class="sb-body">${head(r)}${pinRows(r)}<div class="lbl">Outposts</div>
+      <div class="chips"><span class="chip cur">all</span>${r.outposts.map((o) => `<span class="chip">${o.n}</span>`).join('')}<span class="chip">+</span></div>${wait(r)}
+      ${r.outposts.flatMap((o) => active(o.q)).map((q) => quest(q, false)).join('')}</div>` },
+  { t: '4. Current tree, capped (the conservative option)', good: 'Smallest change: Outpost, quest, and two errand previews.', bad: 'Keeps the depth you want to remove.',
+    f: (r) => `<div class="sb-body">${head(r)}${pinRows(r)}<div class="lbl">Outposts</div>${wait(r)}
+      ${r.outposts.map((o) => `<button class="row"><span class="chev">▾</span><b>${o.n}</b></button>${o.q.map((q) => quest(q) + (q[2] ? `<button class="row ind" style="padding-left:40px;color:var(--mut)"><span class="chev">└</span>errand 1 · errand 2</button>` : '')).join('')}`).join('')}</div>` },
+  { t: '5. Outpost rail beside the quest list (Discord style)', good: 'Outposts one press away at all times, quest list stays flat.', bad: 'Costs 48 px of width, and the rail is mouse-first.',
+    f: (r) => `<div class="rail"><div class="rail-col"><button class="av cur" title="Everything">All</button>${r.outposts.map((o) => `<button class="av" title="${o.n}">${o.n[0].toUpperCase()}</button>`).join('')}<button class="av" title="Borderlands">◌</button></div>
+      <div class="rail-main">${head(r)}${pinRows(r)}<div class="sep"></div>${wait(r)}${r.outposts.flatMap((o) => active(o.q)).map((q) => quest(q, false)).join('')}</div></div>` },
+  { t: '6. Attention first (inbox style)', good: 'Answers “what needs me” first; Outposts become a quiet footer.', bad: 'Quests are not stable in position, and the Outpost context is only a tag.',
+    f: (r) => { const all = r.outposts.flatMap((o) => o.q.map((q) => [q, o.n])); const sec = (title, st) => { const l = all.filter(([q]) => q[1] === st); return l.length ? `<div class="lbl">${title}</div>${l.map(([q, n]) => `<button class="row">${dot(q[1])}${q[0]}<span class="tag">${n}</span></button>`).join('')}` : ''; };
+      return `<div class="sb-body">${head(r)}${pinTiles(r)}${wait(r)}${sec('Needs you', 'wait')}${sec('Running', 'run')}<div class="lbl">Outposts</div>${r.outposts.map((o) => `<button class="row"><span class="chev">▸</span>${o.n}<span class="ct">${o.q.length}</span></button>`).join('')}<button class="row"><span class="chev">▸</span>Borderlands<span class="ct">${r.loose.length}</span></button></div>`; } }
+];
+
+function applyVars(el, r) {
+  el.style.setProperty('--h', r.h); el.style.setProperty('--s', r.s); el.style.setProperty('--sm', r.sm); el.style.setProperty('--ct', r.ct);
+}
+function render() {
+  const r = REALMS[cur];
+  $('#options').innerHTML = OPTIONS.map((o) => `<figure><div class="sb">${o.f(r)}${bar()}</div><figcaption><b>${o.t}</b><em>+ ${o.good}</em><br><u>− ${o.bad}</u></figcaption></figure>`).join('');
+  document.querySelectorAll('#options .sb').forEach((el) => applyVars(el, r));
+  // Android
+  $('#phones').innerHTML = `
+    <div class="phone"><div class="sb" id="p1">
+      <div class="phone-top"><span style="font-size:18px">☰</span><span class="crest cur" style="${crestStyle(r)};opacity:1;transform:none">${r.g}</span><b>${r.name}</b><span class="hs" style="margin-left:auto;color:var(--mut);font-size:11.5px">${r.host}</span></div>
+      <div class="sb-body">${pinRows(r)}<div class="lbl">Outposts</div>${r.outposts.map((o) => `<button class="row"><span class="chev">▾</span><b>${o.n}</b></button>${active(o.q).map((q) => quest(q)).join('')}`).join('')}</div>
+      <div class="floatbar"><span>✺</span><span class="on">Outposts</span><span>Quests</span><span>Errands</span></div></div></div>
+    <div class="phone"><div class="sb" id="p2" style="opacity:.55"><div class="phone-top"><span>☰</span><b>${r.name}</b></div><div class="sb-body"><div class="note" style="padding:20px">(conversation)</div></div></div><div class="scrim"></div>
+      <div class="sb menu" id="p3"><div class="sb-body">${head(r)}<div class="lbl">The Keep</div><button class="row">Lore</button><button class="row">Archive</button><div class="lbl">Reserves</div><button class="row">Usage and budgets</button><div class="lbl">Hosts</div><button class="row">${r.host} ${r.online ? '' : '(unreachable)'}</button></div>${bar()}</div></div>`;
+  ['#p1', '#p2', '#p3'].forEach((s) => applyVars($(s), r));
+  // Studio
+  $('#big').style.cssText = `background:hsl(${r.h} ${r.sm === 0 ? 0 : 55}% 42%)`; $('#big').textContent = r.g;
+  $('#bigname').textContent = r.name; $('#bighost').textContent = `Lives on ${r.host}`;
+  $('#f-name').value = r.name; $('#f-glyph').value = r.g; $('#f-hue').value = r.h; $('#f-int').value = r.s; $('#f-base').value = r.sm; $('#f-ct').value = r.ct;
+  document.querySelectorAll('[data-realm]').forEach((b) => { b.onclick = () => { cur = +b.dataset.realm; render(); }; });
+}
+$('#f-glyph').innerHTML = GLYPHS.map((g) => `<option>${g}</option>`).join('');
+const bind = (id, fn) => $(id).addEventListener('input', (e) => { fn(REALMS[cur], e.target.value); render(); $(id).focus(); });
+bind('#f-name', (r, v) => { r.name = v; }); bind('#f-glyph', (r, v) => { r.g = v; }); bind('#f-hue', (r, v) => { r.h = +v; });
+bind('#f-int', (r, v) => { r.s = +v; }); bind('#f-base', (r, v) => { r.sm = +v; }); bind('#f-ct', (r, v) => { r.ct = +v; });
+const look = (v) => { document.body.dataset.look = v; $('#light').setAttribute('aria-pressed', v === 'light'); $('#dark').setAttribute('aria-pressed', v === 'dark'); };
+$('#light').onclick = () => look('light'); $('#dark').onclick = () => look('dark');
+render();
+</script>
+</body>
+</html>
