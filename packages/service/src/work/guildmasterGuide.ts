@@ -1,9 +1,8 @@
 import { Effect } from "effect";
-import { type ToolAnswer, toolRefusal, toolText } from "../core/index.ts";
+import { type ToolAnswer, toolText } from "../core/index.ts";
 import type { GuideTopic } from "./appGuideText.ts";
 import { guideTopics } from "./appGuideTopics.ts";
 import { unchanged, type WithFollowUps } from "./followUps.ts";
-import { isGuildmasterThread } from "./guildmasterPlace.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 
 // Chronicler's app guide tool (quest coordination, "Chronicler explains how the app works"): it reads one topic of the user
@@ -111,20 +110,18 @@ export const topicsOf = (question: string): ReadonlyArray<GuideTopic> => {
     .map((entry) => entry.topic);
 };
 
-/** `read_app_guide`: the index with no topic, else the topic or topics that fit; a refusal for any thread but Chronicler. */
-export const readAppGuideByGuildmaster = Effect.fnUntraced(function* (
-  callerId: string,
-  args: ArgumentsOf<"read_app_guide">,
-) {
-  if (!(yield* isGuildmasterThread(callerId))) return answer(toolRefusal("Only Chronicler reads the app guide here."));
+/** `read_app_guide`: the index with no topic, else the topic or topics that fit; caller kind is checked at the tool server. */
+export const readAppGuideByGuildmaster = (_callerId: string, args: ArgumentsOf<"read_app_guide">) => {
   const question = args.topic?.trim() ?? "";
-  if (question === "") return answer(toolText(`${topicIndexText()}\n\n${reminder}`));
+  if (question === "") return Effect.succeed(answer(toolText(`${topicIndexText()}\n\n${reminder}`)));
   const topics = topicsOf(question);
   if (topics.length === 0)
-    return answer(
-      toolText(
-        `The app guide does not cover "${question}".\n\n${topicIndexText()}\n\nIf none of these topics fits, say you do not know. ${reminder}`,
+    return Effect.succeed(
+      answer(
+        toolText(
+          `The app guide does not cover "${question}".\n\n${topicIndexText()}\n\nIf none of these topics fits, say you do not know. ${reminder}`,
+        ),
       ),
     );
-  return answer(toolText(`${topics.map(sectionOf).join("\n\n")}\n\n${reminder}`));
-});
+  return Effect.succeed(answer(toolText(`${topics.map(sectionOf).join("\n\n")}\n\n${reminder}`)));
+};

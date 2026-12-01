@@ -5,6 +5,7 @@ import { errandToolDefinitions } from "./errandToolDefinitions.ts";
 import { loreToolDefinitions } from "./loreToolDefinitions.ts";
 import { isPhoneToolName, phoneToolDefinitions } from "./phoneToolDefinitions.ts";
 import { ritualToolDefinitions } from "./ritualToolDefinitions.ts";
+import { mayCallThreadTool, type ThreadKind } from "./threadKind.ts";
 
 export { scopeHelp, searchInvalid } from "./loreToolDefinitions.ts";
 
@@ -42,14 +43,17 @@ export const toolListing = Object.entries(threadTools).map(([name, tool]) => ({
 }));
 
 /**
- * The tools a thread's harness lists: `answer_prompt` only for a harness that asks its permission prompts
- * through it, Claude Code; the others ask the owner in-process. A phone tool only while `phoneTools`, the tools of the
- * groups a connected phone has on (phone-control), names it.
+ * The tools a thread's harness lists: scoped to the thread's kind (stable across its session for the prompt cache),
+ * `answer_prompt` only for a harness that asks its permission prompts through it (Claude Code; the others ask the owner
+ * in-process), and a phone tool only while `phoneTools`, the tools of the groups a connected phone has on
+ * (phone-control), names it.
  */
-export const toolListingOf = (hasPromptTool: boolean, phoneTools: ReadonlySet<string> = new Set()) =>
+export const toolListingOf = (kind: ThreadKind, hasPromptTool: boolean, phoneTools: ReadonlySet<string> = new Set()) =>
   toolListing.filter(
     (tool) =>
-      (hasPromptTool || tool.name !== "answer_prompt") && (!isPhoneToolName(tool.name) || phoneTools.has(tool.name)),
+      mayCallThreadTool(kind, tool.name) &&
+      (hasPromptTool || tool.name !== "answer_prompt") &&
+      (!isPhoneToolName(tool.name) || phoneTools.has(tool.name)),
   );
 
 /**

@@ -14,6 +14,16 @@ import {
 /** One row of the feed, with SQLite's numbers for what the contract reads as a boolean. */
 type ChronicleRow = Omit<ChronicleItem, "isUnread"> & { readonly isUnread: number };
 
+/** Whether an event at `eventAt` happened after the owner last read the thread at `readAt` (CHG-0831). */
+export const isUnreadAtOf = (sql: SqlClient.SqlClient, eventAt: string, readAt: string | number) =>
+  typeof readAt === "number"
+    ? sql`(${sql.literal(eventAt)} > ${readAt})`
+    : sql.literal(`(${eventAt} > COALESCE(${readAt}, 0))`);
+
+/** The timestamp used for a Failed thread's Chronicle entry and unread check. */
+const failedActivityAtOf = (thread = "t", mission = "m") =>
+  `COALESCE((SELECT MAX(sent_at) FROM messages WHERE thread_id = ${thread}.id), ${mission}.last_activity_at)`;
+
 /** An errand `t` the owner can open in a quest `m` still going: what asks for the owner is never in an ended quest. */
 const openQuestsErrandOf = (sql: SqlClient.SqlClient) =>
   sql`${isQuestKindOf(sql, "owner")} AND ${isQuestStandingOf(sql, ["open"])} AND ${isErrandShownOf(sql)}`;
@@ -44,18 +54,18 @@ export const readChronicle = Effect.gen(function* () {
       UNION ALL
       SELECT 'replies:' || t.id, 'Replies', t.title, MAX(ms.sent_at), COUNT(*), 1,
         (SELECT id FROM messages newest WHERE newest.thread_id = t.id AND newest.sender_kind IN ('agent', 'thread')
-           AND newest.sent_at > COALESCE(r.read_at, 0) ORDER BY newest.sent_at DESC, newest.sequence DESC LIMIT 1),
+           AND ${isUnreadAtOf(sql, "newest.sent_at", "r.read_at")} ORDER BY newest.sent_at DESC, newest.sequence DESC LIMIT 1),
         m.id, t.id, t.workspace_id
         FROM threads t
           JOIN missions m ON m.id = t.mission_id
           LEFT JOIN thread_reads r ON r.thread_id = t.id
           JOIN messages ms ON ms.thread_id = t.id AND ms.sender_kind IN ('agent', 'thread')
-            AND ms.sent_at > COALESCE(r.read_at, 0)
+            AND ${isUnreadAtOf(sql, "ms.sent_at", "r.read_at")}
         WHERE ${openQuestsErrandOf(sql)}
         GROUP BY t.id
       UNION ALL
       SELECT 'waiting:' || t.id, 'Waiting', t.title, MAX(q.asked_at), 1,
-        COALESCE(MAX(r.read_at), 0) < MAX(q.asked_at), NULL, m.id, t.id, t.workspace_id
+        ${isUnreadAtOf(sql, "MAX(q.asked_at)", "MAX(r.read_at)")}, NULL, m.id, t.id, t.workspace_id
         FROM threads t
           JOIN missions m ON m.id = t.mission_id
           JOIN questions q ON q.thread_id = t.id AND q.outcome IS NULL
@@ -64,9 +74,8 @@ export const readChronicle = Effect.gen(function* () {
         GROUP BY t.id
       UNION ALL
       SELECT 'failed:' || t.id, 'Failed', t.title,
-        COALESCE((SELECT MAX(sent_at) FROM messages WHERE thread_id = t.id), m.last_activity_at), 1,
-        COALESCE(MAX(r.read_at), 0)
-          < COALESCE((SELECT MAX(sent_at) FROM messages WHERE thread_id = t.id), m.last_activity_at),
+        ${sql.literal(failedActivityAtOf())}, 1,
+        ${isUnreadAtOf(sql, failedActivityAtOf(), "MAX(r.read_at)")},
         NULL, m.id, t.id, t.workspace_id
         FROM threads t
           JOIN missions m ON m.id = t.mission_id
@@ -99,14 +108,14 @@ export const markThreadRead = Effect.fnUntraced(function* (threadId: string) {
   const [unread] = yield* sql<{ hasUnread: number }>`
     SELECT EXISTS (
       SELECT 1 FROM messages
-        WHERE thread_id = ${threadId} AND sender_kind IN ('agent', 'thread') AND sent_at > ${previousReadAt}
+        WHERE thread_id = ${threadId} AND sender_kind IN ('agent', 'thread') AND ${isUnreadAtOf(sql, "sent_at", previousReadAt)}
       UNION ALL
       SELECT 1 FROM questions
-        WHERE thread_id = ${threadId} AND outcome IS NULL AND asked_at > ${previousReadAt}
+        WHERE thread_id = ${threadId} AND outcome IS NULL AND ${isUnreadAtOf(sql, "asked_at", previousReadAt)}
       UNION ALL
       SELECT 1 FROM threads t JOIN missions m ON m.id = t.mission_id
         WHERE t.id = ${threadId} AND t.state = 'Failed'
-          AND COALESCE((SELECT MAX(sent_at) FROM messages WHERE thread_id = t.id), m.last_activity_at) > ${previousReadAt}
+          AND ${isUnreadAtOf(sql, failedActivityAtOf(), previousReadAt)}
     ) AS hasUnread`;
   if (row === undefined) yield* sql`INSERT INTO thread_reads (thread_id, read_at) VALUES (${threadId}, ${now})`;
   else yield* sql`UPDATE thread_reads SET read_at = ${now} WHERE thread_id = ${threadId}`;

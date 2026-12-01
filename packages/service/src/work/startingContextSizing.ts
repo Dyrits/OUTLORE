@@ -38,10 +38,8 @@ export const readStartingContext = Effect.fnUntraced(function* (
   const folder = yield* workingFolderOf(workspace, join(scratchRoot, parent.missionId), yield* readOwnCopy(parentId));
   const sections = yield* readSections(
     {
-      isChannel: false,
-      isCompanion: false,
-      isGuildmaster: false,
       isTitleByUser: false,
+      kind: "errand",
       loreThreadId: parentId,
       missionId: parent.missionId,
       openerMessages: yield* openerMessagesOf(parentId),

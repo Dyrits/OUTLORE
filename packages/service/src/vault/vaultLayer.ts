@@ -1,3 +1,4 @@
+import { harnessNames } from "@outlore/contracts";
 import { Effect, Layer, Semaphore } from "effect";
 import { Harness, type VaultDenial } from "../core/index.ts";
 import { CommandRunner, commandRunnerLayer } from "./commandRunner.ts";
@@ -6,23 +7,12 @@ import { custodiesOf } from "./keyCustody/index.ts";
 import type { KeyCustody } from "./keyCustody.ts";
 import { makeVault, Vault, VaultFolder } from "./vault.ts";
 
-// The Vault as the service runs it: the harnesses' probe report asked afresh, the platform's key holders.
+// The Vault as the service runs it: every registered harness's probe report asked afresh, the platform's key holders.
 
-/** The harnesses a denial report is asked of. */
-const harnessNames = ["claude", "codex", "opencode", "vibe"] as const;
-
-/** Asks each harness's adapter whether its sandbox hides the Vault's folder, all at once. */
+/** Asks every registered harness's adapter whether its sandbox hides the Vault's folder, all at once. */
 const probeAll = (harness: Harness["Service"], folder: string) =>
   Effect.all(
-    harnessNames.map(
-      (name): Effect.Effect<VaultDenial> =>
-        harness.readVaultDenial?.(name, folder) ??
-        Effect.succeed({
-          harness: name,
-          reason: "It runs no enforced sandbox, so every action asks.",
-          status: "AsksFirst",
-        }),
-    ),
+    harnessNames.map((name): Effect.Effect<VaultDenial> => harness.readVaultDenial(name, folder)),
     { concurrency: "unbounded" },
   );
 

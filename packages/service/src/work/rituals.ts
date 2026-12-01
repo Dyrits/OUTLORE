@@ -1,20 +1,18 @@
 import { Cause, Clock, Effect, Exit, Layer, PubSub } from "effect";
 import { SqlClient } from "effect/sql";
 import { Changes, hourMillis, invalid, nextRunAfter, notFound } from "../core/index.ts";
-import { refuseWaitingImages } from "./admission.ts";
 import { Commands } from "./commands.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
-import { changeThreadRunner } from "./handover.ts";
 import { insertMessage } from "./messaging.ts";
 import { scheduleOf } from "./ritualSchedule.ts";
-import { decodeCompanion, decodeFallbacks, type RitualRow, readRows } from "./ritualStore.ts";
+import { decodeCompanion, type RitualRow, readRows } from "./ritualStore.ts";
 import { timedSweep } from "./timedSweep.ts";
 import { insertThread } from "./tree.ts";
 
 // Rituals (rituals): an instruction run on a schedule, or by hand; an entity of its realm beside the quests
 // (CHG-0616). Its conversation — the mission's top thread — is the run history: each run leaves its trigger line
 // there, then opens an errand beneath the Ritual, and its result line lands when the errand's turn ends. No thread
-// ever takes a turn at the Ritual's top. A failed run falls back through its Ritual's Companion list (thread-handover).
+// ever takes a turn at the Ritual's top. A failed run falls back through its Ritual's Companion list (fallbackChain.ts).
 
 /** The longest the scheduler sleeps, so a Ritual changed behind its back is still found within the hour. */
 const longestSleepMillis = hourMillis;
@@ -153,33 +151,6 @@ export const finishRitualRun = Effect.fnUntraced(function* (threadId: string, st
     threadId: run.topThreadId,
   });
   yield* sql`INSERT INTO ritual_run_messages (message_id, ritual_id) VALUES (${messageId}, ${run.id})`;
-});
-
-/**
- * A turn of a run errand failed: the run carries on with the next Companion of the Ritual's list that differs from
- * the errand's, the conversation handed over to it (the line says why), or fails once the list is used up. Any
- * other thread's turns change nothing.
- */
-export const fallBackAfterFailure = Effect.fnUntraced(function* (threadId: string, reason: string) {
-  const sql = yield* SqlClient.SqlClient;
-  const [row] = yield* readRows({ runThreadId: threadId });
-  if (row === undefined || row.lastRunState !== "Underway") return unchanged(null);
-  const fallbacks = decodeFallbacks(JSON.parse(row.fallbacks));
-  for (let index = row.fallbackStep; index < fallbacks.length; index++) {
-    const candidate = fallbacks[index];
-    if (candidate === undefined) continue;
-    const outcome = yield* Effect.exit(
-      refuseWaitingImages(threadId, candidate).pipe(
-        Effect.andThen(changeThreadRunner(threadId, candidate, { fellBackAfter: reason })),
-      ),
-    );
-    // A Companion that cannot be taken, such as one on a removed account, or that is already the errand's, is passed over.
-    if (!Exit.isSuccess(outcome) || !outcome.value.followUps.isChanged) continue;
-    yield* sql`UPDATE rituals SET fallback_step = ${index + 1} WHERE id = ${row.id}`;
-    return { followUps: outcome.value.followUps, value: null } satisfies WithFollowUps<null>;
-  }
-  yield* sql`UPDATE rituals SET last_run_state = 'Failed', fallback_step = ${fallbacks.length} WHERE id = ${row.id}`;
-  return changed(null);
 });
 
 /**

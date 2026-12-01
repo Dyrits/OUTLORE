@@ -12,7 +12,7 @@ import {
   stopWhere,
   threadsWhere,
 } from "./budgetScopes.ts";
-import { haltThreads, holdQuestionHolder, holdThread, releaseThread, waitsInTurn } from "./lifecycle.ts";
+import { haltThreads, holdQuestionHolder, holdThread, isHeldForOf, isRunningOf, releaseThread } from "./lifecycle.ts";
 import { readChroniclerPlace } from "./questVisibility.ts";
 
 // Stopping and releasing work at budget limits, and the owner's budget changes (budget-control, Reaching a limit).
@@ -71,7 +71,7 @@ const workingThreadsOf = Effect.fnUntraced(function* (scope: BudgetScope) {
   const sql = yield* SqlClient.SqlClient;
   const rows = yield* sql<{ id: string }>`
       SELECT id FROM threads
-      WHERE (state = 'Underway' OR ${sql.literal(waitsInTurn)})
+      WHERE ${isRunningOf(sql, "threads")}
         AND ${threadsWhere(sql, scope)}`;
   return rows.map((row) => row.id);
 });
@@ -136,7 +136,7 @@ export const releaseBudgets = Effect.gen(function* () {
       yield* sql`UPDATE budget_stops SET resolution = 'Raised', resolved_at = ${now} WHERE id = ${stop.id}`;
   }
   const held = yield* sql<{ id: string; missionId: string }>`
-    SELECT id, mission_id AS missionId FROM threads WHERE blocker = 'Budget' AND state = 'Attention'`;
+    SELECT id, mission_id AS missionId FROM threads WHERE ${isHeldForOf(sql, "Budget", "threads")}`;
   const released: Array<string> = [];
   for (const thread of held) {
     const reached = yield* reachedScopesOf(thread.missionId, yield* accountOfThread(thread.id));

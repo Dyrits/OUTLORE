@@ -10,11 +10,11 @@ import {
   notFound,
   readGlobalBudget,
 } from "../core/index.ts";
-import { fallBackToBackup } from "./backups.ts";
 import { accountLabelOf, type BudgetScope, isScopeReached, scopeOfStop, threadsWhere } from "./budgetScopes.ts";
 import { enforceBudgets, insertEvent, insertGlobalEvent, releaseBudgets, stopScope } from "./budgets.ts";
+import { fallBackAtBudget } from "./fallbackChain.ts";
 import { changed } from "./followUps.ts";
-import { haltThreads, releaseThread } from "./lifecycle.ts";
+import { haltThreads, isHeldForOf, releaseThread } from "./lifecycle.ts";
 
 // The owner's answers to a budget stop, and the budget changes they make (budget-control, Reaching a limit): carry on, switch to a backup, or raise the limit.
 
@@ -23,7 +23,7 @@ const heldThreadsOf = Effect.fnUntraced(function* (scope: BudgetScope) {
   const sql = yield* SqlClient.SqlClient;
   return yield* sql<{ id: string; missionId: string }>`
       SELECT id, mission_id AS missionId FROM threads
-      WHERE blocker = 'Budget' AND state = 'Attention' AND ${threadsWhere(sql, scope)}`;
+      WHERE ${isHeldForOf(sql, "Budget", "threads")} AND ${threadsWhere(sql, scope)}`;
 });
 
 /** A budget stop still waiting for the owner's answer; fails when there is none, or it was answered. */
@@ -72,7 +72,7 @@ export const switchAtBudget = Effect.fnUntraced(function* (stopId: string) {
   // undone when it has no backup to take.
   yield* releaseThread(stop.threadId);
   const reason = `Account ${yield* accountLabelOf(scope)} reached its budget`;
-  const switched = yield* fallBackToBackup(stop.threadId, reason, { isOtherAccountRequired: true });
+  const switched = yield* fallBackAtBudget(stop.threadId, reason);
   if (!switched.followUps.isChanged)
     return yield* invalid("This thread has no backup Companion on another account that can take this message.");
   const others = (yield* heldThreadsOf(scope)).filter((thread) => thread.id !== stop.threadId);

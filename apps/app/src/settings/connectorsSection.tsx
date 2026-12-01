@@ -27,7 +27,7 @@ export function ConnectorsSection({
   onSave: (change: SettingsChange) => void;
   settings: Settings;
 }) {
-  const { data, error, refresh } = useServiceQuery(client, { _tag: "ListConnectors" }, "connectors");
+  const { data, error, refresh } = useServiceQuery(client, { _tag: "ListConnectors" });
   const [chosen, setChosen] = useState<string | null>(null);
   const tabs = [
     ...(data ?? []).map((card) => ({ id: card.id, label: card.name })),

@@ -54,11 +54,7 @@ export function LoreHistoryScreen({
   loreEntryId: LoreEntryId;
   onBack: () => void;
 }) {
-  const { data, error } = useServiceQuery(
-    client,
-    { _tag: "ReadIntelHistory", loreEntryId },
-    `lore-history:${loreEntryId}`,
-  );
+  const { data, error } = useServiceQuery(client, { _tag: "ReadIntelHistory", loreEntryId });
   const undoing = useUndo(client);
   return (
     <View style={styles.screen}>

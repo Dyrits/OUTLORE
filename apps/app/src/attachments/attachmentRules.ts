@@ -2,6 +2,7 @@ import {
   type AttachmentMediaType,
   type HarnessList,
   type HarnessName,
+  harnessDescriptors,
   type ModelChoice,
   maxAttachmentBytes,
   maxAttachmentsPerMessage,
@@ -71,12 +72,13 @@ export const sizeRefusalOf = (name: string, mediaType: AttachmentMediaType, byte
 };
 
 /**
- * Whether the harness and Companion (model) read images, as the service answers: Claude Code always does, Codex unless
- * the chosen model says it does not, and OpenCode is allowed since it is unknown until its agent starts.
+ * Whether the harness and Companion (model) read images, from the harness definition (`harnessDescriptors`) and, when
+ * image support varies per model, the harness's listed models.
  */
 export const canReadImages = (harnesses: HarnessList | null, harness: HarnessName, model: ModelChoice) => {
-  if (harness === "pi") return false;
-  if (harness !== "codex") return true;
+  const support = harnessDescriptors[harness].imageInput;
+  if (support === "Unsupported") return false;
+  if (support === "Supported") return true;
   const models = harnesses?.harnesses.find((candidate) => candidate.name === harness)?.models ?? [];
   // "default" stands for the harness's own model, the first one it lists, as the pickers take it.
   const option = model === "default" ? models[0] : models.find((candidate) => candidate.id === model);

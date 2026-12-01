@@ -143,7 +143,7 @@ describe("listing the thread tools", () => {
   });
 
   it("lists a phone tool only when it is offered, and runs it unasked", () => {
-    const names = (offered: ReadonlySet<string>) => toolListingOf(true, offered).map((tool) => tool.name);
+    const names = (offered: ReadonlySet<string>) => toolListingOf("quest", true, offered).map((tool) => tool.name);
     expect(names(new Set()).filter((name) => name.startsWith("phone_"))).toEqual([]);
     expect(names(new Set(["phone_info"])).filter((name) => name.startsWith("phone_"))).toEqual(["phone_info"]);
     expect(unaskedToolNamesOf("outlore", false)).toContain("mcp__outlore__phone_info");

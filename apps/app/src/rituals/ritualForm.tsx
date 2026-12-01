@@ -48,7 +48,7 @@ export function RitualForm({
   /** The Ritual to edit, or null to make one. */
   ritual: Ritual | null;
 }) {
-  const { data: known } = useServiceQuery(client, allMissions.request, allMissions.key);
+  const { data: known } = useServiceQuery(client, allMissions);
   const [title, setTitle] = useState(ritual?.title ?? "");
   const [instruction, setInstruction] = useState(ritual?.instruction ?? "");
   const [scope, setScope] = useState<ReadonlyArray<RitualScopeEntry & { readonly id: string }>>(

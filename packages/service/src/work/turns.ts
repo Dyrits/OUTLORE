@@ -5,18 +5,20 @@ import type { FileChange } from "../core/index.ts";
 import { PriceTable, type TurnOutcome, touchMission } from "../core/index.ts";
 import { readContextLimit } from "../lore/index.ts";
 import { callDescriptionOf, saveActivityChange } from "./activities.ts";
-import { fallBackToBackup, resetBackupStep } from "./backups.ts";
+import { resetBackupStep } from "./backups.ts";
 import { enforceBudgets } from "./budgets.ts";
 import { answerExchanges, refuseExchanges, releaseContext } from "./companionExchanges.ts";
 import { readCompanionOfThread } from "./companionThreads.ts";
 import { readLatestContextUsed, recordContextReading } from "./contextReadings.ts";
 import { contextLimitLineOf, hasReachedLimit } from "./contextWarning.ts";
+import { fallBackAfterFailure } from "./fallbackChain.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { insertThreadLine, isRunnerChangedSince, isSessionOfThread } from "./handover.ts";
 import { endTurn, failTurn } from "./lifecycle.ts";
 import { insertReply } from "./messaging.ts";
 import { deliverMessages, listThreadsWithPending } from "./pendingMessages.ts";
-import { fallBackAfterFailure, finishRitualRun } from "./rituals.ts";
+import { finishRitualRun } from "./rituals.ts";
+import { readThreadKind, threadKindRules } from "./threadKind.ts";
 import { type Admitted, isCurrentTurn } from "./turnAdmission.ts";
 import type { TurnScope } from "./turnScopes.ts";
 import { attachTurnRemainder, estimateCost, modelOfTurn } from "./turnUsage.ts";
@@ -149,11 +151,13 @@ export const completeTurn = Effect.fnUntraced(function* (
   }
   const status = isInterrupted ? "interrupted" : "completed";
   yield* sql`UPDATE turns SET status = ${status}, ended_at = ${now} WHERE id = ${turn.turnId}`;
+  const kind = yield* readThreadKind(threadId);
+  const turnEnd = kind === null ? "none" : threadKindRules[kind].turnEnd;
   // A Companion's turn ends with its answer copied into the conversation it was asked in (thread-messaging, CHG-0781).
-  yield* answerExchanges(threadId, turn.turnId, status);
+  if (turnEnd === "answerExchanges") yield* answerExchanges(threadId, turn.turnId, status);
   // The owner may have changed the harness or account during the turn: its session is then not the thread's.
   if (scope.kind === "main") yield* endTurn(scope, (yield* isSessionOfThread(threadId, turn)) ? sessionId : null);
-  yield* finishRitualRun(threadId, isInterrupted ? "Interrupted" : "Done");
+  if (turnEnd === "finishRitualRun") yield* finishRitualRun(threadId, isInterrupted ? "Interrupted" : "Done");
   yield* touchMission(turn.missionId, now);
   // Spending is known at the turn's end: a reached budget stops the work under it.
   const halted = usage === null ? [] : yield* enforceBudgets(turn.missionId, threadId);
@@ -180,16 +184,18 @@ export const recordTurnFailure = Effect.fnUntraced(function* (
   yield* sql`UPDATE messages SET delivered_turn_id = NULL WHERE delivered_turn_id = ${turn.turnId}`;
   // What the turn was told of Companions' answers waits for the next turn; a Companion that failed says so.
   yield* releaseContext(turn.turnId);
-  const companion = yield* readCompanionOfThread(threadId);
-  if (companion !== null) yield* refuseExchanges(companion, `the turn failed (${reason.trim()})`);
+  const kind = yield* readThreadKind(threadId);
+  const turnEnd = kind === null ? "none" : threadKindRules[kind].turnEnd;
+  if (turnEnd === "answerExchanges") {
+    const companion = yield* readCompanionOfThread(threadId);
+    if (companion !== null) yield* refuseExchanges(companion, `the turn failed (${reason.trim()})`);
+  }
   yield* failTurn(threadId, reason);
   yield* touchMission(turn.missionId, now);
   const threadsToWake: string[] = [];
   if (shouldFallBack && !(yield* isRunnerChangedSince(threadId, turn))) {
-    const ritual = yield* fallBackAfterFailure(threadId, reason);
-    threadsToWake.push(...ritual.followUps.threadsToWake);
-    const backup = yield* fallBackToBackup(threadId, reason);
-    threadsToWake.push(...backup.followUps.threadsToWake);
+    const fallback = yield* fallBackAfterFailure(threadId, reason);
+    threadsToWake.push(...fallback.followUps.threadsToWake);
   }
   return changed(null, {
     threadsToWake: [...new Set([...threadsToWake, ...(yield* listThreadsWithPending(turn.missionId, threadId))])],

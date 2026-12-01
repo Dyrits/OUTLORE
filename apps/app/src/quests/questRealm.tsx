@@ -24,7 +24,7 @@ export function QuestRealm({
   /** Draws the row that opens the list, given what pressing it runs; the panel supplies its own row. */
   renderRow: (onPress: () => void) => ReactNode;
 }) {
-  const { data } = useServiceQuery(client, allMissions.request, allMissions.key);
+  const { data } = useServiceQuery(client, allMissions);
   const [isChoosing, setIsChoosing] = useState(false);
   const [pending, setPending] = useState<{ confirmation: MoveConfirmation; destination: Destination } | null>(null);
   const realms = data?.workspaces ?? [];

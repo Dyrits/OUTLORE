@@ -259,6 +259,13 @@ _Avoid_: Key profile, custom provider
 A name for a complete stack of one primary Companion (harness, provider account, model, effort) and its ordered backup Companions, which the owner picks instead of choosing each part by hand. An empty backup list is part of the stack too. The interface says preset. Light, Balanced, and Heavy are presets; see [companion presets](capabilities/companion-presets/specifications.md).
 _Avoid_: Profile, template, tier (a tier is one of the three presets Chronicler picks among)
 
+**Backup Companion**:
+A Companion listed in order after a thread's or Ritual's primary Companion that takes over, through a handover, when a turn fails or an account's budget is reached.
+After a failed turn, a Ritual's run errand follows only the Ritual's backup Companions while its run is underway (the run is Failed once they are used up), not its own thread backups.
+After that, a turn the owner retries on the errand follows its own thread backups, which are none unless the owner set some.
+An owner's Switch at an account's budget uses the thread's own backups.
+_Avoid_: Fallback Companion (stored Ritual records keep `fallbacks` and `fallback_step`)
+
 **Handover**:
 A change of harness, agent, model, or effort in the middle of a thread, giving the new one the thread's full history.
 _Avoid_: Switch, transfer
@@ -322,7 +329,7 @@ _Avoid_: Quota, rate limit
 ## Automation
 
 **Routine**:
-A trigger paired with a skill or instruction, run for the owner on a schedule. The interface calls it a Ritual: an entity of the realm beside the quests, each run an errand beneath it, with fallback Companions ([rituals](capabilities/rituals/specifications.md)).
+A trigger paired with a skill or instruction, run for the owner on a schedule. The interface calls it a Ritual: an entity of the realm beside the quests, each run an errand beneath it, with backup Companions ([rituals](capabilities/rituals/specifications.md)).
 _Avoid_: Job, cron, scheduled task
 
 **Trigger**:

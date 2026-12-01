@@ -43,7 +43,7 @@ describe("saving the current Companion stack", () => {
         model: "claude-haiku-4-5",
         onEffort: () => {},
         onModel: () => {},
-        presetChoice: { backups: [], onPreset: () => {}, onSavePreset: async () => {}, presets: [] },
+        presetChoice: { backups: [], onEdit: async () => {}, onPreset: () => {}, presets: [] },
       }),
     );
     expect(markup).toContain("Save as new");
@@ -58,7 +58,7 @@ describe("the companions of the Companions tab", () => {
     name: "Heavy",
     runner: { accountId: null, effort: "default", harness: "claude", model: "claude-opus-5-5" },
   } as const;
-  const panel = (backups: ReadonlyArray<typeof codex> | null, model: string, onOverwritePreset = async () => {}) =>
+  const panel = (backups: ReadonlyArray<typeof codex> | null, model: string, onEdit = async () => {}) =>
     renderToStaticMarkup(
       createElement(CompanionPanel, {
         accountId: null,
@@ -72,9 +72,8 @@ describe("the companions of the Companions tab", () => {
         onModel: () => {},
         presetChoice: {
           backups,
-          onOverwritePreset,
+          onEdit,
           onPreset: () => {},
-          onSavePreset: async () => {},
           presets: [heavy],
         },
       }),

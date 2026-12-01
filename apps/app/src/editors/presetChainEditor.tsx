@@ -1,5 +1,4 @@
 import type { HarnessList, Tier } from "@outlore/contracts";
-import { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { colors, fontSizes, fonts } from "../foundation/theme";
@@ -25,7 +24,7 @@ export function PresetChainEditor({
   initial = null,
   isNew = false,
   isPrimaryAccountShown = true,
-  isSaving: isExternallySaving = false,
+  isSaving = false,
   name,
   onDiscard,
   onDraft,
@@ -41,7 +40,7 @@ export function PresetChainEditor({
   isNew?: boolean;
   /** Whether the primary row can choose its account; the Workshop's Default primary has none, while its backups still can. */
   isPrimaryAccountShown?: boolean;
-  /** Whether an earlier save of this companion is still pending across a remount, keeping the editor locked until it settles. */
+  /** Whether a save of this companion is currently in flight in the preset session, keeping the editor locked until it settles. */
   isSaving?: boolean;
   /** What the companion is called, for the Overwrite button and question. */
   name: string;
@@ -56,33 +55,19 @@ export function PresetChainEditor({
   stack: Tier;
 }) {
   const { discard, edit, isChanged, shown } = useDraftStack(stack, initial);
-  const [isLocalSaving, setIsLocalSaving] = useState(false);
-  const isSavingRef = useRef(false);
-  const isSaving = isExternallySaving || isLocalSaving;
   const chain = chainOf(shown);
   const change = (next: ReadonlyArray<Runner>) => {
-    if (isSaving || isSavingRef.current) return;
+    if (isSaving) return;
     const nextStack = stackOf(next);
     if (nextStack === null) return;
     edit(nextStack);
     onDraft?.(isSameStack(nextStack, stack) ? null : nextStack);
   };
   const discardDraft = () => {
-    if (isSaving || isSavingRef.current) return;
+    if (isSaving) return;
     discard();
     onDraft?.(null);
     onDiscard?.();
-  };
-  const runSave = async (action: () => Promise<void>) => {
-    if (isExternallySaving || isSavingRef.current) return;
-    isSavingRef.current = true;
-    setIsLocalSaving(true);
-    try {
-      await action();
-    } finally {
-      isSavingRef.current = false;
-      setIsLocalSaving(false);
-    }
   };
   const footer = footerOf({
     canOverwrite: onSave !== undefined,
@@ -118,14 +103,13 @@ export function PresetChainEditor({
                 <PresetNameForm
                   isDisabled={isActionDisabled}
                   label="Save as new"
-                  onSave={(nextName) =>
-                    runSave(async () => {
-                      await onSaveAs(nextName, shown);
-                      const outcome = afterSaveAs();
-                      if (outcome.discardSource) discard();
-                      onDraft?.(outcome.listDraft);
-                    })
-                  }
+                  onSave={async (nextName) => {
+                    if (isSaving) return;
+                    await onSaveAs(nextName, shown);
+                    const outcome = afterSaveAs();
+                    if (outcome.discardSource) discard();
+                    onDraft?.(outcome.listDraft);
+                  }}
                 />
               )}
             </View>
@@ -136,12 +120,11 @@ export function PresetChainEditor({
                 isDisabled={isActionDisabled}
                 isPrimary={true}
                 name={name}
-                onOverwrite={() =>
-                  runSave(async () => {
-                    await onSave(shown);
-                    onDraft?.(null);
-                  })
-                }
+                onOverwrite={async () => {
+                  if (isSaving) return;
+                  await onSave(shown);
+                  onDraft?.(null);
+                }}
               />
             </View>
           )}

@@ -27,12 +27,8 @@ const scopeOf = (permission: StandingPermission) =>
  */
 export function PermissionsScreen({ client, onBack }: { client: ServiceClient; onBack: () => void }) {
   const [missionFilter, setMissionFilter] = useState<MissionId | null>(null);
-  const { data: view, error } = useServiceQuery(
-    client,
-    { _tag: "ReadPermissions", missionId: missionFilter },
-    `permissions-${missionFilter ?? "all"}`,
-  );
-  const { data: list } = useServiceQuery(client, allMissions.request, allMissions.key);
+  const { data: view, error } = useServiceQuery(client, { _tag: "ReadPermissions", missionId: missionFilter });
+  const { data: list } = useServiceQuery(client, allMissions);
   const missions = list?.missions ?? null;
   const [actionError, setActionError] = useState<string | null>(null);
   const act = (work: Promise<unknown>) =>

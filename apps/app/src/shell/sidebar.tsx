@@ -82,10 +82,10 @@ export const Sidebar = memo(function Sidebar({
   openMission,
   openThread,
 }: SidebarProps) {
-  const { data } = useServiceQuery(client, listedMissions.request, listedMissions.key);
-  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" }, "settings");
+  const { data } = useServiceQuery(client, listedMissions);
+  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   // What the Chronicle's badge counts: the updates the owner has not read (CHG-0569).
-  const { data: chronicle } = useServiceQuery(client, { _tag: "ReadChronicle" }, "chronicle-badge");
+  const { data: chronicle } = useServiceQuery(client, { _tag: "ReadChronicle" });
   const unreadCount = unreadCountOf(chronicle ?? []);
   const placements = placementsOf(data?.missions ?? [], data?.workspaces ?? []);
   const islands = useIslandFrame();
@@ -377,8 +377,8 @@ function SidebarFoot({
   isWorkshopOpen: boolean;
   onWorkshop: () => void;
 }) {
-  const { data: global } = useServiceQuery(client, { _tag: "ReadBudget", missionId: null }, "budget:global");
-  const { data: budgets } = useServiceQuery(client, { _tag: "ReadAccountBudgets" }, "plan-limits");
+  const { data: global } = useServiceQuery(client, { _tag: "ReadBudget", missionId: null });
+  const { data: budgets } = useServiceQuery(client, { _tag: "ReadAccountBudgets" });
   const hasLimits = global !== null && (global.limits.cost !== null || global.limits.tokens !== null);
   const hasPlanUsage =
     budgets?.some((budget) => budget.planLimits !== null && budget.planLimits.windows.length > 0) ?? false;

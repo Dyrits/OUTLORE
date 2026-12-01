@@ -33,7 +33,7 @@ export function RitualControls({
   /** Opens another quest, such as the quest the Ritual was made from. */
   onOpenMission: (missionId: MissionId) => void;
 }) {
-  const { data: ritual } = useServiceQuery(client, { _tag: "ReadRitual", missionId }, `ritual:${missionId}`);
+  const { data: ritual } = useServiceQuery(client, { _tag: "ReadRitual", missionId });
   const { open: openRitualForm } = useRitualFormNavigation();
   const [error, setError] = useState<string | null>(null);
   if (ritual === null) return null;

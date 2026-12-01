@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { waitsInTurn } from "./lifecycle.ts";
+import { isRunningOf } from "./lifecycle.ts";
 
 /** At most this many threads run at once in a mission (thread-tree, Limits; CHG-0037). */
 export const maxRunning = 8;
@@ -25,6 +25,6 @@ export const runningCountOf = Effect.fnUntraced(function* (missionId: string) {
   const sql = yield* SqlClient.SqlClient;
   const [row] = yield* sql<{ count: number }>`
       SELECT COUNT(*) AS count FROM threads
-      WHERE mission_id = ${missionId} AND (state = 'Underway' OR ${sql.literal(waitsInTurn)})`;
+      WHERE mission_id = ${missionId} AND ${isRunningOf(sql, "threads")}`;
   return row?.count ?? 0;
 });

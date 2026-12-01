@@ -6,13 +6,14 @@ import { readSettings, type ServiceFailure } from "../core/index.ts";
 import type { NamedAction } from "../policy/index.ts";
 import { previewEnding, readWorkingIds } from "./ending.ts";
 import { fallbackNoteOf, ritualStartOf } from "./guildmasterCompanions.ts";
-import { isGuildmasterThread, settingWriterOfCaller } from "./guildmasterPlace.ts";
+import { settingWriterOfCaller } from "./guildmasterPlace.ts";
 import { readRitualPreflight, readSettingChange } from "./guildmasterPreflight.ts";
 import { placeOf, threadsLineOf } from "./guildmasterText.ts";
 import { isVisibleQuestOf, questsFrom } from "./questVisibility.ts";
 import { deriveRealmCreation, deriveRealmRename } from "./realmActions.ts";
 import { readRitualEdit } from "./ritualEdits.ts";
 import type { ScopedAction } from "./ritualScope.ts";
+import { mayCallThreadTool, readThreadKind } from "./threadKind.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 import { titleOf } from "./titles.ts";
 import { readRunningTurnId } from "./turnAdmission.ts";
@@ -58,14 +59,10 @@ export const readRitualOfThread = Effect.fnUntraced(function* (threadId: string)
   return row === undefined ? null : { scope: Schema.decodeUnknownSync(RitualScopeSchema)(JSON.parse(row.authority)) };
 });
 
-/**
- * Ritual creation and editing check their callers during preflight. Other structural tools are limited to the
- * control conversation and actions a Ritual run can take on a quest or setting.
- */
+/** Whether this thread's kind may call the structural tool, delegated to the thread-kind module. */
 export const isStructuralCaller = Effect.fnUntraced(function* (threadId: string, tool: StructuralTool) {
-  if (tool === "create_ritual" || tool === "edit_ritual" || (yield* isGuildmasterThread(threadId))) return true;
-  if (!structuralTools[tool].canRitualCall) return false;
-  return (yield* readRitualOfThread(threadId)) !== null;
+  const kind = yield* readThreadKind(threadId);
+  return kind !== null && mayCallThreadTool(kind, tool);
 });
 
 /** A value as the owner would write it: a text without its JSON quotes, anything else as JSON. */
@@ -81,9 +78,8 @@ type Found = {
   readonly details?: object;
 };
 
-/** How one structural tool is derived from its call, and whether a Ritual's own thread may call it. */
+/** How one structural tool is derived from its call. */
 type StructuralSpec<Tool extends StructuralTool> = {
-  readonly canRitualCall: boolean;
   /** The structural action the call would take; null when the tool's own checks will refuse it. */
   readonly derive: (
     args: ArgumentsOf<Tool>,
@@ -191,14 +187,14 @@ const deriveRitualEdit = Effect.fnUntraced(function* (args: ArgumentsOf<"edit_ri
   } satisfies Found;
 });
 
-/** Every structural tool, derived from its call; a Ritual's own thread may call only those its scope can cover. */
+/** Every structural tool, derived from its call. */
 const structuralTools: { readonly [Tool in StructuralTool]: StructuralSpec<Tool> } = {
-  act_on_mission: { canRitualCall: true, derive: deriveQuestAction },
-  change_setting: { canRitualCall: true, derive: deriveSettingChange },
-  create_realm: { canRitualCall: false, derive: deriveRealmCreation },
-  create_ritual: { canRitualCall: false, derive: deriveRitualCreation },
-  edit_ritual: { canRitualCall: false, derive: deriveRitualEdit },
-  rename_realm: { canRitualCall: false, derive: deriveRealmRename },
+  act_on_mission: { derive: deriveQuestAction },
+  change_setting: { derive: deriveSettingChange },
+  create_realm: { derive: deriveRealmCreation },
+  create_ritual: { derive: deriveRitualCreation },
+  edit_ritual: { derive: deriveRitualEdit },
+  rename_realm: { derive: deriveRealmRename },
 };
 
 /** Derives the structural action a tool call would take; null when the tool's own checks will refuse it. Exported for the test that pins the receipt's fingerprint. */

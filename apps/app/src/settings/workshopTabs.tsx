@@ -1,6 +1,6 @@
 import type { Tier, TierName } from "@outlore/contracts";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { workshopDraft, workshopKept } from "./workshopDraft";
+import { useWorkshopSession, workshopSession } from "./workshopDraft";
 
 /** A built-in tier or a custom preset keyed by name. */
 export type WorkshopPreset = TierName | `custom:${string}`;
@@ -19,8 +19,6 @@ type WorkshopTabs = {
   focus: WorkshopFocus;
   /** Whether the Companions tab shows one of the page's Companions. */
   isOpen: boolean;
-  /** The preset last shown, which the Presets tab returns to. */
-  lastPreset: WorkshopPreset;
   /** Each table's chevron tells whether the tab shows it, and how it is pressed. */
   report: (focus: WorkshopFocus, isOpen: boolean, press: () => void) => void;
   /** Clears the request to show a preset once its table has shown it. */
@@ -38,7 +36,6 @@ const WorkshopTabsContext = createContext<WorkshopTabs>({
   closeTab: () => {},
   focus: "Default",
   isOpen: false,
-  lastPreset: "Light",
   report: () => {},
   revealed: () => {},
   revealing: null,
@@ -52,16 +49,12 @@ export const useWorkshopTabs = () => useContext(WorkshopTabsContext);
 
 /** Shares the selected Companion between the Workshop tables and the Companions panel. */
 export function WorkshopTabsProvider({ children }: { children: ReactNode }) {
-  const [focus, setFocusState] = useState<WorkshopFocus>("Default");
-  const [lastPreset, setLastPreset] = useState<WorkshopPreset>("Light");
+  const { selected: focus } = useWorkshopSession();
   const [isOpen, setIsOpen] = useState(false);
   const [revealing, setRevealing] = useState<WorkshopFocus | null>(null);
   const presses = useRef(new Map<WorkshopFocus, { isOpen: boolean; press: () => void }>());
   const setFocus = useCallback((next: WorkshopFocus) => {
-    setFocusState(next);
-    // Choosing any Companion leaves a draft behind.
-    workshopDraft.set(null);
-    if (next !== "Default") setLastPreset(next);
+    workshopSession.select(next);
   }, []);
   const report = useCallback((at: WorkshopFocus, isShown: boolean, press: () => void) => {
     presses.current.set(at, { isOpen: isShown, press });
@@ -74,8 +67,7 @@ export function WorkshopTabsProvider({ children }: { children: ReactNode }) {
   }, []);
   const clearDrafts = useCallback(() => {
     // A draft is the tab's own: closing the tab or overlay throws it away.
-    workshopDraft.set(null);
-    workshopKept.set(() => ({}));
+    workshopSession.discardDrafts();
   }, []);
   const closeTab = useCallback(() => {
     clearDrafts();
@@ -83,7 +75,7 @@ export function WorkshopTabsProvider({ children }: { children: ReactNode }) {
   }, [clearDrafts]);
   const revealed = useCallback((at: WorkshopFocus) => setRevealing((now) => (now === at ? null : now)), []);
   const startDraft = useCallback((stack: Tier, at: WorkshopFocus) => {
-    workshopDraft.set(stack);
+    workshopSession.startAdd(stack);
     setRevealing(at);
   }, []);
   // Leaving the Workshop drops a draft that was never saved.
@@ -94,7 +86,6 @@ export function WorkshopTabsProvider({ children }: { children: ReactNode }) {
       closeTab,
       focus,
       isOpen,
-      lastPreset,
       report,
       revealed,
       revealing,
@@ -102,7 +93,7 @@ export function WorkshopTabsProvider({ children }: { children: ReactNode }) {
       startDraft,
       unregister,
     }),
-    [clearDrafts, closeTab, focus, isOpen, lastPreset, report, revealed, revealing, setFocus, startDraft, unregister],
+    [clearDrafts, closeTab, focus, isOpen, report, revealed, revealing, setFocus, startDraft, unregister],
   );
   return <WorkshopTabsContext.Provider value={value}>{children}</WorkshopTabsContext.Provider>;
 }

@@ -28,7 +28,7 @@ describe("editing a preset from a thread's Companions tab", () => {
     const threadStack = claude("claude-opus-5-5");
     const choice = presetChoiceOf(client, "thread-1" as never, settingsOf(threadStack), [], () => {});
     const edited = claude("claude-sonnet-5-5");
-    await choice.onOverwritePreset?.("Heavy", edited);
+    await choice.onEdit?.({ _tag: "SetStack", name: "Heavy", stack: edited });
     expect(client.sent).toEqual([
       { _tag: "ChangeCompanionPreset", edit: { _tag: "SetStack", name: "Heavy", stack: edited } },
     ]);

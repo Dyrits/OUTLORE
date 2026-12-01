@@ -235,11 +235,7 @@ export function QuestTreeLines({
   shouldShowAgentThreads: boolean;
 }) {
   const ritual = mission.ritual;
-  const { data, error } = useServiceQuery(
-    client,
-    { _tag: "ReadThreadTree", missionId: mission.id },
-    `${mission.id}:tree`,
-  );
+  const { data, error } = useServiceQuery(client, { _tag: "ReadThreadTree", missionId: mission.id });
   // An archive from the list leaves the open view alone, as from the sidebar.
   const ending = useEnding(client, mission, false);
   if (ritual !== null)

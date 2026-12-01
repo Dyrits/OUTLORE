@@ -33,8 +33,8 @@ export function RemoteAccessCard({ client }: { client: ServiceClient }) {
 }
 
 function RemoteAccessOnHost({ client }: { client: ServiceClient }) {
-  const { data: view, error: readError } = useServiceQuery(client, { _tag: "ReadRemoteAccess" }, "remote-access");
-  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" }, "settings");
+  const { data: view, error: readError } = useServiceQuery(client, { _tag: "ReadRemoteAccess" });
+  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   const [pairing, setPairing] = useState<PairingCode | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());

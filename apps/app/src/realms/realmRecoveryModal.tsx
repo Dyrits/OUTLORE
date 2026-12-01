@@ -38,7 +38,7 @@ export function RealmRecoveryModal({
     setFlow(next);
     setBusy(true);
     try {
-      const active = await client.request(allMissions.request);
+      const active = await client.request(allMissions);
       const reviewed = transitionRecovery(next, {
         _tag: "Review",
         hasNameCollision: hasRealmNameCollision(chosen.name, active.workspaces, preview.realm.id),

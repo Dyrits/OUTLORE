@@ -95,8 +95,8 @@ function ProposalCard({
 }) {
   const { data: harnesses } = useHarnesses(client);
   const { error, send } = useSuggestionAnswer(client, suggestion);
-  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" }, "settings");
-  const { data: known } = useServiceQuery(client, allMissions.request, allMissions.key);
+  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
+  const { data: known } = useServiceQuery(client, allMissions);
   const [runner, setRunner] = useState<Tier>({ ...suggestionRunnerOf(suggestion), backups: suggestion.backups });
   const [isChanging, setIsChanging] = useState(false);
   const [isCustomizing, setIsCustomizing] = useState(false);

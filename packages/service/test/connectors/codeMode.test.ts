@@ -3,6 +3,7 @@ import { Deferred, Effect, Fiber } from "effect";
 import { maxWorkStartsPerRun } from "../../src/connectors/codeMode.ts";
 import { noConnectorsLayer } from "../../src/connectors/gateway.ts";
 import { Endpoints } from "../../src/core/index.ts";
+import { mayCallThreadTool } from "../../src/work/threadKind.ts";
 import { isCoveredByCodeMode, threadTools } from "../../src/work/threadTools.ts";
 import { fakeGateway, serviceWithGateway } from "../fixtures/connectors.ts";
 import { approvedCall, startIdle } from "../fixtures/guildmaster.ts";
@@ -16,10 +17,10 @@ const turnCodeModeOff = call({ _tag: "ChangeSettings", change: { shouldUseCodeMo
 const textOf = (answer: { result: { content: ReadonlyArray<{ text: string }> } }) =>
   answer.result.content.map((part) => part.text).join("");
 
-/** The thread tools Code Mode covers, which a thread then lists in the code and not as tools. */
+/** The quest's thread tools Code Mode covers, which a quest then lists in the code and not as tools. */
 // The phone tools are covered too, but listed only while a phone is connected with their group on (phone-control).
 const coveredNames = Object.keys(threadTools)
-  .filter(isCoveredByCodeMode)
+  .filter((name) => mayCallThreadTool("quest", name) && isCoveredByCodeMode(name))
   .filter((name) => !name.startsWith("phone_"));
 // A Claude Code thread, which the fake harness runs as, is also listed `answer_prompt`, which stays direct.
 const directNames = ["answer_prompt", "report_result", "request_approval", "set_mission_title", "suggest_mission"];

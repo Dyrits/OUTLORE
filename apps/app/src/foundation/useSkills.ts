@@ -6,6 +6,6 @@ const none: ReadonlyArray<Skill> = [];
 
 /** The skills a message written in a workspace (or none) can name with a slash. */
 export function useSkills(client: ServiceClient, workspacePath: string | null): ReadonlyArray<Skill> {
-  const { data } = useServiceQuery(client, { _tag: "ListSkills", workspacePath }, `skills:${workspacePath ?? ""}`);
+  const { data } = useServiceQuery(client, { _tag: "ListSkills", workspacePath });
   return data ?? none;
 }

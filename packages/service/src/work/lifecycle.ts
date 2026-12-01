@@ -1,28 +1,38 @@
-import type { ThreadActions, ThreadState } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { touchMission } from "../core/index.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { isNotBeingDeletedOf } from "./questVisibility.ts";
+import { type HoldReason, isAtWorkOf, isHeldForOf, isWaitingInTurnOf } from "./threadStatus.ts";
 import type { MainTurnScope } from "./turnScopes.ts";
 
-// The thread lifecycle: the one module that writes a thread's state and blocker (thread-tree, Thread
-// states). Callers decide which threads and which transition; each transition keeps the tree's rules,
-// such as a parent left Waiting with nothing at work beneath it becoming Resting. Transitions run inside
-// the caller's transaction; the command that calls one returns what follows it (commands.ts), and
-// `makeLifecycle` owns cancelling a thread's turn outside any transaction.
+// The thread lifecycle: the one module that writes a thread's state and blocker and answers what each state
+// allows (thread-tree, Thread states). Status predicates and SQL fragments live in threadStatus.ts and are
+// re-exported here. Transitions run inside the caller's transaction; the command that calls one returns what
+// follows it (commands.ts), and `makeLifecycle` owns cancelling a thread's turn outside any transaction.
 
-/** New errands are opened directly beneath the quest. */
-export const maxOwnerDepth = 1;
-
-/** States in which a thread beneath keeps its parent Waiting. */
-export const activeStates = ["Underway", "Waiting", "Attention"];
-
-/** What a thread waits on the owner for outside a turn: a missing folder, chatter, or a budget. */
-export type HoldReason = "MissingWorkspace" | "Chatter" | "Budget";
-
-/** Threads waiting on the owner inside a turn (a question or a suggestion), as an SQL condition on `threads`. */
-export const waitsInTurn = "(state = 'Attention' AND blocker IS NULL)";
+export {
+  canResume,
+  canResumeOf,
+  canRetry,
+  canRetryOf,
+  type HoldReason,
+  isAtWork,
+  isAtWorkOf,
+  isHeldFor,
+  isHeldForOf,
+  isRunning,
+  isRunningOf,
+  isWaitingInTurn,
+  isWaitingInTurnOf,
+  maxOwnerDepth,
+  maySweep,
+  maySweepOf,
+  mayTakeTurn,
+  mayTakeTurnOf,
+  type ThreadStatus,
+  threadActionsOf,
+} from "./threadStatus.ts";
 
 /**
  * Parents left Waiting with nothing active beneath them become Resting, up the tree from the given thread.
@@ -39,24 +49,12 @@ export const relaxAncestors = Effect.fnUntraced(function* (threadId: string) {
     if (parentId === null) return;
     const [parent] = yield* sql<{ state: string; active: number }>`
         SELECT state, (SELECT COUNT(*) FROM threads c WHERE c.parent_id = ${parentId}
-          AND c.state IN ${sql.in(activeStates)}) AS active
+          AND ${isAtWorkOf(sql, "c")}) AS active
         FROM threads WHERE id = ${parentId}`;
     if (parent?.state !== "Waiting" || parent.active > 0) return;
     yield* sql`UPDATE threads SET state = 'Resting' WHERE id = ${parentId}`;
     current = parentId;
   }
-});
-
-/** What the owner can do with a thread in this state, for every interface to offer the same. */
-export const threadActionsOf = (thread: {
-  readonly state: ThreadState;
-  readonly blocker: string | null;
-  readonly depth: number;
-}): ThreadActions => ({
-  canOpenBeneath: thread.depth < maxOwnerDepth,
-  canResume: thread.state === "Stopped",
-  canStop: activeStates.includes(thread.state),
-  isInTurn: thread.state === "Underway" || (thread.state === "Attention" && thread.blocker === null),
 });
 
 /** A turn starts: the thread is Underway and its last failure clears. */
@@ -76,7 +74,7 @@ export const endTurn = Effect.fnUntraced(function* (scope: MainTurnScope, sessio
   const sql = yield* SqlClient.SqlClient;
   const [row] = yield* sql<{ reportedTurnId: string | null; active: number }>`
       SELECT reported_turn_id AS reportedTurnId,
-        (SELECT COUNT(*) FROM threads c WHERE c.parent_id = ${threadId} AND c.state IN ${sql.in(activeStates)})
+        (SELECT COUNT(*) FROM threads c WHERE c.parent_id = ${threadId} AND ${isAtWorkOf(sql, "c")})
           AS active
       FROM threads WHERE id = ${threadId}`;
   const state = row?.reportedTurnId === turnId ? "Fulfilled" : (row?.active ?? 0) > 0 ? "Waiting" : "Resting";
@@ -101,7 +99,7 @@ export const holdInTurn = Effect.fnUntraced(function* (threadId: string) {
 export const resumeInTurn = Effect.fnUntraced(function* (threadId: string) {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`UPDATE threads SET state = 'Underway'
-      WHERE id = ${threadId} AND ${sql.literal(waitsInTurn)}
+      WHERE id = ${threadId} AND ${isWaitingInTurnOf(sql, "threads")}
         AND NOT EXISTS (SELECT 1 FROM questions WHERE thread_id = ${threadId} AND outcome IS NULL)
         AND NOT EXISTS (SELECT 1 FROM suggestions WHERE thread_id = ${threadId} AND outcome IS NULL)`;
 });
@@ -134,7 +132,7 @@ export const releaseThread = Effect.fnUntraced(function* (threadId: string) {
 export const releaseResolvedChatter = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`UPDATE threads SET state = 'Resting', blocker = NULL
-    WHERE blocker = 'Chatter' AND state = 'Attention' AND NOT EXISTS (
+    WHERE ${isHeldForOf(sql, "Chatter", "threads")} AND NOT EXISTS (
       SELECT 1 FROM chatter WHERE pause_id IS NOT NULL AND (first_id = threads.id OR second_id = threads.id))`;
 });
 
@@ -155,7 +153,7 @@ export const recoverThreadStates = Effect.gen(function* () {
   // be offered again after a crash between marking, erasing, and rollback compensation.
   yield* sql`UPDATE threads SET is_deleting = 0, state = 'Stopped', blocker = NULL WHERE is_deleting = 1`;
   yield* sql`UPDATE threads SET state = 'Resting'
-    WHERE state IN ('Underway', 'Waiting') OR ${sql.literal(waitsInTurn)}`;
+    WHERE state IN ('Underway', 'Waiting') OR ${isWaitingInTurnOf(sql, "threads")}`;
 });
 
 /**

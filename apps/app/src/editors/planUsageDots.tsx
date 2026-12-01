@@ -86,7 +86,7 @@ const accessibilityTextOf = (name: string, windows: readonly PlanLimitWindow[]) 
  * An account whose harness reports none shows nothing here (its Charter row says "Limits not reported"), and nothing is shown before a reading arrives.
  */
 export function PlanUsageDots({ client }: { client: ServiceClient }) {
-  const { data: budgets } = useServiceQuery(client, { _tag: "ReadAccountBudgets" }, "plan-limits");
+  const { data: budgets } = useServiceQuery(client, { _tag: "ReadAccountBudgets" });
   const [shown, setShown] = useState<string | null>(null);
   const reported =
     budgets?.filter((budget) => budget.planLimits !== null && budget.planLimits.windows.length > 0) ?? [];

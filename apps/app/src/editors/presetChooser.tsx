@@ -6,9 +6,9 @@ import { colors, fontSizes, fonts, outline, radii } from "../foundation/theme";
 import { handCursor } from "../ui/pointer";
 import { ProviderMark } from "../ui/providerMarks";
 import { chainOf, chainPartsOf } from "./presetChain";
+import { ownValue } from "./presetDrafts";
 import type { PresetEntry } from "./presetEntries";
 import type { Preset } from "./presets";
-import { ownValue } from "./useDraftStack";
 
 /**
  * The companion list: one card for each saved companion with its numbered fallback chain and right-aligned efforts,

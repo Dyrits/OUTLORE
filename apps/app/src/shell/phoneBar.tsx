@@ -155,7 +155,7 @@ export function PhoneBar({
   tab: PhoneTab | null;
 }) {
   // What the Chronicle's badge counts: the updates the owner has not read, as the sidebar's badge does (CHG-0569).
-  const { data: chronicle } = useServiceQuery(client, { _tag: "ReadChronicle" }, "chronicle-menu-badge");
+  const { data: chronicle } = useServiceQuery(client, { _tag: "ReadChronicle" });
   const unreadCount = unreadCountOf(chronicle ?? []);
   const { hasErrands, hasQuests } = barSlotsOf(selection);
   const icons = barIconsOf(selection);

@@ -26,13 +26,29 @@ export const interruptedOutcomeOf = (sessionId: string, usage: TokenUsage | null
   usage,
 });
 
+/** The Vault denial report of a harness that runs no enforced sandbox: every action asks first (ADR 0022). */
+export const asksFirstVaultDenialOf = (harness: HarnessName): VaultDenial => ({
+  harness,
+  reason: "It runs no enforced sandbox, so every action asks.",
+  status: "AsksFirst",
+});
+
+/** Adds unprotected containment and an AsksFirst Vault denial report to a process-pool adapter that runs no sandbox. */
+export const unprotectedAdapterOf = (
+  adapter: Omit<HarnessAdapter, "containmentOf" | "readVaultDenial">,
+): HarnessAdapter => ({
+  ...adapter,
+  containmentOf: () => "Unprotected",
+  readVaultDenial: (harness) => Effect.succeed(asksFirstVaultDenialOf(harness)),
+});
+
 /**
  * What one harness adapter offers: one turn per run at a time, which can be steered and interrupted. A run is named by
  * its key (`TurnRequest.runKey`); a thread's main run is keyed by the thread's id, so asking by thread id reaches it.
  */
 export interface HarnessAdapter {
   /** Whether the harness runs its tools inside an enforced sandbox here at the approval level. */
-  readonly containmentOf?: (harness: HarnessName, level: ApprovalLevel) => Containment;
+  readonly containmentOf: (harness: HarnessName, level: ApprovalLevel) => Containment;
   /** Ends the run's running turn, whose `runTurn` then returns as interrupted; false when none runs. */
   readonly interrupt: (runKey: string) => Effect.Effect<boolean>;
   /** Registers who is asked when a harness process wakes itself between turns (Claude Code, when a background command ends). */
@@ -43,7 +59,7 @@ export interface HarnessAdapter {
     configDirectory: string | null,
   ) => Effect.Effect<PlanLimitsReport | null, HarnessFailure>;
   /** Tries to read a marker file in the Vault's folder from inside this harness's sandbox, with an outside control, and reports whether the sandbox hides it (ADR 0022). */
-  readonly readVaultDenial?: (harness: HarnessName, folder: string) => Effect.Effect<VaultDenial>;
+  readonly readVaultDenial: (harness: HarnessName, folder: string) => Effect.Effect<VaultDenial>;
   readonly runTurn: (request: TurnRequest) => Effect.Effect<TurnOutcome, HarnessFailure>;
   /** Runs the live probe of the Vault's folder denial, the one only a live model turn can verify (Claude Code), and keeps its result as the stamp readVaultDenial then reads (ADR 0022). */
   readonly runVaultDenialLive?: (harness: HarnessName, folder: string) => Effect.Effect<VaultDenial>;
@@ -59,15 +75,13 @@ export const routeHarnesses = (adapters: Record<HarnessName, HarnessAdapter>): H
   // By run key, so a run beside a thread's main turn neither replaces nor clears the main turn's route.
   const running = new Map<string, HarnessAdapter>();
   return {
-    containmentOf: (harness, level) => adapters[harness].containmentOf?.(harness, level) ?? "Unprotected",
+    containmentOf: (harness, level) => adapters[harness].containmentOf(harness, level),
     interrupt: (runKey) => running.get(runKey)?.interrupt(runKey) ?? Effect.succeed(false),
     onBackgroundWake: (listener) => {
       for (const adapter of Object.values(adapters)) adapter.onBackgroundWake?.(listener);
     },
     readPlanLimits: (harness, configDirectory) => adapters[harness].readPlanLimits(harness, configDirectory),
-    readVaultDenial: (harness, folder) =>
-      adapters[harness].readVaultDenial?.(harness, folder) ??
-      Effect.succeed({ harness, reason: "It runs no enforced sandbox, so every action asks.", status: "AsksFirst" }),
+    readVaultDenial: (harness, folder) => adapters[harness].readVaultDenial(harness, folder),
     runTurn: (request) =>
       Effect.suspend(() => {
         const adapter = adapters[request.harness];

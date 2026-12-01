@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { harnessNames } from "@outlore/contracts";
 import { Deferred, Effect, Fiber, Record } from "effect";
-import { type HarnessAdapter, routeHarnesses, runKeyOf } from "../../src/core/index.ts";
+import { asksFirstVaultDenialOf, type HarnessAdapter, routeHarnesses, runKeyOf } from "../../src/core/index.ts";
 import { turnRequestOf } from "../fixtures/turns.ts";
 
 /** An adapter whose turn of each run holds until that run is released, recording the keys steering and interrupts went to. */
@@ -17,8 +17,10 @@ const recordingAdapter = () => {
     return created;
   };
   const adapter = {
+    containmentOf: () => "Unprotected" as const,
     interrupt: (runKey) => Effect.sync(() => interrupted.push(runKey) > 0),
     readPlanLimits: () => Effect.succeed(null),
+    readVaultDenial: (harness) => Effect.succeed(asksFirstVaultDenialOf(harness)),
     runTurn: (request) =>
       Deferred.await(releaseOf(runKeyOf(request))).pipe(
         Effect.as({ billing: "Unknown", cost: null, isInterrupted: false, sessionId: "session", usage: null }),

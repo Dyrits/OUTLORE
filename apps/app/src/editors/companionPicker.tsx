@@ -1,4 +1,4 @@
-import { type ReactElement, useContext, useEffect, useId, useRef, useState } from "react";
+import { type ReactElement, useContext, useEffect, useId, useState, useSyncExternalStore } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { CompanionPickerProps } from "../foundation/companionPickerProps";
 import { effortName, runnerSummaryOf } from "../foundation/formatting";
@@ -13,8 +13,8 @@ import { chainLabelOf } from "./presetChain";
 import { PresetChooser } from "./presetChooser";
 import { ThreadPresetCard } from "./presetEditor";
 import { entriesOf, panelLayoutOf, splitGap } from "./presetEntries";
+import { createPresetSession, threadPresetKeys } from "./presetSession";
 import { presetChangeOf } from "./presets";
-import { type KeptDrafts, keptRenamed, keptWith, keptWithout, liveDraftsOf } from "./useDraftStack";
 
 /** The width of the picker's panel in a window with no right-hand column to hold it: a mini sidebar. */
 const miniWidth = 288;
@@ -27,14 +27,11 @@ const miniWidth = 288;
 export function CompanionPanel({ onClose, ...props }: CompanionPickerProps & { onClose?: () => void }) {
   const { extra, panel, ...picker } = props;
   const { presetChoice = null } = picker;
-  const onSavePreset = presetChoice?.onSavePreset;
   const backups = presetChoice?.backups;
-  const [isAdding, setIsAdding] = useState(false);
-  // Each companion's unsaved chain, kept until it is saved or discarded and previewed on its card at once.
-  const [kept, setKept] = useState<KeptDrafts>({});
+  const [session] = useState(() => createPresetSession(threadPresetKeys));
+  const state = useSyncExternalStore(session.subscribe, session.get, session.get);
   const [width, setWidth] = useState<number | null>(null);
-  const selectionRef = useRef(0);
-  const isMountedRef = useRef(true);
+  useEffect(() => session.attach(), [session]);
   const layout = panelLayoutOf(width);
   const stack =
     backups == null
@@ -43,26 +40,21 @@ export function CompanionPanel({ onClose, ...props }: CompanionPickerProps & { o
   const presets = presetChoice?.presets ?? [];
   const entries = entriesOf(presets, stack);
   const chosen = entries.find((entry) => entry.isChosen)?.preset;
-  const activeTarget = isAdding ? "new" : (chosen?.name ?? "current");
-  const activeTargetRef = useRef(activeTarget);
-  activeTargetRef.current = activeTarget;
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
-  const captureSelection = () => {
-    const version = selectionRef.current;
-    const target = activeTargetRef.current;
-    return () => isMountedRef.current && selectionRef.current === version && activeTargetRef.current === target;
-  };
-  const drafts = liveDraftsOf(kept, (name) => {
+  session.follow(chosen?.name ?? "current");
+  if (presetChoice !== null && presetChoice.onEdit !== undefined) {
+    session.bind({
+      applied: ({ name, stack: nextStack }) =>
+        presetChoice.onPreset({ backups: nextStack.backups, name, runner: nextStack }),
+      send: presetChoice.onEdit,
+    });
+  }
+  const drafts = session.liveDrafts((name) => {
     const found = presets.find((preset) => preset.name === name);
     return found === undefined ? null : presetChangeOf(found);
   });
   const isSplit = layout === "split";
-  const hasList = presetChoice !== null && (entries.length > 0 || onSavePreset !== undefined);
+  const canEdit = presetChoice?.onEdit !== undefined;
+  const hasList = presetChoice !== null && (entries.length > 0 || canEdit);
   return (
     <View
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
@@ -86,42 +78,24 @@ export function CompanionPanel({ onClose, ...props }: CompanionPickerProps & { o
                     drafts={drafts}
                     entries={entries}
                     harnesses={props.harnesses}
-                    isAdding={isAdding}
+                    isAdding={state.isAdding}
                     isChainListed={true}
                     onPreset={(preset) => {
-                      selectionRef.current += 1;
-                      setIsAdding(false);
+                      session.select(preset.name);
                       presetChoice.onPreset(preset);
                     }}
-                    {...(onSavePreset === undefined
-                      ? {}
-                      : {
-                          onAdd: () => {
-                            selectionRef.current += 1;
-                            setIsAdding(true);
-                          },
-                        })}
+                    {...(canEdit ? { onAdd: () => session.startAdd() } : {})}
                   />
                 </View>
               )}
               <View style={[local.details, isSplit && hasList && local.detailsSplit]}>
                 <ThreadPresetCard
-                  captureSelection={captureSelection}
+                  canEdit={canEdit}
                   chosen={chosen}
                   drafts={drafts}
                   harnesses={props.harnesses}
-                  isAdding={isAdding}
-                  onCancelAdd={() => setIsAdding(false)}
-                  onDelete={async (name) => {
-                    await presetChoice.onDeletePreset?.(name);
-                    setKept((current) => keptWithout(current, name));
-                  }}
-                  onDraft={(name, saved, next) => setKept((current) => keptWith(current, name, saved, next))}
-                  onRename={async (from, to) => {
-                    await presetChoice.onRenamePreset?.(from, to);
-                    setKept((current) => keptRenamed(current, from, to));
-                  }}
-                  presetChoice={presetChoice}
+                  isAdding={state.isAdding}
+                  session={session}
                   stack={stack}
                 />
               </View>

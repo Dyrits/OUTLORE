@@ -14,7 +14,7 @@ import { Schema } from "effect";
 import type { DesktopBridge } from "./desktopBridge";
 import { advanceHostLink, initialHostLink } from "./hostStatus";
 import { hostEndpointOf, linkFailureOf, retryDelayOf } from "./hosts";
-import { RequestSharing } from "./requestSharing";
+import { RequestSharing, requestKeyOf } from "./requestSharing";
 import { type OpenTransport, socketTransport, type Transport } from "./transport";
 
 export { RequestFailed } from "./requestSharing";
@@ -237,7 +237,7 @@ export class ServiceClient {
         new Error(this.hostId === null ? "Not connected to this computer’s service." : "Not connected to the host."),
       );
     }
-    const key = isQueryTag(request._tag) ? JSON.stringify(request) : null;
+    const key = isQueryTag(request._tag) ? requestKeyOf(request) : null;
     return new Promise((resolve, reject) => {
       const waiter = { reject, resolve: resolve as (value: unknown) => void };
       const id = this.sharing.enter(request._tag, key, waiter);

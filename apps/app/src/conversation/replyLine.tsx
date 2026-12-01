@@ -146,7 +146,7 @@ export function QuestReplyLine({
   onOpen: (missionId: MissionId) => void;
   title: string;
 }) {
-  const { data } = useServiceQuery(client, allMissions.request, allMissions.key);
+  const { data } = useServiceQuery(client, allMissions);
   const quest = data?.missions.find((mission) => mission.id === missionId) ?? null;
   const openPanes = useContext(OpenPanes);
   if (isCompact) {

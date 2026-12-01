@@ -47,7 +47,7 @@ export function ChroniclerChat({
   tabs?: ReactNode;
   viewing: Viewing;
 }) {
-  const { data: known } = useServiceQuery(client, allMissions.request, allMissions.key);
+  const { data: known } = useServiceQuery(client, allMissions);
   const realms = known?.workspaces ?? [];
   // A realm tied to no folder has a null path too, so no path chosen matches none of them (CHG-0161).
   const realm =
@@ -55,11 +55,11 @@ export function ChroniclerChat({
       ? (realms.find((candidate) => realmPath !== null && candidate.path === realmPath) ?? null)
       : (realms.find((candidate) => candidate.id === channel.id) ?? null);
   const path = realm?.path ?? null;
-  const { data: detail, error } = useServiceQuery(
-    client,
-    { _tag: "ReadMission", missionId: place.missionId, threadId: null },
-    `guildmaster:${place.missionId}`,
-  );
+  const { data: detail, error } = useServiceQuery(client, {
+    _tag: "ReadMission",
+    missionId: place.missionId,
+    threadId: null,
+  });
   const conversation = useThreadConversation(client, detail, place.threadId, path, {
     isChronicler: true,
     realmPath: path,

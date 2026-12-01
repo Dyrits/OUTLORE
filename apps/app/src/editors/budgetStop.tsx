@@ -17,7 +17,7 @@ function AccountRaises({
   onError: (message: string | null) => void;
   stop: BudgetStop;
 }) {
-  const { data: budgets } = useServiceQuery(client, { _tag: "ReadAccountBudgets" }, `account-stop:${stop.id}`);
+  const { data: budgets } = useServiceQuery(client, { _tag: "ReadAccountBudgets" });
   const budget = budgets?.find(
     (candidate) => candidate.harness === stop.account?.harness && candidate.accountId === stop.account?.accountId,
   );

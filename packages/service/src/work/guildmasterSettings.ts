@@ -8,8 +8,7 @@ import {
   writeSettings,
 } from "../core/index.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
-import { isStructuralCaller } from "./guildmasterDerivation.ts";
-import { isGuildmasterThread, settingWriterOfCaller } from "./guildmasterPlace.ts";
+import { settingWriterOfCaller } from "./guildmasterPlace.ts";
 import { readSettingChange } from "./guildmasterPreflight.ts";
 import { consumeReceipt, notAuthorizedText } from "./guildmasterProvenance.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
@@ -21,8 +20,7 @@ import type { ArgumentsOf } from "./threadTools.ts";
 const refused = (text: string): WithFollowUps<ToolAnswer> => unchanged(toolRefusal(text));
 
 /** `read_settings`: the owner's settings as JSON, with the names Chronicler may not change. Only Chronicler reads them. */
-export const readSettingsByGuildmaster = Effect.fnUntraced(function* (callerId: string) {
-  if (!(yield* isGuildmasterThread(callerId))) return refused("Only Chronicler reads the settings here.");
+export const readSettingsByGuildmaster = Effect.fnUntraced(function* (_callerId: string) {
   const settings = yield* readSettings;
   return unchanged(
     toolText(
@@ -37,8 +35,6 @@ export const readSettingsByGuildmaster = Effect.fnUntraced(function* (callerId: 
  */
 export const changeSettingByGuildmaster = Effect.fnUntraced(
   function* (callerId: string, args: ArgumentsOf<"change_setting">) {
-    if (!(yield* isStructuralCaller(callerId, "change_setting")))
-      return refused("Only Chronicler changes the settings here.");
     const writer = yield* settingWriterOfCaller(callerId);
     return yield* Match.valueTags(yield* readSettingChange(writer, args), {
       Clear: Effect.fnUntraced(function* ({ after, before, setting, value }) {

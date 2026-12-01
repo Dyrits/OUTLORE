@@ -1,8 +1,8 @@
-import { type GuildmasterPlace, type HarnessName, MissionId, type ModelChoice, ThreadId } from "@outlore/contracts";
+import { type GuildmasterPlace, MissionId, ThreadId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, readSettings, type SettingWriter } from "../core/index.ts";
-import { claudeCheapestModel } from "../harness/index.ts";
+import { harnessFacts } from "../harness/index.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { insertQuest } from "./missions.ts";
 import {
@@ -21,12 +21,6 @@ import { findRealmMatches } from "./realmResolution.ts";
 
 /** Chronicler's title, in its thread tree and its usage; data made as Guildmaster is renamed by migrations 0041 and 0050. */
 export const guildmasterTitle = "Chronicler";
-
-/**
- * The cheapest model Outlore knows for a harness, which Chronicler starts on: it only routes. Codex and OpenCode list
- * their models only by running, so they start on their own default; the owner can hand it over at any time.
- */
-const cheapestModelOf = (harness: HarnessName): ModelChoice => (harness === "claude" ? claudeCheapestModel : "default");
 
 /** Chronicler's quest and thread, made on first use. Callers run it in a transaction. */
 export const ensureGuildmaster = Effect.fnUntraced(function* (channelId?: string | null) {
@@ -47,7 +41,11 @@ export const ensureGuildmaster = Effect.fnUntraced(function* (channelId?: string
       shouldRememberChoices: false,
       title: guildmasterTitle,
     },
-    { effort: "default", harness: settings.defaultHarness, model: cheapestModelOf(settings.defaultHarness) },
+    {
+      effort: "default",
+      harness: settings.defaultHarness,
+      model: harnessFacts[settings.defaultHarness].cheapestModel,
+    },
     null,
   );
   // The default quest budget is for quests; Chronicler's own is the owner's to set (budget-control).

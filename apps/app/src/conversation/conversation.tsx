@@ -51,15 +51,11 @@ export function Conversation({
   const isCompact = width < 820;
   // On a narrow window the errands list is folded to one line until it is wanted, so the conversation keeps the room.
   const [isTreeOpen, setIsTreeOpen] = useState(shouldShowErrandsInitially);
-  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" }, "settings");
+  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   const selectedId = selectedThreadId;
   const hasTopBar = useHasTopBar();
   const hasSidebar = useHasSidebar();
-  const { data, error } = useServiceQuery(
-    client,
-    { _tag: "ReadMission", missionId, threadId: selectedId },
-    `${missionId}:${selectedId ?? "top"}`,
-  );
+  const { data, error } = useServiceQuery(client, { _tag: "ReadMission", missionId, threadId: selectedId });
   const goBack = () => onBack(data?.mission ?? null);
   const pages = useQuestPages(client, missionId, data?.mission.title ?? "");
   // A query for a newly selected thread answers after the previous one; keep showing what matches.

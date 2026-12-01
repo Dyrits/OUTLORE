@@ -2,13 +2,13 @@ import { MuseClient, type Session } from "@muse-code/sdk";
 import type { Duration, Scope } from "effect";
 import { Effect } from "effect";
 import {
-  type Containment,
   type HarnessAdapter,
   numberFieldOf,
   readImages,
   reducedEnvironmentOf,
   type SteeredMessage,
   type TurnRequest,
+  unprotectedAdapterOf,
 } from "../core/index.ts";
 import { type HarnessProtocol, makeHarnessProcesses } from "./harnessProcesses.ts";
 import { museModelSelectionOf } from "./museAccount.ts";
@@ -202,11 +202,4 @@ const museProtocolOf = (options: MuseOptions): HarnessProtocol<MuseConnection> =
 
 /** Runs each thread on one kept `muse serve` host, its turns mediated through the owner's approvals and reporting Unprotected containment. */
 export const makeMuseHarness = (options: MuseOptions): Effect.Effect<HarnessAdapter, never, Scope.Scope> =>
-  Effect.map(
-    makeHarnessProcesses(museProtocolOf(options), options),
-    (adapter) =>
-      ({
-        ...adapter,
-        containmentOf: (): Containment => "Unprotected",
-      }) satisfies HarnessAdapter,
-  );
+  Effect.map(makeHarnessProcesses(museProtocolOf(options), options), unprotectedAdapterOf);

@@ -49,7 +49,7 @@ export function ChronicleActivity({
   onOpenMission: (id: MissionId, target: ChronicleTarget) => void;
   onOpenThread: (missionId: MissionId, threadId: ThreadId, target: ChronicleTarget | null) => void;
 }) {
-  const { data, error } = useServiceQuery(client, { _tag: "ReadChronicle" }, "chronicle-activity");
+  const { data, error } = useServiceQuery(client, { _tag: "ReadChronicle" });
   const [tab, setTab] = useState<Tab>("Attention");
   const [filter, setFilter] = useState<Filter>("All");
   const barClearance = useBarClearance();

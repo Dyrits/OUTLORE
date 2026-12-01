@@ -52,7 +52,7 @@ export function SettingsScreen({
   const hasSidebar = useHasSidebar();
   // With a top bar, the sidebar or the narrow window's menu leads away; the page keeps no Back link.
   const hasTopBar = useHasTopBar();
-  const { data: settings, error } = useServiceQuery(client, { _tag: "ReadSettings" }, "settings");
+  const { data: settings, error } = useServiceQuery(client, { _tag: "ReadSettings" });
   const [saveError, setSaveError] = useState<string | null>(null);
   const harnesses = useHarnesses(client);
   const scroll = useRef<ScrollViewInstance>(null);

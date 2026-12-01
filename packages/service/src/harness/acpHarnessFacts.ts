@@ -1,4 +1,5 @@
 import type { AcpProviderDefinition } from "./acpProviderDefinition.ts";
+import { isAntigravityLimitFor } from "./antigravityPlanLimits.ts";
 import { antigravity } from "./antigravityProvider.ts";
 import { cline } from "./clineProvider.ts";
 import { copilot } from "./copilotProvider.ts";
@@ -9,6 +10,10 @@ import type { HarnessServiceFacts } from "./nativeHarnessFacts.ts";
 
 /** What the catalog takes from an ACP provider's definition instead of spelling again: its executables and its account isolation. */
 const identityOf = (definition: AcpProviderDefinition) => ({
+  canCompactItself: false,
+  canResumeInterruptedInput: true,
+  cheapestModel: "default" as const,
+  containment: "Unprotected" as const,
   defaultExecutable: definition.executable,
   isolation: definition.isolation,
   ...(definition.legacyExecutable === undefined ? {} : { legacyExecutable: definition.legacyExecutable }),
@@ -25,6 +30,7 @@ export const acpHarnessServiceFacts = {
     fixedModels: null,
     hasPromptTool: false,
     installVia: "script",
+    isPlanLimitFor: isAntigravityLimitFor,
     // The newest version is what the GitHub releases carry; no registry holds one to read.
     packageName: "",
     releaseRegistry: "none",

@@ -54,4 +54,33 @@ describe("finishing a sibling turn", () => {
       }),
     ),
   );
+
+  it.live("does not offer Retry while a failed thread is held by a reached budget", () =>
+    withService(
+      Effect.gen(function* () {
+        const quest = yield* start("spend 500 1.5");
+        yield* settle(
+          quest.missionId,
+          (detail) => detail.thread.state === "Resting" && detail.mission.budget.spent.cost >= 1.5,
+        );
+        yield* send(quest.threadId, "fail claude No capacity");
+        const failed = yield* settle(quest.missionId, (detail) => detail.thread.state === "Failed");
+        expect(failed.thread.actions.canRetry).toBe(true);
+        yield* call({
+          _tag: "SetMissionBudget",
+          limits: { cost: 1, tokens: null },
+          missionId: quest.missionId,
+        });
+        yield* call({ _tag: "RetryThread", threadId: quest.threadId });
+        const held = yield* settle(
+          quest.missionId,
+          (detail) => detail.thread.state === "Attention" && detail.thread.blocker === "Budget",
+        );
+        expect(held.thread.failure).toBe("No capacity");
+        expect(held.thread.actions.canRetry).toBe(false);
+        const refused = yield* Effect.flip(call({ _tag: "RetryThread", threadId: quest.threadId }));
+        expect(refused).toMatchObject({ kind: "InvalidInput" });
+      }),
+    ),
+  );
 });

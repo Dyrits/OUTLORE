@@ -1,3 +1,4 @@
+import { harnessLabels } from "@outlore/contracts";
 import type { VaultDenial } from "../core/index.ts";
 import type { HolderInfo } from "./types.ts";
 
@@ -13,9 +14,11 @@ export type Protection = {
 const listOf = (names: ReadonlyArray<string>) =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 
-/** The harness's name as the owner reads it. */
+const labels: Readonly<Record<string, string>> = harnessLabels;
+
+/** The harness's name as the owner reads it, derived from `@outlore/contracts`. */
 export const harnessLabelOf = (harness: string) =>
-  ({ claude: "Claude Code", codex: "Codex", opencode: "OpenCode", vibe: "Mistral Vibe" })[harness] ?? harness;
+  Object.hasOwn(labels, harness) ? (labels[harness] ?? harness) : harness;
 
 /**
  * Protected, or no secrets (ADR 0022): a key a sandboxed command can read counts as no second layer, so a secret is

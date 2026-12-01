@@ -4,6 +4,7 @@ export { changeCompanionPreset } from "./companionPresets.ts";
 export { Endpoints, endpointsLayer } from "./endpoints.ts";
 export { errorMessageOf, invalid, notFound, ServiceFailure } from "./errors.ts";
 export {
+  asksFirstVaultDenialOf,
   Harness,
   type HarnessAdapter,
   interruptedOutcomeOf,
@@ -11,6 +12,7 @@ export {
   readImages,
   routeHarnesses,
   turnMessageOf,
+  unprotectedAdapterOf,
 } from "./execution.ts";
 export {
   type ApprovalTerms,

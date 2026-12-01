@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound, toolRefusal, toolText } from "../core/index.ts";
 import { refuseGuildmaster } from "./guildmasterPlace.ts";
+import { type ThreadKind, threadKindRules } from "./threadKind.ts";
 import type { ToolHandlers } from "./threadTools.ts";
 
 /** The title of a quest until its top thread names it. */
@@ -15,15 +16,15 @@ export const newErrandTitle = "Errand";
  * naming the thread restarts nothing, and a thread that missed it on its first turn is asked again on the next.
  */
 export const namingLineOf = (subject: {
-  readonly isGuildmaster: boolean;
   readonly isTitleByUser: boolean;
-  readonly position: { readonly isAside: boolean; readonly parent: unknown; readonly title: string };
+  readonly kind: ThreadKind;
+  readonly position: { readonly title: string };
 }) => {
-  const { parent, title } = subject.position;
-  if (subject.isGuildmaster || subject.position.isAside) return null;
-  if (parent === null && !subject.isTitleByUser && title === newQuestTitle)
+  const { title } = subject.position;
+  const naming = threadKindRules[subject.kind].naming;
+  if (naming === "quest" && !subject.isTitleByUser && title === newQuestTitle)
     return `It is still "${newQuestTitle}": call set_mission_title now with a short title of a few words for this quest.`;
-  if (parent !== null && title === newErrandTitle)
+  if (naming === "errand" && title === newErrandTitle)
     return `It is still "${newErrandTitle}": call set_mission_title now with a short title of a few words for this errand.`;
   return null;
 };

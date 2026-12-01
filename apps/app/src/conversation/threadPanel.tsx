@@ -99,11 +99,7 @@ export function ThreadPanel({
   onOpenQuest: () => void;
 }) {
   const { thread } = detail;
-  const { data: panel, error: panelError } = useServiceQuery(
-    client,
-    { _tag: "ReadThreadPanel", threadId: thread.id },
-    thread.id,
-  );
+  const { data: panel, error: panelError } = useServiceQuery(client, { _tag: "ReadThreadPanel", threadId: thread.id });
   const skills = useSkills(client, thread.workspace?.path ?? null);
   const modelValue = `${modelLabelOf(thread.model)} · ${effortLabel(thread.effort)}`;
   const harnessValue =

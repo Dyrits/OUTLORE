@@ -28,7 +28,7 @@ function RitualRunAction({
   missionId: MissionId;
   onError: (message: string | null) => void;
 }) {
-  const { data: ritual, error } = useServiceQuery(client, { _tag: "ReadRitual", missionId }, `ritual:${missionId}`);
+  const { data: ritual, error } = useServiceQuery(client, { _tag: "ReadRitual", missionId });
   if (error !== null) return <Text style={styles.error}>{error}</Text>;
   if (ritual === null) return null;
   return (

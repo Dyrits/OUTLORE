@@ -122,7 +122,7 @@ const ChannelBody = memo(function ChannelBody({
     if (listRequest !== undefined) setTab("Quests");
   }, [listRequest]);
   const id = channel.id === null ? null : WorkspaceId.make(channel.id);
-  const { data } = useServiceQuery(client, allMissions.request, allMissions.key);
+  const { data } = useServiceQuery(client, allMissions);
   const realm = data?.workspaces.find((each) => each.id === id) ?? null;
   const [isLoreOpen, setLoreOpen] = useState(false);
   const openLore = useCallback(() => setLoreOpen(true), []);

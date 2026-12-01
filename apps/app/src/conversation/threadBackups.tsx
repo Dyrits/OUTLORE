@@ -14,7 +14,7 @@ import { useServiceQuery } from "../foundation/useServiceQuery";
  * once.
  */
 export function ThreadBackups({ client, threadId }: { client: ServiceClient; threadId: ThreadId }) {
-  const { data: panel } = useServiceQuery(client, { _tag: "ReadThreadPanel", threadId }, threadId);
+  const { data: panel } = useServiceQuery(client, { _tag: "ReadThreadPanel", threadId });
   const { data: harnesses } = useHarnesses(client);
   const { backups, discard, edit } = useOwnBackups(panel?.backups ?? []);
   const [error, setError] = useState<string | null>(null);

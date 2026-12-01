@@ -25,7 +25,7 @@ export function ConversationRunner({
   isTabOpen?: boolean;
   onOpenTab?: (() => void) | undefined;
 }) {
-  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" }, "settings");
+  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   return (
     <>
       {!isFullPanel && (

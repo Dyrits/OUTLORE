@@ -6,7 +6,7 @@ import type { ServiceClient } from "../foundation/client";
 import { colors, radii } from "../foundation/theme";
 import { RowChevron } from "../ui/rowIcons";
 import { WorkshopCompanions } from "./workshopCompanions";
-import { useWorkshopDraft } from "./workshopDraft";
+import { useWorkshopSession } from "./workshopDraft";
 import { useWorkshopTabs, type WorkshopFocus } from "./workshopTabs";
 
 /** The chevron column's button: marked while the tab shows this table's Companion, and it closes the tab then. */
@@ -17,16 +17,16 @@ function Chevron({ focus, isOpen, onPress }: { focus: WorkshopFocus; isOpen: boo
   // After every render, so the tabs know which chevron shows and how to press it.
   useEffect(() => report(focus, isOpen, onPress));
   const isActive = tabs.isOpen && tabs.focus === focus;
-  const draft = useWorkshopDraft();
+  const { isAdding } = useWorkshopSession();
   const { revealed, revealing, setFocus } = tabs;
   // A preset just added opens in the tab as soon as its table is on the page.
   useEffect(() => {
     if (revealing !== focus) return;
     // A draft has no table of its own: the tab keeps it while it opens on this one.
-    if (draft === null) setFocus(focus);
+    if (!isAdding) setFocus(focus);
     if (!isActive) onPress();
     revealed(focus);
-  }, [draft, focus, isActive, onPress, revealed, revealing, setFocus]);
+  }, [focus, isActive, isAdding, onPress, revealed, revealing, setFocus]);
   return (
     <Pressable
       accessibilityLabel="Change this Companion in the Companions tab"
@@ -85,16 +85,8 @@ export function CompanionTable({
           isCompact={true}
           onChange={onChange}
           onDismiss={tabs.clearDrafts}
-          // The tab's own content, the same from every table: it follows the shared focus.
-          panel={
-            <WorkshopCompanions
-              client={client}
-              focus={tabs.focus}
-              key={`workshop:${tabs.focus}`}
-              lastPreset={tabs.lastPreset}
-              onFocus={tabs.setFocus}
-            />
-          }
+          // The tab's own content, the same from every table: it follows the shared Workshop session.
+          panel={<WorkshopCompanions client={client} key="workshop" />}
           trigger={({ isOpen, onPress }) => <Chevron focus={focus} isOpen={isOpen} onPress={onPress} />}
           value={runner}
         />

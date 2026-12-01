@@ -17,11 +17,11 @@ import { SettingsCard, SettingsRule } from "./settingsParts";
 export function BrowsableRootsCard({ client }: { client: ServiceClient }) {
   const host = useActiveHost();
   const isOnHost = host.hostId === null;
-  const { data: roots, error: readError } = useServiceQuery(
-    client,
-    { _tag: "BrowseFolders", path: null, shouldIncludeHidden: false },
-    "browsable-roots",
-  );
+  const { data: roots, error: readError } = useServiceQuery(client, {
+    _tag: "BrowseFolders",
+    path: null,
+    shouldIncludeHidden: false,
+  });
   const [path, setPath] = useState("");
   const [error, setError] = useState<string | null>(null);
   const attempt = (work: Promise<unknown>) =>

@@ -28,7 +28,7 @@ export function useThreadConversation(
 ) {
   const draft = useDraft(client, threadId);
   // What hangs from the messages of this conversation, so their reply lines stand under them (conversation panes).
-  const { data: anchors } = useServiceQuery(client, { _tag: "ReadThreadAnchors", threadId }, `anchors:${threadId}`);
+  const { data: anchors } = useServiceQuery(client, { _tag: "ReadThreadAnchors", threadId });
   const entries = useMemo(
     () => (detail === null ? [] : entriesOf(detail, detail.thread.actions.isInTurn, anchors ?? [])),
     [anchors, detail],

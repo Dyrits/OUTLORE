@@ -9,7 +9,6 @@ import type { CommandRunner } from "./commands.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { actOnMission, readControlHistory, refuseAction } from "./guildmaster.ts";
 import { readAppGuideByGuildmaster } from "./guildmasterGuide.ts";
-import { isChannelThread, isGuildmasterThread } from "./guildmasterPlace.ts";
 import { withProvenance } from "./guildmasterProvenance.ts";
 import { createRealmByGuildmaster, renameRealmByGuildmaster } from "./guildmasterRealms.ts";
 import { changeSettingByGuildmaster, readSettingsByGuildmaster } from "./guildmasterSettings.ts";
@@ -24,6 +23,7 @@ import { mayMessage } from "./reach.ts";
 import { createRitualByThread, editRitualByThread, refuseRitual } from "./ritualTools.ts";
 import { carryOn, confirmInstead, suggestedAnswerOf } from "./suggestedAnswers.ts";
 import type { Suggestions } from "./suggestions.ts";
+import { readThreadKind, threadKindRules } from "./threadKind.ts";
 import type { Threads } from "./threads.ts";
 import { type ArgumentsOf, type ToolHandlers, threadTools as toolCatalogue } from "./threadTools.ts";
 import { titleToolsOf } from "./titles.ts";
@@ -144,18 +144,7 @@ export const makeToolHandlers = (dependencies: {
       if (!(yield* threads.interrupt(target))) return toolRefusal("Not interrupted: that thread is not running.");
       return toolText("Interrupted.");
     }),
-    open_thread: (threadId, args) =>
-      commit(isGuildmasterThread(threadId)).pipe(
-        Effect.flatMap((isGuildmaster) =>
-          isGuildmaster
-            ? Effect.succeed(
-                toolRefusal(
-                  "Not opened: Chronicler opens no threads. Propose a quest, or continue one, with suggest_mission.",
-                ),
-              )
-            : openThread(threadId, args),
-        ),
-      ),
+    open_thread: openThread,
     read_app_guide: (threadId, args) => runTool(readAppGuideByGuildmaster(threadId, args)),
     read_control_history: (threadId, args) => commit(readControlHistory(threadId, args)),
     read_parent_messages: (threadId, args) => commit(readParentMessages(threadId, args)),
@@ -215,20 +204,15 @@ export const makeToolHandlers = (dependencies: {
         : suggestions.suggest(threadId, args).pipe(
             Effect.tap(({ followUps }) => commands.apply(followUps)),
             Effect.flatMap(({ value }) =>
-              commit(
-                Effect.all({
-                  isChannel: isChannelThread(threadId),
-                  isGuildmaster: isGuildmasterThread(threadId),
-                }),
-              ).pipe(
-                Effect.map(({ isChannel, isGuildmaster }) => {
-                  if (isChannel && value._tag === "OpenedWithoutAsking") {
+              commit(readThreadKind(threadId)).pipe(
+                Effect.map((kind) => {
+                  if (kind === "channel" && value._tag === "OpenedWithoutAsking") {
                     return toolText(
                       `Opened quest "${value.resolution.targetTitle}" (id ${value.resolution.targetMissionId}) directly as replies under the owner's message. End your turn without posting another message in the channel.`,
                     );
                   }
                   const answered = suggestedAnswerOf(value);
-                  return isGuildmaster
+                  return kind !== null && threadKindRules[kind].isChronicler
                     ? { ...answered, text: answered.text.replace(carryOn, confirmInstead) }
                     : answered;
                 }),

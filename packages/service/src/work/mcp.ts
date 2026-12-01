@@ -15,6 +15,7 @@ import { readCallerRefusal } from "./askOwner.ts";
 import { Commands } from "./commands.ts";
 import { PhoneLink } from "./phoneLink.ts";
 import { Suggestions } from "./suggestions.ts";
+import { readThreadKind } from "./threadKind.ts";
 import { Threads } from "./threads.ts";
 import { makeToolHandlers } from "./threadToolHandlers.ts";
 import { answerToolCall, isCoveredByCodeMode, isThreadToolName, startsWork, toolListingOf } from "./threadTools.ts";
@@ -120,12 +121,18 @@ export const toolServerLayer = Layer.effectDiscard(
       isStartingWork: startsWork,
     });
 
+    /** The thread's own Outlore tools, scoped to its kind, harness prompt capability, and offered phone tools. */
+    const ownListingFor = Effect.fnUntraced(function* (threadId: string) {
+      const kind = yield* readThreadKind(threadId).pipe(Effect.provideService(SqlClient.SqlClient, sql));
+      return kind === null ? [] : toolListingOf(kind, yield* hasPromptToolOf(threadId), yield* phone.offeredTools);
+    });
+
     const dispatchTool = Effect.fnUntraced(
       function* (threadId: string, name: string, args: unknown) {
         const answer = yield* answerCodeModeCall(executor, gateway, ownToolsFor(threadId), {
           args,
           name,
-          ownListed: toolListingOf(yield* hasPromptToolOf(threadId), yield* phone.offeredTools),
+          ownListed: yield* ownListingFor(threadId),
           shouldUseCodeMode: yield* codeModeOf(threadId),
           threadId,
         });
@@ -143,11 +150,10 @@ export const toolServerLayer = Layer.effectDiscard(
       Effect.orDie,
     );
 
-    /** The tools the thread's harness lists: `answer_prompt` only for Claude Code, then its connectors' tools. */
+    /** The tools the thread's harness lists: scoped to its kind, `answer_prompt` only for Claude Code, then its connectors' tools. */
     const listTools = Effect.fnUntraced(function* (threadId: string) {
-      const ownListed = toolListingOf(yield* hasPromptToolOf(threadId), yield* phone.offeredTools);
       return offeredToolsOf(
-        ownListed,
+        yield* ownListingFor(threadId),
         yield* gateway.listingFor(threadId),
         ownToolsFor(threadId),
         yield* codeModeOf(threadId),

@@ -8,7 +8,7 @@ import { emptyQuestCondition } from "./emptyQuest.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { refuseGuildmaster } from "./guildmasterPlace.ts";
 import { updateJournal } from "./journal.ts";
-import { activeStates, haltThreads } from "./lifecycle.ts";
+import { haltThreads, isAtWorkOf } from "./lifecycle.ts";
 import { isNotBeingDeletedOf, isQuestStandingOf } from "./questVisibility.ts";
 import { requireActiveQuestRealm } from "./realmAccess.ts";
 import { timedSweep } from "./timedSweep.ts";
@@ -39,7 +39,7 @@ export const readWorkingIds = Effect.fn("readWorkingIds")(function* (missionId: 
   if (mission === undefined) return yield* notFound("No such mission.");
   yield* refuseGuildmaster(missionId, "ended or archived");
   const rows = yield* sql<{ id: string }>`SELECT id FROM threads
-    WHERE mission_id = ${missionId} AND ${isNotBeingDeletedOf(sql, "threads")} AND state IN ${sql.in(activeStates)} ORDER BY id`;
+    WHERE mission_id = ${missionId} AND ${isNotBeingDeletedOf(sql, "threads")} AND ${isAtWorkOf(sql, "threads")} ORDER BY id`;
   return rows.map((row) => row.id);
 });
 

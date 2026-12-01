@@ -1,6 +1,6 @@
 import type { HarnessName } from "@outlore/contracts";
 import { Deferred, type Duration, Effect, Layer } from "effect";
-import { type Containment, Harness, type TurnRequest } from "../core/index.ts";
+import { asksFirstVaultDenialOf, type Containment, Harness, type TurnRequest } from "../core/index.ts";
 import { callThreadTool, type FakeTurn, fakeDraftOf, imagesNoteOf, scriptedCall } from "./fakeHarnessScript.ts";
 
 export { callThreadTool, fakeDraftOf };
@@ -40,6 +40,7 @@ export const fakeHarnessLayer = (
           return turn === undefined ? Effect.succeed(false) : Deferred.succeed(turn.interrupted, void 0);
         }),
       readPlanLimits: () => Effect.succeed(null),
+      readVaultDenial: (harness) => Effect.succeed(asksFirstVaultDenialOf(harness)),
       runTurn: Effect.fnUntraced(function* (request: TurnRequest) {
         const turn: FakeTurn = {
           interrupted: yield* Deferred.make<void>(),
