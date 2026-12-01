@@ -53,6 +53,11 @@ Reviewed across Standards (`STD-1`–`STD-6` resolved) and Specifications (`SPEC
 [Proof](verification/2026-11-27-run-command-from-message.md): C1–C3 proven and reproduced in a fresh context (`bunx biome check` 16 files clean, 7-workspace `bun run typecheck` exit 0, `CI=1 bun run test apps/app` 133 files / 1,099 passed / 6 skipped); C4 awaiting human judgment.
 Next: look at the Run button beside Copy in a live desktop window (light and dark themes), click Run on a single-line and multi-line `bash` block when the terminal is closed, hidden, running, and exited, and record Delivery once accepted.
 
+## Atlassian Vault limit and GitHub 400 token refusal · 2026-12-01 · fixed and tested; live checks await the owner's browser and token
+
+CHG-0821 and CHG-0822 in `0.2.15-Pre-Alpha` (branch `fix/connectors`): raised the Vault's secret limit from 8,192 to 65,536 characters so Atlassian's OAuth session fits (`vault.ts`), and classed an HTTP 400 carrying a `WWW-Authenticate: Bearer` challenge as `Disconnected` so a malformed GitHub token marks the card Needs connecting with its refusal reason (`httpMcpTransport.ts`). [Proof](verification/2026-12-01-github-listing.md).
+Next: rebuild/restart the app, press "Sign in in browser" on Atlassian, and re-store a clean GitHub token (no `Bearer ` prefix or stray character) if GitHub flips to Needs connecting.
+
 ## Connector access diagnosis · 2026-11-27 · diagnosed and documented; fixes not built
 
 No CHG number (debug only, nothing changed): a thread receives no connector tools although the owner connected them, and each of the four installed connectors is unusable for its own reason — composio was never given its API key; gitlab's stored PAT is refused by the hardcoded `https://gitlab.com/api/v4/mcp` (the owner's GitLab is self-hosted); github's PAT is stored and Ready but its sessionless `tools/list` fails silently (class `Failed`: no thread warning, no mark, empty cache), so it offers no tools; atlassian's browser sign-in stored no session under the pre-CHG-0785 app. The full claims, live evidence and reproduction commands are in [the diagnosis](verification/2026-11-27-connector-access-diagnosis.md), the session state in [the handoff](../.agents/handoffs/2026-11-27-1431-connector-access-diagnosis.md).

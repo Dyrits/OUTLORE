@@ -35,9 +35,51 @@ export const refuse = (
     upstream: words,
   });
 
-/** The class of failure an HTTP status is. */
-const failureClassOf = (status: number): ConnectorErrorClass =>
-  status === 401 || status === 403 ? "Disconnected" : status === 429 || status >= 500 ? "Unreachable" : "Failed";
+/** Splits an HTTP header on commas outside quoted strings, honoring backslash escapes inside quotes. */
+const splitHeaderElements = (header: string): Array<string> => {
+  const parts: Array<string> = [];
+  let start = 0;
+  let inQuotes = false;
+  for (let index = 0; index < header.length; index += 1) {
+    const char = header[index];
+    if (inQuotes) {
+      if (char === "\\") index += 1;
+      else if (char === '"') inQuotes = false;
+      continue;
+    }
+    if (char === '"') inQuotes = true;
+    else if (char === ",") {
+      parts.push(header.slice(start, index));
+      start = index + 1;
+    }
+  }
+  parts.push(header.slice(start));
+  return parts;
+};
+
+/** Whether an RFC 9110 `WWW-Authenticate` header contains a complete `Bearer` auth-scheme challenge, in any position. */
+export const hasBearerChallenge = (header: string): boolean =>
+  splitHeaderElements(header).some((element) => {
+    const match = /^\s*([!#$%&'*+\-.^_`|~0-9A-Za-z]+)(.*)$/.exec(element);
+    if (match === null) return false;
+    const scheme = match[1];
+    const rest = match[2];
+    if (scheme === undefined || rest === undefined) return false;
+    // An auth-param (`name=value`) is part of the previous challenge, not a new auth-scheme.
+    if (/^\s*=/.test(rest)) return false;
+    return (rest === "" || /^\s/.test(rest)) && scheme.toLowerCase() === "bearer";
+  });
+
+/**
+ * The class of failure an HTTP status is.
+ * A 400 that carries a `WWW-Authenticate: Bearer` challenge is the server refusing the credential, though RFC 6750 asks a 401 for it: GitHub's remote MCP server answers 400 with `error="invalid_token"` when the token is not in one of its formats (a pasted `Bearer ` prefix, quotes, a stray character).
+ */
+const failureClassOf = (status: number, challenge: string | null): ConnectorErrorClass =>
+  status === 401 || status === 403 || (status === 400 && challenge !== null && hasBearerChallenge(challenge))
+    ? "Disconnected"
+    : status === 429 || status >= 500
+      ? "Unreachable"
+      : "Failed";
 
 /** A matching JSON-RPC reply, excluding notifications and other requests on an event stream. */
 const messageOf = (body: string, id: number) => {
@@ -137,7 +179,7 @@ export const ask = (
       return yield* refuse("Failed", sessionExpiredWords, response.status);
     }
     if (response.status < 200 || response.status >= 300) {
-      const errorClass = failureClassOf(response.status);
+      const errorClass = failureClassOf(response.status, response.headers.get("www-authenticate"));
       return yield* refuse(errorClass, failureWordsOf[errorClass], response.status);
     }
     // A 2xx answer with no JSON-RPC message in it is the server's failure, not a network one.
@@ -177,7 +219,7 @@ export const notify = (
       return yield* refuse("Failed", redirectWords, response.status);
     }
     if (response.status < 200 || response.status >= 300) {
-      const errorClass = failureClassOf(response.status);
+      const errorClass = failureClassOf(response.status, response.headers.get("www-authenticate"));
       return yield* refuse(errorClass, failureWordsOf[errorClass], response.status);
     }
   });

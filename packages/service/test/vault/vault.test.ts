@@ -12,6 +12,7 @@ import {
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Redacted } from "effect";
+import { encodeOAuthSession } from "../../src/connectors/oauth/index.ts";
 import type { VaultDenial } from "../../src/core/index.ts";
 import { prepareVaultFolder } from "../../src/vault/files.ts";
 import { type Vault, VaultFailure } from "../../src/vault/index.ts";
@@ -83,6 +84,30 @@ describe("keeping secrets in the Vault", () => {
     }),
   );
 
+  it.effect("keeps an OAuth session whose tokens are large, as the Atlassian sign-in stores it", () =>
+    Effect.gen(function* () {
+      const { vault: making } = vaultOn([fakeCustody()]);
+      const vault = yield* making;
+      const session = encodeOAuthSession({
+        accessToken: "a".repeat(6000),
+        clientId: "client",
+        clientSecret: null,
+        expiresAt: null,
+        refreshToken: "r".repeat(4000),
+        resource: null,
+        scope: null,
+        tokenEndpoint: "https://auth.example/token",
+        version: 1,
+      });
+      expect(session.length).toBeGreaterThan(8192);
+      yield* vault.put(request("atlassian", session, "OAuth session"));
+      const kept = yield* vault.withSecret("atlassian", "OAuth session", (value) =>
+        Effect.succeed(Redacted.value(value)),
+      );
+      expect(kept).toBe(session);
+    }),
+  );
+
   it.effect("refuses a connector, a kind or a value it cannot store", () =>
     Effect.gen(function* () {
       const { vault: making } = vaultOn([fakeCustody()]);
@@ -91,7 +116,7 @@ describe("keeping secrets in the Vault", () => {
         request("a/b", "x"),
         request("composio", "x", "bad/kind"),
         request("composio", ""),
-        request("composio", "x".repeat(9000)),
+        request("composio", "x".repeat(70_000)),
       ])
         expect((yield* Effect.flip(vault.put(bad))).kind).toBe("Invalid");
       expect(yield* vault.state).toEqual({ _tag: "Absent" });
