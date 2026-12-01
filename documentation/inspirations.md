@@ -363,6 +363,32 @@ Harness integration highlights (2026-11-27): Claude Code `v2.1.332` added MCP-sh
 - **License**: MPL-2.0. Ideas are written independently; the crest figures carry their own CC BY 3.0 credits. Check the license's file-level terms before copying any of its files.
 - **Check on**: its [releases](https://github.com/crest-browser/Crest/releases) and [guides](https://crestbrowser.com/guides/), especially its coding-agent browser control and Sub-Space grouping.
 
+### Melon ([melon.surf](https://melon.surf/), [source](https://github.com/ybouane/melon))
+
+- **What it is** (2026-12-01, from its source at `0a9e15b7`, not run; notes with citations in [research/melon-2026-12-01.md](research/melon-2026-12-01.md)): an Arc-inspired macOS browser (Swift shell over embedded ungoogled-chromium, Node core, React tools, an iOS companion). The browser is not the point; its window shell is: Spaces, pins and a split-pane grid.
+- **Good ideas** (the owner wants a browser-style UI without a browser: a sidebar with several workspaces, pins, and a main area split horizontally and vertically):
+  - one backing surface paints the active workspace's color behind the sidebar and the content panes, which float as rounded cards with 2 pt gutters;
+  - a workspace switcher in a single row at the bottom of the sidebar (icons or color orbs, status badges, shrinking from 38 pt to 30 pt before it scrolls, drag to reorder, a horizontal slide when switching);
+  - a sidebar in three tiers: a favorites grid at the top (1 to 4 columns, capped at half the sidebar height), then the workspace name over pinned items and nested folders, then an ephemeral "Today" list;
+  - a split tree of at most 4 panes per axis and depth 3; dropping an item on a pane's edge adds a sibling when the axis matches (`A|B` to `A|B|C`) and nests only on a perpendicular drop; one child left collapses the split; splitters work from the keyboard;
+  - a split stays one item in the sidebar (two panes as proportional chips, more as a small schematic card), and on the phone a split flattens into one row that opens a picker of its panes.
+- **Taken**: none yet; a candidate for a design pass on the sidebar and the thread panes (compare with the Chronicle and the browser-style tabs of yoji (above) before choosing).
+- **License**: Apache 2.0; its name and logo are excluded. Ideas only unless a decision record allows code.
+- **Check on**: its [releases](https://github.com/ybouane/melon/releases) for the split-pane model (`packages/layout`) and the mobile companion's handling of splits.
+
+### Exact ([expo/exact](https://github.com/expo/exact))
+
+- **What it is** (2026-12-01, from its source at `4f172cee`, not built or run; notes with citations in [research/exact-expo-2026-12-01.md](research/exact-expo-2026-12-01.md)): a Rust-based framework from Expo for apps on every platform, in its own Contract UI language with no JSX or React tier. A month old, no release or tag, breaking changes daily.
+- **Decision**: borrow ideas now, do not adopt. Adopting means rewriting all of `apps/app/src` and taking a Rust and Swift toolchain (against ADR 0017). It also lacks WebRTC (blocks the free-tier direct channel of ADR 0026), actor-owned `WebSocket`, `EventSource`, timers and `Buffer` (deferred to Exact3), a terminal widget, and parity on Windows and Android.
+- **Good ideas**:
+  - a small fixed-verb driver (`tree`, `screenshot`, `tap`, `type`, `state`) and one `verify` report (light and dark, desktop and phone widths, accessibility tree, text overflow), usable on Outlore's web build;
+  - a blocking gate of 30 seconds that reports every failure at once, apart from an hourly heavy lane;
+  - capability grants declared per whole component, with separate `loopback`, `local-network` and origin grants, to compare with the connector, Vault and `phone_*` boundaries;
+  - its own messages and agents apps run a standalone loopback service that holds the keys outside the UI process, as ADR 0018 does.
+- **Taken**: none yet.
+- **License**: MIT.
+- **Check on**: a packaged, versioned 1.0 with a compatibility policy; Exact3 landing actor-owned sockets and timers; WebRTC; Windows and Android parity; then a small read-only thread viewer against the standalone host.
+
 ## Memory and long-running agents
 
 ### Rerun ([rerun.build](https://rerun.build), [source](https://github.com/rerun-build/rerun))
