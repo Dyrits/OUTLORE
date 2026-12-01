@@ -48,6 +48,21 @@ const childEnvironment = (configDirectory: string | null) =>
     configDirectory !== null && hasKeyEnvironment(configDirectory) ? ["ANTHROPIC_BASE_URL"] : [],
   );
 
+/** What a changed level, set of permissions, set of workspace instructions, model, effort, folder, or account restarts the process over, whatever turn asks (the connector tools are apart: a wake may run beside them). */
+const wakeKeyPartsOf = (request: TurnRequest, options: ClaudeOptions) => [
+  accessArgsOf(request.access, request.context, options, listThreadWorktrees(request)),
+  // The tools are listed when the process starts, so a change of Code Mode restarts it.
+  request.access.isUsingCodeMode,
+  request.configDirectory,
+  // An API key account's key is in the process's environment from its start: a replaced key restarts it. Only a version number joins the key.
+  keyVersionOf(request.configDirectory),
+  request.cwd,
+  // Where the folder really points: a link pointed elsewhere restarts the process, whose start checks it again.
+  resolvedFolderOf(request.cwd),
+  request.effort,
+  request.model,
+];
+
 /** Claude Code's protocol: a user message per turn, read until its result. */
 const claudeProtocolOf = (
   options: ClaudeOptions,
@@ -66,19 +81,9 @@ const claudeProtocolOf = (
   // A changed level, set of permissions, set of workspace instructions, model, effort, folder, or account restarts the process, resuming its conversation; the journal and lore ride on the turn's message instead.
   restartKeyOf: (request) =>
     JSON.stringify([
-      accessArgsOf(request.access, request.context, options, listThreadWorktrees(request)),
-      // The tools are listed when the process starts, so a change of Code Mode restarts it.
-      request.access.isUsingCodeMode,
-      // So are the connector tools it may run unasked and lists (connectors blueprint, Open: tool listing at a turn's start).
+      // The connector tools it may run unasked and lists are listed when the process starts (connectors blueprint, Open: tool listing at a turn's start).
       request.access.connectorTools,
-      request.configDirectory,
-      // An API key account's key is in the process's environment from its start: a replaced key restarts it. Only a version number joins the key.
-      keyVersionOf(request.configDirectory),
-      request.cwd,
-      // Where the folder really points: a link pointed elsewhere restarts the process, whose start checks it again.
-      resolvedFolderOf(request.cwd),
-      request.effort,
-      request.model,
+      ...wakeKeyPartsOf(request, options),
     ]),
 
   runTurn: (connection: ClaudeConnection, request: TurnRequest, turn: PooledTurn) =>
@@ -140,6 +145,9 @@ const claudeProtocolOf = (
       }),
       Effect.catch(() => Effect.succeed(false)),
     ),
+
+  // A wake keeps its process when only the connector snapshot changed (CHG-0861): each connector tool asks in the gateway, and a wake has no prompt to restart the process with. Every other part still ends it.
+  wakeKeyOf: (request) => JSON.stringify(wakeKeyPartsOf(request, options)),
 });
 
 /**

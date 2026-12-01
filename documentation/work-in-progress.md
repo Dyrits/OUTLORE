@@ -1,8 +1,8 @@
 # Work in progress
 
-## A wake keeps its process when the restart key changed · 2026-12-01 · built and tested; no live turn
+## A wake keeps its process when only the connector tools changed · 2026-12-01 · built and tested; no live turn
 
-CHG-0861 in `0.2.15-Pre-Alpha`: a Claude Code wake after a background command rebuilt its restart key from the thread's current connector snapshot and access, so a change since the last turn closed the process that had woken and the turn failed with "The harness process that woke this thread is no longer available."; a wake now runs on its live process and only an exited process counts as gone. [Proof](verification/2026-12-01-wake-restart-key.md): the new test fails without the change.
+CHG-0861 in `0.2.15-Pre-Alpha`: a Claude Code wake after a background command rebuilt its restart key from the thread's current connector snapshot and access, so a change since the last turn closed the process that had woken and the turn failed with "The harness process that woke this thread is no longer available."; a wake now keeps its live process when only the connector tools changed (the protocol's `wakeKeyOf`), while a changed permission, sandbox, folder or account still ends it and fails the wake, as CodeRabbit's review of PR 12 asked. [Proof](verification/2026-12-01-wake-restart-key.md): the new test fails without the change.
 Next: a live background command after a connector changed state; a process that really exited (crash, restart, the 1-hour hold) still fails with the same message and may need a quieter outcome.
 
 ## Review round on the connectors, key accounts and phone tabs · 2026-11-30 · reviewed, fixed and verified on branch `feat/connector-gaps-api-key-fixes`; window, phone and live checks pending

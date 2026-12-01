@@ -62,6 +62,11 @@ export interface HarnessProtocol<Connection extends HarnessConnection> {
   readonly start: (request: TurnRequest, signals: ProcessSignals) => Effect.Effect<Connection, HarnessFailure>;
   /** Writes a message into the running turn; false when the harness did not take it or takes none mid-turn. */
   readonly steer: (connection: Connection, message: SteeredMessage) => Effect.Effect<boolean>;
+  /**
+   * The part of the key that a background wake must still match: a wake has no prompt to carry a change to its process, so one the process would run under unprotected (permissions, sandbox, folder, account) still ends it, and the wake fails.
+   * Leaves out only what a wake may run beside, such as the connector tools listed when the process started; the whole key when absent.
+   */
+  readonly wakeKeyOf?: (request: TurnRequest) => string;
 }
 
 /** How long the pool keeps processes. */
@@ -93,6 +98,8 @@ export type ProcessEntry<Connection> = {
   isTakingBackgroundWake: boolean;
   readonly key: string;
   settling: RunningTurn | null;
+  /** The part of the key a background wake must still match (`wakeKeyOf`). */
+  readonly wakeKey: string;
   turn: RunningTurn | null;
 };
 

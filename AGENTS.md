@@ -61,7 +61,7 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
-- To resume the wake restart-key fix (CHG-0861 on `fix/wake-restart-key`: a Claude Code wake after a background command no longer fails with "The harness process that woke this thread is no longer available" when the thread's restart key changed; the pool tests pass, the push, the pull request and a live check remain), read the [current handoff](.agents/handoffs/2026-12-01-1346-wake-restart-key.md). Handoffs are shared and committed.
+- To resume the wake restart-key fix after CodeRabbit's review of PR 12 (CHG-0861 on `fix/wake-restart-key`, rebased onto `origin/main` at `d11269a5`: a wake keeps its process when only the connector tools changed, a changed permission or sandbox still fails it; pool and Claude tests pass; the force-with-lease push, the reply on the PR and a live check remain), read the [current handoff](.agents/handoffs/2026-12-01-1425-wake-restart-key-review.md). Handoffs are shared and committed.
 
 - To resume the architecture audit of 2026-12-01 (6 of its 14 candidates implemented on `refactor/architecture-audit-2026-12-01`, CHG-0830 to CHG-0855, Biome, typecheck and 4,020 tests passing; the pull request, a live click-through and the held-back candidates remain), read the [current handoff](.agents/handoffs/2026-12-01-0952-architecture-audit-implemented.md). Handoffs are shared and committed.
 
