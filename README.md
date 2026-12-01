@@ -399,6 +399,7 @@ The app has no local service: it pairs with a running host from a pairing code a
 It needs four repository secrets, since an update installs over the previous app only when both carry the same key and a release is never signed with a throwaway one: `ANDROID_KEYSTORE_BASE64` (the keystore file, base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
 A tag without them fails the `android` job and so the release.
 Make the keystore once and keep a copy: `keytool -genkeypair -v -keystore outlore-release.jks -alias outlore -keyalg RSA -keysize 2048 -validity 10000`, then `base64 -i outlore-release.jks | pbcopy` for the first secret.
+On Linux, where `pbcopy` is generally unavailable, run `base64 -w 0 outlore-release.jks` and copy the printed base64 into `ANDROID_KEYSTORE_BASE64`.
 A manual run (**Run workflow**) without the secrets builds an APK signed with the debug key, named `...-android-debug-signed.apk`, to check the build.
 The Android app is a prerelease like the rest and is installed from the file (Android asks to allow installing from the browser or file manager).
 A release also carries `SHA512SUMS.txt` (what the macOS app checks its download against) and the `latest*.yml` files that `electron-updater` reads on Windows and Linux; the release is not published without them.
