@@ -241,6 +241,54 @@ describe("stale thread handover when selection changes during a save (d3b8c635)"
     expect(applied).toEqual([]);
   });
 
+  it("still hands over an Overwrite when the same preset is renamed while the save is pending", async () => {
+    const saveGate = deferred();
+    const client = fakeClient((request) =>
+      request._tag === "ChangeCompanionPreset" && request.edit._tag === "SetStack"
+        ? saveGate.promise
+        : Promise.resolve(),
+    );
+    const applied: Array<{ name: string; stack: Tier }> = [];
+    const session = createPresetSession(threadPresetKeys);
+    session.bind({ applied: (preset) => applied.push(preset), send: sendPresetEdit(client) });
+    session.select("Heavy");
+
+    const stack = stackOf("claude-sonnet-5-5");
+    const overwriting = session.overwrite("Heavy", "Heavy", stack);
+    await session.rename("Heavy", "Heavy", "Heavier");
+    expect(session.get().selected).toBe("Heavier");
+    saveGate.resolve();
+    await overwriting;
+    expect(applied).toEqual([{ name: "Heavy", stack }]);
+  });
+
+  it("does not hand over an Overwrite when another preset is renamed, or the renamed one was left", async () => {
+    let saveGate = deferred();
+    const client = fakeClient((request) =>
+      request._tag === "ChangeCompanionPreset" && request.edit._tag === "SetStack"
+        ? saveGate.promise
+        : Promise.resolve(),
+    );
+    const applied: Array<{ name: string; stack: Tier }> = [];
+    const session = createPresetSession(threadPresetKeys);
+    session.bind({ applied: (preset) => applied.push(preset), send: sendPresetEdit(client) });
+    session.select("Heavy");
+
+    const overwriting = session.overwrite("Heavy", "Heavy", stackOf("claude-sonnet-5-5"));
+    await session.rename("Light", "Light", "Lighter");
+    saveGate.resolve();
+    await overwriting;
+    expect(applied).toEqual([]);
+
+    saveGate = deferred();
+    const leaving = session.overwrite("Lighter", "Lighter", stackOf("claude-haiku-4-5"));
+    await session.rename("Lighter", "Lighter", "Lightest");
+    session.select("Balanced");
+    saveGate.resolve();
+    await leaving;
+    expect(applied).toEqual([]);
+  });
+
   it("skips handover when the host switched presets externally or the tab unmounted before save settled", async () => {
     const externalGate = deferred();
     const unmountGate = deferred();

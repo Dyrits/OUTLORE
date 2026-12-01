@@ -261,6 +261,7 @@ _Avoid_: Profile, template, tier (a tier is one of the three presets Chronicler 
 
 **Backup Companion**:
 A Companion listed in order after a thread's or Ritual's primary Companion that takes over, through a handover, when a turn fails or an account's budget is reached.
+After a failed turn, a Ritual's run errand follows only the Ritual's backup Companions (the run is Failed once they are used up) and never its own thread backups; an owner's Switch at an account's budget uses the thread's own backups.
 _Avoid_: Fallback Companion (stored Ritual records keep `fallbacks` and `fallback_step`)
 
 **Handover**:

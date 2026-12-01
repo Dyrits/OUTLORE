@@ -11,6 +11,8 @@ type Shown = { data: unknown; error: string | null };
 type HookSlot = {
   cleanup: (() => void) | undefined;
   deps: ReadonlyArray<unknown> | undefined;
+  /** Called when the state changes outside a render, as a renderer would draw the hook again. */
+  onUpdate: (() => void) | undefined;
   state: unknown;
 };
 
@@ -50,7 +52,9 @@ vi.mock("react", () => ({
     return [
       slot.state,
       (update: unknown) => {
+        const before = slot.state;
         slot.state = typeof update === "function" ? update(slot.state) : update;
+        if (active.current !== slot && !Object.is(before, slot.state)) slot.onUpdate?.();
       },
     ];
   },
@@ -89,16 +93,26 @@ const reversedKeysOf = <T extends Record<string, unknown>>(value: T): T =>
 
 /** Mounts a hook with its own state and effect slot, allowing re-renders with updated inputs. */
 const mountHook = <Input, Result>(render: (input: Input) => Result, initial: NoInfer<Input>) => {
-  const slot: HookSlot = { cleanup: void 0, deps: void 0, state: void 0 };
+  const slot: HookSlot = { cleanup: void 0, deps: void 0, onUpdate: void 0, state: void 0 };
   let latest: Result;
+  let latestInput = initial;
+  // Like a renderer, renders again while the state changes, so `latest` is what the hook settles on.
   const run = (input: Input) => {
-    active.current = slot;
-    try {
-      latest = render(input);
-    } finally {
-      active.current = null;
+    latestInput = input;
+    for (let pass = 0; pass < 5; pass++) {
+      const before = slot.state;
+      active.current = slot;
+      try {
+        latest = render(input);
+      } finally {
+        active.current = null;
+      }
+      if (Object.is(slot.state, before)) break;
     }
     return latest;
+  };
+  slot.onUpdate = () => {
+    run(latestInput);
   };
   run(initial);
   return {
@@ -193,6 +207,7 @@ describe("read cache identity", () => {
     expect(requestsSent()).toHaveLength(1);
     await answer("1", skill("from-a"));
     expect(screen.shown().data).toEqual(skill("from-a"));
+    expect(screen.query().data).toEqual(skill("from-a"));
 
     // Re-rendering with a fresh object that encodes the same request keeps the same entry and sends nothing.
     screen.rerender("/a");
@@ -202,7 +217,7 @@ describe("read cache identity", () => {
     // Changing any request field changes the derived identity and fetches the new entry; stale keys are impossible.
     screen.rerender("/b");
     expect(requestsSent()).toHaveLength(2);
-    expect(screen.shown().data).toBeNull();
+    expect(screen.query().data).toBeNull();
     await answer("2", skill("from-b"));
     expect(screen.shown().data).toEqual(skill("from-b"));
     client.close();

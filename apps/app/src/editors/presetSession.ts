@@ -70,11 +70,19 @@ export function createPresetSession<Key extends string>(keys: PresetKeys<Key>) {
   };
   const isSaving = (key: string) => (ownValue(state.saving, key) ?? 0) > 0;
   const selectedNow = () => followed ?? state.selected;
-  /** Remembers what is shown now; the returned check tells whether it still is, when a call settles. */
-  const capture = () => {
+  /** What a call in flight saw shown when it began; a rename of the preset it saw moves it to the new key. */
+  const pending = new Set<{ isAdding: boolean; selected: Key; version: number }>();
+  const holds = (at: { isAdding: boolean; selected: Key; version: number }) =>
+    isAttached && version === at.version && state.isAdding === at.isAdding && selectedNow() === at.selected;
+  /** Runs a call that began with what is shown now; the check it is given tells whether that still is, when the call settles. */
+  const watch = async <Result>(run: (isStillShown: () => boolean) => Promise<Result>): Promise<Result> => {
     const at = { isAdding: state.isAdding, selected: selectedNow(), version };
-    return () =>
-      isAttached && version === at.version && state.isAdding === at.isAdding && selectedNow() === at.selected;
+    pending.add(at);
+    try {
+      return await run(() => holds(at));
+    } finally {
+      pending.delete(at);
+    }
   };
   const lock = async <Result>(key: string | null, action: () => Promise<Result>): Promise<Result> => {
     if (key === null) return action();
@@ -129,10 +137,11 @@ export function createPresetSession<Key extends string>(keys: PresetKeys<Key>) {
     /** Replaces a saved preset's whole stack; once saved and still shown, it is handed over. */
     overwrite: async (key: Key, name: string, stack: Tier) => {
       if (isSaving(key)) return;
-      const isStillShown = capture();
       const { applied, send } = host;
-      await lock(key, () => send({ _tag: "SetStack", name, stack }));
-      if (isStillShown()) applied?.({ name, stack });
+      await watch(async (isStillShown) => {
+        await lock(key, () => send({ _tag: "SetStack", name, stack }));
+        if (isStillShown()) applied?.({ name, stack });
+      });
     },
     /** Deletes a saved preset: what was kept for it goes too, so a later preset of the same name starts clean. */
     remove: async (key: Key, name: string) => {
@@ -141,14 +150,19 @@ export function createPresetSession<Key extends string>(keys: PresetKeys<Key>) {
     },
     /** Renames a saved preset: what was kept and locked for it follows, and so does the surface when it still shows it. */
     rename: async (key: Key, name: string, nextName: string) => {
-      const isStillShown = capture();
-      await host.send({ _tag: "Rename", name, nextName });
-      const nextKey = keys.renamed(key, nextName);
-      if (nextKey === key) return;
-      for (const save of saves) if (save.key === key) save.key = nextKey;
-      publish({ kept: keptRenamed(state.kept, key, nextKey) });
-      publishSaving();
-      if (isStillShown()) select(nextKey);
+      await watch(async (isStillShown) => {
+        await host.send({ _tag: "Rename", name, nextName });
+        const nextKey = keys.renamed(key, nextName);
+        if (nextKey === key) return;
+        for (const save of saves) if (save.key === key) save.key = nextKey;
+        publish({ kept: keptRenamed(state.kept, key, nextKey) });
+        publishSaving();
+        if (!isStillShown()) return;
+        // A call in flight on this preset, such as an overwrite, still sees it shown under its new name.
+        const carried = [...pending].filter((at) => holds(at) && at.selected === key);
+        select(nextKey);
+        for (const at of carried) Object.assign(at, { selected: nextKey, version });
+      });
     },
     /** Leaves the session as new: nothing kept, back on the key it started on; saves in flight stay. */
     reset: () => {
@@ -159,12 +173,13 @@ export function createPresetSession<Key extends string>(keys: PresetKeys<Key>) {
     /** Saves a new preset; once it is saved and still wanted, the surface shows it and it is handed over. */
     saveAs: async (name: string, stack: Tier, lockKey: string | null = addLockKey) => {
       if (lockKey !== null && isSaving(lockKey)) return;
-      const isStillShown = capture();
       const { applied, send } = host;
-      await lock(lockKey, () => send({ _tag: "Add", name, stack }));
-      if (!isStillShown()) return;
-      select(keys.added(name));
-      applied?.({ name, stack });
+      await watch(async (isStillShown) => {
+        await lock(lockKey, () => send({ _tag: "Add", name, stack }));
+        if (!isStillShown()) return;
+        select(keys.added(name));
+        applied?.({ name, stack });
+      });
     },
     select,
     /** Starts a preset being made; `seed` is its chain when the surface previews it. */
