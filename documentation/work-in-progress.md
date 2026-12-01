@@ -1,5 +1,12 @@
 # Work in progress
 
+## Realm workspaces: designed, not built · 2026-12-01 · documentation on branch `worktree/realms-redesign`
+
+CHG-0823 and CHG-0824 in `0.3.0-Alpha`: Realms become top-level workspaces on one host with a Crest, theme and Look, today's realm becomes an Outpost, the sidebar follows the owner's two chosen proposals (search first, Needs you and Running, Outposts line, pinned Arrangements, a floating Crest pill), and panes split up to 4 columns by 2 rows.
+Specified in [realm-workspaces](capabilities/realm-workspaces/specifications.md) with a [blueprint](capabilities/realm-workspaces/blueprint.md), [0030](architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md); three mockup rounds are in `art-direction/2026-12-01-realm-sidebar-options*.html`.
+The branch is pushed and not merged: it waits for the next Pre-Alpha release.
+Next: settle the draft's proposals and open decisions (the blueprint's Open list: where Pins live, deleting a Realm), then build in the order of the blueprint, starting with the rename of realm to Outpost.
+
 ## Dependencies updated and audited · 2026-12-01 · built and tested; no packaged build
 
 CHG-0862 in `0.2.15-Pre-Alpha`: `bun audit` found cross-spawn 7.0.6 (critical) and zod 3.25.76 (high, only through `@anthropic-ai/sandbox-runtime`); root `overrides` now force cross-spawn 7.1.2 and zod 4.6.7 and the audit is clean. Effect 4.1.7, Electron 45.5.0, vitest 5.1.2, Biome 2.6.9, werift 0.29.2, Expo 58.0.26 and other patch bumps went in; react, react-dom and react-native-svg stay at Expo's pins, and the majors (TypeScript 7, `@types/node` 26, `@electron/fuses` 2, cross-spawn 8) were left.

@@ -1,5 +1,7 @@
 # Conversation panes
 
+From 0.3.0-Alpha, the [realm-workspaces specifications](../realm-workspaces/specifications.md) (agreed, not built) replace the fixed chain of at most three panes by splits of up to 4 columns and 2 rows, and the sidebar's quest tree by pinned Arrangements and an Outposts line.
+
 ## Problem and outcome
 
 Outlore's window shows one conversation at a time, with a sidebar of every realm and quest, a right-hand column of details, and Chronicler in a separate dock. The owner does not see how a quest or an errand came out of a message, and moving between them replaces the screen.

@@ -11,3 +11,5 @@ In storage a realm stays a `workspaces` row, whose `path` becomes nullable (migr
 Considered: a separate `realms` table with an optional workspace (cleaner names, but realm lore, crests, renaming, and the realm panel are all keyed by the workspace id, so every one of them and the owner's data would move); keeping `free_realms` and keying realm lore by a second id (two kinds of realm for one concept). Hard to reverse because existing threads, lore, and permissions now point at realms that may have no folder, and the dropped Free Realms cannot be restored.
 
 Known limit: the Guildmaster and the realm chooser place a quest by its realm's folder, so they do not offer realms tied to no folder yet; a quest is placed in one from the sidebar's new-quest button.
+
+Agreed 2026-12-01: [0030](0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) renames the realm of this record to Outpost and puts the Borderlands inside a new top-level Realm; the placement rule above holds inside each Realm. Not built before 0.3.0-Alpha.

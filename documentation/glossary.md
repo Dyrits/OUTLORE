@@ -206,10 +206,29 @@ A folder or repository on the user's computer, chosen by the user or cloned by O
 _Avoid_: Project, repo, directory
 
 **Realm**:
-A grouping of quests with lore shared across its quests. A realm may be tied to one workspace (a repository or folder) or tied to none.
+Until 0.3.0-Alpha, a grouping of quests with lore shared across its quests, tied to one workspace (a repository or folder) or to none.
+From 0.3.0-Alpha (agreed, CHG-0823), a top-level workspace such as Personal or Pro: it lives on one host, has its own Crest, theme and Look, and holds Outposts and its own Borderlands. What the app calls a realm today becomes an **Outpost**.
+_Avoid_: Space, profile, account (a Realm is not a sign-in)
+
+**Outpost**:
+Agreed for 0.3.0-Alpha (CHG-0823): a grouping of quests inside a Realm, with lore shared across its quests, tied to one workspace (a repository or folder) or to none. It is today's realm under its new name, so the hierarchy reads Realm, Outpost, quest, errand.
+_Avoid_: Domain, project, folder
+_Why_: Domain is too abstract and clashes with web and DDD domains; an Outpost is a place held inside a Realm.
+
+**Crest**:
+Agreed for 0.3.0-Alpha: a Realm's emblem, a shield colored from the Realm's hue and carrying its emblem, shown in the row of Crests at the bottom of the sidebar to switch Realm. The first crests were removed in CHG-0452.
+_Avoid_: Badge, avatar, icon
+
+**Arrangement**:
+Agreed for 0.3.0-Alpha: the panes a quest has open and how they are split (up to 4 columns and 2 rows), remembered for each quest on each device and restored when the quest is opened.
+_Avoid_: Layout (taken by Islands and Flat), saved view, workspace
+
+**Pin**:
+Agreed for 0.3.0-Alpha: a shortcut in the sidebar to an Outpost or to a quest's Arrangement. Unpinning removes only the shortcut, never the quest or its remembered Arrangement.
+_Avoid_: Favorite, bookmark
 
 **Borderlands**:
-The sidebar section and stored placement for quests with no realm.
+The sidebar section and stored placement for quests with no realm (from 0.3.0-Alpha, no Outpost: each Realm has its own Borderlands).
 These quests have their own lore and global lore.
 The desktop sidebar also opens the Borderlands conversation. [ADR 0015](architecture-decision-record/0015-realms-tied-or-not-and-one-borderlands.md)
 _Avoid_: Free Realm, Realmless
