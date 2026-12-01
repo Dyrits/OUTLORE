@@ -214,7 +214,7 @@ Manual builds are also available from the **Artifacts** section of the [desktop 
 | Windows | x64 | `.exe` (NSIS) |
 | Linux | x64 | `.AppImage` |
 
-The installed app finds new releases and updates itself: it looks at start and every 6 hours, downloads in the background, and installs only when you press **Restart and update** in the notice or in the Workshop's **Updates** section, where you can also turn checking off.
+From 0.1.2-Prototype on, the installed app finds new releases and updates itself (earlier releases cannot): it looks at start and every 6 hours, downloads in the background, and installs only when you press **Restart and update** in the notice or in the Workshop's **Updates** section, where you can also turn checking off.
 The macOS updater checks GitHub's public release list and identifies itself by app name and version.
 On macOS, a prerelease build can find prereleases and a stable build follows stable releases.
 On macOS Outlore replaces its own app after checking the download against the release's `SHA512SUMS.txt`; on Windows and Linux it uses `electron-updater`, which has not been run on those systems yet.
