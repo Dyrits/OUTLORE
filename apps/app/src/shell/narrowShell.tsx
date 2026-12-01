@@ -62,7 +62,7 @@ export function NarrowShell({
   const isBarShown = shell.hasBar && !isKeyboardOpen;
   const clearance = barClearanceOf(barBottom);
   // The realm, quest and errand the bar holds follow the screen on show, and stay while another screen shows.
-  const { data: listed } = useServiceQuery(client, listedMissions.request, listedMissions.key);
+  const { data: listed } = useServiceQuery(client, listedMissions);
   const questRealm = questRealmOf(listed?.missions.find((mission) => mission.id === location.openMission) ?? null);
   const [selection, setSelection] = useState(emptySelection);
   const [chooser, setChooser] = useState<ChoiceKind | null>(null);
@@ -72,17 +72,12 @@ export function NarrowShell({
   const { isMenuOpen, listedRealm, openMission, openThread, place } = location;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the screen or side menu on show is what closes the sheet.
   useEffect(() => setChooser(null), [isMenuOpen, listedRealm, openMission, openThread, place]);
-  const { data: everything } = useServiceQuery(
-    client,
-    chooser === "realm" || chooser === "quest" ? allMissions.request : null,
-    allMissions.key,
-  );
+  const { data: everything } = useServiceQuery(client, chooser === "realm" || chooser === "quest" ? allMissions : null);
   const { data: questDetail } = useServiceQuery(
     client,
     chooser === "errand" && selection.quest !== null
       ? { _tag: "ReadMission", missionId: selection.quest, threadId: null }
       : null,
-    `${selection.quest}:top`,
   );
   const followed = selectionOf(selection, location, questRealm);
   const reconciled =

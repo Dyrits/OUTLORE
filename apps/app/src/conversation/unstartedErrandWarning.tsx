@@ -23,17 +23,13 @@ export function UnstartedErrandWarning({
   thread: MissionDetail["thread"];
 }) {
   const [isTrimming, setIsTrimming] = useState(false);
-  const { data: context } = useServiceQuery(
-    client,
-    {
-      _tag: "PreviewStartingContext",
-      harness: thread.harness,
-      model: thread.model,
-      parentThreadId: thread.parentId ?? thread.id,
-      text: "",
-    },
-    `starting:${thread.parentId}:${thread.harness}:${thread.model}:`,
-  );
+  const { data: context } = useServiceQuery(client, {
+    _tag: "PreviewStartingContext",
+    harness: thread.harness,
+    model: thread.model,
+    parentThreadId: thread.parentId ?? thread.id,
+    text: "",
+  });
   if (context === null || !context.isOverWarning) return null;
   return (
     <>

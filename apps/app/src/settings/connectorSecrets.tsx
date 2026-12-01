@@ -1,5 +1,4 @@
 import type { ConnectorCard } from "@outlore/contracts";
-import { useState } from "react";
 import { Text, View } from "react-native";
 import { storingRefusalOf } from "../connectors";
 import type { ServiceClient } from "../foundation/client";
@@ -23,8 +22,7 @@ export function ConnectorSecrets({
   onChanged: () => void;
   onOpenVault: () => void;
 }) {
-  const [revision, setRevision] = useState(0);
-  const { data: view, error } = useServiceQuery(client, { _tag: "ReadVault" }, `vault:${revision}`);
+  const { data: view, error, refresh } = useServiceQuery(client, { _tag: "ReadVault" });
   if (view === null) return <Text style={error === null ? styles.muted : styles.error}>{error ?? "Reading…"}</Text>;
   const refusal = storingRefusalOf(view);
   return (
@@ -34,7 +32,7 @@ export function ConnectorSecrets({
           client={client}
           key={kind}
           onChanged={() => {
-            setRevision((value) => value + 1);
+            refresh();
             onChanged();
           }}
           refusal={refusal}

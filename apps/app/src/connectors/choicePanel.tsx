@@ -6,7 +6,7 @@ import { styles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
 import { Toggle } from "../ui/controls";
-import { choiceOfSwitch, choiceViewOf, levelKeyOf } from "./connectorChoices";
+import { choiceOfSwitch, choiceViewOf } from "./connectorChoices";
 
 /** The choices for one placement. Errands share their quest's choice. */
 export function ConnectorChoicePanel({
@@ -18,7 +18,7 @@ export function ConnectorChoicePanel({
   hasHeading?: boolean;
   level: ConnectorChoiceLevel;
 }) {
-  const { data, error } = useServiceQuery(client, { _tag: "ReadConnectorChoices", level }, levelKeyOf(level));
+  const { data, error } = useServiceQuery(client, { _tag: "ReadConnectorChoices", level });
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isBusy, setBusy] = useState(false);
   const save = (connectorId: string, choice: "On" | "Off" | "Reset") => {

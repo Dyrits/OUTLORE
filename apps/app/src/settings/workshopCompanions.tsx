@@ -19,7 +19,7 @@ import { customFocusOf, type WorkshopFocus } from "./workshopTabs";
 
 /** The Workshop's Companions panel opens on the default stack or the selected preset. */
 export function WorkshopCompanions({ client }: { client: ServiceClient }) {
-  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" }, "settings");
+  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   const { data: harnesses } = useHarnesses(client);
   const session = useWorkshopSession();
   const [error, setError] = useState<string | null>(null);

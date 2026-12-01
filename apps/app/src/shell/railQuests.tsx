@@ -53,7 +53,7 @@ function SideQuests({
   shouldShowAgentThreads: boolean;
   title: string;
 }) {
-  const { data: threads } = useServiceQuery(client, { _tag: "ReadThreadTree", missionId }, `${missionId}:tree`);
+  const { data: threads } = useServiceQuery(client, { _tag: "ReadThreadTree", missionId });
   const [error, setError] = useState<string | null>(null);
   if (threads === null) return null;
   const outline = errandPreviewOf(threads, { collapsed, selectedThread, shouldShowAgentThreads });

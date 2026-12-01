@@ -22,7 +22,7 @@ export function PhoneErrandStarter({
   onOpened: (threadId: ThreadId) => void;
 }) {
   // The quest's own thread, which the new errand hangs from; the quest's conversation reads it under the same key.
-  const { data } = useServiceQuery(client, { _tag: "ReadMission", missionId, threadId: null }, `${missionId}:top`);
+  const { data } = useServiceQuery(client, { _tag: "ReadMission", missionId, threadId: null });
   return (
     <ErrandStarter
       chrome={

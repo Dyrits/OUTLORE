@@ -9,7 +9,7 @@ import { RitualCompanionFields } from "./ritualCompanionFields";
 import { ritualStyles } from "./ritualStyles";
 
 export function RitualCompanions({ client, missionId }: { client: ServiceClient; missionId: MissionId }) {
-  const { data: ritual, error } = useServiceQuery(client, { _tag: "ReadRitual", missionId }, `ritual:${missionId}`);
+  const { data: ritual, error } = useServiceQuery(client, { _tag: "ReadRitual", missionId });
   if (error !== null) return <Text style={styles.error}>{error}</Text>;
   return ritual === null ? null : <RitualCompanionEditor client={client} key={ritual.id} ritual={ritual} />;
 }

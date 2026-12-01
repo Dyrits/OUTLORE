@@ -34,8 +34,8 @@ export function BudgetScreen({
   title: string;
   onBack: () => void;
 }) {
-  const { data, error } = useServiceQuery(client, { _tag: "ReadBudget", missionId }, `budget:${missionId ?? "global"}`);
-  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" }, "settings");
+  const { data, error } = useServiceQuery(client, { _tag: "ReadBudget", missionId });
+  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   const saveLimits = (limits: BudgetLimits) =>
     missionId !== null
       ? client.request({ _tag: "SetMissionBudget", limits, missionId })

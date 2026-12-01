@@ -33,7 +33,7 @@ export function ChannelQuests({
   realmId: WorkspaceId | null;
   show: "Quests" | "Rituals";
 }) {
-  const { data, error } = useServiceQuery(client, listedMissions.request, listedMissions.key);
+  const { data, error } = useServiceQuery(client, listedMissions);
   const { failure, isStarting, start } = useStartQuest(client, realmId, onOpen);
   const showRituals = show === "Rituals";
   const missions = latestFirstOf(inRealmOf(data?.missions ?? [], realmId, showRituals ? "Ritual" : "Quest"));

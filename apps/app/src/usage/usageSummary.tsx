@@ -160,8 +160,8 @@ const levelColors = { normal: colors.textSecondary, reached: colors.danger, warn
 
 /** What the owner still has, beside what was used: the global budget, each account's budget, and the limits a plan reports. */
 export function UsageAllowances({ client }: { client: ServiceClient }) {
-  const { data: global } = useServiceQuery(client, { _tag: "ReadBudget", missionId: null }, "usage-global-budget");
-  const { data: accounts } = useServiceQuery(client, { _tag: "ReadAccountBudgets" }, "usage-account-budgets");
+  const { data: global } = useServiceQuery(client, { _tag: "ReadBudget", missionId: null });
+  const { data: accounts } = useServiceQuery(client, { _tag: "ReadAccountBudgets" });
   const { isGlobalBudgetSet, lines } = allowanceLinesOf(global, accounts ?? []);
   return (
     <View accessibilityLabel="Allowances" style={{ gap: 8 }}>

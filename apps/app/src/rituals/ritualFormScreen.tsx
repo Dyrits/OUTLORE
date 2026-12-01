@@ -44,11 +44,7 @@ function EditingRitualForm({
   onOpened: (missionId: MissionId) => void;
   target: { kind: "edit"; missionId: MissionId };
 }) {
-  const { data: ritual } = useServiceQuery(
-    client,
-    { _tag: "ReadRitual", missionId: target.missionId },
-    `ritual:${target.missionId}`,
-  );
+  const { data: ritual } = useServiceQuery(client, { _tag: "ReadRitual", missionId: target.missionId });
   if (ritual === null) return null;
   return <RitualFormBody client={client} onClose={onClose} onOpened={onOpened} ritual={ritual} target={null} />;
 }

@@ -9,7 +9,8 @@ import {
 } from "@outlore/contracts";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
-import { listedMissions } from "../../src/foundation/queries";
+import { allMissions, listedMissions } from "../../src/foundation/queries";
+import { requestKeyOf } from "../../src/foundation/requestSharing";
 import { createRequestOf } from "../../src/rituals/ritualCreate";
 import {
   deleteRitualConfirm,
@@ -66,8 +67,8 @@ const realm = (id: string): WorkspaceChoice =>
 
 describe("the realm's lists asking for its Rituals", () => {
   it("sends includeRituals, so the Rituals come with the quests of the realm", () => {
-    expect(listedMissions.request).toMatchObject({ _tag: "ListMissions", includeRituals: true, isArchived: false });
-    expect(listedMissions.key).not.toBe("missions:all");
+    expect(listedMissions).toMatchObject({ _tag: "ListMissions", includeRituals: true, isArchived: false });
+    expect(requestKeyOf(listedMissions)).not.toBe(requestKeyOf(allMissions));
   });
   it("places a Ritual beside the quests of its realm, or with the realm-less quests in no realm", () => {
     const missions = [

@@ -29,14 +29,14 @@ export function ChannelHistory({
   onOpenThread: (missionId: MissionId, threadId: ThreadId) => void;
   realmId: WorkspaceId | null;
 }) {
-  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" }, "settings");
+  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   // Quests start unfolded here, so their errands show; the owner folds any quest or errand.
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const toggle = (id: string) => setCollapsed((current) => toggledFold(current, id));
-  const { data } = useServiceQuery(client, listedMissions.request, listedMissions.key);
+  const { data } = useServiceQuery(client, listedMissions);
   // Archived quests stay out until the owner asks; they are read from the Archived view and drawn among the rest.
   const [isArchivedShown, setIsArchivedShown] = useState(false);
-  const { data: archived } = useServiceQuery(client, archivedMissions.request, archivedMissions.key);
+  const { data: archived } = useServiceQuery(client, archivedMissions);
   // The realm's things: its quests and, beside them, its Rituals (CHG-0616).
   const missions = historyQuestsOf(data?.missions ?? [], archived?.missions ?? [], realmId, isArchivedShown);
   const archivedIds: ReadonlySet<string> = new Set((archived?.missions ?? []).map((mission) => mission.id));

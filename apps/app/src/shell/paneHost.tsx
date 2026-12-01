@@ -82,10 +82,9 @@ export const PaneHost = memo(function PaneHost({
   const { data } = useServiceQuery(
     client,
     missionId === null ? null : { _tag: "ReadMission", missionId, threadId: openThread },
-    `${missionId}:${openThread ?? "top"}`,
   );
   // The tree comes with the thread's read; while another thread loads, the previous chain stays on show.
-  const { data: missionList } = useServiceQuery(client, listedMissions.request, listedMissions.key);
+  const { data: missionList } = useServiceQuery(client, listedMissions);
   const [loadedThreads, setThreads] = useState(data?.threads ?? noThreads);
   useEffect(() => {
     if (missionId === null) setThreads(noThreads);

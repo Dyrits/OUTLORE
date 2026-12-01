@@ -1,4 +1,4 @@
-import type { ConnectorChoice, ConnectorChoiceCard, ConnectorChoiceLevel } from "@outlore/contracts";
+import type { ConnectorChoice, ConnectorChoiceCard } from "@outlore/contracts";
 
 // What a connector's switch shows at the Borderlands, a realm or a quest (connectors specification, Where a connector
 // is available): an ordinary switch with an "inherited" mark and a Reset that goes back to Inherit. Decided here, in
@@ -46,7 +46,3 @@ export const choiceViewOf = (
 
 /** The choice a turned switch stores: the switch's new position, made explicit. */
 export const choiceOfSwitch = (isOn: boolean): ConnectorChoice => (isOn ? "On" : "Off");
-
-/** The key a level's read is kept under, so each panel reads its own level once and again after a change. */
-export const levelKeyOf = (level: ConnectorChoiceLevel) =>
-  `connector-choices:${level._tag}:${level._tag === "Realm" ? level.realmId : level._tag === "Quest" ? level.missionId : ""}`;

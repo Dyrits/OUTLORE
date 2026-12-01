@@ -32,7 +32,7 @@ export function useThreadPresets(
   threadId: ThreadId,
   setError: (error: string | null) => void,
 ): PresetChoice | null {
-  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" }, "settings");
-  const { data: panel } = useServiceQuery(client, { _tag: "ReadThreadPanel", threadId }, `companion:${threadId}`);
+  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
+  const { data: panel } = useServiceQuery(client, { _tag: "ReadThreadPanel", threadId });
   return settings === null ? null : presetChoiceOf(client, threadId, settings, panel?.backups ?? null, setError);
 }

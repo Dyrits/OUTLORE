@@ -22,7 +22,7 @@ export function PricesCard({
   onSave: (change: SettingsChange) => Promise<void> | void;
   settings: Settings;
 }) {
-  const { data: status } = useServiceQuery(client, { _tag: "ReadPriceStatus" }, `prices:${settings.shouldFetchPrices}`);
+  const { data: status } = useServiceQuery(client, { _tag: "ReadPriceStatus" });
   const [error, setError] = useState<string | null>(null);
   const refresh = () =>
     client.request({ _tag: "RefreshPrices" }).then(

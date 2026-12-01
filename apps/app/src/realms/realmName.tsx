@@ -33,7 +33,7 @@ export function RealmName({
     edit(null);
     setBusy(true);
     try {
-      const active = await client.request(allMissions.request);
+      const active = await client.request(allMissions);
       if (!shouldAllowDuplicateName && hasRealmNameCollision(name, active.workspaces, realm.id)) {
         setPending(name);
         return;

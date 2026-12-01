@@ -1,6 +1,7 @@
 import type { Request, ResultOf } from "@outlore/contracts";
 import { useEffect, useState } from "react";
 import { messageOf, type ServiceClient } from "./client";
+import { requestKeyOf } from "./requestSharing";
 
 type QueryEntry = {
   data: unknown | null;
@@ -98,25 +99,26 @@ const releaseWhenUnused = (entry: QueryEntry) => {
 const noSnapshot = { data: null, error: null };
 
 /**
- * Runs a query now and again after every committed change, sharing one subscription and retaining unchanged results per client and key.
+ * Runs a query now and again after every committed change, sharing one subscription and retaining unchanged results per client and request.
  * A null request reads nothing and shows no data, for a panel with nothing to ask yet.
  */
-export function useServiceQuery<R extends Request>(client: ServiceClient, request: R | null, key: string) {
+export function useServiceQuery<R extends Request>(client: ServiceClient, request: R | null) {
+  const identity = request === null ? null : requestKeyOf(request);
   const [snapshot, setSnapshot] = useState<{ data: ResultOf<R["_tag"]> | null; error: string | null }>(() => {
-    const cached = request === null ? undefined : queryCaches.get(client)?.get(key);
+    const cached = identity === null ? undefined : queryCaches.get(client)?.get(identity);
     return {
       data: (cached?.data ?? null) as ResultOf<R["_tag"]> | null,
       error: cached?.error ?? null,
     };
   });
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the key identifies the request.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: identity is the canonical form of request.
   useEffect(() => {
-    if (request === null) {
+    if (request === null || identity === null) {
       setSnapshot((previous) => (previous.data === null && previous.error === null ? previous : noSnapshot));
       return;
     }
-    const current = entryFor(client, request, key);
+    const current = entryFor(client, request, identity);
     const sync = () => {
       const nextData = current.data as ResultOf<R["_tag"]> | null;
       const nextError = current.error;
@@ -138,11 +140,11 @@ export function useServiceQuery<R extends Request>(client: ServiceClient, reques
       current.listeners.delete(sync);
       if (current.listeners.size === 0) releaseWhenUnused(current);
     };
-  }, [client, key, request === null]);
+  }, [client, identity]);
 
   const refresh = () => {
-    if (request === null) return;
-    const current = queryCaches.get(client)?.get(key);
+    if (identity === null) return;
+    const current = queryCaches.get(client)?.get(identity);
     if (current !== undefined) void loadEntry(client, current);
   };
 

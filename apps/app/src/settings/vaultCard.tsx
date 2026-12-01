@@ -8,8 +8,8 @@ import { SettingsCard, SettingsRule } from "./settingsParts";
 
 /** The Vault's state and protection, and the secrets no connector panel holds. It only returns their metadata. */
 export function VaultCard({ client }: { client: ServiceClient }) {
-  const vault = useServiceQuery(client, { _tag: "ReadVault" }, "vault");
-  const connectors = useServiceQuery(client, { _tag: "ListConnectors" }, "connectors");
+  const vault = useServiceQuery(client, { _tag: "ReadVault" });
+  const connectors = useServiceQuery(client, { _tag: "ListConnectors" });
   const view = vault.data;
   return (
     <SettingsCard icon="shield" title="The Vault">

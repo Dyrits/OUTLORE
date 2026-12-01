@@ -113,7 +113,7 @@ function AccountBudgetRow({ budget, client }: { budget: AccountBudget; client: S
  * credits bought on a day. Outlore counts only its own turns on the account, and the card says so.
  */
 export function AccountBudgetsCard({ client }: { client: ServiceClient }) {
-  const { data: budgets } = useServiceQuery(client, { _tag: "ReadAccountBudgets" }, "account-budgets");
+  const { data: budgets } = useServiceQuery(client, { _tag: "ReadAccountBudgets" });
   return (
     <SettingsCard icon="gem" title="Account budgets and credits">
       <Text style={styles.muted}>

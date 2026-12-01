@@ -53,11 +53,7 @@ export const PaneThread = memo(function PaneThread({
   tabMemory?: QuestTabMemory | undefined;
   threadId: ThreadId;
 }) {
-  const { data, error } = useServiceQuery(
-    client,
-    { _tag: "ReadMission", missionId, threadId },
-    `${missionId}:${threadId}:pane`,
-  );
+  const { data, error } = useServiceQuery(client, { _tag: "ReadMission", missionId, threadId });
   // A query for a newly opened thread answers after the previous one; draw only what matches.
   const detail = data !== null && data.thread.id === threadId ? data : null;
   const [tab, setTab] = useState<PaneTabName>(() =>

@@ -46,11 +46,11 @@ export function UsageScreen({ client, isEmbedded = false }: { client: ServiceCli
   const [metric, setMetric] = useState<UsageMetric>("Cost");
   const [dimension, setDimension] = useState<UsageDimension>("Harness");
   const [filters, setFilters] = useState<ReadonlyArray<ChosenFilter>>([]);
-  const { data, error } = useServiceQuery(
-    client,
-    { _tag: "ReadUsage", filters: filters.map(({ dimension, key }) => ({ dimension, key })), period },
-    `usage:${JSON.stringify({ filters: filters.map(({ dimension, key }) => [dimension, key]), period })}`,
-  );
+  const { data, error } = useServiceQuery(client, {
+    _tag: "ReadUsage",
+    filters: filters.map(({ dimension, key }) => ({ dimension, key })),
+    period,
+  });
   // A refused read leaves the report of the period before on hand; it is not shown under the period that was refused.
   const report = error === null ? data : null;
   const choose = (choice: RangeChoice) => {

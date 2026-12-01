@@ -12,7 +12,7 @@ import { SettingsCard } from "./settingsParts";
  * devices see it. It starts as the machine's name; a blank name returns to that. From a paired device it names the host.
  */
 export function ComputerNameCard({ client, onRenamed }: { client: ServiceClient; onRenamed: () => void }) {
-  const { data: current, error: readError } = useServiceQuery(client, { _tag: "ReadHostName" }, "host-name");
+  const { data: current, error: readError } = useServiceQuery(client, { _tag: "ReadHostName" });
   const [name, setName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const shown = name ?? current ?? "";

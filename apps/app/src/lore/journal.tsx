@@ -127,7 +127,7 @@ export function JournalScreen({
   onBack: () => void;
   title: string;
 }) {
-  const { data: journal, error } = useServiceQuery(client, { _tag: "ReadJournal", missionId }, `journal:${missionId}`);
+  const { data: journal, error } = useServiceQuery(client, { _tag: "ReadJournal", missionId });
   return (
     <View style={styles.screen}>
       <View style={styles.header}>

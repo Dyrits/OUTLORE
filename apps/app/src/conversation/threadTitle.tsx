@@ -110,7 +110,7 @@ function QuestTitle({
   onOpenMission: (id: MissionId) => void;
   onShowParent?: () => void;
 }) {
-  const { data } = useServiceQuery(client, listedMissions.request, listedMissions.key);
+  const { data } = useServiceQuery(client, listedMissions);
   const isRitual = detail.mission.ritual !== null;
   const id = detail.mission.id;
   const state = data?.missions.find((mission) => mission.id === id)?.state ?? detail.thread.state;

@@ -25,7 +25,7 @@ it("shows completed reads during host changes, queues one follow-up, and ignores
     return { close: () => {}, isOpen: true, send: sent };
   };
   const client = await ServiceClient.connectThrough(open, "fixture-host");
-  useServiceQuery(client, { _tag: "ReadChronicle" }, "chronicle");
+  useServiceQuery(client, { _tag: "ReadChronicle" });
   receive(JSON.stringify({ _tag: "Changed", sequence: 1 }));
   receive(JSON.stringify({ _tag: "Changed", sequence: 2 }));
   receive(JSON.stringify({ _tag: "Success", id: "1", value: [] }));
@@ -56,7 +56,7 @@ const connected = async () => {
 it("asks nothing for a null request", async () => {
   const { client, sent } = await connected();
   const shown = setSnapshot.mock.calls.length;
-  useServiceQuery(client, null, "nothing");
+  useServiceQuery(client, null);
   await Promise.resolve();
   expect(sent).not.toHaveBeenCalled();
   expect(setSnapshot.mock.calls.slice(shown).map(([update]) => shownBy(update))).toEqual([{ data: null, error: null }]);
@@ -66,11 +66,11 @@ it("asks nothing for a null request", async () => {
 it("keeps the shared subscription through Strict Mode's cleanup and remount, and releases it once nobody listens", async () => {
   const { client, receive, sent } = await connected();
   cleanups.length = 0;
-  useServiceQuery(client, { _tag: "ReadChronicle" }, "strict");
+  useServiceQuery(client, { _tag: "ReadChronicle" });
   expect(sent).toHaveBeenCalledTimes(1);
   // Strict Mode runs the cleanup and then the effect again before anything else happens.
   for (const cleanup of cleanups.splice(0)) cleanup();
-  useServiceQuery(client, { _tag: "ReadChronicle" }, "strict");
+  useServiceQuery(client, { _tag: "ReadChronicle" });
   await Promise.resolve();
   expect(sent).toHaveBeenCalledTimes(1);
   // The subscription survived: a change still reads again.
@@ -90,8 +90,8 @@ it("keeps the shared subscription through Strict Mode's cleanup and remount, and
 
 it("reads again only when a change touched a topic the read follows", async () => {
   const { client, receive, sent } = await connected();
-  useServiceQuery(client, { _tag: "ReadChronicle" }, "topics-work");
-  useServiceQuery(client, { _tag: "ReadSettings" }, "topics-settings");
+  useServiceQuery(client, { _tag: "ReadChronicle" });
+  useServiceQuery(client, { _tag: "ReadSettings" });
   expect(sent).toHaveBeenCalledTimes(2);
   receive(JSON.stringify({ _tag: "Success", id: "1", value: [] }));
   receive(JSON.stringify({ _tag: "Success", id: "2", value: {} }));
@@ -133,7 +133,7 @@ it("shares one request between equal queries asked together, and asks again afte
 
 it("refreshes the same cache entry in place without clearing data", async () => {
   const { client, receive, sent } = await connected();
-  const query = useServiceQuery(client, { _tag: "ListConnectors" }, "connectors-refresh");
+  const query = useServiceQuery(client, { _tag: "ListConnectors" });
   expect(sent).toHaveBeenCalledTimes(1);
   receive(JSON.stringify({ _tag: "Success", id: "1", value: [] }));
   await Promise.resolve();

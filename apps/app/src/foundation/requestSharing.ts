@@ -1,6 +1,7 @@
 import {
   isAffectedBy,
   isQueryTag,
+  type Request,
   type RequestTag,
   Results,
   type ServerFrame,
@@ -8,6 +9,17 @@ import {
   type Topic,
 } from "@outlore/contracts";
 import { Schema } from "effect";
+
+const sortedFields = (_name: string, value: unknown) =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)))
+    : value;
+
+/**
+ * A request's identity: equal requests, whatever order their fields were written in, give the same text.
+ * Both the connection (to share one read in flight) and a screen's cache (to keep one entry per read) tell requests apart by it.
+ */
+export const requestKeyOf = (request: Request) => JSON.stringify(request, sortedFields);
 
 /** A request the service refused or failed, carrying its error. */
 export class RequestFailed extends Error {

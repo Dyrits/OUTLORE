@@ -18,7 +18,7 @@ export function PermissionsSetting({
   onOpenStanding: () => void;
   settings: Settings;
 }) {
-  const { data: view } = useServiceQuery(client, { _tag: "ReadPermissions", missionId: null }, "permissions-all");
+  const { data: view } = useServiceQuery(client, { _tag: "ReadPermissions", missionId: null });
   return (
     <PermissionModeCard
       mode={settings.defaultPermissionMode}

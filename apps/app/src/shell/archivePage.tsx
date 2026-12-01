@@ -13,11 +13,10 @@ import { Button } from "../ui/button";
 
 /** Archived realms, including empty ones, and archived quests remain recoverable from the same destination. */
 export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpen: (id: MissionId) => void }) {
-  const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState("");
   const request = { _tag: "ListMissions", isArchived: true, search, state: null, workspaceId: null } as const;
-  const { data, error } = useServiceQuery(client, request, `archive:${search}:${attempt}`);
-  const realms = useServiceQuery(client, { _tag: "ListArchivedRealms" }, `archived-realms:${attempt}`);
+  const { data, error, refresh } = useServiceQuery(client, request);
+  const realms = useServiceQuery(client, { _tag: "ListArchivedRealms" });
   const [restoring, setRestoring] = useState<RealmArchivePreview | null>(null);
   const barClearance = useBarClearance();
   const shown = matchingArchivedRealmsOf(realms.data ?? [], search);
@@ -37,7 +36,13 @@ export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpe
             <Text accessibilityRole="alert" style={styles.error}>
               {error ?? realms.error}
             </Text>
-            <Button label="Retry" onPress={() => setAttempt((current) => current + 1)} />
+            <Button
+              label="Retry"
+              onPress={() => {
+                refresh();
+                realms.refresh();
+              }}
+            />
           </View>
         )}
         {(data === null || realms.data === null) && error === null && realms.error === null && (

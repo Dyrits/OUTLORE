@@ -34,12 +34,8 @@ export function OpenThreadForm({
   parent: ThreadView;
 }) {
   const { data: harnesses } = useHarnesses(client);
-  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" }, "settings");
-  const { data: parentPanel } = useServiceQuery(
-    client,
-    { _tag: "ReadThreadPanel", threadId: parent.id },
-    `parent:${parent.id}`,
-  );
+  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
+  const { data: parentPanel } = useServiceQuery(client, { _tag: "ReadThreadPanel", threadId: parent.id });
   const [backups, setBackups] = useState<ReadonlyArray<BackupCompanion> | null>(null);
   const skills = useSkills(client, parent.workspace?.path ?? null);
   const [runner, setRunner] = useState<Runner>({
@@ -52,17 +48,13 @@ export function OpenThreadForm({
   const setModel = (chosen: ModelChoice) => setRunner({ ...runner, model: chosen });
   const [isTrimming, setIsTrimming] = useState(false);
   const request = useSettledText();
-  const { data: context } = useServiceQuery(
-    client,
-    {
-      _tag: "PreviewStartingContext",
-      harness: runner.harness,
-      model,
-      parentThreadId: parent.id,
-      text: request.settled,
-    },
-    `starting:${parent.id}:${runner.harness}:${model}:${request.settled}`,
-  );
+  const { data: context } = useServiceQuery(client, {
+    _tag: "PreviewStartingContext",
+    harness: runner.harness,
+    model,
+    parentThreadId: parent.id,
+    text: request.settled,
+  });
   const openWith = (shouldStartAnyway: boolean) => async (text: string, attachmentIds: ReadonlyArray<AttachmentId>) => {
     const opened = await client.request({
       _tag: "OpenThread",

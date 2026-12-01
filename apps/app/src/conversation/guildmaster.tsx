@@ -44,11 +44,10 @@ export function ChroniclerConversation({
   /** The screen the panel is open beside, which Chronicler reads with each message. */
   viewing: Viewing;
 }) {
-  const { data: place, error } = useServiceQuery(
-    client,
-    { _tag: "ReadGuildmaster", ...(channel === undefined ? {} : { channelId: channel.id }) },
-    channel === undefined ? "guildmaster" : `channel:${channel.id ?? "borderlands"}`,
-  );
+  const { data: place, error } = useServiceQuery(client, {
+    _tag: "ReadGuildmaster",
+    ...(channel === undefined ? {} : { channelId: channel.id }),
+  });
   if (place === null)
     return (
       <View style={local.page}>

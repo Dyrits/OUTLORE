@@ -69,11 +69,7 @@ export function LoreScreen({
   const [scope, setScope] = useState<LoreScope | null>(null);
   const [state, setState] = useState<LoreStateFilter | null>(null);
   const [historyOf, setHistoryOf] = useState<LoreEntryId | null>(null);
-  const { data, error } = useServiceQuery(
-    client,
-    { _tag: "ListIntel", scope, state, threadId, workspaceId },
-    `lore:${threadId ?? "all"}:${scope ?? "all"}:${state ?? "all"}:${workspaceId ?? "any"}`,
-  );
+  const { data, error } = useServiceQuery(client, { _tag: "ListIntel", scope, state, threadId, workspaceId });
   if (historyOf !== null) {
     return <LoreHistoryScreen client={client} loreEntryId={historyOf} onBack={() => setHistoryOf(null)} />;
   }
