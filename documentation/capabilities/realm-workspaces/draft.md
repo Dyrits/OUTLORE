@@ -21,12 +21,13 @@ Target hierarchy: `Realm > Outpost > Quest > Errand`.
 5. **Splits**: an arbitrary tree of horizontal and vertical splits, capped at four leaves. A Reply still opens to the right of its source. The layout is stored on the device, per Realm. Panes never mix Realms. A phone flattens the tree to a stack by recency. To be tried in the build.
 6. **Crests come back**, reduced: a Realm's Crest is a fixed shield whose color derives from its hue, with an emblem. CHG-0452 removed the first system.
 
-## Leaning (owner, 2026-12-01)
+## Agreed, second part (owner, 2026-12-01; CHG-0823)
 
-The owner likes round two's proposal 8 (search first, a Needs you and Running list, Outposts on one line with a flyout, Crests as a floating pill) and proposal 10 (saved split layouts as sidebar pins, each a mini-map).
-Round three mixes them.
-It implies: no quest list at rest, Errands never in the sidebar, a layout is per Realm and per device with at most four panes, a layout row shows the worst state of its panes, and on a phone a layout opens as a sheet listing its panes.
-Not yet confirmed by the owner as a decision.
+1. **Sidebar**: round two's proposals 8 and 10, "especially 10": search first, a Needs you and Running list, Outposts on one line with a flyout, Crests as a floating pill, and saved split layouts as the pins, each a mini-map. [Round three](../../art-direction/2026-12-01-realm-sidebar-options-3.html) mixes them.
+2. It implies: no quest list at rest, Errands never in the sidebar, a layout is per Realm and per device with at most four panes, a layout row shows the worst state of its panes, and on a phone a layout opens as a sheet listing its panes.
+3. **Look per Realm**, since the theme is per Realm ("it depends", the owner guessed per Realm).
+4. **Default Realm** of the migration: named **Iskios**, holding every existing Outpost and quest of no Outpost.
+5. **Alpha version**: `0.3.0-Alpha` (the owner's proposal, to confirm at the release).
 
 ## Proposed, not yet agreed
 
@@ -35,16 +36,14 @@ Not yet confirmed by the owner as a decision.
 3. **Chronicle**: per Realm in the first build. Attention marks for other hosts' Realms need several live connections and are deferred.
 4. **Unreachable host**: its Crest is dimmed with a mark, and opening it says the host is unreachable and offers a retry. Never a fallback to another host.
 5. **Phone**: the bar's Realms tab becomes Outposts; the Crests go in the side menu's bottom row, with the current Crest in the header; Hosts move to the Workshop.
-6. **Default Realm** created by the migration holds every existing Outpost and quest of no Outpost.
+6. The migration's default Realm is agreed above (Iskios).
 
 ## Open decisions
 
-1. Sidebar option for the inside of a Realm (six in round one, ten in round two, mixable; see their trade-offs). The owner has not chosen. Pins must be small: no large tile grid.
-2. Whether Errands leave the sidebar (options 1, 2, 3, 5, 6) or stay as two previews (option 4).
-3. Look per Realm or per device.
-4. Name of the default Realm, and whether one Realm receives all existing data.
-5. Where the pane chain is stored today (to check) and whether splits reuse it.
-6. The Alpha's version string and the order of work: rename batch, Realm entity and migration, bottom bar and Crests, theme, splits.
+1. How a layout is saved, named, pinned and restored (pane menu action, a name, per Realm and device), and what happens to a layout whose quest is archived.
+2. How the Outposts line behaves with many Outposts (overflow, order, pinned Outposts).
+3. Where the pane chain is stored today (to check) and whether splits reuse it.
+4. The order of work: rename batch, Realm entity and migration, bottom bar and Crests, theme, splits.
 
 ## Terms to carry into the glossary when this is built
 

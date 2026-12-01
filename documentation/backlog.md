@@ -1,7 +1,7 @@
 # Backlog
 
 - **Realm workspaces: Realms on top, Outposts inside, Crests and splits** (owner, 2026-12-01; [draft](capabilities/realm-workspaces/draft.md), [sidebar mockups](art-direction/2026-12-01-realm-sidebar-options.html)).
-  Do not build before the next Pre-Alpha release; it is the Alpha's work. First settle the open decisions in the draft: the sidebar option, Errands in the sidebar, Look per Realm or device, the default Realm, and the Alpha version.
+  Do not build before the next Pre-Alpha release; it is the Alpha's work. Agreed in CHG-0823 (sidebar proposals 8 and 10, Look per Realm, default Realm Iskios, version `0.3.0-Alpha`); settle the draft's remaining open decisions before the specification.
 
 - **Connector gaps, live checks** (connectors; built 2026-11-30 as CHG-0798 to CHG-0800, [proof](verification/2026-11-30-connector-gaps.md)).
   Remaining: install GitLab against `https://gitlab.hipay.org` with a real token, check GitHub lists its tools after the session handshake (CHG-0799 is unproven live), and decide whether other static-key HTTP entries should open a session too.
