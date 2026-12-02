@@ -61,7 +61,7 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
-- To resume Realm workspaces after Batch 4 and build Batch 5 (`CHG-0869` Batch 1 PR #13; `CHG-0870` Batch 2 PR #15; `CHG-0871` Batch 3 PR #17; `CHG-0872` Batch 4 Crests, Realm cards & switching, Realm sidebar, Quick open, Workshop Hosts, and active-Realm wiring committed at `62bd57b4` on `worktree/realms-redesign-batch4`, proof recorded; Batch 5 Arrangements store and 4×2 split panes with 380 px min width and LRU folding are next), read the [current handoff](.agents/handoffs/2026-12-02-0850-crests-realms-sidebar-batch4.md). Handoffs are shared and committed.
+- To resume Realm workspaces after all 5 batches (`CHG-0869`–`CHG-0873`: PR #13 Batch 1, PR #15 Batch 2, PR #17 Batch 3, PR #18 Batch 4, and Batch 5 Arrangements + 4×2 split panes committed at `e1504831` on `worktree/realms-redesign-batch5`, proofs recorded; CodeRabbit feedback on PR #15 and live desktop/Android visual check remain), read the [current handoff](.agents/handoffs/2026-12-02-0900-arrangements-splits-batch5.md). Handoffs are shared and committed.
 
 - To resume the wake restart-key fix after CodeRabbit's review of PR 12 (CHG-0861 on `fix/wake-restart-key`, rebased onto `origin/main` at `d11269a5`: a wake keeps its process when only the connector tools changed, a changed permission or sandbox still fails it; pool and Claude tests pass; the force-with-lease push, the reply on the PR and a live check remain), read the [current handoff](.agents/handoffs/2026-12-01-1425-wake-restart-key-review.md). Handoffs are shared and committed.
 
