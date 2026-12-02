@@ -1,4 +1,4 @@
-import { type QuickOpenActionDefinition, quickOpenActions } from "./quickOpenActions";
+import { type QuickOpenActionDefinition, quickOpenActions, reopenPaneAction } from "./quickOpenActions";
 import {
   type QuickOpenEntry,
   type QuickOpenErrandItem,
@@ -24,6 +24,8 @@ export type {
 
 /** The inputs required to rank Quick open results. */
 export type QuickOpenInput = {
+  /** Whether the open quest has a closed pane to bring back, which adds that action. */
+  readonly canReopenPane?: boolean;
   readonly currentRealmId: string;
   /** The current Realm's errands the host found for the query. */
   readonly errands?: readonly QuickOpenErrandItem[];
@@ -37,6 +39,10 @@ export type QuickOpenInput = {
 };
 
 const matchesQuery = (text: string | null, needle: string): boolean => text?.toLowerCase().includes(needle) ?? false;
+
+// Reopening stands after the two ways of starting a quest, where the agreed list has it.
+const actionsOf = (input: QuickOpenInput): readonly QuickOpenActionDefinition[] =>
+  input.canReopenPane === true ? quickOpenActions.toSpliced(2, 0, reopenPaneAction) : quickOpenActions;
 
 const questEntryOf = (
   quest: QuickOpenQuestItem,
@@ -110,7 +116,7 @@ export function rankQuickOpen(input: QuickOpenInput): readonly QuickOpenEntry[] 
         recentEntries.push(questEntryOf(quest, "recent", quest.realmId === input.currentRealmId));
       }
     }
-    return [...recentEntries, ...quickOpenActions.map(actionEntryOf)];
+    return [...recentEntries, ...actionsOf(input).map(actionEntryOf)];
   }
 
   const currentQuests: QuickOpenEntry[] = [];
@@ -151,7 +157,9 @@ export function rankQuickOpen(input: QuickOpenInput): readonly QuickOpenEntry[] 
       title: realm.realmName,
     }));
 
-  const matchingActions = quickOpenActions.filter((action) => matchesQuery(action.label, needle)).map(actionEntryOf);
+  const matchingActions = actionsOf(input)
+    .filter((action) => matchesQuery(action.label, needle))
+    .map(actionEntryOf);
 
   return [
     ...currentQuests,

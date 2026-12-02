@@ -1,3 +1,6 @@
+/** The key a quest's closed panes are remembered under on one host. */
+export const closedPaneScopeOf = (hostKey: string, questId: string): string => `${hostKey}\u0000${questId}`;
+
 /** The most closed panes remembered for one quest. */
 const rememberedPanes = 10;
 

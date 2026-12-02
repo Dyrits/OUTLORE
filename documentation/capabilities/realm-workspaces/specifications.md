@@ -69,10 +69,10 @@ From top to bottom:
 
 - **Quick open** is a window centered over the panes, like a browser's new tab, opened by the search field, by ⌘K, and by ⌘T for a new pane.
 - Its field searches the quests, errands and Outposts of the current Realm by name; with an empty field it lists the recently opened quests, then the actions.
-- Each row shows the item's Outpost and state; Enter opens a quest as its Arrangement was left, or switches to it when it is already open, and ⌘Enter opens it in a new split.
+- Each row shows the item's Outpost and state; Enter opens a quest as its Arrangement was left, or switches to it when it is already open; ⌘Enter opens an errand in a new split of the open quest's panes and opens a quest as Enter does, since each quest has its own panes.
 - Quests of the host's other Realms come after the current Realm's, each with its Realm's Crest, and opening one switches Realm.
 - The Realms of other hosts are listed by name only, from their cards, and opening one switches host; their quests are not searched, since one host link is open at a time.
-- The actions are New quest, New quest in an Outpost (which turns the list into the Realm's Outpost chooser), Open the Chronicle, Open the Archive, Open Lore and Open the Workshop, each with its shortcut; Reopen the last closed pane joins them once the panes are an Arrangement the app closes panes in.
+- The actions are New quest, New quest in an Outpost (which turns the list into the Realm's Outpost chooser), Open the Chronicle, Open the Archive, Open Lore and Open the Workshop, each with its shortcut; Reopen the last closed pane (⇧⌘T) joins them while the open quest has a closed pane to bring back.
 - On the phone, Quick open is a full-screen sheet opened by the search button of the side menu.
 
 ### Arrangements and Pins

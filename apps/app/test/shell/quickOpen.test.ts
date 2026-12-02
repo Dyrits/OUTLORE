@@ -286,6 +286,25 @@ describe("ranking Quick open entries", () => {
 });
 
 describe("rendering QuickOpenModal", () => {
+  it("offers to reopen the last closed pane only where the open quest has one", () => {
+    const markupWhen = (canReopenPane: boolean) =>
+      renderToStaticMarkup(
+        createElement(QuickOpenModal, {
+          canReopenPane,
+          currentRealmId: "realm-personal",
+          isVisible: true,
+          onClose: noop,
+          onSelect: noop,
+          otherHostRealms: sampleOtherHostRealms,
+          outposts: sampleOutposts,
+          quests: sampleQuests,
+          recentQuestIds: [],
+        }),
+      );
+    expect(markupWhen(true)).toContain("Reopen the last closed pane");
+    expect(markupWhen(false)).not.toContain("Reopen the last closed pane");
+  });
+
   it("renders nothing while hidden", () => {
     const markup = renderToStaticMarkup(
       createElement(QuickOpenModal, {

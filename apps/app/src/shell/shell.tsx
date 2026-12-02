@@ -344,6 +344,7 @@ export function Shell(
                     {isFloating && floatingSidebar}
                     <DesktopQuickOpen
                       client={client}
+                      dispatch={props.dispatch}
                       isVisible={isQuickOpenShown}
                       location={props.location}
                       onClose={closeQuickOpen}

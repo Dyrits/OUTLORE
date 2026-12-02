@@ -27,6 +27,8 @@ const focusableSelector = 'a[href], button, input, textarea, select, [tabindex]:
 
 /** Props for the Quick open modal and phone sheet. */
 export type QuickOpenModalProps = {
+  /** Whether the open quest has a closed pane to bring back. */
+  readonly canReopenPane?: boolean;
   readonly currentRealmId: string;
   /** The errands the host found for the query, as rows of the current Realm's section. */
   readonly errands?: readonly QuickOpenErrandItem[];
@@ -50,6 +52,7 @@ export type QuickOpenModalProps = {
 
 /** Renders the centered Quick open window on desktop or a full-screen sheet on narrow screens. */
 export function QuickOpenModal({
+  canReopenPane = false,
   currentRealmId,
   errands,
   failure = null,
@@ -74,6 +77,7 @@ export function QuickOpenModal({
   const entries = useMemo(
     () =>
       rankQuickOpen({
+        canReopenPane,
         currentRealmId,
         ...(errands !== undefined ? { errands } : {}),
         ...(isChoosingOutpost ? { isChoosingOutpost: true } : {}),
@@ -83,7 +87,17 @@ export function QuickOpenModal({
         quests,
         recentQuestIds,
       }),
-    [currentRealmId, errands, isChoosingOutpost, otherHostRealms, outposts, query, quests, recentQuestIds],
+    [
+      canReopenPane,
+      currentRealmId,
+      errands,
+      isChoosingOutpost,
+      otherHostRealms,
+      outposts,
+      query,
+      quests,
+      recentQuestIds,
+    ],
   );
   const groups = useMemo(() => groupQuickOpenEntries(entries), [entries]);
   const indexById = useMemo(() => new Map(entries.map((entry, index) => [entry.id, index] as const)), [entries]);
@@ -197,7 +211,7 @@ export function QuickOpenModal({
     const chosen = entries[boundedIndex];
     if (chosen !== undefined) onSelect(chosen);
   };
-  const openHint = onOpenInSplit !== undefined ? " · ⌘Enter to open in a split" : "";
+  const openHint = onOpenInSplit !== undefined ? " · ⌘Enter splits an errand" : "";
 
   return (
     <View style={[StyleSheet.absoluteFill, local.overlay, isNarrow ? local.overlayNarrow : local.overlayDesktop]}>

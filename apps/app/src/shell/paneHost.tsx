@@ -9,6 +9,7 @@ import { makeThemedStyles } from "../foundation/theme";
 import { pinActionOf } from "../quests/pinAction";
 import { localHostKey } from "../realms";
 import { type LayoutBounds, PaneTreeHost, paneIdsOf, usePaneTree } from "./arrangement";
+import { closedPaneScopeOf } from "./arrangement/closedPanes";
 import { PaneDropZone } from "./paneDrag";
 import type { PaneHostProps } from "./paneHostProps";
 import {
@@ -92,7 +93,7 @@ export const PaneHost = memo(function PaneHost({
     threads: quest.threads,
     topThreadId: topThreadId ?? "",
   };
-  const scope = questId === null ? null : `${hostKey}\u0000${questId}`;
+  const scope = questId === null ? null : closedPaneScopeOf(hostKey, questId);
   const notice = usePaneNotice();
   const opening = usePaneOpening({
     notify: notice.notify,

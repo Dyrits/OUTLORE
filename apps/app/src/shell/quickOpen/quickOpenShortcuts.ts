@@ -42,6 +42,7 @@ const chords = {
   "open-workshop": { code: "Comma", isShifted: false, key: ",", label: "," },
   // A new pane starts from Quick open too: it is where the owner chooses what the pane holds.
   "quick-open": { code: "KeyK", isShifted: false, key: "k", label: "K" },
+  "reopen-pane": { code: "KeyT", isShifted: true, key: "t", label: "T" },
 } as const satisfies Record<QuickOpenShortcutId, Chord>;
 
 /** ⌘T opens a new pane, which for now is Quick open as well; the Option variant is the same in a browser. */

@@ -1,12 +1,13 @@
 import { MissionId, RealmId, ThreadId, WorkspaceId } from "@outlore/contracts";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type Dispatch, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { listedMissions } from "../foundation/queries";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useEmptyQuestRequest, useOpenInStartingRealm, useRealms } from "../realms";
 import { leafOf, listRecentQuestIds, markArrangementOpened } from "./arrangement";
-import type { Location } from "./location";
+import { closedPaneScopeOf, closedPanes } from "./arrangement/closedPanes";
+import type { Location, NavigationEvent } from "./location";
 import type { OutpostListing } from "./questTree";
 import { QuickOpenModal } from "./quickOpen";
 import type { QuickOpenEntry, QuickOpenErrandItem } from "./quickOpen/quickOpenEntries";
@@ -16,7 +17,7 @@ import {
   quickOpenOutpostItemsOf,
   quickOpenQuestItemsOf,
 } from "./quickOpen/quickOpenItems";
-import { commandOfEntry } from "./quickOpen/quickOpenSelection";
+import { commandOfEntry, commandOfSplitEntry, type QuickOpenCommand } from "./quickOpen/quickOpenSelection";
 import { quickOpenShortcutOf, shortcutPlatformOf } from "./quickOpen/quickOpenShortcuts";
 
 // The errand search follows the field with the same delay the Outpost folder picker uses; a stale answer is dropped.
@@ -25,6 +26,8 @@ const searchDelayMs = 180;
 /** Props for the desktop and wide-web Quick open window. */
 export type DesktopQuickOpenProps = {
   readonly client: ServiceClient;
+  /** Asks the window's panes to split or to bring a closed pane back. */
+  readonly dispatch: Dispatch<NavigationEvent>;
   /** Whether the window is shown; its opening chords work while it is not. */
   readonly isVisible: boolean;
   readonly location: Location;
@@ -46,6 +49,7 @@ export type DesktopQuickOpenProps = {
  */
 export function DesktopQuickOpen({
   client,
+  dispatch,
   isVisible,
   location,
   onClose,
@@ -76,6 +80,8 @@ export function DesktopQuickOpen({
   const otherHostRealms = useMemo(() => quickOpenOtherHostRealmItemsOf(realms, hostKey), [hostKey, realms]);
   const recentQuestIds = useMemo(() => (isVisible ? listRecentQuestIds(hostKey) : []), [hostKey, isVisible]);
   const platform = useMemo(shortcutPlatformOf, []);
+  const { openMission } = location;
+  const canReopenPane = openMission !== null && closedPanes.has(closedPaneScopeOf(hostKey, openMission), () => true);
 
   // The errands of the current Realm follow the field: a blank field matches nothing, and a refusal only empties the list.
   useEffect(() => {
@@ -118,17 +124,19 @@ export function DesktopQuickOpen({
     onOpenMission(pendingQuest.missionId);
   }, [activeRealmId, location, onOpenMission, pendingQuest]);
 
-  // The chords that open Quick open work while it is closed; the window handles its own keys while it is open.
+  // The chords that open Quick open and reopen a pane work while it is closed; the window handles its own keys while it is open.
   useEffect(() => {
     if (isVisible || Platform.OS !== "web" || typeof window === "undefined") return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (quickOpenShortcutOf(event, platform) !== "quick-open") return;
+      const shortcut = quickOpenShortcutOf(event, platform);
+      if (shortcut !== "quick-open" && shortcut !== "reopen-pane") return;
       event.preventDefault();
-      onOpen();
+      if (shortcut === "quick-open") onOpen();
+      else dispatch({ type: "reopenPane" });
     };
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [isVisible, onOpen, platform]);
+  }, [dispatch, isVisible, onOpen, platform]);
 
   const close = () => {
     setIsChoosingOutpost(false);
@@ -159,8 +167,7 @@ export function DesktopQuickOpen({
     });
   };
 
-  const select = (entry: QuickOpenEntry) => {
-    const command = commandOfEntry(entry, isChoosingOutpost);
+  const run = (entry: QuickOpenEntry, command: QuickOpenCommand) => {
     setFailure(null);
     // Choosing where to start a quest keeps the window open: the list becomes the Realm's Outposts.
     if (command.kind === "action" && command.actionId === "new-outpost-quest") {
@@ -177,6 +184,16 @@ export function DesktopQuickOpen({
     if (command.kind === "openErrand") {
       markArrangementOpened(hostKey, command.missionId, null);
       onOpenThread(MissionId.make(command.missionId), ThreadId.make(command.threadId));
+      return;
+    }
+    if (command.kind === "splitErrand") {
+      markArrangementOpened(hostKey, command.missionId, null);
+      dispatch({
+        id: ThreadId.make(command.threadId),
+        missionId: MissionId.make(command.missionId),
+        shouldSplitPane: true,
+        type: "thread",
+      });
       return;
     }
     if (command.kind === "openChannel") {
@@ -201,6 +218,7 @@ export function DesktopQuickOpen({
       return;
     }
     if (command.actionId === "new-quest") startQuest(null);
+    else if (command.actionId === "reopen-pane") dispatch({ type: "reopenPane" });
     else if (command.actionId === "open-chronicle") onOpenChronicle();
     else if (command.actionId === "open-archive") onOpenArchive();
     else if (command.actionId === "open-lore") onOpenLore();
@@ -209,14 +227,16 @@ export function DesktopQuickOpen({
 
   return (
     <QuickOpenModal
+      canReopenPane={canReopenPane}
       currentRealmId={activeRealmId}
       errands={errands}
       failure={failure}
       isChoosingOutpost={isChoosingOutpost}
       isVisible={isVisible}
       onClose={close}
+      onOpenInSplit={(entry) => run(entry, commandOfSplitEntry(entry, isChoosingOutpost))}
       onQueryChange={setQuery}
-      onSelect={select}
+      onSelect={(entry) => run(entry, commandOfEntry(entry, isChoosingOutpost))}
       otherHostRealms={otherHostRealms}
       outposts={outposts}
       quests={quests}

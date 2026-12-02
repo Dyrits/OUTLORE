@@ -7,6 +7,7 @@ import type { QuickOpenEntry } from "./quickOpenEntries";
 export type QuickOpenCommand =
   | { readonly kind: "openQuest"; readonly missionId: string; readonly topThreadId: string | null }
   | { readonly kind: "openErrand"; readonly missionId: string; readonly threadId: string }
+  | { readonly kind: "splitErrand"; readonly missionId: string; readonly threadId: string }
   | { readonly kind: "openChannel"; readonly outpostId: string; readonly outpostTitle: string }
   | { readonly kind: "startQuestInOutpost"; readonly outpostId: string }
   | { readonly kind: "switchToRealmQuest"; readonly missionId: string; readonly realmId: string }
@@ -28,4 +29,10 @@ export function commandOfEntry(entry: QuickOpenEntry, isChoosingOutpost: boolean
   }
   if (entry._tag === "OtherHostRealm") return { hostId: entry.hostId, kind: "switchHostRealm", realmId: entry.realmId };
   return { actionId: entry.actionId, kind: "action" };
+}
+
+/** Maps a row chosen with the split key: an errand opens in a new split, and every other row opens as Enter does, since a quest's panes are its own. */
+export function commandOfSplitEntry(entry: QuickOpenEntry, isChoosingOutpost: boolean): QuickOpenCommand {
+  if (entry._tag === "Errand") return { kind: "splitErrand", missionId: entry.missionId, threadId: entry.threadId };
+  return commandOfEntry(entry, isChoosingOutpost);
 }

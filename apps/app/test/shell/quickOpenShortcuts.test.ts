@@ -50,6 +50,8 @@ describe("matching Quick open shortcut chords", () => {
     expect(quickOpenShortcutOf(macChord("a", "KeyA", true), desktopMac)).toBe("open-archive");
     expect(quickOpenShortcutOf(macChord("l", "KeyL", true), desktopMac)).toBe("open-lore");
     expect(quickOpenShortcutOf(macChord(",", "Comma"), desktopMac)).toBe("open-workshop");
+    expect(quickOpenShortcutOf(macChord("T", "KeyT", true), desktopMac)).toBe("reopen-pane");
+    expect(quickOpenShortcutOf(browserChord("KeyT", true), browserOther)).toBe("reopen-pane");
     expect(quickOpenShortcutOf(keyEvent({ isComposing: true, key: "k", metaKey: true }), desktopMac)).toBeNull();
     expect(quickOpenShortcutOf(keyEvent({ key: "k" }), desktopMac)).toBeNull();
     // An Option chord in a plain browser matches on the physical key, although Option changes the character it types.
