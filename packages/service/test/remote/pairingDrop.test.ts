@@ -65,6 +65,7 @@ const droppedPairing = (dropAt: DropPoint) =>
         onClientJoined: () => {},
         onClientLeft: () => {},
         onClose: () => {},
+        probe: () => {},
         sendToClient: (_id, data) =>
           queueMicrotask(() =>
             listeners.forEach((listener) => {

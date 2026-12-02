@@ -54,6 +54,7 @@ export const advanceHostLink = (
     | { type: "open" }
     | { type: "failure"; message: string | null }
     | { type: "message" }
+    | { type: "wake" }
     | { type: "close"; code: number }
     | { type: "end" },
 ): HostLinkState => {
@@ -61,7 +62,7 @@ export const advanceHostLink = (
   if (state.hasGivenUp) return state;
   if (event.type === "open") return { ...state, hasConnected: true };
   if (event.type === "failure") return { ...state, failure: event.message };
-  if (event.type === "message") return { ...state, failures: 0 };
+  if (event.type === "message" || event.type === "wake") return { ...state, failures: 0 };
   return {
     ...state,
     failures: state.failures + 1,

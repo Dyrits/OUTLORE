@@ -16,6 +16,8 @@ export interface TransportHandlers {
 export interface Transport {
   close(): void;
   readonly isOpen: boolean;
+  /** Checks whether an open link is still alive right now, such as when a phone returns to the foreground. */
+  probe?(): void;
   send(text: string): void;
 }
 

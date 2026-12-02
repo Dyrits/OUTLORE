@@ -9,6 +9,7 @@ import { type HostLink, hostStatusOf } from "./hostStatus";
 import { pairingStorage } from "./native/pairingStorage";
 import type { PairingOffer } from "./pairingOffer";
 import { pairingOfferOf } from "./pairingOffer";
+import { useConnectivityWake } from "./useConnectivityWake";
 import { usePairingLinks } from "./usePairingLinks";
 
 /**
@@ -113,6 +114,9 @@ export function useHostConnection() {
   }, [hostId, pairedHosts, attempt]);
   // The phone app serves the host's phone_* calls over this link; no other screen does (phone-control).
   usePhoneUse(isMobileApp ? hostClient : null, hostId === null ? null : (pairedHosts?.link(hostId)?.deviceId ?? null));
+  // Foregrounding the app or regaining connectivity wakes the active client so backoff ends and dead sockets are probed.
+  const wakeActive = useCallback(() => client?.wake(), [client]);
+  useConnectivityWake(client === null ? null : wakeActive);
   // The link that updates the selected host when it runs another release than this device: a second link that keeps it.
   const openUpdateLink = useCallback(
     () =>

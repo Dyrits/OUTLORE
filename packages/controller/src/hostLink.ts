@@ -52,6 +52,8 @@ export interface HostLink {
   readonly channel: PathLink;
   readonly hostName: string;
   listen(listener: (text: string) => void): void;
+  /** Checks whether the underlying relay connection is still alive right now. */
+  probe(): void;
   /** The release the host runs, as it said when the link resumed. */
   readonly release: string;
 }
@@ -120,7 +122,7 @@ const openToHost = Effect.fnUntraced(function* (
       const isUnread = first === "closed" && hello.t === "pair";
       return yield* new LinkFailure("couldNotOpen", isUnread ? linkTexts.unreadablePairing : linkTexts.timedOut);
     }
-    return { channel, listen: tap.listen, reply: reply.value satisfies HostReply };
+    return { channel, listen: tap.listen, probe: connection.probe, reply: reply.value satisfies HostReply };
   }).pipe(Effect.onError(() => Effect.sync(() => channel.close())));
 });
 
@@ -223,7 +225,7 @@ export const resumeHost = Effect.fnUntraced(function* (
   if (stored === null) {
     return yield* new LinkFailure("noSuchHost", `This ${controllerWords[settings.kind].self} has no such host.`);
   }
-  const { channel, listen, reply } = yield* openToHost(stored, {
+  const { channel, listen, probe, reply } = yield* openToHost(stored, {
     deviceId: stored.deviceId,
     t: "resume",
     token: stored.deviceToken,
@@ -244,6 +246,6 @@ export const resumeHost = Effect.fnUntraced(function* (
     // Noting the answer may take a while (the service writes it to its database); `listen` keeps what arrives meanwhile.
     const now = yield* Clock.currentTimeMillis;
     yield* Effect.tryPromise({ catch: linkFailureOf, try: () => store.touch(hostId, reply.hostName, now) });
-    return { channel, hostName: reply.hostName, listen, release: reply.release ?? "" } satisfies HostLink;
+    return { channel, hostName: reply.hostName, listen, probe, release: reply.release ?? "" } satisfies HostLink;
   }).pipe(Effect.onError(() => Effect.sync(() => channel.close())));
 });

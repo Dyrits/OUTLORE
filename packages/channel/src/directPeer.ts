@@ -55,6 +55,7 @@ export interface RtcConnection {
   createAnswer(): Promise<RtcDescription>;
   createDataChannel(label: string, options: { id: number; negotiated: boolean; ordered: boolean }): RtcDataChannel;
   createOffer(): Promise<RtcDescription>;
+  readonly iceConnectionState?: string;
   readonly iceGatheringState: string;
   readonly localDescription: RtcDescription | null;
   setLocalDescription(description?: RtcDescription): Promise<unknown>;
@@ -194,6 +195,9 @@ export const rtcPeers = (
     };
     connection.addEventListener("connectionstatechange", () => {
       if (["closed", "failed"].includes(connection.connectionState)) end();
+    });
+    connection.addEventListener("iceconnectionstatechange", () => {
+      if (["closed", "failed"].includes(connection.iceConnectionState ?? "")) end();
     });
     const carrier = dataChannelCarrier(channel);
     carrier.onClose(end);

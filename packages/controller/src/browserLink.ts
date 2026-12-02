@@ -81,6 +81,7 @@ export const openBrowserTransport =
   (handlers) => {
     const waiting: string[] = [];
     let channel: PathLink | null = null;
+    let probeLink: (() => void) | null = null;
     let isClosed = false;
     // The link is opened by a fiber of its own, so closing the transport cancels an opening in progress, which closes
     // whatever it had opened. The first yield lets the caller finish setting the transport up before it hears of it.
@@ -101,6 +102,7 @@ export const openBrowserTransport =
             if (opened === undefined) return;
             if (isClosed) return opened.channel.close();
             channel = opened.channel;
+            probeLink = opened.probe;
             opened.listen((text) => handlers.onText(text));
             opened.channel.onPath((path) => handlers.onPath?.(path));
             opened.channel.onClose(() => {
@@ -114,11 +116,15 @@ export const openBrowserTransport =
     return {
       close: () => {
         isClosed = true;
+        probeLink = null;
         channel?.close();
         opening.interruptUnsafe();
       },
       get isOpen() {
         return !isClosed;
+      },
+      probe: () => {
+        probeLink?.();
       },
       send: (text) => {
         if (channel === null) waiting.push(text);
