@@ -10,7 +10,7 @@ import { listCompanionThreadIds } from "./companionThreads.ts";
 import { changed, type WithFollowUps } from "./followUps.ts";
 import { refuseGuildmaster } from "./guildmasterPlace.ts";
 import { haltThreads, releaseResolvedChatter } from "./lifecycle.ts";
-import { isCompanionThread } from "./questVisibility.ts";
+import { isCompanionThread, isNotBeingDeletedOf } from "./questVisibility.ts";
 
 const readSubtree = Effect.fn("readSubtree")(function* (threadId: string, shouldAllowChronicler = false) {
   const sql = yield* SqlClient.SqlClient;
@@ -156,7 +156,14 @@ const markQuestsDeleting = Effect.fn("markQuestsDeleting")(function* (missionIds
     trees.push(rows);
     ids.push(...rows.map((row) => row.id), ...(yield* listCompanionThreadIds(rows.map((row) => row.id))));
   }
-  if (ids.length > 0) yield* sql`UPDATE threads SET is_deleting = 1 WHERE id IN ${sql.in(ids)}`;
+  if (ids.length > 0) {
+    // A thread another erasing has marked is not taken over: that one failing would clear this one's marks too.
+    const [claimed] = yield* sql<{ id: string }>`
+      SELECT id FROM threads WHERE id IN ${sql.in(ids)} AND NOT (${isNotBeingDeletedOf(sql, "threads")}) LIMIT 1`;
+    if (claimed !== undefined)
+      return yield* invalid("Something here is already being erased. Try again once it is done.");
+    yield* sql`UPDATE threads SET is_deleting = 1 WHERE id IN ${sql.in(ids)}`;
+  }
   yield* haltThreads(ids, "Stopped");
   return changed({ ids, trees }, { turnsToCancel: ids });
 });

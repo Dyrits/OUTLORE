@@ -7,7 +7,7 @@ import { deleteQuests } from "../../src/work/deleting.ts";
 import { recoverThreadStates } from "../../src/work/lifecycle.ts";
 import { requireSameArchive } from "../../src/work/realmLifecycle.ts";
 import { listArchivedRealms } from "../../src/work/realms.ts";
-import { makeQuest, makeRealm, startWork } from "../fixtures/realms.ts";
+import { eraseArchivedRealm, makeQuest, makeRealm, startWork } from "../fixtures/realms.ts";
 import { call, read, send, settle, withService } from "../fixtures/service.ts";
 
 // What an erase may not touch (realm-workspaces, Deleting and archiving a Realm): a Realm that was restored meanwhile, and
@@ -73,6 +73,46 @@ describe("erasing a Realm while it could be restored", () => {
   );
 });
 
+describe("asking to erase a Realm", () => {
+  const archiveWithQuest = Effect.gen(function* () {
+    const pro = yield* makeRealm("Pro");
+    const quest = yield* makeQuest(pro.id, null);
+    yield* call({ _tag: "DeleteRealm", realmId: pro.id });
+    const archivedAt = yield* readArchivedAt(pro.id);
+    if (archivedAt === null) return yield* Effect.die("The Realm was not archived.");
+    return { archivedAt, pro, quest };
+  });
+
+  it.live("refuses a request made for an earlier archive of the Realm", () =>
+    withService(
+      Effect.gen(function* () {
+        const { archivedAt, pro } = yield* archiveWithQuest;
+        yield* call({ _tag: "RestoreRealm", realmId: pro.id });
+        yield* Effect.sleep("5 millis");
+        yield* call({ _tag: "DeleteRealm", realmId: pro.id });
+        const failure = yield* call({ _tag: "EraseRealm", archivedAt, realmId: pro.id }).pipe(Effect.flip);
+        expect(failure.message).toContain("archived again");
+        expect(yield* readArchivedAt(pro.id)).not.toBe(null);
+      }),
+    ),
+  );
+
+  it.live("refuses a second erase while one is running, and leaves the first one's claim in place", () =>
+    withService(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const { archivedAt, pro, quest } = yield* archiveWithQuest;
+        yield* sql`UPDATE threads SET is_deleting = 1 WHERE id = ${quest.threadId}`;
+        const failure = yield* call({ _tag: "EraseRealm", archivedAt, realmId: pro.id }).pipe(Effect.flip);
+        expect(failure.message).toContain("already being erased");
+        const [thread] = yield* sql<{ isDeleting: number }>`
+          SELECT is_deleting AS isDeleting FROM threads WHERE id = ${quest.threadId}`;
+        expect(thread?.isDeleting).toBe(1);
+      }),
+    ),
+  );
+});
+
 describe("the host's Chronicler when its Realm goes", () => {
   const openHostChroniclers = Effect.gen(function* () {
     const global = yield* call({ _tag: "ReadGuildmaster" });
@@ -91,7 +131,7 @@ describe("the host's Chronicler when its Realm goes", () => {
         yield* call({ _tag: "DeleteRealm", realmId: defaultRealmId });
         expect(yield* readQuestRealm(global.missionId)).toBe(pro.id);
         expect(yield* readQuestRealm(borderlands.missionId)).toBe(pro.id);
-        yield* call({ _tag: "EraseRealm", realmId: defaultRealmId });
+        yield* eraseArchivedRealm(defaultRealmId);
         expect((yield* read(global.missionId)).messages).toHaveLength(2);
         expect(yield* readQuestRealm(borderlands.missionId)).toBe(pro.id);
         expect(yield* call({ _tag: "ReadGuildmaster" })).toEqual(global);
@@ -120,7 +160,7 @@ describe("the host's Chronicler when its Realm goes", () => {
         yield* makeQuest(defaultRealmId, null);
         yield* call({ _tag: "DeleteRealm", realmId: defaultRealmId });
         yield* sql`UPDATE missions SET realm_id = ${defaultRealmId} WHERE id = ${global.missionId}`;
-        yield* call({ _tag: "EraseRealm", realmId: defaultRealmId });
+        yield* eraseArchivedRealm(defaultRealmId);
         expect(yield* readQuestRealm(global.missionId)).toBe(pro.id);
         expect((yield* read(global.missionId)).messages).toHaveLength(2);
       }),

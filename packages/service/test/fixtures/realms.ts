@@ -1,7 +1,7 @@
 import type { MissionId, RealmId, ThreadId, WorkspaceId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { createRealm } from "../../src/work/realms.ts";
+import { createRealm, listArchivedRealms } from "../../src/work/realms.ts";
 import { call, open, settle } from "./service.ts";
 
 /** Creates an active Realm with the given name. */
@@ -12,6 +12,13 @@ export const makeRealm = (name: string) =>
     look: "Dark",
     name,
     theme: { _tag: "Classic", name: "TokyoNight" },
+  });
+
+/** Asks to erase the archived Realm as the owner who sees its archive does. */
+export const eraseArchivedRealm = (realmId: RealmId) =>
+  Effect.gen(function* () {
+    const seen = (yield* listArchivedRealms).find((realm) => realm.id === realmId);
+    return yield* call({ _tag: "EraseRealm", archivedAt: seen?.archivedAt ?? 0, realmId });
   });
 
 /** Lists the dashboard's quests and Outposts, as the owner's board does. */
