@@ -26,7 +26,7 @@ export const realmHandlers = (commands: CommandRunner) => {
     commands.run(effect.pipe(Effect.map(changed)));
   return {
     CreateRealm: (given: typeof CreateRealm.Type) => runChanged(createRealm(given)),
-    DeleteRealm: (given: typeof DeleteRealm.Type) => commands.run(deleteRealm(given.realmId)),
+    DeleteRealm: (given: typeof DeleteRealm.Type) => commands.run(deleteRealm(given.realmId, given.counts ?? null)),
     EraseRealm: (given: typeof EraseRealm.Type) => eraseRealm(given.realmId, given.archivedAt),
     ListArchivedRealms: () => listArchivedRealms,
     ListRealms: () => listRealms,

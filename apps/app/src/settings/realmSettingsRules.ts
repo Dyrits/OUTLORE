@@ -28,5 +28,5 @@ export const realmDeleteWarningOf = (preview: RealmDeletePreview, name: string):
     countedOf(preview.questCount, "quest"),
     countedOf(preview.loreCount, "lore entry"),
   ].join(", ");
-  return `"${name}" holds ${counts}. Deleting it archives the Realm whole with its Outposts and quests, so it can be restored from the Archive; erasing it for good is a second step there.`;
+  return `"${name}" holds ${counts} (Rituals and archived ones included). Deleting it archives the Realm whole with its Outposts and quests, so it can be restored from the Archive; erasing it for good is a second step there.`;
 };

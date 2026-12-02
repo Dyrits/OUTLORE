@@ -1,3 +1,4 @@
+import type { RealmDeletePreview } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
 import { startRealmDeletion } from "../../src/settings/realmDeletion";
 
@@ -6,18 +7,18 @@ const hostHolding = (questCount: number) => {
   return {
     deletions,
     preview: () => Promise.resolve({ loreCount: 0, outpostCount: 0, questCount }),
-    remove: () => {
-      deletions.push("removed");
+    remove: (counts: RealmDeletePreview) => {
+      deletions.push(`removed ${counts.questCount}`);
       return Promise.resolve(null);
     },
   };
 };
 
 describe("starting to delete a Realm", () => {
-  it("deletes a Realm that holds nothing at once", async () => {
+  it("deletes a Realm that holds nothing at once, naming the counts it saw", async () => {
     const host = hostHolding(0);
     expect(await startRealmDeletion(host)).toBeNull();
-    expect(host.deletions).toEqual(["removed"]);
+    expect(host.deletions).toEqual(["removed 0"]);
   });
 
   it("answers the counts to confirm and deletes nothing while the Realm holds anything", async () => {

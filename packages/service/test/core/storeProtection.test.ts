@@ -1,0 +1,121 @@
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
+import { describe, expect, it } from "@effect/vitest";
+import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
+import { migrations, storeLayer } from "../../src/core/store.ts";
+import { temporary } from "../fixtures/service.ts";
+
+// What the store does before migrating an existing file: a back-up under its schema version, and a refusal of a store newer than the release.
+
+const newest = Math.max(...Object.keys(migrations).map((key) => Number.parseInt(key, 10)));
+
+/** Opens a store as an older release left it: migrated up to the key, with a quest row to find again. */
+const leaveStoreAt = (filename: string, last: string) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* SqliteMigrator.run({
+      loader: SqliteMigrator.fromRecord(Object.fromEntries(Object.entries(migrations).filter(([key]) => key <= last))),
+    });
+    yield* sql`INSERT INTO missions (id, top_thread_id, title, created_at, last_activity_at)
+      VALUES ('kept', 'kept-thread', 'Kept', 1, 1)`;
+  }).pipe(Effect.provide(SqliteClient.layer({ filename })));
+
+/** The highest migration the store file records, read without migrating it. */
+const appliedOf = (filename: string) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const [row] = yield* sql<{ id: number }>`SELECT MAX(migration_id) AS id FROM effect_sql_migrations`;
+    return row?.id ?? null;
+  }).pipe(Effect.provide(SqliteClient.layer({ filename, readonly: true })));
+
+const backupsOf = (folder: string) => {
+  const backups = join(folder, "backups");
+  return existsSync(backups) ? readdirSync(backups).sort() : [];
+};
+
+describe("opening a store", () => {
+  it.effect("makes no back-up of a new store", () => {
+    const folder = temporary("outlore-protect-");
+    return Effect.gen(function* () {
+      yield* SqlClient.SqlClient;
+      expect(backupsOf(folder)).toEqual([]);
+    }).pipe(Effect.provide(storeLayer(join(folder, "outlore.sqlite"))));
+  });
+
+  it.effect("makes no back-up of a store that is up to date", () => {
+    const folder = temporary("outlore-protect-");
+    const filename = join(folder, "outlore.sqlite");
+    return Effect.gen(function* () {
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          yield* SqlClient.SqlClient;
+        }).pipe(Effect.provide(storeLayer(filename))),
+      );
+      yield* Effect.gen(function* () {
+        yield* SqlClient.SqlClient;
+        expect(backupsOf(folder)).toEqual([]);
+      }).pipe(Effect.provide(storeLayer(filename)));
+    });
+  });
+
+  it.effect("backs a store with pending migrations up under the version it has, readable as it was", () => {
+    const folder = temporary("outlore-protect-");
+    const filename = join(folder, "outlore.sqlite");
+    return Effect.gen(function* () {
+      yield* leaveStoreAt(filename, "0065_chronicler_channels");
+      const migrated = yield* Effect.gen(function* () {
+        return yield* appliedOf(filename);
+      }).pipe(Effect.provide(storeLayer(filename)), Effect.scoped);
+      expect(migrated).toBe(newest);
+      expect(backupsOf(folder)).toEqual(["outlore-schema-0065.sqlite"]);
+      const backup = join(folder, "backups", "outlore-schema-0065.sqlite");
+      expect(yield* appliedOf(backup)).toBe(65);
+      const rows = yield* Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        return yield* sql<{ id: string }>`SELECT id FROM missions`;
+      }).pipe(Effect.provide(SqliteClient.layer({ filename: backup, readonly: true })));
+      expect(rows).toEqual([{ id: "kept" }]);
+    });
+  });
+
+  it.effect("keeps only the latest few back-ups", () => {
+    const folder = temporary("outlore-protect-");
+    const filename = join(folder, "outlore.sqlite");
+    return Effect.gen(function* () {
+      yield* leaveStoreAt(filename, "0065_chronicler_channels");
+      mkdirSync(join(folder, "backups"));
+      for (const version of ["0010", "0011", "0012", "0013"])
+        writeFileSync(join(folder, "backups", `outlore-schema-${version}.sqlite`), "");
+      yield* Effect.gen(function* () {
+        yield* SqlClient.SqlClient;
+      }).pipe(Effect.provide(storeLayer(filename)), Effect.scoped);
+      expect(backupsOf(folder)).toEqual([
+        "outlore-schema-0012.sqlite",
+        "outlore-schema-0013.sqlite",
+        "outlore-schema-0065.sqlite",
+      ]);
+    });
+  });
+
+  it.effect("refuses a store newer than the release, naming both numbers and leaving it untouched", () => {
+    const folder = temporary("outlore-protect-");
+    const filename = join(folder, "outlore.sqlite");
+    return Effect.gen(function* () {
+      yield* leaveStoreAt(filename, "0065_chronicler_channels");
+      yield* Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql`INSERT INTO effect_sql_migrations (migration_id, name) VALUES (${newest + 2}, 'from_the_future')`;
+      }).pipe(Effect.provide(SqliteClient.layer({ filename })));
+      const failure = yield* Effect.gen(function* () {
+        yield* SqlClient.SqlClient;
+      }).pipe(Effect.provide(storeLayer(filename)), Effect.scoped, Effect.flip);
+      expect(String(failure.message)).toContain(`migration ${newest + 2}`);
+      expect(String(failure.message)).toContain(`migration ${newest}`);
+      expect(String(failure.message)).toContain("Update Outlore");
+      expect(yield* appliedOf(filename)).toBe(newest + 2);
+      expect(backupsOf(folder)).toEqual([]);
+    });
+  });
+});

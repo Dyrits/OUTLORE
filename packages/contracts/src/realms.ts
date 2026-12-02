@@ -111,7 +111,10 @@ export const Realm = Schema.Struct({
 });
 export type Realm = typeof Realm.Type;
 
-/** Counts shown in the confirmation warning before deleting a non-empty Realm (CHG-0865). */
+/**
+ * Counts shown in the confirmation warning before deleting a non-empty Realm (CHG-0865): every Outpost and quest the
+ * Realm keeps, Rituals and archived ones included, and the lore of the Realm and its Outposts.
+ */
 export const RealmDeletePreview = Schema.Struct({
   loreCount: Schema.Number,
   outpostCount: Schema.Number,

@@ -53,6 +53,8 @@ export const PreviewRealmDelete = Schema.TaggedStruct("PreviewRealmDelete", {
 
 /** Deletes a Realm that holds nothing at once, or archives one that holds anything so it can be restored whole; refuses the last active Realm. */
 export const DeleteRealm = Schema.TaggedStruct("DeleteRealm", {
+  /** The counts the owner confirmed: a Realm that holds other counts now is left alone, as an ending's snapshot does; omitted by older clients, which skip the check. */
+  counts: Schema.optionalKey(RealmDeletePreview),
   realmId: RealmId,
 });
 

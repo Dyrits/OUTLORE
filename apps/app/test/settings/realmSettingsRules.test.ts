@@ -28,6 +28,7 @@ describe("warning before deleting a Realm", () => {
   it("says the exact counts and what happens to them", () => {
     const warning = realmDeleteWarningOf({ loreCount: 3, outpostCount: 2, questCount: 5 }, "Pro");
     expect(warning).toContain('"Pro" holds 2 Outposts, 5 quests, 3 lore entries');
+    expect(warning).toContain("Rituals and archived ones included");
     expect(warning).toContain("archives the Realm whole");
     expect(warning).toContain("second step");
   });

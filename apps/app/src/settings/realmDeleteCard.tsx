@@ -25,7 +25,8 @@ export function RealmDeleteCard({
   const [preview, setPreview] = useState<RealmDeletePreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setBusy] = useState(false);
-  const remove = () => client.request({ _tag: "DeleteRealm", realmId: realm.id });
+  // The delete names the counts the owner saw, so a Realm that gained content since is left alone.
+  const remove = (counts: RealmDeletePreview) => client.request({ _tag: "DeleteRealm", counts, realmId: realm.id });
   const run = (work: () => Promise<RealmDeletePreview | null>) => {
     setBusy(true);
     setError(null);
@@ -43,7 +44,7 @@ export function RealmDeleteCard({
     run(() =>
       startRealmDeletion({ preview: () => client.request({ _tag: "PreviewRealmDelete", realmId: realm.id }), remove }),
     );
-  const confirm = () => run(() => remove().then(() => null));
+  const confirm = (confirmed: RealmDeletePreview) => run(() => remove(confirmed).then(() => null));
   return (
     <SettingsCard
       icon="hourglass"
@@ -66,7 +67,7 @@ export function RealmDeleteCard({
         <View style={local.confirmation}>
           <Text style={styles.body}>{realmDeleteWarningOf(preview, realm.name)}</Text>
           <View style={local.actions}>
-            <Button isDisabled={isBusy} label="Delete and archive" onPress={confirm} />
+            <Button isDisabled={isBusy} label="Delete and archive" onPress={() => confirm(preview)} />
             <Button isDisabled={isBusy} isPrimary={false} label="Cancel" onPress={() => setPreview(null)} />
           </View>
         </View>
