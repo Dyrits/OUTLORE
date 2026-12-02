@@ -6,6 +6,7 @@ import { deleteQuests } from "./deleting.ts";
 import { endMission, readWorkingIds } from "./ending.ts";
 import { changed } from "./followUps.ts";
 import { updateJournal } from "./journal.ts";
+import { haltThreads, isAtWorkOf } from "./lifecycle.ts";
 import { archiveOutpost, previewOutpostArchive, restoreOutpost, switchRitualsOff } from "./outpostLifecycle.ts";
 import {
   isHostChroniclerOf,
@@ -98,6 +99,16 @@ const archiveRealm = Effect.fn("archiveRealm")(function* (realmId: RealmId) {
     JOIN missions m ON m.id = r.mission_id JOIN threads top ON top.id = m.top_thread_id
     WHERE m.realm_id = ${realmId} AND top.workspace_id IS NULL`;
   turnsToCancel.push(...(yield* switchRitualsOff(ritualMissions.map((ritual) => ritual.id))));
+  const companionThreads = yield* sql<{ id: string }>`
+    SELECT t.id FROM threads t JOIN missions m ON m.id = t.mission_id
+    WHERE m.realm_id = ${realmId} AND m.is_companion = 1
+      AND ${isNotBeingDeletedOf(sql, "t")} AND ${isAtWorkOf(sql, "t")}
+    ORDER BY t.id`;
+  const companionIds = companionThreads.map((thread) => thread.id);
+  if (companionIds.length > 0) {
+    yield* haltThreads(companionIds, "Stopped");
+    turnsToCancel.push(...companionIds);
+  }
   const now = yield* Clock.currentTimeMillis;
   yield* sql`UPDATE realms SET archived_at = ${now} WHERE id = ${realmId}`;
   return changed(null, { threadsToWake, turnsToCancel });
@@ -136,8 +147,10 @@ export const restoreRealm = Effect.fn("restoreRealm")(function* (realmId: RealmI
     SELECT workspace_id AS id FROM realm_archived_outposts WHERE realm_id = ${realm.id} ORDER BY workspace_id`;
   for (const outpost of outposts) {
     const preview = yield* previewOutpostArchive(outpost.id);
+    // Outpost names are labels rather than unique keys, so restoring a Realm whole keeps its archived Outposts even if another active Outpost reused a name.
     yield* restoreOutpost({
       _tag: "RestoreOutpost",
+      allowDuplicateName: true,
       appearance: null,
       shouldStartAfresh: false,
       snapshot: preview.snapshot,
