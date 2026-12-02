@@ -274,20 +274,12 @@ describe("rendering the Realm sidebar", () => {
         ),
       );
     }
-    const pinRows = findAll(
-      pinnedTree,
-      (props) =>
-        props.accessibilityRole === "button" &&
-        typeof props.accessibilityLabel === "string" &&
-        props.accessibilityLabel.startsWith("Architecture roadmap"),
+    const pinRows = findAll(pinnedTree, (props) => "mission" in props && "isSelected" in props);
+    expect(pinRows.map((row) => (row.props as { mission: MissionSummary }).mission.title)).toContain(
+      "Architecture roadmap",
     );
-    const firstPin = pinRows[0];
-    expect(firstPin).toBeDefined();
-    expect(
-      firstPin === undefined
-        ? false
-        : (firstPin.props as { accessibilityState?: { selected?: boolean } }).accessibilityState?.selected,
-    ).toBe(true);
+    const selectedPin = pinRows.find((row) => (row.props as { isSelected: boolean }).isSelected);
+    expect((selectedPin?.props as { mission: MissionSummary } | undefined)?.mission.title).toBe("Architecture roadmap");
 
     let activityTree: ReactNode = null;
     renderToStaticMarkup(

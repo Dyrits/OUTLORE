@@ -39,8 +39,10 @@ export const windowViewOf = (location: Location) => {
             openMission: workshopReturn.openMission,
             openThread: workshopReturn.openThread,
           },
+    pendingPaneSplit: location.pendingPaneSplit,
     place: location.place,
     questReturn: location.questReturn,
+    reopenPaneCount: location.reopenPaneCount,
     // The Ritual form covering the conversation area (CHG-0643), kept apart from the panes it opens over.
     ritualForm: location.ritualForm,
     selectedMission: location.selectedMission,

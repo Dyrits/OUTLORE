@@ -2,6 +2,7 @@ import { act, createElement, Suspense, startTransition, use } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   type Arrangement,
+  arrangementStorageKey,
   createMemoryArrangementStorage,
   leafOf,
   loadArrangement,
@@ -168,3 +169,119 @@ describe("acting on the committed quest", () => {
     expect(savedPanesOf(storage)).toEqual(["quest", "errand-a"]);
   });
 });
+
+describe("opening a quest beside a pane kept open", () => {
+  it("opens the first pane right of the kept pane when nothing is saved", () => {
+    const storage = createMemoryArrangementStorage();
+    const pane = mountPaneTree(optionsOf({ keptPaneId: "channel", storage }));
+    expect(shownOf(pane.handleOf())).toEqual(["channel", "quest"]);
+  });
+
+  it("adds the kept pane left of a restored arrangement", () => {
+    const pane = mountPaneTree(optionsOf({ keptPaneId: "channel", storage: storageWith(twoPanes) }));
+    expect(shownOf(pane.handleOf())).toEqual(["channel", "quest", "errand-a"]);
+  });
+
+  it("keeps no record once only an auxiliary pane is left", () => {
+    const storage = createMemoryArrangementStorage();
+    const pane = mountPaneTree(optionsOf({ auxiliaryPaneIds: ["channel"], keptPaneId: "channel", storage }));
+    expect(savedPanesOf(storage)).toEqual(["channel", "quest"]);
+    act(() => {
+      pane.handleOf().close("quest");
+    });
+    expect(shownOf(pane.handleOf())).toEqual(["channel"]);
+    expect(savedPanesOf(storage)).toBeNull();
+  });
+});
+
+describe("showing panes that belong to no quest", () => {
+  it("records nothing, whatever the owner does with them", () => {
+    const storage = createMemoryArrangementStorage();
+    const pane = mountPaneTree(optionsOf({ initialPaneId: "channel", questId: null, storage }));
+    act(() => {
+      pane.handleOf().open("channel", "other");
+    });
+    expect(shownOf(pane.handleOf())).toEqual(["channel", "other"]);
+    expect(storage.getItem(arrangementStorageKey)).toBeNull();
+  });
+
+  it("opens a quest next beside the pane that stays", () => {
+    const storage = createMemoryArrangementStorage();
+    const pane = mountPaneTree(optionsOf({ initialPaneId: "channel", questId: null, storage }));
+    pane.render(optionsOf({ keptPaneId: "channel", storage }));
+    expect(shownOf(pane.handleOf())).toEqual(["channel", "quest"]);
+  });
+});
+
+describe("keeping transient panes out of the saved arrangement", () => {
+  it("saves the tree without the transient panes and keeps them in the window", () => {
+    const storage = createMemoryArrangementStorage();
+    const pane = mountPaneTree(optionsOf({ storage, transientPaneIds: ["errand-starter"] }));
+    act(() => {
+      pane.handleOf().open("quest", "errand-starter");
+    });
+    expect(shownOf(pane.handleOf())).toEqual(["quest", "errand-starter"]);
+    expect(savedPanesOf(storage)).toEqual(["quest"]);
+  });
+
+  it("keeps a saved tree of transient panes only from writing a record at all", () => {
+    const storage = createMemoryArrangementStorage();
+    const pane = mountPaneTree(
+      optionsOf({ initialPaneId: "errand-starter", storage, transientPaneIds: ["errand-starter"] }),
+    );
+    act(() => {
+      pane.handleOf().equalize();
+    });
+    expect(savedPanesOf(storage)).toBeNull();
+  });
+});
+
+describe("the pane menu's actions on the tree", () => {
+  it("shares every split equally again", () => {
+    const storage = createMemoryArrangementStorage();
+    const pane = mountPaneTree(optionsOf({ storage }));
+    act(() => {
+      pane.handleOf().open("quest", "errand-a");
+    });
+    const divider = pane.handleOf().dividers[0] ?? failNoDivider();
+    act(() => {
+      pane.handleOf().resize(divider, 0.8);
+    });
+    act(() => {
+      pane.handleOf().equalize();
+    });
+    const saved = loadArrangement("host", "quest", null, storage);
+    expect(saved?.arrangement._tag).toBe("Split");
+    if (saved?.arrangement._tag === "Split") expect(saved.arrangement.weights).toEqual([0.5, 0.5]);
+  });
+
+  it("expands one pane by folding the others to their notches", () => {
+    const storage = createMemoryArrangementStorage();
+    const pane = mountPaneTree(optionsOf({ storage }));
+    act(() => {
+      pane.handleOf().open("quest", "errand-a");
+    });
+    act(() => {
+      pane.handleOf().expand("quest");
+    });
+    expect(pane.handleOf().folded).toEqual(["errand-a"]);
+    expect(pane.handleOf().slots.map((slot) => slot.paneId)).toEqual(["quest"]);
+  });
+
+  it("puts a new pane in the place of its starter", () => {
+    const storage = createMemoryArrangementStorage();
+    const pane = mountPaneTree(optionsOf({ storage }));
+    act(() => {
+      pane.handleOf().open("quest", "errand-starter");
+    });
+    act(() => {
+      pane.handleOf().replace("errand-starter", "errand-a");
+    });
+    expect(shownOf(pane.handleOf())).toEqual(["quest", "errand-a"]);
+    expect(savedPanesOf(storage)).toEqual(["quest", "errand-a"]);
+  });
+});
+
+const failNoDivider = (): never => {
+  throw new Error("Expected a divider between two open panes");
+};

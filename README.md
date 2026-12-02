@@ -82,8 +82,9 @@ It finds the quest that already covers the request and offers to continue there,
 
 ### Conversation panes
 
-A realm, its quest, and the quest's errand open side by side, up to three panes at once.
-Fold a pane into a notch on its neighbour's edge, expand one to the full width, or drag the edges between them; the sidebar floats over the panes or stays pinned, on either side.
+A quest and its errands open side by side, split into up to 4 columns and 2 rows, with the realm's channel one press away.
+Split a pane right or down from its menu, drag it to another pane's edge on the desktop and web, fold it into a notch, expand one over the others, or drag the edges between them; each quest opens as you left it on that device.
+The sidebar floats over the panes or stays pinned, on either side.
 Each pane has its own tabs: a quest has **Missives** (the conversation), **Quest** (its details), **Errands**, and **Companions**, and an errand has **Missives**, **Errand**, and **Companions**.
 A realm's channel has **Missives**, **Realm**, **Quests**, **Rituals**, **History**, and **Companions**; the Borderlands has the same without **Realm**.
 On a phone, one pane shows at a time, with Back returning to the channel, tab, or Chronicle you came from.

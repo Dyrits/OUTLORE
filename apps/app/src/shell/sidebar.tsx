@@ -131,6 +131,7 @@ export const Sidebar = memo(function Sidebar({
         onPinOutpost={(outpostId, isPinned) => tryRequest(client.request({ _tag: "PinOutpost", isPinned, outpostId }))}
         onUnpinQuest={(missionId) => tryRequest(client.request({ _tag: "PinQuest", isPinned: false, missionId }))}
         outposts={outposts}
+        pinPanes={{ client, hostKey: activeRealm.hostId }}
         realmName={activeRealm.name}
         selectedMissionId={openMission}
         selectedThreadId={openThread}

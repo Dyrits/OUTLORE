@@ -35,11 +35,15 @@ export function useAppNavigation(
         backFromQuest: () => dispatch({ type: "backFromQuest" }),
         closeRitualForm: () => dispatch({ target: null, type: "ritualForm" }),
         goTo,
+        handlePaneSplit: () => dispatch({ type: "paneSplitHandled" }),
         openChannel,
         openMission: openMissionFromAnywhere,
         openParent: (quest: { workspaceId: string | null; workspaceName: string | null }) =>
           dispatch({ quest, type: "parent" }),
         openThread: openSideQuest,
+        openThreadInSplit: (missionId: MissionId, id: ThreadId) =>
+          dispatch({ id, missionId, shouldSplitPane: true, type: "thread" }),
+        reopenClosedPane: () => dispatch({ type: "reopenPane" }),
         selectMission: (id: MissionId | null) => {
           dispatch({ id, type: "select" });
           rightPanelRef.current.show(id === null ? null : { tab: "quest" });

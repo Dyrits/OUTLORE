@@ -114,7 +114,7 @@ A message in a quest's, an errand's or a channel's conversation, as the Missives
 _Avoid_: Message (for the tab's name)
 
 **Pane**:
-One conversation column. Desktop shows up to three, in channel, quest, and errand order. [Conversation panes](capabilities/conversation-panes/specifications.md)
+One conversation on screen. The desktop splits a quest's panes into up to 4 columns and 2 rows, beside which its Outpost's channel can stand. [Conversation panes](capabilities/conversation-panes/specifications.md), [Realm workspaces: Splits](capabilities/realm-workspaces/specifications.md#splits)
 _Avoid_: Panel (the details column and the sidebars are panels), window, tab
 
 **Reply line**:

@@ -1,6 +1,6 @@
 # Realm workspaces
 
-Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); host service, reactive theme, Crest, Realm sidebar, Quick open, and Arrangement modules are built and unit-tested across five batches (CHG-0870 to CHG-0889), `RealmSidebar` (docked, overlay and Islands), the Crest pill on the desktop and wide web, per-Realm lists and per-(host, Realm) locations are wired into the app (CHG-0890), while `QuickOpenModal` (so the search field is hidden), `PaneTreeHost`, `usePaneTree`, Realm management UI, the Pinned rows' pane mini-map, and live desktop and Android checks remain.
+Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); host service, reactive theme, Crest, Realm sidebar, Quick open, and Arrangement modules are built and unit-tested across five batches (CHG-0870 to CHG-0889), `RealmSidebar` (docked, overlay and Islands), the Crest pill on the desktop and wide web, per-Realm lists and per-(host, Realm) locations are wired into the app (CHG-0890), and the split panes, the saved Arrangements and the Pins' pane map are wired on the desktop and wide web (CHG-0892), while `QuickOpenModal` (so the search field is hidden), Realm management UI, and live desktop and Android checks remain.
 It is planned for 0.3.0-Alpha, after one more Pre-Alpha release.
 Open items and proposals are in the [draft](draft.md); the design is in [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md).
 Technical design: [blueprint](blueprint.md).
@@ -82,6 +82,12 @@ From top to bottom:
 - When a quest is reopened and one of its panes shows an errand that has since been archived or deleted, that pane is dropped and the others keep their shape.
 - Closing a quest's last pane forgets its Arrangement on that device: the quest opens with its first pane again, and is not among the device's recent quests until it is next opened.
 - Arrangements are kept on the device and not shared between devices. A Pin is kept on the host, so it appears on every device of the Realm; where a device has no Arrangement for the quest, the Pin shows as a plain row.
+- A Pin whose Arrangement holds two panes or more shows a small map of them and the most urgent state among them; the Outpost's channel is not one of the quest's panes.
+- The Outpost's channel stands beside a quest's panes: folding or closing it takes it out of the splits, so it uses no column, and its notch on the first pane's edge brings it back to the left of every row.
+- A channel on screen stays open when a quest is opened, while a column is free for it.
+- Every pane's menu closes it, and a quest's or errand's menu also splits it right or down, pins or unpins the quest, and reopens the quest's last closed pane.
+- A split from the menu opens the new-errand pane, which is never saved; the errand it starts or the one picked there takes its place.
+- **Reopen the last closed pane** brings back, newest first, up to ten panes each quest closed or replaced since the app started.
 
 ### What belongs to a Realm
 
@@ -101,6 +107,8 @@ From top to bottom:
 
 - The panes of a quest can be split into at most 4 columns and 2 rows (8 panes), in any shape.
 - A Reply still opens its conversation to the right of its source. The owner splits a pane from its menu (Split down, Split right) or by dragging a conversation to a pane's edge, and resizes the splits by their edges.
+- Where no column is free right of its source, a conversation opens in a free slot, and with all slots taken it replaces the least recently used pane, which the window says (owner default, 2026-12-02).
+- Dragging is offered on the desktop and web by a pane's grip, which moves it to another pane's edge; dragging a conversation from a list or a reply line onto an edge is not built yet (CHG-0892).
 - A row keeps only the columns that fit at the minimum pane width (380 px); the least recently used panes fold to the notches at the edge, and one press brings a folded pane back.
 - On a phone or a narrow window one pane shows at a time ([Phone](#phone)), as the [requirement](../../requirements.md) of the same features in every app asks.
 

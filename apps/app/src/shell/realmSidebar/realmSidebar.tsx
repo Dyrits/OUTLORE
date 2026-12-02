@@ -18,6 +18,7 @@ import { OutpostFlyout } from "./outpostFlyout";
 import { type LineShortcut, OutpostLine } from "./outpostLine";
 import { outpostLineItemsOf, pinnedQuestsOf } from "./outpostLineRules";
 import { PinnedSection } from "./pinnedSection";
+import type { PinPanes } from "./pinRow";
 import { useRealmSidebarStyles } from "./realmSidebarStyles";
 
 /** Props for the Realm sidebar composing header, search, activity, pins, Outposts line, and bottom bar. */
@@ -50,6 +51,8 @@ export type RealmSidebarProps = {
   /** Unpins a quest from the Pinned section. */
   readonly onUnpinQuest?: ((missionId: MissionId) => void) | undefined;
   readonly outposts: ReadonlyArray<WorkspaceChoice>;
+  /** Where Pins read the device's Arrangements from, to map their panes. */
+  readonly pinPanes?: PinPanes | undefined;
   readonly realmName: string;
   readonly selectedMissionId?: MissionId | null;
   readonly selectedOutpostId?: WorkspaceId | null;
@@ -88,6 +91,7 @@ export function RealmSidebar({
   onPinOutpost,
   onUnpinQuest,
   outposts,
+  pinPanes,
   realmName,
   selectedMissionId = null,
   selectedOutpostId = null,
@@ -166,6 +170,7 @@ export function RealmSidebar({
             missions={pinnedQuests}
             onOpenMission={onOpenMission}
             onUnpin={onUnpinQuest}
+            panes={pinPanes}
             selectedMissionId={selectedMissionId}
           />
 

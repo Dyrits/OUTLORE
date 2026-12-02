@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useMemo, useRef } from "react";
+import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { type LayoutChangeEvent, View } from "react-native";
 import { useIslandFrame } from "../../foundation/islands";
 import { makeThemedStyles } from "../../foundation/theme";
@@ -13,6 +13,8 @@ export type PaneNotchDetails = Pick<NotchPart, "kind" | "state" | "title">;
 
 /** Props for rendering a 2D split tree of panes with dividers and per-row edge notches. */
 export type PaneTreeHostProps = {
+  /** The controls that sit on the right edge of a pane, after its folded neighbors. */
+  readonly controlsOfPane?: (paneId: string) => ReadonlyArray<NotchPart>;
   readonly dividers?: ReadonlyArray<SplitDivider>;
   readonly folded: ReadonlyArray<string>;
   readonly labelOfPane?: (paneId: string) => string;
@@ -22,6 +24,8 @@ export type PaneTreeHostProps = {
   readonly onResize?: (divider: SplitDivider, firstFraction: number) => void;
   readonly onResizeEnd?: () => void;
   readonly onReveal?: (paneId: string) => void;
+  /** Every open pane in tree order, so folding one never moves another's view. */
+  readonly paneOrder?: ReadonlyArray<string>;
   readonly renderPane: (paneId: string, slot: PaneSlot) => ReactNode;
   readonly slots: ReadonlyArray<PaneSlot>;
 };
@@ -42,8 +46,30 @@ const notchPartOf = (
   };
 };
 
+/** A slot to draw: shown at its place, or kept out of sight for a pane that was shown and is folded now. */
+type DrawnPane = { readonly isHidden: boolean; readonly slot: PaneSlot };
+
+const drawnPanesOf = (
+  slots: ReadonlyArray<PaneSlot>,
+  folded: ReadonlyArray<string>,
+  shownBefore: ReadonlySet<string>,
+  paneOrder: ReadonlyArray<string> | undefined,
+): ReadonlyArray<DrawnPane> => {
+  const drawn: ReadonlyArray<DrawnPane> = [
+    ...slots.map((slot) => ({ isHidden: false, slot })),
+    ...folded
+      .filter((paneId) => shownBefore.has(paneId))
+      .map((paneId) => ({ isHidden: true, slot: { height: 0, paneId, width: 0, x: 0, y: 0 } })),
+  ];
+  if (paneOrder === undefined) return drawn;
+  return [...drawn].sort(
+    (current, next) => paneOrder.indexOf(current.slot.paneId) - paneOrder.indexOf(next.slot.paneId),
+  );
+};
+
 /** Draws computed pane slots as Islands cards or Flat panes with interactive split dividers and per-row edge notches. */
 export function PaneTreeHost({
+  controlsOfPane,
   dividers = [],
   folded,
   labelOfPane,
@@ -53,6 +79,7 @@ export function PaneTreeHost({
   onResize,
   onResizeEnd,
   onReveal,
+  paneOrder,
   renderPane,
   slots,
 }: PaneTreeHostProps) {
@@ -60,6 +87,11 @@ export function PaneTreeHost({
   const styles = useStyles();
   const inset = islandFrame !== null ? islandFrame.gap / 2 : 0;
   const lastBoundsRef = useRef<LayoutBounds | null>(null);
+  // A pane that folds keeps its view, so its tab, scroll and queries are there when it is pressed back open.
+  const shownBeforeRef = useRef<Set<string>>(new Set());
+  useLayoutEffect(() => {
+    for (const slot of slots) shownBeforeRef.current.add(slot.paneId);
+  }, [slots]);
 
   const handleStageLayout = useCallback(
     (event: LayoutChangeEvent) => {
@@ -96,20 +128,27 @@ export function PaneTreeHost({
   }, [folded, labelOfPane, notchOfPane, notches, onReveal, slots]);
 
   return (
-    <View style={[styles.root, islandFrame !== null ? { backgroundColor: islandFrame.canvas } : styles.flatCanvas]}>
+    <View style={[styles.root, islandFrame === null && styles.flatCanvas]}>
       <View onLayout={handleStageLayout} style={styles.stage}>
-        {slots.map((slot) => {
+        {drawnPanesOf(slots, folded, shownBeforeRef.current, paneOrder).map(({ isHidden, slot }) => {
           const width = Math.max(0, slot.width - inset * 2);
           const height = Math.max(0, slot.height - inset * 2);
           const slotNotches = notchesBySlot.get(slot.paneId);
           const leftParts = slotNotches?.left ?? [];
-          const rightParts = slotNotches?.right ?? [];
+          const rightParts = isHidden ? [] : [...(slotNotches?.right ?? []), ...(controlsOfPane?.(slot.paneId) ?? [])];
           const notchPadding = {
             paddingLeft: leftParts.length > 0 ? notchWidth : 0,
             paddingRight: rightParts.length > 0 ? notchWidth : 0,
           };
           return (
-            <View key={slot.paneId} style={[styles.slot, { height, left: slot.x + inset, top: slot.y + inset, width }]}>
+            <View
+              key={slot.paneId}
+              style={[
+                styles.slot,
+                { height, left: slot.x + inset, top: slot.y + inset, width },
+                isHidden && styles.hidden,
+              ]}
+            >
               <View
                 style={[styles.paneCard, islandFrame !== null ? islandFrame.island : styles.flatSlot, notchPadding]}
               >
@@ -141,6 +180,9 @@ const useStyles = makeThemedStyles((colors) => ({
     borderColor: colors.edge,
     borderWidth: 1,
     overflow: "hidden",
+  },
+  hidden: {
+    display: "none",
   },
   paneCard: {
     flex: 1,

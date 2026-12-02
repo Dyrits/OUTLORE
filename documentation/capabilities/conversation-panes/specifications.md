@@ -1,6 +1,7 @@
 # Conversation panes
 
-From 0.3.0-Alpha, the [realm-workspaces specifications](../realm-workspaces/specifications.md) (agreed, not built) replace the fixed chain of at most three panes by splits of up to 4 columns and 2 rows, and the sidebar's quest tree by pinned Arrangements and an Outposts line.
+From 0.3.0-Alpha, the [realm-workspaces specifications](../realm-workspaces/specifications.md) replace the fixed chain of at most three panes by splits of up to 4 columns and 2 rows, and the sidebar's quest tree by pinned Arrangements and an Outposts line.
+The splits are built on the desktop and wide web (CHG-0892): where this document speaks of a chain of at most three panes, of one errand pane at a time, or of widths shared by all quests, the [Arrangements](../realm-workspaces/specifications.md#arrangements-and-pins) and [Splits](../realm-workspaces/specifications.md#splits) rules hold instead.
 
 ## Problem and outcome
 

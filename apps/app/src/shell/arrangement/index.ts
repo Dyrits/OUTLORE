@@ -39,12 +39,16 @@ export {
   type ArrangedPanes,
   type ArrangementStorage,
   arrangementStorageKey,
+  arrangementsRevision,
   createMemoryArrangementStorage,
   listRecentQuestIds,
   loadArrangement,
   markArrangementOpened,
   removeArrangement,
   saveArrangement,
+  subscribeArrangements,
 } from "./arrangementStore";
+export { canDropOnEdgeOf, canOpenBesideOf } from "./paneTreeEdits";
 export { type PaneNotchDetails, PaneTreeHost, type PaneTreeHostProps } from "./paneTreeHost";
 export { type PaneTreeHandle, type UsePaneTreeOptions, usePaneTree } from "./usePaneTree";
+export { useSavedArrangement } from "./useSavedArrangement";

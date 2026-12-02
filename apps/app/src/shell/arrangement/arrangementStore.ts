@@ -44,6 +44,21 @@ export const createMemoryArrangementStorage = (): ArrangementStorage => {
   };
 };
 
+// Those who show a saved Arrangement hear that the store changed, since another part of the window writes it.
+const listeners = new Set<() => void>();
+let revision = 0;
+
+/** Hears of each write to a store of Arrangements, until the returned function is called. */
+export const subscribeArrangements = (listener: () => void): (() => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+/** A number that rises with each write to a store of Arrangements. */
+export const arrangementsRevision = (): number => revision;
+
 // A store that cannot be read may hold any records, so nothing is written over it.
 const unreadRecords: ArrangementRecords = { hosts: {}, isWritable: false };
 
@@ -78,6 +93,8 @@ const writeSaved = (
   const otherHosts = Object.fromEntries(Object.entries(records.hosts).filter(([entryHost]) => entryHost !== hostKey));
   const hosts = Object.keys(nextEntries).length === 0 ? otherHosts : { ...otherHosts, [hostKey]: nextEntries };
   storage.setItem(arrangementStorageKey, arrangementRecordsTextOf(hosts));
+  revision += 1;
+  for (const listener of listeners) listener();
 };
 
 const cleanedFoldedOf = (folded: ReadonlyArray<string>, paneIds: ReadonlySet<string>): ReadonlyArray<string> => {
