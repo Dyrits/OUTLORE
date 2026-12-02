@@ -180,6 +180,6 @@ const useLocalStyles = makeThemedStyles((colors) => {
     column: { flex: 1, gap: 12, minWidth: 0 },
     columns: { flexDirection: "row", gap: 16 },
     option: { ...outline, alignItems: "center", borderRadius: radii.md, gap: 8, minHeight: 88, padding: 12 },
-    selected: { backgroundColor: colors.controlActive, borderColor: colors.accent },
+    selected: { backgroundColor: colors.controlActive, borderColor: colors.accentText },
   };
 });

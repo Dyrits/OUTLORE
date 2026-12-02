@@ -86,6 +86,16 @@ export const defaultRealmTheme: RealmTheme = { _tag: "Classic", name: "Iskios" }
 /** The color-scheme preference of the seeded Iskios Realm. */
 export const defaultRealmLook: RealmLook = "System";
 
+/** Whether a Realm's theme and Look are still the ones Iskios is seeded with. */
+export const isSeededRealmAppearance = (appearance: {
+  readonly look: RealmLook;
+  readonly theme: RealmTheme;
+}): boolean =>
+  appearance.look === defaultRealmLook &&
+  appearance.theme._tag === "Classic" &&
+  defaultRealmTheme._tag === "Classic" &&
+  appearance.theme.name === defaultRealmTheme.name;
+
 /** A top-level Realm workspace stored on its host. */
 export const Realm = Schema.Struct({
   archivedAt: Schema.NullOr(Schema.Number),

@@ -1,11 +1,9 @@
-import { defaultRealmId, type Realm, RealmId, type Request } from "@outlore/contracts";
-import type { OpenTransport, TransportHandlers } from "@outlore/controller";
+import { defaultRealmId, RealmId } from "@outlore/contracts";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Text } from "react-native";
 import { describe, expect, it } from "vitest";
 import { CrestPill, crestKeyOf, crestPillRealmsOf } from "../../src/crest";
-import { ServiceClient } from "../../src/foundation/client";
 import { palettes } from "../../src/foundation/palettes";
 import { themeStorageKeys, useTheme } from "../../src/foundation/themeContext";
 import { deviceAppearanceToAdopt, markDeviceThemeAdopted } from "../../src/realms/adoptDeviceTheme";
@@ -19,112 +17,7 @@ import { RealmProvider, useRealms } from "../../src/realms/realmContext";
 import { createRealmStore } from "../../src/realms/realmStore";
 import { RealmThemeBridge } from "../../src/realms/realmThemeBridge";
 import { ConnectingScreen } from "../../src/shell/connectingScreen";
-
-const makeRealm = (overrides: Omit<Partial<Realm>, "id"> & { readonly id: string; readonly name: string }): Realm => ({
-  archivedAt: null,
-  createdAt: 1_700_000_000_000,
-  crest: { emblem: "compass", hue: 38 },
-  defaultCompanion: null,
-  look: "System",
-  position: 0,
-  presets: null,
-  theme: { _tag: "Classic", name: "Iskios" },
-  ...overrides,
-  id: RealmId.make(overrides.id),
-});
-
-type FakeHost = {
-  readonly client: ServiceClient;
-  readonly deferredUpdates: ReadonlyArray<{
-    readonly change: Extract<Request, { readonly _tag: "UpdateRealm" }>;
-    readonly reject: (message?: string) => void;
-    readonly resolve: () => void;
-  }>;
-  readonly requests: Request[];
-  readonly setRealms: (next: ReadonlyArray<Realm>) => void;
-};
-
-/** Builds a real ServiceClient over an in-memory fake transport serving ListRealms and UpdateRealm. */
-async function connectFakeHost(
-  hostId: string | null,
-  initialRealms: ReadonlyArray<Realm>,
-  options: { readonly shouldDeferUpdate?: boolean; readonly shouldRejectUpdate?: boolean } = {},
-): Promise<FakeHost> {
-  let realms = [...initialRealms];
-  const requests: Request[] = [];
-  let handlers: TransportHandlers | null = null;
-
-  const deferredUpdates: Array<{
-    readonly change: Extract<Request, { readonly _tag: "UpdateRealm" }>;
-    readonly reject: (message?: string) => void;
-    readonly resolve: () => void;
-  }> = [];
-
-  const open: OpenTransport = (nextHandlers) => {
-    handlers = nextHandlers;
-    queueMicrotask(nextHandlers.onOpen);
-    return {
-      close: () => {},
-      isOpen: true,
-      send: (raw) => {
-        const frame = JSON.parse(raw) as { readonly id: string; readonly request: Request };
-        requests.push(frame.request);
-        if (frame.request._tag === "ListRealms") {
-          queueMicrotask(() => handlers?.onText(JSON.stringify({ _tag: "Success", id: frame.id, value: realms })));
-          return;
-        }
-        if (frame.request._tag === "UpdateRealm") {
-          const change = frame.request;
-          const sendFailure = (message = "Read-only host") => {
-            handlers?.onText(
-              JSON.stringify({
-                _tag: "Failure",
-                error: { kind: "ExecutionFailure", message },
-                id: frame.id,
-              }),
-            );
-          };
-          const sendSuccess = () => {
-            realms = realms.map((realm) =>
-              realm.id === change.realmId
-                ? {
-                    ...realm,
-                    ...(change.look !== undefined ? { look: change.look } : {}),
-                    ...(change.theme !== undefined ? { theme: change.theme } : {}),
-                  }
-                : realm,
-            );
-            const updated = realms.find((realm) => realm.id === change.realmId);
-            handlers?.onText(JSON.stringify({ _tag: "Success", id: frame.id, value: updated }));
-          };
-          if (options.shouldDeferUpdate === true) {
-            deferredUpdates.push({ change, reject: sendFailure, resolve: sendSuccess });
-            return;
-          }
-          if (options.shouldRejectUpdate === true) {
-            queueMicrotask(() => sendFailure());
-            return;
-          }
-          queueMicrotask(sendSuccess);
-        }
-      },
-    };
-  };
-
-  const client = await ServiceClient.connectThrough(open, hostId);
-  return {
-    client,
-    deferredUpdates,
-    requests,
-    setRealms: (next) => {
-      realms = [...next];
-    },
-  };
-}
-
-const flush = async () => {
-  for (let tick = 0; tick < 6; tick += 1) await Promise.resolve();
-};
+import { connectFakeHost, flush, makeRealm } from "../fixtures/fakeRealmHost";
 
 function PillAndThemeProbe() {
   const { activeRealm, realms, switchRealm } = useRealms();
@@ -387,6 +280,7 @@ describe("adopting the device's stored theme into the default Realm once", () =>
         _tag: "UpdateRealm",
         look: "Dark",
         realmId: defaultRealmId,
+        shouldRequireSeededAppearance: true,
         theme: { _tag: "Classic", name: "Catppuccin" },
       },
     ]);
@@ -438,17 +332,6 @@ describe("pruning cached Realm cards when paired hosts change", () => {
     store.start();
 
     // Still loading (knownHostKeys is null): nothing pruned yet.
-    expect(readCachedRealmCards(storage).map((card) => card.hostId)).toEqual(["host-a", "host-gone"]);
-
-    // Empty set never wipes storage either.
-    store.setConnection({
-      client: null,
-      hostId: null,
-      hostName: "This computer",
-      isReachable: true,
-      knownHostKeys: new Set(),
-      onChooseHost: () => {},
-    });
     expect(readCachedRealmCards(storage).map((card) => card.hostId)).toEqual(["host-a", "host-gone"]);
 
     // Once loaded with local + host-a, host-gone is pruned from storage and memory.

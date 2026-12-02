@@ -1,11 +1,11 @@
 import { type Choice, MissionId, type Question, QuestionId, ThreadId } from "@outlore/contracts";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { StyleSheet, Text } from "react-native";
 import { describe, expect, it } from "vitest";
 import { ChoiceBubbles } from "../../src/conversation/choiceBubbleViews";
 import { deriveTokens } from "../../src/foundation/deriveTokens";
 import { ThemeProvider } from "../../src/foundation/themeContext";
+import { colorClassFor, colorClassOf } from "../fixtures/renderedColor";
 
 const sampleChoice: Choice = {
   allowsOther: true,
@@ -38,13 +38,6 @@ const settledQuestion: Question = {
   threadTitle: "Top",
 };
 
-const colorClassOf = (markup: string, label: string): string | null => {
-  const index = markup.indexOf(`>${label}<`);
-  if (index < 0) return null;
-  const openTag = markup.slice(markup.lastIndexOf("<", index), index);
-  return openTag.match(/r-color-[a-z0-9]+/)?.[0] ?? null;
-};
-
 describe("rendering settled choice answers", () => {
   it("paints chosen options and own-words answers with onAccent while unchosen options keep body text color", () => {
     const theme = { _tag: "Classic", name: "BlackAndWhite" } as const;
@@ -57,20 +50,8 @@ describe("rendering settled choice answers", () => {
         createElement(ChoiceBubbles, { harness: "claude", question: settledQuestion }),
       ),
     );
-    const probeStyles = StyleSheet.create({
-      body: { color: derived.colors.text },
-      onAccent: { color: derived.colors.onAccent },
-    });
-    const reference = renderToStaticMarkup(
-      createElement(
-        ThemeProvider,
-        { accessibility, look: "Dark", realmTheme: theme },
-        createElement(Text, { style: probeStyles.onAccent }, "ON_ACCENT"),
-        createElement(Text, { style: probeStyles.body }, "BODY_TEXT"),
-      ),
-    );
-    const onAccentClass = colorClassOf(reference, "ON_ACCENT");
-    const bodyTextClass = colorClassOf(reference, "BODY_TEXT");
+    const onAccentClass = colorClassFor(derived.colors.onAccent);
+    const bodyTextClass = colorClassFor(derived.colors.text);
     expect(onAccentClass).not.toBeNull();
     expect(bodyTextClass).not.toBeNull();
     expect(onAccentClass).not.toBe(bodyTextClass);

@@ -153,7 +153,10 @@ const clampLightness = (
   }
   const settled = at(high);
   if (passes(settled)) return oklchToHex(settled);
-  return oklchToHex({ chroma: 0, hue: color.hue, lightness: bound });
+  const neutral = { chroma: 0, hue: color.hue, lightness: bound };
+  if (passes(neutral)) return oklchToHex(neutral);
+  // The bound stops short of white and black; past it there is no color left in this direction, so a floor they miss cannot be reached.
+  return direction === "dark" ? "#000000" : "#ffffff";
 };
 
 /** Shifts a background color's OKLCH lightness toward dark or light until its contrast against every foreground reaches minRatio. */

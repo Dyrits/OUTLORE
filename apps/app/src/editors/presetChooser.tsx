@@ -154,7 +154,7 @@ const useLocalStyles = makeThemedStyles((colors) => {
     },
     cardHeader: { alignItems: "center", flexDirection: "row", gap: 8, justifyContent: "space-between" },
     cardPressed: { backgroundColor: colors.controlHover },
-    cardSelected: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+    cardSelected: { backgroundColor: colors.accentSoft, borderColor: colors.accentText },
     chain: { gap: 5 },
     chainLabel: { color: colors.textSecondary, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm, minWidth: 0 },
     chainLabelSelected: { color: colors.text },

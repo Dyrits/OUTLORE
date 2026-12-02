@@ -120,4 +120,19 @@ describe("deriving Custom OKLCH Realm themes", () => {
       expect(derived.gradientStops).toHaveLength(2);
     }
   });
+
+  it("turns an Angular gradient from the editor's default angle when none is saved, and keeps a saved zero", () => {
+    const stops = [
+      { hue: 200, position: 0 },
+      { hue: 250, position: 1 },
+    ];
+    const angularOf = (angle: { readonly angle?: number }) =>
+      deriveTokens(
+        { ...shuffleCustomTheme("One", 0.25), gradient: { ...angle, stops, type: "Angular" } },
+        "Dark",
+        "dark",
+      ).gradientCss;
+    expect(angularOf({})).toContain("conic-gradient(from 135deg");
+    expect(angularOf({ angle: 0 })).toContain("conic-gradient(from 0deg");
+  });
 });

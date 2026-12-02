@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
-import { canvasOf, type Islands, islandShadowOf, islandsOf, shadedByIslandsOf } from "./islandsRules";
+import { canvasOf, type GapBackground, gapBackgroundOf, type Islands, islandShadowOf, islandsOf } from "./islandsRules";
 import { useTheme } from "./theme";
 
 // The owner's layout and Islands settings, kept in the browser's storage and shown at once with no reload: the Workshop's
@@ -64,16 +64,6 @@ export type IslandFrame = {
   readonly gapOf: (neighbours: number) => GapBackground;
 };
 
-/**
- * A background drawn as the page behind the app draws its own: the same image, fixed to the window so it lines up
- * with it wherever the view stands.
- */
-export type GapBackground = {
-  readonly backgroundAttachment: "fixed";
-  readonly backgroundColor: string;
-  readonly backgroundImage: string;
-};
-
 type IslandStyle = {
   readonly backgroundColor: string;
   readonly borderColor: string;
@@ -90,7 +80,8 @@ type IslandStyle = {
  */
 export function useIslandFrame(): IslandFrame | null {
   const islands = useIslands();
-  const { colors, scheme } = useTheme();
+  const theme = useTheme();
+  const { colors, scheme } = theme;
   if (islands.layout !== "islands" || Platform.OS !== "web") return null;
   const { background, base, color, glow } = canvasOf(islands.canvas, colors, scheme);
   const island: IslandStyle = {
@@ -101,18 +92,7 @@ export function useIslandFrame(): IslandFrame | null {
     boxShadow: islandShadowOf(islands.lift, scheme, colors.text),
     overflow: "hidden",
   };
-  const gapOf = (neighbours: number): GapBackground => {
-    const shaded = canvasOf(islands.canvas, colors, scheme, (plain) =>
-      shadedByIslandsOf(plain, {
-        gap: islands.gap,
-        ink: colors.text,
-        lift: islands.lift,
-        neighbours,
-        scheme,
-      }),
-    );
-    return { backgroundAttachment: "fixed", backgroundColor: shaded.color, backgroundImage: shaded.background };
-  };
+  const gapOf = (neighbours: number): GapBackground => gapBackgroundOf(islands, theme, neighbours);
   return {
     background,
     base,

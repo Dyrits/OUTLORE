@@ -4,6 +4,7 @@ import {
   type CreateRealm,
   defaultRealmId,
   defaultRealmTheme,
+  isSeededRealmAppearance,
   type Realm,
   RealmId,
   type RealmLook,
@@ -130,6 +131,8 @@ export const createRealm = Effect.fnUntraced(function* (given: typeof CreateReal
 export const updateRealm = Effect.fnUntraced(function* (given: typeof UpdateRealm.Type) {
   const sql = yield* SqlClient.SqlClient;
   const current = yield* requireActiveRealm(given.realmId);
+  // Checked in the update's own transaction, so an appearance chosen since the caller read the Realm is never replaced.
+  if (given.shouldRequireSeededAppearance === true && !isSeededRealmAppearance(current)) return current;
   const nextName = given.name === undefined ? current.name : given.name.trim();
   if (nextName.toLowerCase() !== current.name.toLowerCase()) yield* requireUniqueRealmName(nextName, current.id);
   const nextCrest = given.crest ?? current.crest;

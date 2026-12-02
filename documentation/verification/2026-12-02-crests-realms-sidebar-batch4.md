@@ -41,7 +41,14 @@ Dead `crestOf` was removed (C1 now covers `shuffleCrest` and `crestColorsOf`); `
 `realmStore.test.ts` (7 tests) now exercises real `ServiceClient.connectThrough` fake host links for in-place Realm switching, two hosts both carrying `iskios`, passing `useRealms()` cards into `CrestPill` and `ThemeProvider`, unreachable-host isolation and `ConnectingScreen`, D6 one-time adoption, and host-list pruning; `themeHistory.test.ts` (2 tests) verifies per-`(host, Realm)` Undo isolation; all `vi.mock` module mocks are removed from `crest.test.ts`, `hostsCard.test.ts`, `quickOpen.test.ts`, and `realmSidebar.test.ts`.
 Not delivered yet: `RealmSidebar`, `QuickOpenModal`, the desktop Crest switcher, the split-pane host, and Realm management UI remain unwired until follow-up PRs.
 
+## Update (CHG-0888)
+
+CHG-0888 answers CodeRabbit's third round on PR #18: host removal no longer overrides a host chosen while it is pending, the Realm store applies only the newest `ListRealms` answer, forgets removed hosts completely, and never restores pruned cards from refused storage, the device theme adoption is conditional on the host (`shouldRequireSeededAppearance`) and its completion is kept in session state, Quick open ignores key code 229 and moves focus with arrow keys on a row, the phone bar closes the previous Realm's screen on a Realm switch, and Borderlands quests and connector choices target the listed active Realm.
+Each is covered by a test that failed first; the cross-host Realm selection is exercised in `realmHostSwitch.test.ts` over shared storage, without the Android secure store itself.
+The `QuickOpenModal` focus restore and arrow-key row focus are covered by the pure helpers only: no mounted web test exists, as the repository has no DOM test library.
+
 ## Not verified here
 
 - The Borderlands connector panel and the `ReadChronicle` callers in a mounted app.
 - Visual appearance and live interaction in the desktop Electron window and Android app (requires human review).
+- Quick open focus restore and row focus in a mounted web page, and Realm selection across a host switch on an Android device.

@@ -64,12 +64,12 @@ const useLocalStyles = makeThemedStyles((colors) => {
       justifyContent: "center",
       width: 20,
     },
-    boxChecked: { backgroundColor: colors.accent, borderColor: colors.accent },
-    checked: { backgroundColor: colors.controlActive, borderColor: colors.accent },
+    boxChecked: { backgroundColor: colors.accent },
+    checked: { backgroundColor: colors.controlActive, borderColor: colors.accentText },
     dim: { opacity: 0.6 },
     list: { gap: 8 },
     row: { ...outline, alignItems: "center", borderRadius: radii.md, flexDirection: "row", gap: 12, padding: 10 },
     text: { flex: 1, gap: 2, minWidth: 0 },
-    tick: { color: colors.page, fontSize: 14, fontWeight: "700", lineHeight: 16 },
+    tick: { color: colors.onAccent, fontSize: 14, fontWeight: "700", lineHeight: 16 },
   };
 });

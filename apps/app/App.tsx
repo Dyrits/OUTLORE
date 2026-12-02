@@ -43,10 +43,9 @@ export function App() {
         connection.setHostId(next);
       },
       onRemove: async (targetHostId: HostId) => {
-        const wasActive = connection.hostId === targetHostId;
-        await connection.removeHost(targetHostId);
+        const hasLeftHost = await connection.removeHost(targetHostId);
         removeHostRealmCards(targetHostId);
-        if (wasActive) {
+        if (hasLeftHost) {
           dispatch({ type: "host" });
           connection.setFailure(null);
         }
