@@ -5,6 +5,7 @@ import { StateBadge } from "../../ui/stateMarks";
 import {
   captureQuickOpenFocus,
   clampQuickOpenIndex,
+  isQuickOpenRowTarget,
   isQuickOpenSearchTarget,
   nextQuickOpenIndex,
   quickOpenKeyActionOf,
@@ -71,8 +72,10 @@ export function QuickOpenModal({
 
   const panel = useRef<ElementRef<typeof View>>(null);
   const searchInput = useRef<ElementRef<typeof TextInput>>(null);
+  const results = useRef<ElementRef<typeof View>>(null);
   const activeRow = useRef<ElementRef<typeof View>>(null);
   const isKeyboardMove = useRef(false);
+  const isRowFocusMove = useRef(false);
 
   // On web, listened to in the capture phase so search field keys are seen before react-native-web stops propagation.
   // Enter is scoped to the search input so focused buttons and rows keep their own activation behavior.
@@ -103,6 +106,7 @@ export function QuickOpenModal({
       if (action === "next" || action === "previous") {
         event.preventDefault();
         isKeyboardMove.current = true;
+        isRowFocusMove.current = isQuickOpenRowTarget(event.target, results.current);
         setActiveIndex((current) =>
           nextQuickOpenIndex(clampQuickOpenIndex(current, entries.length), action === "next" ? 1 : -1, entries.length),
         );
@@ -129,11 +133,14 @@ export function QuickOpenModal({
   }, [isVisible]);
 
   // A row chosen with the arrow keys is scrolled into view; the list keeps its place while the row is already seen.
+  // Arrows pressed on a row take the focus to the new one, so Enter never opens another row than the highlighted one.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the active row moved, which the ref does not show.
   useEffect(() => {
     if (!isKeyboardMove.current) return;
     isKeyboardMove.current = false;
-    (activeRow.current as unknown as HTMLElement | null)?.scrollIntoView?.({ block: "nearest" });
+    const row = activeRow.current as unknown as HTMLElement | null;
+    if (isRowFocusMove.current) row?.focus();
+    row?.scrollIntoView?.({ block: "nearest" });
   }, [boundedIndex]);
 
   if (!isVisible) return null;
@@ -180,50 +187,53 @@ export function QuickOpenModal({
           )}
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" style={local.list}>
-          {groups.length === 0 ? (
-            <Text style={local.empty}>No matching quests, Outposts, Realms, or actions.</Text>
-          ) : (
-            groups.map((group) => (
-              <View key={group.section} style={local.section}>
-                <Text style={local.sectionLabel}>{group.label}</Text>
-                {group.entries.map((entry) => {
-                  const rowIndex = indexById.get(entry.id) ?? 0;
-                  const isActive = rowIndex === boundedIndex;
-                  return (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isActive }}
-                      key={entry.id}
-                      onHoverIn={() => setActiveIndex(rowIndex)}
-                      onPress={() => onSelect(entry)}
-                      ref={isActive ? activeRow : null}
-                      style={({ pressed }) => [local.row, isActive && local.rowActive, pressed && local.rowPressed]}
-                    >
-                      <View style={local.rowText}>
-                        <Text numberOfLines={1} style={[local.rowTitle, isActive && local.rowTitleActive]}>
-                          {entry.title}
-                        </Text>
-                        {entry.subtitle !== null && (
-                          <Text numberOfLines={1} style={local.rowSubtitle}>
-                            {entry.subtitle}
+          <View ref={results}>
+            {groups.length === 0 ? (
+              <Text style={local.empty}>No matching quests, Outposts, Realms, or actions.</Text>
+            ) : (
+              groups.map((group) => (
+                <View key={group.section} style={local.section}>
+                  <Text style={local.sectionLabel}>{group.label}</Text>
+                  {group.entries.map((entry) => {
+                    const rowIndex = indexById.get(entry.id) ?? 0;
+                    const isActive = rowIndex === boundedIndex;
+                    return (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: isActive }}
+                        key={entry.id}
+                        onFocus={() => setActiveIndex(rowIndex)}
+                        onHoverIn={() => setActiveIndex(rowIndex)}
+                        onPress={() => onSelect(entry)}
+                        ref={isActive ? activeRow : null}
+                        style={({ pressed }) => [local.row, isActive && local.rowActive, pressed && local.rowPressed]}
+                      >
+                        <View style={local.rowText}>
+                          <Text numberOfLines={1} style={[local.rowTitle, isActive && local.rowTitleActive]}>
+                            {entry.title}
                           </Text>
-                        )}
-                      </View>
-                      {entry.realmName !== undefined && entry._tag === "Quest" && (
-                        <View style={local.realmTag}>
-                          <Text numberOfLines={1} style={local.realmTagText}>
-                            {entry.realmName}
-                          </Text>
+                          {entry.subtitle !== null && (
+                            <Text numberOfLines={1} style={local.rowSubtitle}>
+                              {entry.subtitle}
+                            </Text>
+                          )}
                         </View>
-                      )}
-                      {entry.state !== undefined && <StateBadge state={entry.state} />}
-                      {entry._tag === "Action" && <Text style={local.shortcut}>{entry.shortcut}</Text>}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ))
-          )}
+                        {entry.realmName !== undefined && entry._tag === "Quest" && (
+                          <View style={local.realmTag}>
+                            <Text numberOfLines={1} style={local.realmTagText}>
+                              {entry.realmName}
+                            </Text>
+                          </View>
+                        )}
+                        {entry.state !== undefined && <StateBadge state={entry.state} />}
+                        {entry._tag === "Action" && <Text style={local.shortcut}>{entry.shortcut}</Text>}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ))
+            )}
+          </View>
         </ScrollView>
         {!isNarrow && (
           <View style={local.footer}>

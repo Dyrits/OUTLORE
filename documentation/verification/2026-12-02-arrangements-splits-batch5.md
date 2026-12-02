@@ -25,17 +25,23 @@ Subtree minimum-width LRU folding (`arrangementWidths.ts`), D4 open fallback (`a
 
 `arrangementResize.ts` (`setSplitWeights`, `resizeSplit`, `resizedWeightsOf`) and `arrangementLayout.ts` now emit dividers between consecutive visible children across folded panes and distribute updated stored weights across all visible children to match dragged displayed widths while preserving folded children's stored weights and 380 px floors. All 5 test files (40 tests, including `arrangementDividers.test.ts` regressions for 3-pane clamped drags and explicitly/width-folded middle panes) pass, along with `bunx biome check apps/app` (0 errors) and `cd apps/app && bun run typecheck` (exit 0).
 
+## Update (CHG-0889)
+
+`usePaneTree` drops panes only for a list the caller marks complete (`isPaneListComplete`), keeps hidden panes in the owner's state until their next change, saves each changed state once per quest load (`usePaneTreeSaving.ts`), and updates the ref its callbacks read only after commit. Opening fills a free slot beside a pane of another row before replacing any pane. The store writes nothing after a refused read, keeps other hosts' records when one host entry is damaged, and skips a tree nested past 16 levels. 7 Arrangement test files (53 tests, including hook tests mounted in React's web renderer on a stand-in element, and 500 seeded random trees for the opening rule) and `apps/app` `tsc --noEmit` pass, and `bunx biome check apps/app` reports no errors. The native secure-store read was not exercised.
+
 ## Reproduce
 
 ```bash
 bunx biome check packages apps
-cd apps/app && bunx tsc --noEmit
+(cd apps/app && bunx tsc --noEmit)
 bun run test \
   apps/app/test/shell/arrangement.test.ts \
   apps/app/test/shell/arrangementDividers.test.ts \
+  apps/app/test/shell/arrangementRecord.test.ts \
   apps/app/test/shell/arrangementStore.test.ts \
   apps/app/test/shell/paneTreeState.test.ts \
-  apps/app/test/shell/paneTreeHost.test.ts
+  apps/app/test/shell/paneTreeHost.test.ts \
+  apps/app/test/shell/usePaneTree.test.ts
 ```
 
 ## Not verified here

@@ -1,5 +1,5 @@
 // What this device keeps between launches, apart from pairings: the browser's own storage on web and the desktop.
-// Reads and writes never throw: a full or private store leaves the app working on what it holds in memory.
+// The store's reads and writes never throw: a full or private store leaves the app working on what it holds in memory.
 
 /** A device-local store of text records. */
 export type DeviceStorage = {
@@ -8,11 +8,14 @@ export type DeviceStorage = {
   readonly setItem: (key: string, value: string) => void;
 };
 
+/** The text of a record in the browser's local storage, null where there is none; throws when the read is refused. */
+export const readDeviceItem = (key: string): string | null => globalThis.localStorage?.getItem(key) ?? null;
+
 /** The browser's local storage, or nothing kept where it is missing or refuses. */
 export const deviceStorage: DeviceStorage = {
   getItem: (key) => {
     try {
-      return globalThis.localStorage?.getItem(key) ?? null;
+      return readDeviceItem(key);
     } catch {
       return null;
     }

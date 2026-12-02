@@ -12,6 +12,8 @@ export type RealmContextValue = {
   readonly appearanceFailure: string | null;
   /** Whether a live or cached Realm card exists for the active host; false lets ThemeProvider keep its device fallback. */
   readonly hasActiveRealmCard: boolean;
+  /** Whether the connected host has listed the active Realm; until then it may stand in for the one remembered. */
+  readonly isActiveRealmListed: boolean;
   readonly isUnreachable: boolean;
   readonly realms: ReadonlyArray<RealmCard>;
   readonly switchRealm: (card: RealmCard) => void;
@@ -40,6 +42,9 @@ export interface RealmStore {
   readonly start: () => void;
   readonly subscribe: (listener: () => void) => () => void;
 }
+
+/** Why an appearance change did not reach the host, and the Realm it concerns by its card key. */
+export type AppearanceFailure = { readonly message: string; readonly realmKey: string };
 
 /** Monotonic per-Realm sequence tracker reconciling overlapping optimistic appearance updates. */
 export interface AppearanceTracker {
@@ -83,7 +88,9 @@ export function createAppearanceTracker(): AppearanceTracker {
       if (inFlight.get(key) === sequence) inFlight.delete(key);
       const shouldUpdateConfirmed = sequence >= (confirmed.get(key) ?? 0);
       if (shouldUpdateConfirmed) confirmed.set(key, sequence);
-      return { shouldOverwriteLive: latest.get(key) === sequence, shouldUpdateConfirmed };
+      // With no newer request pending, as when the newer one failed first, what the host just confirmed is shown.
+      const shouldOverwriteLive = latest.get(key) === sequence || (!inFlight.has(key) && shouldUpdateConfirmed);
+      return { shouldOverwriteLive, shouldUpdateConfirmed };
     },
   };
 }
@@ -126,7 +133,7 @@ export const appearanceAfterFailure = (
 /** Computes the immutable RealmContextValue snapshot for the store's current connection, cards, and active selections. */
 export function realmSnapshotOf(input: {
   readonly activeByHost: Readonly<Record<string, RealmId>>;
-  readonly appearanceFailure: string | null;
+  readonly appearanceFailure: AppearanceFailure | null;
   readonly cachedCards: ReadonlyArray<RealmCard>;
   readonly connection: RealmStoreConnection;
   readonly failedHosts: ReadonlySet<string>;
@@ -158,8 +165,10 @@ export function realmSnapshotOf(input: {
   return {
     activeRealm,
     activeRealmId: activeRealm.id,
-    appearanceFailure: input.appearanceFailure,
+    appearanceFailure:
+      input.appearanceFailure?.realmKey === realmKeyOf(activeRealm) ? input.appearanceFailure.message : null,
     hasActiveRealmCard: matchedCard !== null,
+    isActiveRealmListed: input.liveRealms?.some((realm) => realm.id === activeRealm.id) ?? false,
     isUnreachable: !connection.isReachable || !activeRealm.isReachable,
     realms,
     switchRealm: input.switchRealm,

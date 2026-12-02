@@ -1,6 +1,6 @@
 # Realm workspaces
 
-Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); host service, reactive theme, Crest, Realm sidebar, Quick open, and Arrangement modules are built and unit-tested across five batches (CHG-0870 to CHG-0886), `RealmSidebar` (docked, overlay and Islands), the Crest pill on the desktop and wide web, per-Realm lists and per-(host, Realm) locations are wired into the app (CHG-0890), while `QuickOpenModal` (so the search field is hidden), `PaneTreeHost`, `usePaneTree`, Realm management UI, the Pinned rows' pane mini-map, and live desktop and Android checks remain.
+Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); host service, reactive theme, Crest, Realm sidebar, Quick open, and Arrangement modules are built and unit-tested across five batches (CHG-0870 to CHG-0889), `RealmSidebar` (docked, overlay and Islands), the Crest pill on the desktop and wide web, per-Realm lists and per-(host, Realm) locations are wired into the app (CHG-0890), while `QuickOpenModal` (so the search field is hidden), `PaneTreeHost`, `usePaneTree`, Realm management UI, the Pinned rows' pane mini-map, and live desktop and Android checks remain.
 It is planned for 0.3.0-Alpha, after one more Pre-Alpha release.
 Open items and proposals are in the [draft](draft.md); the design is in [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md).
 Technical design: [blueprint](blueprint.md).
@@ -80,6 +80,7 @@ From top to bottom:
 - **Pin** adds a shortcut to a quest's Arrangement in the sidebar. A quest with a single pane shows as a plain row. Unpin removes only the shortcut.
 - An Arrangement belongs to one quest and its errands. Archiving a quest hides its Pin and restoring the quest brings it back.
 - When a quest is reopened and one of its panes shows an errand that has since been archived or deleted, that pane is dropped and the others keep their shape.
+- Closing a quest's last pane forgets its Arrangement on that device: the quest opens with its first pane again, and is not among the device's recent quests until it is next opened.
 - Arrangements are kept on the device and not shared between devices. A Pin is kept on the host, so it appears on every device of the Realm; where a device has no Arrangement for the quest, the Pin shows as a plain row.
 
 ### What belongs to a Realm

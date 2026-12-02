@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useEmptyQuestRequest } from "../realms";
 
+/** Starts an empty quest in an Outpost, or in the active Realm's Borderlands, one request at a time. */
 export function useStartQuest(client: ServiceClient, outpostId: WorkspaceId | null, onOpen: (id: MissionId) => void) {
   const emptyQuestRequest = useEmptyQuestRequest();
   const pending = useRef(false);

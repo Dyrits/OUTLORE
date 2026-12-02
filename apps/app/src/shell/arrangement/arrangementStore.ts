@@ -1,4 +1,4 @@
-import { deviceStorage } from "../../foundation/deviceStorage";
+import { deviceStorage, readDeviceItem } from "../../foundation/deviceStorage";
 import { type Arrangement, normalizeArrangement, paneIdsOf, pruneArrangement } from "./arrangement";
 import {
   type ArrangementRecords,
@@ -12,6 +12,7 @@ export const arrangementStorageKey = "outlore:arrangements-1";
 
 /** Persistence adapter for quest arrangements, backed by localStorage or an in-memory fake. */
 export interface ArrangementStorage {
+  /** The stored text, or null where there is none; throws when the store cannot be read. */
   readonly getItem: (key: string) => string | null;
   readonly removeItem: (key: string) => void;
   readonly setItem: (key: string, value: string) => void;
@@ -25,8 +26,9 @@ export type ArrangedPanes = {
 };
 
 // The device's own store, as for Realm cards and the theme: the phone's secure store on Android, where the browser's
-// storage does not exist. Like every device-local store in the app, a refused write keeps the change in memory only.
-const deviceArrangementStorage: ArrangementStorage = deviceStorage;
+// storage does not exist. A refused write leaves the stored record as it was, but a refused read must be told apart
+// from an empty store, or the next write would replace every record with one.
+const deviceArrangementStorage: ArrangementStorage = { ...deviceStorage, getItem: readDeviceItem };
 
 /** Creates an isolated in-memory arrangement storage fake for tests. */
 export const createMemoryArrangementStorage = (): ArrangementStorage => {
@@ -42,8 +44,16 @@ export const createMemoryArrangementStorage = (): ArrangementStorage => {
   };
 };
 
-const readRecords = (storage: ArrangementStorage): ArrangementRecords =>
-  arrangementRecordsOf(storage.getItem(arrangementStorageKey));
+// A store that cannot be read may hold any records, so nothing is written over it.
+const unreadRecords: ArrangementRecords = { hosts: {}, isWritable: false };
+
+const readRecords = (storage: ArrangementStorage): ArrangementRecords => {
+  try {
+    return arrangementRecordsOf(storage.getItem(arrangementStorageKey));
+  } catch {
+    return unreadRecords;
+  }
+};
 
 const savedOf = (records: ArrangementRecords, hostKey: string, questId: string): SavedArrangement | null => {
   if (!Object.hasOwn(records.hosts, hostKey)) return null;
@@ -52,14 +62,15 @@ const savedOf = (records: ArrangementRecords, hostKey: string, questId: string):
   return entries[questId] ?? null;
 };
 
-// A record of a newer version is left as it is: this version cannot read it, so writing would lose what it holds.
+// A store this version cannot read is left as it is, since writing would lose what it holds. The records are the ones
+// the caller decided from, so a read that failed then never writes as if the store had been empty.
 const writeSaved = (
   storage: ArrangementStorage,
+  records: ArrangementRecords,
   hostKey: string,
   questId: string,
   saved: SavedArrangement | null,
 ): void => {
-  const records = readRecords(storage);
   if (!records.isWritable) return;
   const current = Object.hasOwn(records.hosts, hostKey) ? (records.hosts[hostKey] ?? {}) : {};
   const entries = Object.fromEntries(Object.entries(current).filter(([entryQuestId]) => entryQuestId !== questId));
@@ -118,9 +129,10 @@ export const saveArrangement = (
   storage: ArrangementStorage = deviceArrangementStorage,
   updatedAt = Date.now(),
 ): SavedArrangement => {
-  const previous = savedOf(readRecords(storage), hostKey, questId);
+  const records = readRecords(storage);
+  const previous = savedOf(records, hostKey, questId);
   const saved = cleanedOf(panes, previous?.openedAt ?? updatedAt, updatedAt);
-  writeSaved(storage, hostKey, questId, saved);
+  writeSaved(storage, records, hostKey, questId, saved);
   return saved;
 };
 
@@ -132,13 +144,14 @@ export const markArrangementOpened = (
   storage: ArrangementStorage = deviceArrangementStorage,
   openedAt = Date.now(),
 ): void => {
-  const previous = savedOf(readRecords(storage), hostKey, questId);
+  const records = readRecords(storage);
+  const previous = savedOf(records, hostKey, questId);
   if (previous !== null) {
-    writeSaved(storage, hostKey, questId, { ...previous, openedAt });
+    writeSaved(storage, records, hostKey, questId, { ...previous, openedAt });
     return;
   }
   if (fallbackPanes === null) return;
-  writeSaved(storage, hostKey, questId, cleanedOf(fallbackPanes, openedAt, openedAt));
+  writeSaved(storage, records, hostKey, questId, cleanedOf(fallbackPanes, openedAt, openedAt));
 };
 
 /** Removes one quest's saved arrangement for a host. */
@@ -147,7 +160,8 @@ export const removeArrangement = (
   questId: string,
   storage: ArrangementStorage = deviceArrangementStorage,
 ): void => {
-  if (savedOf(readRecords(storage), hostKey, questId) !== null) writeSaved(storage, hostKey, questId, null);
+  const records = readRecords(storage);
+  if (savedOf(records, hostKey, questId) !== null) writeSaved(storage, records, hostKey, questId, null);
 };
 
 /** Lists quest identifiers for one host from most recently opened on this device to least. */

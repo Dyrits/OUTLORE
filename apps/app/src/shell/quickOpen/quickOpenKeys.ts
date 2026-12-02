@@ -20,13 +20,30 @@ export type QuickOpenKeyAction = "close" | "next" | "previous" | "open" | "openI
 export const isQuickOpenSearchTarget = (target: unknown, searchInput: unknown): boolean =>
   searchInput !== null && searchInput !== undefined && target === searchInput;
 
+/** A control that can say whether another lies inside it. */
+type Container = { readonly contains: (node: unknown) => boolean };
+
+const isContainer = (value: unknown): value is Container =>
+  typeof value === "object" && value !== null && "contains" in value && typeof value.contains === "function";
+
+/** Checks whether a keyboard event targeted a control inside the result list, so arrow keys must take the focus along. */
+export const isQuickOpenRowTarget = (target: unknown, list: unknown): boolean =>
+  target !== list && isContainer(list) && list.contains(target);
+
 /** The action of a key pressed in Quick open, or null when left to the focused control (including Enter on buttons). */
 export function quickOpenKeyActionOf(
-  key: { readonly ctrlKey: boolean; readonly isComposing: boolean; readonly key: string; readonly metaKey: boolean },
+  key: {
+    readonly ctrlKey: boolean;
+    readonly isComposing: boolean;
+    readonly key: string;
+    readonly keyCode?: number;
+    readonly metaKey: boolean;
+  },
   canOpenInSplit: boolean,
   isFromSearchInput = true,
 ): QuickOpenKeyAction | null {
-  if (key.isComposing) return null;
+  // Some browsers report an input method's confirming key as not composing, with key code 229 as the only sign.
+  if (key.isComposing || key.keyCode === 229) return null;
   if (key.key === "Escape") return "close";
   if (key.key === "ArrowDown") return "next";
   if (key.key === "ArrowUp") return "previous";

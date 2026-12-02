@@ -41,4 +41,11 @@ describe("converting and clamping colors in OKLCH", () => {
     const lightFg = clampForegroundForContrast({ chroma: 0.08, hue: 210, lightness: 0.4 }, ["#172230"], 4.5, "light");
     expect(contrastOf(lightFg, "#172230")).toBeGreaterThanOrEqual(4.5);
   });
+
+  it("goes on to white or black when the search's own bound stays under the floor", () => {
+    const light = clampSurfaceForContrast({ chroma: 0, hue: 0, lightness: 0.9 }, ["#595959"], 7, "light");
+    expect(light).toBe("#ffffff");
+    const dark = clampSurfaceForContrast({ chroma: 0, hue: 0, lightness: 0.1 }, ["#959595"], 7, "dark");
+    expect(dark).toBe("#000000");
+  });
 });

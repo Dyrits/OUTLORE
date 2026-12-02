@@ -14,6 +14,7 @@ import {
   resizedStateOf,
   splitStateOf,
 } from "../../src/shell/arrangement/paneTreeState";
+import { createSeededRandom } from "../fixtures/seededRandom";
 
 const stateOf = (partial: Partial<PaneTreeState>): PaneTreeState => ({
   arrangement: null,
@@ -46,6 +47,50 @@ describe("opening panes past the 4-column cap (D4)", () => {
     expect(belowOther.placement).toBe("below");
     expect(belowOther.replacedPaneId).toBeNull();
     expect(paneIdsOf(belowOther.tree)).toHaveLength(6);
+  });
+
+  it("fills a free slot beside a pane of another row when no pane can split below", () => {
+    let tree: Arrangement = leafOf("top-1");
+    tree = openPane(tree, "top-1", "top-2");
+    tree = openPane(tree, "top-2", "top-3");
+    tree = openPane(tree, "top-3", "top-4");
+    // One split under the whole top row makes a second row that no single column owns.
+    tree = {
+      _tag: "Split",
+      axis: "vertical",
+      children: [tree, openPane(openPane(leafOf("low-1"), "low-1", "low-2"), "low-2", "low-3")],
+      weights: [0.5, 0.5],
+    };
+
+    const opened = openPaneOf(tree, paneIdsOf(tree), "top-1", "errand");
+    expect(opened.placement).toBe("elsewhere");
+    expect(opened.replacedPaneId).toBeNull();
+    expect(paneIdsOf(opened.tree)).toHaveLength(8);
+    expect(countAxisSpan(opened.tree, "horizontal")).toBe(4);
+    expect(countAxisSpan(opened.tree, "vertical")).toBe(2);
+  });
+
+  it("replaces no pane while a slot is free, whatever the shape", () => {
+    const nextRandom = createSeededRandom(889);
+    const replacedBelowCap: Arrangement[] = [];
+    for (let trial = 0; trial < 500; trial += 1) {
+      let tree: Arrangement = leafOf("pane-0");
+      for (let step = 1; step < 16; step += 1) {
+        const ids = paneIdsOf(tree);
+        if (ids.length >= 8) break;
+        const source = ids[Math.floor(nextRandom() * ids.length)] ?? "pane-0";
+        if (nextRandom() < 0.5) {
+          tree = openPane(tree, source, `pane-${step}`);
+          continue;
+        }
+        tree = splitDown(tree, source, `pane-${step}`);
+      }
+      if (paneIdsOf(tree).length === 8) continue;
+      for (const source of paneIdsOf(tree)) {
+        if (openPaneOf(tree, paneIdsOf(tree), source, "errand").placement === "replaced") replacedBelowCap.push(tree);
+      }
+    }
+    expect(replacedBelowCap).toEqual([]);
   });
 
   it("replaces the least recently used pane other than the source when all 8 slots are full", () => {

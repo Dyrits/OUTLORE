@@ -4,7 +4,7 @@ import { Text } from "react-native";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { backdropImageOf, pageBackdropOf } from "../../src/foundation/backdrop";
 import { deriveTokens } from "../../src/foundation/deriveTokens";
-import { canvasOf } from "../../src/foundation/islandsRules";
+import { canvasOf, gapBackgroundOf } from "../../src/foundation/islandsRules";
 import { accessibilityQueries, readWebAccessibility } from "../../src/foundation/systemAccessibility";
 import { ThemeProvider, useTheme } from "../../src/foundation/themeContext";
 import { storedThemeOf } from "../../src/foundation/themeRules";
@@ -109,6 +109,31 @@ describe("painting a Custom theme's backdrop", () => {
       `${backdrop}, ${flat.base}`,
     );
     expect(pageBackdropOf({ backdrop, hasRail: false, islandBase: cool.base, islandGlow: cool.glow })).toBe(backdrop);
+  });
+});
+
+describe("painting the gap between islands", () => {
+  const settings = { canvas: "cool", gap: 10, lift: 1 } as const;
+
+  it("shows the page's Custom backdrop under the islands' shadows", () => {
+    const theme = deriveTokens(custom, "Dark", "dark");
+    const cool = canvasOf("cool", theme.colors, "dark");
+    const page = pageBackdropOf({
+      backdrop: backdropImageOf(theme),
+      hasRail: true,
+      islandBase: cool.base,
+      islandGlow: cool.glow,
+    });
+    const { backgroundImage } = gapBackgroundOf(settings, theme, 2);
+    expect(backgroundImage).toMatch(/^linear-gradient\(rgb\(0 0 0 \/ 0\.\d+\), rgb\(0 0 0 \/ 0\.\d+\)\), /);
+    expect(backgroundImage.endsWith(`, ${page}`)).toBe(true);
+  });
+
+  it("draws the shaded canvas alone where the theme has no backdrop", () => {
+    const theme = deriveTokens({ _tag: "Classic", name: "One" }, "Dark", "dark");
+    const gap = gapBackgroundOf(settings, theme, 1);
+    expect(gap.backgroundImage.endsWith(`linear-gradient(${gap.backgroundColor}, ${gap.backgroundColor})`)).toBe(true);
+    expect(gap.backgroundImage).not.toContain("rgb(");
   });
 });
 

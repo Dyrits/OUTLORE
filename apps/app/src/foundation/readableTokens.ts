@@ -22,7 +22,7 @@ type InkPairs = ReadonlyArray<readonly [keyof Palette, ReadonlyArray<keyof Palet
 export const textPairs: InkPairs = [
   ["text", [...readingSurfaces, "accentSoft"]],
   ["textSecondary", readingSurfaces],
-  ["textMuted", readingSurfaces],
+  ["textMuted", [...readingSurfaces, "accentSoft"]],
   ["textDim", readingSurfaces],
   ["placeholder", ["page", "surface", "canvas", "control"]],
   ["onGround", ["ground", "sidebar"]],

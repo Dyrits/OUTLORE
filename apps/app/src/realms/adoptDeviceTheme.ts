@@ -2,11 +2,13 @@ import {
   defaultRealmId,
   defaultRealmLook,
   defaultRealmTheme,
+  isSeededRealmAppearance,
   type Realm,
   type RealmId,
   type RealmLook,
   type RealmTheme,
 } from "@outlore/contracts";
+import type { ServiceClient } from "../foundation/client";
 import { preferenceOf } from "../foundation/colorSchemeRules";
 import { lookByPreference, themeStorageKeys } from "../foundation/themeContext";
 import { storedThemeOf } from "../foundation/themeRules";
@@ -39,11 +41,6 @@ const readAdoptedHosts = (storage: CardStorage): ReadonlyArray<string> => {
   }
 };
 
-const isDefaultTheme = (theme: RealmTheme): boolean =>
-  theme._tag === "Classic" && defaultRealmTheme._tag === "Classic" && theme.name === defaultRealmTheme.name;
-
-const isSeededAppearance = (realm: Realm): boolean => isDefaultTheme(realm.theme) && realm.look === defaultRealmLook;
-
 /** Decides whether the device's stored theme and Look should be adopted into `hostKey`'s seeded Iskios Realm once. */
 export function deviceAppearanceToAdopt(
   hostKey: string,
@@ -53,7 +50,7 @@ export function deviceAppearanceToAdopt(
   if (readAdoptedHosts(storage).includes(hostKey)) return null;
   const iskios = realms.find((realm) => realm.id === defaultRealmId);
   if (iskios === undefined) return null;
-  if (!isSeededAppearance(iskios)) return { kind: "skip" };
+  if (!isSeededRealmAppearance(iskios)) return { kind: "skip" };
 
   const storedCustom = storage.getItem(themeStorageKeys.custom);
   const storedSlug = storage.getItem(themeStorageKeys.theme);
@@ -64,9 +61,7 @@ export function deviceAppearanceToAdopt(
 
   const theme = hasStoredTheme ? storedThemeOf(storedCustom, storedSlug) : defaultRealmTheme;
   const look = hasStoredLook ? lookByPreference[preferenceOf(storedLook)] : defaultRealmLook;
-  if (isDefaultTheme(theme) && look === defaultRealmLook) {
-    return { kind: "skip" };
-  }
+  if (isSeededRealmAppearance({ look, theme })) return { kind: "skip" };
   return { kind: "adopt", look, realmId: iskios.id, theme };
 }
 
@@ -75,4 +70,59 @@ export function markDeviceThemeAdopted(hostKey: string, storage: CardStorage = d
   const existing = readAdoptedHosts(storage);
   if (existing.includes(hostKey)) return;
   storage.setItem(adoptedHostsStorageKey, JSON.stringify([...existing, hostKey]));
+}
+
+/** Runs each host's one-time device theme check for a running store. */
+export interface DeviceThemeAdopter {
+  /** Adopts the device's theme into the host's seeded Iskios Realm if this host has not been checked. */
+  readonly adopt: (
+    client: ServiceClient,
+    hostKey: string,
+    realms: ReadonlyArray<Realm>,
+    onAdopted: (updated: Realm) => void,
+  ) => void;
+  /** Ends the host's check for good, as when the owner has chosen the default Realm's appearance. */
+  readonly settle: (hostKey: string) => void;
+}
+
+/** Creates an adopter that remembers finished checks for as long as it lives, as storage may refuse the marker. */
+export function createDeviceThemeAdopter(storage: CardStorage = deviceCardStorage): DeviceThemeAdopter {
+  const pending = new Set<string>();
+  const settled = new Set<string>();
+  const settle = (hostKey: string) => {
+    settled.add(hostKey);
+    markDeviceThemeAdopted(hostKey, storage);
+  };
+  return {
+    adopt: (client, hostKey, realms, onAdopted) => {
+      if (settled.has(hostKey) || pending.has(hostKey)) return;
+      const plan = deviceAppearanceToAdopt(hostKey, realms, storage);
+      if (plan === null) return;
+      if (plan.kind === "skip") return settle(hostKey);
+      pending.add(hostKey);
+      void client
+        .request({
+          _tag: "UpdateRealm",
+          look: plan.look,
+          realmId: plan.realmId,
+          shouldRequireSeededAppearance: true,
+          theme: plan.theme,
+        })
+        .then(
+          (updated) => {
+            // A choice the owner made while this was pending settled the check, and this answer predates it.
+            if (settled.has(hostKey)) return;
+            settle(hostKey);
+            onAdopted(updated);
+          },
+          () => {
+            // A transient refusal leaves the host unchecked, so a later list tries again.
+          },
+        )
+        .finally(() => {
+          pending.delete(hostKey);
+        });
+    },
+    settle,
+  };
 }

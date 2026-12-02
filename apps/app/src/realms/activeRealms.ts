@@ -28,14 +28,27 @@ export function readActiveRealmsByHost(storage: CardStorage = deviceCardStorage)
   return result;
 }
 
-/** Saves the last active Realm identifier remembered for one host into storage, keeping in-memory choices when writes are refused. */
+/** Saves the Realm last active on one host; `current`, a running store's own map, stands for what storage holds. */
 export function saveActiveRealmForHost(
   hostId: string,
   realmId: RealmId,
   storage: CardStorage = deviceCardStorage,
-  current: Readonly<Record<string, RealmId>> = {},
+  current: Readonly<Record<string, RealmId>> | null = null,
 ): Readonly<Record<string, RealmId>> {
-  const next = { ...readActiveRealmsByHost(storage), ...current, [hostId]: realmId };
+  const next = { ...(current ?? readActiveRealmsByHost(storage)), [hostId]: realmId };
   storage.setItem(activeRealmsStorageKey, JSON.stringify(next));
+  return next;
+}
+
+/** Forgets the Realm remembered for every host outside `knownHostKeys`; nothing is written when none goes. */
+export function forgetActiveRealmsOutside(
+  knownHostKeys: ReadonlySet<string>,
+  storage: CardStorage = deviceCardStorage,
+  current: Readonly<Record<string, RealmId>> | null = null,
+): Readonly<Record<string, RealmId>> {
+  const entries = Object.entries(current ?? readActiveRealmsByHost(storage));
+  const kept = entries.filter(([hostKey]) => knownHostKeys.has(hostKey));
+  const next = Object.fromEntries(kept);
+  if (kept.length !== entries.length) storage.setItem(activeRealmsStorageKey, JSON.stringify(next));
   return next;
 }

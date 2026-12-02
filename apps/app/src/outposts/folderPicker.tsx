@@ -235,7 +235,7 @@ const useLocalStyles = makeThemedStyles((colors) => {
       paddingHorizontal: 10,
       paddingVertical: 8,
     },
-    link: { color: colors.accent, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
+    link: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
     list: { maxHeight: 320 },
     menu: {
       ...outline,

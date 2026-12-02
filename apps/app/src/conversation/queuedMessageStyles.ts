@@ -49,7 +49,7 @@ export const useQueuedMessageStyles = makeThemedStyles((colors) => {
       paddingVertical: 8,
     },
     rowLine: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
-    steerActive: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+    steerActive: { backgroundColor: colors.accentSoft, borderColor: colors.accentText },
     steerActiveText: { color: colors.accentText },
     tray: { ...outline, ...round, backgroundColor: colors.surface, marginBottom: 6, overflow: "hidden" },
     trayError: { paddingBottom: 6, paddingHorizontal: 12 },

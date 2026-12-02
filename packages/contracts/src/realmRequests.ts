@@ -27,6 +27,8 @@ export const UpdateRealm = Schema.TaggedStruct("UpdateRealm", {
   name: Schema.optionalKey(RealmName),
   presets: Schema.optionalKey(Schema.NullOr(CompanionPresets)),
   realmId: RealmId,
+  /** True to change nothing unless the Realm still has the seeded theme and Look, as a one-time adoption must. */
+  shouldRequireSeededAppearance: Schema.optionalKey(Schema.Boolean),
   theme: Schema.optionalKey(RealmTheme),
 });
 

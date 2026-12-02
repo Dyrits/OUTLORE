@@ -1,7 +1,7 @@
 import { type Arrangement, openPane, paneIdsOf, replacePane, splitDown } from "./arrangement";
 
-/** Where an opened pane went: beside its source, in a free second-row slot, in place of the least recently used pane, or nowhere because it was open already. */
-export type OpenPlacement = "right" | "below" | "replaced" | "present";
+/** Where an opened pane went: right of its source, below a pane, in a free slot beside another pane, in place of the least recently used pane, or nowhere because it was open already. */
+export type OpenPlacement = "right" | "below" | "elsewhere" | "replaced" | "present";
 
 /** The tree after opening a pane, where the pane went, and the pane it replaced, if any. */
 export type OpenResult = {
@@ -21,8 +21,8 @@ export const panesByRecencyOf = (tree: Arrangement, recency: ReadonlyArray<strin
 };
 
 /**
- * Opens a pane to the right of its source; at the 4-column or 8-pane limit it takes a free second-row slot, under the
- * source when it can, else the place of the least recently used pane other than the source (owner default D4, 2026-12-02).
+ * Opens a pane to the right of its source; at the 4-column limit it takes a free slot, below the source when it can,
+ * and with all 8 slots full the place of the least recently used pane other than the source (owner default D4, 2026-12-02).
  */
 export const openPaneOf = (
   tree: Arrangement,
@@ -39,6 +39,11 @@ export const openPaneOf = (
   for (const host of hosts) {
     const below = splitDown(tree, host, newPaneId);
     if (below !== tree) return { placement: "below", replacedPaneId: null, tree: below };
+  }
+  // A row split under several columns leaves its free slot where no pane can split below: only beside one of its own.
+  for (const host of hosts) {
+    const elsewhere = openPane(tree, host, newPaneId);
+    if (elsewhere !== tree) return { placement: "elsewhere", replacedPaneId: null, tree: elsewhere };
   }
 
   const replaced = byRecency.find((paneId) => paneId !== sourcePaneId) ?? byRecency[0] ?? null;

@@ -13,7 +13,8 @@ Each palette in `apps/app/src/foundation/*Palettes.ts` is adapted, not copied: h
 
 - Sources: [`rose-pine/palette`](https://github.com/rose-pine/palette) at `92af52b465ab6e47437aca223c9b8d3009a2023b` (2025-11-05) for the colour values, and [`rose-pine/rose-pine-theme`](https://github.com/rose-pine/rose-pine-theme) at `781bb844aae0bcec2763b23a4c7d3cc6aede780c` (2026-07-05) for the project's licence.
 - Licence: MIT in both; `rose-pine/rose-pine-theme/LICENSE` reads "Copyright (c) 2023 Rosé Pine" and `rose-pine/palette/LICENSE` reads "Copyright (c) mvllow".
-- `apps/desktop/assets/rose-pine.LICENSE` reads "Copyright (c) 2022 Rosé Pine": an MIT notice with an earlier year, which still names the copyright holder; refresh it to the 2023 text when the palette is next touched.
+- Outcome (2026-12-02): both notices ship. `apps/desktop/assets/rose-pine.LICENSE` reads "Copyright (c) 2022 Rosé Pine" (the theme project, with an earlier year), and `apps/desktop/assets/rose-pine-palette.LICENSE` reproduces `rose-pine/palette/LICENSE` at the pinned commit ("Copyright (c) mvllow"), the source of the colour values; both are listed in `apps/desktop/electron-builder.yml`, included in `apps/app/public/third-party-notices.txt`, and checked by `apps/desktop/test/packaging.test.ts`.
+- Updating the palette keeps both notices current in both distributions.
 - Variants used: Main for dark (`base` `#191724` as `page`) and Dawn for light (`base` `#faf4ed` as `page`).
 
 ## Flexoki
