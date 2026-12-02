@@ -92,14 +92,18 @@ export function canvasOf(
   tones: CanvasTones,
   scheme: ColorScheme,
   shade: (color: string) => string = (color) => color,
-): { color: string; background: string } {
+): { base: string; color: string; background: string; glow: string | null } {
   const plain = canvasColorOf(tones, scheme);
   const tint = canvas === "warm" ? tones.glowWarm : tones.glowCool;
   const color = shade(plain);
-  const glow = canvas === "flat" ? color : shade(mixColors(plain, tint, glowShares[scheme]));
+  const glowColor = canvas === "flat" ? color : shade(mixColors(plain, tint, glowShares[scheme]));
+  const glow = canvas === "flat" ? null : `radial-gradient(60% 50% at 70% 85%, ${glowColor}, transparent 70%)`;
+  const base = `linear-gradient(${color}, ${color})`;
   return {
-    background: `radial-gradient(60% 50% at 70% 85%, ${glow}, transparent 70%), linear-gradient(${color}, ${color})`,
+    background: `radial-gradient(60% 50% at 70% 85%, ${glowColor}, transparent 70%), ${base}`,
+    base,
     color,
+    glow,
   };
 }
 

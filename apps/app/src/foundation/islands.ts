@@ -46,6 +46,10 @@ export type IslandFrame = {
   readonly canvas: string;
   /** The canvas with its glow, for the page behind the app. */
   readonly background: string;
+  /** The opaque canvas fallback layer painted below any Custom backdrop. */
+  readonly base: string;
+  /** The translucent canvas glow layer painted above a Custom backdrop, or null for a flat canvas. */
+  readonly glow: string | null;
   /** The style of one island: its panel color, hairline, corners, and shadow. */
   readonly island: IslandStyle;
   /**
@@ -83,7 +87,7 @@ export function useIslandFrame(): IslandFrame | null {
   const islands = useIslands();
   const { colors, scheme } = useTheme();
   if (islands.layout !== "islands" || Platform.OS !== "web") return null;
-  const { background, color } = canvasOf(islands.canvas, colors, scheme);
+  const { background, base, color, glow } = canvasOf(islands.canvas, colors, scheme);
   const island: IslandStyle = {
     backgroundColor: colors.page,
     borderColor: colors.edge,
@@ -106,9 +110,11 @@ export function useIslandFrame(): IslandFrame | null {
   };
   return {
     background,
+    base,
     canvas: color,
     gap: islands.gap,
     gapOf,
+    glow,
     island,
   };
 }

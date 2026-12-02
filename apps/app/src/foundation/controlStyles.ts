@@ -13,8 +13,8 @@ export const controlStylesOf = (colors: Palette) => {
       paddingHorizontal: 12,
       paddingVertical: 5,
     },
-    // Filled like the shared Button's primary: accent and onAccent are a pair the theme keeps readable (CHG-0877).
-    answerPrimary: { backgroundColor: colors.accent, borderColor: colors.accent },
+    // Filled like the shared Button's primary: accent and onAccent stay readable, while the border inherits edge from answer (CHG-0877).
+    answerPrimary: { backgroundColor: colors.accent },
     answerText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
     answerTextPrimary: { color: colors.onAccent },
     badge: {

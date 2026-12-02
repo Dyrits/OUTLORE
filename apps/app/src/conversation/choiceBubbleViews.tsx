@@ -31,7 +31,7 @@ function OptionChip({ option }: { option: BubbleOption }) {
       accessibilityState={{ selected: option.isChosen }}
       style={[styles.answer, local.wrapped, option.isChosen ? styles.answerPrimary : local.unchosen]}
     >
-      <Text style={styles.answerText}>{option.label}</Text>
+      <Text style={[styles.answerText, option.isChosen && styles.answerTextPrimary]}>{option.label}</Text>
     </View>
   );
 }
@@ -71,7 +71,7 @@ function ChoiceBubbleView({
               key={text}
               style={[styles.answer, local.wrapped, styles.answerPrimary]}
             >
-              <Text style={styles.answerText}>{text}</Text>
+              <Text style={[styles.answerText, styles.answerTextPrimary]}>{text}</Text>
             </View>
           ))}
         </View>

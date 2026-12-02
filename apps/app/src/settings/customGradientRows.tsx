@@ -163,8 +163,16 @@ const useThemed = makeThemedStyles((colors) => ({
 }));
 
 const local = StyleSheet.create({
-  label: { flex: 1 },
-  labelGroup: { alignItems: "center", flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  row: { alignItems: "center", flexDirection: "row", gap: 12, justifyContent: "space-between" },
-  steps: { width: 280 },
+  label: { flexGrow: 1, flexShrink: 1, minWidth: 120 },
+  labelGroup: {
+    alignItems: "center",
+    flexDirection: "row",
+    flexGrow: 1,
+    flexShrink: 1,
+    flexWrap: "wrap",
+    gap: 8,
+    minWidth: 120,
+  },
+  row: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 12, justifyContent: "space-between" },
+  steps: { flexGrow: 1, flexShrink: 1, maxWidth: 280, minWidth: 200 },
 });
