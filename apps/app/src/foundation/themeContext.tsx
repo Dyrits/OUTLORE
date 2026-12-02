@@ -22,19 +22,17 @@ const storageCustomKey = "outlore.customTheme";
 
 const hasStorage = Platform.OS === "web" && typeof localStorage !== "undefined";
 
-/** Maps a legacy lowercase ColorSchemePreference to the contract RealmLook. */
-export const realmLookOf = (preference: ColorSchemePreference): RealmLook => {
-  if (preference === "light") return "Light";
-  if (preference === "dark") return "Dark";
-  return "System";
-};
+const lookByPreference = {
+  dark: "Dark",
+  light: "Light",
+  system: "System",
+} as const satisfies Record<ColorSchemePreference, RealmLook>;
 
-/** Maps a contract RealmLook to the lowercase ColorSchemePreference. */
-export const preferenceFromLook = (look: RealmLook): ColorSchemePreference => {
-  if (look === "Light") return "light";
-  if (look === "Dark") return "dark";
-  return "system";
-};
+const preferenceByLook = {
+  Dark: "dark",
+  Light: "light",
+  System: "system",
+} as const satisfies Record<RealmLook, ColorSchemePreference>;
 
 const readSystemScheme = (): ColorScheme => (Appearance.getColorScheme() === "light" ? "light" : "dark");
 
@@ -44,13 +42,12 @@ const readStoredTheme = (): RealmTheme =>
     : { _tag: "Classic", name: "One" };
 
 const readStoredLook = (): RealmLook =>
-  hasStorage ? realmLookOf(preferenceOf(localStorage.getItem(storageLookKey))) : "System";
+  hasStorage ? lookByPreference[preferenceOf(localStorage.getItem(storageLookKey))] : "System";
 
 /** The reactive theme value provided to every component in the app. */
 export type ThemeContextValue = DerivedTheme & {
   readonly classicSlug: Theme;
   readonly look: RealmLook;
-  readonly outline: { readonly borderColor: string; readonly borderWidth: number };
   readonly realmTheme: RealmTheme;
   readonly setLook: (next: RealmLook) => void;
   readonly setRealmTheme: (next: RealmTheme) => void;
@@ -70,7 +67,6 @@ const buildValue = (
     ...derived,
     classicSlug,
     look,
-    outline: { borderColor: derived.colors.edge, borderWidth: 1 },
     realmTheme,
     setLook,
     setRealmTheme,
@@ -154,7 +150,7 @@ export function ThemeProvider({
     (next: RealmLook) => {
       if (controlledLook === undefined) {
         setLocalLook(next);
-        if (hasStorage) localStorage.setItem(storageLookKey, preferenceFromLook(next));
+        if (hasStorage) localStorage.setItem(storageLookKey, preferenceByLook[next]);
       }
       onLookChange?.(next);
     },

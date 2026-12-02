@@ -130,10 +130,17 @@ Whom a thread may message and whose journal it may read beyond its own tree: wha
 _Avoid_: Permission, access, scope
 
 **Theme**:
-The owner chooses One, Iskios, Black & white, or Slate in the Workshop.
-One is the default, and each theme comes in a dark and a light **Look**.
-From 0.3.0-Alpha each Realm has its own theme, built from one of these as its base palette.
+The owner chooses a **Classic** preset or a **Custom** OKLCH theme in the Workshop, each with a dark and a light **Look** (CHG-0868, CHG-0872).
+One is the default, and any former Slate or Islands theme choice maps to One.
+Every Classic and Custom theme stays contrast-clamped for readability, and state colors never take a tint.
+From 0.3.0-Alpha each Realm has its own theme on its host.
 _Avoid_: Skin, style
+
+**Classic**:
+One of the seven ready-to-pick themes with official dark and light pairs: **One**, **Iskios**, **Black & white**, **Catppuccin** (Latte/Mocha), **Rosé Pine** (Dawn/Main), **Flexoki** (Light/Dark), and **Tokyo Night** (Day/Night).
+
+**Custom**:
+An OKLCH theme built from one of the seven Classic base palettes with chosen hue, intensity, contrast, optional 2-to-3 stop gradient (Linear, Radial, or Angular with angle and per-stop hue and lightness), and optional grain texture, clamped to WCAG 2.1 contrast floors (CHG-0868, CHG-0877, CHG-0880).
 
 **Look**:
 A theme's dark or light variant; the owner may follow the system's. Called the color scheme in code. From 0.3.0-Alpha it is set for each Realm.
@@ -152,8 +159,17 @@ The neutral theme based on Zed's One Light and One Dark colors. It is the defaul
 **Black & white**:
 The theme of pure greys with no hue for what decorates (surfaces, text, borders, the canvas): white on black in the dark look, black on white in the light one. What carries meaning stays colored: the state colors, so the activity indicator, the usage rings and graph, and the status dots keep their hues. It keeps the original application icon. Called `mono` in code.
 
-**Slate**:
-The theme with the colors of the islands prototype: a cool grey ground under near-white panels in the light look, a near-black ground under slate panels in the dark one, and an indigo accent. It was called Islands while that word named a theme (CHG-0668); a stored choice of that name opens Slate. It keeps the original application icon.
+**Catppuccin**:
+The pastel Classic theme adapted from Catppuccin Mocha (dark) and Latte (light) under the MIT license (CHG-0868, CHG-0872).
+
+**Rosé Pine**:
+The muted rose-and-pine Classic theme adapted from Rosé Pine Main (dark) and Dawn (light) under the MIT license (CHG-0868, CHG-0872).
+
+**Flexoki**:
+The inky warm-paper Classic theme adapted from Flexoki Dark and Light under the MIT license (CHG-0868, CHG-0872).
+
+**Tokyo Night**:
+The indigo-and-night Classic theme adapted from Enkia's Tokyo Night (dark, MIT) and `folke/tokyonight.nvim` Tokyo Night Day (light, Apache-2.0) (CHG-0868, CHG-0872, CHG-0880).
 
 **Layout**:
 How the desktop window's panels are drawn, whatever the theme: **Islands** or **Flat**. A phone, a narrow window, and the Android app are always flat.

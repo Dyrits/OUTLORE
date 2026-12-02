@@ -1,8 +1,8 @@
-import { fontSizes, fonts, makeThemedStyles, round } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, round } from "../foundation/theme";
 
 /** The styles the Ritual's rows and panel, its form, and its controls share. */
 export const useRitualStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     actions: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 12 },
     card: {

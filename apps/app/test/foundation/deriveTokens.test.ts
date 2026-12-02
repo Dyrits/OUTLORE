@@ -89,6 +89,11 @@ describe("deriving Custom OKLCH Realm themes", () => {
     expect(contrastOf(accessible.colors.edge, accessible.colors.surface)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("produces deterministic shuffled themes from the caller's seed", () => {
+    expect(shuffleCustomTheme("One", 0.25)).toEqual(shuffleCustomTheme("One", 0.25));
+    expect(shuffleCustomTheme("One", 0.25)).not.toEqual(shuffleCustomTheme("One", 0.75));
+  });
+
   it("formats Linear, Radial, and Angular gradients cleanly", () => {
     for (const type of ["Linear", "Radial", "Angular"] as const) {
       const derived = deriveTokens(

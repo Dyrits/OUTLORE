@@ -5,7 +5,7 @@ import { BudgetMeters } from "../editors/budgets";
 import { type BoardColumn, isStateShownOn } from "../foundation/boardColumns";
 import type { ServiceClient } from "../foundation/client";
 import { costTextOf, tokenCountOf, totalTokensOf } from "../foundation/labels";
-import { fontSizes, fonts, makeThemedStyles, round, stateLabels } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, round, stateLabels } from "../foundation/theme";
 import { StateBadge } from "../ui/controls";
 import { MissionEndingActions } from "./missionActions";
 
@@ -83,7 +83,7 @@ export function MissionCard({
 }
 
 const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     card: {
       ...outline,

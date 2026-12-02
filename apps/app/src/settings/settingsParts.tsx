@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, radii, round, useTheme } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round, useTheme } from "../foundation/theme";
 import { SettingsIcon, type SettingsIconName } from "../ui/settingsIcons";
 import { type SettingsSectionId, settingsSections } from "./settingsSections";
 
@@ -130,7 +130,7 @@ export function SettingsHeading({
 }
 
 const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     body: { gap: 12, paddingBottom: 16, paddingHorizontal: 18 },
     card: { ...outline, ...round, backgroundColor: colors.canvas },

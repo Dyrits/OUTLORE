@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { forceUpdateQuestionOf, hostUpdateQuestion, hostUpdateTextOf } from "../foundation/hostUpdate";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, radii } from "../foundation/theme";
 import { useHostUpdate } from "../foundation/useHostUpdate";
 
 /**
@@ -110,7 +110,7 @@ export function HostUpdateOffer({
 }
 
 const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     backdrop: {
       alignItems: "center",

@@ -1,18 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { contrastOf } from "../../src/foundation/colorMix";
 import { palettes } from "../../src/foundation/palettes";
 import { themes } from "../../src/foundation/themeRules";
-
-const luminance = (hex: string): number => {
-  const channel = (at: number) => {
-    const value = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-};
-const contrast = (foreground: string, background: string): number => {
-  const [high, low] = [luminance(foreground), luminance(background)].sort((current, next) => next - current);
-  return ((high ?? 0) + 0.05) / ((low ?? 0) + 0.05);
-};
 
 describe.each(themes.flatMap((theme) => (["dark", "light"] as const).map((scheme) => [theme, scheme] as const)))(
   "the %s theme, %s look",
@@ -21,39 +10,63 @@ describe.each(themes.flatMap((theme) => (["dark", "light"] as const).map((scheme
 
     it("reads the text on the page, the sidebar, and the cards", () => {
       for (const ground of [colors.page, colors.sidebar, colors.surface, colors.bubble]) {
-        expect(contrast(colors.text, ground)).toBeGreaterThanOrEqual(7);
+        expect(contrastOf(colors.text, ground)).toBeGreaterThanOrEqual(7);
       }
+    });
+
+    it("keeps primary, secondary, ground, and accent text at least 4.5:1 on every Classic surface", () => {
+      for (const surface of [
+        colors.page,
+        colors.surface,
+        colors.canvas,
+        colors.bubble,
+        colors.control,
+        colors.sidebar,
+      ]) {
+        expect(contrastOf(colors.text, surface), `${theme}/${scheme} text on ${surface}`).toBeGreaterThanOrEqual(4.5);
+        expect(
+          contrastOf(colors.textSecondary, surface),
+          `${theme}/${scheme} textSecondary on ${surface}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(
+        contrastOf(colors.onGround, colors.ground),
+        `${theme}/${scheme} onGround on ground`,
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastOf(colors.onGround, colors.sidebar),
+        `${theme}/${scheme} onGround on sidebar`,
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastOf(colors.onAccent, colors.accent),
+        `${theme}/${scheme} onAccent on accent`,
+      ).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("keeps state ink readable on its soft surface", () => {
+      expect(contrastOf(colors.dangerText, colors.dangerSoft)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastOf(colors.successText, colors.successSoft)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastOf(colors.warningText, colors.warningSoft)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastOf(colors.underwayText, colors.underwaySoft)).toBeGreaterThanOrEqual(4.5);
     });
 
     // The quest emblem in a card's corner button is a graphic, which needs 3:1 against its button.
     it("reads the quest emblem on a card's corner button", () => {
-      expect(contrast(colors.highlight, colors.cornerButton)).toBeGreaterThanOrEqual(3);
+      expect(contrastOf(colors.highlight, colors.cornerButton)).toBeGreaterThanOrEqual(3);
     });
 
     // Iskios's original colors stay unchanged; newer palettes meet the small-text threshold.
     it.runIf(theme !== "iskios")("reads the dimmer text and the accent on the page", () => {
-      expect(contrast(colors.textMuted, colors.page)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(colors.accentText, colors.page)).toBeGreaterThanOrEqual(4.5);
-    });
-
-    it.runIf(theme !== "iskios")("reads the label of an accent button", () => {
-      expect(contrast(colors.onAccent, colors.accent)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastOf(colors.textMuted, colors.page)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastOf(colors.accentText, colors.page)).toBeGreaterThanOrEqual(4.5);
     });
 
     it.runIf(theme !== "iskios")("reads messages and state labels on their tinted backgrounds", () => {
-      expect(contrast(colors.accentText, colors.accentSoft)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastOf(colors.accentText, colors.accentSoft)).toBeGreaterThanOrEqual(4.5);
       for (const background of [colors.bubbleUser, colors.accentSoft, colors.controlActive]) {
-        expect(contrast(colors.text, background)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastOf(colors.text, background)).toBeGreaterThanOrEqual(4.5);
       }
-      for (const [foreground, background] of [
-        [colors.dangerText, colors.dangerSoft],
-        [colors.successText, colors.successSoft],
-        [colors.warningText, colors.warningSoft],
-        [colors.violet, colors.violetSoft],
-        [colors.underwayText, colors.underwaySoft],
-      ]) {
-        expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
-      }
+      expect(contrastOf(colors.violet, colors.violetSoft)).toBeGreaterThanOrEqual(4.5);
     });
   },
 );

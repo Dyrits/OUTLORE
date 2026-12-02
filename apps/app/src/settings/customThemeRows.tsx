@@ -1,18 +1,32 @@
-import type { ClassicThemeName, GradientType, RealmTheme } from "@outlore/contracts";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useStyles } from "../foundation/styles";
-import { makeThemedStyles, shuffleCustomTheme } from "../foundation/theme";
+import { makeThemedStyles, outlineOf, shuffleCustomTheme } from "../foundation/theme";
 import { classicNameOf, type Theme, themeLabels, themeSlugOf, themes } from "../foundation/themeRules";
 import { Choice, Steps } from "../ui/pickers";
+import { CustomGradientRows } from "./customGradientRows";
 import { SettingsRule } from "./settingsParts";
+import {
+  type CustomSetting,
+  type CustomTheme,
+  chooseGradient,
+  defaultCustomThemeOf,
+  fractionSteps,
+  type GradientChoice,
+  gradientChoiceOf,
+  gradientChoices,
+  hueLabelOf,
+  hueSteps,
+  isCustomSettingDefault,
+  nearestHueStep,
+  nearestStep,
+  percentLabelOf,
+  resetCustomSetting,
+  setCustomHue,
+} from "./themeEditorRules";
 
-type CustomTheme = Extract<RealmTheme, { _tag: "Custom" }>;
-type GradientChoice = "Solid" | GradientType;
-
-const hueSteps = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330] as const;
-const fractionSteps = [0, 0.25, 0.5, 0.75, 1] as const;
 const hasBackdrop = Platform.OS === "web";
-const gradientOptions: ReadonlyArray<GradientChoice> = ["Solid", "Linear", "Radial", "Angular"];
+const hueOptions = hueSteps.map(String);
+const fractionOptions = fractionSteps.map(String);
 
 const gradientLabels = {
   Angular: "Angular",
@@ -21,22 +35,14 @@ const gradientLabels = {
   Solid: "Solid",
 } as const satisfies Record<GradientChoice, string>;
 
-const defaultCustomOf = (base: ClassicThemeName): CustomTheme => ({
-  _tag: "Custom",
-  base,
-  contrast: 0.5,
-  gradient: null,
-  hue: 215,
-  intensity: 0.5,
-  texture: 0,
-});
+const hueTickLabelOf = (text: string): string => {
+  const degrees = Number(text);
+  return degrees % 90 === 0 ? `${degrees}°` : "";
+};
 
-const nearestStep = (value: number, options: ReadonlyArray<number>): string => {
-  let best = options[0] ?? 0;
-  for (const option of options) {
-    if (Math.abs(option - value) < Math.abs(best - value)) best = option;
-  }
-  return String(best);
+const fractionTickLabelOf = (text: string): string => {
+  const percent = Math.round(Number(text) * 100);
+  return percent % 50 === 0 ? `${percent}%` : "";
 };
 
 /** Props for the Custom OKLCH theme controls in LookCard. */
@@ -47,23 +53,22 @@ export type CustomThemeRowsProps = {
   readonly value: CustomTheme;
 };
 
-/** Live-preview Custom OKLCH theme controls with Shuffle, Undo, and Reset (CHG-0868). */
+/** Live-preview Custom OKLCH theme controls with Shuffle, Undo, per-setting Reset, and Reset (CHG-0868, CHG-0880). */
 export function CustomThemeRows({ canUndo, onChange, onUndo, value }: CustomThemeRowsProps) {
   const styles = useStyles();
   const themed = useThemed();
-  const gradientChoice: GradientChoice = value.gradient === null ? "Solid" : value.gradient.type;
+  const gradientChoice = gradientChoiceOf(value);
 
-  const setGradientChoice = (choice: GradientChoice) => {
-    if (choice === "Solid") {
-      onChange({ ...value, gradient: null });
-      return;
-    }
-    const stops = value.gradient?.stops ?? [
-      { hue: value.hue, position: 0 },
-      { hue: (value.hue + 45) % 360, position: 1 },
-    ];
-    onChange({ ...value, gradient: { angle: value.gradient?.angle ?? 135, stops, type: choice } });
-  };
+  const resetControlOf = (setting: CustomSetting, label: string) =>
+    isCustomSettingDefault(value, setting) ? null : (
+      <Pressable
+        accessibilityLabel={`Reset ${label.toLowerCase()}`}
+        accessibilityRole="button"
+        onPress={() => onChange(resetCustomSetting(value, setting))}
+      >
+        <Text style={themed.reset}>Reset</Text>
+      </Pressable>
+    );
 
   return (
     <>
@@ -80,67 +85,83 @@ export function CustomThemeRows({ canUndo, onChange, onUndo, value }: CustomThem
       </View>
       <SettingsRule />
       <View style={local.row}>
-        <Text style={[styles.body, local.label]}>Hue</Text>
+        <View style={local.labelGroup}>
+          <Text style={styles.body}>Hue · {hueLabelOf(value.hue)}</Text>
+          {resetControlOf("hue", "Hue")}
+        </View>
         <View style={local.steps}>
           <Steps
             accessibilityLabel="Hue"
-            label={(text) => `${text}°`}
-            onChange={(text) => onChange({ ...value, hue: Number(text) })}
-            options={hueSteps.map(String)}
-            value={nearestStep(value.hue, hueSteps)}
+            label={hueTickLabelOf}
+            onChange={(text) => onChange(setCustomHue(value, Number(text)))}
+            options={hueOptions}
+            value={String(nearestHueStep(value.hue, hueSteps))}
           />
         </View>
       </View>
       <SettingsRule />
       <View style={local.row}>
-        <Text style={[styles.body, local.label]}>Intensity</Text>
+        <View style={local.labelGroup}>
+          <Text style={styles.body}>Intensity · {percentLabelOf(value.intensity)}</Text>
+          {resetControlOf("intensity", "Intensity")}
+        </View>
         <View style={local.steps}>
           <Steps
             accessibilityLabel="Intensity"
-            label={(text) => `${Math.round(Number(text) * 100)}%`}
+            label={fractionTickLabelOf}
             onChange={(text) => onChange({ ...value, intensity: Number(text) })}
-            options={fractionSteps.map(String)}
-            value={nearestStep(value.intensity, fractionSteps)}
+            options={fractionOptions}
+            value={String(nearestStep(value.intensity, fractionSteps))}
           />
         </View>
       </View>
       <SettingsRule />
       <View style={local.row}>
-        <Text style={[styles.body, local.label]}>Contrast</Text>
+        <View style={local.labelGroup}>
+          <Text style={styles.body}>Contrast · {percentLabelOf(value.contrast)}</Text>
+          {resetControlOf("contrast", "Contrast")}
+        </View>
         <View style={local.steps}>
           <Steps
             accessibilityLabel="Contrast"
-            label={(text) => `${Math.round(Number(text) * 100)}%`}
+            label={fractionTickLabelOf}
             onChange={(text) => onChange({ ...value, contrast: Number(text) })}
-            options={fractionSteps.map(String)}
-            value={nearestStep(value.contrast, fractionSteps)}
+            options={fractionOptions}
+            value={String(nearestStep(value.contrast, fractionSteps))}
           />
         </View>
       </View>
-      <SettingsRule />
       {/* Only the web and the desktop draw the backdrop (CHG-0877), so the phone does not offer controls that change nothing. */}
       {hasBackdrop && (
         <>
+          <SettingsRule />
           <View style={local.row}>
-            <Text style={[styles.body, local.label]}>Gradient</Text>
+            <View style={local.labelGroup}>
+              <Text style={styles.body}>Gradient</Text>
+              {resetControlOf("gradient", "Gradient")}
+            </View>
             <Choice
               accessibilityLabel="Gradient"
               label={(option: GradientChoice) => gradientLabels[option]}
-              onChange={setGradientChoice}
-              options={gradientOptions}
+              onChange={(choice) => onChange(chooseGradient(value, choice))}
+              options={gradientChoices}
               value={gradientChoice}
             />
           </View>
+          <CustomGradientRows onChange={onChange} value={value} />
           <SettingsRule />
           <View style={local.row}>
-            <Text style={[styles.body, local.label]}>Texture</Text>
+            <View style={local.labelGroup}>
+              <Text style={styles.body}>Texture · {percentLabelOf(value.texture)}</Text>
+              {resetControlOf("texture", "Texture")}
+            </View>
             <View style={local.steps}>
               <Steps
                 accessibilityLabel="Texture"
-                label={(text) => `${Math.round(Number(text) * 100)}%`}
+                label={fractionTickLabelOf}
                 onChange={(text) => onChange({ ...value, texture: Number(text) })}
-                options={fractionSteps.map(String)}
-                value={nearestStep(value.texture, fractionSteps)}
+                options={fractionOptions}
+                value={String(nearestStep(value.texture, fractionSteps))}
               />
             </View>
           </View>
@@ -150,7 +171,7 @@ export function CustomThemeRows({ canUndo, onChange, onUndo, value }: CustomThem
       <View style={local.actions}>
         <Pressable
           accessibilityRole="button"
-          onPress={() => onChange(shuffleCustomTheme(value.base))}
+          onPress={() => onChange(shuffleCustomTheme(value.base, Math.random()))}
           style={themed.button}
         >
           <Text style={themed.buttonText}>Shuffle</Text>
@@ -162,7 +183,7 @@ export function CustomThemeRows({ canUndo, onChange, onUndo, value }: CustomThem
         )}
         <Pressable
           accessibilityRole="button"
-          onPress={() => onChange(defaultCustomOf(value.base))}
+          onPress={() => onChange(defaultCustomThemeOf(value.base))}
           style={themed.button}
         >
           <Text style={themed.buttonText}>Reset</Text>
@@ -174,19 +195,20 @@ export function CustomThemeRows({ canUndo, onChange, onUndo, value }: CustomThem
 
 const useThemed = makeThemedStyles((colors) => ({
   button: {
+    ...outlineOf(colors),
     backgroundColor: colors.control,
-    borderColor: colors.edge,
     borderRadius: 6,
-    borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
   buttonText: { color: colors.text, fontSize: 13, fontWeight: "500" },
+  reset: { color: colors.accentText, fontSize: 12, fontWeight: "500" },
 }));
 
 const local = StyleSheet.create({
   actions: { flexDirection: "row", gap: 8, justifyContent: "flex-end" },
   label: { flex: 1 },
+  labelGroup: { alignItems: "center", flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 8 },
   row: { alignItems: "center", flexDirection: "row", gap: 12, justifyContent: "space-between" },
   steps: { width: 280 },
 });

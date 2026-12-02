@@ -3,7 +3,6 @@ import { useEffect, useMemo, useReducer, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
 import { startAndroidUpdates } from "./src/foundation/androidUpdates/platform";
 import { ArchiveNavigation } from "./src/foundation/archiveNavigation";
-import { rememberPlace, resumedPlace } from "./src/foundation/colorScheme";
 import { ActiveHostContext, HostMenuContext } from "./src/foundation/hostContext";
 import { useKeyboardHeight } from "./src/foundation/keyboardHeight";
 import { PageNavigation } from "./src/foundation/pageNavigation";
@@ -56,7 +55,7 @@ function AppContent() {
     retry,
     openUpdateLink,
   } = useHostConnection();
-  const [location, dispatch] = useReducer(navigate, resumedPlace, initialLocation);
+  const [location, dispatch] = useReducer(navigate, null, initialLocation);
   const { openMission, openThread, selectedMission, place } = location;
   const rightPanel = useRightPanel(hostId, panelScopeOf(location));
   // The navigation reaches the panels, which skip rendering while their props are the same: it keeps one identity for
@@ -114,9 +113,7 @@ function AppContent() {
   useAttentionNotice(client);
   const keyboardHeight = useKeyboardHeight();
 
-  useEffect(() => rememberPlace(place), [place]);
   useEffect(startAndroidUpdates, []);
-  // The browser's own chrome, the page behind the app, and the Dock's icon follow the theme and look in use.
   const hostMenu = useMemo(
     () => ({
       activeId: hostId,

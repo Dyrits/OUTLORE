@@ -1,5 +1,5 @@
 import type { Palette } from "./palettes";
-import { fontSizes, fonts, makeThemedStyles, radii } from "./theme";
+import { fontSizes, fonts, radii } from "./theme";
 
 /** Builds the shared look of the quest tree and quest page layout from a reactive palette. */
 export const treeStylesOf = (colors: Palette) =>
@@ -64,6 +64,3 @@ export const treeStylesOf = (colors: Palette) =>
     treeTitleQuest: { fontSize: fontSizes.base },
     treeTitleRow: { alignItems: "center", flexDirection: "row", gap: 6 },
   }) as const;
-
-/** Reactive hook for the shared quest tree styles. */
-export const useTreeStyles = makeThemedStyles(treeStylesOf);

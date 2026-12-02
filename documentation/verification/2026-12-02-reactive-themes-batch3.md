@@ -38,6 +38,12 @@ bun run test apps/app/test/ apps/desktop/test/
 C2's contrast claim did not hold at this revision: Classic palettes were returned untouched, Custom themes clamped surfaces against primary and secondary text only, and the gradient and texture were computed but drawn nowhere.
 The acceptance is now checked by `apps/app/test/foundation/themeReadability.test.ts`, and the backdrop is drawn on web and the desktop only; see [CHG-0877](../changelog/0.3.0-Alpha.md).
 
+## Update (CHG-0880)
+
+C1's licence claim was refined after primary-source provenance verification ([`classic-theme-palettes-2026-12-02.md`](../research/classic-theme-palettes-2026-12-02.md)): Tokyo Night Day comes from `folke/tokyonight.nvim` under Apache-2.0, whose notice now ships as `apps/desktop/assets/tokyonight-nvim.LICENSE`, in `apps/desktop/electron-builder.yml`, and in `apps/app/public/third-party-notices.txt`, checked by `apps/desktop/test/packaging.test.ts`.
+`themeProvider.test.ts` was renamed to `themeContext.test.ts`, `classicPalettes.test.ts` was merged into `palettes.test.ts`, `apps/app/test/settings/themeEditorRules.test.ts` was added, and `apps/app/src/foundation/colorScheme.ts` was deleted; see [CHG-0880](../changelog/0.3.0-Alpha.md).
+
 ## Not verified here
 
 - Visual appearance in a live desktop window and Android build (requires human review).
+- Android theme persistence and phone backdrop (not delivered yet).

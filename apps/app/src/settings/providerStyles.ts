@@ -1,8 +1,8 @@
-import { fontSizes, fonts, makeThemedStyles, radii, round } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round } from "../foundation/theme";
 
 /** The look of the Providers section: cards, account rows, and status pills. */
 export const useProviderStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     account: { alignItems: "center", flexDirection: "row", gap: 14, minHeight: 36 },
     accountBlock: { gap: 4 },

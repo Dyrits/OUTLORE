@@ -4,7 +4,7 @@ import { ScrollView, Text, TextInput, View } from "react-native";
 import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { makeThemedStyles, outlineOf, radii, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { matchingArchivedOutpostsOf } from "../outposts/outpostArchive";
 import { OutpostRecoveryModal } from "../outposts/outpostRecoveryModal";
@@ -103,7 +103,7 @@ export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpe
 }
 
 const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     content: { gap: 18, paddingHorizontal: 28, paddingVertical: 20 },
     outpost: { ...outline, alignItems: "center", borderRadius: radii.md, flexDirection: "row", gap: 16, padding: 16 },
