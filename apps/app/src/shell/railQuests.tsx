@@ -3,9 +3,10 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { errandPreviewOf } from "../conversation/errandRoster";
 import type { ServiceClient } from "../foundation/client";
+import type { StateTones } from "../foundation/deriveTokens";
 import { Emblem } from "../foundation/emblems";
 import { canHover } from "../foundation/inputModality";
-import { colors, stateTones } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 import { useEnding } from "../foundation/useEnding";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { EndingConfirmation } from "../quests/missionActions";
@@ -18,13 +19,13 @@ import { folderCueOf } from "./questTree";
 import { ArchiveIcon, Chevron, DeleteIcon, FolderCue, NewQuestIcon, NewRitualIcon, useRowActions } from "./railActions";
 import { archiveErrand } from "./railQuestActions";
 import { Count, Row, type RowCorner, ShowAll, StateDot } from "./railRows";
-import { chevronWidth, indentStep, isHovered, local } from "./railStyles";
+import { chevronWidth, indentStep, isHovered, useRailStyles } from "./railStyles";
 
 /**
  * The corner marks of a quest or errand row, largest first so each nests in the one before: a failure at three
  * quarters, Attention at half, and the owner's turn (Resting) at a quarter, each in its state's color.
  */
-const cornersOf = (state: MissionSummary["state"] | ThreadState): RowCorner[] => [
+const cornersOf = (state: MissionSummary["state"] | ThreadState, stateTones: StateTones): RowCorner[] => [
   ...(state === "Failed" ? [{ color: stateTones.Failed.color, share: 75 }] : []),
   ...(state === "Attention" ? [{ color: stateTones.Attention.color, share: 50 }] : []),
   ...(state === "Resting" ? [{ color: stateTones.Resting.color, share: 25 }] : []),
@@ -53,6 +54,8 @@ function SideQuests({
   shouldShowAgentThreads: boolean;
   title: string;
 }) {
+  const { colors, stateTones } = useTheme();
+  const local = useRailStyles();
   const { data: threads } = useServiceQuery(client, { _tag: "ReadThreadTree", missionId });
   const [error, setError] = useState<string | null>(null);
   if (threads === null) return null;
@@ -73,7 +76,7 @@ function SideQuests({
             />
           ))}
           <Row
-            corners={cornersOf(thread.shownState)}
+            corners={cornersOf(thread.shownState, stateTones)}
             fold={{
               isOpen: !outline.collapsed.has(thread.id),
               label: thread.title,
@@ -140,6 +143,8 @@ export function Quest({
   openThread: ThreadId | null;
   shouldShowAgentThreads: boolean;
 }) {
+  const { colors, stateTones } = useTheme();
+  const local = useRailStyles();
   const isHere = openMission === mission.id;
   // An archive from the sidebar leaves the current view alone unless this quest is the one open.
   const ending = useEnding(client, mission, isHere);
@@ -150,7 +155,7 @@ export function Quest({
       {/* Only the quest's own row is picked up; its errands go with it. */}
       <DragSource missionId={mission.id}>
         <Row
-          corners={cornersOf(mission.state)}
+          corners={cornersOf(mission.state, stateTones)}
           fold={{
             isAlwaysShown: true,
             isOpen,
@@ -241,6 +246,8 @@ export function RitualRow({
   outposts: ReadonlyArray<WorkspaceChoice>;
   shouldShowAgentThreads: boolean;
 }) {
+  const { colors, stateTones } = useTheme();
+  const local = useRailStyles();
   const ritual = mission.ritual;
   const [error, setError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -252,7 +259,7 @@ export function RitualRow({
   return (
     <>
       <Row
-        corners={cornersOf(mission.state)}
+        corners={cornersOf(mission.state, stateTones)}
         fold={{
           // As a quest's, so the Ritual's runs can be folded without hovering first (CHG-0635).
           isAlwaysShown: true,
@@ -326,6 +333,7 @@ export function RitualRow({
 
 /** The mark before an outpost's name: the folder for an outpost tied to one, the hash that names a channel for one tied to none. */
 function OutpostMark({ path }: { path: string | null }) {
+  const { colors } = useTheme();
   if (folderCueOf({ path }) !== null) return <FolderCue path={path} />;
   return <ChipIcon color={colors.textMuted} kind="outpost" size={14} />;
 }
@@ -354,6 +362,8 @@ export function OutpostHeader({
   path: string | null;
   questCount: number;
 }) {
+  const { colors } = useTheme();
+  const local = useRailStyles();
   const { actionsStyle, focusProps, isHighlighted, isShown, pressProps, rowProps } = useRowActions();
   // The row is a view: its name button and the fold and creation buttons are siblings, never nested.
   return (

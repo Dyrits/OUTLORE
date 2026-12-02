@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
 import { SettingsCard } from "./settingsParts";
@@ -12,6 +12,8 @@ import { SettingsCard } from "./settingsParts";
  * devices see it. It starts as the machine's name; a blank name returns to that. From a paired device it names the host.
  */
 export function ComputerNameCard({ client, onRenamed }: { client: ServiceClient; onRenamed: () => void }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const { data: current, error: readError } = useServiceQuery(client, { _tag: "ReadHostName" });
   const [name, setName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export function ComputerNameCard({ client, onRenamed }: { client: ServiceClient;
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   input: {
     backgroundColor: colors.page,
     borderColor: colors.edge,
@@ -65,4 +67,4 @@ const local = StyleSheet.create({
     padding: 8,
   },
   row: { alignItems: "center", flexDirection: "row", gap: 10 },
-});
+}));

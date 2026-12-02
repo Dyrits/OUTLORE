@@ -1,9 +1,8 @@
-import { StyleSheet } from "react-native";
 import { statusBarInset } from "../foundation/native/statusBarInset";
-import { colors, fontSizes, fonts } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 
-/** The app's connection screen and remote-host banner around the window frame. */
-export const appStyles = StyleSheet.create({
+/** Reactive hook returning the app's connection screen and remote-host banner styles around the window frame. */
+export const useAppStyles = makeThemedStyles((colors) => ({
   backButton: { marginTop: 16 },
   backText: { color: colors.highlight, fontSize: fontSizes.md, textDecorationLine: "underline" },
   banner: {
@@ -34,4 +33,4 @@ export const appStyles = StyleSheet.create({
     flex: 1,
     paddingTop: statusBarInset,
   },
-});
+}));

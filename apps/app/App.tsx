@@ -3,11 +3,11 @@ import { useEffect, useMemo, useReducer, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
 import { startAndroidUpdates } from "./src/foundation/androidUpdates/platform";
 import { ArchiveNavigation } from "./src/foundation/archiveNavigation";
-import { applyAppearance, rememberPlace, resumedPlace } from "./src/foundation/colorScheme";
+import { rememberPlace, resumedPlace } from "./src/foundation/colorScheme";
 import { ActiveHostContext, HostMenuContext } from "./src/foundation/hostContext";
 import { useKeyboardHeight } from "./src/foundation/keyboardHeight";
 import { PageNavigation } from "./src/foundation/pageNavigation";
-import { colors } from "./src/foundation/theme";
+import { ThemeProvider } from "./src/foundation/theme";
 import { useHostConnection } from "./src/foundation/useHostConnection";
 import { useRightPanel } from "./src/foundation/useRightPanel";
 import type { RitualFormTarget } from "./src/rituals/ritualFormNavigation";
@@ -16,7 +16,7 @@ import type { SettingsSectionId } from "./src/settings/settingsSections";
 import { AddHostModal } from "./src/shell/addHostModal";
 import { AppScreen } from "./src/shell/appScreen";
 import { AppStatusBar } from "./src/shell/appStatusBar";
-import { appStyles as styles } from "./src/shell/appStyles";
+import { useAppStyles } from "./src/shell/appStyles";
 import { initialLocation, navigate, panelScopeOf, type QuestOrigin } from "./src/shell/location";
 import { detailsModeOf } from "./src/shell/navigation";
 import { useAttentionNotice } from "./src/shell/notifications";
@@ -29,6 +29,15 @@ import { windowViewOf } from "./src/shell/windowView";
 import { HostUpdateOffer, UpdateNotice } from "./src/updates";
 
 export function App() {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
+  );
+}
+
+function AppContent() {
+  const styles = useAppStyles();
   const {
     isBrowser,
     pair,
@@ -108,7 +117,6 @@ export function App() {
   useEffect(() => rememberPlace(place), [place]);
   useEffect(startAndroidUpdates, []);
   // The browser's own chrome, the page behind the app, and the Dock's icon follow the theme and look in use.
-  useEffect(() => applyAppearance(colors.ground), []);
   const hostMenu = useMemo(
     () => ({
       activeId: hostId,

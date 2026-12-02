@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Text } from "react-native";
 import { countedOf } from "../foundation/labels";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, radii, useTheme } from "../foundation/theme";
 import type { CommentableProps } from "./commentable";
 import { excerptOf, selectionQuoteOf } from "./comments";
 import { CommentBox } from "./commentViews";
@@ -19,20 +19,6 @@ const column = {
   position: "relative",
 } as const;
 
-const buttonLook = {
-  background: colors.control,
-  border: `1px solid ${colors.edge}`,
-  borderRadius: radii.md,
-  color: colors.text,
-  cursor: "pointer",
-  fontFamily: fonts.sans,
-  fontSize: fontSizes.sm,
-  fontWeight: 600,
-  padding: "2px 8px",
-  position: "absolute",
-  zIndex: 2,
-} as const;
-
 // Plain elements hold their words as values: the React Native rules refuse text written inside a tag.
 const labels = { message: "Comment", selection: "Comment on selection" } as const;
 
@@ -46,6 +32,21 @@ type Selected = { left: number; quote: string; top: number };
  * A comment opens a small field under the card.
  */
 export function Commentable({ about, children, messageId, text }: CommentableProps) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const buttonLook = {
+    background: colors.control,
+    border: `1px solid ${colors.edge}`,
+    borderRadius: radii.md,
+    color: colors.text,
+    cursor: "pointer",
+    fontFamily: fonts.sans,
+    fontSize: fontSizes.sm,
+    fontWeight: 600,
+    padding: "2px 8px",
+    position: "absolute",
+    zIndex: 2,
+  } as const;
   const comments = useComments();
   const container = useRef<HTMLDivElement>(null);
   const [isShown, setIsShown] = useState(false);

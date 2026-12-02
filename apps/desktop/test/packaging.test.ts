@@ -32,7 +32,15 @@ describe("the installer's build configuration", () => {
       expect(existsSync(join(desktop, source)), source).toBe(true);
     const webNotices = readFileSync(join(desktop, "../app/public/third-party-notices.txt"), "utf8");
     expect(webNotices).toContain(readFileSync(join(desktop, "../../packages/channel/NOTICE"), "utf8"));
-    expect(webNotices).toContain(readFileSync(join(desktop, "assets/one.LICENSE"), "utf8"));
+    for (const notice of [
+      "one.LICENSE",
+      "catppuccin.LICENSE",
+      "rose-pine.LICENSE",
+      "flexoki.LICENSE",
+      "tokyo-night.LICENSE",
+    ]) {
+      expect(webNotices, notice).toContain(readFileSync(join(desktop, "assets", notice), "utf8"));
+    }
   });
 
   it("registers the outlore scheme for pairing links, and the main process registers the same one", () => {

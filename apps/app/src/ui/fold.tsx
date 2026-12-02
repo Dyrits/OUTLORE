@@ -1,7 +1,7 @@
 import type { HarnessName } from "@outlore/contracts";
 import { createContext, type ReactNode, useContext, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, fontSizes, fonts, outline, round } from "../foundation/theme";
+import { Pressable, Text, View } from "react-native";
+import { fontSizes, fonts, makeThemedStyles, round, useTheme } from "../foundation/theme";
 import { FoldChevron } from "./foldChevron";
 import { ProviderMark } from "./providerMarks";
 
@@ -47,6 +47,8 @@ export function Fold({
   summary: string;
   title: string;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   const { open, setOpen } = useContext(FoldContext);
   const isOpen = open === id;
   return (
@@ -75,15 +77,18 @@ export function Fold({
   );
 }
 
-const local = StyleSheet.create({
-  body: { gap: 8, paddingBottom: 10, paddingHorizontal: 10 },
-  fold: { ...outline, ...round, backgroundColor: colors.surface, overflow: "hidden" },
-  foldOpen: { backgroundColor: colors.page },
-  header: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8, minHeight: 38, paddingHorizontal: 10 },
-  pressed: { opacity: 0.8 },
-  row: { alignItems: "center", flexDirection: "row", paddingLeft: 6 },
-  summary: { alignItems: "center", flex: 1, flexDirection: "row", gap: 6, justifyContent: "flex-end", minWidth: 0 },
-  summaryFixed: { flexBasis: "auto", flexGrow: 0, flexShrink: 0, marginLeft: "auto" },
-  summaryText: { color: colors.textSecondary, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  title: { color: colors.text, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  return {
+    body: { gap: 8, paddingBottom: 10, paddingHorizontal: 10 },
+    fold: { ...outline, ...round, backgroundColor: colors.surface, overflow: "hidden" },
+    foldOpen: { backgroundColor: colors.page },
+    header: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8, minHeight: 38, paddingHorizontal: 10 },
+    pressed: { opacity: 0.8 },
+    row: { alignItems: "center", flexDirection: "row", paddingLeft: 6 },
+    summary: { alignItems: "center", flex: 1, flexDirection: "row", gap: 6, justifyContent: "flex-end", minWidth: 0 },
+    summaryFixed: { flexBasis: "auto", flexGrow: 0, flexShrink: 0, marginLeft: "auto" },
+    summaryText: { color: colors.textSecondary, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm },
+    title: { color: colors.text, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
+  };
 });

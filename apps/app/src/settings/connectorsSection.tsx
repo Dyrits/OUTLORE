@@ -1,10 +1,10 @@
 import { defaultRealmId, type Settings, type SettingsChange } from "@outlore/contracts";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { ConnectorChoicePanel } from "../connectors";
 import type { ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { CodeModeCard } from "./codeModeCard";
 import { ConnectorPanel } from "./connectorPanel";
@@ -27,6 +27,8 @@ export function ConnectorsSection({
   onSave: (change: SettingsChange) => void;
   settings: Settings;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const { data, error, refresh } = useServiceQuery(client, { _tag: "ListConnectors" });
   const [chosen, setChosen] = useState<string | null>(null);
   const tabs = [
@@ -78,7 +80,7 @@ export function ConnectorsSection({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   section: { gap: 14 },
   tab: {
     borderColor: "transparent",
@@ -91,4 +93,4 @@ const local = StyleSheet.create({
   tabs: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   tabText: { color: colors.onGround, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
   tabTextActive: { color: colors.text, fontWeight: "700" },
-});
+}));

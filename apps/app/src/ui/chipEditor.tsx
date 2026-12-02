@@ -1,12 +1,14 @@
 import { useImperativeHandle, useState } from "react";
 import { TextInput } from "react-native";
 import { spacedTranscriptOf } from "../dictation/dictation";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { type ChipEditorProps, triggerLengthOf, triggerOfEnd } from "./chipEditorTypes";
 
 /** The message box's text field where chips cannot be drawn inside the text: a chosen skill or path is written into it as its token. */
 export function ChipEditor({ initialText = "", onChange, onKeyDown, placeholder, ref }: ChipEditorProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [text, setText] = useState(initialText);
   const change = (value: string) => {
     setText(value);

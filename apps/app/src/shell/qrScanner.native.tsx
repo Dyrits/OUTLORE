@@ -2,7 +2,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { useEffect, useRef, useState } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
 import { messageOf } from "../foundation/client";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { cameraAccessOf } from "./cameraAccess";
 import { scanStep, startScan } from "./qrScan";
@@ -16,6 +16,7 @@ export const canScanQrCode = true;
  * that a code it read is not a pairing.
  */
 export function QrScanner({ onCancel, onScanned }: QrScannerProps) {
+  const local = useLocalStyles();
   const [permission, requestPermission] = useCameraPermissions();
   const access = cameraAccessOf(permission);
   const [message, setMessage] = useState<string | null>(null);
@@ -91,7 +92,7 @@ export function QrScanner({ onCancel, onScanned }: QrScannerProps) {
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   aim: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   bottom: {
     backgroundColor: colors.sidebar,
@@ -108,4 +109,4 @@ const local = StyleSheet.create({
   screen: { alignItems: "center", backgroundColor: colors.page, flex: 1, justifyContent: "center" },
   text: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, lineHeight: 20 },
   title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "600" },
-});
+}));

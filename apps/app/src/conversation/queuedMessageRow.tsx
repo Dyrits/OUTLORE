@@ -2,10 +2,10 @@ import type { Message, MessageId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { messageOf } from "../foundation/client";
-import { styles as shared } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { EditPencilIcon, InterruptIcon, SteerIcon, TrashIcon } from "../ui/composerIcons";
-import { queuedMessageStyles as local } from "./queuedMessageStyles";
+import { useQueuedMessageStyles } from "./queuedMessageStyles";
 import { canModifyPendingMessage, isSteeredMessage, rowPreviewOf } from "./queuedMessages";
 
 /** One queued message row with inline edit, delete, steer toggle, and interrupt actions. */
@@ -28,6 +28,9 @@ export function QueuedMessageRow({
   onUnsteer: (messageId: MessageId) => Promise<unknown>;
   position: number;
 }) {
+  const shared = useStyles();
+  const { colors } = useTheme();
+  const local = useQueuedMessageStyles();
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);

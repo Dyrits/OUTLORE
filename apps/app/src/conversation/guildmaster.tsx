@@ -2,11 +2,11 @@ import type { MissionId, Viewing, WorkspaceId } from "@outlore/contracts";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { ChroniclerChat } from "./chroniclerChat";
 import { ChannelHeader } from "./chroniclerHeader";
-import { chroniclerStyles as local } from "./chroniclerStyles";
+import { useChroniclerStyles } from "./chroniclerStyles";
 import type { CompanionsTab } from "./companionsTabLayout";
 
 /**
@@ -44,6 +44,8 @@ export function ChroniclerConversation({
   /** The screen the panel is open beside, which Chronicler reads with each message. */
   viewing: Viewing;
 }) {
+  const styles = useStyles();
+  const local = useChroniclerStyles();
   const { data: place, error } = useServiceQuery(client, {
     _tag: "ReadGuildmaster",
     ...(channel === undefined ? {} : { channelId: channel.id }),

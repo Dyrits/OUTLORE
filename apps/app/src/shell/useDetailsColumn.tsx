@@ -1,7 +1,7 @@
 import { type ReactNode, useCallback, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { CompanionPanel } from "../editors/companionPicker";
-import { colors, radii } from "../foundation/theme";
+import { makeThemedStyles, radii } from "../foundation/theme";
 import type { RightPanel } from "../foundation/useRightPanel";
 import { EdgeResizer } from "./edgeResizer";
 import { isQuestTabOpen, panelAfterQuestIcon } from "./questTab";
@@ -22,6 +22,7 @@ export function useDetailsColumn(input: {
   isQuestOpen: boolean;
   rightPanel: RightPanel;
 }) {
+  const local = useLocalStyles();
   const { details, hasRail, isChroniclerOpen, isQuestOpen, rightPanel } = input;
   const { width } = useWindowDimensions();
   const [storedWidth, setStoredWidth] = useState(() => readPaneWidth(questPanelWidthKey, questColumnWidth));
@@ -130,7 +131,7 @@ export function useDetailsColumn(input: {
   };
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   chroniclerMark: { color: colors.accentText },
   hidden: { display: "none" },
   noCompanion: { color: colors.textMuted, padding: 16 },
@@ -148,4 +149,4 @@ const local = StyleSheet.create({
   tabs: { flexDirection: "row", gap: 6, padding: 8 },
   tabText: { color: colors.textSecondary, fontSize: 13, fontWeight: "500" },
   tabTextActive: { color: colors.accentText, fontWeight: "700" },
-});
+}));

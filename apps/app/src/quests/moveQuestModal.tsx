@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { messageOf } from "../foundation/client";
-import { colors, fontSizes, fonts, outline, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import type { MoveConfirmation } from "./questMove";
 
 /**
@@ -19,6 +19,7 @@ export function MoveQuestModal({
   /** Moves the quest; rejects with the reason when refused. */
   onConfirm: () => Promise<unknown>;
 }) {
+  const local = useLocalStyles();
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const confirm = () => {
@@ -54,36 +55,39 @@ export function MoveQuestModal({
   );
 }
 
-const local = StyleSheet.create({
-  backdrop: {
-    alignItems: "center",
-    backgroundColor: "rgba(5,10,18,0.7)",
-    flex: 1,
-    justifyContent: "center",
-    padding: 20,
-  },
-  body: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.base, lineHeight: 20 },
-  button: {
-    ...outline,
-    backgroundColor: colors.canvas,
-    borderRadius: radii.sm,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  buttonText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
-  done: { backgroundColor: colors.accent, borderRadius: radii.sm, paddingHorizontal: 18, paddingVertical: 8 },
-  doneOff: { opacity: 0.4 },
-  doneText: { color: colors.onAccent, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "700" },
-  error: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  footer: { flexDirection: "row", gap: 10, justifyContent: "flex-end" },
-  menu: {
-    ...outline,
-    backgroundColor: colors.page,
-    borderRadius: radii.xl,
-    gap: 12,
-    maxWidth: 480,
-    padding: 20,
-    width: "100%",
-  },
-  title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.xl, fontWeight: "700" },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  return {
+    backdrop: {
+      alignItems: "center",
+      backgroundColor: "rgba(5,10,18,0.7)",
+      flex: 1,
+      justifyContent: "center",
+      padding: 20,
+    },
+    body: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.base, lineHeight: 20 },
+    button: {
+      ...outline,
+      backgroundColor: colors.canvas,
+      borderRadius: radii.sm,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+    },
+    buttonText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
+    done: { backgroundColor: colors.accent, borderRadius: radii.sm, paddingHorizontal: 18, paddingVertical: 8 },
+    doneOff: { opacity: 0.4 },
+    doneText: { color: colors.onAccent, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "700" },
+    error: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.md },
+    footer: { flexDirection: "row", gap: 10, justifyContent: "flex-end" },
+    menu: {
+      ...outline,
+      backgroundColor: colors.page,
+      borderRadius: radii.xl,
+      gap: 12,
+      maxWidth: 480,
+      padding: 20,
+      width: "100%",
+    },
+    title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.xl, fontWeight: "700" },
+  };
 });

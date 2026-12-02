@@ -7,7 +7,7 @@ import { messageOf, newRequestId, type ServiceClient } from "../foundation/clien
 import { canHover } from "../foundation/inputModality";
 import { useIslandFrame } from "../foundation/islands";
 import { listedMissions } from "../foundation/queries";
-import { colors } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
 import { outpostLabelOf } from "../outposts/outpostLabels";
@@ -25,7 +25,7 @@ import { railOutlineOf } from "./railOutline";
 import { PlacementRows } from "./railPlacementRows";
 import { OutpostHeader } from "./railQuests";
 import { Divider, Row, ShowAll } from "./railRows";
-import { isHovered, local } from "./railStyles";
+import { isHovered, useRailStyles } from "./railStyles";
 
 export type { Place } from "./placeCatalog";
 
@@ -82,6 +82,8 @@ export const Sidebar = memo(function Sidebar({
   openMission,
   openThread,
 }: SidebarProps) {
+  const { colors } = useTheme();
+  const local = useRailStyles();
   const { data } = useServiceQuery(client, listedMissions);
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   // What the Chronicle's badge counts: the updates the owner has not read (CHG-0569).
@@ -335,6 +337,8 @@ function SectionTitle({
   onToggle: () => void;
   title: string;
 }) {
+  const { colors } = useTheme();
+  const local = useRailStyles();
   const { actionsStyle, focusProps, isHighlighted, pressProps, rowProps } = useRowActions();
   // The row is a view: the title button, the fold mark, and the creation button are siblings, never nested.
   return (
@@ -381,6 +385,8 @@ function SidebarFoot({
   isWorkshopOpen: boolean;
   onWorkshop: () => void;
 }) {
+  const { colors } = useTheme();
+  const local = useRailStyles();
   const { data: global } = useServiceQuery(client, { _tag: "ReadBudget", missionId: null });
   const { data: budgets } = useServiceQuery(client, { _tag: "ReadAccountBudgets" });
   const hasLimits = global !== null && (global.limits.cost !== null || global.limits.tokens !== null);

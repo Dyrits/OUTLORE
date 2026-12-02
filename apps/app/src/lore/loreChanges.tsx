@@ -4,10 +4,11 @@ import { Pressable, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { clockOf } from "../foundation/formatting";
 import { loreActionOf, loreChangeLineOf, loreProposalLineOf, scopeNameOf } from "../foundation/loreLabels";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 
 /** Approve and Decline on a change or a proposal awaiting the owner. */
 function Decision({ onResolve }: { onResolve: (isApproved: boolean) => Promise<unknown> }) {
+  const styles = useStyles();
   const [error, setError] = useState<string | null>(null);
   const resolve = (isApproved: boolean) =>
     onResolve(isApproved).then(
@@ -39,6 +40,7 @@ export function LoreChangeCard({
   client: ServiceClient;
   shouldNameThread?: boolean;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.question}>
       <Text style={styles.questionText}>
@@ -58,6 +60,7 @@ export function LoreChangeCard({
 
 /** A widening or narrowing proposed from evidence: why, the text it keeps, the lore entries it moves, and the decision. */
 export function LoreProposalCard({ client, proposal }: { client: ServiceClient; proposal: LoreProposal }) {
+  const styles = useStyles();
   return (
     <View style={styles.question}>
       <Text style={styles.questionText}>{loreProposalLineOf(proposal)}</Text>
@@ -78,6 +81,7 @@ export function LoreProposalCard({ client, proposal }: { client: ServiceClient; 
 
 /** A change made or decided, as a short line in its thread. */
 export function LoreChangeLine({ change }: { change: LoreChange }) {
+  const styles = useStyles();
   return (
     <View style={styles.questionLine}>
       <Text style={styles.muted}>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { type MessageMatch, matchingMessages, nextMatchOf } from "./conversationSearch";
 import type { Entry } from "./entries";
 import { SideChatsMenu } from "./sideChatsMenu";
@@ -16,6 +16,8 @@ export function ConversationSearchBar({
   onSelect: (match: MessageMatch | null) => void;
   selectedKey: string | null;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const [isOpen, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const matches = matchingMessages(entries, query);
@@ -85,6 +87,7 @@ function SearchButton({
   label: string;
   onPress: () => void;
 }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityLabel={label}

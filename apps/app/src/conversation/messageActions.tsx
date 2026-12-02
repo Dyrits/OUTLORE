@@ -2,7 +2,7 @@ import type { MessageId } from "@outlore/contracts";
 import { createContext, useContext } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { colors } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 import { CopyButton } from "../ui/copyButton";
 import { useReplies } from "./replies";
 
@@ -15,6 +15,7 @@ export const MessageHoverProvider = MessageHoverContext.Provider;
 
 /** A small icon button that starts a Reply to the message, drawn as a corner arrow beside the Copy icon. */
 function ReplyButton({ messageId, text }: { messageId: MessageId; text: string }) {
+  const { colors } = useTheme();
   const replies = useReplies();
   if (replies === null) return null;
   return (

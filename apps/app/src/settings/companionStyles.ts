@@ -1,8 +1,7 @@
-import { StyleSheet } from "react-native";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 
 /** The look of the Workshop's Companions tab: its tabs, preset rows, and notes. */
-export const companionStyles = StyleSheet.create({
+export const useCompanionStyles = makeThemedStyles((colors) => ({
   backups: { gap: 8, paddingTop: 8 },
   custom: { gap: 4 },
   customName: { color: colors.textSecondary, flexShrink: 0, fontSize: 13, fontWeight: "500", maxWidth: "50%" },
@@ -53,4 +52,4 @@ export const companionStyles = StyleSheet.create({
     padding: 16,
   },
   title: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
-});
+}));

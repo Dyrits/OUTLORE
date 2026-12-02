@@ -1,11 +1,11 @@
 import type { LastExchange, MissionState, ThreadState } from "@outlore/contracts";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-import { colors, stateLabels, stateTones } from "../foundation/theme";
+import { stateLabels, useTheme } from "../foundation/theme";
 import { ChipIcon } from "../ui/chips";
 import { isHovered } from "../ui/pointer";
 import { oneLineOf, shortenedTitleOf } from "./replyLineLabels";
-import { local } from "./replyLineStyles";
+import { useReplyLineStyles } from "./replyLineStyles";
 
 /** A creation action that sits alongside the cards for existing quests and errands. */
 export function NewReplyCard({
@@ -17,6 +17,7 @@ export function NewReplyCard({
   label: string;
   onPress: () => void;
 }) {
+  const local = useReplyLineStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -68,6 +69,8 @@ export function ReplyCard({
   state?: ThreadState | MissionState;
   title: string;
 }) {
+  const { colors, stateTones } = useTheme();
+  const local = useReplyLineStyles();
   const tone = state === undefined ? null : stateTones[state];
   const openCard = (
     <Pressable

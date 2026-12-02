@@ -1,12 +1,6 @@
+import type { RealmLook, RealmTheme } from "@outlore/contracts";
+import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import {
-  canChooseColorScheme,
-  chooseColorPreference,
-  chooseTheme,
-  colorPreference,
-  theme,
-} from "../foundation/colorScheme";
-import { colorSchemePreferences } from "../foundation/colorSchemeRules";
 import { chooseIslands, useIslands } from "../foundation/islands";
 import {
   type IslandCanvas,
@@ -19,22 +13,20 @@ import {
 } from "../foundation/islandsRules";
 import { chooseSidebarMode, chooseSidebarSide, useSidebarPreference } from "../foundation/sidebarPreference";
 import { type SidebarMode, type SidebarSide, sidebarModes, sidebarSides } from "../foundation/sidebarPreferenceRules";
-import { styles } from "../foundation/styles";
-import { type Theme, themes } from "../foundation/themeRules";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
+import { classicNameOf, type Theme, themeLabels, themeSlugOf, themes } from "../foundation/themeRules";
 import { Choice, Steps } from "../ui/pickers";
+import { CustomThemeRows } from "./customThemeRows";
 import { SettingsCard, SettingsRule } from "./settingsParts";
 
-const themeLabels = {
-  iskios: "Iskios",
-  mono: "Black & white",
-  one: "One",
-  slate: "Slate",
-} as const satisfies Record<Theme, string>;
+type ThemeMode = "Classic" | "Custom";
+const themeModes: ReadonlyArray<ThemeMode> = ["Classic", "Custom"];
+const lookOptions: ReadonlyArray<RealmLook> = ["System", "Light", "Dark"];
+
 const layoutLabels = { flat: "Flat", islands: "Islands" } as const satisfies Record<Layout, string>;
-const colorSchemeLabels = { dark: "Dark", light: "Light", system: "System" } as const satisfies Record<
-  (typeof colorSchemePreferences)[number],
-  string
->;
+const lookLabels = { Dark: "Dark", Light: "Light", System: "System" } as const satisfies Record<RealmLook, string>;
+const modeLabels = { Classic: "Classic", Custom: "Custom" } as const satisfies Record<ThemeMode, string>;
 
 const canvasLabels = { cool: "Cool glow", flat: "Flat", warm: "Warm glow" } as const satisfies Record<
   IslandCanvas,
@@ -48,23 +40,72 @@ const liftLabels = { 0: "None", 0.5: "Faint", 1: "Soft", 2: "Strong", 3: "Deep" 
 const sidebarModeLabels = { docked: "Docked", overlay: "Overlay" } as const satisfies Record<SidebarMode, string>;
 const sidebarSideLabels = { left: "Left", right: "Right" } as const satisfies Record<SidebarSide, string>;
 
-/** The Workshop's local theme and light/dark preferences, applied through the existing reload flow. */
+/** The Workshop's reactive theme, look, layout, and sidebar preferences, applied live with no reload (ADR 0031). */
 export function LookCard() {
+  const styles = useStyles();
+  const { look, realmTheme, setLook, setRealmTheme } = useTheme();
+  const [history, setHistory] = useState<ReadonlyArray<RealmTheme>>([]);
   const { mode, side } = useSidebarPreference();
   const { layout } = useIslands();
-  if (!canChooseColorScheme) return null;
+
+  const applyTheme = (next: RealmTheme) => {
+    setHistory((previous) => [...previous.slice(-39), realmTheme]);
+    setRealmTheme(next);
+  };
+
+  const undoTheme = () => {
+    const previous = history[history.length - 1];
+    if (previous === undefined) return;
+    setHistory((entries) => entries.slice(0, -1));
+    setRealmTheme(previous);
+  };
+
+  const switchMode = (nextMode: ThemeMode) => {
+    if (nextMode === realmTheme._tag) return;
+    if (nextMode === "Classic") {
+      applyTheme({ _tag: "Classic", name: realmTheme._tag === "Custom" ? realmTheme.base : realmTheme.name });
+      return;
+    }
+    applyTheme({
+      _tag: "Custom",
+      base: realmTheme._tag === "Classic" ? realmTheme.name : realmTheme.base,
+      contrast: 0.5,
+      gradient: null,
+      hue: 215,
+      intensity: 0.5,
+      texture: 0,
+    });
+  };
+
   return (
     <SettingsCard icon="sliders" title="Look">
       <View style={local.row}>
-        <Text style={[styles.body, local.label]}>Theme</Text>
+        <Text style={[styles.body, local.label]}>Theme style · Classic presets or Custom OKLCH</Text>
         <Choice
-          accessibilityLabel="Theme"
-          label={(name) => themeLabels[name]}
-          onChange={chooseTheme}
-          options={themes}
-          value={theme}
+          accessibilityLabel="Theme style"
+          label={(choice) => modeLabels[choice]}
+          onChange={switchMode}
+          options={themeModes}
+          value={realmTheme._tag}
         />
       </View>
+      {realmTheme._tag === "Classic" ? (
+        <>
+          <SettingsRule />
+          <View style={local.row}>
+            <Text style={[styles.body, local.label]}>Theme</Text>
+            <Choice
+              accessibilityLabel="Theme"
+              label={(name: Theme) => themeLabels[name]}
+              onChange={(slug: Theme) => applyTheme({ _tag: "Classic", name: classicNameOf(slug) })}
+              options={themes}
+              value={themeSlugOf(realmTheme.name)}
+            />
+          </View>
+        </>
+      ) : (
+        <CustomThemeRows canUndo={history.length > 0} onChange={applyTheme} onUndo={undoTheme} value={realmTheme} />
+      )}
       <SettingsRule />
       <View style={local.row}>
         <Text style={[styles.body, local.label]}>Layout · floating islands on a canvas, or one flat frame</Text>
@@ -82,10 +123,10 @@ export function LookCard() {
         <Text style={[styles.body, local.label]}>Appearance · light, dark, or the system's</Text>
         <Choice
           accessibilityLabel="Appearance"
-          label={(preference) => colorSchemeLabels[preference]}
-          onChange={chooseColorPreference}
-          options={colorSchemePreferences}
-          value={colorPreference}
+          label={(choice) => lookLabels[choice]}
+          onChange={setLook}
+          options={lookOptions}
+          value={look}
         />
       </View>
       <SettingsRule />
@@ -120,6 +161,7 @@ export function LookCard() {
 
 /** The Islands layout's own settings, shown at once with no reload: the canvas, the gap, the corners, and the lift. */
 function IslandRows() {
+  const styles = useStyles();
   const islands = useIslands();
   const steps = <T extends number>(
     label: string,

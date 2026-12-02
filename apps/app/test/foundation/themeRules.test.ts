@@ -2,15 +2,19 @@ import { describe, expect, it } from "vitest";
 import { themeOf, themes } from "../../src/foundation/themeRules";
 
 describe("themeOf", () => {
-  it("reads a stored theme", () => {
+  it("reads every Classic theme slug", () => {
     expect(themeOf("iskios")).toBe("iskios");
     expect(themeOf("one")).toBe("one");
     expect(themeOf("mono")).toBe("mono");
-    expect(themeOf("slate")).toBe("slate");
+    expect(themeOf("catppuccin")).toBe("catppuccin");
+    expect(themeOf("rose-pine")).toBe("rose-pine");
+    expect(themeOf("flexoki")).toBe("flexoki");
+    expect(themeOf("tokyo-night")).toBe("tokyo-night");
   });
 
-  it("reads the Islands theme an earlier build stored as Slate, which has its colors", () => {
-    expect(themeOf("islands")).toBe("slate");
+  it("maps former Slate and Islands themes to One", () => {
+    expect(themeOf("slate")).toBe("one");
+    expect(themeOf("islands")).toBe("one");
   });
 
   it("is One when nothing or something unknown is stored", () => {
@@ -20,7 +24,7 @@ describe("themeOf", () => {
     expect(themeOf("gild")).toBe("one");
   });
 
-  it("offers One, Iskios, Black & white, and Slate", () => {
-    expect(themes).toEqual(["one", "iskios", "mono", "slate"]);
+  it("offers all seven Classic themes in order", () => {
+    expect(themes).toEqual(["one", "iskios", "mono", "catppuccin", "rose-pine", "flexoki", "tokyo-night"]);
   });
 });

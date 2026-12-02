@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Pressable, ScrollView, type ScrollViewInstance, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { crossedSwordsPaths } from "../foundation/emblems";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { chipIcons } from "../ui/chips";
 import { errandsIconPath } from "../ui/composerIcons";
 
@@ -47,6 +47,8 @@ function IconTab({
   onFocus: (x: number) => void;
   onPress: () => void;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   // The name is measured once, and the width it unfolds to animates up to it, over an underline.
   const [labelWidth, setLabelWidth] = useState(0);
   const unfolded = useRef(new Animated.Value(isSelected ? 1 : 0)).current;
@@ -122,6 +124,8 @@ export function PaneTabs<Name extends TabName>({
   onSelect: (name: Name) => void;
   selected: Name;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const scroller = useRef<ScrollViewInstance>(null);
   // On a phone they are a bar of icons running edge to edge under the header: the selected tab unfolds its name beside
   // its icon, and the others stay icons.
@@ -166,7 +170,7 @@ export function PaneTabs<Name extends TabName>({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   // Reaches past the pane's side padding to the window's edges, over a hairline that closes the header.
   bar: {
     borderBottomColor: colors.edge,
@@ -194,4 +198,4 @@ const local = StyleSheet.create({
   tabs: { alignSelf: "flex-start", flexWrap: "wrap" },
   /** The desktop's segmented control: a rounded track holds the tabs, and the selected tab is a raised pill. */
   track: { backgroundColor: colors.control, borderRadius: radii.lg, flexDirection: "row", gap: 2, padding: 3 },
-});
+}));

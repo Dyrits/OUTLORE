@@ -1,9 +1,8 @@
-import { StyleSheet } from "react-native";
-import { colors, fontSizes, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, radii } from "../foundation/theme";
 import { handCursor } from "../ui/pointer";
 
 /** The styles of the reply lines and cards, which the card and the compact bar share. */
-export const local = StyleSheet.create({
+export const useReplyLineStyles = makeThemedStyles((colors) => ({
   actionCard: { alignItems: "flex-start", flexDirection: "row", gap: 12 },
   actions: { alignItems: "center", flexDirection: "row", gap: 12 },
   compactBadge: { flexShrink: 0, fontSize: fontSizes.xs, fontWeight: "600" },
@@ -68,4 +67,4 @@ export const local = StyleSheet.create({
   sampleLine: { color: colors.textSecondary, fontSize: fontSizes.sm },
   speaker: { color: colors.text, fontWeight: "600" },
   title: { color: colors.text, flex: 1, fontSize: fontSizes.base, fontWeight: "600" },
-});
+}));

@@ -1,11 +1,13 @@
+import type { MissionState, ThreadState } from "@outlore/contracts";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { canHover } from "../foundation/inputModality";
-import { stateTones } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 import { Chevron, useRowActions } from "./railActions";
-import { isHovered, local } from "./railStyles";
+import { isHovered, useRailStyles } from "./railStyles";
 /** Opens the list for a group of quests or errands. */
 export function ShowAll({ label, onPress, subject }: { label: string; onPress: () => void; subject: string }) {
+  const local = useRailStyles();
   return (
     <Pressable
       accessibilityLabel={`${label} · ${subject}`}
@@ -54,6 +56,7 @@ export function Row({
   /** What stands after the label, always in view, such as a Ritual's schedule. */
   trailing?: ReactNode;
 }) {
+  const local = useRailStyles();
   const { focusProps, isHighlighted, isShown, pressProps, rowProps } = useRowActions();
   // The row is a view and its label button sits beside the fold mark and the hover accessory: a button never holds another.
   return (
@@ -104,17 +107,21 @@ export function Row({
 }
 
 /** A state's dot: the color the state reads in everywhere else. */
-export function StateDot({ state }: { state: keyof typeof stateTones }) {
+export function StateDot({ state }: { state: ThreadState | MissionState }) {
+  const { stateTones } = useTheme();
+  const local = useRailStyles();
   return <View style={[local.dot, { backgroundColor: stateTones[state].color }]} />;
 }
 
 /** The number at the end of a row, such as an outpost's or the archive's quests: shown, like the row's marks, on hover or focus. */
 export function Count({ isShown, value }: { isShown: boolean; value: number }) {
+  const local = useRailStyles();
   return value > 0 ? <Text style={[local.count, !isShown && local.actionsHidden]}>{value}</Text> : null;
 }
 
 /** The line between two parts of the sidebar, optionally with a diamond at its middle (CHG-0453). */
 export function Divider({ isPlain = false }: { isPlain?: boolean }) {
+  const local = useRailStyles();
   return (
     <View style={local.divider}>
       <View style={local.dividerLine} />

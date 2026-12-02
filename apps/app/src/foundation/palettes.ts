@@ -1,15 +1,18 @@
+import { catppuccinPalettes } from "./catppuccinPalettes";
 import type { ColorScheme } from "./colorSchemeRules";
+import { flexokiPalettes } from "./flexokiPalettes";
 import { monoPalettes } from "./monoPalettes";
 import { onePalettes } from "./onePalettes";
-import { slatePalettes } from "./slatePalettes";
+import { rosePinePalettes } from "./rosePinePalettes";
 import type { Theme } from "./themeRules";
+import { tokyoNightPalettes } from "./tokyoNightPalettes";
 
 /**
  * The dark palette, the app's original look: one dark navy, flat surfaces told apart by a slightly lighter or darker
  * step, thin borders, and a single blue accent. State colors are the only others.
  */
 const iskiosDark = {
-  accent: "#4f86e8",
+  accent: "#386cc9",
   accentSoft: "#1f3350",
   accentText: "#8db3ff",
   /** A hairline between surfaces. */
@@ -111,7 +114,7 @@ const iskiosLight: Palette = {
   sidebar: "#f7f0e8",
   success: "#3f9a5f",
   successSoft: "#d9eddf",
-  successText: "#2a7a47",
+  successText: "#216b3c",
   surface: "#f8f4ee",
   terminal: "#e1e8f1",
   text: "#1c2838",
@@ -130,10 +133,13 @@ const iskiosLight: Palette = {
   yellowSoft: "#f5edc7",
 };
 
-/** Every palette: each theme in its dark and its light look. */
+/** Every Classic palette: each of the seven Classic themes in its dark and its light look. */
 export const palettes = {
+  catppuccin: catppuccinPalettes,
+  flexoki: flexokiPalettes,
   iskios: { dark: iskiosDark, light: iskiosLight },
   mono: monoPalettes,
   one: onePalettes,
-  slate: slatePalettes,
+  "rose-pine": rosePinePalettes,
+  "tokyo-night": tokyoNightPalettes,
 } as const satisfies Record<Theme, Record<ColorScheme, Palette>>;

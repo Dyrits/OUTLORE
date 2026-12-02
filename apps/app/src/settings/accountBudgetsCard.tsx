@@ -5,7 +5,7 @@ import { BudgetEditor } from "../editors/budgets";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { harnessLabels } from "../foundation/formatting";
 import { accountBudgetTextOf, planLimitsSummaryOf } from "../foundation/labels";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
 import { Choice } from "../ui/pickers";
@@ -36,6 +36,7 @@ const dayTimeOf = (text: string) => {
 
 /** One account: what it used, its limits over a period or as credits, and Add credit. */
 function AccountBudgetRow({ budget, client }: { budget: AccountBudget; client: ServiceClient }) {
+  const styles = useStyles();
   const [kind, setKind] = useState<Kind>(budget.period ?? "Credits");
   const [day, setDay] = useState(todayOf());
   const [amount, setAmount] = useState("");
@@ -113,6 +114,7 @@ function AccountBudgetRow({ budget, client }: { budget: AccountBudget; client: S
  * credits bought on a day. Outlore counts only its own turns on the account, and the card says so.
  */
 export function AccountBudgetsCard({ client }: { client: ServiceClient }) {
+  const styles = useStyles();
   const { data: budgets } = useServiceQuery(client, { _tag: "ReadAccountBudgets" });
   return (
     <SettingsCard icon="gem" title="Account budgets and credits">

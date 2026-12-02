@@ -1,9 +1,9 @@
 import type { MissionId, ThreadId, WorkspaceId } from "@outlore/contracts";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { archivedMissions, listedMissions } from "../foundation/queries";
-import { colors, fontSizes, fonts } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { EmptyBoard } from "../ui/brand";
 import { ToggleRow } from "../ui/toggleRow";
@@ -29,6 +29,7 @@ export function ChannelHistory({
   onOpenThread: (missionId: MissionId, threadId: ThreadId) => void;
   outpostId: WorkspaceId | null;
 }) {
+  const local = useLocalStyles();
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   // Quests start unfolded here, so their errands show; the owner folds any quest or errand.
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -71,7 +72,7 @@ export function ChannelHistory({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   content: { gap: 22, paddingHorizontal: 8, paddingVertical: 12 },
   group: { gap: 2 },
   heading: {
@@ -83,4 +84,4 @@ const local = StyleSheet.create({
   },
   page: { flex: 1 },
   touchContent: { paddingHorizontal: 12 },
-});
+}));

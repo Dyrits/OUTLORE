@@ -1,10 +1,10 @@
 import type { MissionId, OutpostArchivePreview } from "@outlore/contracts";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, Text, TextInput, View } from "react-native";
 import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { colors, outline, radii } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { matchingArchivedOutpostsOf } from "../outposts/outpostArchive";
 import { OutpostRecoveryModal } from "../outposts/outpostRecoveryModal";
@@ -13,6 +13,9 @@ import { Button } from "../ui/button";
 
 /** Archived outposts, including empty ones, and archived quests remain recoverable from the same destination. */
 export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpen: (id: MissionId) => void }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const local = useLocalStyles();
   const [search, setSearch] = useState("");
   const request = { _tag: "ListMissions", isArchived: true, search, state: null, workspaceId: null } as const;
   const { data, error, refresh } = useServiceQuery(client, request);
@@ -99,10 +102,13 @@ export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpe
   );
 }
 
-const local = StyleSheet.create({
-  content: { gap: 18, paddingHorizontal: 28, paddingVertical: 20 },
-  outpost: { ...outline, alignItems: "center", borderRadius: radii.md, flexDirection: "row", gap: 16, padding: 16 },
-  page: { backgroundColor: colors.page, flex: 1 },
-  quest: { maxWidth: "100%", width: 360 },
-  quests: { alignItems: "flex-start", flexDirection: "row", flexWrap: "wrap", gap: 16 },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  return {
+    content: { gap: 18, paddingHorizontal: 28, paddingVertical: 20 },
+    outpost: { ...outline, alignItems: "center", borderRadius: radii.md, flexDirection: "row", gap: 16, padding: 16 },
+    page: { backgroundColor: colors.page, flex: 1 },
+    quest: { maxWidth: "100%", width: 360 },
+    quests: { alignItems: "flex-start", flexDirection: "row", flexWrap: "wrap", gap: 16 },
+  };
 });

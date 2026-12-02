@@ -1,20 +1,24 @@
 import type { DiffLineKind, FileDiff } from "@outlore/contracts";
-import { StyleSheet, Text, View } from "react-native";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { Text, View } from "react-native";
+import type { Palette } from "../foundation/palettes";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 
 /** The mark in a line's margin, and the colors the line takes, by what the line is. */
-const lineLooks = {
+const lineLooksOf = (colors: Palette): Record<DiffLineKind, { background: string; ink: string; mark: string }> => ({
   Added: { background: colors.successSoft, ink: colors.successText, mark: "+" },
   Context: { background: "transparent", ink: colors.textMuted, mark: " " },
   Gap: { background: "transparent", ink: colors.textDim, mark: " " },
   Removed: { background: colors.dangerSoft, ink: colors.dangerText, mark: "−" },
-} satisfies Record<DiffLineKind, { background: string; ink: string; mark: string }>;
+});
 
 /**
  * A modified file's diff as a unified view: added lines green, removed lines red, a little context between. Long lines
  * wrap, so it reads on a phone as in a window; the colors come from the palette, so every look has its own.
  */
 export function DiffView({ diff }: { diff: FileDiff }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
+  const lineLooks = lineLooksOf(colors);
   return (
     <View style={local.box}>
       {diff.lines.map((line, index) => {
@@ -34,7 +38,7 @@ export function DiffView({ diff }: { diff: FileDiff }) {
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   box: {
     alignSelf: "stretch",
     borderColor: colors.border,
@@ -48,4 +52,4 @@ const local = StyleSheet.create({
   mark: { fontFamily: fonts.mono, fontSize: fontSizes.sm, width: 14 },
   note: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontStyle: "italic", padding: 8 },
   text: { flex: 1, fontFamily: fonts.mono, fontSize: fontSizes.sm },
-});
+}));

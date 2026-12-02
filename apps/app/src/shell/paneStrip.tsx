@@ -1,10 +1,10 @@
 import type { MissionState, ThreadState } from "@outlore/contracts";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { crossedSwordsPaths, Emblem, type EmblemName } from "../foundation/emblems";
 import { useIslandFrame } from "../foundation/islands";
-import { colors, fontSizes, radii, stateLabels, stateTones } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, radii, stateLabels, useTheme } from "../foundation/theme";
 import { ChipIcon } from "../ui/chips";
 import { errandIconPath, errandsIconPath } from "../ui/composerIcons";
 import { notchWidth } from "./paneNotches";
@@ -45,6 +45,8 @@ export function PaneNotches({
   parts: ReadonlyArray<NotchPart>;
   side: "left" | "right";
 }) {
+  const { colors, stateTones } = useTheme();
+  const local = useLocalStyles();
   // Several notches share one icon, so each says its name while the pointer or keyboard focus rests on it.
   const [shown, setShown] = useState<string | null>(null);
   // In the Islands layout a notch is a bite out of its island seen from the outside: it takes the background of the app
@@ -137,6 +139,7 @@ export function PaneNotches({
 
 /** The quest list: two crossed swords, the quest's sword and a second one passing behind it. */
 function QuestsMark() {
+  const { colors } = useTheme();
   return (
     <Svg
       aria-hidden
@@ -158,6 +161,7 @@ function QuestsMark() {
 
 /** The errand list: the errand's line with three branches, and no plus. */
 function ErrandsMark() {
+  const { colors } = useTheme();
   return (
     <Svg
       aria-hidden
@@ -177,6 +181,8 @@ function ErrandsMark() {
 
 /** The small "+" on the corner of a notch that starts something new. */
 function PlusMark() {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   return (
     <Svg
       fill="none"
@@ -195,6 +201,7 @@ function PlusMark() {
 
 /** The branch that marks an errand, as in # mentions. */
 function ErrandMark() {
+  const { colors } = useTheme();
   return (
     <Svg
       fill="none"
@@ -213,6 +220,7 @@ function ErrandMark() {
 
 /** A small text button in a pane’s header. */
 export function PaneButton({ glyph, label, onPress }: { glyph: string; label: string; onPress: () => void }) {
+  const local = useLocalStyles();
   return (
     <Pressable
       accessibilityLabel={label}
@@ -225,7 +233,7 @@ export function PaneButton({ glyph, label, onPress }: { glyph: string; label: st
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   atLeft: { left: 0 },
   atRight: { right: 0 },
   button: { alignItems: "center", borderRadius: radii.sm, height: 26, justifyContent: "center", width: 26 },
@@ -274,4 +282,4 @@ const local = StyleSheet.create({
   },
   titleEdge: { bottom: 0, justifyContent: "center", position: "absolute", top: 0, zIndex: 3 },
   titleText: { color: colors.text, fontSize: fontSizes.sm },
-});
+}));

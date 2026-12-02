@@ -4,11 +4,11 @@ import Svg, { Path } from "react-native-svg";
 import { emblemPaths } from "../foundation/emblems";
 import { canHover, isKeyboardFocus } from "../foundation/inputModality";
 import { isPointerOver } from "../foundation/pointerPosition";
-import { colors } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 import { FoldChevron } from "../ui/foldChevron";
 import { areActionsShown, folderCueOf } from "./questTree";
 
-import { local } from "./railStyles";
+import { useRailStyles } from "./railStyles";
 /**
  * The mark that folds or unfolds what lies beneath an outpost, quest, or errand row.
  * A row with nothing beneath it keeps the chevron's place empty.
@@ -27,6 +27,8 @@ export function Chevron({
   /** Null where nothing lies beneath the row. */
   onPress: (() => void) | null;
 }) {
+  const { colors } = useTheme();
+  const local = useRailStyles();
   if (onPress === null) return <View style={local.chevron} />;
   return (
     <Pressable
@@ -113,6 +115,8 @@ function LineIcon({ children, color }: { children: ReactNode; color: string }) {
  * shows the folder's full path: react-native-web passes no `title` on, so the web build sets it on the element itself.
  */
 export function FolderCue({ path }: { path: string | null }) {
+  const { colors } = useTheme();
+  const local = useRailStyles();
   const cue = folderCueOf({ path });
   if (cue === null) return null;
   const setTitle = (element: unknown) => {
@@ -148,6 +152,7 @@ type FocusProps = { readonly onBlur: () => void; readonly onFocus: () => void };
  * button gets `pressProps` so the whole row shows `isHighlighted` while hovered or pressed.
  */
 export const useRowActions = () => {
+  const local = useRailStyles();
   const [isHovered, setIsHovered] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
   const [hasKeyboardFocusWithin, setHasKeyboardFocusWithin] = useState(false);

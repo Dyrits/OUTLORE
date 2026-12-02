@@ -1,9 +1,9 @@
 import type { AttachmentId, Message, Skill } from "@outlore/contracts";
 import { type ReactNode, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { newRequestId, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { makeThemedStyles } from "../foundation/theme";
 import { Composer } from "../ui/controls";
 import type { FrameMessage } from "./entries";
 
@@ -29,6 +29,8 @@ export function ExchangeFrame({
   skills: ReadonlyArray<Skill>;
   workspacePath: string | null;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const [isReplying, setReplying] = useState(false);
   const [isSharing, setSharing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -125,9 +127,9 @@ export function ExchangeFrame({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   actionButton: { paddingVertical: 4 },
   actions: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 12 },
   composer: { marginTop: 6 },
   footer: { borderTopColor: colors.border, borderTopWidth: 1, marginTop: 4, paddingTop: 6 },
-});
+}));

@@ -11,12 +11,12 @@ import {
   useMemo,
   useState,
 } from "react";
-import { StyleSheet, Text } from "react-native";
+import { Text } from "react-native";
 import { ChroniclerConversation } from "../conversation/guildmaster";
 import { PaneTabs } from "../conversation/paneTabs";
 import type { ServiceClient } from "../foundation/client";
 import { allMissions } from "../foundation/queries";
-import { colors, fontSizes } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { LoreScreen } from "../lore/lore";
 import { OutpostPanel } from "../quests/questPanel";
@@ -78,6 +78,7 @@ export const ChannelPane = memo(function ChannelPane({
 });
 
 export function QuestStartFailure({ failure }: { failure: string | null }) {
+  const local = useLocalStyles();
   return failure === null ? null : (
     <Text accessibilityRole="alert" style={local.failure}>
       {failure}
@@ -85,9 +86,9 @@ export function QuestStartFailure({ failure }: { failure: string | null }) {
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   failure: { bottom: 8, color: colors.dangerText, fontSize: fontSizes.xs, left: 12, position: "absolute" },
-});
+}));
 
 /**
  * A channel's pane (conversation panes): Missives is its conversation, Quests lists the outpost's quests in the same

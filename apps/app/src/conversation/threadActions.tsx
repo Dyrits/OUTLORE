@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { deletionQuestionOf } from "../foundation/labels";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 
 /** One confirmation names the entire subtree the owner is about to delete permanently. */
 export function DeleteThreadAction({
@@ -15,6 +15,7 @@ export function DeleteThreadAction({
   threadId: ThreadId;
   onDeleted: () => void;
 }) {
+  const styles = useStyles();
   const [preview, setPreview] = useState<DeletionPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
@@ -75,6 +76,7 @@ export function DeleteThreadAction({
 
 /** Each chatter pause offers the owner's two choices in either participant's conversation. */
 export function ChatterNotices({ client, notices }: { client: ServiceClient; notices: ReadonlyArray<ChatterNotice> }) {
+  const styles = useStyles();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const decide = (id: string, choice: "Continue" | "Stop") => {

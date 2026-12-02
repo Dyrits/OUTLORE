@@ -12,9 +12,12 @@ describe("iconFileOf", () => {
     expect(iconFileOf("one")).toBe("icon.png");
   });
 
-  it("keeps the original icon for the Black & white and Slate themes", () => {
+  it("keeps the original icon for every Classic theme", () => {
     expect(iconFileOf("mono")).toBe("icon.png");
-    expect(iconFileOf("slate")).toBe("icon.png");
+    expect(iconFileOf("catppuccin")).toBe("icon.png");
+    expect(iconFileOf("rose-pine")).toBe("icon.png");
+    expect(iconFileOf("flexoki")).toBe("icon.png");
+    expect(iconFileOf("tokyo-night")).toBe("icon.png");
   });
 
   it("gives the same icon for Iskios and for anything unknown, which is the default theme's", () => {

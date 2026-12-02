@@ -1,7 +1,7 @@
 import type { MissionId, OutpostArchivePreview } from "@outlore/contracts";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { styles } from "../foundation/styles";
-import { colors, outline, radii } from "../foundation/theme";
+import { Pressable, Text, View } from "react-native";
+import { useStyles } from "../foundation/styles";
+import { makeThemedStyles, radii } from "../foundation/theme";
 
 /** The quests the owner may carry out of the outpost, each with a checkbox; one at work cannot be chosen. */
 export function QuestChecklist({
@@ -15,6 +15,8 @@ export function QuestChecklist({
   onToggle: (id: MissionId) => void;
   quests: OutpostArchivePreview["quests"];
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   return (
     <View style={local.list}>
       {quests.map((quest) => {
@@ -51,20 +53,23 @@ export function QuestChecklist({
   );
 }
 
-const local = StyleSheet.create({
-  box: {
-    ...outline,
-    alignItems: "center",
-    borderRadius: radii.sm,
-    height: 20,
-    justifyContent: "center",
-    width: 20,
-  },
-  boxChecked: { backgroundColor: colors.accent, borderColor: colors.accent },
-  checked: { backgroundColor: colors.controlActive, borderColor: colors.accent },
-  dim: { opacity: 0.6 },
-  list: { gap: 8 },
-  row: { ...outline, alignItems: "center", borderRadius: radii.md, flexDirection: "row", gap: 12, padding: 10 },
-  text: { flex: 1, gap: 2, minWidth: 0 },
-  tick: { color: colors.page, fontSize: 14, fontWeight: "700", lineHeight: 16 },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  return {
+    box: {
+      ...outline,
+      alignItems: "center",
+      borderRadius: radii.sm,
+      height: 20,
+      justifyContent: "center",
+      width: 20,
+    },
+    boxChecked: { backgroundColor: colors.accent, borderColor: colors.accent },
+    checked: { backgroundColor: colors.controlActive, borderColor: colors.accent },
+    dim: { opacity: 0.6 },
+    list: { gap: 8 },
+    row: { ...outline, alignItems: "center", borderRadius: radii.md, flexDirection: "row", gap: 12, padding: 10 },
+    text: { flex: 1, gap: 2, minWidth: 0 },
+    tick: { color: colors.page, fontSize: 14, fontWeight: "700", lineHeight: 16 },
+  };
 });

@@ -2,8 +2,8 @@ import type { Activity, FileDiff, ThreadId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { DiffView } from "./diffView";
 import { callTextOf, changeCountsOf } from "./stepLabels";
 
@@ -29,6 +29,8 @@ export function CallStep({
   client: ServiceClient;
   threadId: ThreadId;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const [reading, setReading] = useState<Reading>({ status: "closed" });
   const [isOpen, setIsOpen] = useState(false);
   const change = activity.change;

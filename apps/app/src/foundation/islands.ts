@@ -1,8 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
-import { colorScheme } from "./colorScheme";
 import { canvasOf, type Islands, islandShadowOf, islandsOf, shadedByIslandsOf } from "./islandsRules";
-import { colors } from "./theme";
+import { useTheme } from "./theme";
 
 // The owner's layout and Islands settings, kept in the browser's storage and shown at once with no reload: the Workshop's
 // Look card sets them and the window's frame reads them. A platform without storage keeps the defaults.
@@ -82,24 +81,25 @@ type IslandStyle = {
  */
 export function useIslandFrame(): IslandFrame | null {
   const islands = useIslands();
+  const { colors, scheme } = useTheme();
   if (islands.layout !== "islands" || Platform.OS !== "web") return null;
-  const { background, color } = canvasOf(islands.canvas, colors, colorScheme);
+  const { background, color } = canvasOf(islands.canvas, colors, scheme);
   const island: IslandStyle = {
     backgroundColor: colors.page,
     borderColor: colors.edge,
     borderRadius: islands.radius,
     borderWidth: 1,
-    boxShadow: islandShadowOf(islands.lift, colorScheme, colors.text),
+    boxShadow: islandShadowOf(islands.lift, scheme, colors.text),
     overflow: "hidden",
   };
   const gapOf = (neighbours: number): GapBackground => {
-    const shaded = canvasOf(islands.canvas, colors, colorScheme, (plain) =>
+    const shaded = canvasOf(islands.canvas, colors, scheme, (plain) =>
       shadedByIslandsOf(plain, {
         gap: islands.gap,
         ink: colors.text,
         lift: islands.lift,
         neighbours,
-        scheme: colorScheme,
+        scheme,
       }),
     );
     return { backgroundAttachment: "fixed", backgroundColor: shaded.color, backgroundImage: shaded.background };

@@ -8,7 +8,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { timeOf } from "../foundation/formatting";
 import { consumptionDetailsOf, usedTextOf } from "../foundation/labels";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Choice } from "../ui/pickers";
 import { BudgetEditor } from "./budgetEditor";
@@ -34,6 +34,7 @@ export function BudgetScreen({
   title: string;
   onBack: () => void;
 }) {
+  const styles = useStyles();
   const { data, error } = useServiceQuery(client, { _tag: "ReadBudget", missionId });
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   const saveLimits = (limits: BudgetLimits) =>

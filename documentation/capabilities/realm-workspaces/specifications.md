@@ -1,6 +1,6 @@
 # Realm workspaces
 
-Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); Batches 1 and 2 (Outpost rename, Realm records, migration, Realm scopes, activity, Chronicle filter) built on `worktree/realms-redesign` (CHG-0869, CHG-0870); Batches 3 to 5 (app themes, Crests/sidebar, Arrangements/splits) not yet built.
+Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); Batches 1, 2, and 3 (Outpost rename, Realm records/migration/scopes/activity, reactive ThemeProvider, 7 Classic themes, and OKLCH Custom generator) built (CHG-0869 to CHG-0871); Batches 4 and 5 (Crests/sidebar/Quick open, Arrangements/splits) not yet built.
 It is planned for 0.3.0-Alpha, after one more Pre-Alpha release.
 Open items and proposals are in the [draft](draft.md); the design is in [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md).
 Technical design: [blueprint](blueprint.md).

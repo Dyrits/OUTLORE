@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, fonts, outline, round } from "../foundation/theme";
+import { Pressable, Text, View } from "react-native";
+import { fonts, makeThemedStyles, round } from "../foundation/theme";
 
 /** An ordered scale such as effort as one bar of equal segments, the chosen one filled. */
 export function EffortBar<T extends string>({
@@ -15,6 +15,7 @@ export function EffortBar<T extends string>({
   options: ReadonlyArray<T>;
   value: T;
 }) {
+  const local = useLocalStyles();
   return (
     <View accessibilityLabel={accessibilityLabel} accessibilityRole="radiogroup" style={local.bar}>
       {options.map((option, index) => {
@@ -36,18 +37,21 @@ export function EffortBar<T extends string>({
   );
 }
 
-const local = StyleSheet.create({
-  bar: { ...outline, ...round, alignSelf: "stretch", flexDirection: "row", maxWidth: 420, overflow: "hidden" },
-  divided: { borderColor: colors.borderStrong, borderLeftWidth: 1.5 },
-  segment: { alignItems: "center", flex: 1, minWidth: 0, paddingHorizontal: 0, paddingVertical: 7 },
-  selected: { backgroundColor: colors.accent },
-  text: {
-    color: colors.textSecondary,
-    fontFamily: fonts.sans,
-    fontSize: 10,
-    fontWeight: "500",
-    textAlign: "center",
-  },
-  // The chosen label keeps the same weight, so it takes no more width than the others in a narrow panel.
-  textSelected: { color: colors.onAccent },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  return {
+    bar: { ...outline, ...round, alignSelf: "stretch", flexDirection: "row", maxWidth: 420, overflow: "hidden" },
+    divided: { borderColor: colors.borderStrong, borderLeftWidth: 1.5 },
+    segment: { alignItems: "center", flex: 1, minWidth: 0, paddingHorizontal: 0, paddingVertical: 7 },
+    selected: { backgroundColor: colors.accent },
+    text: {
+      color: colors.textSecondary,
+      fontFamily: fonts.sans,
+      fontSize: 10,
+      fontWeight: "500",
+      textAlign: "center",
+    },
+    // The chosen label keeps the same weight, so it takes no more width than the others in a narrow panel.
+    textSelected: { color: colors.onAccent },
+  };
 });

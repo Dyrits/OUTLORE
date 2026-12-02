@@ -1,8 +1,8 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, Text } from "react-native";
 import { listedErrandsOf } from "../conversation/errandRoster";
 import type { ServiceClient } from "../foundation/client";
-import { colors, fontSizes } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { ErrandStarter } from "./errandStarter";
 
@@ -21,6 +21,7 @@ export function PhoneErrandStarter({
   onClose: () => void;
   onOpened: (threadId: ThreadId) => void;
 }) {
+  const local = useLocalStyles();
   // The quest's own thread, which the new errand hangs from; the quest's conversation reads it under the same key.
   const { data } = useServiceQuery(client, { _tag: "ReadMission", missionId, threadId: null });
   return (
@@ -38,6 +39,6 @@ export function PhoneErrandStarter({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   close: { color: colors.highlight, fontSize: fontSizes.base, paddingHorizontal: 4 },
-});
+}));

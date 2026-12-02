@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { colors } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 import { moveTargetOf, type SortableItemProps, sortableDragType } from "./sortableTypes";
 
 /** The grip's mark: two columns of dots. */
@@ -20,6 +20,7 @@ const column = {
  * their own selection.
  */
 export function SortableItem({ children, index, onMove }: SortableItemProps) {
+  const { colors } = useTheme();
   const [isArmed, setIsArmed] = useState(false);
   const [edge, setEdge] = useState<"before" | "after" | null>(null);
   const grip = (

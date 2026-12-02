@@ -3,10 +3,10 @@ import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { messageOf } from "../foundation/client";
-import { colors } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 import { FolderPicker } from "./folderPicker";
 import { folderNameOf } from "./outpostLabels";
-import { outpostModalStyles as local } from "./outpostModalStyles";
+import { useOutpostModalStyles } from "./outpostModalStyles";
 import { proposedOutpostOf } from "./outpostRecovery";
 import { OutpostRecoveryModal } from "./outpostRecoveryModal";
 import { type OutpostSource, OutpostSourceChoices } from "./outpostSourceChoices";
@@ -32,6 +32,8 @@ export function NewOutpostModal({
   /** Selects the successfully created or recovered outpost in the calling form. */
   onCreated?: (outpost: NewOutpost) => void;
 }) {
+  const { colors } = useTheme();
+  const local = useOutpostModalStyles();
   const [editing, setEditing] = useState(initial);
   const [isChoosingSource, setIsChoosingSource] = useState(!isFolderRequired);
   const [source, setSource] = useState<OutpostSource>("Folder");

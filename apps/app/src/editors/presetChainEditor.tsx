@@ -1,7 +1,7 @@
 import type { HarnessList, Tier } from "@outlore/contracts";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { colors, fontSizes, fonts } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { FoldGroup } from "../ui/fold";
 import { afterSaveAs, chainOf, footerOf, stackOf } from "./presetChain";
@@ -54,6 +54,7 @@ export function PresetChainEditor({
   onSaveAs?: (name: string, stack: Tier) => Promise<unknown>;
   stack: Tier;
 }) {
+  const local = useLocalStyles();
   const { discard, edit, isChanged, shown } = useDraftStack(stack, initial);
   const chain = chainOf(shown);
   const change = (next: ReadonlyArray<Runner>) => {
@@ -134,7 +135,7 @@ export function PresetChainEditor({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   body: { gap: 12 },
   footer: { borderColor: colors.border, borderTopWidth: 1, gap: 10, paddingTop: 12 },
   footerActions: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
@@ -156,4 +157,4 @@ const local = StyleSheet.create({
     letterSpacing: 0.6,
   },
   status: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-});
+}));

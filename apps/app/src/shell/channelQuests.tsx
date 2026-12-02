@@ -4,7 +4,7 @@ import { mobileIconTarget } from "../conversation/mobileHeader";
 import { NewReplyCard, QuestCard, RitualReplyCard } from "../conversation/replyLine";
 import type { ServiceClient } from "../foundation/client";
 import { listedMissions } from "../foundation/queries";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useEnding } from "../foundation/useEnding";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { EndingConfirmation } from "../quests/missionActions";
@@ -33,6 +33,7 @@ export function ChannelQuests({
   outpostId: WorkspaceId | null;
   show: "Quests" | "Rituals";
 }) {
+  const styles = useStyles();
   const { data, error } = useServiceQuery(client, listedMissions);
   const { failure, isStarting, start } = useStartQuest(client, outpostId, onOpen);
   const showRituals = show === "Rituals";
@@ -78,6 +79,7 @@ function ListedQuest({
   onOpen: () => void;
   quest: MissionSummary;
 }) {
+  const styles = useStyles();
   const ending = useEnding(client, quest, isOpen);
   const isDisabled = ending.isBusy || ending.pending !== null;
   const isDone = quest.state === "Fulfilled";

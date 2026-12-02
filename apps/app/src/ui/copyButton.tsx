@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
-import { colors } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 
 /** How long the check mark stays after a copy before the button shows the copy icon again. */
 const confirmationMilliseconds = 1500;
@@ -11,6 +11,7 @@ const confirmationMilliseconds = 1500;
  * code block's Copy do.
  */
 export function CopyButton({ label, style, text }: { label: string; style?: StyleProp<ViewStyle>; text: string }) {
+  const { colors } = useTheme();
   const [isCopied, setIsCopied] = useState(false);
   useEffect(() => {
     if (!isCopied) return;

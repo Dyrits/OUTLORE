@@ -3,7 +3,7 @@ import { type ReactNode, useContext } from "react";
 import { Pressable, Text, View } from "react-native";
 import { newRequestId, type ServiceClient } from "../foundation/client";
 import { QuestTabButtonContext } from "../foundation/shellContext";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import type { useEnding } from "../foundation/useEnding";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { RunNowButton } from "../rituals/ritualCard";
@@ -28,6 +28,7 @@ function RitualRunAction({
   missionId: MissionId;
   onError: (message: string | null) => void;
 }) {
+  const styles = useStyles();
   const { data: ritual, error } = useServiceQuery(client, { _tag: "ReadRitual", missionId });
   if (error !== null) return <Text style={styles.error}>{error}</Text>;
   if (ritual === null) return null;
@@ -78,6 +79,7 @@ export function ThreadPaneHeader({
   onShowParent?: () => void;
   canTakeTurns: boolean;
 }) {
+  const styles = useStyles();
   const { thread } = detail;
   const { canResume } = thread.actions;
   // On a phone the actions are drawn in the top bar, where several share the row.

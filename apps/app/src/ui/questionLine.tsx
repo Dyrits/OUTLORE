@@ -1,7 +1,7 @@
 import type { Question, QuestionOutcome } from "@outlore/contracts";
 import { Text, View } from "react-native";
 import { clockOf } from "../foundation/formatting";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { answeredLineOf } from "./questionAnswers";
 
 const outcomeLabels = {
@@ -38,6 +38,7 @@ const lineTextOf = (question: Question) => {
 
 /** The short line an answered or withdrawn question, or an action run without one, leaves in its thread. */
 export function QuestionLine({ question }: { question: Question }) {
+  const styles = useStyles();
   const parts = [
     question.outcome === null ? "Open" : outcomeLabels[question.outcome],
     lineTextOf(question),

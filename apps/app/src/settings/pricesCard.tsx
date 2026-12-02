@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Text } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { priceStatusTextOf } from "../foundation/labels";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
 import { ToggleRow } from "../ui/toggleRow";
@@ -22,6 +22,7 @@ export function PricesCard({
   onSave: (change: SettingsChange) => Promise<void> | void;
   settings: Settings;
 }) {
+  const styles = useStyles();
   const { data: status } = useServiceQuery(client, { _tag: "ReadPriceStatus" });
   const [error, setError] = useState<string | null>(null);
   const refresh = () =>

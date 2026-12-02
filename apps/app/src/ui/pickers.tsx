@@ -1,7 +1,8 @@
 import { type ComponentRef, useRef, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, outline, radii, round, stateTones } from "../foundation/theme";
+import type { StateTones } from "../foundation/deriveTokens";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii, round, useTheme } from "../foundation/theme";
 import { FoldChevron } from "./foldChevron";
 import { type MenuPlacement, menuPlacementOf } from "./menuPlacement";
 
@@ -28,6 +29,7 @@ export function Choice<T extends string | null>({
   label: (option: T) => string;
   onChange: (option: T) => void;
 }) {
+  const local = useLocalStyles();
   if (options.length > segmentedLimit) {
     return (
       <Menu
@@ -83,9 +85,12 @@ export function Menu<T extends string | null>({
   value: T;
   label: (option: T) => string;
   /** An option's state, shown as a dot before its name in the open list. */
-  state?: (option: T) => keyof typeof stateTones | undefined;
+  state?: (option: T) => keyof StateTones | undefined;
   onChange: (option: T) => void;
 }) {
+  const { colors, stateTones } = useTheme();
+  const styles = useStyles();
+  const local = useLocalStyles();
   // Where the open list stands in the window, or null while closed.
   const [placement, setPlacement] = useState<MenuPlacement | null>(null);
   const button = useRef<ComponentRef<typeof View>>(null);
@@ -111,7 +116,10 @@ export function Menu<T extends string | null>({
           isTitle && isOpen && local.titleHighlight,
         ]}
       >
-        <Text numberOfLines={1} style={isField ? local.fieldText : isTitle ? local.titleText : local.compactText}>
+        <Text
+          numberOfLines={1}
+          style={isField ? local.fieldText : isTitle ? [styles.paneTitle, local.titleText] : local.compactText}
+        >
           {label(value)}
         </Text>
         {isTitle ? (
@@ -172,6 +180,7 @@ export function Steps<T extends string>({
   label: (option: T) => string;
   onChange: (option: T) => void;
 }) {
+  const local = useLocalStyles();
   return (
     <View accessibilityLabel={accessibilityLabel} accessibilityRole="adjustable" style={local.steps}>
       <View style={[local.stepsLine, { left: `${50 / options.length}%`, right: `${50 / options.length}%` }]} />
@@ -198,59 +207,62 @@ export function Steps<T extends string>({
   );
 }
 
-const local = StyleSheet.create({
-  compactText: {
-    borderBottomWidth: 1.5,
-    borderColor: colors.textDim,
-    borderStyle: "dashed",
-    color: colors.text,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.md,
-    fontWeight: "500",
-  },
-  field: {
-    ...outline,
-    ...round,
-    alignItems: "center",
-    backgroundColor: colors.control,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "space-between",
-    minWidth: 180,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-  },
-  fieldText: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  fieldWrap: { alignSelf: "stretch", maxWidth: 420 },
-  // The list's own place comes from its button's frame; the shared style's place below the button is dropped.
-  // `auto` and not an undefined `top`: react-native-web skips an undefined value, so `top: 100%` stayed and a list
-  // placed above its button (a composer at the window's foot) was pushed out of the window.
-  floating: { position: "absolute", top: "auto" },
-  itemHovered: { backgroundColor: colors.controlHover },
-  knob: {
-    ...outline,
-    backgroundColor: colors.accent,
-    borderRadius: 9,
-    height: 18,
-    marginTop: 1,
-    width: 18,
-  },
-  segment: { flexShrink: 1, paddingHorizontal: 12, paddingVertical: 6 },
-  segmentDivided: { borderColor: colors.borderStrong, borderLeftWidth: 1.5 },
-  segmented: { ...outline, ...round, alignSelf: "flex-start", flexDirection: "row", overflow: "hidden" },
-  segmentSelected: { backgroundColor: colors.accent },
-  segmentText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "500" },
-  segmentTextSelected: { color: colors.onAccent, fontWeight: "600" },
-  step: { alignItems: "center", flex: 1, gap: 4 },
-  steps: { alignSelf: "stretch", maxWidth: 420, paddingTop: 2 },
-  // The line runs between the first and last stops' centers (set inline): each stop takes an equal share of the row.
-  stepsLine: { borderColor: colors.borderStrong, borderTopWidth: 1.5, position: "absolute", top: 11 },
-  stepsRow: { flexDirection: "row" },
-  stepText: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
-  stepTextSelected: { color: colors.accentText, fontWeight: "700" },
-  tick: { backgroundColor: colors.borderStrong, height: 12, marginTop: 4, width: 1.5 },
-  titleButton: { paddingHorizontal: 0, paddingVertical: 0 },
-  titleHighlight: { borderRadius: radii.lg, ...(Platform.OS === "web" && { cornerShape: "squircle" }) },
-  titleText: { ...styles.paneTitle, flexShrink: 1 },
-  titleWrap: { flexShrink: 1, minWidth: 0 },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  return {
+    compactText: {
+      borderBottomWidth: 1.5,
+      borderColor: colors.textDim,
+      borderStyle: "dashed",
+      color: colors.text,
+      fontFamily: fonts.sans,
+      fontSize: fontSizes.md,
+      fontWeight: "500",
+    },
+    field: {
+      ...outline,
+      ...round,
+      alignItems: "center",
+      backgroundColor: colors.control,
+      flexDirection: "row",
+      gap: 8,
+      justifyContent: "space-between",
+      minWidth: 180,
+      paddingHorizontal: 10,
+      paddingVertical: 7,
+    },
+    fieldText: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.md },
+    fieldWrap: { alignSelf: "stretch", maxWidth: 420 },
+    // The list's own place comes from its button's frame; the shared style's place below the button is dropped.
+    // `auto` and not an undefined `top`: react-native-web skips an undefined value, so `top: 100%` stayed and a list
+    // placed above its button (a composer at the window's foot) was pushed out of the window.
+    floating: { position: "absolute", top: "auto" },
+    itemHovered: { backgroundColor: colors.controlHover },
+    knob: {
+      ...outline,
+      backgroundColor: colors.accent,
+      borderRadius: 9,
+      height: 18,
+      marginTop: 1,
+      width: 18,
+    },
+    segment: { flexShrink: 1, paddingHorizontal: 12, paddingVertical: 6 },
+    segmentDivided: { borderColor: colors.borderStrong, borderLeftWidth: 1.5 },
+    segmented: { ...outline, ...round, alignSelf: "flex-start", flexDirection: "row", overflow: "hidden" },
+    segmentSelected: { backgroundColor: colors.accent },
+    segmentText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "500" },
+    segmentTextSelected: { color: colors.onAccent, fontWeight: "600" },
+    step: { alignItems: "center", flex: 1, gap: 4 },
+    steps: { alignSelf: "stretch", maxWidth: 420, paddingTop: 2 },
+    // The line runs between the first and last stops' centers (set inline): each stop takes an equal share of the row.
+    stepsLine: { borderColor: colors.borderStrong, borderTopWidth: 1.5, position: "absolute", top: 11 },
+    stepsRow: { flexDirection: "row" },
+    stepText: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
+    stepTextSelected: { color: colors.accentText, fontWeight: "700" },
+    tick: { backgroundColor: colors.borderStrong, height: 12, marginTop: 4, width: 1.5 },
+    titleButton: { paddingHorizontal: 0, paddingVertical: 0 },
+    titleHighlight: { borderRadius: radii.lg, ...(Platform.OS === "web" && { cornerShape: "squircle" }) },
+    titleText: { flexShrink: 1 },
+    titleWrap: { flexShrink: 1, minWidth: 0 },
+  };
 });

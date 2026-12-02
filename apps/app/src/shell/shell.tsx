@@ -24,7 +24,7 @@ import {
   rememberHidden,
   rememberRailWidth,
 } from "./railStorage";
-import { handleSize, shellStyles as local } from "./shellStyles";
+import { handleSize, useShellStyles } from "./shellStyles";
 import { Sidebar, type SidebarProps } from "./sidebar";
 import { sidebarPlacementOf } from "./sidebarMode";
 import { SidebarOverlay } from "./sidebarOverlay";
@@ -49,6 +49,7 @@ export function Shell(
     rightPanel: RightPanel;
   },
 ) {
+  const local = useShellStyles();
   const { width } = useWindowDimensions();
   const { hostId } = useActiveHost();
   const hasRail = width >= sidebarBreakpoint;

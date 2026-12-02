@@ -1,8 +1,8 @@
 import type { HarnessList, Tier } from "@outlore/contracts";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { runnerSummaryOf } from "../foundation/formatting";
 import { countedOf } from "../foundation/labels";
-import { colors, fontSizes, fonts, outline, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { handCursor } from "../ui/pointer";
 import { ProviderMark } from "../ui/providerMarks";
 import { chainOf, chainPartsOf } from "./presetChain";
@@ -38,6 +38,7 @@ export function PresetChooser({
   onAdd?: () => void;
   onPreset: (preset: Preset, id: string) => void;
 }) {
+  const local = useLocalStyles();
   return (
     <View style={local.list}>
       <View accessibilityLabel="Companion presets" accessibilityRole="radiogroup" style={local.list}>
@@ -128,48 +129,51 @@ export function PresetChooser({
   );
 }
 
-const local = StyleSheet.create({
-  addButton: {
-    alignItems: "center",
-    borderColor: colors.edge,
-    borderRadius: radii.lg,
-    borderStyle: "dashed",
-    borderWidth: 1,
-    justifyContent: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    ...handCursor,
-  },
-  addText: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
-  card: {
-    ...outline,
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    gap: 8,
-    padding: 12,
-    ...handCursor,
-  },
-  cardHeader: { alignItems: "center", flexDirection: "row", gap: 8, justifyContent: "space-between" },
-  cardPressed: { backgroundColor: colors.controlHover },
-  cardSelected: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
-  chain: { gap: 5 },
-  chainLabel: { color: colors.textSecondary, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm, minWidth: 0 },
-  chainLabelSelected: { color: colors.text },
-  chainRow: { alignItems: "center", flexDirection: "row", gap: 8 },
-  effort: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  indexBadge: {
-    alignItems: "center",
-    backgroundColor: colors.control,
-    borderRadius: radii.pill,
-    height: 18,
-    justifyContent: "center",
-    width: 18,
-  },
-  indexBadgeSelected: { backgroundColor: colors.controlActive },
-  indexText: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: 10, fontWeight: "600" },
-  list: { gap: 10 },
-  name: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
-  nameSelected: { color: colors.accentText },
-  note: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  unsaved: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  return {
+    addButton: {
+      alignItems: "center",
+      borderColor: colors.edge,
+      borderRadius: radii.lg,
+      borderStyle: "dashed",
+      borderWidth: 1,
+      justifyContent: "center",
+      paddingHorizontal: 12,
+      paddingVertical: 11,
+      ...handCursor,
+    },
+    addText: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
+    card: {
+      ...outline,
+      backgroundColor: colors.surface,
+      borderRadius: radii.lg,
+      gap: 8,
+      padding: 12,
+      ...handCursor,
+    },
+    cardHeader: { alignItems: "center", flexDirection: "row", gap: 8, justifyContent: "space-between" },
+    cardPressed: { backgroundColor: colors.controlHover },
+    cardSelected: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+    chain: { gap: 5 },
+    chainLabel: { color: colors.textSecondary, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm, minWidth: 0 },
+    chainLabelSelected: { color: colors.text },
+    chainRow: { alignItems: "center", flexDirection: "row", gap: 8 },
+    effort: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
+    indexBadge: {
+      alignItems: "center",
+      backgroundColor: colors.control,
+      borderRadius: radii.pill,
+      height: 18,
+      justifyContent: "center",
+      width: 18,
+    },
+    indexBadgeSelected: { backgroundColor: colors.controlActive },
+    indexText: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: 10, fontWeight: "600" },
+    list: { gap: 10 },
+    name: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
+    nameSelected: { color: colors.accentText },
+    note: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
+    unsaved: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
+  };
 });

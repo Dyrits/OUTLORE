@@ -3,14 +3,14 @@ import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useActiveHost } from "../foundation/hostContext";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
 import { ToggleRow } from "../ui/toggleRow";
 import { PairingBlock } from "./pairingBlock";
 import { RelayChoice } from "./relayChoice";
 import { deviceLineOf, relayStatusTextOf } from "./remoteAccess";
-import { remoteAccessStyles } from "./remoteAccessStyles";
+import { useRemoteAccessStyles } from "./remoteAccessStyles";
 import { SettingsCard, SettingsRule } from "./settingsParts";
 
 /**
@@ -18,6 +18,7 @@ import { SettingsCard, SettingsRule } from "./settingsParts";
  * code to give to another Outlore, and the devices already paired, each with a Disconnect (device-pairing).
  */
 export function RemoteAccessCard({ client }: { client: ServiceClient }) {
+  const styles = useStyles();
   const host = useActiveHost();
   if (host.hostId !== null) {
     return (
@@ -33,6 +34,8 @@ export function RemoteAccessCard({ client }: { client: ServiceClient }) {
 }
 
 function RemoteAccessOnHost({ client }: { client: ServiceClient }) {
+  const styles = useStyles();
+  const remoteAccessStyles = useRemoteAccessStyles();
   const { data: view, error: readError } = useServiceQuery(client, { _tag: "ReadRemoteAccess" });
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   const [pairing, setPairing] = useState<PairingCode | null>(null);

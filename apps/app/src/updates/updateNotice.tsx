@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, Text } from "react-native";
 import { messageOf } from "../foundation/client";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { useAppUpdates } from "../foundation/useAppUpdates";
 import { UpdateModal } from "./updateModal";
 
@@ -11,6 +11,7 @@ import { UpdateModal } from "./updateModal";
  * the next release; the Workshop's Updates section keeps the way to install.
  */
 export function UpdateNotice({ hasReleaseMismatch = false }: { hasReleaseMismatch?: boolean }) {
+  const local = useLocalStyles();
   const updates = useAppUpdates();
   const [isAsking, setIsAsking] = useState(false);
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -70,7 +71,7 @@ export function UpdateNotice({ hasReleaseMismatch = false }: { hasReleaseMismatc
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   error: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   notice: {
     backgroundColor: colors.accentSoft,
@@ -80,4 +81,4 @@ const local = StyleSheet.create({
   },
   pressed: { opacity: 0.7 },
   text: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "600" },
-});
+}));

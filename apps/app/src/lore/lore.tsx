@@ -12,7 +12,7 @@ import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
 import { loreGaugeLabelOf } from "../foundation/loreLabels";
 import { useHasSidebar, useHasTopBar } from "../foundation/shellContext";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Choice } from "../ui/pickers";
 import { LoreChangeCard, LoreProposalCard } from "./loreChanges";
@@ -28,6 +28,7 @@ export { LoreChangeCard, LoreChangeLine } from "./loreChanges";
 
 /** The thread's lore icon: its count and share of the context window, red past the warning share. */
 export function LoreIcon({ gauge, onPress }: { gauge: LoreGauge; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityHint={`${gauge.tokens} tokens of a ${gauge.windowTokens}-token context window; opens the lore panel`}
@@ -73,6 +74,7 @@ export function LoreScreen({
   /** Only the lore of this outpost's own scope, as for the outpost panel's lore. */
   workspaceId?: WorkspaceId | null;
 }) {
+  const styles = useStyles();
   const hasSidebar = useHasSidebar();
   const hasTopBar = useHasTopBar();
   const barClearance = useBarClearance();

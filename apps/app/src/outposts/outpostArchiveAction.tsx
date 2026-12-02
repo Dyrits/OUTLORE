@@ -3,7 +3,7 @@ import { useContext, useState } from "react";
 import { Text, View } from "react-native";
 import { ArchiveNavigation } from "../foundation/archiveNavigation";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { ArchiveButton } from "../ui/archiveButton";
 import { Button } from "../ui/button";
 import { OutpostDialog } from "../ui/outpostDialog";
@@ -20,6 +20,7 @@ export function OutpostArchiveAction({
   isIcon?: boolean;
   workspaceId: WorkspaceId;
 }) {
+  const styles = useStyles();
   const navigation = useContext(ArchiveNavigation);
   const [preview, setPreview] = useState<OutpostArchivePreview | null>(null);
   const [isBusy, setBusy] = useState(false);

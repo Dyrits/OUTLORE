@@ -1,10 +1,10 @@
 import type { MissionId, Suggestion, SuggestionAnswer } from "@outlore/contracts";
 import { type ReactNode, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import type { Runner } from "../editors/runners";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, outline, radii, round } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii, round } from "../foundation/theme";
 
 // The pieces a suggestion card is built from (conversation panes): its frame, its rows, and the answer it sends.
 
@@ -16,6 +16,8 @@ export function ChoiceRow({
   label: string;
   options: ReadonlyArray<{ isSelected: boolean; key: string; label: string; onPress: () => void }>;
 }) {
+  const styles = useStyles();
+  const local = useSuggestionStyles();
   return (
     <View accessibilityLabel={label} accessibilityRole="radiogroup" style={local.choice}>
       <Text style={styles.muted}>{label}</Text>
@@ -37,20 +39,30 @@ export function ChoiceRow({
 }
 
 /** The styles of the card, shared with the two cards that draw it. */
-export const local = StyleSheet.create({
-  card: { ...outline, ...round, backgroundColor: colors.surface, gap: 10, padding: 14 },
-  change: { justifyContent: "center", paddingHorizontal: 12 },
-  chip: { alignSelf: "flex-start" },
-  chips: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  choice: { gap: 6 },
-  glyph: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "700", width: 22 },
-  list: { ...outline, ...round, backgroundColor: colors.edge, gap: 1, overflow: "hidden" },
-  quote: { borderLeftColor: colors.edge, borderLeftWidth: 3, paddingLeft: 10 },
-  row: { alignItems: "stretch", backgroundColor: colors.surface, flexDirection: "row" },
-  rowMain: { alignItems: "center", flex: 1, flexDirection: "row", gap: 10, paddingHorizontal: 12, paddingVertical: 9 },
-  rowPrimary: { backgroundColor: colors.controlActive },
-  rowText: { flex: 1, gap: 1 },
-  setup: { backgroundColor: colors.page, borderRadius: radii.md, gap: 10, padding: 10 },
+export const useSuggestionStyles = makeThemedStyles((colors) => {
+  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  return {
+    card: { ...outline, ...round, backgroundColor: colors.surface, gap: 10, padding: 14 },
+    change: { justifyContent: "center", paddingHorizontal: 12 },
+    chip: { alignSelf: "flex-start" },
+    chips: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    choice: { gap: 6 },
+    glyph: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "700", width: 22 },
+    list: { ...outline, ...round, backgroundColor: colors.edge, gap: 1, overflow: "hidden" },
+    quote: { borderLeftColor: colors.edge, borderLeftWidth: 3, paddingLeft: 10 },
+    row: { alignItems: "stretch", backgroundColor: colors.surface, flexDirection: "row" },
+    rowMain: {
+      alignItems: "center",
+      flex: 1,
+      flexDirection: "row",
+      gap: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 9,
+    },
+    rowPrimary: { backgroundColor: colors.controlActive },
+    rowText: { flex: 1, gap: 1 },
+    setup: { backgroundColor: colors.page, borderRadius: radii.md, gap: 10, padding: 10 },
+  };
 });
 
 /** Sends the owner's answer to an open suggestion, and keeps the reason when it is refused. */
@@ -87,6 +99,8 @@ export function DestinationRow({
   title: string;
   trailing?: ReactNode;
 }) {
+  const styles = useStyles();
+  const local = useSuggestionStyles();
   return (
     <View style={[local.row, isPrimary && local.rowPrimary]}>
       <Pressable accessibilityRole="button" onPress={onPress} style={local.rowMain}>
@@ -138,6 +152,8 @@ export function SuggestionFrame({
   setup: ReactNode;
   text: string;
 }) {
+  const styles = useStyles();
+  const local = useSuggestionStyles();
   return (
     <View style={local.card}>
       <Text style={styles.questionText}>{heading}</Text>
@@ -151,6 +167,8 @@ export function SuggestionFrame({
 
 /** The "Change" link beside the new-quest row, which opens or closes the setup beneath the list. */
 export function ChangeLink({ isOpen, onPress }: { isOpen: boolean; onPress: () => void }) {
+  const styles = useStyles();
+  const local = useSuggestionStyles();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={local.change}>
       <Text style={styles.link}>{isOpen ? "Done" : "Change"}</Text>

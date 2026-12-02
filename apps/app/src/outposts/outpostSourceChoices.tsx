@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, Text } from "react-native";
-import { colors, fontSizes, fonts, outline, radii } from "../foundation/theme";
+import { Pressable, Text } from "react-native";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 
 const sources = [
   { detail: "Start a new Git repository", id: "Project", title: "New project" },
@@ -14,6 +14,7 @@ export type OutpostSource = (typeof sources)[number]["id"];
 
 /** Opens the details step for each of the available outpost sources. */
 export function OutpostSourceChoices({ onChoose }: { onChoose: (source: OutpostSource) => void }) {
+  const local = useLocalStyles();
   return sources.map(({ id, title, detail }) => (
     <Pressable
       accessibilityRole="button"
@@ -27,18 +28,21 @@ export function OutpostSourceChoices({ onChoose }: { onChoose: (source: OutpostS
   ));
 }
 
-const local = StyleSheet.create({
-  choice: {
-    ...outline,
-    backgroundColor: colors.canvas,
-    borderRadius: radii.sm,
-    gap: 3,
-    justifyContent: "center",
-    minHeight: 48,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  detail: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  pressed: { backgroundColor: colors.controlActive },
-  title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  return {
+    choice: {
+      ...outline,
+      backgroundColor: colors.canvas,
+      borderRadius: radii.sm,
+      gap: 3,
+      justifyContent: "center",
+      minHeight: 48,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+    },
+    detail: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
+    pressed: { backgroundColor: colors.controlActive },
+    title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
+  };
 });

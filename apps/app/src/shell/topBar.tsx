@@ -1,10 +1,10 @@
 import { memo, type ReactNode, useContext } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { headerIconTarget } from "../conversation/mobileHeader";
 import { HostMenuContext } from "../foundation/hostContext";
 import { useIslandFrame } from "../foundation/islands";
 import type { PhoneHeader } from "../foundation/shellContext";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { HeaderSeparator, QuestPanelButton } from "../ui/questHeaderButtons";
 import { UpdateNotice } from "../updates";
 import { HostMenu } from "./hostMenu";
@@ -33,6 +33,7 @@ export const questColumnWidth = 360;
 
 /** The icon of a window with its left panel: the rail's collapse and expand button. */
 export function PanelIcon({ side = "left" }: { side?: "left" | "right" }) {
+  const local = useLocalStyles();
   return (
     <View style={[local.panelIcon, side === "right" && local.panelIconRight]}>
       <View style={side === "left" ? local.panelIconLeft : local.panelIconEnd} />
@@ -52,6 +53,7 @@ export const TopBar = memo(function TopBar({
   /** The button that pins or unpins the overlay sidebar, on the side the sidebar belongs to; none when it is docked. */
   sidebar?: { isPinned: boolean; onToggle: () => void; side: "left" | "right" };
 }) {
+  const local = useLocalStyles();
   const hostMenu = useContext(HostMenuContext);
   const islands = useIslandFrame();
   // On the Islands canvas, the canvas's own color would hide the pressed state.
@@ -124,6 +126,8 @@ export function NarrowTopBar({
   /** What the bar names where the screen has no header of its own. */
   title: string | null;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   return (
     <View style={[local.topBar, local.narrowBar]}>
       <Pressable
@@ -185,6 +189,7 @@ export function QuestColumn({
   /** The column's width on a wide window. */
   width: number;
 }) {
+  const local = useLocalStyles();
   const islands = useIslandFrame();
   if (isWide)
     return (
@@ -216,7 +221,7 @@ export function QuestColumn({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   crumbCurrent: { color: colors.onGround },
   crumbPinned: { paddingLeft: 6 },
   crumbText: { fontFamily: fonts.sans, fontSize: fontSizes.lg },
@@ -258,4 +263,4 @@ const local = StyleSheet.create({
   topIcon: { alignItems: "center", borderRadius: radii.sm, height: 28, justifyContent: "center", width: 28 },
   topIconActive: { backgroundColor: colors.ground },
   topIconOnCanvas: { backgroundColor: colors.controlActive },
-});
+}));

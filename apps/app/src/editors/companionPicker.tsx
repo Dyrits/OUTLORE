@@ -3,8 +3,8 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import type { CompanionPickerProps } from "../foundation/companionPickerProps";
 import { effortName, runnerSummaryOf } from "../foundation/formatting";
 import { CompanionDockActions, CompanionTabOf } from "../foundation/shellContext";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 import { Fold, FoldGroup } from "../ui/fold";
 import { ProviderMark } from "../ui/providerMarks";
 import { accountModelLabelOf } from "./accountModels";
@@ -25,6 +25,7 @@ const miniWidth = 288;
  * Right column is the unified chain editor for the selected companion (or a new/unsaved companion draft).
  */
 export function CompanionPanel({ onClose, ...props }: CompanionPickerProps & { onClose?: () => void }) {
+  const local = useLocalStyles();
   const { extra, panel, ...picker } = props;
   const { presetChoice = null } = picker;
   const backups = presetChoice?.backups;
@@ -143,6 +144,8 @@ export function CompanionPicker({
   /** Another control in place of the runner button, such as a card's "Change"; it opens and closes the same tab. */
   trigger?: (control: { isOpen: boolean; onPress: () => void }) => ReactElement;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const { harness, harnesses, model } = props;
   const id = useId();
   const dock = useContext(CompanionDockActions);
@@ -195,7 +198,7 @@ export function CompanionPicker({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   body: { backgroundColor: colors.page, flex: 1, gap: 8, padding: 12 },
   // A panel of its own starts with tabs, which sit closer to the column's.
   bodyOfPanel: { paddingTop: 6 },
@@ -229,4 +232,4 @@ const local = StyleSheet.create({
     fontSize: fontSizes.md,
     fontWeight: "500",
   },
-});
+}));

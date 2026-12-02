@@ -1,9 +1,9 @@
 import { type Ref, useRef, useState } from "react";
-import { PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
+import { PanResponder, Pressable, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useIsRemoteHost } from "../foundation/hostContext";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, outline, radii, round } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii, round } from "../foundation/theme";
 import { rowResizeCursor as resizeCursor } from "../ui/pointer";
 import { TerminalPanel } from "./terminalPanel";
 import type { TerminalPanelHandle } from "./terminalPanelTypes";
@@ -57,6 +57,8 @@ export function InlineTerminal({
   terminalId,
   title,
 }: InlineTerminalProps) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const isRemote = useIsRemoteHost();
   const scope: TerminalScope = isRemote ? "remote" : "host";
   const initialHeight = defaultHeight ?? (mode === "command" ? defaultCommandHeight : defaultShellHeight);
@@ -154,10 +156,13 @@ export function InlineTerminal({
   );
 }
 
-const local = StyleSheet.create({
-  card: { ...outline, ...round, backgroundColor: colors.surface, flex: 1, gap: 8, padding: 10 },
-  grip: { backgroundColor: colors.edge, borderRadius: radii.pill, height: 3, width: 36 },
-  handle: { alignItems: "center", justifyContent: "center", marginBottom: -4, paddingVertical: 4 },
-  head: { alignItems: "center", flexDirection: "row", gap: 10 },
-  title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "700" },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  return {
+    card: { ...outline, ...round, backgroundColor: colors.surface, flex: 1, gap: 8, padding: 10 },
+    grip: { backgroundColor: colors.edge, borderRadius: radii.pill, height: 3, width: 36 },
+    handle: { alignItems: "center", justifyContent: "center", marginBottom: -4, paddingVertical: 4 },
+    head: { alignItems: "center", flexDirection: "row", gap: 10 },
+    title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "700" },
+  };
 });

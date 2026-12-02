@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { messageOf } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { Button } from "../ui/button";
 import { type ManagementStep, nextStep } from "./presetManagementFlow";
 import { PresetNameForm } from "./presetNameForm";
@@ -18,6 +18,7 @@ export function PresetManagement({
   onDelete: () => Promise<unknown>;
   onRename: (nextName: string) => Promise<unknown>;
 }) {
+  const styles = useStyles();
   const [step, setStep] = useState<ManagementStep>({ error: null, stage: "idle" });
   const remove = async () => {
     setStep(nextStep({ kind: "start" }));

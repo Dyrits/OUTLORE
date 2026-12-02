@@ -2,10 +2,10 @@ import type { HarnessInfo, HarnessList, HarnessName } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { Button } from "../ui/button";
 import { HarnessCard, MissingRow } from "./harnessCards";
-import { providerStyles } from "./providerStyles";
+import { useProviderStyles } from "./providerStyles";
 
 /**
  * The Workshop's Providers section: a card for each installed harness holding its version, its update, and its
@@ -24,6 +24,8 @@ export function ProvidersSection({
   onChanged: (list: HarnessList) => void;
   onRefresh: () => void;
 }) {
+  const styles = useStyles();
+  const providerStyles = useProviderStyles();
   const [updating, setUpdating] = useState<HarnessName | null>(null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [error, setError] = useState<{ harness: HarnessName; message: string } | null>(null);

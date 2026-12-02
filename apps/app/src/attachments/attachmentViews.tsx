@@ -1,8 +1,8 @@
 import type { AttachmentCard } from "@outlore/contracts";
 import { memo, useEffect, useMemo, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { ImageLightbox } from "./imageLightbox";
 import type { LightboxImage } from "./imageLightboxLogic";
 import { loadSentImage, type SentImage, sentImages } from "./sentImage";
@@ -21,6 +21,7 @@ const AttachmentTile = memo(function AttachmentTile({
   onOpen: () => void;
   onRemove: (key: string) => void;
 }) {
+  const local = useLocalStyles();
   const source = useMemo(() => (file.previewUrl === null ? null : { uri: file.previewUrl }), [file.previewUrl]);
   return (
     <View style={local.tile}>
@@ -59,6 +60,7 @@ export function AttachmentStrip({
   files: ReadonlyArray<AttachedFile>;
   onRemove: (key: string) => void;
 }) {
+  const local = useLocalStyles();
   const [openKey, setOpenKey] = useState<string | null>(null);
   const previewItems = useMemo(
     (): ReadonlyArray<LightboxImage> =>
@@ -95,6 +97,7 @@ const SentImageTile = memo(function SentImageTile({
   client: ServiceClient;
   onOpen: () => void;
 }) {
+  const local = useLocalStyles();
   const [image, setImage] = useState<SentImage | null>(() => {
     const cached = sentImages.peek(card.id);
     return cached === null ? null : { status: "ready", uri: cached };
@@ -161,6 +164,7 @@ export const MessageImages = memo(function MessageImages({
   cards: ReadonlyArray<AttachmentCard>;
   client: ServiceClient;
 }) {
+  const local = useLocalStyles();
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const items = useMemo(
     (): ReadonlyArray<LightboxImage> =>
@@ -182,7 +186,7 @@ export const MessageImages = memo(function MessageImages({
   );
 });
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   failure: { gap: 2, padding: 4 },
   failureText: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   image: { borderRadius: radii.md, height: thumbnail, width: thumbnail },
@@ -221,4 +225,4 @@ const local = StyleSheet.create({
   tileName: { color: colors.textDim, fontFamily: fonts.sans, fontSize: fontSizes.sm, padding: 4 },
   tilePress: { borderRadius: radii.md, height: thumbnail, width: thumbnail },
   uploading: { backgroundColor: colors.canvas, borderRadius: radii.md, inset: 0, opacity: 0.5, position: "absolute" },
-});
+}));

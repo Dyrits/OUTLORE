@@ -1,30 +1,33 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { countedOf } from "../foundation/labels";
-import { styles as shared } from "../foundation/styles";
-import { colors, fontSizes, fonts, outline, round } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, round, useTheme } from "../foundation/theme";
 import { aboutLabels, type Comment, type SentComment } from "./comments";
 import { useComments } from "./useComments";
 
-const styles = StyleSheet.create({
-  actions: { alignItems: "center", flexDirection: "row", gap: 12, justifyContent: "flex-end" },
-  box: { ...outline, ...round, backgroundColor: colors.canvas, gap: 8, marginTop: 6, padding: 10 },
-  note: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, lineHeight: 19 },
-  quote: {
-    borderLeftColor: colors.edge,
-    borderLeftWidth: 3,
-    color: colors.textMuted,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.sm,
-    fontStyle: "italic",
-    paddingLeft: 8,
-  },
-  row: { gap: 4, paddingVertical: 6 },
-  sent: { gap: 6, marginTop: 8 },
-  sentItem: { gap: 3 },
-  tray: { ...outline, ...round, backgroundColor: colors.surface, gap: 2, marginBottom: 6, padding: 10 },
-  trayList: { maxHeight: 180 },
-  where: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  return {
+    actions: { alignItems: "center", flexDirection: "row", gap: 12, justifyContent: "flex-end" },
+    box: { ...outline, ...round, backgroundColor: colors.canvas, gap: 8, marginTop: 6, padding: 10 },
+    note: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, lineHeight: 19 },
+    quote: {
+      borderLeftColor: colors.edge,
+      borderLeftWidth: 3,
+      color: colors.textMuted,
+      fontFamily: fonts.sans,
+      fontSize: fontSizes.sm,
+      fontStyle: "italic",
+      paddingLeft: 8,
+    },
+    row: { gap: 4, paddingVertical: 6 },
+    sent: { gap: 6, marginTop: 8 },
+    sentItem: { gap: 3 },
+    tray: { ...outline, ...round, backgroundColor: colors.surface, gap: 2, marginBottom: 6, padding: 10 },
+    trayList: { maxHeight: 180 },
+    where: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
+  };
 });
 
 /** A small field for one comment: a quote above it, Enter saves, Escape cancels. */
@@ -41,6 +44,9 @@ export function CommentBox({
   quote: string;
   saveLabel: string;
 }) {
+  const styles = useLocalStyles();
+  const shared = useStyles();
+  const { colors } = useTheme();
   const [note, setNote] = useState(initial);
   const save = () => {
     if (note.trim() !== "") onSave(note.trim());
@@ -88,6 +94,8 @@ export function CommentBox({
 
 /** One waiting comment in the tray: what it is about, its note, and ways to change or drop it. */
 function TrayRow({ comment }: { comment: Comment }) {
+  const styles = useLocalStyles();
+  const shared = useStyles();
   const comments = useComments();
   const [isEditing, setIsEditing] = useState(false);
   if (comments === null) return null;
@@ -128,6 +136,8 @@ function TrayRow({ comment }: { comment: Comment }) {
 
 /** The comments waiting above the message box; empty when there are none. */
 export function CommentTray() {
+  const styles = useLocalStyles();
+  const shared = useStyles();
   const comments = useComments();
   if (comments === null || comments.items.length === 0) return null;
   return (
@@ -144,6 +154,7 @@ export function CommentTray() {
 
 /** The comments a sent message carried, drawn under its text as the passages they were about. */
 export function SentComments({ items }: { items: ReadonlyArray<SentComment> }) {
+  const styles = useLocalStyles();
   if (items.length === 0) return null;
   return (
     <View style={styles.sent}>

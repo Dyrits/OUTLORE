@@ -12,8 +12,8 @@ import type { Runner } from "../editors/runners";
 import { messageOf, newRequestId, type ServiceClient } from "../foundation/client";
 import { Emblem } from "../foundation/emblems";
 import { allMissions } from "../foundation/queries";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { OutpostChooser } from "../outposts/workspaces";
 import { Toggle } from "../ui/controls";
@@ -21,7 +21,7 @@ import { Menu } from "../ui/pickers";
 import { RitualCompanionFields } from "./ritualCompanionFields";
 import { createRequestOf } from "./ritualCreate";
 import { isScheduleValid, isValued, scopeOperationLabels } from "./ritualRules";
-import { ritualStyles } from "./ritualStyles";
+import { useRitualStyles } from "./ritualStyles";
 import { Part, ScheduleRow } from "./scheduleRow";
 
 /**
@@ -48,6 +48,9 @@ export function RitualForm({
   /** The Ritual to edit, or null to make one. */
   ritual: Ritual | null;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const ritualStyles = useRitualStyles();
   const { data: known } = useServiceQuery(client, allMissions);
   const [title, setTitle] = useState(ritual?.title ?? "");
   const [instruction, setInstruction] = useState(ritual?.instruction ?? "");

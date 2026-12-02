@@ -4,8 +4,8 @@ import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { inOutpostOf } from "../foundation/outpostFilter";
 import { listedMissions } from "../foundation/queries";
-import { styles } from "../foundation/styles";
-import { colors, stateLabels, stateTones } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { stateLabels, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { ChipIcon } from "../ui/chips";
 import { Menu } from "../ui/pickers";
@@ -25,6 +25,8 @@ function TitleMenu<Id extends string>({
   /** Set for a quest or an errand: the title then leads to its parent's tab, instead of opening the menu. */
   onShowParent?: () => void;
 }) {
+  const styles = useStyles();
+  const { colors, stateTones } = useTheme();
   const titles = new Map(choices.map((choice) => [choice.id, choice.title]));
   const currentTitle = current.title;
   titles.set(current.id, currentTitle);

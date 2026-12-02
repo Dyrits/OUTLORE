@@ -8,9 +8,9 @@ import { type PresetEntry, panelLayoutOf } from "../editors/presetEntries";
 import { addLockKey, sendPresetEdit } from "../editors/presetSession";
 import { useHarnesses } from "../editors/runners";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { companionStyles } from "./companionStyles";
+import { useCompanionStyles } from "./companionStyles";
 import { DraftPreset } from "./draftPreset";
 import { PresetActions } from "./presetActions";
 import { tierNames } from "./tierNames";
@@ -19,6 +19,8 @@ import { customFocusOf, type WorkshopFocus } from "./workshopTabs";
 
 /** The Workshop's Companions panel opens on the default stack or the selected preset. */
 export function WorkshopCompanions({ client }: { client: ServiceClient }) {
+  const styles = useStyles();
+  const companionStyles = useCompanionStyles();
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   const { data: harnesses } = useHarnesses(client);
   const session = useWorkshopSession();

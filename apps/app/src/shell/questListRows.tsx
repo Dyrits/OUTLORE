@@ -1,11 +1,19 @@
-import type { MissionId, MissionSummary, ThreadId, ThreadSummary, WorkspaceChoice } from "@outlore/contracts";
+import type {
+  MissionId,
+  MissionState,
+  MissionSummary,
+  ThreadId,
+  ThreadState,
+  ThreadSummary,
+  WorkspaceChoice,
+} from "@outlore/contracts";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { Emblem } from "../foundation/emblems";
 import { harnessLabels, modelLabelOf } from "../foundation/formatting";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, radii, stateLabels, stateTones } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii, stateLabels, useTheme } from "../foundation/theme";
 import { useEnding } from "../foundation/useEnding";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { EndingConfirmation } from "../quests/missionActions";
@@ -43,9 +51,11 @@ function QuestLine({
   onArchive: { isBusy: boolean; isEmpty: boolean; label: string; press: () => void } | null;
   onOpen: () => void;
   onToggle: (() => void) | null;
-  state: keyof typeof stateTones;
+  state: ThreadState | MissionState;
   title: string;
 }) {
+  const { colors, stateTones } = useTheme();
+  const local = useLocalStyles();
   const tone = stateTones[state];
   return (
     <Pressable
@@ -131,6 +141,9 @@ function RitualLine({
   /** The Ritual's read tree, null until it loads; the runs show beneath the Ritual once it has. */
   threads: ReadonlyArray<ThreadSummary> | null;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const local = useLocalStyles();
   const ritual = mission.ritual;
   const [error, setError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -234,6 +247,7 @@ export function QuestTreeLines({
   outposts?: ReadonlyArray<WorkspaceChoice>;
   shouldShowAgentThreads: boolean;
 }) {
+  const local = useLocalStyles();
   const ritual = mission.ritual;
   const { data, error } = useServiceQuery(client, { _tag: "ReadThreadTree", missionId: mission.id });
   // An archive from the list leaves the open view alone, as from the sidebar.
@@ -289,7 +303,7 @@ export function QuestTreeLines({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   archive: { alignItems: "center", height: 18, justifyContent: "center", width: 18 },
   dot: { borderRadius: radii.pill, height: 8, width: 8 },
   error: { color: colors.dangerText },
@@ -315,4 +329,4 @@ const local = StyleSheet.create({
   ritualTitleRow: { alignItems: "center", flexDirection: "row", gap: 6 },
   ritualUnderway: { backgroundColor: colors.underwayText, borderRadius: radii.pill, height: 6, width: 6 },
   title: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.base },
-});
+}));

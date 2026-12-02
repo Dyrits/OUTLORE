@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { HostMenuContext } from "../foundation/hostContext";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { menuPlaces, type Place } from "./placeCatalog";
 
 const widest = 320;
@@ -23,6 +23,7 @@ export function SideMenu({
   onClose: () => void;
   onOpen: (place: Place) => void;
 }) {
+  const local = useLocalStyles();
   const { width } = useWindowDimensions();
   const panelWidth = Math.min(widest, Math.round(width * 0.82));
   const slide = useRef(new Animated.Value(isOpen ? 1 : 0)).current;
@@ -135,6 +136,7 @@ function HostRow({
   note: string;
   onPress: () => void;
 }) {
+  const local = useLocalStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -153,7 +155,7 @@ function HostRow({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   dot: { backgroundColor: colors.borderStrong, borderRadius: radii.pill, height: 9, width: 9 },
   dotActive: { backgroundColor: colors.success },
   heading: {
@@ -200,4 +202,4 @@ const local = StyleSheet.create({
   rowText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
   scrim: { backgroundColor: "rgba(15,18,26,0.38)", bottom: 0, left: 0, position: "absolute", right: 0, top: 0 },
   scrollContent: { paddingBottom: 24, paddingHorizontal: 14, paddingTop: 28 },
-});
+}));

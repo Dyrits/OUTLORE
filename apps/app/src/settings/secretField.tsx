@@ -3,8 +3,8 @@ import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { addedTextOf, type SecretSlot, secretFieldNote } from "../connectors";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
 
 /**
@@ -22,6 +22,8 @@ export function SecretField({
   refusal: string | null;
   slot: SecretSlot;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [secret, setSecret] = useState("");

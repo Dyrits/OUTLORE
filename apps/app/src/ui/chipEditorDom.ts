@@ -1,4 +1,5 @@
-import { colors, radii } from "../foundation/theme";
+import type { Palette } from "../foundation/palettes";
+import { radii } from "../foundation/theme";
 import { type Chip, triggerLengthOf, triggerOfEnd } from "./chipEditorTypes";
 import { chipIcons } from "./chips";
 
@@ -8,7 +9,7 @@ import { chipIcons } from "./chips";
 const SVG = "http://www.w3.org/2000/svg";
 
 /** The chip as it sits in the text: not editable, so the caret moves across it and Backspace removes it whole. */
-export const chipElementOf = (chip: Chip) => {
+export const chipElementOf = (chip: Chip, colors: Palette) => {
   const element = document.createElement("span");
   element.contentEditable = "false";
   element.dataset.token = chip.token;

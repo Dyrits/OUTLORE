@@ -1,10 +1,10 @@
 import type { ChronicleItem, MissionId, ThreadId } from "@outlore/contracts";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { type ChronicleTarget, targetOf } from "../conversation/chronicleTarget";
 import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import {
   attentionOf,
@@ -49,6 +49,7 @@ export function ChronicleActivity({
   onOpenMission: (id: MissionId, target: ChronicleTarget) => void;
   onOpenThread: (missionId: MissionId, threadId: ThreadId, target: ChronicleTarget | null) => void;
 }) {
+  const local = useLocalStyles();
   const { data, error } = useServiceQuery(client, { _tag: "ReadChronicle" });
   const [tab, setTab] = useState<Tab>("Attention");
   const [filter, setFilter] = useState<Filter>("All");
@@ -156,6 +157,7 @@ function TabButton({
   label: string;
   onPress: () => void;
 }) {
+  const local = useLocalStyles();
   return (
     <Pressable
       accessibilityRole="tab"
@@ -189,6 +191,7 @@ function FilterButton({
   label: string;
   onPress: () => void;
 }) {
+  const local = useLocalStyles();
   return (
     <Pressable
       accessibilityRole="tab"
@@ -206,7 +209,7 @@ function FilterButton({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   content: { alignSelf: "stretch", gap: 16, maxWidth: 760, paddingHorizontal: 28, paddingVertical: 24, width: "100%" },
   conversation: { gap: 6 },
   conversationTitle: {
@@ -291,4 +294,4 @@ const local = StyleSheet.create({
   tabText: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.base },
   tabTextSelected: { color: colors.text, fontWeight: "600" },
   title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.title, fontWeight: "600", lineHeight: 28 },
-});
+}));

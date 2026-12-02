@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { colors, fontSizes, fonts, outline, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { type LightboxImage, lightboxBoundsOf, lightboxIndexAfter, lightboxKeyActionOf } from "./imageLightboxLogic";
 import { loadSentImage, type SentImage, sentImages } from "./sentImage";
 
@@ -20,6 +20,7 @@ export function ImageLightbox({
   items: ReadonlyArray<LightboxImage>;
   onClose: () => void;
 }) {
+  const local = useLocalStyles();
   const { height, width } = useWindowDimensions();
   const [index, setIndex] = useState(initialIndex);
   const safeIndex = Math.max(0, Math.min(items.length - 1, index));
@@ -168,70 +169,73 @@ export function ImageLightbox({
   );
 }
 
-const local = StyleSheet.create({
-  backdrop: {
-    alignItems: "center",
-    backgroundColor: "rgba(5,10,18,0.82)",
-    flex: 1,
-    justifyContent: "center",
-    padding: 20,
-  },
-  buttonPressed: { opacity: 0.75 },
-  closeButton: {
-    alignItems: "center",
-    borderColor: colors.edge,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    height: 28,
-    justifyContent: "center",
-    width: 28,
-  },
-  closeMark: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, lineHeight: 20 },
-  counter: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  failureText: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.base, textAlign: "center" },
-  footer: {
-    alignItems: "center",
-    borderColor: colors.edge,
-    borderTopWidth: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  header: {
-    alignItems: "center",
-    borderBottomWidth: 1,
-    borderColor: colors.edge,
-    flexDirection: "row",
-    gap: 12,
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  headerActions: { alignItems: "center", flexDirection: "row", gap: 10 },
-  loading: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.base },
-  messageBox: { alignItems: "center", gap: 8, padding: 24 },
-  navButton: {
-    borderColor: colors.edge,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  navDisabled: { opacity: 0.4 },
-  navText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "600" },
-  panel: {
-    ...outline,
-    backgroundColor: colors.page,
-    borderRadius: radii.xl,
-    overflow: "hidden",
-  },
-  retry: {
-    color: colors.accentText,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.base,
-    textDecorationLine: "underline",
-  },
-  stage: { alignItems: "center", justifyContent: "center", minHeight: 160, padding: 16 },
-  title: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  return {
+    backdrop: {
+      alignItems: "center",
+      backgroundColor: "rgba(5,10,18,0.82)",
+      flex: 1,
+      justifyContent: "center",
+      padding: 20,
+    },
+    buttonPressed: { opacity: 0.75 },
+    closeButton: {
+      alignItems: "center",
+      borderColor: colors.edge,
+      borderRadius: radii.md,
+      borderWidth: 1,
+      height: 28,
+      justifyContent: "center",
+      width: 28,
+    },
+    closeMark: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, lineHeight: 20 },
+    counter: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
+    failureText: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.base, textAlign: "center" },
+    footer: {
+      alignItems: "center",
+      borderColor: colors.edge,
+      borderTopWidth: 1,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+    },
+    header: {
+      alignItems: "center",
+      borderBottomWidth: 1,
+      borderColor: colors.edge,
+      flexDirection: "row",
+      gap: 12,
+      justifyContent: "space-between",
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+    },
+    headerActions: { alignItems: "center", flexDirection: "row", gap: 10 },
+    loading: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.base },
+    messageBox: { alignItems: "center", gap: 8, padding: 24 },
+    navButton: {
+      borderColor: colors.edge,
+      borderRadius: radii.md,
+      borderWidth: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+    },
+    navDisabled: { opacity: 0.4 },
+    navText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "600" },
+    panel: {
+      ...outline,
+      backgroundColor: colors.page,
+      borderRadius: radii.xl,
+      overflow: "hidden",
+    },
+    retry: {
+      color: colors.accentText,
+      fontFamily: fonts.sans,
+      fontSize: fontSizes.base,
+      textDecorationLine: "underline",
+    },
+    stage: { alignItems: "center", justifyContent: "center", minHeight: 160, padding: 16 },
+    title: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
+  };
 });

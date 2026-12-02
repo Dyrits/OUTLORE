@@ -1,7 +1,8 @@
 import type { ChronicleItem } from "@outlore/contracts";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { agoOf } from "../foundation/formatting";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import type { Palette } from "../foundation/palettes";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { type ChronicleUrgency, chroniclePhrases, chronicleTitleOf, urgencyOf } from "./chronicleFeed";
 import { isHovered } from "./railStyles";
 
@@ -10,12 +11,12 @@ import { isHovered } from "./railStyles";
  * rows carry for the same state (red for a failure, amber for a request, blue for unread replies), sized by how
  * pressing it is.
  */
-const marks = {
+const marksOf = (colors: Palette): Record<ChronicleUrgency, { color: string; corner: number }> => ({
   Failure: { color: colors.dangerText, corner: 44 },
   Request: { color: colors.warningText, corner: 28 },
   Routine: { color: colors.textMuted, corner: 0 },
   Unread: { color: colors.accentText, corner: 28 },
-} as const satisfies Record<ChronicleUrgency, { color: string; corner: number }>;
+});
 
 /**
  * One entry of the Chronicle: what happened to a conversation, and when. Entries of one conversation sit under its
@@ -33,8 +34,10 @@ export function ChronicleRow({
   now: number;
   onPress: () => void;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   const urgency = urgencyOf(item);
-  const { color, corner } = marks[urgency];
+  const { color, corner } = marksOf(colors)[urgency];
   const isQuiet = urgency === "Routine";
   const title = chronicleTitleOf(item);
   const phrase = chroniclePhrases[item.kind];
@@ -65,7 +68,7 @@ export function ChronicleRow({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   ago: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   // The sidebar's corner mark, at card scale: a bottom and left line rounded at the corner, drawn over the card's border.
   corner: {
@@ -97,4 +100,4 @@ const local = StyleSheet.create({
     height: 6,
     width: 6,
   },
-});
+}));

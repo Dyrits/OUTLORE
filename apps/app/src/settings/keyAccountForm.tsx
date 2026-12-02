@@ -9,8 +9,8 @@ import { Redacted } from "effect";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
 import {
   canSubmitNewKeyAccount,
@@ -22,7 +22,7 @@ import {
   submittedKeyOf,
   submittedNewKeyOf,
 } from "./providerRules";
-import { providerStyles } from "./providerStyles";
+import { useProviderStyles } from "./providerStyles";
 
 /** What entering a key says: it goes to the Vault once and is never shown again. */
 const keyNote = "Shown once as you type; Outlore seals it in the Vault and never shows it again.";
@@ -39,6 +39,9 @@ export function AddKeyAccount({
   onChanged: (list: HarnessList) => void;
   onError: (message: string | null) => void;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const providerStyles = useProviderStyles();
   const providers = keyProvidersOf(harness);
   const [provider, setProvider] = useState<KeyProviderName | null>(null);
   const [label, setLabel] = useState("");
@@ -161,6 +164,9 @@ export function ReplaceKey({
   onClose: () => void;
   onError: (message: string | null) => void;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const providerStyles = useProviderStyles();
   const [key, setKey] = useState("");
   const [isBusy, setBusy] = useState(false);
   // Enter submits the field as the button does: nothing is sent while it holds only whitespace or a request runs.

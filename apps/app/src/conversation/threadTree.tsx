@@ -2,8 +2,8 @@ import type { ThreadId, ThreadSummary } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { countedOf, foldedLabelOf } from "../foundation/labels";
-import { styles } from "../foundation/styles";
-import { stateLabels, stateTones } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { stateLabels, useTheme } from "../foundation/theme";
 import { rankedFoldedOf } from "./errandRoster";
 
 export { OpenThreadForm } from "./openThreadForm";
@@ -20,6 +20,7 @@ export function ThreadTree({
   shouldShowAgentThreads: boolean;
   threads: ReadonlyArray<ThreadSummary>;
 }) {
+  const styles = useStyles();
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
   const archived = threads.filter((thread) => thread.isArchived === true);
   const parentOf = new Map(threads.map((thread) => [thread.id, thread.parentId]));
@@ -89,6 +90,8 @@ export function ThreadTree({
 
 /** A thread's state at the end of its row: a diamond of the state's ink, then its name in italics. */
 function TreeState({ state }: { state: ThreadSummary["state"] }) {
+  const styles = useStyles();
+  const { stateTones } = useTheme();
   const { color, soft } = stateTones[state];
   return (
     <View style={[styles.treeState, state === "Attention" && { backgroundColor: soft }]}>

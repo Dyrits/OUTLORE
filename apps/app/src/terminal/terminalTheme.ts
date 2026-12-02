@@ -1,8 +1,8 @@
 import type { ITheme } from "@xterm/xterm";
-import { colors } from "../foundation/theme";
+import type { Palette } from "../foundation/palettes";
 
 /** Builds the xterm color palette from the active guild theme. */
-export const terminalThemeOf = (): ITheme => ({
+export const terminalThemeOf = (colors: Palette): ITheme => ({
   background: colors.accentSoft,
   black: colors.text,
   blue: colors.accentText,

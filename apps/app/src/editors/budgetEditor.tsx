@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { messageOf } from "../foundation/client";
 import { raisedLimitsOf } from "../foundation/labels";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 
 const numberOrNull = (text: string) => {
   const value = Number(text.replace(/[$,\s]/g, ""));
@@ -20,6 +20,7 @@ export function BudgetEditor({
   onSave: (limits: BudgetLimits) => Promise<unknown>;
   saveLabel?: string;
 }) {
+  const styles = useStyles();
   const [cost, setCost] = useState(limits.cost === null ? "" : String(limits.cost));
   const [tokens, setTokens] = useState(limits.tokens === null ? "" : String(limits.tokens));
   const [error, setError] = useState<string | null>(null);

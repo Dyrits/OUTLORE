@@ -10,8 +10,8 @@ import { Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import type { ServiceClient } from "../foundation/client";
 import { emblemPaths } from "../foundation/emblems";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { useCompanions } from "../foundation/useCompanions";
 import { useMentionables } from "../foundation/useMentionables";
 import { chipsOf } from "./chipPlaces";
@@ -50,21 +50,14 @@ export const chipIcons = {
 export type ChipKind = keyof typeof chipIcons;
 
 /** The small outline icon for a chip's kind. */
-export function ChipIcon({
-  kind,
-  size = ICON_SIZE,
-  color = colors.accentText,
-}: {
-  kind: ChipKind;
-  size?: number;
-  color?: string;
-}) {
+export function ChipIcon({ kind, size = ICON_SIZE, color }: { kind: ChipKind; size?: number; color?: string }) {
+  const { colors } = useTheme();
   const { paths, viewBox } = chipIcons[kind];
   return (
     <Svg
       fill="none"
       height={size}
-      stroke={color}
+      stroke={color ?? colors.accentText}
       strokeLinecap="round"
       strokeLinejoin="round"
       strokeWidth={1.5}
@@ -151,6 +144,7 @@ export function ChipText({
   text: string;
   workspacePath: string | null;
 }) {
+  const styles = useStyles();
   const chips = useChipsOf({ client, skills, text, workspacePath });
   if (chips.length === 0) return <Text style={styles.body}>{text}</Text>;
   const parts: ReactNode[] = [];

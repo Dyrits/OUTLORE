@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { messageOf } from "../foundation/client";
 import { type PairingOffer, scannedOfferOf } from "../foundation/pairingOffer";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { canScanQrCode, QrScanner } from "./qrScanner";
 
@@ -31,6 +31,8 @@ export function AddHostModal({
   /** Pairs with the host and resolves with it; rejects with the reason the owner reads. `code` is a code or a link. */
   onPair: (code: string, deviceName: string) => Promise<KnownHost>;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   const [code, setCode] = useState(offer?.code ?? "");
   const [name, setName] = useState(computerName);
   const [error, setError] = useState<string | null>(null);
@@ -121,7 +123,7 @@ export function AddHostModal({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   backdrop: {
     alignItems: "center",
     backgroundColor: "rgba(5,10,18,0.7)",
@@ -156,4 +158,4 @@ const local = StyleSheet.create({
     width: "100%",
   },
   title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "600" },
-});
+}));

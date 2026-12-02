@@ -1,6 +1,6 @@
 import type { ContextGauge, ContextPartKind, MissionDetail, MissionId, ThreadId } from "@outlore/contracts";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { effortLabel, harnessLabels, modelLabelOf } from "../foundation/formatting";
 import {
@@ -12,26 +12,32 @@ import {
   threadSpendingTextOf,
   tokenCountOf,
 } from "../foundation/labels";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import type { Palette } from "../foundation/palettes";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useSkills } from "../foundation/useSkills";
 import { Group, QuestSidebar, Row } from "../quests/questPanel";
 import { Button } from "../ui/button";
 
 /** The colors the gauge's parts are drawn in, from the part filling the bar first. */
-const partColors = {
+const partColorsOf = (colors: Palette): Record<ContextPartKind, string> => ({
   Instructions: colors.ground,
   Journal: colors.violet,
   Lore: colors.accent,
   Messages: colors.success,
   ToolsAndResults: colors.edge,
-} as const satisfies Record<ContextPartKind, string>;
+});
 
-const levelColors = { normal: colors.success, reached: colors.danger, warning: colors.warning } as const;
+const levelColorsOf = (colors: Palette) =>
+  ({ normal: colors.success, reached: colors.danger, warning: colors.warning }) as const;
 
 /** The context gauge: a bar split by what fills the window, and one line per part (thread-panel). */
 function ContextMeter({ gauge }: { gauge: ContextGauge }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
+  const partColors = partColorsOf(colors);
+  const levelColors = levelColorsOf(colors);
   const level = contextLevelOf(gauge.tokens, gauge.windowTokens);
   return (
     <View accessibilityLabel="Context" style={local.meter}>
@@ -58,6 +64,7 @@ function ContextMeter({ gauge }: { gauge: ContextGauge }) {
 
 /** Brings an archived errand back and shows any refusal in its details panel. */
 function RestoreErrand({ client, threadId }: { client: ServiceClient; threadId: ThreadId }) {
+  const local = useLocalStyles();
   const [error, setError] = useState<string | null>(null);
   return (
     <View style={local.restore}>
@@ -98,6 +105,8 @@ export function ThreadPanel({
   /** Opens the quest's own thread, from an errand's panel. */
   onOpenQuest: () => void;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const { thread } = detail;
   const { data: panel, error: panelError } = useServiceQuery(client, { _tag: "ReadThreadPanel", threadId: thread.id });
   const skills = useSkills(client, thread.workspace?.path ?? null);
@@ -198,7 +207,7 @@ export function ThreadPanel({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   bar: {
     backgroundColor: colors.controlActive,
     borderRadius: radii.sm,
@@ -218,4 +227,4 @@ const local = StyleSheet.create({
   rowLabel: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.md },
   rowValue: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   swatch: { borderRadius: 2, height: 10, width: 10 },
-});
+}));

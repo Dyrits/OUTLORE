@@ -1,9 +1,9 @@
 import type { UsageFilter, UsageReport } from "@outlore/contracts";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { exactCountOf } from "../foundation/formatting";
 import { countedOf } from "../foundation/labels";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Count } from "../ui/count";
 import { handCursor, tooltipOf } from "../ui/pointer";
@@ -23,6 +23,7 @@ import { allowanceLinesOf, harnessNameOf, isFilterChosen } from "./usageLabels";
 
 /** The headline: the period's cost (or tokens), and how many quests, threads, and turns it comes from. */
 export function UsageHeadline({ metric, report }: { metric: UsageMetric; report: UsageReport }) {
+  const local = useLocalStyles();
   const { amounts } = report;
   const tokens = ownTokensOf(amounts);
   const basis = costBasisOf(amounts);
@@ -65,6 +66,8 @@ export function HarnessList({
   onSelect: (filter: UsageFilter, label: string) => void;
   report: UsageReport;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   const breakdown = report.breakdowns.find((candidate) => candidate.dimension === "Harness");
   if (breakdown === undefined) return null;
   return (
@@ -83,7 +86,7 @@ export function HarnessList({
             style={[local.harness, handCursor, isFilterChosen(filters, filter) && local.harnessSelected]}
           >
             <View style={local.harnessLine}>
-              <View style={[local.dot, { backgroundColor: harnessColorOf(row.harness) }]} />
+              <View style={[local.dot, { backgroundColor: harnessColorOf(row.harness, colors) }]} />
               {row.harness !== null && <ProviderMark harness={row.harness} size={18} />}
               <Text style={local.harnessName}>{label}</Text>
               <Text style={local.harnessCost}>
@@ -117,6 +120,7 @@ function Figure({
   unit?: string;
   value: number | null;
 }) {
+  const local = useLocalStyles();
   return (
     <View style={local.figure}>
       <Text style={local.caption}>{label}</Text>
@@ -138,6 +142,7 @@ function Figure({
  * harness reported no counts, and the totals say so instead of showing zeros.
  */
 export function UsageTotals({ report }: { report: UsageReport }) {
+  const local = useLocalStyles();
   const isEmpty = report.amounts.turns === 0;
   const areTokensUnreported = !isEmpty && report.gaps.emptyTokenTurns === report.amounts.turns;
   const totals = tokenTotalsOf(report.amounts.tokens);
@@ -156,10 +161,11 @@ export function UsageTotals({ report }: { report: UsageReport }) {
   );
 }
 
-const levelColors = { normal: colors.textSecondary, reached: colors.danger, warning: colors.warning } as const;
-
 /** What the owner still has, beside what was used: the global budget, each account's budget, and the limits a plan reports. */
 export function UsageAllowances({ client }: { client: ServiceClient }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
+  const levelColors = { normal: colors.textSecondary, reached: colors.danger, warning: colors.warning } as const;
   const { data: global } = useServiceQuery(client, { _tag: "ReadBudget", missionId: null });
   const { data: accounts } = useServiceQuery(client, { _tag: "ReadAccountBudgets" });
   const { isGlobalBudgetSet, lines } = allowanceLinesOf(global, accounts ?? []);
@@ -176,7 +182,7 @@ export function UsageAllowances({ client }: { client: ServiceClient }) {
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   allowance: { gap: 2 },
   allowanceName: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
   allowanceText: { fontFamily: fonts.sans, fontSize: fontSizes.md },
@@ -193,4 +199,4 @@ const local = StyleSheet.create({
   headline: { gap: 4 },
   total: { color: colors.text, fontFamily: fonts.sans, fontSize: 44, fontWeight: "700" },
   unavailable: { color: colors.textMuted },
-});
+}));

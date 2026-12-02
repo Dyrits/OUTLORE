@@ -1,13 +1,13 @@
 import { WorkspaceId } from "@outlore/contracts";
 import type { Dispatch, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, StyleSheet, View } from "react-native";
+import { BackHandler, View } from "react-native";
 import { BarClearanceContext } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
 import { useKeyboardHeight } from "../foundation/keyboardHeight";
 import { allMissions, listedMissions } from "../foundation/queries";
 import { type PhoneHeader, PhoneHeaderSetter } from "../foundation/shellContext";
-import { colors } from "../foundation/theme";
+import { makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
 import type { Location, NavigationEvent } from "./location";
@@ -57,6 +57,7 @@ export function NarrowShell({
   panelColumn: ReactNode;
   showsDetails: boolean;
 }) {
+  const local = useLocalStyles();
   const shell = phoneShellOf(location, showsDetails);
   const isKeyboardOpen = useKeyboardHeight() > 0;
   const isBarShown = shell.hasBar && !isKeyboardOpen;
@@ -222,9 +223,9 @@ export function NarrowShell({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   body: { flex: 1 },
   content: { flex: 1 },
   hidden: { display: "none" },
   narrow: { backgroundColor: colors.page, flex: 1 },
-});
+}));

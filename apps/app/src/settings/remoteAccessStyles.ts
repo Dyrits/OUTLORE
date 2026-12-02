@@ -1,8 +1,7 @@
-import { StyleSheet } from "react-native";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 
 /** The look of the Remote access card and its relay choice. */
-export const remoteAccessStyles = StyleSheet.create({
+export const useRemoteAccessStyles = makeThemedStyles((colors) => ({
   codeBox: {
     backgroundColor: colors.page,
     borderColor: colors.edge,
@@ -26,4 +25,4 @@ export const remoteAccessStyles = StyleSheet.create({
   },
   label: { color: colors.textDim, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   row: { alignItems: "center", flexDirection: "row", gap: 10 },
-});
+}));

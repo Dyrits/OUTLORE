@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { messageOf } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, outline, radii } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { canCheckNow, lastCheckedTextOf, statusTextOf } from "../foundation/updateText";
 import { useAppUpdates } from "../foundation/useAppUpdates";
 import { Button } from "../ui/button";
@@ -17,6 +17,8 @@ import { SettingsCard } from "./settingsParts";
  * waits for **Download anyway**.
  */
 export function UpdatesCard() {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const updates = useAppUpdates();
   const [error, setError] = useState<string | null>(null);
   const [isAsking, setIsAsking] = useState(false);
@@ -94,8 +96,11 @@ export function UpdatesCard() {
   );
 }
 
-const local = StyleSheet.create({
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  notes: { ...outline, backgroundColor: colors.page, borderRadius: radii.md, padding: 10 },
-  notesText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, lineHeight: 19 },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  return {
+    actions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+    notes: { ...outline, backgroundColor: colors.page, borderRadius: radii.md, padding: 10 },
+    notesText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, lineHeight: 19 },
+  };
 });

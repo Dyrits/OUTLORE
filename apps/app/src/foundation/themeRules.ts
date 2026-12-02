@@ -1,19 +1,64 @@
+import type { ClassicThemeName } from "@outlore/contracts";
 import type { Theme } from "./themeName";
 
 export type { Theme };
 
-/** The themes offered in the Workshop, each with a light and a dark look. */
-export const themes = ["one", "iskios", "mono", "slate"] as const satisfies ReadonlyArray<Theme>;
+/** The seven Classic themes offered in the Workshop, each with a light and a dark look (CHG-0868). */
+export const themes = [
+  "one",
+  "iskios",
+  "mono",
+  "catppuccin",
+  "rose-pine",
+  "flexoki",
+  "tokyo-night",
+] as const satisfies ReadonlyArray<Theme>;
 
 // Fails to compile when a theme is named in `Theme` and missing from the list.
 const everyThemeIsListed: Exclude<Theme, (typeof themes)[number]> extends never ? true : never = true;
 void everyThemeIsListed;
 
-/**
- * A name an earlier build stored for a theme that has since been renamed. The Islands theme (CHG-0668) became the
- * Slate theme when Islands turned into a layout (CHG-0672), so an owner who chose it keeps its colors.
- */
-const formerNames: Readonly<Record<string, Theme>> = { islands: "slate" };
+/** Maps each contract Classic theme name to its local theme slug. */
+const slugByClassic = {
+  BlackAndWhite: "mono",
+  Catppuccin: "catppuccin",
+  Flexoki: "flexoki",
+  Iskios: "iskios",
+  One: "one",
+  RosePine: "rose-pine",
+  TokyoNight: "tokyo-night",
+} as const satisfies Record<ClassicThemeName, Theme>;
+
+/** Maps each local theme slug to its contract Classic theme name. */
+const classicBySlug = {
+  catppuccin: "Catppuccin",
+  flexoki: "Flexoki",
+  iskios: "Iskios",
+  mono: "BlackAndWhite",
+  one: "One",
+  "rose-pine": "RosePine",
+  "tokyo-night": "TokyoNight",
+} as const satisfies Record<Theme, ClassicThemeName>;
+
+/** The display label of each Classic theme. */
+export const themeLabels = {
+  catppuccin: "Catppuccin",
+  flexoki: "Flexoki",
+  iskios: "Iskios",
+  mono: "Black & white",
+  one: "One",
+  "rose-pine": "Rosé Pine",
+  "tokyo-night": "Tokyo Night",
+} as const satisfies Record<Theme, string>;
+
+/** Returns the local theme slug for a contract ClassicThemeName. */
+export const themeSlugOf = (name: ClassicThemeName): Theme => slugByClassic[name];
+
+/** Returns the contract ClassicThemeName for a local theme slug. */
+export const classicNameOf = (slug: Theme): ClassicThemeName => classicBySlug[slug];
+
+/** Former theme names that now map to One (CHG-0672, CHG-0868). */
+const formerNames: Readonly<Record<string, Theme>> = { islands: "one", slate: "one" };
 
 /** The theme a stored value names; anything unknown, or nothing stored, is One. */
 export const themeOf = (stored: string | null): Theme => {

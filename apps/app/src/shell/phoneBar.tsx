@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { unreadCountOf } from "./chronicleFeed";
 import { PhoneIcon, type PhoneIconName } from "./phoneIcons";
@@ -87,6 +87,8 @@ function BarTab({
   onTap: () => void;
   width: number;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   const hold = useRef(new Animated.Value(0)).current;
   const startHold = () => {
     if (onHold === undefined) return;
@@ -154,6 +156,7 @@ export function PhoneBar({
   /** The lit tab, or null on a screen that belongs to none. */
   tab: PhoneTab | null;
 }) {
+  const local = useLocalStyles();
   // What the Chronicle's badge counts: the updates the owner has not read, as the sidebar's badge does (CHG-0569).
   const { data: chronicle } = useServiceQuery(client, { _tag: "ReadChronicle" });
   const unreadCount = unreadCountOf(chronicle ?? []);
@@ -211,7 +214,7 @@ export function PhoneBar({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   // The strip the bar floats in: it spans the window above the bottom gap and leaves the content beneath its empty
   // parts to the touch.
   anchor: { alignItems: "center", bottom: barBottom, left: 12, position: "absolute", right: 12 },
@@ -248,4 +251,4 @@ const local = StyleSheet.create({
   labelLit: { color: colors.accentText },
   tab: { alignItems: "center", borderRadius: radii.pill, flex: 1, gap: 3, justifyContent: "center" },
   tabLit: { backgroundColor: colors.accentSoft },
-});
+}));

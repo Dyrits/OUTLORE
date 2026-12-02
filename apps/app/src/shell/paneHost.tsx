@@ -1,6 +1,6 @@
 import { type MissionId, type ThreadId, type ThreadSummary, WorkspaceId } from "@outlore/contracts";
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
+import { type LayoutChangeEvent, View } from "react-native";
 import { listedErrandsOf } from "../conversation/errandRoster";
 import type { QuestTabMemory } from "../conversation/questTabMemory";
 import { OpenPanes } from "../conversation/replyLine";
@@ -8,7 +8,7 @@ import { useShownThreadsRead } from "../conversation/useShownThreadsRead";
 import type { ServiceClient } from "../foundation/client";
 import { useIslandFrame } from "../foundation/islands";
 import { listedMissions } from "../foundation/queries";
-import { colors } from "../foundation/theme";
+import { makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { ExpandPaneButton, FoldPaneButton } from "../ui/questHeaderButtons";
 import { ChannelPane, type ChannelTabMemory, QuestStartFailure } from "./channelPane";
@@ -79,6 +79,7 @@ export const PaneHost = memo(function PaneHost({
   /** A request from the channel's own page to list its quests; each new object opens the Quests tab. */
   questsRequest?: object | null | undefined;
 }) {
+  const local = useLocalStyles();
   const { data } = useServiceQuery(
     client,
     missionId === null ? null : { _tag: "ReadMission", missionId, threadId: openThread },
@@ -325,7 +326,7 @@ export const PaneHost = memo(function PaneHost({
   );
 });
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   // An island's own box: the layout's island style adds its color, hairline, corners, and shadow.
   card: { flex: 1 },
   hidden: { display: "none" },
@@ -336,4 +337,4 @@ const local = StyleSheet.create({
   toolbar: { alignItems: "flex-end", paddingHorizontal: 8 },
   toolbarFlat: { backgroundColor: colors.page, borderBottomWidth: 1, borderColor: colors.edge },
   toolbarIslands: { position: "absolute", top: -33, zIndex: 5 },
-});
+}));

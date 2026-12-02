@@ -1,13 +1,13 @@
 import type { ThreadPermissionMode } from "@outlore/contracts";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import {
   permissionModeDescriptions,
   permissionModeLabels,
   permissionModeOptions,
   sandboxNoteOf,
 } from "../editors/permissionModes";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 import { Choice } from "../ui/pickers";
 import { SettingsCard } from "./settingsParts";
 
@@ -29,6 +29,8 @@ export function PermissionModeCard({
   /** What the sandbox lacks on this computer, shown only at the modes that lean on it. */
   sandboxProblem?: string | null;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const sandboxNote = sandboxNoteOf(mode, sandboxProblem);
   return (
     <SettingsCard icon="shield" summary={permissionModeLabels[mode]} title="Permissions">
@@ -60,8 +62,8 @@ export function PermissionModeCard({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   chevron: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: 22 },
   row: { alignItems: "center", flexDirection: "row", gap: 12 },
   rowTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
-});
+}));

@@ -1,13 +1,13 @@
 import type { SettingsChange } from "@outlore/contracts";
 import { type ReactNode, useRef, useState } from "react";
-import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, type ScrollViewInstance, Text, View } from "react-native";
 import { BudgetEditor } from "../editors/budgets";
 import { useHarnesses } from "../editors/runners";
 import { isMobileApp } from "../foundation/browser/page";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useHasSidebar, useHasTopBar } from "../foundation/shellContext";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { ToggleRow } from "../ui/toggleRow";
 import { UsageScreen } from "../usage";
@@ -32,6 +32,7 @@ import { WorkshopTabsProvider } from "./workshopTabs";
 
 /** One section of the page: its cards, drawn only while the menu has it chosen. */
 function Section({ active, children, id }: { active: SettingsSectionId; children: ReactNode; id: SettingsSectionId }) {
+  const local = useLocalStyles();
   return id === active ? <View style={local.section}>{children}</View> : null;
 }
 
@@ -49,6 +50,8 @@ export function SettingsScreen({
   onSection: (section: SettingsSectionId) => void;
   onPermissions: () => void;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const hasSidebar = useHasSidebar();
   // With a top bar, the sidebar or the narrow window's menu leads away; the page keeps no Back link.
   const hasTopBar = useHasTopBar();
@@ -195,7 +198,7 @@ export function SettingsScreen({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   back: { color: colors.highlight },
   content: { gap: 18, paddingHorizontal: 28, paddingVertical: 20 },
   error: { color: colors.highlight, fontFamily: fonts.sans, fontSize: fontSizes.md },
@@ -203,4 +206,4 @@ const local = StyleSheet.create({
   page: { backgroundColor: colors.page, flex: 1 },
   pageWide: { flexDirection: "row" },
   section: { gap: 14 },
-});
+}));

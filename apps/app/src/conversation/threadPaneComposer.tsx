@@ -2,7 +2,7 @@ import type { MissionDetail, ThreadId } from "@outlore/contracts";
 import { type ReactNode, useState } from "react";
 import { Text } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { Composer } from "../ui/controls";
 import { CommentTray } from "./commentViews";
 import { QueuedMessageTray } from "./queuedMessageTray";
@@ -31,6 +31,7 @@ export function ThreadPaneComposer({
   onSelect: (threadId: ThreadId) => void;
   canTakeTurns: boolean;
 }) {
+  const styles = useStyles();
   const { thread } = detail;
   const { act, comments, skills, terminal } = conversation;
   const { canOpenBeneath, canStop } = thread.actions;

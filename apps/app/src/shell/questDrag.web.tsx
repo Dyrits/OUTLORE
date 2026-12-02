@@ -1,5 +1,5 @@
 import { type DragEvent, useState } from "react";
-import { colors, radii } from "../foundation/theme";
+import { radii, useTheme } from "../foundation/theme";
 import {
   type DragSourceProps,
   type DropTargetProps,
@@ -60,6 +60,7 @@ export function OutpostDragSource({ children, outpostId }: OutpostDragSourceProp
  * dragged quest: not a ring around the place, but a line at its top or bottom edge, where the outpost would land.
  */
 export function DropTarget({ children, onDropQuest, onDropOutpost }: DropTargetProps) {
+  const { colors } = useTheme();
   const [over, setOver] = useState<"quest" | "before" | "after" | null>(null);
   const sideOf = (event: DragEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();

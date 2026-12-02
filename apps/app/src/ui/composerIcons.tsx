@@ -1,8 +1,9 @@
 import Svg, { Path, Rect } from "react-native-svg";
-import { colors } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 
 /** The stop icon: a filled square, in the same ink as the send arrow. */
 export function StopSquare() {
+  const { colors } = useTheme();
   return (
     <Svg fill={colors.onAccent} height={16} viewBox="0 0 16 16" width={16}>
       <Rect height={9} rx={1.5} width={9} x={3.5} y={3.5} />
@@ -12,6 +13,7 @@ export function StopSquare() {
 
 /** The send icon: an arrow drawn in paper ink, pointing up and away from the box. */
 export function SendArrow() {
+  const { colors } = useTheme();
   return (
     <Svg
       fill="none"
@@ -37,6 +39,7 @@ export const errandsIconPath = "M6 18V2M6 6c0 0 5 0 8-4M6 11c0 0 6 0 10-4M6 16c0
 
 /** The errand icon in dim ink. */
 export function SideQuestBranch() {
+  const { colors } = useTheme();
   return (
     <Svg
       fill="none"

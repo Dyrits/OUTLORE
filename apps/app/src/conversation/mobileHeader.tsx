@@ -1,8 +1,8 @@
 import { type ReactNode, useContext, useEffect } from "react";
-import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
+import { Pressable, View, type ViewStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { PhoneHeaderSetter } from "../foundation/shellContext";
-import { colors, radii } from "../foundation/theme";
+import { makeThemedStyles, radii, useTheme } from "../foundation/theme";
 
 /** A thumb-sized target for an icon action in phone lists and headers. */
 export const mobileIconTarget = {
@@ -26,6 +26,8 @@ export const headerIconTarget = {
  * then draws nothing here and leaves with its screen. Without the bar it draws a Back button, the title and the actions.
  */
 export function MobileHeader({ actions, onBack, title }: { actions: ReactNode; onBack: () => void; title: ReactNode }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   const setHeader = useContext(PhoneHeaderSetter);
   // The bar redraws without this screen, so publishing after every render cannot loop.
   useEffect(() => setHeader?.({ actions, title }));
@@ -59,10 +61,10 @@ export function MobileHeader({ actions, onBack, title }: { actions: ReactNode; o
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   actions: { alignItems: "center", flexDirection: "row", gap: 8, justifyContent: "center", minWidth: 32 },
   control: { ...mobileIconTarget, borderRadius: radii.md },
   controlPressed: { backgroundColor: colors.controlHover },
   header: { alignItems: "center", flexDirection: "row", gap: 8, minHeight: 32, paddingBottom: 4 },
   title: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8, justifyContent: "center" },
-});
+}));

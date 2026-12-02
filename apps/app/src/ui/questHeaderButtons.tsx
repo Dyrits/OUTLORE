@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { Pressable, type StyleProp, View, type ViewStyle } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
 import { emblemPaths } from "../foundation/emblems";
-import { colors, radii } from "../foundation/theme";
+import { makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { errandIconPath } from "./composerIcons";
 
 // The icons at the right of a quest's header, after its title: Archive, Mark as done, a separator, the quest's panel.
@@ -41,6 +41,7 @@ export function DoneButton({
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { colors } = useTheme();
   const color = isDone ? colors.accentText : colors.textSecondary;
   return (
     <Pressable
@@ -69,6 +70,8 @@ export function NewErrandButton({
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   return (
     <Pressable
       accessibilityLabel={label}
@@ -95,6 +98,8 @@ export function NewErrandButton({
 
 /** Starts a new quest in the current outpost. */
 export function NewQuestButton({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   return (
     <Pressable
       accessibilityLabel="New quest"
@@ -114,6 +119,7 @@ export function NewQuestButton({ onPress, style }: { onPress: () => void; style?
 
 /** A thin vertical line between groups of actions in the pane header. */
 export function HeaderSeparator() {
+  const local = useLocalStyles();
   return <View style={local.separator} />;
 }
 
@@ -130,6 +136,8 @@ export function QuestPanelButton({
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   return (
     <Pressable
       accessibilityLabel={isOpen ? "Hide quest panel" : "Show quest panel"}
@@ -149,6 +157,8 @@ export function QuestPanelButton({
 
 /** Gives the pane the available width, shown as two outward arrows. */
 export function ExpandPaneButton({ onPress }: { onPress: () => void }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   return (
     <Pressable
       accessibilityLabel="Expand pane"
@@ -165,6 +175,8 @@ export function ExpandPaneButton({ onPress }: { onPress: () => void }) {
 
 /** Folds a pane toward its strip, shown as a bar and inward chevrons. */
 export function FoldPaneButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   return (
     <Pressable
       accessibilityLabel={label}
@@ -180,8 +192,8 @@ export function FoldPaneButton({ label, onPress }: { label: string; onPress: () 
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   panel: { alignItems: "center", borderRadius: radii.sm, height: 28, justifyContent: "center", width: 28 },
   panelActive: { backgroundColor: colors.controlActive },
   separator: { alignSelf: "stretch", backgroundColor: colors.edge, marginVertical: 4, width: 1 },
-});
+}));

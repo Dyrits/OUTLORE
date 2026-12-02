@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { timeOf } from "../foundation/formatting";
 import { raisedLimitsOf } from "../foundation/labels";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 
 /** The quick raises of an account's budget: +25%, +50%, and double, as the quest's budget offers them (budget-control). */
@@ -17,6 +17,7 @@ function AccountRaises({
   onError: (message: string | null) => void;
   stop: BudgetStop;
 }) {
+  const styles = useStyles();
   const { data: budgets } = useServiceQuery(client, { _tag: "ReadAccountBudgets" });
   const budget = budgets?.find(
     (candidate) => candidate.harness === stop.account?.harness && candidate.accountId === stop.account?.accountId,
@@ -66,6 +67,7 @@ export function BudgetStopCard({
   stop: BudgetStop;
   onRaise: () => void;
 }) {
+  const styles = useStyles();
   const [error, setError] = useState<string | null>(null);
   const isGlobal = stop.scope === "Global";
   const isAccount = stop.scope === "Account";

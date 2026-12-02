@@ -7,7 +7,7 @@ import { useAttachments } from "../attachments/useAttachments";
 import { DictationButton } from "../dictation/dictationButton";
 import { useDictation } from "../dictation/useDictation";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { ChipEditor } from "./chipEditor";
 import type { ChipEditorHandle } from "./chipEditorTypes";
 import { SendArrow, SideQuestBranch, StopSquare } from "./composerIcons";
@@ -85,6 +85,7 @@ export function Composer({
   /** Whether an attached terminal can be sent without typed text. */
   hasContent?: boolean;
 }) {
+  const styles = useStyles();
   const editor = useRef<ChipEditorHandle>(null);
   // What the box left unsent, read once as it opens; what the owner types afterwards is the box's own.
   const { latestText, left } = useDraftText(draftKey, editor);

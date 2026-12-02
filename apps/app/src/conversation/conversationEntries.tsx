@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { MessageImages } from "../attachments/attachmentViews";
 import type { ServiceClient } from "../foundation/client";
 import { clockOf, replyWriterOf, stampOf } from "../foundation/formatting";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { LoreChangeCard, LoreChangeLine } from "../lore/lore";
 import { ChipText } from "../ui/chips";
 import { QuestionCard, QuestionLine } from "../ui/questions";
@@ -39,6 +39,7 @@ function ThreadRootView({
   skills: ReadonlyArray<Skill>;
   workspacePath: string | null;
 }) {
+  const styles = useStyles();
   const sender =
     root.sender === "user" ? "You" : root.sender === "agent" ? replyWriterOf(root, harness).label : senderLabelOf(root);
   return (
@@ -91,6 +92,7 @@ export function EntryView({
   onRunCommand?: CommandRunner | null;
   onSelectThread: (threadId: ThreadId) => void;
 }) {
+  const styles = useStyles();
   if (entry._tag === "LiveFooter") return null;
   if (entry._tag === "Root")
     return (

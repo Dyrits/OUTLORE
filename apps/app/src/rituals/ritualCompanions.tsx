@@ -3,18 +3,21 @@ import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import type { Runner } from "../editors/runners";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { RitualCompanionFields } from "./ritualCompanionFields";
-import { ritualStyles } from "./ritualStyles";
+import { useRitualStyles } from "./ritualStyles";
 
 export function RitualCompanions({ client, missionId }: { client: ServiceClient; missionId: MissionId }) {
+  const styles = useStyles();
   const { data: ritual, error } = useServiceQuery(client, { _tag: "ReadRitual", missionId });
   if (error !== null) return <Text style={styles.error}>{error}</Text>;
   return ritual === null ? null : <RitualCompanionEditor client={client} key={ritual.id} ritual={ritual} />;
 }
 
 function RitualCompanionEditor({ client, ritual }: { client: ServiceClient; ritual: Ritual }) {
+  const styles = useStyles();
+  const ritualStyles = useRitualStyles();
   const [draft, setDraft] = useState<{ fallbacks: ReadonlyArray<Runner>; primary: Runner } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

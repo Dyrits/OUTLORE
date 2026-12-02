@@ -24,6 +24,10 @@ files:
   - "!dist/whisper/**"
   - assets/icon.png
   - assets/one.LICENSE
+  - assets/catppuccin.LICENSE
+  - assets/rose-pine.LICENSE
+  - assets/flexoki.LICENSE
+  - assets/tokyo-night.LICENSE
   - package.json
 extraResources:
   - from: dist/whisper

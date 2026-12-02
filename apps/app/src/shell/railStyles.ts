@@ -1,5 +1,4 @@
-import { StyleSheet } from "react-native";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { isHovered } from "../ui/pointer";
 import { expandedWidth } from "./railStorage";
 
@@ -8,7 +7,8 @@ export { isHovered };
 export const indentStep = 14;
 export const chevronWidth = 16;
 
-export const local = StyleSheet.create({
+/** Reactive hook returning the sidebar rail styles for the active theme. */
+export const useRailStyles = makeThemedStyles((colors) => ({
   actions: { alignItems: "center", flexDirection: "row", gap: 4 },
   // Unseen but in place: the row keeps its layout, and the keyboard can still reach the buttons.
   actionsHidden: { opacity: 0 },
@@ -182,4 +182,4 @@ export const local = StyleSheet.create({
   sidebarLeftDivider: { borderLeftColor: colors.edge, borderLeftWidth: 1 },
   sideQuestText: { fontSize: fontSizes.md },
   spending: { paddingHorizontal: 6, paddingVertical: 4 },
-});
+}));

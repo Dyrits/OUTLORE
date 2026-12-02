@@ -1,10 +1,10 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
 import { memo, useCallback, useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { PaneThread } from "../conversation/paneThread";
 import type { QuestTabMemory } from "../conversation/questTabMemory";
 import type { ServiceClient } from "../foundation/client";
-import { colors } from "../foundation/theme";
+import { makeThemedStyles } from "../foundation/theme";
 import { ExpandPaneButton, FoldPaneButton } from "../ui/questHeaderButtons";
 import { channelId, type PaneId } from "./paneIds";
 
@@ -50,6 +50,7 @@ export const ThreadSlot = memo(function ThreadSlot({
   tabMemory: QuestTabMemory;
   threadId: ThreadId;
 }) {
+  const local = useLocalStyles();
   const chrome = useMemo(
     () =>
       hasMultiplePanes ? (
@@ -88,7 +89,7 @@ export const ThreadSlot = memo(function ThreadSlot({
   );
 });
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   content: { flex: 1 },
   focused: { backgroundColor: colors.page },
-});
+}));

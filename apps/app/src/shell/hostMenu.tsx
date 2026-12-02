@@ -1,8 +1,8 @@
 import { type ComponentRef, useRef, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { HostMenuProps } from "../foundation/hostContext";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { type MenuPlacement, menuPlacementOf } from "../ui/menuPlacement";
 
 const listWidth = 280;
@@ -12,6 +12,8 @@ const listWidth = 280;
  * and every paired host, with a way to pair another (device-pairing, Behavior).
  */
 export function HostMenu({ activeId, computerName, hasLocalComputer, hosts, onAdd, onChoose }: HostMenuProps) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const [placement, setPlacement] = useState<MenuPlacement | null>(null);
   const button = useRef<ComponentRef<typeof View>>(null);
   const window = useWindowDimensions();
@@ -95,6 +97,8 @@ function HostRow({
   note: string;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   return (
     <Pressable
       accessibilityRole="menuitem"
@@ -114,7 +118,7 @@ function HostRow({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   add: { color: colors.accentText, fontSize: fontSizes.md, width: 18 },
   button: {
     alignItems: "center",
@@ -143,4 +147,4 @@ const local = StyleSheet.create({
   rowPressed: { backgroundColor: colors.controlActive },
   rowText: { flex: 1 },
   rule: { backgroundColor: colors.edge, height: 1, marginVertical: 4 },
-});
+}));

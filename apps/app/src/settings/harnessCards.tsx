@@ -2,16 +2,17 @@ import type { HarnessInfo, HarnessList } from "@outlore/contracts";
 import { Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { harnessLabels } from "../foundation/formatting";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { Button } from "../ui/button";
 import { ProviderMark } from "../ui/providerMarks";
 import { AccountRow, AddAccount, StatusPill } from "./accountRows";
 import { AddKeyAccount } from "./keyAccountForm";
 import { canAddAccount, versionOf } from "./providerRules";
-import { providerStyles } from "./providerStyles";
+import { useProviderStyles } from "./providerStyles";
 
 /** What a harness's head says beside its name: that it is ready and any update on offer, or what is wrong. */
 function HarnessState({ harness, isUpdating }: { harness: HarnessInfo; isUpdating: boolean }) {
+  const styles = useStyles();
   if (isUpdating) return <Text style={styles.muted}>{harness.problem === null ? "Updating…" : "Installing…"}</Text>;
   if (harness.problem !== null) return <StatusPill isGood={false} label="Not ready" />;
   return (
@@ -45,6 +46,8 @@ export function HarnessCard({
   onError: (message: string | null) => void;
   onUpdate: () => void;
 }) {
+  const styles = useStyles();
+  const providerStyles = useProviderStyles();
   const version = versionOf(harness);
   const hasAction = harness.problem !== null || harness.update !== null;
   return (
@@ -109,6 +112,8 @@ export function MissingRow({
   isUpdating: boolean;
   onInstall: () => void;
 }) {
+  const styles = useStyles();
+  const providerStyles = useProviderStyles();
   return (
     <View style={providerStyles.card}>
       <View style={providerStyles.head}>

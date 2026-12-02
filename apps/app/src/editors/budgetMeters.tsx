@@ -2,13 +2,14 @@ import type { BudgetUse } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
 import { Emblem, type EmblemName } from "../foundation/emblems";
 import { budgetUseTextOf, meterLevelOf, reserveOf } from "../foundation/labels";
-import { styles } from "../foundation/styles";
-import { colors, fonts, radii } from "../foundation/theme";
-
-const levelColors = { normal: colors.textMuted, reached: colors.danger, warning: colors.warning } as const;
+import { useStyles } from "../foundation/styles";
+import { fonts, radii, useTheme } from "../foundation/theme";
 
 /** One meter per set limit, orange from 80% and red at 100%; nothing when the budget is empty. */
 export function BudgetMeters({ use, onPress }: { use: BudgetUse; onPress?: () => void }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const levelColors = { normal: colors.textMuted, reached: colors.danger, warning: colors.warning } as const;
   const meters = (["cost", "tokens"] as const).flatMap((unit) => {
     const limit = use.limits[unit];
     return limit === null ? [] : [{ limit, spent: use.spent[unit], unit }];
@@ -44,17 +45,17 @@ export function BudgetMeters({ use, onPress }: { use: BudgetUse; onPress?: () =>
   return onPress === undefined ? content : <Pressable onPress={onPress}>{content}</Pressable>;
 }
 
-/** What each limit is called in the rail, and the color of its full bar: tokens are Mana, cost is Gold. */
-const reserveKinds = {
-  cost: { color: colors.warning, emblem: "gem", name: "Gold" },
-  tokens: { color: colors.underway, emblem: "flask", name: "Mana" },
-} as const satisfies Record<string, { color: string; emblem: EmblemName; name: string }>;
-
 /**
  * The rail's reserves: one row per set limit, its name and what is left above a bar that drains as the budget is
  * spent, turning orange from 80% spent and red when spent. Only what Outlore counts is shown, not the harnesses' plans.
  */
 export function ReserveRows({ use }: { use: BudgetUse }) {
+  const { colors } = useTheme();
+  const levelColors = { normal: colors.textMuted, reached: colors.danger, warning: colors.warning } as const;
+  const reserveKinds = {
+    cost: { color: colors.warning, emblem: "gem", name: "Gold" },
+    tokens: { color: colors.underway, emblem: "flask", name: "Mana" },
+  } as const satisfies Record<string, { color: string; emblem: EmblemName; name: string }>;
   return (
     <View style={{ gap: 8 }}>
       {(["tokens", "cost"] as const).map((unit) => {

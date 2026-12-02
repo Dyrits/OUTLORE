@@ -1,15 +1,16 @@
 import type { MissionState, WorkspaceId } from "@outlore/contracts";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-import { styles } from "../foundation/styles";
-import { colors, stateTones } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { ChipIcon } from "../ui/chips";
 import { NewQuestButton } from "../ui/questHeaderButtons";
-import { chroniclerStyles as local } from "./chroniclerStyles";
+import { useChroniclerStyles } from "./chroniclerStyles";
 import { headerIconTarget, MobileHeader } from "./mobileHeader";
 
 /** The outpost chosen for the next message, shown over the message box and cleared with its ×. */
 export function OutpostNote({ name, onClear }: { name: string; onClear: () => void }) {
+  const local = useChroniclerStyles();
   return (
     <View style={local.note}>
       <Text style={local.noteText}>
@@ -32,6 +33,8 @@ export function ChannelHeader({
   name?: string | undefined;
   onBack: () => void;
 }) {
+  const styles = useStyles();
+  const local = useChroniclerStyles();
   return (
     <MobileHeader
       actions={actions}
@@ -63,6 +66,9 @@ export function ChroniclerHeader({
   onNewQuest: () => void;
   onResume: () => void;
 }) {
+  const styles = useStyles();
+  const local = useChroniclerStyles();
+  const { colors, stateTones } = useTheme();
   if (onBack !== undefined) {
     return (
       <ChannelHeader

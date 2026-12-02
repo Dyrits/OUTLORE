@@ -7,11 +7,11 @@ import { companionLabelOf, harnessLabels } from "../foundation/formatting";
 import { outpostMarkOf } from "../foundation/outpostMark";
 import { usePageNavigation } from "../foundation/pageNavigation";
 import { allMissions } from "../foundation/queries";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Composer } from "../ui/controls";
 import { ChannelHeader, ChroniclerHeader, OutpostNote } from "./chroniclerHeader";
-import { chroniclerStyles as local } from "./chroniclerStyles";
+import { useChroniclerStyles } from "./chroniclerStyles";
 import { type CompanionsTab, CompanionsTabLayout } from "./companionsTabLayout";
 import { ConversationFailure, ConversationFeed } from "./conversationFeed";
 import { QueuedMessageTray } from "./queuedMessageTray";
@@ -47,6 +47,8 @@ export function ChroniclerChat({
   tabs?: ReactNode;
   viewing: Viewing;
 }) {
+  const styles = useStyles();
+  const local = useChroniclerStyles();
   const { data: known } = useServiceQuery(client, allMissions);
   const outposts = known?.workspaces ?? [];
   // An outpost tied to no folder has a null path too, so no path chosen matches none of them (CHG-0161).

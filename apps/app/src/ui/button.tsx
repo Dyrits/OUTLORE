@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, Text } from "react-native";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { Pressable, Text } from "react-native";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { handCursor } from "./pointer";
 
 /** A button: the accent fill for the main action, an outline for the others. */
@@ -14,6 +14,7 @@ export function Button({
   label: string;
   onPress: () => void;
 }) {
+  const local = useLocalStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -31,7 +32,7 @@ export function Button({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   button: {
     alignItems: "center",
     borderRadius: radii.md,
@@ -48,4 +49,4 @@ const local = StyleSheet.create({
   pressed: { opacity: 0.8 },
   primary: { backgroundColor: colors.accent, borderColor: colors.accent },
   primaryText: { color: colors.onAccent },
-});
+}));
