@@ -1,14 +1,15 @@
 # Work in progress
 
-## Realm workspaces (0.3.0-Alpha) · 2026-12-02 · Batches 1 to 4 built and verified (starting revision `8a53245a`)
+## Realm workspaces (0.3.0-Alpha) · 2026-12-02 · All five batches built and verified (starting revision `8a53245a`)
 
-CHG-0863 to CHG-0872 in `0.3.0-Alpha`: Realms become top-level workspaces on one host with a Crest, theme (seven Classic presets or Crest-level Custom with WCAG 4.5:1/3:1 contrast clamping) and Look, today's realm becomes an Outpost, the sidebar follows the owner's two chosen proposals (Quick open search, Needs you and Running, Outposts line, pinned Arrangements, a floating Crest pill in Icons or Dots mode), and panes split up to 4 columns by 2 rows.
+CHG-0863 to CHG-0873 in `0.3.0-Alpha`: Realms become top-level workspaces on one host with a Crest, theme (seven Classic presets or Crest-level Custom with WCAG 4.5:1/3:1 contrast clamping) and Look, today's realm becomes an Outpost, the sidebar follows the owner's two chosen proposals (Quick open search, Needs you and Running, Outposts line, pinned Arrangements, a floating Crest pill in Icons or Dots mode), and panes split up to 4 columns by 2 rows.
 Specified in [realm-workspaces](capabilities/realm-workspaces/specifications.md) with a [blueprint](capabilities/realm-workspaces/blueprint.md), [0030](architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md), [0031](architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md), and [Crest theming research](research/crest-theming-2026-12-01.md); three mockup rounds are in `art-direction/2026-12-01-realm-sidebar-options*.html`, and [proof](verification/2026-12-01-realm-workspaces-docs/README.md).
 Batch 1 (CHG-0869, Outpost rename + migration `0084`): PR #13 (`8c4e0619`, handoff `8d898237`, CodeRabbit answered).
-Batch 2 (CHG-0870, top-level Realms + migration `0085_realms` + Realm scopes + activity): PR #15 (`cbebd95`, handoff `6cf811a6`).
+Batch 2 (CHG-0870, top-level Realms + migration `0085_realms` + Realm scopes + activity): PR #15 (`cbebd95`, handoff `6cf811a6`, CodeRabbit review ready).
 Batch 3 (CHG-0871, reactive `ThemeProvider` + 7 Classic themes + OKLCH Custom generator + 197 migrated files): PR #17 (`02718dc5`, handoff `43b19df4`).
-Batch 4 (CHG-0872, Crests & `CrestPill` Icons/Dots, Realm cards cache & `RealmProvider` wired to `ThemeProvider` in `App.tsx`, `RealmSidebar` & `OutpostLine`, `QuickOpenModal`, Workshop `HostsCard`, phone side-menu `CrestPill`, and active-Realm wiring in `ReadChronicle` and `connectorsSection.tsx`) is built and verified ([proof](verification/2026-12-02-crests-realms-sidebar-batch4.md)) on `worktree/realms-redesign-batch4`: Biome 1,635 files clean, 7-workspace `bun run typecheck` exit 0, and 167/167 `apps/app` + `apps/desktop` test files (1,441 tests) green.
-Next: commit and push Batch 4 into a stacked PR, then build Batch 5 (Arrangements store and 4×2 split panes with 380 px minimum width and LRU folding).
+Batch 4 (CHG-0872, Crests & `CrestPill`, Realm cards & `RealmProvider`, `RealmSidebar`, `QuickOpenModal`, Workshop `HostsCard`, active-Realm wiring): PR #18 (`62bd57b4`, handoff `f0190913`).
+Batch 5 (CHG-0873, `Arrangement` 4×2 split tree, 380 px min width + LRU folding, versioned `arrangementStore.ts`, `usePaneTree`, and `PaneTreeHost`) is built and verified ([proof](verification/2026-12-02-arrangements-splits-batch5.md)) on `worktree/realms-redesign-batch5`: Biome clean, 7-workspace `bun run typecheck` exit 0, and 15/15 new Arrangement tests passing.
+Next: commit and push Batch 5 into a stacked PR, then address CodeRabbit feedback on PR #15 (and PRs #17–#19 as reviews arrive).
 
 ## Dependencies updated and audited · 2026-12-01 · built and tested; no packaged build
 
