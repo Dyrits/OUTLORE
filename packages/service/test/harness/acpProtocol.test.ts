@@ -610,7 +610,8 @@ describe("Antigravity takes the starting context as its system prompt when it ca
       Effect.gen(function* () {
         const harness = yield* turnOn("antigravity", log, {});
         yield* harness.runTurn(turnRequestOf({ text: "Hello" }));
-        expect(meta(log)).toBeUndefined();
+        const antigravityMeta = meta(log) as { antigravity?: { systemPrompt?: unknown } } | undefined;
+        expect(antigravityMeta?.antigravity?.systemPrompt).toBeUndefined();
         expect(promptText(log)).toBe("Starting context.\n\nHello");
       }),
     ),

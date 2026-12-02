@@ -62,10 +62,19 @@ export const startAcpConnection = (options: AcpHarnessOptions) => {
       const isAppended =
         namespace !== undefined &&
         fieldOf(fieldOf(fieldOf(fieldOf(capabilities, "_meta"), namespace), "systemPrompt"), "append") === true;
+      const disabledTools =
+        namespace !== undefined && dialect.disabledTools !== undefined && dialect.disabledTools.length > 0
+          ? dialect.disabledTools
+          : null;
+      const namespaceMeta = {
+        ...(disabledTools === null ? {} : { disabledTools }),
+        ...(isAppended ? { systemPrompt: { append: startingContext } } : {}),
+      };
+      const hasNamespaceMeta = namespace !== undefined && Object.keys(namespaceMeta).length > 0;
       const newSession = rpc.request("session/new", {
         cwd: request.cwd,
         mcpServers,
-        ...(isAppended ? { _meta: { [namespace]: { systemPrompt: { append: startingContext } } } } : {}),
+        ...(hasNamespaceMeta ? { _meta: { [namespace]: namespaceMeta } } : {}),
       });
       if (request.sessionId !== null) {
         const reopened = yield* reopenAcpSession(rpc, {
