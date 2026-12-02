@@ -1,3 +1,4 @@
+import { RealmId } from "@outlore/contracts";
 import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -10,7 +11,7 @@ import {
   crestPillStyles,
   useCrestPillStyle,
 } from "../../src/crest/crestPillPreference";
-import { crestLabelOf, crestTargetSize, phoneHitSlopOf } from "../../src/crest/crestPillRealms";
+import { crestLabelOf, crestPillRealmsOf, crestTargetSize, phoneHitSlopOf } from "../../src/crest/crestPillRealms";
 import { crestColorsOf, shieldPath, shuffleCrest } from "../../src/crest/crestRules";
 import { CrestView } from "../../src/crest/crestView";
 import { contrastOf } from "../../src/foundation/colorMix";
@@ -93,6 +94,61 @@ describe("rendering CrestPill", () => {
     expect(crestTargetSize + 2 * phoneHitSlopOf(true)).toBe(44);
     expect(crestLabelOf({ isReachable: true, name: "Work" })).toBe("Work");
     expect(crestLabelOf({ isReachable: false, name: "Remote Lab" })).toBe("Remote Lab (unreachable)");
+    expect(crestLabelOf({ hostName: "Work Mac", isReachable: true, name: "Iskios" })).toBe("Iskios — Work Mac");
+    expect(crestLabelOf({ hostName: "Work Mac", isReachable: false, name: "Iskios" })).toBe(
+      "Iskios — Work Mac (unreachable)",
+    );
+  });
+
+  it("includes the host name in Crest labels only when Realms span more than one host", () => {
+    const singleHostCards = [
+      {
+        crest: { emblem: "compass", hue: 38 },
+        hostId: "local",
+        hostName: "Local",
+        id: RealmId.make("iskios"),
+        isReachable: true,
+        look: "System" as const,
+        name: "Iskios",
+        position: 0,
+        theme: { _tag: "Classic" as const, name: "Iskios" as const },
+      },
+      {
+        crest: { emblem: "castle", hue: 210 },
+        hostId: "local",
+        hostName: "Local",
+        id: RealmId.make("work"),
+        isReachable: false,
+        look: "Dark" as const,
+        name: "Work",
+        position: 1,
+        theme: { _tag: "Classic" as const, name: "One" as const },
+      },
+    ];
+    expect(crestPillRealmsOf(singleHostCards).map(crestLabelOf)).toEqual(["Iskios", "Work (unreachable)"]);
+
+    const multiHostCards = [
+      singleHostCards[0],
+      {
+        ...singleHostCards[0],
+        hostId: "work-mac",
+        hostName: "Work Mac",
+        isReachable: false,
+      },
+    ];
+    const multiHostPill = crestPillRealmsOf(multiHostCards);
+    expect(multiHostPill.map(crestLabelOf)).toEqual(["Iskios — Local", "Iskios — Work Mac (unreachable)"]);
+
+    const markup = renderThemed(
+      createElement(CrestPill, {
+        activeKey: "local/iskios",
+        onSelectRealm: () => {},
+        realms: multiHostPill,
+        style: "Icons",
+      }),
+    );
+    expect(markup).toContain('aria-label="Iskios — Local"');
+    expect(markup).toContain('aria-label="Iskios — Work Mac (unreachable)"');
   });
 
   it("renders Realms as Crest icons with accessible names, unreachable dimming and mark, and an add button", () => {

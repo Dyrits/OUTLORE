@@ -14,6 +14,8 @@ import { CrestView } from "./crestView";
 /** A Realm entry displayed inside the floating Crest pill. */
 export type CrestPillRealm = {
   readonly crest: RealmCrest;
+  /** Shown beside the Realm name when the pill holds Realms from more than one host. */
+  readonly hostName?: string;
   readonly id: string;
   readonly isReachable: boolean;
   /** Unique across hosts: two paired hosts each have a default Realm with the same id. */

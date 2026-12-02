@@ -23,6 +23,7 @@ import {
   emptySelection,
   heldChoiceOf,
   questOutpostOf,
+  realmActiveOf,
   reconcileSelection,
   selectionOf,
   tappedTabOf,
@@ -63,9 +64,16 @@ export function NarrowShell({
   const isKeyboardOpen = useKeyboardHeight() > 0;
   const isBarShown = shell.hasBar && !isKeyboardOpen;
   const clearance = barClearanceOf(barBottom);
+  const { activeRealmId } = useRealms();
   // The outpost, quest and errand the bar holds follow the screen on show, and stay while another screen shows.
   const { data: listed } = useServiceQuery(client, listedMissions);
-  const questOutpost = questOutpostOf(listed?.missions.find((mission) => mission.id === location.openMission) ?? null);
+  const realmListed = useMemo(
+    () => (listed === null ? null : realmActiveOf(listed, activeRealmId)),
+    [activeRealmId, listed],
+  );
+  const questOutpost = questOutpostOf(
+    realmListed?.missions.find((mission) => mission.id === location.openMission) ?? null,
+  );
   const [selection, setSelection] = useState(emptySelection);
   const [chooser, setChooser] = useState<ChoiceKind | null>(null);
   const [header, setHeader] = useState<PhoneHeader | null>(null);
@@ -86,16 +94,15 @@ export function NarrowShell({
   );
   const followed = selectionOf(selection, location, questOutpost);
   const reconciled =
-    listed === null
+    realmListed === null
       ? followed
       : reconcileSelection(
           followed,
-          listed,
+          realmListed,
           location,
           questDetail === null ? null : { missionId: questDetail.mission.id, threads: questDetail.threads },
         );
   if (reconciled !== selection) setSelection(reconciled);
-  const { activeRealmId } = useRealms();
   const choices = useMemo(() => {
     if (chooser === "errand") return errandChoicesOf(questDetail?.threads ?? [], selection);
     if (everything === null) return [];

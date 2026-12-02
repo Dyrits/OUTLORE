@@ -28,13 +28,14 @@ export function readActiveRealmsByHost(storage: CardStorage = deviceCardStorage)
   return result;
 }
 
-/** Saves the last active Realm identifier remembered for one host into storage. */
+/** Saves the last active Realm identifier remembered for one host into storage, keeping in-memory choices when writes are refused. */
 export function saveActiveRealmForHost(
   hostId: string,
   realmId: RealmId,
   storage: CardStorage = deviceCardStorage,
+  current: Readonly<Record<string, RealmId>> = {},
 ): Readonly<Record<string, RealmId>> {
-  const next = { ...readActiveRealmsByHost(storage), [hostId]: realmId };
+  const next = { ...readActiveRealmsByHost(storage), ...current, [hostId]: realmId };
   storage.setItem(activeRealmsStorageKey, JSON.stringify(next));
   return next;
 }

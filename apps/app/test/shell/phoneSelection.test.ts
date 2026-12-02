@@ -1,4 +1,4 @@
-import type { MissionId, ThreadId } from "@outlore/contracts";
+import { defaultRealmId, type MissionId, RealmId, type ThreadId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
 import { initialLocation, navigate } from "../../src/shell/location";
 import {
@@ -11,6 +11,7 @@ import {
   outpostOfListing,
   type PhoneSelection,
   questOutpostOf,
+  realmActiveOf,
   reconcileSelection,
   selectionOf,
   tappedTabOf,
@@ -129,6 +130,38 @@ describe("tracking the bar's selection", () => {
     expect(questOutpostOf({ workspaceId: "outpost", workspaceName: "Outpost" })).toEqual(outpost);
     expect(questOutpostOf({ workspaceId: null, workspaceName: null })).toEqual(borderlands);
     expect(questOutpostOf(null)).toBeNull();
+  });
+
+  it("clears the previous Realm's Outpost and quest selection when switching Realms on the same host", () => {
+    const workRealm = RealmId.make("work");
+    const listed = {
+      missions: [
+        { id: quest, realmId: defaultRealmId, workspaceId: "outpost", workspaceName: "Outpost" },
+        { id: other, realmId: workRealm, workspaceId: "work-outpost", workspaceName: "Work Outpost" },
+      ],
+      workspaces: [
+        { id: "outpost", realmId: defaultRealmId },
+        { id: "work-outpost", realmId: workRealm },
+      ],
+    };
+
+    const iskiosActive = realmActiveOf(listed, defaultRealmId);
+    expect(reconcileSelection(chosenErrand, iskiosActive, start)).toBe(chosenErrand);
+
+    // Switching to Work filters the host list to Work's items so Iskios's Outpost selection drops.
+    const workActive = realmActiveOf(listed, workRealm);
+    expect(workActive.workspaces.map((workspace) => workspace.id)).toEqual(["work-outpost"]);
+    expect(workActive.missions.map((mission) => mission.id)).toEqual([other]);
+    expect(reconcileSelection(chosenErrand, workActive, start)).toEqual(emptySelection);
+
+    // Even when Iskios's quest was still open in location, looking up its Outpost in Work cannot resurrect Iskios's Outpost.
+    const openIskiosQuest = navigate(start, { id: quest, type: "quest" });
+    const crossRealmQuestOutpost = questOutpostOf(
+      workActive.missions.find((mission) => mission.id === openIskiosQuest.openMission) ?? null,
+    );
+    expect(crossRealmQuestOutpost).toBeNull();
+    const followed = selectionOf(chosenErrand, openIskiosQuest, crossRealmQuestOutpost);
+    expect(reconcileSelection(followed, workActive, openIskiosQuest)).toEqual(emptySelection);
   });
 });
 

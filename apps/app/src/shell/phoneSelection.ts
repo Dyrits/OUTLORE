@@ -1,4 +1,4 @@
-import type { MissionId, ThreadId } from "@outlore/contracts";
+import { defaultRealmId, type MissionId, type RealmId, type ThreadId } from "@outlore/contracts";
 import type { Location, NavigationEvent } from "./location";
 import type { OutpostListing } from "./questTree";
 
@@ -60,6 +60,21 @@ export const selectionOf = (
   const outpost = outpostOfListing(location.listedOutpost);
   if (isSameOutpost(previous.outpost, outpost)) return previous;
   return { errand: null, outpost, quest: null };
+};
+
+/** Keeps only the active Realm's quests and Outposts, treating pre-Realm items as belonging to the default Realm. */
+export const realmActiveOf = <
+  MissionItem extends { readonly id: MissionId; readonly realmId?: RealmId },
+  WorkspaceItem extends { readonly id: string; readonly realmId?: RealmId },
+>(
+  active: { readonly missions: ReadonlyArray<MissionItem>; readonly workspaces: ReadonlyArray<WorkspaceItem> },
+  realmId: RealmId,
+): { readonly missions: ReadonlyArray<MissionItem>; readonly workspaces: ReadonlyArray<WorkspaceItem> } => {
+  const isInRealm = (item: { readonly realmId?: RealmId }) => (item.realmId ?? defaultRealmId) === realmId;
+  return {
+    missions: active.missions.filter(isInRealm),
+    workspaces: active.workspaces.filter(isInRealm),
+  };
 };
 
 /**

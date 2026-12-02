@@ -35,6 +35,11 @@ const makeRealm = (overrides: Omit<Partial<Realm>, "id"> & { readonly id: string
 
 type FakeHost = {
   readonly client: ServiceClient;
+  readonly deferredUpdates: ReadonlyArray<{
+    readonly change: Extract<Request, { readonly _tag: "UpdateRealm" }>;
+    readonly reject: (message?: string) => void;
+    readonly resolve: () => void;
+  }>;
   readonly requests: Request[];
   readonly setRealms: (next: ReadonlyArray<Realm>) => void;
 };
@@ -43,11 +48,17 @@ type FakeHost = {
 async function connectFakeHost(
   hostId: string | null,
   initialRealms: ReadonlyArray<Realm>,
-  options: { readonly shouldRejectUpdate?: boolean } = {},
+  options: { readonly shouldDeferUpdate?: boolean; readonly shouldRejectUpdate?: boolean } = {},
 ): Promise<FakeHost> {
   let realms = [...initialRealms];
   const requests: Request[] = [];
   let handlers: TransportHandlers | null = null;
+
+  const deferredUpdates: Array<{
+    readonly change: Extract<Request, { readonly _tag: "UpdateRealm" }>;
+    readonly reject: (message?: string) => void;
+    readonly resolve: () => void;
+  }> = [];
 
   const open: OpenTransport = (nextHandlers) => {
     handlers = nextHandlers;
@@ -63,30 +74,38 @@ async function connectFakeHost(
           return;
         }
         if (frame.request._tag === "UpdateRealm") {
-          if (options.shouldRejectUpdate === true) {
-            queueMicrotask(() =>
-              handlers?.onText(
-                JSON.stringify({
-                  _tag: "Failure",
-                  error: { kind: "ExecutionFailure", message: "Read-only host" },
-                  id: frame.id,
-                }),
-              ),
+          const change = frame.request;
+          const sendFailure = (message = "Read-only host") => {
+            handlers?.onText(
+              JSON.stringify({
+                _tag: "Failure",
+                error: { kind: "ExecutionFailure", message },
+                id: frame.id,
+              }),
             );
+          };
+          const sendSuccess = () => {
+            realms = realms.map((realm) =>
+              realm.id === change.realmId
+                ? {
+                    ...realm,
+                    ...(change.look !== undefined ? { look: change.look } : {}),
+                    ...(change.theme !== undefined ? { theme: change.theme } : {}),
+                  }
+                : realm,
+            );
+            const updated = realms.find((realm) => realm.id === change.realmId);
+            handlers?.onText(JSON.stringify({ _tag: "Success", id: frame.id, value: updated }));
+          };
+          if (options.shouldDeferUpdate === true) {
+            deferredUpdates.push({ change, reject: sendFailure, resolve: sendSuccess });
             return;
           }
-          const change = frame.request;
-          realms = realms.map((realm) =>
-            realm.id === change.realmId
-              ? {
-                  ...realm,
-                  ...(change.look !== undefined ? { look: change.look } : {}),
-                  ...(change.theme !== undefined ? { theme: change.theme } : {}),
-                }
-              : realm,
-          );
-          const updated = realms.find((realm) => realm.id === change.realmId);
-          queueMicrotask(() => handlers?.onText(JSON.stringify({ _tag: "Success", id: frame.id, value: updated })));
+          if (options.shouldRejectUpdate === true) {
+            queueMicrotask(() => sendFailure());
+            return;
+          }
+          queueMicrotask(sendSuccess);
         }
       },
     };
@@ -95,6 +114,7 @@ async function connectFakeHost(
   const client = await ServiceClient.connectThrough(open, hostId);
   return {
     client,
+    deferredUpdates,
     requests,
     setRealms: (next) => {
       realms = [...next];
@@ -230,7 +250,8 @@ describe("switching Realms and hosts across fake host links", () => {
       createElement(RealmProvider, { store }, createElement(RealmThemeBridge, null, createElement(PillAndThemeProbe))),
     );
     expect(markup).toContain(`theme:light:${palettes.flexoki.light.page}:host-b/iskios`);
-    expect(markup.match(/aria-label="Iskios"/g)).toHaveLength(2);
+    expect(markup).toContain('aria-label="Iskios — Office Mini"');
+    expect(markup).toContain('aria-label="Iskios — Studio Mac"');
 
     // Switching to host A's iskios invokes onChooseHost("host-a").
     const hostAIskios = snapshot.realms.find((card) => card.hostId === "host-a");
@@ -323,8 +344,8 @@ describe("switching Realms and hosts across fake host links", () => {
     );
     expect(markup).toContain("Lab&#x27;s host is unreachable");
     expect(markup).toContain("Retry");
-    expect(markup).toContain('aria-label="Home"');
-    expect(markup).toContain('aria-label="Lab (unreachable)"');
+    expect(markup).toContain('aria-label="Home — Home Mac"');
+    expect(markup).toContain('aria-label="Lab — Office Mini (unreachable)"');
 
     store.dispose();
     hostA.client.close();
@@ -474,5 +495,177 @@ describe("falling back to the device theme before any Realm card is known", () =
     );
     expect(markup).toContain(`theme:light:${palettes["rose-pine"].light.page}:local/iskios`);
     store.dispose();
+  });
+});
+
+describe("reconciling overlapping Realm appearance updates", () => {
+  it("keeps a newer repeated Dark choice when the first Dark request fails", async () => {
+    const storage = createMemoryCardStorage();
+    const host = await connectFakeHost(
+      "host-a",
+      [makeRealm({ id: "iskios", look: "System", name: "Iskios", position: 0 })],
+      { shouldDeferUpdate: true },
+    );
+    const store = createRealmStore(
+      {
+        client: host.client,
+        hostId: "host-a",
+        hostName: "Studio Mac",
+        isReachable: true,
+        knownHostKeys: new Set(["host-a"]),
+        onChooseHost: () => {},
+      },
+      storage,
+    );
+    store.start();
+    await flush();
+
+    store.getSnapshot().updateActiveLook("Dark");
+    store.getSnapshot().updateActiveLook("Light");
+    store.getSnapshot().updateActiveLook("Dark");
+    await flush();
+
+    expect(host.deferredUpdates).toHaveLength(3);
+    expect(store.getSnapshot().activeRealm.look).toBe("Dark");
+
+    // Rejection of the first Dark must not undo the newer Dark or flash a failure banner.
+    host.deferredUpdates[0]?.reject("First Dark failed");
+    await flush();
+    expect(store.getSnapshot().activeRealm.look).toBe("Dark");
+    expect(store.getSnapshot().appearanceFailure).toBeNull();
+
+    // Success of the middle Light records confirmed state without overwriting the newer optimistic Dark.
+    host.deferredUpdates[1]?.resolve();
+    await flush();
+    expect(store.getSnapshot().activeRealm.look).toBe("Dark");
+
+    // If the third Dark then fails, rollback lands on the last confirmed Light rather than System.
+    host.deferredUpdates[2]?.reject("Third Dark failed");
+    await flush();
+    expect(store.getSnapshot().activeRealm.look).toBe("Light");
+    expect(store.getSnapshot().appearanceFailure).toContain("Third Dark failed");
+
+    store.dispose();
+    host.client.close();
+  });
+
+  it("reconciles back to the last confirmed state when two overlapping appearance updates both fail", async () => {
+    const storage = createMemoryCardStorage();
+    const host = await connectFakeHost(
+      "host-a",
+      [makeRealm({ id: "iskios", look: "System", name: "Iskios", position: 0 })],
+      { shouldDeferUpdate: true },
+    );
+    const store = createRealmStore(
+      {
+        client: host.client,
+        hostId: "host-a",
+        hostName: "Studio Mac",
+        isReachable: true,
+        knownHostKeys: new Set(["host-a"]),
+        onChooseHost: () => {},
+      },
+      storage,
+    );
+    store.start();
+    await flush();
+
+    store.getSnapshot().updateActiveLook("Dark");
+    store.getSnapshot().updateActiveLook("Light");
+    await flush();
+
+    expect(host.deferredUpdates).toHaveLength(2);
+
+    // First failure is stale while Light is still pending.
+    host.deferredUpdates[0]?.reject("Dark refused");
+    await flush();
+    expect(store.getSnapshot().activeRealm.look).toBe("Light");
+    expect(store.getSnapshot().appearanceFailure).toBeNull();
+
+    // Second failure must restore the last confirmed System look, not the first rejected Dark look.
+    host.deferredUpdates[1]?.reject("Light refused");
+    await flush();
+    expect(store.getSnapshot().activeRealm.look).toBe("System");
+    expect(store.getSnapshot().appearanceFailure).toContain("Light refused");
+
+    store.dispose();
+    host.client.close();
+  });
+});
+
+describe("preserving in-memory Realm state when storage refuses writes", () => {
+  it("keeps both hosts' cards and active Realm selections in memory with a no-op storage", async () => {
+    const noopStorage = { getItem: () => null, setItem: () => {} };
+    const hostA = await connectFakeHost("host-a", [
+      makeRealm({ id: "iskios", name: "Iskios", position: 0 }),
+      makeRealm({ id: "work", name: "Work", position: 1 }),
+    ]);
+    const hostB = await connectFakeHost("host-b", [
+      makeRealm({ id: "iskios", name: "Iskios", position: 0 }),
+      makeRealm({ id: "lab", name: "Lab", position: 1 }),
+    ]);
+
+    const store = createRealmStore(
+      {
+        client: hostA.client,
+        hostId: "host-a",
+        hostName: "Studio Mac",
+        isReachable: true,
+        knownHostKeys: new Set(["host-a", "host-b"]),
+        onChooseHost: () => {},
+      },
+      noopStorage,
+    );
+    store.start();
+    await flush();
+
+    const workCard = store.getSnapshot().realms.find((card) => card.id === RealmId.make("work"));
+    expect(workCard).toBeDefined();
+    if (workCard !== undefined) store.getSnapshot().switchRealm(workCard);
+    expect(store.getSnapshot().activeRealmId).toBe(RealmId.make("work"));
+
+    // Connect host B and switch to its Lab Realm.
+    store.setConnection({
+      client: hostB.client,
+      hostId: "host-b",
+      hostName: "Office Mini",
+      isReachable: true,
+      knownHostKeys: new Set(["host-a", "host-b"]),
+      onChooseHost: () => {},
+    });
+    await flush();
+
+    const labCard = store.getSnapshot().realms.find((card) => card.id === RealmId.make("lab"));
+    expect(labCard).toBeDefined();
+    if (labCard !== undefined) store.getSnapshot().switchRealm(labCard);
+    expect(store.getSnapshot().activeRealmId).toBe(RealmId.make("lab"));
+    expect(store.getSnapshot().realms.map((card) => `${card.hostId}/${card.id}`)).toEqual([
+      "host-b/iskios",
+      "host-b/lab",
+      "host-a/iskios",
+      "host-a/work",
+    ]);
+
+    // Switching back to host A recalls host A's memory-only selection and keeps host B's cards.
+    store.setConnection({
+      client: hostA.client,
+      hostId: "host-a",
+      hostName: "Studio Mac",
+      isReachable: true,
+      knownHostKeys: new Set(["host-a", "host-b"]),
+      onChooseHost: () => {},
+    });
+    await flush();
+    expect(store.getSnapshot().activeRealmId).toBe(RealmId.make("work"));
+    expect(store.getSnapshot().realms.map((card) => `${card.hostId}/${card.id}`)).toEqual([
+      "host-a/iskios",
+      "host-a/work",
+      "host-b/iskios",
+      "host-b/lab",
+    ]);
+
+    store.dispose();
+    hostA.client.close();
+    hostB.client.close();
   });
 });

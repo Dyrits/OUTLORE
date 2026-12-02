@@ -2,7 +2,14 @@ import { type ElementRef, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTheme } from "../../foundation/theme";
 import { StateBadge } from "../../ui/stateMarks";
-import { nextQuickOpenIndex, quickOpenKeyActionOf, trappedFocusIndex } from "./quickOpenKeys";
+import {
+  captureQuickOpenFocus,
+  clampQuickOpenIndex,
+  isQuickOpenSearchTarget,
+  nextQuickOpenIndex,
+  quickOpenKeyActionOf,
+  trappedFocusIndex,
+} from "./quickOpenKeys";
 import {
   groupQuickOpenEntries,
   type QuickOpenEntry,
@@ -53,7 +60,7 @@ export function QuickOpenModal({
   );
   const groups = useMemo(() => groupQuickOpenEntries(entries), [entries]);
   const indexById = useMemo(() => new Map(entries.map((entry, index) => [entry.id, index] as const)), [entries]);
-  const boundedIndex = entries.length === 0 ? 0 : Math.min(activeIndex, entries.length - 1);
+  const boundedIndex = clampQuickOpenIndex(activeIndex, entries.length);
 
   useEffect(() => {
     if (!isVisible) {
@@ -63,12 +70,12 @@ export function QuickOpenModal({
   }, [isVisible]);
 
   const panel = useRef<ElementRef<typeof View>>(null);
+  const searchInput = useRef<ElementRef<typeof TextInput>>(null);
   const activeRow = useRef<ElementRef<typeof View>>(null);
   const isKeyboardMove = useRef(false);
 
-  // On web, listened to in the capture phase: react-native-web's TextInput stops keydown from bubbling, so a bubbling
-  // listener never sees a key pressed in the search field. Preventing a handled Enter there also keeps the field from
-  // submitting it a second time.
+  // On web, listened to in the capture phase so search field keys are seen before react-native-web stops propagation.
+  // Enter is scoped to the search input so focused buttons and rows keep their own activation behavior.
   useEffect(() => {
     if (!isVisible || Platform.OS !== "web" || typeof window === "undefined") return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -82,7 +89,11 @@ export function QuickOpenModal({
         focusables[target]?.focus();
         return;
       }
-      const action = quickOpenKeyActionOf(event, onOpenInSplit !== undefined);
+      const action = quickOpenKeyActionOf(
+        event,
+        onOpenInSplit !== undefined,
+        isQuickOpenSearchTarget(event.target, searchInput.current),
+      );
       if (action === null) return;
       if (action === "close") {
         event.preventDefault();
@@ -92,7 +103,9 @@ export function QuickOpenModal({
       if (action === "next" || action === "previous") {
         event.preventDefault();
         isKeyboardMove.current = true;
-        setActiveIndex((current) => nextQuickOpenIndex(current, action === "next" ? 1 : -1, entries.length));
+        setActiveIndex((current) =>
+          nextQuickOpenIndex(clampQuickOpenIndex(current, entries.length), action === "next" ? 1 : -1, entries.length),
+        );
         return;
       }
       const chosen = entries[boundedIndex];
@@ -105,11 +118,14 @@ export function QuickOpenModal({
     return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, [boundedIndex, entries, isVisible, onClose, onOpenInSplit, onSelect]);
 
-  // The focus goes back where it was when the window closes.
+  // Capture the trigger before focusing the search input so closing Quick open restores prior focus.
   useEffect(() => {
-    if (!isVisible || Platform.OS !== "web" || typeof document === "undefined") return;
-    const previous = document.activeElement as HTMLElement | null;
-    return () => previous?.focus?.();
+    if (!isVisible) return;
+    if (Platform.OS !== "web" || typeof document === "undefined") {
+      searchInput.current?.focus();
+      return;
+    }
+    return captureQuickOpenFocus(document.activeElement, searchInput.current);
   }, [isVisible]);
 
   // A row chosen with the arrow keys is scrolled into view; the list keeps its place while the row is already seen.
@@ -146,7 +162,6 @@ export function QuickOpenModal({
         <View style={local.searchBar}>
           <TextInput
             accessibilityLabel="Search quests, Outposts, Realms, and actions"
-            autoFocus
             onChangeText={(nextQuery) => {
               setQuery(nextQuery);
               setActiveIndex(0);
@@ -154,6 +169,7 @@ export function QuickOpenModal({
             onSubmitEditing={submitCurrent}
             placeholder="Search quests, Outposts, Realms, or actions…"
             placeholderTextColor={colors.placeholder}
+            ref={searchInput}
             style={local.input}
             value={query}
           />

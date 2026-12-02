@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Text } from "react-native";
 import { describe, expect, it } from "vitest";
 import { RealmProvider, useRealms } from "../../src/realms";
+import { saveActiveRealmForHost } from "../../src/realms/activeRealms";
 import {
   cardOfRealm,
   createMemoryCardStorage,
@@ -138,6 +139,40 @@ describe("caching Realm cards in device storage", () => {
     const remaining = removeHostRealmCards("host-a", storage);
     expect(remaining.map((card) => card.hostId)).toEqual(["host-b"]);
     expect(readCachedRealmCards(storage).map((card) => card.id)).toEqual([RealmId.make("laptop-realm")]);
+  });
+
+  it("preserves in-memory cards and active Realm choices across hosts when storage refuses writes", () => {
+    const noopStorage = { getItem: () => null, setItem: () => {} };
+    const afterHostA = saveHostRealmCards(
+      "host-a",
+      "Studio",
+      [makeRealm({ id: RealmId.make("studio-realm"), name: "Studio" })],
+      noopStorage,
+      [],
+    );
+    const afterHostB = saveHostRealmCards(
+      "host-b",
+      "Laptop",
+      [makeRealm({ id: RealmId.make("laptop-realm"), name: "Laptop" })],
+      noopStorage,
+      afterHostA,
+    );
+    expect(afterHostB.map((card) => `${card.hostId}:${card.id}`)).toEqual([
+      "host-a:studio-realm",
+      "host-b:laptop-realm",
+    ]);
+
+    const selectionsAfterHostA = saveActiveRealmForHost("host-a", RealmId.make("studio-realm"), noopStorage, {});
+    const selectionsAfterHostB = saveActiveRealmForHost(
+      "host-b",
+      RealmId.make("laptop-realm"),
+      noopStorage,
+      selectionsAfterHostA,
+    );
+    expect(selectionsAfterHostB).toEqual({
+      "host-a": RealmId.make("studio-realm"),
+      "host-b": RealmId.make("laptop-realm"),
+    });
   });
 });
 

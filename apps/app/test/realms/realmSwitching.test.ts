@@ -68,12 +68,11 @@ describe("the Realms a client lists", () => {
 });
 
 describe("a Realm appearance change that the host refuses", () => {
-  it("goes back to the confirmed appearance, unless a newer change replaced it meanwhile", () => {
-    const before = realmOf("forge", "Forge");
-    const attempted = { ...before, look: "Dark" as const };
-    expect(appearanceAfterFailure([attempted], before, attempted)).toEqual([before]);
-    const newer = { ...before, look: "Light" as const };
-    expect(appearanceAfterFailure([newer], before, attempted)).toEqual([newer]);
+  it("goes back to the confirmed appearance only when the refused request is still the latest one", () => {
+    const confirmed = realmOf("forge", "Forge");
+    const attempted = { ...confirmed, look: "Dark" as const };
+    expect(appearanceAfterFailure([attempted], [confirmed], confirmed.id, true)).toEqual([confirmed]);
+    expect(appearanceAfterFailure([attempted], [confirmed], confirmed.id, false)).toEqual([attempted]);
   });
 });
 

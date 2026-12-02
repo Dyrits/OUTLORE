@@ -4,11 +4,9 @@ import { readActiveRealmsByHost, saveActiveRealmForHost } from "./activeRealms";
 import { deviceAppearanceToAdopt, markDeviceThemeAdopted } from "./adoptDeviceTheme";
 import {
   type CardStorage,
-  defaultRealmCard,
   deviceCardStorage,
   hostIdFromKey,
   hostKeyOf,
-  mergeRealmCards,
   pruneRealmCards,
   type RealmCard,
   readCachedRealmCards,
@@ -17,9 +15,14 @@ import {
 import {
   appearanceAfterFailure,
   clientForHost,
+  createAppearanceTracker,
+  type HostRealms,
+  mergePendingRealms,
   type RealmContextValue,
   type RealmStore,
   type RealmStoreConnection,
+  realmSnapshotOf,
+  replaceRealm,
 } from "./realmStoreTypes";
 
 // Plain-TypeScript Realm store coordinating live host Realms, cached cross-host cards, D6 theme adoption, and switching (ADR 0030).
@@ -33,13 +36,15 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
   let connection = initial;
   let cachedCards = readCachedRealmCards(storage);
   let activeByHost = readActiveRealmsByHost(storage);
-  let liveState: { readonly hostKey: string; readonly realms: ReadonlyArray<Realm> } | null = null;
+  let confirmedState: HostRealms | null = null;
+  let liveState: HostRealms | null = null;
   let failedHosts: ReadonlySet<string> = initial.isReachable ? new Set() : new Set([hostKeyOf(initial.hostId)]);
   let appearanceFailure: string | null = null;
   let subscribedClient: ServiceClient | null = null;
   let unsubscribeClient: (() => void) | null = null;
   let fetchGeneration = 0;
   let isStarted = false;
+  const appearances = createAppearanceTracker();
   const adoptingHosts = new Set<string>();
   const listeners = new Set<() => void>();
 
@@ -49,17 +54,21 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
     return client !== null && liveState !== null && liveState.hostKey === liveHostKey ? liveState.realms : null;
   };
 
-  const applyRealmUpdate = (hostKey: string, hostName: string, updated: Realm) => {
-    if (liveState === null || liveState.hostKey !== hostKey) return;
-    const nextRealms = liveState.realms.map((realm) => (realm.id === updated.id ? updated : realm));
-    liveState = { hostKey, realms: nextRealms };
-    cachedCards = saveHostRealmCards(hostKey, hostName, nextRealms, storage);
+  const applyRealmUpdate = (hostKey: string, hostName: string, updated: Realm, sequence: number | null) => {
+    const outcome = appearances.settleSuccess(hostKey, updated.id, sequence);
+    if (outcome.shouldUpdateConfirmed && confirmedState !== null && confirmedState.hostKey === hostKey) {
+      const nextConfirmed = replaceRealm(confirmedState.realms, updated);
+      confirmedState = { hostKey, realms: nextConfirmed };
+      cachedCards = saveHostRealmCards(hostKey, hostName, nextConfirmed, storage, cachedCards);
+    }
+    if (!outcome.shouldOverwriteLive || liveState === null || liveState.hostKey !== hostKey) return;
+    liveState = { hostKey, realms: replaceRealm(liveState.realms, updated) };
     emit();
   };
 
   const switchRealm = (card: RealmCard) => {
     const liveHostKey = hostKeyOf(connection.hostId);
-    activeByHost = saveActiveRealmForHost(card.hostId, card.id, storage);
+    activeByHost = saveActiveRealmForHost(card.hostId, card.id, storage, activeByHost);
     emit();
     if (card.hostId !== liveHostKey) connection.onChooseHost(hostIdFromKey(card.hostId));
   };
@@ -72,18 +81,25 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
     const liveHostName = connection.hostName;
     const before = liveRealms.find((realm) => realm.id === snapshot.activeRealmId);
     if (before === undefined) return;
-    const attempted: Realm = { ...before, ...change };
+    const sequence = appearances.begin(liveHostKey, before.id);
     appearanceFailure = null;
-    liveState = {
-      hostKey: liveHostKey,
-      realms: liveRealms.map((realm) => (realm.id === before.id ? attempted : realm)),
-    };
+    liveState = { hostKey: liveHostKey, realms: replaceRealm(liveRealms, { ...before, ...change }) };
     emit();
     void client.request({ _tag: "UpdateRealm", realmId: before.id, ...change }).then(
-      (updated) => applyRealmUpdate(liveHostKey, liveHostName, updated),
+      (updated) => applyRealmUpdate(liveHostKey, liveHostName, updated, sequence),
       (error) => {
-        if (liveState !== null && liveState.hostKey === liveHostKey) {
-          liveState = { hostKey: liveHostKey, realms: appearanceAfterFailure(liveState.realms, before, attempted) };
+        const isLatest = appearances.settleFailure(liveHostKey, before.id, sequence);
+        if (!isLatest) return;
+        if (
+          liveState !== null &&
+          liveState.hostKey === liveHostKey &&
+          confirmedState !== null &&
+          confirmedState.hostKey === liveHostKey
+        ) {
+          liveState = {
+            hostKey: liveHostKey,
+            realms: appearanceAfterFailure(liveState.realms, confirmedState.realms, before.id, true),
+          };
         }
         appearanceFailure = `${before.name} kept its appearance: ${error instanceof Error ? error.message : String(error)}`;
         emit();
@@ -94,39 +110,18 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
   const updateActiveTheme = (theme: RealmTheme) => updateAppearance({ theme });
   const updateActiveLook = (look: RealmLook) => updateAppearance({ look });
 
-  const buildSnapshot = (): RealmContextValue => {
-    const liveHostKey = hostKeyOf(connection.hostId);
-    const liveRealms = currentLiveRealms();
-    const realms = mergeRealmCards(
-      liveHostKey,
-      connection.hostName,
-      liveRealms,
-      connection.isReachable,
-      cachedCards,
-      failedHosts,
-    );
-    const hostCards = realms.filter((card) => card.hostId === liveHostKey);
-    const rememberedId = Object.hasOwn(activeByHost, liveHostKey) ? activeByHost[liveHostKey] : null;
-    const rememberedCard = rememberedId === null ? null : (hostCards.find((card) => card.id === rememberedId) ?? null);
-    const matchedCard = rememberedCard ?? hostCards[0] ?? null;
-    const activeRealm = matchedCard ?? {
-      ...defaultRealmCard,
-      hostId: liveHostKey,
-      hostName: connection.hostName,
-      isReachable: connection.isReachable,
-    };
-    return {
-      activeRealm,
-      activeRealmId: activeRealm.id,
+  const buildSnapshot = () =>
+    realmSnapshotOf({
+      activeByHost,
       appearanceFailure,
-      hasActiveRealmCard: matchedCard !== null,
-      isUnreachable: !connection.isReachable || !activeRealm.isReachable,
-      realms,
+      cachedCards,
+      connection,
+      failedHosts,
+      liveRealms: currentLiveRealms(),
       switchRealm,
       updateActiveLook,
       updateActiveTheme,
-    };
-  };
+    });
 
   let snapshot = buildSnapshot();
 
@@ -154,7 +149,7 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
       .then(
         (updated) => {
           markDeviceThemeAdopted(hostKey, storage);
-          applyRealmUpdate(hostKey, hostName, updated);
+          applyRealmUpdate(hostKey, hostName, updated, null);
         },
         () => {
           // A transient refusal leaves the marker unset so the next clean load can retry once.
@@ -181,8 +176,13 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
         (nextRealms) => {
           if (generation !== fetchGeneration || hostKey !== hostKeyOf(connection.hostId)) return;
           const liveHostName = connection.hostName;
-          liveState = { hostKey, realms: nextRealms };
-          cachedCards = saveHostRealmCards(hostKey, liveHostName, nextRealms, storage);
+          confirmedState = { hostKey, realms: nextRealms };
+          const priorLive = liveState !== null && liveState.hostKey === hostKey ? liveState.realms : null;
+          liveState = {
+            hostKey,
+            realms: mergePendingRealms(nextRealms, priorLive, hostKey, appearances.inFlightMap()),
+          };
+          cachedCards = saveHostRealmCards(hostKey, liveHostName, nextRealms, storage, cachedCards);
           emit();
           maybeAdoptDeviceTheme(bound, hostKey, liveHostName, nextRealms);
         },
@@ -198,7 +198,7 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
   const syncPruning = () => {
     const known = connection.knownHostKeys;
     if (known === null) return;
-    cachedCards = known.size > 0 ? pruneRealmCards(known, storage) : readCachedRealmCards(storage);
+    cachedCards = known.size > 0 ? pruneRealmCards(known, storage, cachedCards) : cachedCards;
   };
 
   const syncFailedHosts = () => {

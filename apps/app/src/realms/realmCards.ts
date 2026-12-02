@@ -139,14 +139,26 @@ export function readCachedRealmCards(storage: CardStorage = deviceCardStorage): 
   return cards;
 }
 
-/** Replaces the cached Realm cards for one host while keeping every other known host's cards intact. */
+const mergeStoredCards = (
+  stored: ReadonlyArray<RealmCard>,
+  current: ReadonlyArray<RealmCard>,
+): ReadonlyArray<RealmCard> => {
+  if (current.length === 0) return stored;
+  const currentHostIds = new Set(current.map((card) => card.hostId));
+  return [...stored.filter((card) => !currentHostIds.has(card.hostId)), ...current];
+};
+
+/** Replaces the cached Realm cards for one host while keeping every other known host's cards intact, even when storage refuses writes. */
 export function saveHostRealmCards(
   hostId: string,
   hostName: string,
   realms: ReadonlyArray<Realm>,
   storage: CardStorage = deviceCardStorage,
+  current: ReadonlyArray<RealmCard> = [],
 ): ReadonlyArray<RealmCard> {
-  const otherHostCards = readCachedRealmCards(storage).filter((card) => card.hostId !== hostId);
+  const otherHostCards = mergeStoredCards(readCachedRealmCards(storage), current).filter(
+    (card) => card.hostId !== hostId,
+  );
   const hostCards = [...realms].sort(compareByPosition).map((realm) => cardOfRealm(realm, hostId, hostName, false));
   const combined = [...otherHostCards, ...hostCards];
   storage.setItem(realmCardsStorageKey, JSON.stringify(combined.map(storedCardOf)));
@@ -170,8 +182,9 @@ export function removeHostRealmCards(
 export function pruneRealmCards(
   knownHostKeys: ReadonlySet<string>,
   storage: CardStorage = deviceCardStorage,
+  current: ReadonlyArray<RealmCard> = [],
 ): ReadonlyArray<RealmCard> {
-  const cards = readCachedRealmCards(storage);
+  const cards = mergeStoredCards(readCachedRealmCards(storage), current);
   const kept = cards.filter((card) => knownHostKeys.has(card.hostId));
   if (kept.length === cards.length) return cards;
   storage.setItem(realmCardsStorageKey, JSON.stringify(kept.map(storedCardOf)));

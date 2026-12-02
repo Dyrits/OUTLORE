@@ -7,7 +7,13 @@ import {
   type QuickOpenOutpostItem,
   type QuickOpenQuestItem,
 } from "../../src/shell/quickOpen";
-import { nextQuickOpenIndex } from "../../src/shell/quickOpen/quickOpenKeys";
+import {
+  captureQuickOpenFocus,
+  clampQuickOpenIndex,
+  isQuickOpenSearchTarget,
+  nextQuickOpenIndex,
+  quickOpenKeyActionOf,
+} from "../../src/shell/quickOpen/quickOpenKeys";
 import { groupQuickOpenEntries, quickOpenActions, rankQuickOpen } from "../../src/shell/quickOpen/quickOpenRules";
 
 const sampleQuests: readonly QuickOpenQuestItem[] = [
@@ -173,6 +179,62 @@ describe("ranking Quick open entries", () => {
     expect(nextQuickOpenIndex(3, 1, 4)).toBe(0);
     expect(nextQuickOpenIndex(0, 1, 0)).toBe(0);
   });
+
+  it("clamps a stored active index before stepping with Arrow keys after results shrink", () => {
+    expect(clampQuickOpenIndex(4, 2)).toBe(1);
+    expect(clampQuickOpenIndex(4, 0)).toBe(0);
+    // Stored index 4 in a 2-row list highlights row 1, so ArrowDown wraps to 0 and ArrowUp moves to 0.
+    expect(nextQuickOpenIndex(4, 1, 2)).toBe(0);
+    expect(nextQuickOpenIndex(4, -1, 2)).toBe(0);
+    // Stored index 4 in a 3-row list highlights row 2, so ArrowDown wraps to 0 and ArrowUp moves to 1.
+    expect(nextQuickOpenIndex(4, 1, 3)).toBe(0);
+    expect(nextQuickOpenIndex(4, -1, 3)).toBe(1);
+  });
+
+  it("scopes Enter and Mod+Enter to the search input while keeping Escape and arrows active on dialog buttons", () => {
+    const searchInput = { tag: "input" };
+    const closeButton = { tag: "button" };
+    expect(isQuickOpenSearchTarget(searchInput, searchInput)).toBe(true);
+    expect(isQuickOpenSearchTarget(closeButton, searchInput)).toBe(false);
+    expect(isQuickOpenSearchTarget(closeButton, null)).toBe(false);
+
+    const enterKey = { ctrlKey: false, isComposing: false, key: "Enter", metaKey: false };
+    const modEnterKey = { ctrlKey: false, isComposing: false, key: "Enter", metaKey: true };
+    const escapeKey = { ctrlKey: false, isComposing: false, key: "Escape", metaKey: false };
+    const downKey = { ctrlKey: false, isComposing: false, key: "ArrowDown", metaKey: false };
+    const upKey = { ctrlKey: false, isComposing: false, key: "ArrowUp", metaKey: false };
+
+    expect(quickOpenKeyActionOf(enterKey, true, true)).toBe("open");
+    expect(quickOpenKeyActionOf(modEnterKey, true, true)).toBe("openInSplit");
+    expect(quickOpenKeyActionOf(enterKey, true, false)).toBeNull();
+    expect(quickOpenKeyActionOf(modEnterKey, true, false)).toBeNull();
+    expect(quickOpenKeyActionOf(escapeKey, true, false)).toBe("close");
+    expect(quickOpenKeyActionOf(downKey, true, false)).toBe("next");
+    expect(quickOpenKeyActionOf(upKey, true, false)).toBe("previous");
+  });
+
+  it("captures the previously focused control before focusing the search input and restores it on close", () => {
+    const events: string[] = [];
+    let focused: { readonly focus: () => void } | null = null;
+    const trigger = {
+      focus: () => {
+        focused = trigger;
+        events.push("focus:trigger");
+      },
+    };
+    const searchInput = {
+      focus: () => {
+        focused = searchInput;
+        events.push("focus:input");
+      },
+    };
+    trigger.focus();
+    const restore = captureQuickOpenFocus(focused, searchInput);
+    expect(focused).toBe(searchInput);
+    restore();
+    expect(focused).toBe(trigger);
+    expect(events).toEqual(["focus:trigger", "focus:input", "focus:trigger"]);
+  });
 });
 
 describe("rendering QuickOpenModal", () => {
@@ -233,5 +295,6 @@ describe("rendering QuickOpenModal", () => {
     );
     expect(markup).toContain("Close");
     expect(markup).not.toContain("Enter to open");
+    expect(markup.toLowerCase()).not.toContain("autofocus");
   });
 });

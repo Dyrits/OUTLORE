@@ -1,6 +1,6 @@
 import type { Realm, RealmId, RealmLook, RealmTheme } from "@outlore/contracts";
 import type { ServiceClient } from "../foundation/client";
-import type { RealmCard } from "./realmCards";
+import { defaultRealmCard, hostKeyOf, mergeRealmCards, type RealmCard, realmKeyOf } from "./realmCards";
 
 // Types and pure helpers for the Realm store (ADR 0030).
 
@@ -29,6 +29,9 @@ export type RealmStoreConnection = {
   readonly onChooseHost: (hostId: string | null) => void;
 };
 
+/** One host's current Realm list paired with its host key. */
+export type HostRealms = { readonly hostKey: string; readonly realms: ReadonlyArray<Realm> };
+
 /** Subscribable Realm store owned by RealmProvider and driven directly in tests. */
 export interface RealmStore {
   readonly dispose: () => void;
@@ -38,18 +41,129 @@ export interface RealmStore {
   readonly subscribe: (listener: () => void) => () => void;
 }
 
+/** Monotonic per-Realm sequence tracker reconciling overlapping optimistic appearance updates. */
+export interface AppearanceTracker {
+  readonly begin: (hostKey: string, realmId: RealmId) => number;
+  readonly hasInFlight: (hostKey: string, realmId: RealmId) => boolean;
+  readonly inFlightMap: () => ReadonlyMap<string, number>;
+  readonly settleFailure: (hostKey: string, realmId: RealmId, sequence: number) => boolean;
+  readonly settleSuccess: (
+    hostKey: string,
+    realmId: RealmId,
+    sequence: number | null,
+  ) => { readonly shouldOverwriteLive: boolean; readonly shouldUpdateConfirmed: boolean };
+}
+
+/** Creates a monotonic sequence tracker per `(hostKey, realmId)` for optimistic appearance requests. */
+export function createAppearanceTracker(): AppearanceTracker {
+  let nextSequence = 0;
+  const latest = new Map<string, number>();
+  const confirmed = new Map<string, number>();
+  const inFlight = new Map<string, number>();
+  const keyOf = (hostKey: string, realmId: RealmId) => realmKeyOf({ hostId: hostKey, id: realmId });
+
+  return {
+    begin: (hostKey, realmId) => {
+      const key = keyOf(hostKey, realmId);
+      nextSequence += 1;
+      latest.set(key, nextSequence);
+      inFlight.set(key, nextSequence);
+      return nextSequence;
+    },
+    hasInFlight: (hostKey, realmId) => inFlight.has(keyOf(hostKey, realmId)),
+    inFlightMap: () => inFlight,
+    settleFailure: (hostKey, realmId, sequence) => {
+      const key = keyOf(hostKey, realmId);
+      if (inFlight.get(key) === sequence) inFlight.delete(key);
+      return latest.get(key) === sequence;
+    },
+    settleSuccess: (hostKey, realmId, sequence) => {
+      const key = keyOf(hostKey, realmId);
+      if (sequence === null) return { shouldOverwriteLive: !inFlight.has(key), shouldUpdateConfirmed: true };
+      if (inFlight.get(key) === sequence) inFlight.delete(key);
+      const shouldUpdateConfirmed = sequence >= (confirmed.get(key) ?? 0);
+      if (shouldUpdateConfirmed) confirmed.set(key, sequence);
+      return { shouldOverwriteLive: latest.get(key) === sequence, shouldUpdateConfirmed };
+    },
+  };
+}
+
 /** The client when it is connected to the chosen host, else null: a client still bound to the previous host lists its Realms. */
 export const clientForHost = (client: ServiceClient | null, hostId: string | null): ServiceClient | null =>
   client !== null && client.hostId === hostId ? client : null;
 
-const appearanceKeyOf = (realm: Realm) => JSON.stringify([realm.theme, realm.look]);
+/** Replaces one Realm in a list by identifier, leaving every other Realm unchanged. */
+export const replaceRealm = (realms: ReadonlyArray<Realm>, updated: Realm): ReadonlyArray<Realm> =>
+  realms.map((realm) => (realm.id === updated.id ? updated : realm));
 
-/** The Realms after the host refused `attempted`: back to `before`, unless a newer change has replaced it meanwhile. */
+/** Keeps in-flight optimistic appearance fields on top of a refreshed host Realm list. */
+export const mergePendingRealms = (
+  nextRealms: ReadonlyArray<Realm>,
+  liveRealms: ReadonlyArray<Realm> | null,
+  hostKey: string,
+  inFlight: ReadonlyMap<string, number>,
+): ReadonlyArray<Realm> => {
+  if (liveRealms === null || inFlight.size === 0) return nextRealms;
+  return nextRealms.map((realm) => {
+    if (!inFlight.has(realmKeyOf({ hostId: hostKey, id: realm.id }))) return realm;
+    const pending = liveRealms.find((candidate) => candidate.id === realm.id);
+    return pending === undefined ? realm : { ...realm, look: pending.look, theme: pending.theme };
+  });
+};
+
+/** The Realms after a failed appearance update: restored from `confirmed` when `isLatest`, else kept as they are. */
 export const appearanceAfterFailure = (
-  realms: ReadonlyArray<Realm>,
-  before: Realm,
-  attempted: Realm,
-): ReadonlyArray<Realm> =>
-  realms.map((realm) =>
-    realm.id === attempted.id && appearanceKeyOf(realm) === appearanceKeyOf(attempted) ? before : realm,
+  liveRealms: ReadonlyArray<Realm>,
+  confirmedRealms: ReadonlyArray<Realm>,
+  realmId: RealmId,
+  isLatest: boolean,
+): ReadonlyArray<Realm> => {
+  if (!isLatest) return liveRealms;
+  const confirmed = confirmedRealms.find((realm) => realm.id === realmId);
+  return confirmed === undefined ? liveRealms : replaceRealm(liveRealms, confirmed);
+};
+
+/** Computes the immutable RealmContextValue snapshot for the store's current connection, cards, and active selections. */
+export function realmSnapshotOf(input: {
+  readonly activeByHost: Readonly<Record<string, RealmId>>;
+  readonly appearanceFailure: string | null;
+  readonly cachedCards: ReadonlyArray<RealmCard>;
+  readonly connection: RealmStoreConnection;
+  readonly failedHosts: ReadonlySet<string>;
+  readonly liveRealms: ReadonlyArray<Realm> | null;
+  readonly switchRealm: (card: RealmCard) => void;
+  readonly updateActiveLook: (look: RealmLook) => void;
+  readonly updateActiveTheme: (theme: RealmTheme) => void;
+}): RealmContextValue {
+  const { connection } = input;
+  const liveHostKey = hostKeyOf(connection.hostId);
+  const realms = mergeRealmCards(
+    liveHostKey,
+    connection.hostName,
+    input.liveRealms,
+    connection.isReachable,
+    input.cachedCards,
+    input.failedHosts,
   );
+  const hostCards = realms.filter((card) => card.hostId === liveHostKey);
+  const rememberedId = Object.hasOwn(input.activeByHost, liveHostKey) ? input.activeByHost[liveHostKey] : null;
+  const rememberedCard = rememberedId === null ? null : (hostCards.find((card) => card.id === rememberedId) ?? null);
+  const matchedCard = rememberedCard ?? hostCards[0] ?? null;
+  const activeRealm = matchedCard ?? {
+    ...defaultRealmCard,
+    hostId: liveHostKey,
+    hostName: connection.hostName,
+    isReachable: connection.isReachable,
+  };
+  return {
+    activeRealm,
+    activeRealmId: activeRealm.id,
+    appearanceFailure: input.appearanceFailure,
+    hasActiveRealmCard: matchedCard !== null,
+    isUnreachable: !connection.isReachable || !activeRealm.isReachable,
+    realms,
+    switchRealm: input.switchRealm,
+    updateActiveLook: input.updateActiveLook,
+    updateActiveTheme: input.updateActiveTheme,
+  };
+}
