@@ -26,6 +26,7 @@ import { PermissionsSetting } from "./permissionsSetting";
 import { PhoneUseCard } from "./phoneUse";
 import { PresetsCard } from "./presetsCard";
 import { ProvidersSection } from "./providers";
+import { RealmSettingsSection } from "./realmSettingsSection";
 import { RemoteAccessCard } from "./remoteAccessCard";
 import { SettingsCard, SettingsHeading, SettingsMenu, SettingsRule } from "./settingsParts";
 import type { SettingsSectionId } from "./settingsSections";
@@ -175,6 +176,9 @@ export function SettingsScreen({
                 onChanged={harnesses.setData}
                 onRefresh={harnesses.refresh}
               />
+            </Section>
+            <Section active={active} id="realms">
+              <RealmSettingsSection client={client} />
             </Section>
             <Section active={active} id="companions">
               <WorkshopTabsProvider>

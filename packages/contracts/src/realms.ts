@@ -139,3 +139,15 @@ export const RealmActivity = Schema.Struct({
   running: Schema.Array(RealmActivityRow),
 });
 export type RealmActivity = typeof RealmActivity.Type;
+
+/** One errand found by name for Quick open: where to open it, and the quest and Outpost it belongs to. */
+export const ErrandMatch = Schema.Struct({
+  missionId: MissionId,
+  outpostId: Schema.NullOr(WorkspaceId),
+  outpostName: Schema.NullOr(Schema.String),
+  questTitle: Schema.String,
+  state: ThreadState,
+  threadId: ThreadId,
+  title: Schema.String,
+});
+export type ErrandMatch = typeof ErrandMatch.Type;

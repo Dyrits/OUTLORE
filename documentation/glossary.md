@@ -244,6 +244,10 @@ _Avoid_: Layout (taken by Islands and Flat), saved view, workspace
 A shortcut in the sidebar to an Outpost or to a quest's Arrangement. Unpinning removes only the shortcut, never the quest or its remembered Arrangement.
 _Avoid_: Favorite, bookmark
 
+**Quick open**:
+The search window opened over the panes (from the sidebar's search field, ⌘K or ⌘T) that reaches quests, errands, Outposts, other Realms and actions by name (CHG-0867, mounted in CHG-0891).
+_Avoid_: Command palette, launcher
+
 **Borderlands**:
 The sidebar section and stored placement for quests with no realm (from 0.3.0-Alpha, no Outpost: each Realm has its own Borderlands).
 These quests have their own lore and global lore.

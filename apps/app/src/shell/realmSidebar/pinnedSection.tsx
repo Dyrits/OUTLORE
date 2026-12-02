@@ -17,20 +17,23 @@ export type PinnedSectionProps = {
 /** One small row for each Pin: the quest, a map of its panes on this device, its state, its place, and Unpin. */
 export function PinnedSection({ missions, onOpenMission, onUnpin, panes, selectedMissionId }: PinnedSectionProps) {
   const styles = useRealmSidebarStyles();
-  if (missions.length === 0) return null;
   return (
     <View style={styles.pinsSection}>
       <Text style={styles.heading}>Pinned</Text>
-      {missions.map((mission) => (
-        <PinRow
-          isSelected={selectedMissionId === mission.id}
-          key={mission.id}
-          mission={mission}
-          onOpenMission={onOpenMission}
-          onUnpin={onUnpin}
-          panes={panes}
-        />
-      ))}
+      {missions.length === 0 ? (
+        <Text style={styles.hint}>Nothing pinned.</Text>
+      ) : (
+        missions.map((mission) => (
+          <PinRow
+            isSelected={selectedMissionId === mission.id}
+            key={mission.id}
+            mission={mission}
+            onOpenMission={onOpenMission}
+            onUnpin={onUnpin}
+            panes={panes}
+          />
+        ))
+      )}
     </View>
   );
 }

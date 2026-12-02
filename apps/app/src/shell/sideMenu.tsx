@@ -3,6 +3,7 @@ import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDim
 import { CrestPill, crestKeyOf, crestPillRealmsOf, realmCardOfKey, useCrestPillStyle } from "../crest";
 import { HostMenuContext } from "../foundation/hostContext";
 import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { useRealmCreation } from "../realmManagement";
 import { useRealms } from "../realms";
 import { menuPlaces, type Place } from "./placeCatalog";
 
@@ -43,6 +44,7 @@ export function SideMenu({
   }, [isOpen, slide]);
   const hostMenu = useContext(HostMenuContext);
   const { activeRealm, realms, switchRealm } = useRealms();
+  const { open: openRealmCreation } = useRealmCreation();
   const crestPillStyle = useCrestPillStyle();
   if (!isMounted) return null;
   const renderPlaces = (isWanted: (place: Place) => boolean) =>
@@ -127,6 +129,10 @@ export function SideMenu({
         <View style={local.crestFooter}>
           <CrestPill
             activeKey={crestKeyOf(activeRealm)}
+            onAddRealm={() => {
+              onClose();
+              openRealmCreation();
+            }}
             onSelectRealm={(key) => {
               const target = realmCardOfKey(realms, key);
               if (target !== null) switchRealm(target);

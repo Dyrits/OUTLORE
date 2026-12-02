@@ -1,4 +1,4 @@
-import type { ReplyToMessageResult } from "@outlore/contracts";
+import type { RealmId, ReplyToMessageResult } from "@outlore/contracts";
 import {
   type AccountId,
   type EffortChoice,
@@ -55,6 +55,8 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
   readonly messageId: string;
   /** The outpost's folder a quest starts in, from the Chronicle's outpost menu; an errand always follows its quest. */
   readonly outpostPath: string | null;
+  /** The Realm the owner is in; only a Chronicle Reply's quest with no Outpost takes it. */
+  readonly realmId: RealmId | null;
   /** The first message, or null to start an empty quest in the Chronicle, which its own composer then fills. */
   readonly text: string | null;
 }) {
@@ -88,8 +90,8 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
         firstMessage: input.text,
         outpost: null,
         outpostId: message.workspaceId,
-        // The quest takes the Realm of Chronicler's conversation: its Outpost's, or the default Realm's for the Borderlands.
-        realmId: null,
+        // An Outpost's Realm is its quests'; with none, the quest goes in the Borderlands of the Realm the owner replies from.
+        realmId: message.workspaceId === null && input.outpostPath === null ? input.realmId : null,
         shouldInheritOutpostPermissions: true,
         shouldRememberChoices: input.text !== null,
         // The reply carries the Companion the owner chose.

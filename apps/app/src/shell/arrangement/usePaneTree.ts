@@ -124,11 +124,20 @@ export function usePaneTree({
     [completePaneIds, initialPaneId, ownerState],
   );
 
+  // Panes the owner opened while the complete list still lacked them stay in the state transitions build from until the list includes them.
+  const openedPaneIdsRef = useRef<Set<string>>(new Set());
+
   // Written after commit, so a render React discards never changes what the callbacks on screen act on.
-  const stateRef = useRef(state);
+  const stateRef = useRef<ScopedPaneTreeState>(ownerState);
   useLayoutEffect(() => {
-    stateRef.current = state;
-  }, [state]);
+    if (completePaneIds !== null) {
+      for (const paneId of completePaneIds) {
+        openedPaneIdsRef.current.delete(paneId);
+      }
+    }
+    const keptPaneIds = completePaneIds === null ? null : new Set([...completePaneIds, ...openedPaneIdsRef.current]);
+    stateRef.current = shownStateOf(ownerState, keptPaneIds, initialPaneId);
+  }, [completePaneIds, initialPaneId, ownerState]);
 
   const commitResize = usePaneTreeSaving({
     auxiliaryPaneIds,
@@ -141,14 +150,18 @@ export function usePaneTree({
   });
 
   const commitTransition = useCallback(
-    (updater: (current: PaneTreeState) => PaneTreeState, persistMode: PersistMode = "immediate") => {
+    (
+      updater: (current: PaneTreeState) => PaneTreeState,
+      persistMode: PersistMode = "immediate",
+    ): ScopedPaneTreeState | null => {
       const current = stateRef.current;
-      if (current.scopeKey !== scopeKey) return;
+      if (current.scopeKey !== scopeKey) return null;
       const changed = updater(current);
-      if (changed === current) return;
+      if (changed === current) return null;
       const next: ScopedPaneTreeState = { ...changed, persistMode, revision: current.revision + 1, scopeKey };
       stateRef.current = next;
       setState(next);
+      return next;
     },
     [scopeKey],
   );
@@ -166,6 +179,7 @@ export function usePaneTree({
         };
         stateRef.current = next;
         setState(next);
+        openedPaneIdsRef.current.add(newPaneId);
       }
       return outcome.result;
     },
@@ -173,8 +187,10 @@ export function usePaneTree({
   );
 
   const splitDown = useCallback(
-    (sourcePaneId: string, newPaneId: string) =>
-      commitTransition((current) => splitStateOf(current, sourcePaneId, newPaneId)),
+    (sourcePaneId: string, newPaneId: string) => {
+      const next = commitTransition((current) => splitStateOf(current, sourcePaneId, newPaneId));
+      if (next !== null) openedPaneIdsRef.current.add(newPaneId);
+    },
     [commitTransition],
   );
 

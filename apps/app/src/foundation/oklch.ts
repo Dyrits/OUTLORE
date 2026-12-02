@@ -129,18 +129,21 @@ export function oklchToHex(color: Oklch): string {
 
 type Direction = "dark" | "light";
 
-/** Bisects lightness toward the direction's bound until every other color reaches minRatio, shaping each candidate on the way. */
+/** The color at a clamp direction's far end, black or white, kept when no color verifies against the floor. */
+export const endpointOf = (direction: Direction): string => (direction === "dark" ? "#000000" : "#ffffff");
+
+/**
+ * Bisects lightness toward the direction's bound until every other color reaches minRatio, shaping each candidate on the way; null when even the endpoint misses minRatio, so the floor is unattainable in this direction.
+ */
 const clampLightness = (
   color: Oklch,
   others: ReadonlyArray<string>,
   minRatio: number,
   direction: Direction,
   shape: (candidate: Oklch) => Oklch,
-): string => {
-  const passes = (candidate: Oklch): boolean => {
-    const hex = oklchToHex(candidate);
-    return others.every((other) => contrastOf(hex, other) >= minRatio);
-  };
+): string | null => {
+  const reaches = (hex: string): boolean => others.every((other) => contrastOf(hex, other) >= minRatio);
+  const passes = (candidate: Oklch): boolean => reaches(oklchToHex(candidate));
   if (passes(color)) return oklchToHex(color);
   const bound = direction === "dark" ? 0.04 : 0.99;
   const at = (lightness: number) => shape({ chroma: color.chroma, hue: color.hue, lightness });
@@ -155,22 +158,23 @@ const clampLightness = (
   if (passes(settled)) return oklchToHex(settled);
   const neutral = { chroma: 0, hue: color.hue, lightness: bound };
   if (passes(neutral)) return oklchToHex(neutral);
-  // The bound stops short of white and black; past it there is no color left in this direction, so a floor they miss cannot be reached.
-  return direction === "dark" ? "#000000" : "#ffffff";
+  // The bound stops short of white and black, the endpoints past it; a floor they miss is unattainable in this direction and reported instead of an endpoint that was never verified.
+  const endpoint = endpointOf(direction);
+  return reaches(endpoint) ? endpoint : null;
 };
 
-/** Shifts a background color's OKLCH lightness toward dark or light until its contrast against every foreground reaches minRatio. */
+/** Shifts a background color's OKLCH lightness toward dark or light until its contrast against every foreground reaches minRatio; null when the floor is unattainable in that direction. */
 export const clampSurfaceForContrast = (
   surface: Oklch,
   foregrounds: ReadonlyArray<string>,
   minRatio: number,
   direction: Direction,
-): string => clampLightness(surface, foregrounds, minRatio, direction, avoidWarmMud);
+): string | null => clampLightness(surface, foregrounds, minRatio, direction, avoidWarmMud);
 
-/** Shifts a foreground color's OKLCH lightness away from every background until its contrast reaches minRatio. */
+/** Shifts a foreground color's OKLCH lightness away from every background until its contrast reaches minRatio; null when the floor is unattainable in that direction. */
 export const clampForegroundForContrast = (
   foreground: Oklch,
   backgrounds: ReadonlyArray<string>,
   minRatio: number,
   direction: Direction,
-): string => clampLightness(foreground, backgrounds, minRatio, direction, (candidate) => candidate);
+): string | null => clampLightness(foreground, backgrounds, minRatio, direction, (candidate) => candidate);

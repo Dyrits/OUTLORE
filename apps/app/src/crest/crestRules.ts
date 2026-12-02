@@ -1,7 +1,7 @@
 import type { RealmCrest } from "@outlore/contracts";
 import { luminanceOf } from "../foundation/colorMix";
 import { emblemPaths } from "../foundation/emblems";
-import { avoidWarmMud, clampForegroundForContrast, oklchToHex } from "../foundation/oklch";
+import { avoidWarmMud, clampForegroundForContrast, endpointOf, oklchToHex } from "../foundation/oklch";
 
 // Pure crest shuffling and WCAG-verified shield color math (CHG-0866).
 
@@ -18,6 +18,9 @@ export type CrestColors = {
   readonly ink: string;
   readonly stroke: string;
 };
+
+/** The Crest hues an editor offers, every ten degrees around the wheel. */
+export const crestHueSteps: ReadonlyArray<number> = Array.from({ length: 36 }, (_, index) => index * 10);
 
 /** Generates a fresh Crest emblem and hue, optionally seeded for deterministic results. */
 export function shuffleCrest(seed: number = Math.random()): RealmCrest {
@@ -41,6 +44,6 @@ export function crestColorsOf(hue: number): CrestColors {
     direction === "dark"
       ? { chroma: 0.02, hue: cleanHue, lightness: 0.16 }
       : { chroma: 0.015, hue: cleanHue, lightness: 0.96 };
-  const ink = clampForegroundForContrast(inkStart, [fill], 4.5, direction);
+  const ink = clampForegroundForContrast(inkStart, [fill], 4.5, direction) ?? endpointOf(direction);
   return { fill, ink, stroke };
 }

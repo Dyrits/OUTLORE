@@ -1,7 +1,9 @@
 import type { MissionId, MissionSummary, ThreadId, WorkspaceId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
 import {
+  type FlyoutHandlers,
   type FlyoutTarget,
+  flyoutActionsOf,
   flyoutMissionsOf,
   flyoutTitleOf,
   isSameFlyoutTarget,
@@ -78,5 +80,44 @@ describe("telling flyouts apart", () => {
     expect(flyoutTitleOf({ kind: "borderlands" }, [])).toBe("Borderlands");
     expect(flyoutTitleOf({ kind: "rituals" }, [])).toBe("Rituals");
     expect(flyoutTitleOf(outpost, [{ id: core, lastActivityAt: 0, name: "Core", pinnedAt: null }])).toBe("Core");
+  });
+});
+
+const dispatchedBy = (target: FlyoutTarget, isPinned = false) => {
+  const dispatched: string[] = [];
+  const handlers: FlyoutHandlers = {
+    onNewQuestInBorderlands: () => dispatched.push("quest in the Borderlands"),
+    onNewQuestInOutpost: (id) => dispatched.push(`quest in ${id}`),
+    onNewRitualInOutpost: (id) => dispatched.push(`Ritual in ${id}`),
+    onOpenBorderlands: () => dispatched.push("Borderlands channel"),
+    onOpenChannel: (id) => dispatched.push(`channel of ${id}`),
+    onPinOutpost: (id, isPinning) => dispatched.push(`${isPinning ? "pin" : "unpin"} ${id}`),
+  };
+  const actions = flyoutActionsOf(target, handlers, isPinned);
+  const offered = Object.entries(actions).flatMap(([name, run]) => (run === undefined ? [] : [{ name, run }]));
+  for (const action of offered) action.run();
+  return { dispatched, offered: offered.map((action) => action.name) };
+};
+
+describe("acting from a flyout", () => {
+  it("sends an Outpost flyout's actions to that Outpost", () => {
+    expect(dispatchedBy(outpost).dispatched).toEqual([
+      "quest in core",
+      "Ritual in core",
+      "channel of core",
+      "pin core",
+    ]);
+    expect(dispatchedBy(outpost, true).dispatched).toContain("unpin core");
+  });
+
+  it("sends the Borderlands flyout's actions to the Borderlands", () => {
+    expect(dispatchedBy({ kind: "borderlands" }).dispatched).toEqual([
+      "quest in the Borderlands",
+      "Borderlands channel",
+    ]);
+  });
+
+  it("offers no action of another place in the Rituals flyout", () => {
+    expect(dispatchedBy({ kind: "rituals" })).toEqual({ dispatched: [], offered: [] });
   });
 });

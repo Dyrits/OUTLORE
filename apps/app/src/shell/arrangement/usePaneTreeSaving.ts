@@ -18,7 +18,7 @@ type PaneTreeSaving = {
   readonly ownerState: ScopedPaneTreeState;
   /** The quest saved, or null when the panes belong to no quest and nothing is recorded. */
   readonly questId: string | null;
-  /** The committed state on screen, saved for a quest opened for the first time. */
+  /** The committed state transitions build from, saved for a quest opened for the first time. */
   readonly stateRef: RefObject<ScopedPaneTreeState>;
   readonly storage: ArrangementStorage | undefined;
   /** Panes that never persist, such as the shell's errand starter: the save drops them. */

@@ -114,6 +114,11 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
     );
   };
 
+  const markActiveRealm = (): (() => boolean) => {
+    const marked = realmKeyOf(snapshot.activeRealm);
+    return () => realmKeyOf(snapshot.activeRealm) === marked;
+  };
+
   const updateActiveTheme = (theme: RealmTheme) => updateAppearance({ theme });
   const updateActiveLook = (look: RealmLook) => updateAppearance({ look });
 
@@ -125,6 +130,7 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
       connection,
       failedHosts,
       liveRealms: currentLiveRealms(),
+      markActiveRealm,
       switchRealm,
       updateActiveLook,
       updateActiveTheme,

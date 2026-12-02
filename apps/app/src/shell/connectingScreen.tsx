@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { CrestPill, crestKeyOf, crestPillRealmsOf, realmCardOfKey } from "../crest";
 import type { ServiceClient } from "../foundation/client";
+import { useRealmCreation } from "../realmManagement";
 import { useRealms } from "../realms";
 import { HostUpdateOffer, UpdateNotice } from "../updates";
 import { AppStatusBar } from "./appStatusBar";
@@ -45,6 +46,7 @@ export function ConnectingScreen({
 }: ConnectingScreenProps) {
   const styles = useAppStyles();
   const { activeRealm, isUnreachable, realms, switchRealm } = useRealms();
+  const { open: openRealmCreation } = useRealmCreation();
   const headline = isUnreachable ? `${activeRealm.name}'s host is unreachable` : status.message;
 
   return (
@@ -85,6 +87,7 @@ export function ConnectingScreen({
         <View style={styles.crestPillSlot}>
           <CrestPill
             activeKey={crestKeyOf(activeRealm)}
+            onAddRealm={openRealmCreation}
             onSelectRealm={(key) => {
               const target = realmCardOfKey(realms, key);
               if (target !== null) switchRealm(target);

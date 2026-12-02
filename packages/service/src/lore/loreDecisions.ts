@@ -1,4 +1,4 @@
-import type { LoreChangeKind, LoreChangeStatus, LoreKind, LoreOrigin } from "@outlore/contracts";
+import type { LoreChangeKind, LoreChangeStatus, LoreKind, LoreOrigin, RealmId } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
@@ -9,6 +9,7 @@ import {
   correctLoreEntry,
   deleteLoreEntry,
   insertLoreEntry,
+  insertOwnerLoreEntry,
   moveLoreEntry,
   pinLoreEntry,
   replaceLoreEntry,
@@ -129,6 +130,24 @@ const requireLoreEntry = (loreEntryId: string) =>
   readLoreEntry(loreEntryId).pipe(
     Effect.flatMap((row) => (row === null ? notFound("No such lore entry.") : Effect.succeed(row))),
   );
+
+/**
+ * The owner saves lore at an active Realm's scope, as the Lore page offers; a Realm that is archived or gone is refused, and the entry rests on nothing and is saved by the owner. Callers run it in a transaction.
+ */
+export const saveLoreEntryByOwner = Effect.fnUntraced(function* (realmId: RealmId, kind: LoreKind, text: string) {
+  const problem = textProblemOf(text);
+  if (problem !== null) return yield* invalid(`Not saved: ${problem}.`);
+  const sql = yield* SqlClient.SqlClient;
+  const [realm] = yield* sql<{ readonly archivedAt: number | null }>`
+    SELECT archived_at AS archivedAt FROM realms WHERE id = ${realmId}`;
+  if (realm === undefined) return yield* notFound(`Realm ${realmId} not found.`);
+  if (realm.archivedAt !== null) return yield* invalid("This Realm is archived: restore it before saving lore in it.");
+  return yield* insertOwnerLoreEntry({
+    kind,
+    placement: { realmId, scope: "Realm", threadId: null, workspaceId: null },
+    text,
+  });
+});
 
 /** The owner corrects a lore entry's text. Callers run it in a transaction. */
 export const editLoreEntryByOwner = Effect.fnUntraced(function* (loreEntryId: string, text: string) {

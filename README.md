@@ -335,7 +335,7 @@ In PowerShell, set a variable with `$env:OUTLORE_HARNESS = "fake"` before runnin
 
 | Variable | Purpose |
 | --- | --- |
-| `OUTLORE_DATA_DIR` | Override the application data folder; use an absolute path for an isolated development session. |
+| `OUTLORE_DATA_DIR` | Override the application data folder; use an absolute path for an isolated development session. The installed app's own folder (`~/Library/Application Support/Outlore` on macOS) is refused: copy it and point this at the copy to try a build on real data. |
 | `OUTLORE_<HARNESS>_PATH` | Override a harness's executable, such as `OUTLORE_CLAUDE_PATH`, `OUTLORE_CODEX_PATH`, `OUTLORE_OPENCODE_PATH`, or `OUTLORE_VIBE_PATH`; also `HERMES`, `MUSE`, `PI`, `CURSOR`, `COPILOT`, `CLINE`, `DEVIN`, and `ANTIGRAVITY`. |
 | `OUTLORE_HARNESS=fake` | Replace real harnesses with the echo harness. |
 | `OUTLORE_UPDATE_URL` | With `OUTLORE_DATA_DIR` set, the packaged macOS app reads this release list instead of GitHub's; for [checking updates](documentation/verification/2026-11-13-app-updates.md). |

@@ -6,34 +6,28 @@ import { type FlyoutTarget, isSameFlyoutTarget } from "./flyoutRules";
 import { filterOutposts, type OutpostLineItem, orderOutpostLine } from "./outpostLineRules";
 import { useOutpostLineStyles } from "./outpostLineStyles";
 
-/** A chip of the line that does something at once, such as opening a page. */
-export type LineShortcut = { readonly label: string; readonly onPress: () => void };
-
 /** Props for the Outposts line: its chips, its overflow search list, and the flyout it asks for. */
 export type OutpostLineProps = {
   /** The flyout on show, which its chip marks. */
   readonly flyout: FlyoutTarget | null;
   readonly onChooseFlyout: (target: FlyoutTarget) => void;
-  /** Starts a new Outpost; the chip is left out when it is not given. */
+  /** Starts a new Outpost; the overflow list offers it, and the trailing chip stays when it is not given. */
   readonly onNewOutpost?: (() => void) | undefined;
   readonly outposts: ReadonlyArray<OutpostLineItem>;
   /** The Outpost whose channel is open. */
   readonly selectedOutpostId?: string | null;
-  /** Further pages that sit on the line after the flyouts' chips. */
-  readonly shortcuts?: ReadonlyArray<LineShortcut>;
 };
 
 const borderlands: FlyoutTarget = { kind: "borderlands" };
 const rituals: FlyoutTarget = { kind: "rituals" };
 
-/** The Outposts line: up to four Outposts, "+N" for the rest, the Borderlands and Rituals chips, a new-Outpost chip, and the shortcuts given. */
+/** The Outposts line: up to four Outposts, a trailing chip for the rest, and the Borderlands and Rituals chips. */
 export function OutpostLine({
   flyout,
   onChooseFlyout,
   onNewOutpost,
   outposts,
   selectedOutpostId = null,
-  shortcuts = [],
 }: OutpostLineProps) {
   const { colors } = useTheme();
   const styles = useOutpostLineStyles();
@@ -52,14 +46,7 @@ export function OutpostLine({
       accessibilityState={{ selected: isActive }}
       key={key}
       onPress={onPress}
-      style={(state) => [
-        styles.control,
-        styles.chip,
-        styles.outpostChip,
-        handCursor,
-        isHovered(state) && styles.hovered,
-        isActive && styles.chipActive,
-      ]}
+      style={(state) => [styles.chip, handCursor, isHovered(state) && styles.hovered, isActive && styles.chipActive]}
     >
       {isPinned ? <View style={styles.pinDot} /> : null}
       <Text numberOfLines={1} style={[styles.chipText, isActive && styles.chipTextActive]}>
@@ -69,6 +56,8 @@ export function OutpostLine({
   );
   const isOutpostActive = (outpost: OutpostLineItem) =>
     isSameFlyoutTarget({ id: outpost.id, kind: "outpost" }, flyout) || selectedOutpostId === outpost.id;
+  // The trailing chip opens the searchable list of the rest, and stays for it alone when every Outpost fits.
+  const shouldShowOverflow = overflowCount > 0 || onNewOutpost !== undefined;
   return (
     <View style={styles.container}>
       <Text style={styles.heading}>Outposts</Text>
@@ -82,13 +71,13 @@ export function OutpostLine({
             outpost.pinnedAt !== null,
           ),
         )}
-        {overflowCount > 0 ? (
+        {shouldShowOverflow ? (
           <Pressable
-            accessibilityLabel={`Show ${overflowCount} more outposts`}
+            accessibilityLabel={overflowCount > 0 ? `Show ${overflowCount} more outposts` : "More outposts"}
             accessibilityRole="button"
+            accessibilityState={{ selected: isOverflowOpen }}
             onPress={() => setIsOverflowOpen((open) => !open)}
             style={(state) => [
-              styles.control,
               styles.chip,
               styles.overflowChip,
               handCursor,
@@ -96,28 +85,13 @@ export function OutpostLine({
               isOverflowOpen && styles.chipActive,
             ]}
           >
-            <Text style={[styles.chipText, isOverflowOpen && styles.chipTextActive]}>{`+${overflowCount}`}</Text>
+            <Text style={[styles.chipText, isOverflowOpen && styles.chipTextActive]}>
+              {overflowCount > 0 ? `+${overflowCount}` : "＋"}
+            </Text>
           </Pressable>
         ) : null}
         {chipOf("borderlands", "Borderlands", isSameFlyoutTarget(borderlands, flyout), () => choose(borderlands))}
         {chipOf("rituals", "Rituals", isSameFlyoutTarget(rituals, flyout), () => choose(rituals))}
-        {shortcuts.map((shortcut) => chipOf(`shortcut:${shortcut.label}`, shortcut.label, false, shortcut.onPress))}
-        {onNewOutpost === undefined ? null : (
-          <Pressable
-            accessibilityLabel="Visit a new outpost"
-            accessibilityRole="button"
-            onPress={onNewOutpost}
-            style={(state) => [
-              styles.control,
-              styles.chip,
-              styles.overflowChip,
-              handCursor,
-              isHovered(state) && styles.hovered,
-            ]}
-          >
-            <Text style={styles.chipText}>＋</Text>
-          </Pressable>
-        )}
       </View>
       {isOverflowOpen ? (
         <View style={styles.panel}>
@@ -129,7 +103,7 @@ export function OutpostLine({
             style={[styles.control, styles.input, noFocusRing]}
             value={query}
           />
-          {filteredOutposts.length === 0 ? (
+          {filteredOutposts.length === 0 && onNewOutpost === undefined ? (
             <Text style={styles.muted}>No matching outposts.</Text>
           ) : (
             filteredOutposts.map((outpost) => (
@@ -146,6 +120,21 @@ export function OutpostLine({
                 </Text>
               </Pressable>
             ))
+          )}
+          {onNewOutpost === undefined ? null : (
+            <Pressable
+              accessibilityLabel="Visit a new outpost"
+              accessibilityRole="button"
+              onPress={() => {
+                setIsOverflowOpen(false);
+                onNewOutpost();
+              }}
+              style={(state) => [styles.item, handCursor, isHovered(state) && styles.hovered]}
+            >
+              <Text numberOfLines={1} style={styles.newOutpostText}>
+                New Outpost…
+              </Text>
+            </Pressable>
           )}
         </View>
       ) : null}

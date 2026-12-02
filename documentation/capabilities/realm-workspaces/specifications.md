@@ -1,6 +1,6 @@
 # Realm workspaces
 
-Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); host service, reactive theme, Crest, Realm sidebar, Quick open, and Arrangement modules are built and unit-tested across five batches (CHG-0870 to CHG-0889), `RealmSidebar` (docked, overlay and Islands), the Crest pill on the desktop and wide web, per-Realm lists and per-(host, Realm) locations are wired into the app (CHG-0890), and the split panes, the saved Arrangements and the Pins' pane map are wired on the desktop and wide web (CHG-0892), while `QuickOpenModal` (so the search field is hidden), Realm management UI, and live desktop and Android checks remain.
+Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); host service, reactive theme, Crest, Realm sidebar, Quick open, and Arrangement modules are built and unit-tested across five batches (CHG-0870 to CHG-0889), `RealmSidebar` (docked, overlay and Islands), the Crest pill on the desktop and wide web, per-Realm lists and per-(host, Realm) locations are wired into the app (CHG-0890), as is Realm management (creating a Realm, its settings in the Workshop, deleting, restoring and erasing, and lore at the Realm scope, CHG-0893), and the sidebar carries the agreed options-3 look with Quick open mounted on the desktop and wide web (CHG-0891: one usage ring in the header, the floating dock, and the `SearchErrands` errand search), and the split panes, the saved Arrangements and the Pins' pane map are wired on the desktop and wide web (CHG-0892), while live desktop and Android checks remain.
 It is planned for 0.3.0-Alpha, after one more Pre-Alpha release.
 Open items and proposals are in the [draft](draft.md); the design is in [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md).
 Technical design: [blueprint](blueprint.md).
@@ -24,6 +24,8 @@ Terms are in the [glossary](../../glossary.md): Realm, Outpost, Crest, Arrangeme
 - The first start after the update creates one Realm named **Iskios** on the host, holding every existing Outpost and every quest of no Outpost. Nothing else changes for the owner's data.
 - Each Realm has its own Borderlands: the quests of the Realm that belong to no Outpost.
 - A Realm's name is unique on its host. The Realm's Chronicle shows only that Realm's updates and reminders; the attention of other hosts' Realms is not shown.
+- The owner manages a Realm in the Workshop's Realms section: its name, Crest, theme and Look, its place among the Crests, its default Companion, its presets (for each tier Chronicler picks from, the Workshop's Companion or the Realm's own), its connectors and the Rituals of its Outposts (CHG-0893).
+- A Reply in the Chronicler's conversation with no Outpost chosen starts its quest in the Borderlands of the Realm the owner replies from (CHG-0893).
 - The owner can rename and reorder a Realm, and delete it. A host always keeps at least one Realm, so the last one cannot be deleted. Deleting a Realm that holds anything first shows a warning with the counts of its Outposts, quests and lore entries and asks to confirm; an empty Realm is deleted at once. Deleting a Realm that holds content archives it with its Outposts and quests, so it can be restored whole from the Archive; erasing it for good is a second, explicit step there.
 - The host's Chronicler conversations, the global one and the Borderlands', belong to the host and not to a Realm: when the Realm they are filed under is deleted or archived they move to another active Realm, they never count as its content, and erasing a Realm never removes them. An Outpost's Chronicler channel goes with its Outpost.
 - While something in an archived Realm is being erased, restoring that Realm and erasing it a second time are refused.
@@ -70,7 +72,7 @@ From top to bottom:
 - Each row shows the item's Outpost and state; Enter opens a quest as its Arrangement was left, or switches to it when it is already open, and ⌘Enter opens it in a new split.
 - Quests of the host's other Realms come after the current Realm's, each with its Realm's Crest, and opening one switches Realm.
 - The Realms of other hosts are listed by name only, from their cards, and opening one switches host; their quests are not searched, since one host link is open at a time.
-- The actions are New quest, New quest in an Outpost, Reopen the last closed pane, Open the Chronicle, Open the Archive and Open the Workshop, each with its shortcut.
+- The actions are New quest, New quest in an Outpost (which turns the list into the Realm's Outpost chooser), Open the Chronicle, Open the Archive, Open Lore and Open the Workshop, each with its shortcut; Reopen the last closed pane joins them once the panes are an Arrangement the app closes panes in.
 - On the phone, Quick open is a full-screen sheet opened by the search button of the side menu.
 
 ### Arrangements and Pins
