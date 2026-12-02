@@ -1,6 +1,6 @@
 # Realm workspaces
 
-Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); Batches 1 to 4 modules are built (CHG-0870 to CHG-0873, CHG-0875 to CHG-0878, CHG-0880, CHG-0881, CHG-0883 to CHG-0885), while the Realm sidebar, Quick open, desktop Crest switcher, split-pane host, and Realm management UI are not wired into the app yet.
+Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); Batches 1 to 4 modules are built (CHG-0870 to CHG-0873, CHG-0875 to CHG-0878, CHG-0880, CHG-0881, CHG-0883 to CHG-0885, CHG-0888), while the Realm sidebar, Quick open, desktop Crest switcher, split-pane host, and Realm management UI are not wired into the app yet.
 It is planned for 0.3.0-Alpha, after one more Pre-Alpha release.
 Open items and proposals are in the [draft](draft.md); the design is in [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md).
 Technical design: [blueprint](blueprint.md).

@@ -54,6 +54,36 @@ describe("updating a Realm", () => {
     ),
   );
 
+  it.effect("applies an update that requires the seeded appearance while the Realm still has it", () =>
+    withService(
+      Effect.gen(function* () {
+        const adopted = yield* updateRealm({
+          _tag: "UpdateRealm",
+          look: "Dark",
+          realmId: defaultRealmId,
+          shouldRequireSeededAppearance: true,
+        });
+        expect(adopted.look).toBe("Dark");
+      }),
+    ),
+  );
+
+  it.effect("keeps an appearance chosen since over an update that requires the seeded one", () =>
+    withService(
+      Effect.gen(function* () {
+        yield* updateRealm({ _tag: "UpdateRealm", look: "Light", realmId: defaultRealmId });
+        const kept = yield* updateRealm({
+          _tag: "UpdateRealm",
+          look: "Dark",
+          realmId: defaultRealmId,
+          shouldRequireSeededAppearance: true,
+          theme: { _tag: "Classic", name: "One" },
+        });
+        expect({ look: kept.look, theme: kept.theme }).toEqual({ look: "Light", theme: defaultRealmTheme });
+      }),
+    ),
+  );
+
   it.effect("refuses a new name another active Realm uses", () =>
     withService(
       Effect.gen(function* () {

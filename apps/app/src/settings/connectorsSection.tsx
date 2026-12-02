@@ -1,15 +1,13 @@
 import type { Settings, SettingsChange } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { ConnectorChoicePanel } from "../connectors";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { useRealms } from "../realms";
+import { BorderlandsConnectorsCard } from "./borderlandsConnectorsCard";
 import { CodeModeCard } from "./codeModeCard";
 import { ConnectorPanel } from "./connectorPanel";
-import { SettingsCard } from "./settingsParts";
 import { VaultCard } from "./vaultCard";
 
 /** The tabs that are not a connector. */
@@ -29,7 +27,6 @@ export function ConnectorsSection({
   settings: Settings;
 }) {
   const styles = useStyles();
-  const { activeRealmId } = useRealms();
   const local = useLocalStyles();
   const { data, error, refresh } = useServiceQuery(client, { _tag: "ListConnectors" });
   const [chosen, setChosen] = useState<string | null>(null);
@@ -71,14 +68,7 @@ export function ConnectorsSection({
       {active === "vault" && <VaultCard client={client} />}
       {active === "borderlands" && (
         <>
-          <SettingsCard icon="layers" summary="Which connectors a quest starts with" title="The Borderlands">
-            {/* Keyed by Realm, so a switch never shows one Realm's choices with buttons that save to another. */}
-            <ConnectorChoicePanel
-              client={client}
-              key={activeRealmId}
-              level={{ _tag: "Borderlands", realmId: activeRealmId }}
-            />
-          </SettingsCard>
+          <BorderlandsConnectorsCard client={client} />
           <CodeModeCard onSave={onSave} settings={settings} />
         </>
       )}

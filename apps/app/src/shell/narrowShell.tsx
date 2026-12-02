@@ -15,6 +15,7 @@ import type { Location, NavigationEvent } from "./location";
 import { barBottom, PhoneBar } from "./phoneBar";
 import { choiceTitleOf, creationOf, errandChoicesOf, outpostChoicesOf, questChoicesOf } from "./phoneChoices";
 import { PhoneChooser } from "./phoneChooser";
+import { followRealm, type PhoneBarMemory } from "./phoneRealm";
 import {
   type Choice,
   type ChoiceKind,
@@ -22,10 +23,6 @@ import {
   chosenEventOf,
   emptySelection,
   heldChoiceOf,
-  questOutpostOf,
-  realmActiveOf,
-  reconcileSelection,
-  selectionOf,
   tappedTabOf,
 } from "./phoneSelection";
 import { barClearanceOf, chronicleEvent, phoneBackOf, phoneShellOf } from "./phoneShell";
@@ -70,14 +67,7 @@ export function NarrowShell({
   const { activeRealmId } = useRealms();
   // The outpost, quest and errand the bar holds follow the screen on show, and stay while another screen shows.
   const { data: listed } = useServiceQuery(client, listedMissions);
-  const realmListed = useMemo(
-    () => (listed === null ? null : realmActiveOf(listed, activeRealmId)),
-    [activeRealmId, listed],
-  );
-  const questOutpost = questOutpostOf(
-    realmListed?.missions.find((mission) => mission.id === location.openMission) ?? null,
-  );
-  const [selection, setSelection] = useState(emptySelection);
+  const [memory, setMemory] = useState<PhoneBarMemory>(() => ({ realmId: activeRealmId, selection: emptySelection }));
   const [chooser, setChooser] = useState<ChoiceKind | null>(null);
   const [header, setHeader] = useState<PhoneHeader | null>(null);
   const [isNamingOutpost, setNamingOutpost] = useState(false);
@@ -89,23 +79,25 @@ export function NarrowShell({
     client,
     chooser === "outpost" || chooser === "quest" ? allMissions : null,
   );
+  const { selection } = memory;
   const { data: questDetail } = useServiceQuery(
     client,
     chooser === "errand" && selection.quest !== null
       ? { _tag: "ReadMission", missionId: selection.quest, threadId: null }
       : null,
   );
-  const followed = selectionOf(selection, location, questOutpost);
-  const reconciled =
-    realmListed === null
-      ? followed
-      : reconcileSelection(
-          followed,
-          realmListed,
-          location,
-          questDetail === null ? null : { missionId: questDetail.mission.id, threads: questDetail.threads },
-        );
-  if (reconciled !== selection) setSelection(reconciled);
+  const step = followRealm(memory, {
+    activeRealmId,
+    listed,
+    location,
+    questDetail: questDetail === null ? null : { missionId: questDetail.mission.id, threads: questDetail.threads },
+  });
+  if (step.memory !== memory) setMemory(step.memory);
+  const { shouldCloseLocation } = step;
+  // A switch of Realm closes the previous Realm's screen, as a switch of host does.
+  useEffect(() => {
+    if (shouldCloseLocation) dispatch({ type: "host" });
+  }, [dispatch, shouldCloseLocation]);
   const choices = useMemo(() => {
     if (chooser === "errand") return errandChoicesOf(questDetail?.threads ?? [], selection);
     if (everything === null) return [];

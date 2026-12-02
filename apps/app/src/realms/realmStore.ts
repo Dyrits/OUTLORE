@@ -1,7 +1,7 @@
-import type { Realm, RealmLook, RealmTheme } from "@outlore/contracts";
+import { defaultRealmId, type Realm, type RealmLook, type RealmTheme } from "@outlore/contracts";
 import type { ServiceClient } from "../foundation/client";
-import { readActiveRealmsByHost, saveActiveRealmForHost } from "./activeRealms";
-import { deviceAppearanceToAdopt, markDeviceThemeAdopted } from "./adoptDeviceTheme";
+import { forgetActiveRealmsOutside, readActiveRealmsByHost, saveActiveRealmForHost } from "./activeRealms";
+import { createDeviceThemeAdopter } from "./adoptDeviceTheme";
 import {
   type CardStorage,
   deviceCardStorage,
@@ -10,9 +10,11 @@ import {
   pruneRealmCards,
   type RealmCard,
   readCachedRealmCards,
+  realmKeyOf,
   saveHostRealmCards,
 } from "./realmCards";
 import {
+  type AppearanceFailure,
   appearanceAfterFailure,
   clientForHost,
   createAppearanceTracker,
@@ -39,13 +41,14 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
   let confirmedState: HostRealms | null = null;
   let liveState: HostRealms | null = null;
   let failedHosts: ReadonlySet<string> = initial.isReachable ? new Set() : new Set([hostKeyOf(initial.hostId)]);
-  let appearanceFailure: string | null = null;
+  let appearanceFailure: AppearanceFailure | null = null;
+  let knownHosts: ReadonlySet<string> = new Set();
   let subscribedClient: ServiceClient | null = null;
   let unsubscribeClient: (() => void) | null = null;
   let fetchGeneration = 0;
   let isStarted = false;
   const appearances = createAppearanceTracker();
-  const adoptingHosts = new Set<string>();
+  const adopter = createDeviceThemeAdopter(storage);
   const listeners = new Set<() => void>();
 
   const currentLiveRealms = (): ReadonlyArray<Realm> | null => {
@@ -82,6 +85,7 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
     const before = liveRealms.find((realm) => realm.id === snapshot.activeRealmId);
     if (before === undefined) return;
     const sequence = appearances.begin(liveHostKey, before.id);
+    if (before.id === defaultRealmId) adopter.settle(liveHostKey);
     appearanceFailure = null;
     liveState = { hostKey: liveHostKey, realms: replaceRealm(liveRealms, { ...before, ...change }) };
     emit();
@@ -101,7 +105,10 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
             realms: appearanceAfterFailure(liveState.realms, confirmedState.realms, before.id, true),
           };
         }
-        appearanceFailure = `${before.name} kept its appearance: ${error instanceof Error ? error.message : String(error)}`;
+        appearanceFailure = {
+          message: `${before.name} kept its appearance: ${error instanceof Error ? error.message : String(error)}`,
+          realmKey: realmKeyOf({ hostId: liveHostKey, id: before.id }),
+        };
         emit();
       },
     );
@@ -130,36 +137,6 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
     for (const listener of listeners) listener();
   };
 
-  const maybeAdoptDeviceTheme = (
-    client: ServiceClient,
-    hostKey: string,
-    hostName: string,
-    realms: ReadonlyArray<Realm>,
-  ) => {
-    const plan = deviceAppearanceToAdopt(hostKey, realms, storage);
-    if (plan === null) return;
-    if (plan.kind === "skip") {
-      markDeviceThemeAdopted(hostKey, storage);
-      return;
-    }
-    if (adoptingHosts.has(hostKey)) return;
-    adoptingHosts.add(hostKey);
-    void client
-      .request({ _tag: "UpdateRealm", look: plan.look, realmId: plan.realmId, theme: plan.theme })
-      .then(
-        (updated) => {
-          markDeviceThemeAdopted(hostKey, storage);
-          applyRealmUpdate(hostKey, hostName, updated, null);
-        },
-        () => {
-          // A transient refusal leaves the marker unset so the next clean load can retry once.
-        },
-      )
-      .finally(() => {
-        adoptingHosts.delete(hostKey);
-      });
-  };
-
   const syncClient = () => {
     const bound = isStarted ? clientForHost(connection.client, connection.hostId) : null;
     if (bound === subscribedClient) return;
@@ -171,9 +148,14 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
 
     const generation = fetchGeneration;
     const hostKey = hostKeyOf(connection.hostId);
+    let latestRefresh = 0;
     const refresh = () => {
+      latestRefresh += 1;
+      const sequence = latestRefresh;
       void bound.request(listRealmsRequest).then(
         (nextRealms) => {
+          // Answers can arrive out of order, so only the newest request's one is applied.
+          if (sequence !== latestRefresh) return;
           if (generation !== fetchGeneration || hostKey !== hostKeyOf(connection.hostId)) return;
           const liveHostName = connection.hostName;
           confirmedState = { hostKey, realms: nextRealms };
@@ -184,7 +166,9 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
           };
           cachedCards = saveHostRealmCards(hostKey, liveHostName, nextRealms, storage, cachedCards);
           emit();
-          maybeAdoptDeviceTheme(bound, hostKey, liveHostName, nextRealms);
+          adopter.adopt(bound, hostKey, nextRealms, (updated) =>
+            applyRealmUpdate(hostKey, liveHostName, updated, null),
+          );
         },
         () => {
           // Reachability and failure banners belong to the host connection; cached cards stay visible here.
@@ -195,10 +179,19 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
     refresh();
   };
 
+  // A host no longer paired leaves nothing behind: its cards, the Realm remembered for it, and the state held for it,
+  // from which an answer still on its way would otherwise rebuild its cards.
   const syncPruning = () => {
     const known = connection.knownHostKeys;
     if (known === null) return;
-    cachedCards = known.size > 0 ? pruneRealmCards(known, storage, cachedCards) : cachedCards;
+    cachedCards = pruneRealmCards(known, storage, cachedCards);
+    activeByHost = forgetActiveRealmsOutside(known, storage, activeByHost);
+    // Only a host seen before counts as removed: one just paired can connect before the host list names it.
+    const isRemoved = (held: HostRealms | null) =>
+      held !== null && knownHosts.has(held.hostKey) && !known.has(held.hostKey);
+    if (isRemoved(confirmedState)) confirmedState = null;
+    if (isRemoved(liveState)) liveState = null;
+    knownHosts = known;
   };
 
   const syncFailedHosts = () => {

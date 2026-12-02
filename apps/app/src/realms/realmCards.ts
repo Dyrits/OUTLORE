@@ -139,26 +139,18 @@ export function readCachedRealmCards(storage: CardStorage = deviceCardStorage): 
   return cards;
 }
 
-const mergeStoredCards = (
-  stored: ReadonlyArray<RealmCard>,
-  current: ReadonlyArray<RealmCard>,
-): ReadonlyArray<RealmCard> => {
-  if (current.length === 0) return stored;
-  const currentHostIds = new Set(current.map((card) => card.hostId));
-  return [...stored.filter((card) => !currentHostIds.has(card.hostId)), ...current];
-};
-
-/** Replaces the cached Realm cards for one host while keeping every other known host's cards intact, even when storage refuses writes. */
+/**
+ * Replaces the cached Realm cards for one host while keeping every other host's cards. A running store passes its own
+ * cards as `current`, which then stand for the cache, so storage that refuses writes never brings back what it dropped.
+ */
 export function saveHostRealmCards(
   hostId: string,
   hostName: string,
   realms: ReadonlyArray<Realm>,
   storage: CardStorage = deviceCardStorage,
-  current: ReadonlyArray<RealmCard> = [],
+  current: ReadonlyArray<RealmCard> | null = null,
 ): ReadonlyArray<RealmCard> {
-  const otherHostCards = mergeStoredCards(readCachedRealmCards(storage), current).filter(
-    (card) => card.hostId !== hostId,
-  );
+  const otherHostCards = (current ?? readCachedRealmCards(storage)).filter((card) => card.hostId !== hostId);
   const hostCards = [...realms].sort(compareByPosition).map((realm) => cardOfRealm(realm, hostId, hostName, false));
   const combined = [...otherHostCards, ...hostCards];
   storage.setItem(realmCardsStorageKey, JSON.stringify(combined.map(storedCardOf)));
@@ -182,9 +174,9 @@ export function removeHostRealmCards(
 export function pruneRealmCards(
   knownHostKeys: ReadonlySet<string>,
   storage: CardStorage = deviceCardStorage,
-  current: ReadonlyArray<RealmCard> = [],
+  current: ReadonlyArray<RealmCard> | null = null,
 ): ReadonlyArray<RealmCard> {
-  const cards = mergeStoredCards(readCachedRealmCards(storage), current);
+  const cards = current ?? readCachedRealmCards(storage);
   const kept = cards.filter((card) => knownHostKeys.has(card.hostId));
   if (kept.length === cards.length) return cards;
   storage.setItem(realmCardsStorageKey, JSON.stringify(kept.map(storedCardOf)));

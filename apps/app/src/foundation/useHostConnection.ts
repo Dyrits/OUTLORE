@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePhoneUse } from "../phone/usePhoneUse";
 import { isMobileApp, isRemoteOnly, pageSettings } from "./browser/page";
 import { ServiceClient } from "./client";
+import { removeAndReselect } from "./hostRemoval";
 import { type HostLink, hostStatusOf } from "./hostStatus";
 import { pairingStorage } from "./native/pairingStorage";
 import type { PairingOffer } from "./pairingOffer";
@@ -30,8 +31,11 @@ export function useHostConnection() {
   const [hosts, setHosts] = useState<readonly KnownHost[]>(() => pairedHosts?.known() ?? []);
   const [hasLoadedHosts, setHasLoadedHosts] = useState(usesRemoteHost);
   const [computerName, setComputerName] = useState(`This ${deviceNoun}`);
+  // Read when an asynchronous step finishes, as the owner may have chosen another host since it began.
+  const selectedHostRef = useRef(hostId);
   const setHostId = useCallback(
     (next: string | null) => {
+      selectedHostRef.current = next;
       pairedHosts?.setActive(next);
       setHostIdState(next);
     },
@@ -171,20 +175,24 @@ export function useHostConnection() {
     [localClient, pairedHosts],
   );
   const removeHost = useCallback(
-    async (targetHostId: HostId): Promise<void> => {
-      if (pairedHosts !== null) {
-        pairedHosts.remove(targetHostId);
-        const remaining = pairedHosts.known();
-        setHosts(remaining);
-        if (hostId === targetHostId) setHostId(remaining[0]?.id ?? null);
-        return;
-      }
-      if (localClient === null) throw new Error("Connecting to the local service…");
-      const remaining = await localClient.request({ _tag: "RemoveHost", hostId: targetHostId });
-      setHosts(remaining);
-      if (hostId === targetHostId) setHostId(null);
-    },
-    [hostId, localClient, pairedHosts, setHostId],
+    (targetHostId: HostId): Promise<boolean> =>
+      removeAndReselect<readonly KnownHost[]>({
+        // A browser moves to another host it paired with; a window with its own computer goes back to it.
+        fallbackOf: (remaining) => (pairedHosts === null ? null : (remaining[0]?.id ?? null)),
+        publish: setHosts,
+        readSelected: () => selectedHostRef.current,
+        remove: () => {
+          if (pairedHosts !== null) {
+            pairedHosts.remove(targetHostId);
+            return pairedHosts.known();
+          }
+          if (localClient === null) return Promise.reject(new Error("Connecting to the local service…"));
+          return localClient.request({ _tag: "RemoveHost", hostId: targetHostId });
+        },
+        removedId: targetHostId,
+        select: setHostId,
+      }),
+    [localClient, pairedHosts, setHostId],
   );
   // Why the link to a host is down, when it is, for the banner over the window.
   useEffect(() => {
