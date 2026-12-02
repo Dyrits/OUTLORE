@@ -1,10 +1,10 @@
 # Realm workspaces
 
 Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); host service, reactive theme, Crest, Realm sidebar, Quick open, and Arrangement modules are built and unit-tested across five batches (CHG-0870 to CHG-0889), `RealmSidebar` (docked, overlay and Islands), the Crest pill on the desktop and wide web, per-Realm lists and per-(host, Realm) locations are wired into the app (CHG-0890), as is Realm management (creating a Realm, its settings in the Workshop, deleting, restoring and erasing, and lore at the Realm scope, CHG-0893), and the sidebar carries the agreed options-3 look with Quick open mounted on the desktop and wide web (CHG-0891: one usage ring in the header, the floating dock, and the `SearchErrands` errand search), and the split panes, the saved Arrangements and the Pins' pane map are wired on the desktop and wide web (CHG-0892), and the phone layout carries the capability into the narrow shell (CHG-0894: the Realm's side menu with the Crest pill and the Workshop button, the current Realm's Crest in the top bar, the full-screen Quick open sheet, one pane at a time with a sheet listing an Arrangement's panes, and the Android Look following the system), while live desktop and Android checks remain.
-It is planned for 0.3.0-Alpha, after one more Pre-Alpha release.
+It ships in 0.3.0-Alpha; the changelog's breaking-changes entry (CHG-0907) lists what differs from the earlier releases.
 Open items and proposals are in the [draft](draft.md); the design is in [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md).
 Technical design: [blueprint](blueprint.md).
-Until it is built, the app keeps the behavior of [mission-tracking](../mission-tracking/specifications.md) and [conversation-panes](../conversation-panes/specifications.md), which this capability replaces in part.
+This capability replaces in part [mission-tracking](../mission-tracking/specifications.md) and [conversation-panes](../conversation-panes/specifications.md).
 
 ## Problem and outcome
 
@@ -155,4 +155,4 @@ Human acceptance (the owner's, on a real window and a real phone): the look and 
 - A Chronicle or Needs you list across hosts (it would need several live host links).
 - Several themes per Realm, and per-Realm budgets.
 - Tabs of conversations inside a pane (the owner chose splits over tabs, 2026-12-01).
-- Production code: the [blueprint](blueprint.md) designs it, and it is built after the next Pre-Alpha release.
+- Production code: the [blueprint](blueprint.md) designs it, and the batches of CHG-0870 to CHG-0906 built it.
