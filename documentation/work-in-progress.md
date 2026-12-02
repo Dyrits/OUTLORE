@@ -7,6 +7,7 @@ Specified in [realm-workspaces](capabilities/realm-workspaces/specifications.md)
 Batch 1 (CHG-0870, Outpost rename + migration `0084`): PR #13 (`8c4e0619`, handoff `8d898237`, CodeRabbit answered).
 Batch 2 (CHG-0871, top-level Realms + migration `0085_realms` + Realm scopes + activity): PR #15 (`cbebd95`, handoff `6cf811a6`).
 PR #15 review (CHG-0875): the host's Chronicler is no longer erased with a Realm, and the erase and restore, Companion admission and Chronicler Ritual fixes are in.
+PR #15 second review (CHG-0876): `EraseRealm` names the archive the owner saw, and a second erase is refused while one runs.
 Batch 3 (CHG-0872, reactive `ThemeProvider` + 7 Classic themes + OKLCH Custom generator + 197 migrated files): PR #17 (`02718dc5`, handoff `43b19df4`).
 Batch 4 (CHG-0873, Crests & `CrestPill` Icons/Dots, Realm cards cache & `RealmProvider` wired to `ThemeProvider` in `App.tsx`, `RealmSidebar` & `OutpostLine`, `QuickOpenModal`, Workshop `HostsCard`, phone side-menu `CrestPill`, and active-Realm wiring in `ReadChronicle` and `connectorsSection.tsx`) is built and verified ([proof](verification/2026-12-02-crests-realms-sidebar-batch4.md)) on `worktree/realms-redesign-batch4`: Biome 1,635 files clean, 7-workspace `bun run typecheck` exit 0, and 167/167 `apps/app` + `apps/desktop` test files (1,441 tests) green.
 Next: commit and push Batch 4 into a stacked PR, then build Batch 5 (Arrangements store and 4×2 split panes with 380 px minimum width and LRU folding).
