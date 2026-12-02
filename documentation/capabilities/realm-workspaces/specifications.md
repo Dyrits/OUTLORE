@@ -96,7 +96,7 @@ From top to bottom:
 - **Lore** gains a Realm scope between an Outpost and global: lore of a Realm is read by every quest in its Outposts and Borderlands and by no other Realm. The Lore scope earlier called a realm's is now the Outpost's.
 - **Connectors** stay installed and connected once for the host, and are enabled for a Realm, with the Outpost and quest levels below it.
 - A Realm has a default Companion and Companion presets, which its Outposts and quests use unless they choose their own.
-- **Rituals** stay in their Outpost, and the Realm lists the Rituals of all its Outposts.
+- **Rituals** stay in their Outpost, and the Realm lists the Rituals of all its Outposts. A Ritual made with no origin quest and no Outpost belongs to the Realm in view, and its form offers only that Realm's Outposts.
 - Per-Realm budgets are not part of this work.
 
 ### Phone

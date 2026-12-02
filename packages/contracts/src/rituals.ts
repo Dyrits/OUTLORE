@@ -78,6 +78,8 @@ export const CreateRitual = Schema.TaggedStruct("CreateRitual", {
   /** The name for a folder that is not an outpost yet, as when starting a quest. */
   outpost: Schema.optionalKey(NewOutpostAppearance),
   primary: RitualCompanion,
+  /** The Realm of a Ritual with no origin quest and no Outpost; left out, as an older client does, it is the default Realm. */
+  realmId: Schema.optionalKey(RealmId),
   requestId: RequestId,
   schedule: RitualSchedule,
   /** The owner's reviewed scope; left out, it is empty. */

@@ -33,6 +33,24 @@ export const instanceOf = ({ appData, dataDirectory, hasProfileSwitch, isPackage
 };
 
 /**
+ * The folder the service will open: `OUTLORE_DATA_DIR`, else the instance's profile, else Electron's own user-data folder
+ * (what `--user-data-dir` sets). Undefined for the installed app, which owns the default folder and is never refused it.
+ */
+export const serviceDataFolderOf = ({
+  dataDirectory,
+  instance,
+  userData,
+}: {
+  dataDirectory: string | undefined;
+  instance: Instance;
+  userData: string;
+}): string | undefined => {
+  if (instance.name === "Outlore") return void 0;
+  if (dataDirectory !== undefined && dataDirectory !== "") return dataDirectory;
+  return instance.profileFolder ?? userData;
+};
+
+/**
  * Why a data folder may not be used, or null. The installed app's folder is the owner's real store: a development or checking run that opens it migrates it past the installed release, which then cannot read it (2026-12-02, migrations 84 and 85).
  * Names compare without case, as on the default macOS and Windows volumes; refusing too much is harmless, refusing too little is not.
  */

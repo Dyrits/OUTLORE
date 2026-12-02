@@ -1,5 +1,6 @@
-import { defaultRealmId, type MissionSummary, type WorkspaceChoice } from "@outlore/contracts";
+import { defaultRealmId, type MissionSummary, type RealmId, type WorkspaceChoice } from "@outlore/contracts";
 import type { RealmCard } from "../realms/realmCards";
+import { isInRealm } from "../realms/realmScope";
 import type {
   QuickOpenActionId,
   QuickOpenEntry,
@@ -51,6 +52,26 @@ export const quickOpenOtherHostRealmsOf = (
       realmId: card.id,
       realmName: card.name,
     }));
+
+/** The card of one host's Realm, matched by host and Realm together because every host holds its own `iskios`. */
+export const realmCardOf = (cards: ReadonlyArray<RealmCard>, hostId: string, realmId: string): RealmCard | null =>
+  cards.find((card) => card.hostId === hostId && card.id === realmId) ?? null;
+
+/** The device's recent quests that the active Realm still lists, so a deleted, archived, or other Realm's quest never shows. */
+export const recentQuestIdsOf = (
+  recentIds: ReadonlyArray<string>,
+  missions: ReadonlyArray<MissionSummary>,
+  realmId: RealmId,
+): ReadonlyArray<string> => {
+  const listed = new Set<string>(
+    missions.filter((mission) => isInRealm(mission, realmId)).map((mission) => mission.id),
+  );
+  return recentIds.filter((questId) => listed.has(questId));
+};
+
+/** The most recent quest to reopen, which is never the quest already open; null when there is none. */
+export const reopenableQuestIdOf = (recentIds: ReadonlyArray<string>, openQuestId: string | null): string | null =>
+  recentIds.find((questId) => questId !== openQuestId) ?? null;
 
 /** What the phone does with the Quick open entry the owner chooses. */
 export type PhoneQuickOpenChoice =

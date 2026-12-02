@@ -9,7 +9,7 @@ import { iconFileOf } from "./appIcon.ts";
 import { appMenuTemplateOf } from "./appMenu.ts";
 import { appVersionOf } from "./appVersion.ts";
 import { moveFormerData } from "./formerData.ts";
-import { dataFolderRefusalOf, instanceOf } from "./instance.ts";
+import { dataFolderRefusalOf, instanceOf, serviceDataFolderOf } from "./instance.ts";
 import { createPairingLinkQueue, pairingLinkIn, protocolClientOf } from "./pairingLinks.ts";
 import { answerServiceUpdates, type ServiceUpdates } from "./serviceUpdates.ts";
 import { mergedPathOf, readLoginPath } from "./shellPath.ts";
@@ -42,9 +42,15 @@ const realPathOf = (path: string) => {
     return path;
   }
 };
+// The folder the service opens counts, not only OUTLORE_DATA_DIR: a source run given --user-data-dir on the installed folder opens it too.
+const serviceFolder = serviceDataFolderOf({
+  dataDirectory: process.env.OUTLORE_DATA_DIR,
+  instance,
+  userData: app.getPath("userData"),
+});
 const dataFolderRefusal = dataFolderRefusalOf({
   appData: realPathOf(app.getPath("appData")),
-  dataDirectory: process.env.OUTLORE_DATA_DIR === undefined ? void 0 : realPathOf(process.env.OUTLORE_DATA_DIR),
+  dataDirectory: serviceFolder === undefined ? void 0 : realPathOf(serviceFolder),
 });
 if (instance.profileFolder !== null && dataFolderRefusal === null) app.setPath("userData", instance.profileFolder);
 // A scheme with a stable origin keeps the installed app's local storage from one launch to the next.

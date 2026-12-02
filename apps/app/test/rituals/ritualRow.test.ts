@@ -1,6 +1,7 @@
 import {
   type MissionId,
   MissionSummary,
+  type RealmId,
   RitualCard,
   type RitualId,
   type ThreadId,
@@ -126,6 +127,7 @@ describe("scheduling a Ritual from a quest", () => {
       instruction: "Digest.",
       originMissionId: "quest" as MissionId,
       primary: runner,
+      realmId: null,
       requestId: "req" as never,
       schedule: { _tag: "Daily", time: "07:00" },
       scope: [],
@@ -145,6 +147,7 @@ describe("scheduling a Ritual from a quest", () => {
       instruction: "Digest.",
       originMissionId: null,
       primary: runner,
+      realmId: null,
       requestId: "req" as never,
       schedule: { _tag: "Daily", time: "07:00" },
       scope: [],
@@ -153,5 +156,20 @@ describe("scheduling a Ritual from a quest", () => {
     });
     expect(request).not.toHaveProperty("originMissionId");
     expect(request.workspacePath).toBe("/outpost/workspace");
+  });
+  it("names the Realm in view, and names none while no card of the host is known", () => {
+    const form = {
+      fallbacks: [],
+      instruction: "Digest.",
+      originMissionId: null,
+      primary: runner,
+      requestId: "req" as never,
+      schedule: { _tag: "Daily", time: "07:00" },
+      scope: [],
+      title: "Morning digest",
+      workspacePath: null,
+    } as const;
+    expect(createRequestOf({ ...form, realmId: "lab" as RealmId })).toMatchObject({ realmId: "lab" });
+    expect(createRequestOf({ ...form, realmId: null })).not.toHaveProperty("realmId");
   });
 });

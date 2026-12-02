@@ -17,6 +17,8 @@ export type PinPanes = { readonly client: ServiceClient; readonly hostKey: strin
 /** One Pin's row: the quest, its state, its place, and a button that unpins it. */
 export type PinRowProps = {
   readonly isSelected: boolean;
+  /** Whether the row is touched rather than clicked, which gives Unpin the 44-point target a finger needs. */
+  readonly isTouch?: boolean | undefined;
   readonly mission: MissionSummary;
   readonly onOpenMission: (missionId: MissionId) => void;
   readonly onUnpin?: ((missionId: MissionId) => void) | undefined;
@@ -26,6 +28,7 @@ type Mapped = { readonly paneCount: number; readonly slots: ReadonlyArray<PaneSl
 
 function PinLine({
   isSelected,
+  isTouch = false,
   mapped,
   mission,
   onOpenMission,
@@ -33,6 +36,7 @@ function PinLine({
   state,
 }: PinRowProps & { mapped: Mapped | null; state: MissionState | ThreadState }) {
   const styles = useRealmSidebarStyles();
+  const local = useLocalStyles();
   const placeLabel = mission.workspaceName ?? "Borderlands";
   const errandCount = Math.max(0, mission.threadCount - 1);
   const errandLabel = errandCount === 1 ? "1 errand" : `${errandCount} errands`;
@@ -67,7 +71,7 @@ function PinLine({
           accessibilityRole="button"
           hitSlop={6}
           onPress={() => onUnpin(mission.id)}
-          style={handCursor}
+          style={[handCursor, isTouch && local.touchTarget]}
         >
           <Text style={styles.muted}>Unpin</Text>
         </Pressable>
@@ -136,4 +140,5 @@ export function PinRow({ panes, ...row }: PinRowProps & { panes?: PinPanes | und
 const useLocalStyles = makeThemedStyles(() => ({
   map: { position: "relative" },
   pane: { borderRadius: 1, borderWidth: 1, position: "absolute" },
+  touchTarget: { justifyContent: "center", minHeight: 44 },
 }));

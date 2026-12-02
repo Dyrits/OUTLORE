@@ -19,6 +19,7 @@ export const ritualsHandlers = ({ commands }: Pick<HandlerDependencies, "command
               originMissionId: create.originMissionId ?? null,
               outpost: create.outpost ?? null,
               primary: create.primary,
+              realmId: create.realmId ?? null,
               schedule: create.schedule,
               scope,
               title: create.title,

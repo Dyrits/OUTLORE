@@ -1,4 +1,5 @@
-import type { MissionId, RitualCompanion, RitualSchedule, RitualScope } from "@outlore/contracts";
+import type { MissionId, RealmId, RitualCompanion, RitualSchedule, RitualScope } from "@outlore/contracts";
+import { realmPlacementOf } from "../realms";
 
 /**
  * The request that makes a Ritual (CHG-0616): its outpost comes from the origin quest — whose outpost and folder it then
@@ -10,6 +11,8 @@ export const createRequestOf = (form: {
   /** The quest the Ritual is scheduled from, which its outpost is taken from; null when there is none. */
   originMissionId: MissionId | null;
   primary: RitualCompanion;
+  /** The Realm in view, which a Ritual with no origin quest and no Outpost belongs to; null leaves it to the host. */
+  realmId: RealmId | null;
   /** The request's id, from `newRequestId`. */
   requestId: string;
   schedule: RitualSchedule;
@@ -24,6 +27,7 @@ export const createRequestOf = (form: {
   // The origin quest names the outpost the Ritual lives in; a folder chosen in the form is ignored when there is one.
   ...(form.originMissionId === null ? {} : { originMissionId: form.originMissionId }),
   primary: form.primary,
+  ...realmPlacementOf(form.realmId),
   requestId: form.requestId,
   schedule: form.schedule,
   scope: form.scope,

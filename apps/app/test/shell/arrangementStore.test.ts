@@ -14,6 +14,7 @@ import {
   saveArrangement,
   splitDown,
 } from "../../src/shell/arrangement";
+import { maxRecordsPerHost } from "../../src/shell/arrangement/arrangementStore";
 
 const expectPresent = <Value>(value: Value | null): Value => {
   expect(value).not.toBeNull();
@@ -159,6 +160,31 @@ describe("persisting quest arrangements per host and quest", () => {
     removeArrangement("host-local", "quest-beta", storage);
     expect(listRecentQuestIds("host-local", storage)).toEqual(["quest-alpha"]);
     expect(loadArrangement("host-local", "quest-beta", null, storage)).toBeNull();
+  });
+
+  it("keeps the most recently opened records of a host and the ones just written, up to the bound", () => {
+    const storage = createMemoryArrangementStorage();
+    for (let index = 0; index < maxRecordsPerHost + 5; index += 1) {
+      markArrangementOpened(
+        "host-local",
+        `quest-${index}`,
+        { arrangement: leafOf(`quest-${index}`), folded: [], recency: [] },
+        storage,
+        1000 + index,
+      );
+    }
+    markArrangementOpened(
+      "host-other",
+      "quest-other",
+      { arrangement: leafOf("quest-other"), folded: [], recency: [] },
+      storage,
+      1,
+    );
+    const recent = listRecentQuestIds("host-local", storage);
+    expect(recent).toHaveLength(maxRecordsPerHost);
+    expect(recent[0]).toBe(`quest-${maxRecordsPerHost + 4}`);
+    expect(recent).not.toContain("quest-0");
+    expect(listRecentQuestIds("host-other", storage)).toEqual(["quest-other"]);
   });
 
   it("reads pre-CHG-0882 records that lack folded and openedAt fields", () => {

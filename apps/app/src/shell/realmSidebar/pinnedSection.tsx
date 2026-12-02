@@ -5,6 +5,8 @@ import { useRealmSidebarStyles } from "./realmSidebarStyles";
 
 /** Props for the Pinned Arrangements section of the Realm sidebar. */
 export type PinnedSectionProps = {
+  /** Whether the section is touched rather than clicked, as in the phone's side menu. */
+  readonly isTouch?: boolean | undefined;
   readonly missions: ReadonlyArray<MissionSummary>;
   readonly onOpenMission: (missionId: MissionId) => void;
   /** Removes only the shortcut; the Unpin button is left out when it is not given. */
@@ -15,7 +17,14 @@ export type PinnedSectionProps = {
 };
 
 /** One small row for each Pin: the quest, a map of its panes on this device, its state, its place, and Unpin. */
-export function PinnedSection({ missions, onOpenMission, onUnpin, panes, selectedMissionId }: PinnedSectionProps) {
+export function PinnedSection({
+  isTouch,
+  missions,
+  onOpenMission,
+  onUnpin,
+  panes,
+  selectedMissionId,
+}: PinnedSectionProps) {
   const styles = useRealmSidebarStyles();
   return (
     <View style={styles.pinsSection}>
@@ -26,6 +35,7 @@ export function PinnedSection({ missions, onOpenMission, onUnpin, panes, selecte
         missions.map((mission) => (
           <PinRow
             isSelected={selectedMissionId === mission.id}
+            isTouch={isTouch}
             key={mission.id}
             mission={mission}
             onOpenMission={onOpenMission}

@@ -20,7 +20,7 @@ import {
   type QuickOpenQuestItem,
   rankQuickOpen,
 } from "./quickOpenRules";
-import { quickOpenShortcutOf, shortcutPlatformOf } from "./quickOpenShortcuts";
+import { quickOpenShortcutOf, quickOpenSplitLabelOf, shortcutPlatformOf } from "./quickOpenShortcuts";
 import { useQuickOpenStyles } from "./quickOpenStyles";
 
 const focusableSelector = 'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])';
@@ -103,12 +103,14 @@ export function QuickOpenModal({
   const indexById = useMemo(() => new Map(entries.map((entry, index) => [entry.id, index] as const)), [entries]);
   const boundedIndex = clampQuickOpenIndex(activeIndex, entries.length);
 
+  // The window's own query goes with it, and so does the one the parent mirrors, or reopening searches the stale text.
   useEffect(() => {
     if (!isVisible) {
       setQuery("");
+      onQueryChange?.("");
       setActiveIndex(0);
     }
-  }, [isVisible]);
+  }, [isVisible, onQueryChange]);
 
   // Entering or leaving the Outpost chooser starts the highlight back at the first row, before the list is drawn.
   const lastModeRef = useRef(isChoosingOutpost);
@@ -211,7 +213,7 @@ export function QuickOpenModal({
     const chosen = entries[boundedIndex];
     if (chosen !== undefined) onSelect(chosen);
   };
-  const openHint = onOpenInSplit !== undefined ? " · ⌘Enter splits an errand" : "";
+  const openHint = onOpenInSplit !== undefined ? ` · ${quickOpenSplitLabelOf(platform)} splits an errand` : "";
 
   return (
     <View style={[StyleSheet.absoluteFill, local.overlay, isNarrow ? local.overlayNarrow : local.overlayDesktop]}>

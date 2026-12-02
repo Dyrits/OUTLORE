@@ -18,6 +18,7 @@ import { choiceTitleOf, creationOf, errandChoicesOf, outpostChoicesOf, questChoi
 import { PhoneChooser } from "./phoneChooser";
 import { PhonePanesSheet } from "./phonePanesSheet";
 import { PhoneQuickOpen } from "./phoneQuickOpen";
+import { recentQuestIdsOf, reopenableQuestIdOf } from "./phoneQuickOpenRules";
 import { followRealm, type PhoneBarMemory } from "./phoneRealm";
 import {
   type Choice,
@@ -124,7 +125,8 @@ export function NarrowShell({
   const quickOpenQuest = useStartQuest(client, null, (missionId) => dispatch({ id: null, missionId, type: "thread" }));
   // The phone's form of reopening the last closed pane is the quest this device opened most recently.
   const reopenRecentQuest = () => {
-    const recent = listRecentQuestIds(activeRealm.hostId).find((questId) => questId !== openMission) ?? null;
+    const recents = recentQuestIdsOf(listRecentQuestIds(activeRealm.hostId), listed?.missions ?? [], activeRealmId);
+    const recent = reopenableQuestIdOf(recents, openMission);
     if (recent !== null) dispatch({ id: null, missionId: MissionId.make(recent), type: "thread" });
   };
   const choices = useMemo(() => {
@@ -302,6 +304,7 @@ export function NarrowShell({
             onPlace={(next) => dispatch({ place: next, type: "place" })}
             onReopenRecent={reopenRecentQuest}
             onStartQuest={() => void quickOpenQuest.start()}
+            openMissionId={openMission}
           />
         </View>
       </BarClearanceContext.Provider>

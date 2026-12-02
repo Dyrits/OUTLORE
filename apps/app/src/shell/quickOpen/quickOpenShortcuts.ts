@@ -79,6 +79,11 @@ export function quickOpenShortcutLabelOf(id: QuickOpenShortcutId, platform: Shor
   return `${modifier}+${chord.isShifted ? "Shift+" : ""}${chord.label}`;
 }
 
+/** The key that opens an errand in a split, which is Command or Control with Enter whether in the app or a browser. */
+export function quickOpenSplitLabelOf(platform: ShortcutPlatform): string {
+  return platform.isMac ? "⌘Enter" : "Ctrl+Enter";
+}
+
 /** Reads where the app runs: a plain browser takes the Option chords (D3) and a Mac shows the Command glyphs. */
 export function shortcutPlatformOf(): ShortcutPlatform {
   const isBrowser = Platform.OS === "web" && typeof window !== "undefined" && window.outlore === undefined;

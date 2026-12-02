@@ -7,6 +7,9 @@ import {
   quickOpenOtherHostRealmsOf,
   quickOpenOutpostsOf,
   quickOpenQuestsOf,
+  realmCardOf,
+  recentQuestIdsOf,
+  reopenableQuestIdOf,
 } from "../../src/shell/phoneQuickOpenRules";
 import { rankQuickOpen } from "../../src/shell/quickOpen/quickOpenRules";
 
@@ -87,6 +90,40 @@ describe("listing the Realms of other hosts from their cards", () => {
     expect(realms).toEqual([
       { hostId: "remote", hostName: "Host of Lab", isReachable: false, realmId: "lab", realmName: "Lab" },
     ]);
+  });
+});
+
+describe("finding the card a Quick open choice switches to", () => {
+  const cards = [card("local", "iskios", "Local Iskios", true), card("remote", "iskios", "Remote Iskios", true)];
+
+  it("matches the host as well as the Realm, since every host has its own default Realm", () => {
+    expect(realmCardOf(cards, "remote", "iskios")?.name).toBe("Remote Iskios");
+    expect(realmCardOf(cards, "local", "iskios")?.name).toBe("Local Iskios");
+  });
+
+  it("finds no card for a Realm the host does not hold", () => {
+    expect(realmCardOf(cards, "remote", "lab")).toBeNull();
+  });
+});
+
+describe("recalling the quests this device opened", () => {
+  const missions = [
+    mission("a", "Alpha", null, null),
+    mission("b", "Beta", "other", null),
+    mission("c", "Gamma", null, null),
+  ];
+
+  it("keeps the recent quests the active Realm lists, dropping other Realms' and deleted ones", () => {
+    expect(recentQuestIdsOf(["b", "gone", "c", "a"], missions, RealmId.make("iskios"))).toEqual(["c", "a"]);
+  });
+
+  it("names the most recent quest other than the open one", () => {
+    expect(reopenableQuestIdOf(["c", "a"], "c")).toBe("a");
+  });
+
+  it("names no quest when the only recent quest is the open one", () => {
+    expect(reopenableQuestIdOf(["c"], "c")).toBeNull();
+    expect(reopenableQuestIdOf([], null)).toBeNull();
   });
 });
 

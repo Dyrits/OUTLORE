@@ -177,6 +177,7 @@ export function SideMenu({
             }}
           />
           <PinnedSection
+            isTouch
             missions={pinnedQuests}
             onOpenMission={(missionId) => {
               onClose();

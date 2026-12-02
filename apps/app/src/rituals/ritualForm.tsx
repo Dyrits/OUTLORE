@@ -14,8 +14,8 @@ import { Emblem } from "../foundation/emblems";
 import { allMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
-import { useServiceQuery } from "../foundation/useServiceQuery";
 import { OutpostChooser } from "../outposts/workspaces";
+import { creationRealmIdOf, useRealmListing, useRealms } from "../realms";
 import { Toggle } from "../ui/controls";
 import { Menu } from "../ui/pickers";
 import { RitualCompanionFields } from "./ritualCompanionFields";
@@ -51,7 +51,9 @@ export function RitualForm({
   const styles = useStyles();
   const { colors } = useTheme();
   const ritualStyles = useRitualStyles();
-  const { data: known } = useServiceQuery(client, allMissions);
+  // Only the Outposts of the Realm in view are offered, and a Ritual made without one belongs to that Realm.
+  const realms = useRealms();
+  const { data: known } = useRealmListing(client, allMissions);
   const [title, setTitle] = useState(ritual?.title ?? "");
   const [instruction, setInstruction] = useState(ritual?.instruction ?? "");
   const [scope, setScope] = useState<ReadonlyArray<RitualScopeEntry & { readonly id: string }>>(
@@ -93,6 +95,7 @@ export function RitualForm({
                 instruction: instruction.trim(),
                 originMissionId,
                 primary,
+                realmId: creationRealmIdOf(realms),
                 requestId: newRequestId(),
                 schedule,
                 scope: scopeToSave,

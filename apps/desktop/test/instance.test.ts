@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dataFolderRefusalOf, instanceOf } from "../src/instance.ts";
+import { dataFolderRefusalOf, instanceOf, serviceDataFolderOf } from "../src/instance.ts";
 
 const appData = "/Users/owner/Library/Application Support";
 
@@ -63,5 +63,36 @@ describe("dataFolderRefusalOf", () => {
     for (const dataDirectory of [undefined, "", "/tmp/check", `${appData}/Outlore Dev`, `${appData}/Outlore-copy`]) {
       expect(dataFolderRefusalOf({ appData, dataDirectory }), String(dataDirectory)).toBeNull();
     }
+  });
+});
+
+describe("serviceDataFolderOf", () => {
+  const development = { name: "Outlore Dev", profileFolder: `${appData}/Outlore Dev` };
+  const userData = `${appData}/Outlore`;
+
+  it("names the folder the service opens: OUTLORE_DATA_DIR first, then the profile, then Electron's own", () => {
+    expect(serviceDataFolderOf({ dataDirectory: "/tmp/check", instance: development, userData })).toBe("/tmp/check");
+    expect(serviceDataFolderOf({ dataDirectory: undefined, instance: development, userData })).toBe(
+      `${appData}/Outlore Dev`,
+    );
+    expect(
+      serviceDataFolderOf({ dataDirectory: "", instance: { ...development, profileFolder: null }, userData }),
+    ).toBe(userData);
+  });
+
+  it("names the installed folder for a source run given --user-data-dir on it, which the guard then refuses", () => {
+    // The 2026-12-02 gap: with no OUTLORE_DATA_DIR the guard saw nothing, yet the service opened the profile folder.
+    const folder = serviceDataFolderOf({
+      dataDirectory: undefined,
+      instance: { ...development, profileFolder: null },
+      userData,
+    });
+    expect(dataFolderRefusalOf({ appData, dataDirectory: folder })).toContain(userData);
+  });
+
+  it("names nothing for the installed app, which owns its folder", () => {
+    expect(
+      serviceDataFolderOf({ dataDirectory: undefined, instance: { name: "Outlore", profileFolder: null }, userData }),
+    ).toBeUndefined();
   });
 });

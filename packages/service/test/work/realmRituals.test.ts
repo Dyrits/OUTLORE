@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { defaultRealmId } from "@outlore/contracts";
+import { defaultRealmId, type RealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { approvedCall, guildmaster } from "../fixtures/guildmaster.ts";
 import { makeRealm } from "../fixtures/realms.ts";
@@ -42,6 +42,42 @@ describe("listing the Rituals of one Realm", () => {
     return Effect.gen(function* () {
       const empty = yield* makeRealm("Empty");
       expect(yield* call({ _tag: "ListRituals", realmId: empty.id })).toEqual([]);
+    }).pipe(Effect.provide(layer));
+  });
+});
+
+describe("making a Ritual in the Realm in view", () => {
+  const request = (realmId?: RealmId) =>
+    ({
+      _tag: "CreateRitual",
+      fallbacks: [],
+      instruction: "Say hello",
+      primary: { accountId: null, effort: "default", harness: "claude", model: "claude-sonnet-5-5" },
+      requestId: crypto.randomUUID(),
+      schedule: { _tag: "Hourly", hours: 1 },
+      title: "Digest",
+      workspacePath: null,
+      ...(realmId === undefined ? {} : { realmId }),
+    }) as const;
+
+  it.live("puts a Ritual with no origin quest and no Outpost in the Borderlands of the Realm named", () => {
+    const { layer } = setUp();
+    return Effect.gen(function* () {
+      const pro = yield* makeRealm("Pro");
+      yield* call(request(pro.id));
+      expect((yield* call({ _tag: "ListRituals", realmId: pro.id })).map((ritual) => ritual.title)).toEqual(["Digest"]);
+      expect(yield* call({ _tag: "ListRituals", realmId: defaultRealmId })).toEqual([]);
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.live("keeps the default Realm for a request from an older client that names none", () => {
+    const { layer } = setUp();
+    return Effect.gen(function* () {
+      yield* makeRealm("Pro");
+      yield* call(request());
+      expect((yield* call({ _tag: "ListRituals", realmId: defaultRealmId })).map((ritual) => ritual.title)).toEqual([
+        "Digest",
+      ]);
     }).pipe(Effect.provide(layer));
   });
 });

@@ -3,6 +3,7 @@ import {
   type QuickOpenShortcutId,
   quickOpenShortcutLabelOf,
   quickOpenShortcutOf,
+  quickOpenSplitLabelOf,
   type ShortcutKeyEvent,
   type ShortcutPlatform,
 } from "../../src/shell/quickOpen/quickOpenShortcuts";
@@ -69,5 +70,12 @@ describe("matching Quick open shortcut chords", () => {
       ["open-workshop", desktopOther, "Ctrl+,"],
     ];
     for (const [id, platform, expected] of labels) expect(quickOpenShortcutLabelOf(id, platform)).toBe(expected);
+  });
+
+  it("labels the split key with Command on a Mac and Control elsewhere, in a browser too", () => {
+    expect(quickOpenSplitLabelOf(desktopMac)).toBe("⌘Enter");
+    expect(quickOpenSplitLabelOf(browserMac)).toBe("⌘Enter");
+    expect(quickOpenSplitLabelOf(desktopOther)).toBe("Ctrl+Enter");
+    expect(quickOpenSplitLabelOf(browserOther)).toBe("Ctrl+Enter");
   });
 });

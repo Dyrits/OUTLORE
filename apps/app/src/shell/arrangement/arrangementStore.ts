@@ -44,6 +44,9 @@ export const createMemoryArrangementStorage = (): ArrangementStorage => {
   };
 };
 
+/** How many quests' records a host keeps: the store is one value on the phone, and every opened quest adds a record. */
+export const maxRecordsPerHost = 200;
+
 // Those who show a saved Arrangement hear that the store changed, since another part of the window writes it.
 const listeners = new Set<() => void>();
 let revision = 0;
@@ -77,6 +80,19 @@ const savedOf = (records: ArrangementRecords, hostKey: string, questId: string):
   return entries[questId] ?? null;
 };
 
+// The records of the quests opened longest ago go first, but never the one just written.
+const boundedEntriesOf = (
+  entries: Readonly<Record<string, SavedArrangement>>,
+  keptQuestId: string,
+): Readonly<Record<string, SavedArrangement>> => {
+  const kept = Object.entries(entries)
+    .filter(([questId]) => questId !== keptQuestId)
+    .sort(([, current], [, next]) => next.openedAt - current.openedAt)
+    .slice(0, maxRecordsPerHost - 1);
+  const written = entries[keptQuestId];
+  return Object.fromEntries(written === undefined ? kept : [...kept, [keptQuestId, written]]);
+};
+
 // A store this version cannot read is left as it is, since writing would lose what it holds. The records are the ones
 // the caller decided from, so a read that failed then never writes as if the store had been empty.
 const writeSaved = (
@@ -89,7 +105,7 @@ const writeSaved = (
   if (!records.isWritable) return;
   const current = Object.hasOwn(records.hosts, hostKey) ? (records.hosts[hostKey] ?? {}) : {};
   const entries = Object.fromEntries(Object.entries(current).filter(([entryQuestId]) => entryQuestId !== questId));
-  const nextEntries = saved === null ? entries : { ...entries, [questId]: saved };
+  const nextEntries = saved === null ? entries : boundedEntriesOf({ ...entries, [questId]: saved }, questId);
   const otherHosts = Object.fromEntries(Object.entries(records.hosts).filter(([entryHost]) => entryHost !== hostKey));
   const hosts = Object.keys(nextEntries).length === 0 ? otherHosts : { ...otherHosts, [hostKey]: nextEntries };
   storage.setItem(arrangementStorageKey, arrangementRecordsTextOf(hosts));
