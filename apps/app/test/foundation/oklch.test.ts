@@ -35,11 +35,12 @@ describe("converting and clamping colors in OKLCH", () => {
   });
 
   it("clamps a surface and foreground to meet WCAG 4.5:1", () => {
+    // A null result falls back to the opposing color itself, whose contrast of 1 fails the expectation.
     const darkBg = clampSurfaceForContrast({ chroma: 0.12, hue: 210, lightness: 0.65 }, ["#e8edf4"], 4.5, "dark");
-    expect(contrastOf(darkBg, "#e8edf4")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastOf(darkBg ?? "#e8edf4", "#e8edf4")).toBeGreaterThanOrEqual(4.5);
 
     const lightFg = clampForegroundForContrast({ chroma: 0.08, hue: 210, lightness: 0.4 }, ["#172230"], 4.5, "light");
-    expect(contrastOf(lightFg, "#172230")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastOf(lightFg ?? "#172230", "#172230")).toBeGreaterThanOrEqual(4.5);
   });
 
   it("goes on to white or black when the search's own bound stays under the floor", () => {
@@ -47,5 +48,15 @@ describe("converting and clamping colors in OKLCH", () => {
     expect(light).toBe("#ffffff");
     const dark = clampSurfaceForContrast({ chroma: 0, hue: 0, lightness: 0.1 }, ["#959595"], 7, "dark");
     expect(dark).toBe("#000000");
+  });
+
+  it("reports as null a floor that even white or black cannot reach", () => {
+    // #777777's best contrast is black's 4.69:1, so a floor of 7 is unattainable from either direction.
+    const light = clampSurfaceForContrast({ chroma: 0, hue: 0, lightness: 0.9 }, ["#777777"], 7, "light");
+    expect(light).toBeNull();
+    const dark = clampSurfaceForContrast({ chroma: 0, hue: 0, lightness: 0.1 }, ["#777777"], 7, "dark");
+    expect(dark).toBeNull();
+    const foreground = clampForegroundForContrast({ chroma: 0, hue: 0, lightness: 0.9 }, ["#777777"], 7, "light");
+    expect(foreground).toBeNull();
   });
 });
