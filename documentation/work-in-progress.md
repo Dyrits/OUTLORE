@@ -1,18 +1,19 @@
 # Work in progress
 
-## Realm workspaces (0.3.0-Alpha) · 2026-12-02 · All five batches built and verified (starting revision `8a53245a`)
+## Realm workspaces (0.3.0-Alpha) · 2026-12-02 · Modules built and unit-tested across five batches; not yet wired into the app (starting revision `8a53245a`)
 
 CHG-0863 to CHG-0868, CHG-0870 to CHG-0874 in `0.3.0-Alpha`: Realms become top-level workspaces on one host with a Crest, theme (seven Classic presets or Crest-level Custom with WCAG 4.5:1/3:1 contrast clamping) and Look, today's realm becomes an Outpost, the sidebar follows the owner's two chosen proposals (Quick open search, Needs you and Running, Outposts line, pinned Arrangements, a floating Crest pill in Icons or Dots mode), and panes split up to 4 columns by 2 rows.
 Specified in [realm-workspaces](capabilities/realm-workspaces/specifications.md) with a [blueprint](capabilities/realm-workspaces/blueprint.md), [0030](architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md), [0031](architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md), and [Crest theming research](research/crest-theming-2026-12-01.md); three mockup rounds are in `art-direction/2026-12-01-realm-sidebar-options*.html`, and [proof](verification/2026-12-01-realm-workspaces-docs/README.md).
-Batch 1 (CHG-0870, Outpost rename + migration `0084`): PR #13 (`8c4e0619`, handoff `8d898237`, CodeRabbit answered).
-Batch 2 (CHG-0871, top-level Realms + migration `0085_realms` + Realm scopes + activity): PR #15 (`cbebd95`, handoff `6cf811a6`, CodeRabbit review ready).
+Batch 1 (CHG-0870, Outpost rename + migration `0084`): PR #13 (`8c4e0619`, handoff `8d898237`, merged to `main`).
+Batch 2 (CHG-0871, top-level Realms + migration `0085_realms` + Realm scopes + activity): PR #15 (`cbebd95`, handoff `6cf811a6`).
 PR #15 review (CHG-0875): the host's Chronicler is no longer erased with a Realm, and the erase and restore, Companion admission and Chronicler Ritual fixes are in.
 PR #15 second review (CHG-0876): `EraseRealm` names the archive the owner saw, and a second erase is refused while one runs.
 Batch 3 (CHG-0872, reactive `ThemeProvider` + 7 Classic themes + OKLCH Custom generator + 197 migrated files): PR #17 (`02718dc5`, handoff `43b19df4`).
 Batch 4 (CHG-0873, Crests & `CrestPill`, Realm cards & `RealmProvider`, `RealmSidebar`, `QuickOpenModal`, Workshop `HostsCard`, active-Realm wiring): PR #18 (`62bd57b4`, handoff `f0190913`).
-Batch 5 (CHG-0874, `Arrangement` 4×2 split tree, 380 px min width + LRU folding, versioned `arrangementStore.ts`, `usePaneTree`, and `PaneTreeHost`) is built and verified ([proof](verification/2026-12-02-arrangements-splits-batch5.md)) on `worktree/realms-redesign-batch5`: Biome clean, 7-workspace `bun run typecheck` exit 0, and 15/15 new Arrangement tests passing.
+Batch 5 (CHG-0874, `Arrangement` 4×2 split tree, 380 px min width + LRU folding, versioned `arrangementStore.ts`, `usePaneTree`, and `PaneTreeHost`) modules are built and unit-tested ([proof](verification/2026-12-02-arrangements-splits-batch5.md)) on `worktree/realms-redesign-batch5` (PR #19), not yet wired into the app.
 Review fixes of PRs #17 to #19 (CHG-0877 to CHG-0879): theme contrast acceptance and Custom backdrop on web, Realm switching kept per host with cards and theme kept on Android, split dividers tied to the whole tree; `RealmSidebar`, Quick open and `PaneTreeHost` are still not mounted.
-Next: commit and push Batch 5 into a stacked PR, then address CodeRabbit feedback on PR #15 (and PRs #17–#19 as reviews arrive).
+Batch 5 internal review fixes (CHG-0882): subtree minimum-width LRU folding with 200-tree property tests, D4 open fallback reporting placement, Effect Schema record decoding with saved folded panes, `openedAt`, 4×2/duplicate rejection and newer-version protection, pure `paneTreeState` reducer with live `validPaneIds` pruning and debounced effect persistence, per-row `PaneNotches` and `onLayout` measurement in `PaneTreeHost`, and accessible keyboard/touch `DividerBar`.
+Next: re-verify the stack after merging review fixes up, then wire `RealmSidebar`, `QuickOpenModal`, `PaneTreeHost`/`usePaneTree`, desktop Realm switching, and Realm management UI into the app in follow-up PRs before live desktop and Android checks.
 
 ## Dependencies updated and audited · 2026-12-01 · built and tested; no packaged build
 

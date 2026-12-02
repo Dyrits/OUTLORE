@@ -1,80 +1,57 @@
-import { type ReactNode, useRef } from "react";
-import { PanResponder, Pressable, Text, View } from "react-native";
+import { type ReactNode, useCallback, useMemo, useRef } from "react";
+import { type LayoutChangeEvent, View } from "react-native";
 import { useIslandFrame } from "../../foundation/islands";
-import { fontSizes, makeThemedStyles, radii } from "../../foundation/theme";
-import { colResizeCursor, handCursor, rowResizeCursor } from "../../ui/pointer";
-import type { PaneSlot, SplitDivider } from "./arrangementLayout";
+import { makeThemedStyles } from "../../foundation/theme";
+import { notchWidth } from "../paneNotches";
+import { type NotchPart, PaneNotches } from "../paneStrip";
+import type { LayoutBounds, PaneSlot, SplitDivider } from "./arrangementLayout";
+import type { FoldedNotches } from "./arrangementNotches";
+import { DividerBar } from "./paneDividerBar";
 
-/** Props for rendering a 2D split tree of panes with dividers and a folded-pane strip. */
+/** Visual details for one folded pane's edge notch. */
+export type PaneNotchDetails = Pick<NotchPart, "kind" | "state" | "title">;
+
+/** Props for rendering a 2D split tree of panes with dividers and per-row edge notches. */
 export type PaneTreeHostProps = {
   readonly dividers?: ReadonlyArray<SplitDivider>;
   readonly folded: ReadonlyArray<string>;
   readonly labelOfPane?: (paneId: string) => string;
+  readonly notchOfPane?: (paneId: string) => PaneNotchDetails;
+  readonly notches?: ReadonlyArray<FoldedNotches>;
+  readonly onBoundsChange?: (bounds: LayoutBounds) => void;
   readonly onResize?: (divider: SplitDivider, firstFraction: number) => void;
+  readonly onResizeEnd?: () => void;
   readonly onReveal?: (paneId: string) => void;
   readonly renderPane: (paneId: string, slot: PaneSlot) => ReactNode;
   readonly slots: ReadonlyArray<PaneSlot>;
 };
 
-const dividerHitSize = 8;
-
-type DividerBarProps = {
-  readonly divider: SplitDivider;
-  readonly onResize: (divider: SplitDivider, firstFraction: number) => void;
+const notchPartOf = (
+  paneId: string,
+  notchOfPane: ((paneId: string) => PaneNotchDetails) | undefined,
+  labelOfPane: ((paneId: string) => string) | undefined,
+  onReveal: ((paneId: string) => void) | undefined,
+): NotchPart => {
+  const details = notchOfPane?.(paneId);
+  return {
+    id: paneId,
+    kind: details?.kind ?? "errand",
+    onReveal: () => onReveal?.(paneId),
+    state: details?.state ?? null,
+    title: details?.title ?? (labelOfPane ? labelOfPane(paneId) : paneId),
+  };
 };
 
-function DividerBar({ divider, onResize }: DividerBarProps) {
-  const styles = useStyles();
-  const latestRef = useRef({ divider, onResize });
-  latestRef.current = { divider, onResize };
-  // The drag starts from the divider as shown and from the layout it was shown in, which minimum widths can move.
-  const startRef = useRef(divider);
-
-  const responder = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: () => {
-        const current = latestRef.current.divider;
-        startRef.current = current;
-        // Prevent accidental text selection while dragging a split divider on the web.
-        if (typeof document !== "undefined") document.body.style.userSelect = "none";
-      },
-      onPanResponderMove: (_event, gesture) => {
-        const start = startRef.current;
-        if (start.splitSize <= 0) return;
-        const delta = start.axis === "horizontal" ? gesture.dx : gesture.dy;
-        latestRef.current.onResize(start, start.firstFraction + delta / start.splitSize);
-      },
-      onPanResponderRelease: () => {
-        if (typeof document !== "undefined") document.body.style.userSelect = "";
-      },
-      onPanResponderTerminate: () => {
-        if (typeof document !== "undefined") document.body.style.userSelect = "";
-      },
-      onStartShouldSetPanResponder: () => true,
-    }),
-  ).current;
-
-  const isHorizontal = divider.axis === "horizontal";
-  const positionStyle = isHorizontal
-    ? { height: divider.height, left: divider.x - dividerHitSize / 2, top: divider.y, width: dividerHitSize }
-    : { height: dividerHitSize, left: divider.x, top: divider.y - dividerHitSize / 2, width: divider.width };
-
-  return (
-    <View
-      accessibilityLabel={isHorizontal ? "Resize pane columns" : "Resize pane rows"}
-      {...responder.panHandlers}
-      style={[styles.divider, positionStyle, isHorizontal ? colResizeCursor : rowResizeCursor]}
-    />
-  );
-}
-
-/** Draws computed pane slots as Islands cards or Flat panes with interactive split dividers and folded pills. */
+/** Draws computed pane slots as Islands cards or Flat panes with interactive split dividers and per-row edge notches. */
 export function PaneTreeHost({
   dividers = [],
   folded,
   labelOfPane,
+  notchOfPane,
+  notches,
+  onBoundsChange,
   onResize,
+  onResizeEnd,
   onReveal,
   renderPane,
   slots,
@@ -82,23 +59,64 @@ export function PaneTreeHost({
   const islandFrame = useIslandFrame();
   const styles = useStyles();
   const inset = islandFrame !== null ? islandFrame.gap / 2 : 0;
+  const lastBoundsRef = useRef<LayoutBounds | null>(null);
+
+  const handleStageLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      if (onBoundsChange === undefined) return;
+      const width = Math.floor(event.nativeEvent.layout.width);
+      const height = Math.floor(event.nativeEvent.layout.height);
+      if (width <= 0 || height <= 0) return;
+      const previous = lastBoundsRef.current;
+      if (previous !== null && previous.width === width && previous.height === height) return;
+      const next = { height, width };
+      lastBoundsRef.current = next;
+      onBoundsChange(next);
+    },
+    [onBoundsChange],
+  );
+
+  const notchesBySlot = useMemo(() => {
+    const resolved: ReadonlyArray<FoldedNotches> =
+      notches !== undefined
+        ? notches
+        : folded.length > 0 && slots.length > 0
+          ? [{ anchorPaneId: slots[slots.length - 1]?.paneId ?? "", paneIds: folded, side: "right" }]
+          : [];
+    const grouped = new Map<string, { left: NotchPart[]; right: NotchPart[] }>();
+    for (const group of resolved) {
+      const entry = grouped.get(group.anchorPaneId) ?? { left: [], right: [] };
+      const target = group.side === "left" ? entry.left : entry.right;
+      for (const paneId of group.paneIds) {
+        target.push(notchPartOf(paneId, notchOfPane, labelOfPane, onReveal));
+      }
+      grouped.set(group.anchorPaneId, entry);
+    }
+    return grouped;
+  }, [folded, labelOfPane, notchOfPane, notches, onReveal, slots]);
 
   return (
     <View style={[styles.root, islandFrame !== null ? { backgroundColor: islandFrame.canvas } : styles.flatCanvas]}>
-      <View style={styles.stage}>
+      <View onLayout={handleStageLayout} style={styles.stage}>
         {slots.map((slot) => {
           const width = Math.max(0, slot.width - inset * 2);
           const height = Math.max(0, slot.height - inset * 2);
+          const slotNotches = notchesBySlot.get(slot.paneId);
+          const leftParts = slotNotches?.left ?? [];
+          const rightParts = slotNotches?.right ?? [];
+          const notchPadding = {
+            paddingLeft: leftParts.length > 0 ? notchWidth : 0,
+            paddingRight: rightParts.length > 0 ? notchWidth : 0,
+          };
           return (
-            <View
-              key={slot.paneId}
-              style={[
-                styles.slot,
-                islandFrame !== null ? islandFrame.island : styles.flatSlot,
-                { height, left: slot.x + inset, top: slot.y + inset, width },
-              ]}
-            >
-              {renderPane(slot.paneId, slot)}
+            <View key={slot.paneId} style={[styles.slot, { height, left: slot.x + inset, top: slot.y + inset, width }]}>
+              <View
+                style={[styles.paneCard, islandFrame !== null ? islandFrame.island : styles.flatSlot, notchPadding]}
+              >
+                {renderPane(slot.paneId, slot)}
+              </View>
+              {leftParts.length > 0 ? <PaneNotches parts={leftParts} side="left" /> : null}
+              {rightParts.length > 0 ? <PaneNotches parts={rightParts} side="right" /> : null}
             </View>
           );
         })}
@@ -106,37 +124,15 @@ export function PaneTreeHost({
         {onResize !== undefined
           ? dividers.map((divider) => {
               const key = `${divider.axis}:${divider.path.join(".")}:${divider.dividerIndex}`;
-              return <DividerBar divider={divider} key={key} onResize={onResize} />;
+              return <DividerBar divider={divider} key={key} onResize={onResize} onResizeEnd={onResizeEnd} />;
             })
           : null}
       </View>
-
-      {folded.length > 0 ? (
-        <View style={styles.foldedStrip}>
-          {folded.map((paneId) => (
-            <Pressable
-              accessibilityLabel={`Reveal ${labelOfPane ? labelOfPane(paneId) : paneId}`}
-              accessibilityRole="button"
-              key={paneId}
-              onPress={() => onReveal?.(paneId)}
-              style={[styles.foldedPill, handCursor]}
-            >
-              <Text numberOfLines={1} style={styles.foldedLabel}>
-                {labelOfPane ? labelOfPane(paneId) : paneId}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
     </View>
   );
 }
 
 const useStyles = makeThemedStyles((colors) => ({
-  divider: {
-    position: "absolute",
-    zIndex: 4,
-  },
   flatCanvas: {
     backgroundColor: colors.page,
   },
@@ -146,29 +142,9 @@ const useStyles = makeThemedStyles((colors) => ({
     borderWidth: 1,
     overflow: "hidden",
   },
-  foldedLabel: {
-    color: colors.text,
-    fontSize: fontSizes.xs,
-    fontWeight: "500",
-    maxWidth: 160,
-  },
-  foldedPill: {
-    backgroundColor: colors.control,
-    borderColor: colors.edge,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  foldedStrip: {
-    backgroundColor: colors.ground,
-    borderColor: colors.edge,
-    borderTopWidth: 1,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+  paneCard: {
+    flex: 1,
+    overflow: "hidden",
   },
   root: {
     flex: 1,

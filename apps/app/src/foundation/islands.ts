@@ -37,7 +37,12 @@ export function chooseIslands(change: Partial<Islands>): void {
 }
 
 /** The owner's layout and Islands settings; the component draws again when one is chosen. */
-export const useIslands = (): Islands => useSyncExternalStore(subscribe, () => current);
+export const useIslands = (): Islands =>
+  useSyncExternalStore(
+    subscribe,
+    () => current,
+    () => current,
+  );
 
 /** How the frame draws its islands now; null when the layout is flat, which draws the frame as it always was. */
 export type IslandFrame = {

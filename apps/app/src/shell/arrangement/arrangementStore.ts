@@ -1,5 +1,11 @@
 import { deviceStorage } from "../../foundation/deviceStorage";
-import { type Arrangement, normalizeArrangement, paneIdsOf, pruneArrangement, type SplitAxis } from "./arrangement";
+import { type Arrangement, normalizeArrangement, paneIdsOf, pruneArrangement } from "./arrangement";
+import {
+  type ArrangementRecords,
+  arrangementRecordsOf,
+  arrangementRecordsTextOf,
+  type SavedArrangement,
+} from "./arrangementRecord";
 
 /** Versioned storage key holding per-host per-quest pane arrangements. */
 export const arrangementStorageKey = "outlore:arrangements-1";
@@ -11,18 +17,11 @@ export interface ArrangementStorage {
   readonly setItem: (key: string, value: string) => void;
 }
 
-/** One persisted quest arrangement together with its pane recency and update timestamp. */
-export type SavedArrangement = {
+/** What the owner arranged in a quest: the tree, its pane recency, and the panes they folded. */
+export type ArrangedPanes = {
   readonly arrangement: Arrangement;
+  readonly folded: ReadonlyArray<string>;
   readonly recency: ReadonlyArray<string>;
-  readonly updatedAt: number;
-};
-
-type HostArrangementMap = Record<string, SavedArrangement>;
-
-type StoredArrangementEnvelope = {
-  readonly hosts: Record<string, HostArrangementMap>;
-  readonly version: 1;
 };
 
 // The device's own store, as for Realm cards and the theme: the phone's secure store on Android, where the browser's
@@ -43,131 +42,103 @@ export const createMemoryArrangementStorage = (): ArrangementStorage => {
   };
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+const readRecords = (storage: ArrangementStorage): ArrangementRecords =>
+  arrangementRecordsOf(storage.getItem(arrangementStorageKey));
 
-const isSplitAxis = (value: unknown): value is SplitAxis => value === "horizontal" || value === "vertical";
-
-const decodeArrangement = (value: unknown): Arrangement | null => {
-  if (!isRecord(value)) return null;
-  if (value._tag === "Leaf") {
-    return typeof value.paneId === "string" && value.paneId.length > 0 ? { _tag: "Leaf", paneId: value.paneId } : null;
-  }
-  if (value._tag === "Split") {
-    if (!isSplitAxis(value.axis) || !Array.isArray(value.children) || !Array.isArray(value.weights)) return null;
-    const children: Arrangement[] = [];
-    for (const rawChild of value.children) {
-      const child = decodeArrangement(rawChild);
-      if (child === null) return null;
-      children.push(child);
-    }
-    if (children.length === 0) return null;
-    const weights: number[] = [];
-    for (const rawWeight of value.weights) {
-      if (typeof rawWeight !== "number" || !Number.isFinite(rawWeight) || rawWeight <= 0) return null;
-      weights.push(rawWeight);
-    }
-    return normalizeArrangement({ _tag: "Split", axis: value.axis, children, weights });
-  }
-  return null;
+const savedOf = (records: ArrangementRecords, hostKey: string, questId: string): SavedArrangement | null => {
+  if (!Object.hasOwn(records.hosts, hostKey)) return null;
+  const entries = records.hosts[hostKey];
+  if (entries === undefined || !Object.hasOwn(entries, questId)) return null;
+  return entries[questId] ?? null;
 };
 
-const decodeSavedArrangement = (value: unknown): SavedArrangement | null => {
-  if (!isRecord(value)) return null;
-  const arrangement = decodeArrangement(value.arrangement);
-  if (arrangement === null) return null;
-  if (!Array.isArray(value.recency)) return null;
-  const recency: string[] = [];
-  for (const item of value.recency) {
-    if (typeof item === "string" && item.length > 0) recency.push(item);
-  }
-  const updatedAt = typeof value.updatedAt === "number" && Number.isFinite(value.updatedAt) ? value.updatedAt : 0;
-  return { arrangement, recency, updatedAt };
+// A record of a newer version is left as it is: this version cannot read it, so writing would lose what it holds.
+const writeSaved = (
+  storage: ArrangementStorage,
+  hostKey: string,
+  questId: string,
+  saved: SavedArrangement | null,
+): void => {
+  const records = readRecords(storage);
+  if (!records.isWritable) return;
+  const current = Object.hasOwn(records.hosts, hostKey) ? (records.hosts[hostKey] ?? {}) : {};
+  const entries = Object.fromEntries(Object.entries(current).filter(([entryQuestId]) => entryQuestId !== questId));
+  const nextEntries = saved === null ? entries : { ...entries, [questId]: saved };
+  const otherHosts = Object.fromEntries(Object.entries(records.hosts).filter(([entryHost]) => entryHost !== hostKey));
+  const hosts = Object.keys(nextEntries).length === 0 ? otherHosts : { ...otherHosts, [hostKey]: nextEntries };
+  storage.setItem(arrangementStorageKey, arrangementRecordsTextOf(hosts));
 };
 
-const readEnvelope = (storage: ArrangementStorage): StoredArrangementEnvelope => {
-  const raw = storage.getItem(arrangementStorageKey);
-  if (raw === null) return { hosts: {}, version: 1 };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return { hosts: {}, version: 1 };
-  }
-  if (!isRecord(parsed) || parsed.version !== 1 || !isRecord(parsed.hosts)) {
-    return { hosts: {}, version: 1 };
-  }
-  const hosts: Record<string, HostArrangementMap> = {};
-  for (const [hostKey, rawHost] of Object.entries(parsed.hosts)) {
-    if (!isRecord(rawHost)) continue;
-    const hostEntries: HostArrangementMap = {};
-    for (const [questId, rawSaved] of Object.entries(rawHost)) {
-      const saved = decodeSavedArrangement(rawSaved);
-      if (saved !== null) hostEntries[questId] = saved;
-    }
-    hosts[hostKey] = hostEntries;
-  }
-  return { hosts, version: 1 };
+const cleanedFoldedOf = (folded: ReadonlyArray<string>, paneIds: ReadonlySet<string>): ReadonlyArray<string> => {
+  const kept = [...new Set(folded.filter((paneId) => paneIds.has(paneId)))];
+  return kept.length === paneIds.size ? [] : kept;
 };
 
-const writeEnvelope = (storage: ArrangementStorage, envelope: StoredArrangementEnvelope): void => {
-  storage.setItem(arrangementStorageKey, JSON.stringify(envelope));
+const cleanedOf = (panes: ArrangedPanes, openedAt: number, updatedAt: number): SavedArrangement => {
+  const arrangement = normalizeArrangement(panes.arrangement);
+  const paneIds = new Set(paneIdsOf(arrangement));
+  return {
+    arrangement,
+    folded: cleanedFoldedOf(panes.folded, paneIds),
+    openedAt,
+    recency: panes.recency.filter((paneId) => paneIds.has(paneId)),
+    updatedAt,
+  };
 };
 
-/** Loads a quest's saved arrangement for a host, pruning any removed panes while preserving surviving shape. */
+/**
+ * Loads a quest's saved arrangement for a host; with a known list of panes it drops the panes no longer listed and keeps
+ * the surviving shape, and with null (the list is unknown or still loading) it drops nothing.
+ */
 export const loadArrangement = (
   hostKey: string,
   questId: string,
   validPaneIds: ReadonlySet<string> | ReadonlyArray<string> | null = null,
   storage: ArrangementStorage = deviceArrangementStorage,
 ): SavedArrangement | null => {
-  const envelope = readEnvelope(storage);
-  if (!Object.hasOwn(envelope.hosts, hostKey)) return null;
-  const hostEntries = envelope.hosts[hostKey];
-  if (hostEntries === undefined || !Object.hasOwn(hostEntries, questId)) return null;
-  const saved = hostEntries[questId];
-  if (saved === undefined) return null;
-
-  const arrangement =
-    validPaneIds !== null ? pruneArrangement(saved.arrangement, validPaneIds) : normalizeArrangement(saved.arrangement);
+  const saved = savedOf(readRecords(storage), hostKey, questId);
+  if (saved === null) return null;
+  if (validPaneIds === null) return saved;
+  const arrangement = pruneArrangement(saved.arrangement, validPaneIds);
   if (arrangement === null) return null;
-
-  const survivingIds = new Set(paneIdsOf(arrangement));
-  const recency = saved.recency.filter((paneId) => survivingIds.has(paneId));
-  return { arrangement, recency, updatedAt: saved.updatedAt };
+  const paneIds = new Set(paneIdsOf(arrangement));
+  return {
+    ...saved,
+    arrangement,
+    folded: cleanedFoldedOf(saved.folded, paneIds),
+    recency: saved.recency.filter((paneId) => paneIds.has(paneId)),
+  };
 };
 
-/** Persists a quest's normalized arrangement and pane recency for a host. */
+/** Persists a quest's normalized arrangement, pane recency, and folded panes for a host. */
 export const saveArrangement = (
   hostKey: string,
   questId: string,
-  arrangement: Arrangement,
-  recency: ReadonlyArray<string>,
+  panes: ArrangedPanes,
   storage: ArrangementStorage = deviceArrangementStorage,
   updatedAt = Date.now(),
 ): SavedArrangement => {
-  const normalized = normalizeArrangement(arrangement);
-  const survivingIds = new Set(paneIdsOf(normalized));
-  const cleanRecency = recency.filter((paneId) => survivingIds.has(paneId));
-  const saved: SavedArrangement = {
-    arrangement: normalized,
-    recency: cleanRecency,
-    updatedAt,
-  };
-  const envelope = readEnvelope(storage);
-  const currentHost = Object.hasOwn(envelope.hosts, hostKey) ? (envelope.hosts[hostKey] ?? {}) : {};
-  const nextEnvelope: StoredArrangementEnvelope = {
-    hosts: {
-      ...envelope.hosts,
-      [hostKey]: {
-        ...currentHost,
-        [questId]: saved,
-      },
-    },
-    version: 1,
-  };
-  writeEnvelope(storage, nextEnvelope);
+  const previous = savedOf(readRecords(storage), hostKey, questId);
+  const saved = cleanedOf(panes, previous?.openedAt ?? updatedAt, updatedAt);
+  writeSaved(storage, hostKey, questId, saved);
   return saved;
+};
+
+/** Records that a quest was opened on this device without overwriting an existing saved layout or its change time. */
+export const markArrangementOpened = (
+  hostKey: string,
+  questId: string,
+  fallbackPanes: ArrangedPanes | null,
+  storage: ArrangementStorage = deviceArrangementStorage,
+  openedAt = Date.now(),
+): void => {
+  const previous = savedOf(readRecords(storage), hostKey, questId);
+  if (previous !== null) {
+    writeSaved(storage, hostKey, questId, { ...previous, openedAt });
+    return;
+  }
+  if (fallbackPanes === null) return;
+  writeSaved(storage, hostKey, questId, cleanedOf(fallbackPanes, openedAt, openedAt));
 };
 
 /** Removes one quest's saved arrangement for a host. */
@@ -176,34 +147,17 @@ export const removeArrangement = (
   questId: string,
   storage: ArrangementStorage = deviceArrangementStorage,
 ): void => {
-  const envelope = readEnvelope(storage);
-  if (!Object.hasOwn(envelope.hosts, hostKey)) return;
-  const currentHost = envelope.hosts[hostKey];
-  if (currentHost === undefined || !Object.hasOwn(currentHost, questId)) return;
-
-  const nextHostEntries: HostArrangementMap = {};
-  for (const [entryQuestId, saved] of Object.entries(currentHost)) {
-    if (entryQuestId !== questId) nextHostEntries[entryQuestId] = saved;
-  }
-  const nextHosts: Record<string, HostArrangementMap> = { ...envelope.hosts };
-  if (Object.keys(nextHostEntries).length === 0) {
-    delete nextHosts[hostKey];
-  } else {
-    nextHosts[hostKey] = nextHostEntries;
-  }
-  writeEnvelope(storage, { hosts: nextHosts, version: 1 });
+  if (savedOf(readRecords(storage), hostKey, questId) !== null) writeSaved(storage, hostKey, questId, null);
 };
 
-/** Lists quest identifiers for one host ordered from most recently updated to oldest. */
+/** Lists quest identifiers for one host from most recently opened on this device to least. */
 export const listRecentQuestIds = (
   hostKey: string,
   storage: ArrangementStorage = deviceArrangementStorage,
 ): ReadonlyArray<string> => {
-  const envelope = readEnvelope(storage);
-  if (!Object.hasOwn(envelope.hosts, hostKey)) return [];
-  const hostEntries = envelope.hosts[hostKey];
-  if (hostEntries === undefined) return [];
-  return Object.entries(hostEntries)
-    .sort((left, right) => right[1].updatedAt - left[1].updatedAt)
+  const records = readRecords(storage);
+  if (!Object.hasOwn(records.hosts, hostKey)) return [];
+  return Object.entries(records.hosts[hostKey] ?? {})
+    .sort(([, current], [, next]) => next.openedAt - current.openedAt)
     .map(([questId]) => questId);
 };

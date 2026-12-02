@@ -4,6 +4,7 @@ export {
   countAxisSpan,
   type DropEdge,
   dropOnEdge,
+  isValidArrangement,
   type LeafArrangement,
   leafOf,
   maxColumns,
@@ -15,6 +16,7 @@ export {
   openPane,
   paneIdsOf,
   pruneArrangement,
+  replacePane,
   resizeSplit,
   type SplitArrangement,
   type SplitAxis,
@@ -31,15 +33,19 @@ export {
   storedRatioOf,
   touchRecency,
 } from "./arrangementLayout";
+export { type FoldedNotches, foldedNotchesOf } from "./arrangementNotches";
+export { type OpenPlacement, type OpenResult, openPaneOf } from "./arrangementOpening";
+export type { SavedArrangement } from "./arrangementRecord";
 export {
+  type ArrangedPanes,
   type ArrangementStorage,
   arrangementStorageKey,
   createMemoryArrangementStorage,
   listRecentQuestIds,
   loadArrangement,
+  markArrangementOpened,
   removeArrangement,
-  type SavedArrangement,
   saveArrangement,
 } from "./arrangementStore";
-export { PaneTreeHost, type PaneTreeHostProps } from "./paneTreeHost";
+export { type PaneNotchDetails, PaneTreeHost, type PaneTreeHostProps } from "./paneTreeHost";
 export { type PaneTreeHandle, type UsePaneTreeOptions, usePaneTree } from "./usePaneTree";

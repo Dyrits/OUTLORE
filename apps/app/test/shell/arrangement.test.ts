@@ -4,6 +4,7 @@ import {
   closePane,
   countAxisSpan,
   dropOnEdge,
+  isValidArrangement,
   layoutOf,
   leafOf,
   maxColumns,
@@ -15,9 +16,39 @@ import {
   paneIdsOf,
   pruneArrangement,
   resizeSplit,
+  type SplitArrangement,
   splitDown,
   touchRecency,
 } from "../../src/shell/arrangement";
+import { panesByRecencyOf } from "../../src/shell/arrangement/arrangementOpening";
+import { requiredWidthOf } from "../../src/shell/arrangement/arrangementWidths";
+
+const split = (axis: "horizontal" | "vertical", children: Arrangement[], weights?: number[]): Arrangement => ({
+  _tag: "Split",
+  axis,
+  children,
+  weights: weights ?? children.map(() => 1 / children.length),
+});
+
+const expectPresent = <Value>(value: Value | null): Value => {
+  expect(value).not.toBeNull();
+  if (value === null) throw new Error("Expected a non-null arrangement");
+  return value;
+};
+
+const expectSplit = (tree: Arrangement): SplitArrangement => {
+  expect(tree._tag).toBe("Split");
+  if (tree._tag !== "Split") throw new Error("Expected a Split arrangement");
+  return tree;
+};
+
+const createSeededRandom = (seed: number) => {
+  let state = seed >>> 0;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+};
 
 describe("splitting and managing a 4x2 arrangement tree", () => {
   it("opens panes to the right of their source and caps columns at 4", () => {
@@ -58,7 +89,7 @@ describe("splitting and managing a 4x2 arrangement tree", () => {
     expect(ninthPane).toBe(tree);
   });
 
-  it("moves panes to any target edge, collapses empty splits, and respects 4x2 caps", () => {
+  it("moves panes to left, right, top, and bottom edges and refuses moves past the 2-row cap", () => {
     let tree: Arrangement = leafOf("alpha");
     tree = openPane(tree, "alpha", "beta");
     tree = openPane(tree, "beta", "gamma");
@@ -71,8 +102,15 @@ describe("splitting and managing a 4x2 arrangement tree", () => {
     const movedLeft = dropOnEdge(movedBelow, "beta", "alpha", "left");
     expect(paneIdsOf(movedLeft)).toEqual(["beta", "alpha", "gamma"]);
 
-    const movedTop = dropOnEdge(movedLeft, "beta", "gamma", "top");
-    expect(movedTop).toBe(movedLeft);
+    const movedRight = dropOnEdge(movedLeft, "beta", "alpha", "right");
+    expect(paneIdsOf(movedRight)).toEqual(["alpha", "beta", "gamma"]);
+
+    const movedTop = dropOnEdge(tree, "gamma", "alpha", "top");
+    expect(countAxisSpan(movedTop, "vertical")).toBe(2);
+    expect(paneIdsOf(movedTop)).toEqual(["gamma", "alpha", "beta"]);
+
+    const refusedThirdRow = dropOnEdge(movedLeft, "beta", "gamma", "top");
+    expect(refusedThirdRow).toBe(movedLeft);
   });
 
   it("collapses single-child splits when closing panes and returns null when empty", () => {
@@ -80,69 +118,44 @@ describe("splitting and managing a 4x2 arrangement tree", () => {
     tree = openPane(tree, "root", "side");
     tree = splitDown(tree, "side", "bottom");
 
-    const afterBottom = closePane(tree, "bottom");
-    expect(afterBottom).not.toBeNull();
-    if (afterBottom !== null) {
-      expect(afterBottom._tag).toBe("Split");
-      expect(paneIdsOf(afterBottom)).toEqual(["root", "side"]);
-    }
+    const afterBottom = expectPresent(closePane(tree, "bottom"));
+    expect(afterBottom._tag).toBe("Split");
+    expect(paneIdsOf(afterBottom)).toEqual(["root", "side"]);
 
-    const afterSide = afterBottom !== null ? closePane(afterBottom, "side") : null;
+    const afterSide = expectPresent(closePane(afterBottom, "side"));
     expect(afterSide).toEqual(leafOf("root"));
 
-    const afterRoot = afterSide !== null ? closePane(afterSide, "root") : null;
+    const afterRoot = closePane(afterSide, "root");
     expect(afterRoot).toBeNull();
   });
 
   it("flattens same-axis splits and normalizes weights to sum to 1", () => {
-    const raw: Arrangement = {
-      _tag: "Split",
-      axis: "horizontal",
-      children: [
-        {
-          _tag: "Split",
-          axis: "horizontal",
-          children: [leafOf("first"), leafOf("second")],
-          weights: [2, 2],
-        },
-        {
-          _tag: "Split",
-          axis: "vertical",
-          children: [leafOf("third")],
-          weights: [5],
-        },
-      ],
-      weights: [3, 1],
-    };
+    const raw: Arrangement = split(
+      "horizontal",
+      [split("horizontal", [leafOf("first"), leafOf("second")], [2, 2]), split("vertical", [leafOf("third")], [5])],
+      [3, 1],
+    );
 
-    const normalized = normalizeArrangement(raw);
-    expect(normalized._tag).toBe("Split");
-    if (normalized._tag === "Split") {
-      expect(normalized.children).toEqual([leafOf("first"), leafOf("second"), leafOf("third")]);
-      const sum = normalized.weights.reduce((acc, weight) => acc + weight, 0);
-      expect(sum).toBeCloseTo(1, 6);
-      expect(normalized.weights[0]).toBeCloseTo(0.375, 6);
-      expect(normalized.weights[1]).toBeCloseTo(0.375, 6);
-      expect(normalized.weights[2]).toBeCloseTo(0.25, 6);
-    }
+    const normalized = expectSplit(normalizeArrangement(raw));
+    expect(normalized.children).toEqual([leafOf("first"), leafOf("second"), leafOf("third")]);
+    const sum = normalized.weights.reduce((total, weight) => total + weight, 0);
+    expect(sum).toBeCloseTo(1, 6);
+    expect(normalized.weights[0]).toBeCloseTo(0.375, 6);
+    expect(normalized.weights[1]).toBeCloseTo(0.375, 6);
+    expect(normalized.weights[2]).toBeCloseTo(0.25, 6);
   });
 
   it("resizes split weights while clamping each adjacent child to at least 0.1", () => {
     let tree: Arrangement = leafOf("left");
     tree = openPane(tree, "left", "right");
 
-    const clampedLow = resizeSplit(tree, [], 0, 0.02);
-    expect(clampedLow._tag).toBe("Split");
-    if (clampedLow._tag === "Split") {
-      expect(clampedLow.weights[0]).toBeCloseTo(0.1, 6);
-      expect(clampedLow.weights[1]).toBeCloseTo(0.9, 6);
-    }
+    const clampedLow = expectSplit(resizeSplit(tree, [], 0, 0.02));
+    expect(clampedLow.weights[0]).toBeCloseTo(0.1, 6);
+    expect(clampedLow.weights[1]).toBeCloseTo(0.9, 6);
 
-    const clampedHigh = resizeSplit(tree, [], 0, 0.98);
-    if (clampedHigh._tag === "Split") {
-      expect(clampedHigh.weights[0]).toBeCloseTo(0.9, 6);
-      expect(clampedHigh.weights[1]).toBeCloseTo(0.1, 6);
-    }
+    const clampedHigh = expectSplit(resizeSplit(tree, [], 0, 0.98));
+    expect(clampedHigh.weights[0]).toBeCloseTo(0.9, 6);
+    expect(clampedHigh.weights[1]).toBeCloseTo(0.1, 6);
   });
 
   it("prunes missing panes while keeping the surviving split shape intact", () => {
@@ -151,13 +164,10 @@ describe("splitting and managing a 4x2 arrangement tree", () => {
     tree = splitDown(tree, "errand-a", "errand-b");
     tree = openPane(tree, "quest", "errand-deleted");
 
-    const pruned = pruneArrangement(tree, ["quest", "errand-a", "errand-b"]);
-    expect(pruned).not.toBeNull();
-    if (pruned !== null) {
-      expect(paneIdsOf(pruned)).toEqual(["quest", "errand-a", "errand-b"]);
-      expect(countAxisSpan(pruned, "horizontal")).toBe(2);
-      expect(countAxisSpan(pruned, "vertical")).toBe(2);
-    }
+    const pruned = expectPresent(pruneArrangement(tree, ["quest", "errand-a", "errand-b"]));
+    expect(paneIdsOf(pruned)).toEqual(["quest", "errand-a", "errand-b"]);
+    expect(countAxisSpan(pruned, "horizontal")).toBe(2);
+    expect(countAxisSpan(pruned, "vertical")).toBe(2);
     expect(pruneArrangement(tree, [])).toBeNull();
   });
 });
@@ -178,6 +188,33 @@ describe("laying out panes with 380 px minimum width and LRU folding", () => {
     }
   });
 
+  it("keeps nested horizontal splits visible when subtree minimums fit and folds in global LRU order", () => {
+    const nested = split("horizontal", [
+      leafOf("L"),
+      split("vertical", [split("horizontal", [leafOf("B"), leafOf("C")]), leafOf("D")]),
+    ]);
+    const recency = ["L", "D", "B", "C"];
+
+    const at1500 = layoutOf(nested, recency, { height: 800, width: 1500 });
+    expect(at1500.folded).toEqual([]);
+    expect(at1500.slots.map((slot) => slot.paneId)).toEqual(["L", "B", "C", "D"]);
+    for (const slot of at1500.slots) expect(slot.width).toBeGreaterThanOrEqual(minPaneWidth);
+
+    const at1200 = layoutOf(nested, recency, { height: 800, width: 1200 });
+    expect(at1200.folded).toEqual([]);
+    expect(at1200.slots.map((slot) => slot.paneId)).toEqual(["L", "B", "C", "D"]);
+    for (const slot of at1200.slots) expect(slot.width).toBeGreaterThanOrEqual(minPaneWidth);
+
+    const at800 = layoutOf(nested, recency, { height: 800, width: 800 });
+    expect(at800.folded).toEqual(["L"]);
+    expect(at800.slots.map((slot) => slot.paneId)).toEqual(["B", "C", "D"]);
+    for (const slot of at800.slots) expect(slot.width).toBeGreaterThanOrEqual(minPaneWidth);
+
+    const at700 = layoutOf(nested, recency, { height: 800, width: 700 });
+    expect(at700.folded).toEqual(["L", "D", "B"]);
+    expect(at700.slots.map((slot) => slot.paneId)).toEqual(["C"]);
+  });
+
   it("folds least-recently-used panes on narrower viewports and enforces 380 px floor", () => {
     let tree: Arrangement = leafOf("pane-1");
     tree = openPane(tree, "pane-1", "pane-2");
@@ -186,7 +223,6 @@ describe("laying out panes with 380 px minimum width and LRU folding", () => {
 
     let recency: ReadonlyArray<string> = ["pane-1", "pane-2", "pane-3", "pane-4"];
     recency = touchRecency(recency, "pane-1");
-    // Order from oldest to newest is now: pane-2, pane-3, pane-4, pane-1.
 
     const medium = layoutOf(tree, recency, { height: 800, width: 820 });
     expect(medium.folded).toEqual(["pane-2", "pane-3"]);
@@ -211,11 +247,97 @@ describe("laying out panes with 380 px minimum width and LRU folding", () => {
     }
   });
 
-  it("shows only the most-recent pane at full width when container is narrower than 380 px", () => {
-    let tree: Arrangement = leafOf("first");
-    tree = openPane(tree, "first", "second");
-    const narrow = layoutOf(tree, ["first", "second"], { height: 640, width: 320 });
-    expect(narrow.folded).toEqual(["first"]);
-    expect(narrow.slots).toEqual([{ height: 640, paneId: "second", width: 320, x: 0, y: 0 }]);
+  it("shows only the single most-recent pane when the window is narrower than 380 px", () => {
+    const horizontal = openPane(leafOf("first"), "first", "second");
+    const narrowHorizontal = layoutOf(horizontal, ["first", "second"], { height: 640, width: 320 });
+    expect(narrowHorizontal.folded).toEqual(["first"]);
+    expect(narrowHorizontal.slots).toEqual([{ height: 640, paneId: "second", width: 320, x: 0, y: 0 }]);
+
+    const vertical = splitDown(leafOf("top"), "top", "bottom");
+    const narrowVertical = layoutOf(vertical, ["bottom", "top"], { height: 640, width: 320 });
+    expect(narrowVertical.folded).toEqual(["bottom"]);
+    expect(narrowVertical.slots).toEqual([{ height: 640, paneId: "top", width: 320, x: 0, y: 0 }]);
+
+    const grid = split("vertical", [
+      split("horizontal", [leafOf("a"), leafOf("b")]),
+      split("horizontal", [leafOf("c"), leafOf("d")]),
+    ]);
+    const narrowGrid = layoutOf(grid, ["d", "a", "c", "b"], { height: 640, width: 300 });
+    expect(narrowGrid.folded).toEqual(["d", "a", "c"]);
+    expect(narrowGrid.slots).toEqual([{ height: 640, paneId: "b", width: 300, x: 0, y: 0 }]);
+  });
+
+  it("holds 4x2 limits, 380 px floor, LRU fold order, and no-fold-when-fit invariants across random trees", () => {
+    const nextRandom = createSeededRandom(20261202);
+    const edges = ["left", "right", "top", "bottom"] as const;
+
+    for (let trial = 0; trial < 200; trial += 1) {
+      let tree: Arrangement = leafOf("pane-0");
+      let nextIndex = 1;
+      const operations = 1 + Math.floor(nextRandom() * 14);
+      for (let step = 0; step < operations; step += 1) {
+        const currentIds = paneIdsOf(tree);
+        const target = currentIds[Math.floor(nextRandom() * currentIds.length)];
+        if (target === undefined) break;
+        const choice = nextRandom();
+        if (choice < 0.4) {
+          tree = openPane(tree, target, `pane-${nextIndex}`);
+          nextIndex += 1;
+        } else if (choice < 0.7) {
+          tree = splitDown(tree, target, `pane-${nextIndex}`);
+          nextIndex += 1;
+        } else if (choice < 0.88 && currentIds.length > 1) {
+          const dragged = currentIds[Math.floor(nextRandom() * currentIds.length)];
+          const edge = edges[Math.floor(nextRandom() * edges.length)];
+          if (dragged !== undefined && edge !== undefined) tree = dropOnEdge(tree, dragged, target, edge);
+        } else if (tree._tag === "Split") {
+          const dividerIndex = Math.floor(nextRandom() * (tree.children.length - 1));
+          tree = resizeSplit(tree, [], dividerIndex, 0.1 + nextRandom() * 0.8);
+        }
+      }
+
+      expect(isValidArrangement(tree)).toBe(true);
+      expect(countAxisSpan(tree, "horizontal")).toBeLessThanOrEqual(maxColumns);
+      expect(countAxisSpan(tree, "vertical")).toBeLessThanOrEqual(maxRows);
+      expect(paneIdsOf(tree).length).toBeLessThanOrEqual(maxPanes);
+
+      const ids = [...paneIdsOf(tree)];
+      for (let index = ids.length - 1; index > 0; index -= 1) {
+        const swap = Math.floor(nextRandom() * (index + 1));
+        const current = ids[index];
+        const chosen = ids[swap];
+        if (current !== undefined && chosen !== undefined) {
+          ids[index] = chosen;
+          ids[swap] = current;
+        }
+      }
+
+      const lruOrder = panesByRecencyOf(tree, ids);
+      const minNeeded = requiredWidthOf(tree, () => true, minPaneWidth);
+      const widths = [260, 379, 380, 760, 1140, 1520, minNeeded, Math.floor(200 + nextRandom() * 1800)];
+
+      for (const width of widths) {
+        const height = 720;
+        const layout = layoutOf(tree, ids, { height, width });
+
+        expect(layout.folded.length + layout.slots.length).toBe(ids.length);
+        expect(layout.folded).toEqual(lruOrder.slice(0, layout.folded.length));
+
+        if (width >= minNeeded) {
+          expect(layout.folded).toEqual([]);
+        }
+        if (width < minPaneWidth) {
+          expect(layout.slots).toHaveLength(1);
+          expect(layout.slots[0]?.paneId).toBe(lruOrder[lruOrder.length - 1]);
+        } else {
+          for (const slot of layout.slots) {
+            expect(slot.width).toBeGreaterThanOrEqual(minPaneWidth - 1e-6);
+          }
+        }
+
+        const totalArea = layout.slots.reduce((sum, slot) => sum + slot.width * slot.height, 0);
+        expect(totalArea).toBeCloseTo(width * height, 4);
+      }
+    }
   });
 });

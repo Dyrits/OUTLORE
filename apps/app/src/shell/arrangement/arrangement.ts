@@ -56,7 +56,8 @@ export const countAxisSpan = (tree: Arrangement, axis: SplitAxis): number => {
   return tree.children.reduce((widest, child) => Math.max(widest, countAxisSpan(child, axis)), 0);
 };
 
-const normalizeWeights = (rawWeights: ReadonlyArray<number>, count: number): ReadonlyArray<number> => {
+/** Weights for `count` children, each missing or invalid weight read as 1, scaled to sum to 1. */
+export const normalizeWeights = (rawWeights: ReadonlyArray<number>, count: number): ReadonlyArray<number> => {
   if (count === 0) return [];
   const safe = Array.from({ length: count }, (_unused, index) => {
     const value = rawWeights[index];
@@ -107,22 +108,28 @@ const isWithinLimits = (tree: Arrangement): boolean =>
   countAxisSpan(tree, "horizontal") <= maxColumns &&
   countAxisSpan(tree, "vertical") <= maxRows;
 
+/** Whether a tree keeps to 4 columns, 2 rows and 8 panes and opens each pane once, as every stored tree must. */
+export const isValidArrangement = (tree: Arrangement): boolean => {
+  const paneIds = paneIdsOf(tree);
+  return isWithinLimits(tree) && new Set(paneIds).size === paneIds.length;
+};
+
 const replaceLeaf = (
   tree: Arrangement,
   targetPaneId: string,
   replacement: Arrangement,
-): { readonly found: boolean; readonly tree: Arrangement } => {
+): { readonly isFound: boolean; readonly tree: Arrangement } => {
   if (tree._tag === "Leaf") {
-    return tree.paneId === targetPaneId ? { found: true, tree: replacement } : { found: false, tree };
+    return tree.paneId === targetPaneId ? { isFound: true, tree: replacement } : { isFound: false, tree };
   }
-  let found = false;
+  let isFound = false;
   const nextChildren = tree.children.map((child) => {
-    if (found) return child;
+    if (isFound) return child;
     const result = replaceLeaf(child, targetPaneId, replacement);
-    if (result.found) found = true;
+    if (result.isFound) isFound = true;
     return result.tree;
   });
-  return found ? { found: true, tree: { ...tree, children: nextChildren } } : { found: false, tree };
+  return isFound ? { isFound: true, tree: { ...tree, children: nextChildren } } : { isFound: false, tree };
 };
 
 const insertRelativeTo = (
@@ -137,7 +144,7 @@ const insertRelativeTo = (
     ? [leafOf(newPaneId), leafOf(sourcePaneId)]
     : [leafOf(sourcePaneId), leafOf(newPaneId)];
   const replaced = replaceLeaf(tree, sourcePaneId, { _tag: "Split", axis, children: pair, weights: [0.5, 0.5] });
-  if (!replaced.found) return tree;
+  if (!replaced.isFound) return tree;
   const normalized = normalizeArrangement(replaced.tree);
   return isWithinLimits(normalized) ? normalized : tree;
 };
@@ -168,6 +175,10 @@ export const openPane = (tree: Arrangement, sourcePaneId: string, newPaneId: str
 /** Splits vertically below the source pane while enforcing the 4x2 and 8-pane limits. */
 export const splitDown = (tree: Arrangement, sourcePaneId: string, newPaneId: string): Arrangement =>
   insertRelativeTo(tree, sourcePaneId, newPaneId, "vertical", false);
+
+/** Puts a new pane in the place of an open one, keeping the shape; unchanged when the target is absent or the pane is open. */
+export const replacePane = (tree: Arrangement, targetPaneId: string, newPaneId: string): Arrangement =>
+  paneIdsOf(tree).includes(newPaneId) ? tree : replaceLeaf(tree, targetPaneId, leafOf(newPaneId)).tree;
 
 /** Removes one pane from the tree and collapses any single-child split, returning null when empty. */
 export const closePane = (tree: Arrangement, paneId: string): Arrangement | null =>

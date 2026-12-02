@@ -1,6 +1,6 @@
 # Realm workspaces
 
-Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); all five build batches (Outpost rename, Realm records/migration/scopes/activity, reactive themes, Crests/Realm cards/sidebar/Quick open/Workshop Hosts, Arrangements and 4×2 split panes) built and verified (CHG-0870 to CHG-0874); live desktop and Android visual review pending.
+Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); host service, reactive theme, Crest, Realm sidebar, Quick open, and Arrangement modules are built and unit-tested across five batches (CHG-0870 to CHG-0874, CHG-0875 to CHG-0882), while `RealmSidebar`, `QuickOpenModal`, `PaneTreeHost`, `usePaneTree`, desktop Realm switching, and Realm management UI are not yet wired into the app; wiring and live desktop and Android checks remain.
 It is planned for 0.3.0-Alpha, after one more Pre-Alpha release.
 Open items and proposals are in the [draft](draft.md); the design is in [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md).
 Technical design: [blueprint](blueprint.md).

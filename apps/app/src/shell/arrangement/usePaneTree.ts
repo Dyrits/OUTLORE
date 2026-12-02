@@ -1,26 +1,33 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type Arrangement, type DropEdge, minPaneWidth } from "./arrangement";
+import type { LayoutBounds, PaneSlot, SplitDivider } from "./arrangementLayout";
+import { type FoldedNotches, foldedNotchesOf } from "./arrangementNotches";
+import type { OpenResult } from "./arrangementOpening";
 import {
-  type Arrangement,
-  closePane,
-  type DropEdge,
-  dropOnEdge as dropPaneOnEdge,
-  leafOf,
-  minPaneWidth,
-  openPane,
-  paneIdsOf,
-  resizeSplit,
-  splitDown as splitPaneDown,
-} from "./arrangement";
+  type ArrangementStorage,
+  loadArrangement,
+  markArrangementOpened,
+  removeArrangement,
+  saveArrangement,
+} from "./arrangementStore";
 import {
-  type LayoutBounds,
-  type LayoutWithDividers,
-  layoutWithDividersOf,
-  type PaneSlot,
-  type SplitDivider,
-  storedRatioOf,
-  touchRecency,
-} from "./arrangementLayout";
-import { type ArrangementStorage, loadArrangement, removeArrangement, saveArrangement } from "./arrangementStore";
+  closedStateOf,
+  droppedStateOf,
+  focusedStateOf,
+  foldedStateOf,
+  initialPaneTreeStateOf,
+  openedStateOf,
+  type PaneTreeState,
+  type PersistMode,
+  paneLayoutOf,
+  prunedStateOf,
+  resizedStateOf,
+  type ScopedPaneTreeState,
+  splitStateOf,
+  stateForScope,
+} from "./paneTreeState";
+
+const resizePersistDelayMs = 150;
 
 /** Options configuring the quest pane tree hook and its backing persistence. */
 export type UsePaneTreeOptions = {
@@ -37,12 +44,16 @@ export type UsePaneTreeOptions = {
 export type PaneTreeHandle = {
   readonly arrangement: Arrangement | null;
   readonly close: (paneId: string) => void;
+  /** Flushes any debounced resize persistence immediately, such as on divider drag release. */
+  readonly commitResize: () => void;
   readonly dividers: ReadonlyArray<SplitDivider>;
   readonly dropOnEdge: (draggedPaneId: string, targetPaneId: string, edge: DropEdge) => void;
   readonly focus: (paneId: string) => void;
   readonly fold: (paneId: string) => void;
   readonly folded: ReadonlyArray<string>;
-  readonly open: (sourcePaneId: string, newPaneId: string) => void;
+  readonly notches: ReadonlyArray<FoldedNotches>;
+  /** Opens a pane from a source and reports where it was placed or which pane it replaced. */
+  readonly open: (sourcePaneId: string, newPaneId: string) => OpenResult;
   readonly recency: ReadonlyArray<string>;
   /** Moves a divider's boundary to `firstFraction` of its split as shown. */
   readonly resize: (divider: SplitDivider, firstFraction: number) => void;
@@ -51,63 +62,15 @@ export type PaneTreeHandle = {
   readonly splitDown: (sourcePaneId: string, newPaneId: string) => void;
 };
 
-type PaneTreeState = {
-  readonly arrangement: Arrangement | null;
-  readonly explicitlyFolded: ReadonlyArray<string>;
-  readonly recency: ReadonlyArray<string>;
-};
-
-type ScopedState = PaneTreeState & { readonly scopeKey: string };
-
-/** The panes still folded after a close: none when every pane left would be folded, so the panes never all vanish. */
-export const foldedAfterClose = (
-  folded: ReadonlyArray<string>,
-  arrangement: Arrangement | null,
-): ReadonlyArray<string> => {
-  const remaining = arrangement === null ? [] : paneIdsOf(arrangement);
-  const kept = folded.filter((paneId) => remaining.includes(paneId));
-  return kept.length === remaining.length ? [] : kept;
-};
-
-/** The state for a host and quest: the current one when it is theirs, else the one loaded for them. */
-export const stateForScope = (current: ScopedState, scopeKey: string, load: () => PaneTreeState): ScopedState =>
-  current.scopeKey === scopeKey ? current : { ...load(), scopeKey };
-
-const initialStateFor = (
+const loadScopeState = (
   hostKey: string,
   questId: string,
   initialPaneId: string | null,
   validPaneIds: ReadonlySet<string> | ReadonlyArray<string> | null,
   storage: ArrangementStorage | undefined,
-): PaneTreeState => {
-  const loaded = loadArrangement(hostKey, questId, validPaneIds, storage);
-  if (loaded !== null) return { arrangement: loaded.arrangement, explicitlyFolded: [], recency: loaded.recency };
-  if (initialPaneId !== null)
-    return { arrangement: leafOf(initialPaneId), explicitlyFolded: [], recency: [initialPaneId] };
-  return { arrangement: null, explicitlyFolded: [], recency: [] };
-};
+): PaneTreeState => initialPaneTreeStateOf(loadArrangement(hostKey, questId, validPaneIds, storage), initialPaneId);
 
-const computePaneLayout = (state: PaneTreeState, bounds: LayoutBounds, minimumWidth: number): LayoutWithDividers => {
-  if (state.arrangement === null) return { dividers: [], folded: [], slots: [] };
-  const allIds = paneIdsOf(state.arrangement);
-  const activeExplicitFolded = state.explicitlyFolded.filter((paneId) => allIds.includes(paneId));
-  if (activeExplicitFolded.length === allIds.length) return { dividers: [], folded: allIds, slots: [] };
-  // Folded panes are laid out as absent on the whole tree, so the dividers name the splits that `resize` changes.
-  const layout = layoutWithDividersOf(
-    state.arrangement,
-    state.recency,
-    bounds,
-    minimumWidth,
-    new Set(activeExplicitFolded),
-  );
-  const combinedFolded = [...activeExplicitFolded];
-  for (const foldedId of layout.folded) {
-    if (!combinedFolded.includes(foldedId)) combinedFolded.push(foldedId);
-  }
-  return { dividers: layout.dividers, folded: combinedFolded, slots: layout.slots };
-};
-
-/** Manages one quest's split tree, LRU recency, folding, and versioned arrangement persistence. */
+/** Manages one quest's split tree, LRU recency, folding, edge notches, and versioned arrangement persistence. */
 export function usePaneTree({
   bounds,
   hostKey,
@@ -117,142 +80,171 @@ export function usePaneTree({
   storage,
   validPaneIds = null,
 }: UsePaneTreeOptions): PaneTreeHandle {
-  const validPaneIdsRef = useRef(validPaneIds);
-  validPaneIdsRef.current = validPaneIds;
-
-  // The state belongs to one host and quest; on a change the new scope's state is shown in the same render, so no
-  // mutation can save a layout of the previous scope under the new one.
   const scopeKey = `${hostKey}\u0000${questId}`;
-  const [storedState, setState] = useState<ScopedState>(() => ({
-    ...initialStateFor(hostKey, questId, initialPaneId, validPaneIds, storage),
+  const [storedState, setState] = useState<ScopedPaneTreeState>(() => ({
+    ...loadScopeState(hostKey, questId, initialPaneId, validPaneIds, storage),
+    persistMode: "none",
+    revision: 0,
     scopeKey,
   }));
-  const state = stateForScope(storedState, scopeKey, () =>
-    initialStateFor(hostKey, questId, initialPaneId, validPaneIdsRef.current, storage),
+
+  // Scope changes and known-list pruning take effect in the same render without bumping revision, so unknown or
+  // still-loading pane lists can never overwrite a saved Arrangement on their own.
+  const scopedState = stateForScope(storedState, scopeKey, () =>
+    loadScopeState(hostKey, questId, initialPaneId, validPaneIds, storage),
   );
+  const pruned = prunedStateOf(scopedState, validPaneIds);
+  const state: ScopedPaneTreeState =
+    pruned === scopedState
+      ? scopedState
+      : { ...pruned, persistMode: scopedState.persistMode, revision: scopedState.revision, scopeKey };
   if (state !== storedState) setState(state);
 
-  const applyMutation = useCallback(
-    (updater: (current: PaneTreeState) => PaneTreeState) => {
-      setState((current) => {
-        if (current.scopeKey !== scopeKey) return current;
-        const changed = updater(current);
-        if (changed === current) return current;
-        const next = { ...changed, scopeKey };
-        if (next.arrangement === null) {
-          removeArrangement(hostKey, questId, storage);
-        } else {
-          saveArrangement(hostKey, questId, next.arrangement, next.recency, storage);
-        }
-        return next;
-      });
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  const lastPersistedRef = useRef({ revision: 0, scopeKey });
+  const pendingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingFlushRef = useRef<(() => void) | null>(null);
+
+  const commitResize = useCallback(() => {
+    pendingFlushRef.current?.();
+  }, []);
+
+  // Record when the quest was opened separately from layout edits so Quick open orders by recent opens.
+  useEffect(() => {
+    const current = stateRef.current;
+    const fallback =
+      current.arrangement === null
+        ? null
+        : { arrangement: current.arrangement, folded: current.explicitlyFolded, recency: current.recency };
+    markArrangementOpened(hostKey, questId, fallback, storage);
+    return () => {
+      pendingFlushRef.current?.();
+    };
+  }, [hostKey, questId, storage]);
+
+  // Persist only owner changes, after commit, debouncing continuous divider drags until pause or release.
+  useEffect(() => {
+    if (state.revision === 0 || state.persistMode === "none") return;
+    if (lastPersistedRef.current.scopeKey === state.scopeKey && lastPersistedRef.current.revision === state.revision) {
+      return;
+    }
+    const flush = () => {
+      if (pendingTimerRef.current !== null) {
+        clearTimeout(pendingTimerRef.current);
+        pendingTimerRef.current = null;
+      }
+      pendingFlushRef.current = null;
+      if (state.arrangement === null) {
+        removeArrangement(hostKey, questId, storage);
+      } else {
+        saveArrangement(
+          hostKey,
+          questId,
+          { arrangement: state.arrangement, folded: state.explicitlyFolded, recency: state.recency },
+          storage,
+        );
+      }
+      lastPersistedRef.current = { revision: state.revision, scopeKey: state.scopeKey };
+    };
+    if (state.persistMode === "immediate") {
+      flush();
+      return;
+    }
+    if (pendingTimerRef.current !== null) clearTimeout(pendingTimerRef.current);
+    pendingFlushRef.current = flush;
+    pendingTimerRef.current = setTimeout(flush, resizePersistDelayMs);
+    return () => {
+      if (pendingTimerRef.current !== null) {
+        clearTimeout(pendingTimerRef.current);
+        pendingTimerRef.current = null;
+      }
+    };
+  }, [hostKey, questId, state, storage]);
+
+  const commitTransition = useCallback(
+    (updater: (current: PaneTreeState) => PaneTreeState, persistMode: PersistMode = "immediate") => {
+      const current = stateRef.current;
+      if (current.scopeKey !== scopeKey) return;
+      const changed = updater(current);
+      if (changed === current) return;
+      const next: ScopedPaneTreeState = { ...changed, persistMode, revision: current.revision + 1, scopeKey };
+      stateRef.current = next;
+      setState(next);
     },
-    [hostKey, questId, scopeKey, storage],
+    [scopeKey],
   );
 
   const open = useCallback(
-    (sourcePaneId: string, newPaneId: string) => {
-      applyMutation((current) => ({
-        arrangement:
-          current.arrangement === null ? leafOf(newPaneId) : openPane(current.arrangement, sourcePaneId, newPaneId),
-        explicitlyFolded: current.explicitlyFolded.filter((paneId) => paneId !== newPaneId),
-        recency: touchRecency(current.recency, newPaneId),
-      }));
+    (sourcePaneId: string, newPaneId: string): OpenResult => {
+      const current = stateRef.current;
+      const outcome = openedStateOf(current, sourcePaneId, newPaneId);
+      if (outcome.state !== current && current.scopeKey === scopeKey) {
+        const next: ScopedPaneTreeState = {
+          ...outcome.state,
+          persistMode: "immediate",
+          revision: current.revision + 1,
+          scopeKey,
+        };
+        stateRef.current = next;
+        setState(next);
+      }
+      return outcome.result;
     },
-    [applyMutation],
+    [scopeKey],
   );
 
   const splitDown = useCallback(
-    (sourcePaneId: string, newPaneId: string) => {
-      applyMutation((current) => ({
-        arrangement:
-          current.arrangement === null
-            ? leafOf(newPaneId)
-            : splitPaneDown(current.arrangement, sourcePaneId, newPaneId),
-        explicitlyFolded: current.explicitlyFolded.filter((paneId) => paneId !== newPaneId),
-        recency: touchRecency(current.recency, newPaneId),
-      }));
-    },
-    [applyMutation],
+    (sourcePaneId: string, newPaneId: string) =>
+      commitTransition((current) => splitStateOf(current, sourcePaneId, newPaneId)),
+    [commitTransition],
   );
 
   const dropOnEdge = useCallback(
-    (draggedPaneId: string, targetPaneId: string, edge: DropEdge) => {
-      applyMutation((current) => {
-        if (current.arrangement === null) return current;
-        const nextArrangement = dropPaneOnEdge(current.arrangement, draggedPaneId, targetPaneId, edge);
-        if (nextArrangement === current.arrangement) return current;
-        return {
-          arrangement: nextArrangement,
-          explicitlyFolded: current.explicitlyFolded.filter((paneId) => paneId !== draggedPaneId),
-          recency: touchRecency(current.recency, draggedPaneId),
-        };
-      });
-    },
-    [applyMutation],
+    (draggedPaneId: string, targetPaneId: string, edge: DropEdge) =>
+      commitTransition((current) => droppedStateOf(current, draggedPaneId, targetPaneId, edge)),
+    [commitTransition],
   );
 
   const close = useCallback(
-    (paneId: string) => {
-      applyMutation((current) => {
-        if (current.arrangement === null) return current;
-        const arrangement = closePane(current.arrangement, paneId);
-        return {
-          arrangement,
-          explicitlyFolded: foldedAfterClose(current.explicitlyFolded, arrangement),
-          recency: current.recency.filter((entry) => entry !== paneId),
-        };
-      });
-    },
-    [applyMutation],
+    (paneId: string) => commitTransition((current) => closedStateOf(current, paneId)),
+    [commitTransition],
   );
 
-  const fold = useCallback((paneId: string) => {
-    setState((current) => {
-      if (current.arrangement === null) return current;
-      const allIds = paneIdsOf(current.arrangement);
-      if (!allIds.includes(paneId) || current.explicitlyFolded.includes(paneId)) return current;
-      const remaining = allIds.filter((id) => id !== paneId && !current.explicitlyFolded.includes(id));
-      return remaining.length === 0 ? current : { ...current, explicitlyFolded: [...current.explicitlyFolded, paneId] };
-    });
-  }, []);
+  const fold = useCallback(
+    (paneId: string) => commitTransition((current) => foldedStateOf(current, paneId)),
+    [commitTransition],
+  );
 
   const activatePane = useCallback(
-    (paneId: string) => {
-      applyMutation((current) => {
-        if (current.arrangement === null || !paneIdsOf(current.arrangement).includes(paneId)) return current;
-        return {
-          arrangement: current.arrangement,
-          explicitlyFolded: current.explicitlyFolded.filter((entry) => entry !== paneId),
-          recency: touchRecency(current.recency, paneId),
-        };
-      });
-    },
-    [applyMutation],
+    (paneId: string) => commitTransition((current) => focusedStateOf(current, paneId)),
+    [commitTransition],
   );
 
   const resize = useCallback(
-    (divider: SplitDivider, firstFraction: number) => {
-      applyMutation((current) => {
-        if (current.arrangement === null) return current;
-        const nextRatio = storedRatioOf(current.arrangement, divider, firstFraction);
-        const nextArrangement = resizeSplit(current.arrangement, divider.path, divider.dividerIndex, nextRatio);
-        return nextArrangement === current.arrangement ? current : { ...current, arrangement: nextArrangement };
-      });
-    },
-    [applyMutation],
+    (divider: SplitDivider, firstFraction: number) =>
+      commitTransition((current) => resizedStateOf(current, divider, firstFraction), "debounced"),
+    [commitTransition],
   );
 
-  const computed = useMemo(() => computePaneLayout(state, bounds, minimumWidth), [bounds, minimumWidth, state]);
+  const computed = useMemo(() => paneLayoutOf(state, bounds, minimumWidth), [bounds, minimumWidth, state]);
+  const notches = useMemo(
+    () =>
+      state.arrangement === null ? [] : foldedNotchesOf(state.arrangement, computed.slots, computed.folded, bounds),
+    [bounds, computed.folded, computed.slots, state.arrangement],
+  );
 
   return {
     arrangement: state.arrangement,
     close,
+    commitResize,
     dividers: computed.dividers,
     dropOnEdge,
     focus: activatePane,
     fold,
     folded: computed.folded,
+    notches,
     open,
     recency: state.recency,
     resize,

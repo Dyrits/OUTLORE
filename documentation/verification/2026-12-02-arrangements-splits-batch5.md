@@ -17,16 +17,24 @@ Date: 2026-12-02. Starting revision: `f0190913` (`worktree/realms-redesign-batch
 
 At this revision dividers were computed on a copy of the tree pruned of folded panes while resizes applied to the whole tree, a drag started from the stored weight rather than the boundary as shown, and arrangements were not kept on Android. `PaneTreeHost` and `usePaneTree` are not mounted in the app, so C3 covers compilation and unit tests only. `apps/app/test/shell/arrangementDividers.test.ts` now covers the divider fixes.
 
+## Update (CHG-0882)
+
+Subtree minimum-width LRU folding (`arrangementWidths.ts`), D4 open fallback (`arrangementOpening.ts`), Effect Schema decoding with saved folded panes, `openedAt`, 4×2/duplicate rejection and newer-version protection (`arrangementRecord.ts`, `arrangementStore.ts`), pure reducer transitions (`paneTreeState.ts`), effect/debounced persistence and live `validPaneIds` pruning (`usePaneTree.ts`), per-row `PaneNotches` and `onLayout` stage measurement (`arrangementNotches.ts`, `paneTreeHost.tsx`), and accessible keyboard/touch dividers (`paneDividerRules.ts`, `paneDividerBar.tsx`) are covered by 5 test files (37 tests, including 200 seeded random property trees and `PaneTreeHost` markup checks). `PaneTreeHost` and `usePaneTree` remain unwired into the app until a follow-up PR.
+
 ## Reproduce
 
 ```bash
 bunx biome check packages apps
-bun run typecheck
+cd apps/app && bunx tsc --noEmit
 bun run test \
   apps/app/test/shell/arrangement.test.ts \
-  apps/app/test/shell/arrangementStore.test.ts
+  apps/app/test/shell/arrangementDividers.test.ts \
+  apps/app/test/shell/arrangementStore.test.ts \
+  apps/app/test/shell/paneTreeState.test.ts \
+  apps/app/test/shell/paneTreeHost.test.ts
 ```
 
 ## Not verified here
 
-- Live drag-and-drop and resize interaction in the desktop Electron window (requires human inspection).
+- Wiring `PaneTreeHost` and `usePaneTree` into the running app (follow-up PR).
+- Live drag-and-drop, keyboard focus/arrow-key resize, and Android touch divider interaction (requires human inspection once wired).
