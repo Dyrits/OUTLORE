@@ -3,7 +3,7 @@ import { BudgetUse, Consumption, TokenUsage } from "./budgets.ts";
 import { ModelChoice } from "./companions.ts";
 import { LastExchange } from "./exchanges.ts";
 import { EffortChoice, HarnessName } from "./harnesses.ts";
-import { AccountId, MissionId, ThreadId, WorkspaceId } from "./ids.ts";
+import { AccountId, MissionId, RealmId, ThreadId, WorkspaceId } from "./ids.ts";
 import { RitualCard } from "./ritualSchedules.ts";
 import { MissionState } from "./suggestions.ts";
 import { WorkspaceChoice } from "./workspaces.ts";
@@ -72,8 +72,12 @@ export const MissionSummary = Schema.Struct({
   /** A sample of the top thread's last exchange, for the outpost's reply line. */
   lastExchange: LastExchange,
   model: ModelChoice,
+  /** When the owner pinned this quest on the host, or null when unpinned. */
+  pinnedAt: Schema.optionalKey(Schema.NullOr(Schema.Number)),
   /** The question the dashboard asks of it, or null. */
   prompt: Schema.NullOr(MissionPrompt),
+  /** The Realm this quest belongs to (including Borderlands quests). */
+  realmId: Schema.optionalKey(RealmId),
   /**
    * Replies in the quest's top thread, for compact in-feed reply lines: every message of the thread when it hangs from
    * an anchor message of its channel (the root lives there), else every message after the first, which is its own root.

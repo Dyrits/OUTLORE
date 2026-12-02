@@ -15,7 +15,8 @@ export const loreHandlers = ({ change }: Pick<HandlerDependencies, "change">) =>
   ({
     DeleteIntel: (given) => change(deleteLoreEntryByOwner(given.loreEntryId)),
     EditIntel: (given) => change(editLoreEntryByOwner(given.loreEntryId, given.text)),
-    ListIntel: (list) => readLoreView(list.scope, list.state, list.threadId, list.workspaceId ?? null),
+    ListIntel: (list) =>
+      readLoreView(list.scope, list.state, list.threadId, list.workspaceId ?? null, list.realmId ?? null),
     PinIntel: (given) => change(pinLoreEntryByOwner(given.loreEntryId, given.isPinned)),
     ReadIntelHistory: (read) => readLoreHistory(read.loreEntryId),
     ResolveIntelChange: (given) => change(resolveLoreChange(given.changeId, given.isApproved)),

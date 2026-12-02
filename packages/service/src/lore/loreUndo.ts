@@ -8,7 +8,7 @@ import { writeUndo } from "./loreStoreMaintenance.ts";
 // store writes it.
 
 /**
- * The lore as it is now with what the change changed put back: text, kind, scope, pin, and origin. Uses are
+ * The lore as it is now with what the change changed put back: text, kind, scope (with its Realm), pin, and origin. Uses are
  * never taken back; its last use goes back only when no use came after the change (work-in-progress, Batch 15).
  */
 const revertedOf = (current: Snapshot, before: Snapshot, after: Snapshot, now: number): Snapshot => {
@@ -23,6 +23,7 @@ const revertedOf = (current: Snapshot, before: Snapshot, after: Snapshot, now: n
     originExcerpt: back("originExcerpt"),
     originFrom: back("originFrom"),
     originKind: back("originKind"),
+    realmId: back("realmId"),
     scope: back("scope"),
     text: back("text"),
     threadId: back("threadId"),

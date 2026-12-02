@@ -1,5 +1,6 @@
 import {
   MissionId,
+  type RealmId,
   type Ritual,
   type RitualCompanion,
   RitualCompanion as RitualCompanionSchema,
@@ -122,14 +123,14 @@ const renameMission = Effect.fnUntraced(function* (missionId: string, threadId: 
   yield* sql`UPDATE threads SET title = ${title} WHERE id = ${threadId}`;
 });
 
-/** The outpost and folder a Ritual made from a quest works in: the quest's own, wherever the quest is. */
-const originOutpostOf = Effect.fnUntraced(function* (originMissionId: string) {
+/** The outpost and folder a Ritual made from a quest works in, and the Realm it is in: the quest's own, wherever the quest is. */
+const originOf = Effect.fnUntraced(function* (originMissionId: string) {
   const sql = yield* SqlClient.SqlClient;
-  const [origin] = yield* sql<{ outpostId: string | null }>`
-      SELECT t.workspace_id AS outpostId FROM missions m JOIN threads t ON t.id = m.top_thread_id
+  const [origin] = yield* sql<{ outpostId: string | null; realmId: RealmId }>`
+      SELECT t.workspace_id AS outpostId, m.realm_id AS realmId FROM missions m JOIN threads t ON t.id = m.top_thread_id
       WHERE m.id = ${originMissionId} AND ${isNotBeingDeletedOf(sql)}`;
   if (origin === undefined) return yield* notFound("No such quest.");
-  return origin.outpostId;
+  return origin;
 });
 
 /**
@@ -152,7 +153,7 @@ export const createRitual = Effect.fnUntraced(function* (input: {
   readonly workspacePath: string | null;
 }) {
   const sql = yield* SqlClient.SqlClient;
-  const origin = input.originMissionId === null ? null : { outpostId: yield* originOutpostOf(input.originMissionId) };
+  const origin = input.originMissionId === null ? null : yield* originOf(input.originMissionId);
   const quest = yield* insertQuest(
     {
       firstMessage: null,
@@ -160,7 +161,10 @@ export const createRitual = Effect.fnUntraced(function* (input: {
       // An origin quest names the outpost; folder and outpost names matter only when there is none.
       outpost: origin === null ? input.outpost : null,
       outpostId: origin === null ? (input.outpostId ?? null) : origin.outpostId,
+      realmId: origin === null ? null : origin.realmId,
       shouldRememberChoices: false,
+      // A Ritual runs on the Companion it was made with, never on a Realm's default.
+      shouldUseRealmCompanion: false,
       title: input.title,
     },
     input.primary,

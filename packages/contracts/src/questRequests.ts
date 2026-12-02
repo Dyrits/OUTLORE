@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { ModelChoice } from "./companions.ts";
 import { EffortChoice, HarnessName } from "./harnesses.ts";
-import { AccountId, MissionId, ThreadId, WorkspaceId } from "./ids.ts";
+import { AccountId, MissionId, RealmId, ThreadId, WorkspaceId } from "./ids.ts";
 import { AttachmentIds } from "./messageFields.ts";
 import { NewOutpostAppearance } from "./outpostRequests.ts";
 import { MissionEnding, MissionState, RequestId } from "./records.ts";
@@ -15,12 +15,19 @@ export const StartMission = Schema.TaggedStruct("StartMission", {
   effort: EffortChoice,
   /** Absent starts on the Settings default harness. */
   harness: Schema.optionalKey(HarnessName),
+  /**
+   * Whether the owner picked the Companion. Absent counts as picked, so a client that always sends its choice keeps it;
+   * false lets the default Companion of the quest's Realm start the quest instead (realm-workspaces).
+   */
+  isCompanionChosen: Schema.optionalKey(Schema.Boolean),
   model: ModelChoice,
   /**
    * The name the owner gave a folder that is not an outpost yet; used when this mission turns it into one, and
    * ignored when the folder already is an outpost. Absent names it after its folder.
    */
   outpost: Schema.optionalKey(NewOutpostAppearance),
+  /** The Realm to start in when the quest has no Outpost yet, or its folder becomes a new one; absent uses the default Realm. */
+  realmId: Schema.optionalKey(RealmId),
   requestId: RequestId,
   text: OwnerMessageText,
   /** An existing folder, chosen in the system's folder dialog, or null for the mission's scratch folder. */
@@ -33,6 +40,8 @@ export const StartMission = Schema.TaggedStruct("StartMission", {
 export const StartEmptyQuest = Schema.TaggedStruct("StartEmptyQuest", {
   /** The outpost to place it in, or null for the Borderlands. */
   outpostId: Schema.NullOr(WorkspaceId),
+  /** The Realm of a Borderlands quest; absent uses the default Realm. An Outpost's own Realm is always its quests'. */
+  realmId: Schema.optionalKey(RealmId),
   requestId: RequestId,
 });
 /** The dashboard (not archived) or the Archived view, filtered by state and workspace and searched. */

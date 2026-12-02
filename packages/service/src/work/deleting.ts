@@ -10,8 +10,9 @@ import { listCompanionThreadIds } from "./companionThreads.ts";
 import { changed, type WithFollowUps } from "./followUps.ts";
 import { refuseGuildmaster } from "./guildmasterPlace.ts";
 import { haltThreads, releaseResolvedChatter } from "./lifecycle.ts";
+import { isCompanionThread } from "./questVisibility.ts";
 
-const readSubtree = Effect.fn("readSubtree")(function* (threadId: string) {
+const readSubtree = Effect.fn("readSubtree")(function* (threadId: string, shouldAllowChronicler = false) {
   const sql = yield* SqlClient.SqlClient;
   const rows = yield* sql<{ id: string; missionId: string; parentId: string | null; running: number; depth: number }>`
     WITH RECURSIVE subtree(id, depth) AS (
@@ -22,7 +23,7 @@ const readSubtree = Effect.fn("readSubtree")(function* (threadId: string) {
       EXISTS(SELECT 1 FROM turns WHERE thread_id = t.id AND status = 'running') AS running
     FROM threads t JOIN subtree s ON s.id = t.id ORDER BY s.depth, t.id`;
   if (rows.length === 0) return yield* notFound("No such thread.");
-  if (rows[0]?.parentId === null) yield* refuseGuildmaster(rows[0].missionId, "deleted");
+  if (rows[0]?.parentId === null && !shouldAllowChronicler) yield* refuseGuildmaster(rows[0].missionId, "deleted");
   return rows;
 });
 
@@ -113,6 +114,7 @@ const eraseSubtree = Effect.fn("eraseSubtree")(function* (rows: Subtree, root: S
 
 /** Puts a subtree whose erasing failed back as it was, so the owner sees it and can delete it again. */
 const restoreAfterFailure = Effect.fn("restoreAfterFailure")(function* (ids: ReadonlyArray<string>) {
+  if (ids.length === 0) return changed(null);
   const sql = yield* SqlClient.SqlClient;
   yield* sql`UPDATE threads SET is_deleting = 0 WHERE id IN ${sql.in(ids)}`;
   return changed(null);
@@ -138,6 +140,69 @@ export const deleteThread = Effect.fn("deleteThread")(function* (threadId: strin
     .pipe(Effect.onError(() => commands.run(restoreAfterFailure(ids)).pipe(Effect.orDie)));
   yield* removeAttachmentFiles(files);
   return null;
+});
+
+/** Marks the quests of these missions, of any kind, and the Companions asked in them as deleting and stops them; their turns are then cancelled. */
+const markQuestsDeleting = Effect.fn("markQuestsDeleting")(function* (missionIds: ReadonlyArray<string>) {
+  const sql = yield* SqlClient.SqlClient;
+  const trees: Subtree[] = [];
+  const ids: string[] = [];
+  for (const missionId of missionIds) {
+    const [mission] = yield* sql<{
+      topThreadId: string;
+    }>`SELECT top_thread_id AS topThreadId FROM missions WHERE id = ${missionId}`;
+    if (mission === undefined) continue;
+    const rows = yield* readSubtree(mission.topThreadId, true);
+    trees.push(rows);
+    ids.push(...rows.map((row) => row.id), ...(yield* listCompanionThreadIds(rows.map((row) => row.id))));
+  }
+  if (ids.length > 0) yield* sql`UPDATE threads SET is_deleting = 1 WHERE id IN ${sql.in(ids)}`;
+  yield* haltThreads(ids, "Stopped");
+  return changed({ ids, trees }, { turnsToCancel: ids });
+});
+
+/** The quests' trees with the Companions' quests last, since erasing a conversation erases the Companions asked in it. */
+const inErasingOrder = Effect.fn("inErasingOrder")(function* (trees: ReadonlyArray<Subtree>) {
+  const companions: Subtree[] = [];
+  const others: Subtree[] = [];
+  for (const rows of trees) {
+    const isCompanion = rows[0] !== undefined && (yield* isCompanionThread(rows[0].id));
+    (isCompanion ? companions : others).push(rows);
+  }
+  return [...others, ...companions];
+});
+
+/**
+ * Permanently erases whole quests of any kind, Chronicler's and Companions' included, as `deleteThread` does for one:
+ * their turns are cancelled first, then their records go in one transaction together with what `alsoErase` removes,
+ * and their files and scratch folders go only once it has committed. A failure puts the quests back as they were.
+ */
+export const deleteQuests = Effect.fn("deleteQuests")(function* <Failure, Services>(
+  missionIds: ReadonlyArray<string>,
+  alsoErase: Effect.Effect<void, Failure, Services>,
+) {
+  const commands = yield* Commands;
+  const marked = yield* commands.run(markQuestsDeleting(missionIds));
+  const files = yield* commands
+    .run(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const trees = yield* inErasingOrder(marked.trees);
+        const rowIds = trees.flatMap((rows) => rows.map((row) => row.id));
+        const forgotten = rowIds.length === 0 ? [] : yield* forgetAttachmentsOf(rowIds);
+        for (const rows of trees) {
+          const root = rows[0];
+          if (root === undefined) continue;
+          // A Companion's quest may already have gone with the conversation it answered in.
+          const [still] = yield* sql<{ id: string }>`SELECT id FROM threads WHERE id = ${root.id}`;
+          if (still !== undefined) yield* eraseSubtree(rows, root);
+        }
+        yield* alsoErase;
+        return changed(forgotten, { missionsToRemoveScratch: missionIds });
+      }),
+    )
+    .pipe(Effect.onError(() => commands.run(restoreAfterFailure(marked.ids)).pipe(Effect.orDie)));
+  yield* removeAttachmentFiles(files);
 });
 
 /** The erasing's result carrying the files to remove, and a quest's scratch folder to remove once it commits. */

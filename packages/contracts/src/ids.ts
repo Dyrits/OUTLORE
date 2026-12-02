@@ -26,6 +26,10 @@ export type AttachmentId = typeof AttachmentId.Type;
 export const WorkspaceId = Schema.String.pipe(Schema.brand("WorkspaceId"));
 export type WorkspaceId = typeof WorkspaceId.Type;
 
+/** Identifies a top-level Realm workspace on its host (realm-workspaces, ADR 0030). */
+export const RealmId = Schema.String.pipe(Schema.brand("RealmId"));
+export type RealmId = typeof RealmId.Type;
+
 /** Identifies an approval question. */
 export const QuestionId = Schema.String.pipe(Schema.brand("QuestionId"));
 export type QuestionId = typeof QuestionId.Type;

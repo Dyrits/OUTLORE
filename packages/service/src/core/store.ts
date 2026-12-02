@@ -6,6 +6,7 @@ import { inactivityMissiveMigrations } from "./inactivityMissiveMigrations.ts";
 import { lateStoreMigrations } from "./lateStoreMigrations.ts";
 import { latestStoreMigrations } from "./latestStoreMigrations.ts";
 import { midStoreMigrations } from "./midStoreMigrations.ts";
+import { realmStoreMigrations } from "./realmStoreMigrations.ts";
 import { recentStoreMigrations } from "./recentStoreMigrations.ts";
 
 /** Every schema change, in order; exported so a test can stop before one and check it on existing data. */
@@ -17,6 +18,7 @@ export const migrations = {
   ...latestStoreMigrations,
   ...inactivityMissiveMigrations,
   ...contextReadingsMigrations,
+  ...realmStoreMigrations,
 };
 
 /** The service's one SQLite database, migrated before use. */

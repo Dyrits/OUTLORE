@@ -1,11 +1,21 @@
 import { Schema } from "effect";
-import { LoreChangeId, LoreEntryId, LoreHistoryEntryId, LoreProposalId, ThreadId, WorkspaceId } from "./ids.ts";
+import {
+  LoreChangeId,
+  LoreEntryId,
+  LoreHistoryEntryId,
+  LoreProposalId,
+  RealmId,
+  ThreadId,
+  WorkspaceId,
+} from "./ids.ts";
 import { LoreScope, LoreStateFilter } from "./lore.ts";
 import { MessageText } from "./texts.ts";
 
 // Request tags such as "ListIntel" are wire names kept as `intel`; the constants follow the code.
 /** The lore panel: the lore in a thread's scope, most specific first, or all lore; filtered by scope and state. */
 export const ListLore = Schema.TaggedStruct("ListIntel", {
+  /** Only the lore this Realm holds, through its own scope, its Outposts or its quests, and the global lore; absent lists every Realm's. */
+  realmId: Schema.optionalKey(Schema.NullOr(RealmId)),
   scope: Schema.NullOr(LoreScope),
   state: Schema.NullOr(LoreStateFilter),
   threadId: Schema.NullOr(ThreadId),

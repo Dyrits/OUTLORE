@@ -1,6 +1,6 @@
 # Realm workspaces
 
-Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); not built.
+Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); Batches 1 and 2 (Outpost rename, Realm records, migration, Realm scopes, activity, Chronicle filter) built on `worktree/realms-redesign` (CHG-0869, CHG-0870); Batches 3 to 5 (app themes, Crests/sidebar, Arrangements/splits) not yet built.
 It is planned for 0.3.0-Alpha, after one more Pre-Alpha release.
 Open items and proposals are in the [draft](draft.md); the design is in [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md).
 Technical design: [blueprint](blueprint.md).
@@ -50,8 +50,8 @@ From top to bottom:
 
 1. The Realm's name, its host, the Chronicle's attention count and the usage ring.
 2. The search field, which opens Quick open (⌘K).
-3. **Needs you**: the quests and errands waiting for the owner (a question, an approval), each with its Outpost and how long it has waited.
-4. **Running**: the quests and errands running now, each with its Outpost and its errand count.
+3. **Needs you**: every quest and errand thread in `Attention` (a question, an approval, or a hold; settled 2026-12-01), each with its Outpost and how long it has waited (oldest open question's `asked_at`, else the thread's newest message, else quest `last_activity_at`).
+4. **Running**: the quests and errands running now, each with its Outpost, its errand count, and how long it has run (latest running turn's `started_at`, else quest `last_activity_at`).
 5. **Pinned Arrangements**: one row per Pin, with a small map of the quest's panes and the worst state among them.
 6. **Outposts**: one line of Outposts, pinned ones first, then the most recently active, four at most, then a "+N" that opens a searchable list. Pressing an Outpost opens a flyout over the panes with its quests (with their errand counts), a way to start a quest in it, and a way to open its channel.
 7. The floating pill of Crests and the Workshop button.

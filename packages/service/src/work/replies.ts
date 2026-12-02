@@ -88,8 +88,12 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
         firstMessage: input.text,
         outpost: null,
         outpostId: message.workspaceId,
+        // The quest takes the Realm of Chronicler's conversation: its Outpost's, or the default Realm's for the Borderlands.
+        realmId: null,
         shouldInheritOutpostPermissions: true,
         shouldRememberChoices: input.text !== null,
+        // The reply carries the Companion the owner chose.
+        shouldUseRealmCompanion: false,
         title: newQuestTitle,
       },
       {

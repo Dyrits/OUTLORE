@@ -31,7 +31,9 @@ export const outpostHandlers = (commands: CommandRunner, folderAccess: FolderAcc
     given.shouldAnswerOutcome
       ? commands.run(createOutpostOutcome(given))
       : commands.run(
-          createOutpost(given.path, given.name, given.allowDuplicateName ?? false).pipe(Effect.map(changed)),
+          createOutpost(given.path, given.name, given.allowDuplicateName ?? false, given.realmId ?? null).pipe(
+            Effect.map(changed),
+          ),
         ),
   CreateRepositoryOutpost: (given: typeof CreateRepositoryOutpost.Type) =>
     createRepositoryOutpost(commands, given, folderAccess),

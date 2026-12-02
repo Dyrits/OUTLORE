@@ -56,6 +56,7 @@ import {
   SearchFolders,
 } from "./pickerRequests.ts";
 import { questRequests } from "./questRequests.ts";
+import { realmRequests } from "./realmRequests.ts";
 import {
   AddHost,
   CreatePairingCode,
@@ -109,6 +110,7 @@ export const Request = Schema.Union([
   ReadLoreHistory,
   UndoLoreChange,
   ...outpostRequests,
+  ...realmRequests,
   ...connectorRequests,
   ...threadAnchorRequests,
   ...vaultRequests,

@@ -39,7 +39,7 @@ export const mergeLoreEntries = Effect.fnUntraced(function* (keptId: string, mer
     "Widened",
     owner,
     null,
-    sql`UPDATE intels SET scope = 'Global', thread_id = NULL, workspace_id = NULL, uses = ${uses},
+    sql`UPDATE intels SET scope = 'Global', thread_id = NULL, workspace_id = NULL, realm_id = NULL, uses = ${uses},
       last_used_at = ${lastUsedAt}, updated_at = ${now} WHERE id = ${keptId}`,
   );
 });

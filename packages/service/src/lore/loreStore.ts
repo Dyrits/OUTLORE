@@ -27,9 +27,9 @@ export const insertLoreEntry = Effect.fnUntraced(function* (loreEntry: NewLoreEn
   const id = yield* newId;
   const origin = originColumnsOf(loreEntry.origin);
   const { placement } = loreEntry;
-  yield* sql`INSERT INTO intels (id, scope, kind, thread_id, workspace_id, text, saved_by_thread_id, saved_by_title,
+  yield* sql`INSERT INTO intels (id, scope, kind, thread_id, workspace_id, realm_id, text, saved_by_thread_id, saved_by_title,
       saved_at, updated_at, last_used_at, origin_kind, origin_entry, origin_from, origin_excerpt)
-    VALUES (${id}, ${placement.scope}, ${loreEntry.kind}, ${placement.threadId}, ${placement.workspaceId},
+    VALUES (${id}, ${placement.scope}, ${loreEntry.kind}, ${placement.threadId}, ${placement.workspaceId}, ${placement.realmId},
       ${loreEntry.text.trim()}, ${loreEntry.threadId}, (SELECT title FROM threads WHERE id = ${loreEntry.threadId}), ${now},
       ${now}, ${now}, ${origin.originKind}, ${origin.originEntry}, ${origin.originFrom}, ${origin.originExcerpt})`;
   const after = yield* readSnapshot(id);
@@ -81,7 +81,8 @@ export const moveLoreEntry = Effect.fnUntraced(function* (
     actor,
     approvedAt,
     sql`UPDATE intels SET scope = ${placement.scope}, thread_id = ${placement.threadId},
-        workspace_id = ${placement.workspaceId}, text = COALESCE(${text?.trim() ?? null}, text), updated_at = ${now}
+        workspace_id = ${placement.workspaceId}, realm_id = ${placement.realmId},
+        text = COALESCE(${text?.trim() ?? null}, text), updated_at = ${now}
         WHERE id = ${loreEntryId}`,
   );
 });

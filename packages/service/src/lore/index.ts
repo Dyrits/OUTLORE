@@ -17,6 +17,7 @@ export {
 } from "./loreDecisions.ts";
 export { readLoreHistory } from "./loreHistoryViews.ts";
 export { resolveLoreProposal } from "./loreProposals.ts";
+export { toolScopes, toolScopeWords } from "./loreScopes.ts";
 export { eraseThreadsLore } from "./loreStoreMaintenance.ts";
 export { undoLoreChange } from "./loreUndo.ts";
 export { listThreadLoreChanges, readLoreView, relyOnLore, searchLoreText } from "./loreViews.ts";

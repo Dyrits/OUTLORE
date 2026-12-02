@@ -30,12 +30,14 @@ type ChangeRow = {
   readonly originFrom: string | null;
   readonly originKind: LoreOrigin["kind"] | null;
   readonly previousKind: LoreKind | null;
+  readonly previousRealmId: string | null;
   readonly previousScope: Placement["scope"] | null;
   readonly previousThreadId: string | null;
   readonly previousWorkspaceId: string | null;
   /** The lore entry's text when the thread proposed the change: what the approval card shows; null for a save. */
   readonly previousText: string | null;
   readonly scope: Placement["scope"];
+  readonly scopeRealmId: string | null;
   readonly scopeThreadId: string | null;
   readonly scopeWorkspaceId: string | null;
   readonly status: LoreChangeStatus;
@@ -51,14 +53,20 @@ export const resolveLoreChange = Effect.fnUntraced(function* (changeId: string, 
   const sql = yield* SqlClient.SqlClient;
   const [change] = yield* sql<ChangeRow>`
       SELECT kind, intel_kind AS loreKind, status, intel_id AS loreEntryId, scope, scope_thread_id AS scopeThreadId,
-        scope_workspace_id AS scopeWorkspaceId, text, thread_id AS threadId, origin_kind AS originKind,
+        scope_workspace_id AS scopeWorkspaceId, scope_realm_id AS scopeRealmId, text, thread_id AS threadId, origin_kind AS originKind,
         origin_entry AS originEntry, origin_from AS originFrom, origin_excerpt AS originExcerpt,
         previous_text AS previousText, previous_kind AS previousKind, previous_scope AS previousScope,
-        previous_thread_id AS previousThreadId, previous_workspace_id AS previousWorkspaceId
+        previous_thread_id AS previousThreadId, previous_workspace_id AS previousWorkspaceId,
+        previous_realm_id AS previousRealmId
       FROM intel_changes WHERE id = ${changeId}`;
   if (change === undefined) return yield* notFound("No such change to lore.");
   if (change.status !== "Awaiting") return yield* invalid("This change was already decided.");
-  const placement = { scope: change.scope, threadId: change.scopeThreadId, workspaceId: change.scopeWorkspaceId };
+  const placement = {
+    realmId: change.scopeRealmId,
+    scope: change.scope,
+    threadId: change.scopeThreadId,
+    workspaceId: change.scopeWorkspaceId,
+  };
   const target = change.loreEntryId === null ? null : yield* readLoreEntry(change.loreEntryId);
   const hasSnapshot = change.previousText !== null && change.previousScope !== null && change.previousKind !== null;
   const isCurrent =
@@ -69,7 +77,8 @@ export const resolveLoreChange = Effect.fnUntraced(function* (changeId: string, 
       target.kind === change.previousKind &&
       target.scope === change.previousScope &&
       target.threadId === change.previousThreadId &&
-      target.workspaceId === change.previousWorkspaceId);
+      target.workspaceId === change.previousWorkspaceId &&
+      target.realmId === change.previousRealmId);
   if (isApproved && !isCurrent) {
     return yield* invalid(
       hasSnapshot
@@ -92,7 +101,10 @@ export const resolveLoreChange = Effect.fnUntraced(function* (changeId: string, 
         now,
       ),
     Update: (loreEntry: LoreEntryRow) => {
-      const isWidening = loreEntry.scope !== placement.scope || loreEntry.threadId !== placement.threadId;
+      const isWidening =
+        loreEntry.scope !== placement.scope ||
+        loreEntry.threadId !== placement.threadId ||
+        loreEntry.realmId !== placement.realmId;
       return isWidening
         ? moveLoreEntry(loreEntry.id, placement, change.text, "Widened", actor, now)
         : correctLoreEntry(loreEntry.id, change.text, actor, now);

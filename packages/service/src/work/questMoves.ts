@@ -6,6 +6,7 @@ import { updateJournal } from "./journal.ts";
 import { isHeldForOf, isRunningOf, releaseThread } from "./lifecycle.ts";
 import { requireActiveOutpost } from "./outpostAccess.ts";
 import { placeQuestOrigin } from "./questOrigins.ts";
+import { placeQuest, readQuestPlacement, resolvePlacementRealm } from "./questPlacement.ts";
 import { isNotBeingDeletedOf, isVisibleQuestOf, questsFrom } from "./questVisibility.ts";
 
 // Quest moves (mission-tracking, Quest placement and moves): a quest's outpost is its top thread's workspace, inherited
@@ -31,7 +32,11 @@ export const moveQuest = Effect.fn("moveQuest")(function* (missionId: string, ou
     topThreadId: string;
   }>`SELECT m.top_thread_id AS topThreadId FROM ${questsFrom(sql)} WHERE m.id = ${missionId} AND ${isVisibleQuestOf(sql)}`;
   if (mission === undefined) return yield* notFound("No such quest.");
+  const placement = yield* readQuestPlacement(missionId);
+  if (placement === null) return yield* notFound("No such quest.");
   if (outpostId !== null) yield* requireActiveOutpost(outpostId);
+  // A quest never changes Realm, so an Outpost of another Realm is refused before anything else is looked at.
+  yield* resolvePlacementRealm(outpostId, placement.realmId);
   const [destination] =
     outpostId === null
       ? [{ name: null, path: null }]
@@ -51,7 +56,7 @@ export const moveQuest = Effect.fn("moveQuest")(function* (missionId: string, ou
     w.name FROM missions m
     JOIN threads top ON top.id = m.top_thread_id LEFT JOIN workspaces w ON w.id = top.workspace_id
     WHERE m.id = ${missionId}`;
-  yield* sql`UPDATE threads SET workspace_id = ${outpostId} WHERE mission_id = ${missionId}`;
+  yield* placeQuest(missionId, outpostId, placement.realmId);
   // The move goes to History as a routine event (CHG-0569): where the quest came from and went, once per move.
   const at = yield* Clock.currentTimeMillis;
   yield* sql`INSERT INTO quest_moves (id, mission_id, from_workspace_id, to_workspace_id, at)

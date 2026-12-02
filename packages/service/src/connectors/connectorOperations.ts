@@ -1,14 +1,14 @@
-import type { ConnectorSwitchLevel } from "@outlore/contracts";
-import { Clock, Effect } from "effect";
+import type { ConnectorChoiceLevel, ConnectorSwitchLevel, RealmId } from "@outlore/contracts";
+import { Clock, Effect, Match } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
 import type { ConnectorCalls } from "./calls.ts";
 import { catalogToolOf, defaultAppsOf, entryOf, isRunnableOn, isToolName, parseInstanceUrl } from "./catalog.ts";
 import { narrowSnapshotsToOffered, type StateDependencies } from "./connectorState.ts";
 import {
-  type ChoiceLevel,
   hasOutpost,
   hasQuest,
+  hasRealm,
   insertConnector,
   markRemoving,
   readConnectorRecord,
@@ -71,6 +71,27 @@ export const installConnector = Effect.fnUntraced(function* (
   yield* insertConnector(entry.id, apps, yield* Clock.currentTimeMillis, instanceUrl).pipe(provide(dependencies));
 });
 
+/** Refuses a Realm that does not exist or is archived. */
+const requireRealm = (dependencies: OperationDependencies, realmId: RealmId) =>
+  Effect.gen(function* () {
+    if (!(yield* hasRealm(realmId).pipe(provide(dependencies)))) return yield* notFound("No such Realm.");
+  });
+
+/** The refusal the owner reads when the Realm, outpost or quest a choice is for does not exist. */
+const requireLevel = (dependencies: OperationDependencies, level: ConnectorChoiceLevel) =>
+  Match.valueTags(level, {
+    Borderlands: ({ realmId }) => requireRealm(dependencies, realmId),
+    Outpost: ({ outpostId }) =>
+      Effect.gen(function* () {
+        if (!(yield* hasOutpost(outpostId).pipe(provide(dependencies)))) return yield* notFound("No such outpost.");
+      }),
+    Quest: ({ missionId }) =>
+      Effect.gen(function* () {
+        if (!(yield* hasQuest(missionId).pipe(provide(dependencies)))) return yield* notFound("No such quest.");
+      }),
+    Realm: ({ realmId }) => requireRealm(dependencies, realmId),
+  });
+
 /** Sets a connector's switch at one level: On or Off, or Reset to Inherit; the global switch has no Inherit. */
 export const setConnectorSwitch = Effect.fnUntraced(function* (
   dependencies: OperationDependencies,
@@ -86,17 +107,8 @@ export const setConnectorSwitch = Effect.fnUntraced(function* (
     if (choice === "Reset") return yield* invalid("The global switch is on or off; it has no Inherit.");
     yield* writeEnabled(request.connectorId, choice === "On").pipe(provide(dependencies));
   } else {
-    if (level._tag === "Outpost" && !(yield* hasOutpost(level.outpostId).pipe(provide(dependencies))))
-      return yield* notFound("No such outpost.");
-    if (level._tag === "Quest" && !(yield* hasQuest(level.missionId).pipe(provide(dependencies))))
-      return yield* notFound("No such quest.");
-    const stored: ChoiceLevel =
-      level._tag === "Outpost"
-        ? { _tag: "Outpost", outpostId: level.outpostId }
-        : level._tag === "Quest"
-          ? { _tag: "Quest", missionId: level.missionId }
-          : { _tag: "Borderlands" };
-    yield* writeChoice(request.connectorId, stored, choice === "Reset" ? null : choice).pipe(provide(dependencies));
+    yield* requireLevel(dependencies, level);
+    yield* writeChoice(request.connectorId, level, choice === "Reset" ? null : choice).pipe(provide(dependencies));
   }
   yield* narrowSnapshotsToOffered(dependencies);
 });

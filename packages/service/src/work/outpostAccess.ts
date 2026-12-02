@@ -19,8 +19,25 @@ export const isQuestOutpostArchived = Effect.fn("isQuestOutpostArchived")(functi
   return rows.length > 0;
 });
 
-/** Keeps an archived outpost's quests dormant until the outpost is explicitly restored. */
+/** Refuses a quest or Outpost whose Realm is archived: it comes back only with its Realm, never alone. */
+const requireRealmNotArchived = Effect.fn("requireRealmNotArchived")(function* (realmName: string | undefined) {
+  if (realmName !== undefined) return yield* invalid(`Restore the Realm "${realmName}" to bring this back.`);
+});
+
+/** Keeps an archived Outpost's quests dormant until the Outpost is restored, and those of an archived Realm until the Realm is. */
 export const requireActiveQuestOutpost = Effect.fn("requireActiveQuestOutpost")(function* (missionId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const [realm] = yield* sql<{ name: string }>`SELECT r.name FROM missions m JOIN realms r ON r.id = m.realm_id
+    WHERE m.id = ${missionId} AND r.archived_at IS NOT NULL`;
+  yield* requireRealmNotArchived(realm?.name);
   if (yield* isQuestOutpostArchived(missionId))
     return yield* invalid("Restore this archived outpost before continuing its quests.");
+});
+
+/** Keeps an Outpost archived with its Realm out of an individual restore: it comes back with the Realm. */
+export const requireOutpostRealmActive = Effect.fn("requireOutpostRealmActive")(function* (workspaceId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const [realm] = yield* sql<{ name: string }>`SELECT r.name FROM workspaces w JOIN realms r ON r.id = w.realm_id
+    WHERE w.id = ${workspaceId} AND r.archived_at IS NOT NULL`;
+  yield* requireRealmNotArchived(realm?.name);
 });

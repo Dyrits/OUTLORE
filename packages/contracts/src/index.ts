@@ -85,6 +85,8 @@ export {
   StartEmptyQuest,
   StartMission,
 } from "./questRequests.ts";
+export * from "./realmRequests.ts";
+export * from "./realms.ts";
 export * from "./records.ts";
 export {
   checksumsOf,

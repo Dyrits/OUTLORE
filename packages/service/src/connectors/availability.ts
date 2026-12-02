@@ -1,6 +1,8 @@
 // Who may use what (connectors blueprint, `availability.ts`; connectors specification, Where a connector is available).
 // Pure: the store reads the facts and this decides.
 
+import type { RealmId } from "@outlore/contracts";
+
 /** An explicit choice of a connector at one level; Inherit is no choice. */
 export type SwitchChoice = "On" | "Off";
 
@@ -9,13 +11,20 @@ export type SwitchChoice = "On" | "Off";
  */
 export type Subject =
   | { readonly _tag: "Chronicler" }
-  | { readonly _tag: "Quest"; readonly missionId: string; readonly outpostId: string | null };
+  | {
+      readonly _tag: "Quest";
+      readonly missionId: string;
+      readonly outpostId: string | null;
+      readonly realmId: RealmId;
+    };
 
 /** The explicit choices stored for one connector. */
 export type ConnectorChoices = {
-  readonly borderlands: SwitchChoice | null;
-  readonly quests: ReadonlyMap<string, SwitchChoice>;
+  /** Each Realm's Borderlands' choice. */
+  readonly borderlands: ReadonlyMap<RealmId, SwitchChoice>;
   readonly outposts: ReadonlyMap<string, SwitchChoice>;
+  readonly quests: ReadonlyMap<string, SwitchChoice>;
+  readonly realms: ReadonlyMap<RealmId, SwitchChoice>;
 };
 
 /** What the store holds of one connector that decides whether a thread may be given its tools. */
@@ -31,11 +40,16 @@ export type Standing = {
 };
 
 /** No choice anywhere. */
-export const noChoices: ConnectorChoices = { borderlands: null, outposts: new Map(), quests: new Map() };
+export const noChoices: ConnectorChoices = {
+  borderlands: new Map(),
+  outposts: new Map(),
+  quests: new Map(),
+  realms: new Map(),
+};
 
 /**
- * Whether the connector is usable by the subject: installed, connected, not being removed and switched on globally, and then the quest's own choice, else the choice of its placement (its outpost, or the Borderlands only for a quest with no outpost: they are alternatives, never a chain), else On.
- * An outpost's or the Borderlands' Inherit means the global switch.
+ * Whether the connector is usable by the subject: installed, connected, not being removed and switched on globally, and then the quest's own choice, else the choice of its placement (its outpost, or its own Realm's Borderlands only for a quest with no outpost: they are alternatives, never a chain), else its Realm's choice, else On.
+ * A Realm's Inherit means the global switch, and no Realm's Borderlands choice reaches another Realm's quests.
  */
 export const isUsableBy = (standing: Standing, subject: Subject) => {
   if (!standing.isInstalled || standing.isRemoving || !standing.isConnected || !standing.isEnabled) return false;
@@ -44,9 +58,10 @@ export const isUsableBy = (standing: Standing, subject: Subject) => {
   if (own !== undefined) return own === "On";
   const placement =
     subject.outpostId === null
-      ? standing.choices.borderlands
-      : (standing.choices.outposts.get(subject.outpostId) ?? null);
-  return placement === null || placement === "On";
+      ? standing.choices.borderlands.get(subject.realmId)
+      : standing.choices.outposts.get(subject.outpostId);
+  if (placement !== undefined) return placement === "On";
+  return standing.choices.realms.get(subject.realmId) !== "Off";
 };
 
 /** A tool as availability needs to know it: its exact name, and its app when the connector has apps. */

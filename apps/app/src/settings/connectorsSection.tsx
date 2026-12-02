@@ -1,4 +1,4 @@
-import type { Settings, SettingsChange } from "@outlore/contracts";
+import { defaultRealmId, type Settings, type SettingsChange } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ConnectorChoicePanel } from "../connectors";
@@ -68,7 +68,7 @@ export function ConnectorsSection({
       {active === "borderlands" && (
         <>
           <SettingsCard icon="layers" summary="Which connectors a quest starts with" title="The Borderlands">
-            <ConnectorChoicePanel client={client} level={{ _tag: "Borderlands" }} />
+            <ConnectorChoicePanel client={client} level={{ _tag: "Borderlands", realmId: defaultRealmId }} />
           </SettingsCard>
           <CodeModeCard onSave={onSave} settings={settings} />
         </>

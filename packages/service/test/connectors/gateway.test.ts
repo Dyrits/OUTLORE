@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { defaultRealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { testSecret } from "../fixtures/connectorBackend.ts";
@@ -126,7 +127,7 @@ describe("which tools a thread is given", () => {
         expect(yield* has(inOutpost.threadId)).toBe(true);
 
         // The Borderlands' Off reaches a quest in no outpost and leaves a quest in an outpost that inherits alone.
-        yield* switchOf("calendar", { _tag: "Borderlands" }, "Off");
+        yield* switchOf("calendar", { _tag: "Borderlands", realmId: defaultRealmId }, "Off");
         expect([yield* has(free.threadId), yield* has(inOutpost.threadId), yield* has(other.threadId)]).toEqual([
           false,
           true,
@@ -135,8 +136,11 @@ describe("which tools a thread is given", () => {
         // Chronicler follows the global switch alone.
         const chronicler = yield* call({ _tag: "ReadGuildmaster" });
         expect(yield* has(chronicler.threadId)).toBe(true);
-        const [card] = (yield* call({ _tag: "ListConnectors" })).filter((entry) => entry.id === "calendar");
-        expect(card?.borderlandsChoice).toBe("Off");
+        const cards = yield* call({
+          _tag: "ReadConnectorChoices",
+          level: { _tag: "Borderlands", realmId: defaultRealmId },
+        });
+        expect(cards.find((card) => card.connectorId === "calendar")?.choice).toBe("Off");
       }),
     ),
   );

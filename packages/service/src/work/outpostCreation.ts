@@ -24,6 +24,6 @@ export const createOutpostOutcome = Effect.fn("createOutpostOutcome")(function* 
     if (yield* hasActiveOutpostName(name, existing?.id ?? null))
       return unchanged<OutpostCreation>({ _tag: "NameTaken", name });
   }
-  yield* createOutpost(folder, name, given.allowDuplicateName ?? false);
+  yield* createOutpost(folder, name, given.allowDuplicateName ?? false, given.realmId ?? null);
   return changed<OutpostCreation>({ _tag: "Created" });
 });

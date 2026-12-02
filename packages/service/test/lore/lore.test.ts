@@ -70,7 +70,7 @@ describe("saving lore", () => {
       const { threadId } = yield* idle();
       const refusal = yield* save(threadId, "Tests run with bun.", "workspace");
       expect(refusal).toContain("in no outpost");
-      expect(refusal).toContain("choose thread (this errand) or mission (this quest)");
+      expect(refusal).toContain("choose thread (this errand), mission (this quest), or realm");
       expect(refusal).not.toContain("workspace");
       expect((yield* panel()).loreEntries).toEqual([]);
     }).pipe(Effect.provide(layer));

@@ -5,13 +5,7 @@ import { isUsableBy } from "./availability.ts";
 import { type CatalogEntry, catalogToolOf, credentialsOf, entryOf, isRunnableOn } from "./catalog.ts";
 import { appleConnectionNeedOf, cardNeedsOf, listingNeedsOf } from "./connectorNeeds.ts";
 import { readConnectionState, readStanding, readToolStanding, type StateDependencies } from "./connectorState.ts";
-import {
-  type ConnectorRecord,
-  readChoices,
-  readConnectorRecord,
-  readConnectorRecords,
-  readSubject,
-} from "./connectorStore.ts";
+import { type ConnectorRecord, readConnectorRecord, readConnectorRecords, readSubject } from "./connectorStore.ts";
 
 // A connector as the Charter shows it (connectors specification, Install, connect, enable; A connector's tools).
 
@@ -66,14 +60,12 @@ export const readCard = Effect.fnUntraced(function* (dependencies: CardDependenc
     const isMissingMac = !isRunnableOn(entry, dependencies.platform);
     return {
       ...base,
-      borderlandsChoice: null,
       isEnabled: false,
       needs: isMissingMac ? "Needs a Mac." : null,
       state: isMissingMac ? "NeedsMac" : "NotInstalled",
       tools: yield* readToolCards(dependencies, entry, null),
     } satisfies ConnectorCard;
   }
-  const choices = yield* readChoices(entry.id).pipe(provided);
   const standingNeed =
     entry.apps.length > 0
       ? appleConnectionNeedOf(dependencies.permissions, record)
@@ -85,7 +77,6 @@ export const readCard = Effect.fnUntraced(function* (dependencies: CardDependenc
       : standingNeed;
   return {
     ...base,
-    borderlandsChoice: choices.borderlands,
     isEnabled: record.isEnabled,
     needs,
     state: record.isRemoving ? "Removing" : needs === null ? "Ready" : "NeedsConnecting",

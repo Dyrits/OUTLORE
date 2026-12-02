@@ -1,4 +1,11 @@
-import type { LoreEntryId, LoreGauge, LoreScope, LoreStateFilter, ThreadId, WorkspaceId } from "@outlore/contracts";
+import {
+  type LoreEntryId,
+  type LoreGauge,
+  LoreScope,
+  type LoreStateFilter,
+  type ThreadId,
+  type WorkspaceId,
+} from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useBarClearance } from "../foundation/barClearance";
@@ -31,7 +38,8 @@ export function LoreIcon({ gauge, onPress }: { gauge: LoreGauge; onPress: () => 
   );
 }
 
-const scopes = [null, "Thread", "Workspace", "Global"] as const satisfies ReadonlyArray<LoreScope | null>;
+// The scope filter lists the scopes in the contract's order, narrowest first.
+const scopes = [null, ...LoreScope.literals];
 const states = [
   null,
   "Active",
@@ -40,10 +48,12 @@ const states = [
   "Pinned",
   "Deleted",
 ] as const satisfies ReadonlyArray<LoreStateFilter | null>;
-const scopeNames = { Global: "Global", Thread: "Quest and errands", Workspace: "Outpost" } as const satisfies Record<
-  LoreScope,
-  string
->;
+const scopeNames = {
+  Global: "Global",
+  Realm: "Realm",
+  Thread: "Quest and errands",
+  Workspace: "Outpost",
+} as const satisfies Record<LoreScope, string>;
 
 /**
  * The lore panel: the changes awaiting approval, then each lore entry with its scope, saver, and time, filtered by

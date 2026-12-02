@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { MissionId, RitualId, WorkspaceId } from "./ids.ts";
+import { MissionId, RealmId, RitualId, WorkspaceId } from "./ids.ts";
 import { NameText } from "./texts.ts";
 import { WorkspaceChoice } from "./workspaces.ts";
 
@@ -53,6 +53,8 @@ export const CreateOutpost = Schema.TaggedStruct("CreateOutpost", {
   ...OutpostAppearance.fields,
   allowDuplicateName: Schema.optional(Schema.Boolean),
   path: Schema.NullOr(Schema.String),
+  /** The Realm this Outpost belongs to; absent uses the host's default active Realm. */
+  realmId: Schema.optionalKey(RealmId),
   shouldAnswerOutcome: Schema.optional(Schema.Boolean),
 });
 /** Creates a repository under a chosen parent and attaches it to an outpost. */
@@ -60,6 +62,8 @@ export const CreateRepositoryOutpost = Schema.TaggedStruct("CreateRepositoryOutp
   allowDuplicateName: Schema.Boolean,
   name: NameText,
   parent: Schema.String,
+  /** The Realm this Outpost belongs to; absent uses the host's default active Realm. */
+  realmId: Schema.optionalKey(RealmId),
   source: Schema.Union([
     Schema.TaggedStruct("Project", {}),
     Schema.TaggedStruct("GitUrl", { url: Schema.String }),

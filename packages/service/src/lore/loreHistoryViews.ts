@@ -4,6 +4,7 @@ import type {
   LoreHistory,
   LoreHistoryEntry,
   LoreHistoryEntryId,
+  RealmId,
 } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
@@ -25,15 +26,19 @@ import {
 // What the owner reads of lore history (scoped-intel, History and undo): a lore entry's entries and deleted lore.
 
 /** The scope of a stored state in words, as the panel shows it. */
-const scopeLabelOfState = Effect.fnUntraced(function* (state: Pick<Snapshot, "scope" | "threadId" | "workspaceId">) {
+const scopeLabelOfState = Effect.fnUntraced(function* (
+  state: Pick<Snapshot, "realmId" | "scope" | "threadId" | "workspaceId">,
+) {
   const sql = yield* SqlClient.SqlClient;
   const [thread] = yield* sql<{ isTopThread: number; missionTitle: string | null; threadTitle: string | null }>`
       SELECT t.title AS threadTitle, m.title AS missionTitle, (m.top_thread_id = t.id) AS isTopThread
       FROM threads t JOIN missions m ON m.id = t.mission_id WHERE t.id = ${state.threadId}`;
   const [workspace] = yield* sql<{ name: string }>`SELECT name FROM workspaces WHERE id = ${state.workspaceId}`;
+  const [realm] = yield* sql<{ name: string }>`SELECT name FROM realms WHERE id = ${state.realmId}`;
   return scopeLabelOf({
     isTopThread: (thread?.isTopThread ?? 0) === 1,
     missionTitle: thread?.missionTitle ?? null,
+    realmName: realm?.name ?? null,
     scope: state.scope,
     threadTitle: thread?.threadTitle ?? null,
     workspaceName: workspace?.name ?? null,
@@ -94,16 +99,28 @@ export const readLoreHistory = Effect.fnUntraced(function* (loreEntryId: string)
 /** Whether a placement is in a thread's lookup scope. */
 const isInChain = (placement: Placement, chain: ScopeChain) =>
   placement.scope === "Global" ||
+  (placement.scope === "Realm" && placement.realmId === chain.realmId) ||
   (placement.scope === "Workspace" && placement.workspaceId === chain.workspaceId) ||
   (placement.scope === "Thread" && chain.threads.includes(placement.threadId ?? ""));
 
+/** The Realm that holds a stored lore entry through its own Realm, its Outpost, or its quest; null for global lore. */
+const readHoldingRealmId = Effect.fnUntraced(function* (state: Pick<Snapshot, "realmId" | "threadId" | "workspaceId">) {
+  const sql = yield* SqlClient.SqlClient;
+  const [row] = yield* sql<{ realmId: string | null }>`
+      SELECT COALESCE(${state.realmId}, (SELECT realm_id FROM workspaces WHERE id = ${state.workspaceId}),
+        (SELECT m.realm_id FROM threads t JOIN missions m ON m.id = t.mission_id WHERE t.id = ${state.threadId})) AS realmId`;
+  return row?.realmId ?? null;
+});
+
 /**
  * Deleted lore, newest deletion first, each with the entry that deleted it; only lore in the thread's
- * scope when a chain is given, and only one workspace's own lore when a workspace is given.
+ * scope when a chain is given, only one Realm's lore and the global lore when a Realm is given, and only one
+ * Outpost's own lore when an Outpost is given.
  */
 export const listDeletedLore = Effect.fnUntraced(function* (
   chain: ScopeChain | null,
-  workspaceId: string | null = null,
+  realmId: RealmId | null,
+  workspaceId: string | null,
 ) {
   const sql = yield* SqlClient.SqlClient;
   // A lore entry whose latest change left it absent is deleted: nothing else happens to it until an undo
@@ -118,6 +135,7 @@ export const listDeletedLore = Effect.fnUntraced(function* (
     const state = stateOf(row.beforeState);
     if (state === null || (chain !== null && !isInChain(state, chain))) continue;
     if (workspaceId !== null && !(state.scope === "Workspace" && state.workspaceId === workspaceId)) continue;
+    if (realmId !== null && state.scope !== "Global" && (yield* readHoldingRealmId(state)) !== realmId) continue;
     deleted.push({
       deletedAt: row.at,
       entryId: row.id as LoreHistoryEntryId,

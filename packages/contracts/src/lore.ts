@@ -1,12 +1,12 @@
 import { Schema } from "effect";
-import { LoreChangeId, LoreEntryId, LoreHistoryEntryId, LoreProposalId, MissionId, ThreadId } from "./ids.ts";
+import { LoreChangeId, LoreEntryId, LoreHistoryEntryId, LoreProposalId, MissionId, RealmId, ThreadId } from "./ids.ts";
 
 // Stored and wire names keep `intel` so existing data and agents still work: thread tool names (`save_intel`, ...).
 
 // Scoped lore (scoped-intel): facts, preferences, and decisions kept at the scope where they apply.
 
-/** Where a lore entry applies: a thread and the threads beneath it, a workspace, or everywhere. */
-export const LoreScope = Schema.Literals(["Thread", "Workspace", "Global"]);
+/** Where a lore entry applies: a thread and the threads beneath it, an Outpost (`Workspace`), a Realm, or everywhere. */
+export const LoreScope = Schema.Literals(["Thread", "Workspace", "Realm", "Global"]);
 export type LoreScope = typeof LoreScope.Type;
 
 /** What a lore entry is, which sets how fast it fades when no thread uses it (scoped-intel, Kinds). */
@@ -50,6 +50,8 @@ export const LoreEntry = Schema.Struct({
   missionId: Schema.NullOr(MissionId),
   /** What it rests on; null when nothing was there, or the owner saved it. */
   origin: Schema.NullOr(LoreOrigin),
+  /** The Realm this entry belongs to for a Realm-scoped entry; null otherwise. */
+  realmId: Schema.optionalKey(Schema.NullOr(RealmId)),
   savedAt: Schema.Number,
   /** The title of the thread that saved it, as titled then; null when the owner saved it. */
   savedByTitle: Schema.NullOr(Schema.String),

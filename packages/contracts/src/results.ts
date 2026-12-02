@@ -15,6 +15,7 @@ import { LoreHistory, LoreView } from "./lore.ts";
 import { Mentionable } from "./mentions.ts";
 import { outpostResults, QuestPlacement } from "./outpostRequests.ts";
 import { PermissionsView, Question } from "./questions.ts";
+import { realmResults } from "./realmRequests.ts";
 import {
   EndingPreview,
   GuildHallRecap,
@@ -54,6 +55,7 @@ export type OpenThreadResult = typeof OpenThreadResult.Type;
 /** The result schema of each request, used by both sides to encode and decode. */
 export const Results = {
   ...outpostResults,
+  ...realmResults,
   ...connectorResults,
   ...threadAnchorResults,
   ...vaultResults,

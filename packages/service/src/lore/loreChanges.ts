@@ -16,37 +16,32 @@ import { duplicatesOf } from "./loreDuplicates.ts";
 import { kindOfTool, readFading, summaryOf, type ToolKind } from "./loreFading.ts";
 import { threadActor } from "./loreHistory.ts";
 import { originColumnsOf, readOrigin } from "./loreOrigins.ts";
+import { scopeInfo, type ToolScope } from "./loreScopes.ts";
 import { correctLoreEntry, deleteLoreEntry, insertLoreEntry, replaceLoreEntry } from "./loreStore.ts";
 
 // Stored and wire names keep `intel` so existing data and agents still work: table and column names (`intels`, `intel_id`, ...) and thread tool names (`save_intel`, ...).
 
 // Changes to lore (scoped-intel, Saving, Correcting and deleting, Widening): threads change thread and
-// workspace lore on their own; a global save, change, or deletion and every widening wait for the owner
+// workspace and realm lore on their own; a global save, change, or deletion and every widening wait for the owner
 // (loreDecisions.ts). The lore store writes the lore and its history.
-
-/** The scopes a thread names in its lore tools; mission is the top thread's scope. */
-export type ToolScope = "thread" | "mission" | "workspace" | "global";
 
 /** Where a thread's chosen scope puts a lore entry, or why it cannot. */
 const placementOf = (chain: ScopeChain, scope: ToolScope): Placement | string => {
   const placements = {
-    global: { scope: "Global", threadId: null, workspaceId: null },
-    mission: { scope: "Thread", threadId: chain.topThreadId, workspaceId: null },
-    thread: { scope: "Thread", threadId: chain.threads[0] ?? null, workspaceId: null },
+    global: { realmId: null, scope: "Global", threadId: null, workspaceId: null },
+    mission: { realmId: null, scope: "Thread", threadId: chain.topThreadId, workspaceId: null },
+    realm: { realmId: chain.realmId, scope: "Realm", threadId: null, workspaceId: null },
+    thread: { realmId: null, scope: "Thread", threadId: chain.threads[0] ?? null, workspaceId: null },
     workspace:
       chain.workspaceId === null
-        ? "this quest is in no outpost: choose thread (this errand) or mission (this quest) instead"
-        : { scope: "Workspace", threadId: null, workspaceId: chain.workspaceId },
+        ? "this quest is in no outpost: choose thread (this errand), mission (this quest), or realm instead"
+        : { realmId: null, scope: "Workspace", threadId: null, workspaceId: chain.workspaceId },
   } as const satisfies Record<ToolScope, Placement | string>;
   return placements[scope];
 };
 
 const toolScopeOf = (placement: Placement, chain: ScopeChain) =>
-  placement.scope === "Thread"
-    ? placement.threadId === chain.topThreadId
-      ? "mission"
-      : "thread"
-    : placement.scope.toLowerCase();
+  scopeInfo[placement.scope].toolScope(placement.threadId === chain.topThreadId);
 
 /** Why a text cannot be a lore entry, or null when it can. */
 export const textProblemOf = (text: string) => {
@@ -78,14 +73,17 @@ const insertChange = Effect.fnUntraced(function* (change: ChangeRecord) {
   const origin = originColumnsOf(change.origin);
   const id = yield* newId;
   yield* sql`INSERT INTO intel_changes (id, thread_id, kind, status, intel_id, intel_kind, scope, scope_thread_id,
-        scope_workspace_id, text, previous_text, at, resolved_at, origin_kind, origin_entry, origin_from, origin_excerpt,
-        previous_scope, previous_thread_id, previous_workspace_id, previous_kind)
+        scope_workspace_id, scope_realm_id, text, previous_text, at, resolved_at, origin_kind, origin_entry,
+        origin_from, origin_excerpt, previous_scope, previous_thread_id, previous_workspace_id, previous_realm_id,
+        previous_kind)
       VALUES (${id}, ${change.threadId}, ${change.kind}, ${change.status}, ${change.loreEntryId},
         ${change.loreKind},
-        ${change.placement.scope}, ${change.placement.threadId}, ${change.placement.workspaceId}, ${change.text},
+        ${change.placement.scope}, ${change.placement.threadId}, ${change.placement.workspaceId},
+        ${change.placement.realmId}, ${change.text},
         ${change.previousText}, ${now}, ${change.status === "Done" ? now : null}, ${origin.originKind},
         ${origin.originEntry}, ${origin.originFrom}, ${origin.originExcerpt}, ${change.previousPlacement?.scope ?? null},
-        ${change.previousPlacement?.threadId ?? null}, ${change.previousPlacement?.workspaceId ?? null}, ${change.previousKind})`;
+        ${change.previousPlacement?.threadId ?? null}, ${change.previousPlacement?.workspaceId ?? null},
+        ${change.previousPlacement?.realmId ?? null}, ${change.previousKind})`;
 });
 
 const awaitingText =
@@ -98,7 +96,7 @@ const closeNoteOf = (close: ReadonlyArray<LoreEntryRow>) =>
     : ` Close lore entries, in case one is outdated: ${close.map((row) => `[${row.id}] ${summaryOf(row.text)}`).join("; ")}.`;
 
 /**
- * `save_intel`: saves thread and workspace lore at once; a global save waits for the owner. A save repeating
+ * `save_intel`: saves thread, workspace, and realm lore at once; a global save waits for the owner. A save repeating
  * a lore entry in its scope or a wider one replaces that lore entry instead; a global replacement waits for the owner.
  */
 export const saveLoreEntry = Effect.fnUntraced(function* (
@@ -165,7 +163,7 @@ export const saveLoreEntry = Effect.fnUntraced(function* (
 const readInScope = (chain: ScopeChain, loreEntryId: string) =>
   listInScope(chain).pipe(Effect.map((rows) => rows.find((row) => row.id === loreEntryId) ?? null));
 
-/** `update_intel`: corrects thread and workspace lore at once; a global change or a widening waits for the owner. */
+/** `update_intel`: corrects thread, workspace, and realm lore at once; a global change or a widening waits for the owner. */
 export const updateLoreEntry = Effect.fnUntraced(function* (
   threadId: string,
   loreEntryId: string,
@@ -209,7 +207,7 @@ export const updateLoreEntry = Effect.fnUntraced(function* (
   return toolText(`Updated lore entry ${loreEntryId}.`);
 });
 
-/** `forget_intel`: deletes thread and workspace lore at once; deleting a global lore entry waits for the owner. */
+/** `forget_intel`: deletes thread, workspace, and realm lore at once; deleting a global lore entry waits for the owner. */
 export const forgetLoreEntry = Effect.fnUntraced(function* (threadId: string, loreEntryId: string) {
   const chain = yield* readScopeChain(threadId);
   const row = yield* readInScope(chain, loreEntryId);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { defaultRealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { install, inWorld, untilIdle } from "../fixtures/connectorWorld.ts";
 import { call, startMission } from "../fixtures/service.ts";
@@ -46,7 +47,10 @@ describe("the choices an outpost's panel and a quest's panel read", () => {
             state: "Ready",
           },
         ]);
-        expect(yield* choicesOf({ _tag: "Borderlands" })).toMatchObject({ choice: null, inherited: "On" });
+        expect(yield* choicesOf({ _tag: "Borderlands", realmId: defaultRealmId })).toMatchObject({
+          choice: null,
+          inherited: "On",
+        });
       }),
     ),
   );
@@ -57,10 +61,10 @@ describe("the choices an outpost's panel and a quest's panel read", () => {
         yield* install("calendar");
         const quest = yield* questInOutpost(world.directory, "beta");
         yield* switchOf("calendar", { _tag: "Outpost", outpostId: quest.outpostId }, "Off");
-        yield* switchOf("calendar", { _tag: "Borderlands" }, "Off");
+        yield* switchOf("calendar", { _tag: "Borderlands", realmId: defaultRealmId }, "Off");
         yield* switchOf("calendar", { _tag: "Quest", missionId: quest.missionId }, "On");
         expect(yield* choicesOf({ _tag: "Outpost", outpostId: quest.outpostId })).toMatchObject({ choice: "Off" });
-        expect(yield* choicesOf({ _tag: "Borderlands" })).toMatchObject({ choice: "Off" });
+        expect(yield* choicesOf({ _tag: "Borderlands", realmId: defaultRealmId })).toMatchObject({ choice: "Off" });
         expect(yield* choicesOf({ _tag: "Quest", missionId: quest.missionId })).toMatchObject({
           choice: "On",
           inherited: "Off",
@@ -79,7 +83,7 @@ describe("the choices an outpost's panel and a quest's panel read", () => {
         const inOutpost = yield* questInOutpost(world.directory, "gamma");
         const free = yield* startMission({ text: "Hello" });
         yield* untilIdle(free.missionId);
-        yield* switchOf("calendar", { _tag: "Borderlands" }, "Off");
+        yield* switchOf("calendar", { _tag: "Borderlands", realmId: defaultRealmId }, "Off");
         // The counterexample: the Borderlands says Off, the quest's outpost says nothing, and the quest in the outpost is On.
         expect(yield* choicesOf({ _tag: "Quest", missionId: inOutpost.missionId })).toMatchObject({
           choice: null,

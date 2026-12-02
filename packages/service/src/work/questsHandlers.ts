@@ -80,7 +80,7 @@ export const questsHandlers = (
     PreviewEnding: (given) => previewEnding(given.missionId, given.ending),
     PreviewStartingContext: (given) =>
       readStartingContext(given.parentThreadId, { harness: given.harness ?? null, model: given.model }, given.text),
-    ReadChronicle: () => readChronicle,
+    ReadChronicle: (given) => readChronicle(given.realmId ?? null),
     ReadFileDiff: (read) => readFileDiff(read.threadId, read.activityId),
     ReadGuildHallRecap: (read) => readGuildHallRecap(read.since),
     ReadGuildmaster: ({ channelId }) => commands.run(readGuildmaster(channelId)),
@@ -124,8 +124,11 @@ export const questsHandlers = (
                 firstMessage: null,
                 outpost: null,
                 outpostId: start.outpostId,
+                realmId: start.realmId ?? null,
                 shouldInheritOutpostPermissions: true,
                 shouldRememberChoices: false,
+                // The owner chose no Companion for an empty quest: the Realm's default starts it.
+                shouldUseRealmCompanion: true,
                 title: newQuestTitle,
               },
               {
@@ -159,6 +162,8 @@ export const questsHandlers = (
               true,
               start.outpost ?? null,
               attachmentIds,
+              null,
+              { realmId: start.realmId ?? null, shouldUseRealmCompanion: start.isCompanionChosen === false },
             ).pipe(
               Effect.tap((started) => placeQuestOrigin(started.threadId, text)),
               Effect.map(({ threadsToWake, ...started }) => changed(started, { threadsToWake })),

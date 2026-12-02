@@ -50,7 +50,7 @@ type Recall = {
   readonly dormantCount: number;
   /** Active global lore, oldest first, so a new one is added at the end of the index. */
   readonly index: ReadonlyArray<LoreEntryRow>;
-  /** Active thread, mission, and workspace lore, most specific first. */
+  /** Active thread, mission, outpost, and realm lore, most specific first. */
   readonly inFull: ReadonlyArray<LoreEntryRow>;
 };
 
@@ -99,7 +99,7 @@ export const readGauge = Effect.fnUntraced(function* (threadId: string) {
 export const loreInstructions = [
   "# Lore",
   "Lore is what Outlore keeps between threads: rules, preferences, decisions, facts, and temporary notes, each at the scope where it applies. Each of your turns starts with the lore in your scope.",
-  `Before saving, check there is something worth keeping: saving nothing is better than a vague or forced lore entry. When you learn something later work should know, save it with save_intel: one fact per lore entry, at most ${loreLimit} tokens. Choose the narrowest tool scope that fits: thread (the errand and the threads beneath it; on a quest's top thread, the quest), mission (the quest and all its threads), workspace (the outpost, with or without a folder, and all its quests), or global (everywhere; it waits for the owner's approval).`,
+  `Before saving, check there is something worth keeping: saving nothing is better than a vague or forced lore entry. When you learn something later work should know, save it with save_intel: one fact per lore entry, at most ${loreLimit} tokens. Choose the narrowest tool scope that fits: thread (the errand and the threads beneath it; on a quest's top thread, the quest), mission (the quest and all its threads), workspace (the outpost, with or without a folder, and all its quests), realm (the Realm, and every quest in its outposts and in the Borderlands), or global (everywhere; it waits for the owner's approval).`,
   "Choose its kind: rule (never fades), preference, decision, fact, or temporary (fades in days). Lore nobody uses fades, so search_intel for what you need: reading a lore entry there keeps it alive. When a lore entry from your context shaped what you did, say so with relied_on_intel and its ids; that keeps it alive too.",
   "A save that says the same as a lore entry in its scope or a wider one, or a newer version of it, replaces it: the lore entry keeps its id and takes the new text. When the lore entry rests on a journal entry, give its number as journalEntry; otherwise the message you are answering is recorded as its origin.",
   "When the owner gives you a rule in a chat, such as 'always run the tests before a commit', save it as a lore entry of kind rule without being asked.",
