@@ -61,7 +61,7 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
-- To resume Realm workspaces after Batch 2 and build Batch 3 (`CHG-0869` Batch 1 in PR #13; `CHG-0870` Batch 2 top-level Realms, Iskios migration `0085_realms`, Realm scopes, `questPlacement`, `realmActivity`, and Chronicle `realmId` filter committed at `cbebd95` on `worktree/realms-redesign-batch2`, all review findings resolved, proof recorded; Batch 3 reactive `ThemeProvider`/`useTheme()`, 7 Classic themes, and OKLCH Custom generator are next), read the [current handoff](.agents/handoffs/2026-12-02-0745-realms-batch2.md). Handoffs are shared and committed.
+- To resume Realm workspaces after Batch 3 and build Batch 4 (`CHG-0869` Batch 1 PR #13; `CHG-0870` Batch 2 PR #15; `CHG-0871` Batch 3 reactive `ThemeProvider`/`useTheme()`, 7 Classic themes, OKLCH Custom generator with WCAG clamping, and 197 migrated app files committed at `02718dc5` on `worktree/realms-redesign-batch3`, proof recorded; Batch 4 Crests, Realm cards & switching, Realm sidebar, Quick open, Workshop Hosts, and phone Outposts tab are next), read the [current handoff](.agents/handoffs/2026-12-02-0835-reactive-themes-batch3.md). Handoffs are shared and committed.
 
 - To resume the wake restart-key fix after CodeRabbit's review of PR 12 (CHG-0861 on `fix/wake-restart-key`, rebased onto `origin/main` at `d11269a5`: a wake keeps its process when only the connector tools changed, a changed permission or sandbox still fails it; pool and Claude tests pass; the force-with-lease push, the reply on the PR and a live check remain), read the [current handoff](.agents/handoffs/2026-12-01-1425-wake-restart-key-review.md). Handoffs are shared and committed.
 
