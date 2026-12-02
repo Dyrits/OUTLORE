@@ -4,9 +4,9 @@ import {
   foldedNotchesOf,
   layoutWithDividersOf,
   leafOf,
-  resizeSplit,
+  resizedWeightsOf,
   type SplitDivider,
-  storedRatioOf,
+  setSplitWeights,
 } from "../../src/shell/arrangement";
 import {
   dividerFractionAfterActionOf,
@@ -17,7 +17,13 @@ import {
   pointerDividerHitSize,
   touchDividerHitSize,
 } from "../../src/shell/arrangement/paneDividerRules";
-import { foldedAfterClose, stateForScope } from "../../src/shell/arrangement/paneTreeState";
+import {
+  focusedStateOf,
+  foldedAfterClose,
+  paneLayoutOf,
+  resizedStateOf,
+  stateForScope,
+} from "../../src/shell/arrangement/paneTreeState";
 
 const split = (axis: "horizontal" | "vertical", children: Arrangement[], weights?: number[]): Arrangement => ({
   _tag: "Split",
@@ -26,13 +32,10 @@ const split = (axis: "horizontal" | "vertical", children: Arrangement[], weights
   weights: weights ?? children.map(() => 1 / children.length),
 });
 
-const drag = (tree: Arrangement, divider: SplitDivider, pixels: number) =>
-  resizeSplit(
-    tree,
-    divider.path,
-    divider.dividerIndex,
-    storedRatioOf(tree, divider, divider.firstFraction + pixels / divider.splitSize),
-  );
+const drag = (tree: Arrangement, divider: SplitDivider, pixels: number) => {
+  const nextWeights = resizedWeightsOf(tree, divider, divider.firstFraction + pixels / divider.splitSize);
+  return nextWeights === null ? tree : setSplitWeights(tree, divider.path, nextWeights);
+};
 
 describe("dividers of an arrangement with folded panes and nested splits", () => {
   it("keeps the original tree's divider so dragging B|C moves B and C and leaves A alone", () => {
@@ -82,6 +85,58 @@ describe("dividers of an arrangement with folded panes and nested splits", () =>
     const slotC = updated.slots.find((slot) => slot.paneId === "C");
     expect(slotB?.width).toBeGreaterThan(slotC?.width ?? 0);
   });
+  it("emits a divider across a folded middle pane and resizes its visible neighbors without changing the folded weight", () => {
+    const tree = split("horizontal", [leafOf("A"), leafOf("B"), leafOf("C")]);
+    const bounds = { height: 600, width: 1200 };
+    const initial = { arrangement: tree, explicitlyFolded: ["B"], recency: ["B", "A", "C"] };
+    const before = paneLayoutOf(initial, bounds, 380);
+    expect(before.slots.map((slot) => [slot.paneId, slot.width])).toEqual([
+      ["A", 600],
+      ["C", 600],
+    ]);
+    expect(before.dividers).toHaveLength(1);
+    const [divider] = before.dividers;
+    if (divider === undefined) throw new Error("missing divider between A and C");
+    expect(divider.dividerIndex).toBe(0);
+    expect(divider.secondIndex).toBe(2);
+
+    const resized = resizedStateOf(initial, divider, divider.firstFraction + 100 / divider.splitSize);
+    if (resized.arrangement === null || resized.arrangement._tag !== "Split") throw new Error("expected split");
+    expect(resized.arrangement.weights[1]).toBeCloseTo(1 / 3, 6);
+
+    const after = paneLayoutOf(resized, bounds, 380);
+    expect(after.slots.map((slot) => slot.paneId)).toEqual(["A", "C"]);
+    expect(after.slots[0]?.width).toBeCloseTo(700, 6);
+    expect(after.slots[1]?.width).toBeCloseTo(500, 6);
+
+    const unfolded = focusedStateOf(resized, "B");
+    if (unfolded.arrangement === null || unfolded.arrangement._tag !== "Split") throw new Error("expected split");
+    expect(unfolded.explicitlyFolded).toEqual([]);
+    expect(unfolded.arrangement.weights[1]).toBeCloseTo(1 / 3, 6);
+  });
+
+  it("emits a divider across a width-folded middle pane and supports keyboard steps", () => {
+    const tree = split("horizontal", [leafOf("A"), leafOf("B"), leafOf("C")]);
+    const bounds = { height: 600, width: 900 };
+    const initial = { arrangement: tree, explicitlyFolded: [], recency: ["B", "A", "C"] };
+    const before = paneLayoutOf(initial, bounds, 380);
+    expect(before.folded).toEqual(["B"]);
+    expect(before.slots.map((slot) => slot.paneId)).toEqual(["A", "C"]);
+    expect(before.dividers).toHaveLength(1);
+    const [divider] = before.dividers;
+    if (divider === undefined) throw new Error("missing divider between A and C");
+
+    const nextFraction = dividerFractionAfterKeyOf(divider, "ArrowRight", false);
+    expect(nextFraction).not.toBeNull();
+    if (nextFraction === null) throw new Error("expected next fraction");
+    const resized = resizedStateOf(initial, divider, nextFraction);
+    if (resized.arrangement === null || resized.arrangement._tag !== "Split") throw new Error("expected split");
+    expect(resized.arrangement.weights[1]).toBeCloseTo(1 / 3, 6);
+
+    const after = paneLayoutOf(resized, bounds, 380);
+    expect(after.slots[0]?.width).toBeCloseTo(495, 6);
+    expect(after.slots[1]?.width).toBeCloseTo(405, 6);
+  });
 });
 
 describe("dragging a divider whose pane is held at its minimum width", () => {
@@ -94,6 +149,34 @@ describe("dragging a divider whose pane is held at its minimum width", () => {
     expect(divider.firstFraction).toBeCloseTo(380 / 800);
     const after = layoutWithDividersOf(drag(tree, divider, 20), ["A", "B"], bounds, 380);
     expect(after.slots[0]?.width).toBeCloseTo(400);
+  });
+
+  it("moves a clamped pane in a three-pane split to the exact dragged widths without breaking the 380 px floor", () => {
+    const tree = split("horizontal", [leafOf("A"), leafOf("B"), leafOf("C")], [0.1, 0.45, 0.45]);
+    const bounds = { height: 600, width: 1600 };
+    const initial = { arrangement: tree, explicitlyFolded: [], recency: ["A", "B", "C"] };
+    const before = paneLayoutOf(initial, bounds, 380);
+    expect(before.slots.map((slot) => Math.round(slot.width))).toEqual([380, 610, 610]);
+    const [divider] = before.dividers;
+    if (divider === undefined) throw new Error("no divider");
+
+    const nudged = resizedStateOf(initial, divider, divider.firstFraction + 20 / divider.splitSize);
+    const afterNudge = paneLayoutOf(nudged, bounds, 380);
+    expect(afterNudge.slots[0]?.width).toBeCloseTo(400, 6);
+    expect(afterNudge.slots[1]?.width).toBeCloseTo(590, 6);
+    expect(afterNudge.slots[2]?.width).toBeCloseTo(610, 6);
+
+    const draggedLeft = resizedStateOf(initial, divider, divider.firstFraction - 50 / divider.splitSize);
+    const afterLeft = paneLayoutOf(draggedLeft, bounds, 380);
+    expect(afterLeft.slots[0]?.width).toBeCloseTo(380, 6);
+    expect(afterLeft.slots[1]?.width).toBeCloseTo(610, 6);
+    expect(afterLeft.slots[2]?.width).toBeCloseTo(610, 6);
+
+    const draggedRight = resizedStateOf(initial, divider, divider.firstFraction + 500 / divider.splitSize);
+    const afterRight = paneLayoutOf(draggedRight, bounds, 380);
+    expect(afterRight.slots[0]?.width).toBeCloseTo(610, 6);
+    expect(afterRight.slots[1]?.width).toBeCloseTo(380, 6);
+    expect(afterRight.slots[2]?.width).toBeCloseTo(610, 6);
   });
 });
 
@@ -136,7 +219,12 @@ describe("computing divider orientation, hit area, keyboard resize, and assistiv
       height: 600,
       pairFraction: 1,
       path: [],
+      secondIndex: 1,
       splitSize: 1000,
+      visibleFloors: [380, 380],
+      visibleIndices: [0, 1],
+      visiblePairIndex: 0,
+      visibleSizes: [500, 500],
       weights: [0.5, 0.5],
       width: 0,
       x: 500,

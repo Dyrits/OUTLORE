@@ -50,10 +50,9 @@ export const paneIdsOf = (tree: Arrangement): ReadonlyArray<string> =>
 /** Counts the maximum number of panes crossed by a cut along the given axis. */
 export const countAxisSpan = (tree: Arrangement, axis: SplitAxis): number => {
   if (tree._tag === "Leaf") return 1;
-  if (tree.axis === axis) {
-    return tree.children.reduce((total, child) => total + countAxisSpan(child, axis), 0);
-  }
-  return tree.children.reduce((widest, child) => Math.max(widest, countAxisSpan(child, axis)), 0);
+  return tree.axis === axis
+    ? tree.children.reduce((total, child) => total + countAxisSpan(child, axis), 0)
+    : tree.children.reduce((widest, child) => Math.max(widest, countAxisSpan(child, axis)), 0);
 };
 
 /** Weights for `count` children, each missing or invalid weight read as 1, scaled to sum to 1. */
@@ -199,42 +198,6 @@ export const dropOnEdge = (
   const spec = edgeSpecs[edge];
   const candidate = insertRelativeTo(baseTree, targetPaneId, draggedPaneId, spec.axis, spec.isBefore);
   return paneIdsOf(candidate).includes(draggedPaneId) ? candidate : tree;
-};
-
-/** Updates adjacent split weights at the given path while clamping each child to at least 0.1. */
-export const resizeSplit = (
-  tree: Arrangement,
-  splitPath: ReadonlyArray<number>,
-  dividerIndex: number,
-  nextRatio: number,
-): Arrangement => {
-  if (!Number.isFinite(nextRatio) || tree._tag === "Leaf") return tree;
-  const [headIndex, ...restPath] = splitPath;
-  if (headIndex !== undefined) {
-    const targetChild = tree.children[headIndex];
-    if (targetChild === undefined) return tree;
-    const updatedChild = resizeSplit(targetChild, restPath, dividerIndex, nextRatio);
-    if (updatedChild === targetChild) return tree;
-    return { ...tree, children: tree.children.map((child, index) => (index === headIndex ? updatedChild : child)) };
-  }
-
-  if (dividerIndex < 0 || dividerIndex >= tree.children.length - 1) return tree;
-  const normalizedWeights = normalizeWeights(tree.weights, tree.children.length);
-  const firstWeight = normalizedWeights[dividerIndex];
-  const secondWeight = normalizedWeights[dividerIndex + 1];
-  if (firstWeight === undefined || secondWeight === undefined) return tree;
-
-  const pairTotal = firstWeight + secondWeight;
-  const clampedFirst =
-    pairTotal <= minSplitWeight * 2
-      ? pairTotal / 2
-      : Math.min(pairTotal - minSplitWeight, Math.max(minSplitWeight, nextRatio));
-  const updatedWeights = normalizedWeights.map((weight, index) => {
-    if (index === dividerIndex) return clampedFirst;
-    if (index === dividerIndex + 1) return pairTotal - clampedFirst;
-    return weight;
-  });
-  return { ...tree, weights: normalizeWeights(updatedWeights, updatedWeights.length) };
 };
 
 /** Removes every leaf not in the valid pane set and normalizes the surviving tree. */

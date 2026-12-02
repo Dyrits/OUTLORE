@@ -6,7 +6,6 @@ import {
   leafOf,
   paneIdsOf,
   pruneArrangement,
-  resizeSplit,
   splitDown,
 } from "./arrangement";
 import {
@@ -14,11 +13,11 @@ import {
   type LayoutWithDividers,
   layoutWithDividersOf,
   type SplitDivider,
-  storedRatioOf,
   touchRecency,
 } from "./arrangementLayout";
 import { type OpenResult, openPaneOf } from "./arrangementOpening";
 import type { SavedArrangement } from "./arrangementRecord";
+import { resizedWeightsOf, setSplitWeights } from "./arrangementResize";
 
 /** One quest's open panes: the split tree, the pane recency, and the panes the owner folded. */
 export type PaneTreeState = {
@@ -150,8 +149,9 @@ export const focusedStateOf = (state: PaneTreeState, paneId: string): PaneTreeSt
 /** The state after moving a divider's boundary to `firstFraction` of its split as shown. */
 export const resizedStateOf = (state: PaneTreeState, divider: SplitDivider, firstFraction: number): PaneTreeState => {
   if (state.arrangement === null) return state;
-  const ratio = storedRatioOf(state.arrangement, divider, firstFraction);
-  const arrangement = resizeSplit(state.arrangement, divider.path, divider.dividerIndex, ratio);
+  const nextWeights = resizedWeightsOf(state.arrangement, divider, firstFraction);
+  if (nextWeights === null) return state;
+  const arrangement = setSplitWeights(state.arrangement, divider.path, nextWeights);
   return arrangement === state.arrangement ? state : { ...state, arrangement };
 };
 

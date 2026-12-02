@@ -21,6 +21,10 @@ At this revision dividers were computed on a copy of the tree pruned of folded p
 
 Subtree minimum-width LRU folding (`arrangementWidths.ts`), D4 open fallback (`arrangementOpening.ts`), Effect Schema decoding with saved folded panes, `openedAt`, 4×2/duplicate rejection and newer-version protection (`arrangementRecord.ts`, `arrangementStore.ts`), pure reducer transitions (`paneTreeState.ts`), effect/debounced persistence and live `validPaneIds` pruning (`usePaneTree.ts`), per-row `PaneNotches` and `onLayout` stage measurement (`arrangementNotches.ts`, `paneTreeHost.tsx`), and accessible keyboard/touch dividers (`paneDividerRules.ts`, `paneDividerBar.tsx`) are covered by 5 test files (37 tests, including 200 seeded random property trees and `PaneTreeHost` markup checks). `PaneTreeHost` and `usePaneTree` remain unwired into the app until a follow-up PR.
 
+## Update (CHG-0886)
+
+`arrangementResize.ts` (`setSplitWeights`, `resizeSplit`, `resizedWeightsOf`) and `arrangementLayout.ts` now emit dividers between consecutive visible children across folded panes and distribute updated stored weights across all visible children to match dragged displayed widths while preserving folded children's stored weights and 380 px floors. All 5 test files (40 tests, including `arrangementDividers.test.ts` regressions for 3-pane clamped drags and explicitly/width-folded middle panes) pass, along with `bunx biome check apps/app` (0 errors) and `cd apps/app && bun run typecheck` (exit 0).
+
 ## Reproduce
 
 ```bash

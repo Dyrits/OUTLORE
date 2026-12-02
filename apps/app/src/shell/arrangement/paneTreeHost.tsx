@@ -123,7 +123,7 @@ export function PaneTreeHost({
 
         {onResize !== undefined
           ? dividers.map((divider) => {
-              const key = `${divider.axis}:${divider.path.join(".")}:${divider.dividerIndex}`;
+              const key = `${divider.axis}:${divider.path.join(".")}:${divider.dividerIndex}-${divider.secondIndex}`;
               return <DividerBar divider={divider} key={key} onResize={onResize} onResizeEnd={onResizeEnd} />;
             })
           : null}

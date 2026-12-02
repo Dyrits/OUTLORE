@@ -17,7 +17,6 @@ export {
   paneIdsOf,
   pruneArrangement,
   replacePane,
-  resizeSplit,
   type SplitArrangement,
   type SplitAxis,
   splitDown,
@@ -30,12 +29,12 @@ export {
   layoutWithDividersOf,
   type PaneSlot,
   type SplitDivider,
-  storedRatioOf,
   touchRecency,
 } from "./arrangementLayout";
 export { type FoldedNotches, foldedNotchesOf } from "./arrangementNotches";
 export { type OpenPlacement, type OpenResult, openPaneOf } from "./arrangementOpening";
 export type { SavedArrangement } from "./arrangementRecord";
+export { resizedWeightsOf, resizeSplit, setSplitWeights } from "./arrangementResize";
 export {
   type ArrangedPanes,
   type ArrangementStorage,
