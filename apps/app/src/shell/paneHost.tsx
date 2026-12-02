@@ -209,7 +209,10 @@ export const PaneHost = memo(function PaneHost({
           onReveal={showPane}
           paneOrder={tree.arrangement === null ? [] : paneIdsOf(tree.arrangement)}
           renderPane={(paneId) => (
-            <PaneDropZone onDropPane={(dragged, edge) => actions.move(dragged, paneId, edge)}>
+            <PaneDropZone
+              onDropConversation={(conversation, edge) => actions.dropConversation(conversation, paneId, edge)}
+              onDropPane={(dragged, edge) => actions.move(dragged, paneId, edge)}
+            >
               <QuestPane
                 actions={actions}
                 client={client}

@@ -1,10 +1,11 @@
 import { MissionSummary, RitualCard, ThreadId, WorkspaceId } from "@outlore/contracts";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
-import { leafOf, type OpenResult } from "../../src/shell/arrangement";
+import { type Arrangement, leafOf, type OpenResult, openPane, splitDown } from "../../src/shell/arrangement";
 import {
   childControlsOf,
   dropEdgeOf,
+  droppedConversationOf,
   listedPaneIdsOf,
   type PaneThreadSummary,
   paneKindOf,
@@ -234,5 +235,60 @@ describe("the panes that hold a conversation", () => {
   it("lists the shown thread panes in tree order, leaving the channel and the starter out", () => {
     const slots = [{ paneId: channelId }, { paneId: "quest-thread" }, { paneId: "errand-a" }, { paneId: starterId }];
     expect(shownThreadIdsOf(slots, "quest-thread")).toEqual(["quest-thread", "errand-a"]);
+  });
+});
+
+describe("dropping a conversation from a list on a pane's edge", () => {
+  const stateOf = (tree: Arrangement) => tree;
+  // A | B | C | D, with E under A: the layout is as wide as it may be, and A's column is as tall.
+  const wide = stateOf(splitDown(openPane(openPane(openPane(leafOf("a"), "a", "b"), "b", "c"), "c", "d"), "a", "e"));
+  const dropOf = (partial: Partial<Parameters<typeof droppedConversationOf>[0]>) =>
+    droppedConversationOf({
+      arrangement: openPane(leafOf("a"), "a", "b"),
+      conversation: { missionId: null, threadId: "c" },
+      edge: "right",
+      openMissionId: "quest",
+      targetPaneId: "b",
+      ...partial,
+    });
+
+  it("places a conversation that is not a pane yet beside the edge it is dropped on", () => {
+    expect(dropOf({})).toBe("place");
+  });
+
+  it("moves a conversation that is a pane already", () => {
+    expect(dropOf({ conversation: { missionId: "quest", threadId: "a" }, edge: "right" })).toBe("place");
+  });
+
+  it("opens a new conversation by the usual rule when the edge has no room for it", () => {
+    const full = splitDown(openPane(openPane(openPane(leafOf("a"), "a", "b"), "b", "c"), "c", "d"), "a", "e");
+    const fuller = [
+      ["b", "f"],
+      ["c", "g"],
+      ["d", "h"],
+    ].reduce((tree, [source, pane]) => splitDown(tree, source ?? "", pane ?? ""), full);
+    expect(
+      dropOf({
+        arrangement: fuller,
+        conversation: { missionId: null, threadId: "z" },
+        edge: "left",
+        targetPaneId: "a",
+      }),
+    ).toBe("open-beside");
+  });
+
+  it("refuses to move a pane to an edge that would pass the rows allowed", () => {
+    expect(
+      dropOf({ arrangement: wide, conversation: { missionId: null, threadId: "b" }, edge: "top", targetPaneId: "e" }),
+    ).toBe("no-room");
+  });
+
+  it("leaves a conversation of another quest alone, since its panes are not these", () => {
+    expect(dropOf({ conversation: { missionId: "other", threadId: "x" } })).toBe("another-quest");
+  });
+
+  it("leaves a pane dropped on itself, and any drop before the panes are known", () => {
+    expect(dropOf({ conversation: { missionId: null, threadId: "b" } })).toBe("ignore");
+    expect(dropOf({ arrangement: null })).toBe("ignore");
   });
 });

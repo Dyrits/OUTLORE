@@ -59,7 +59,7 @@ From top to bottom:
 3. **Needs you**: every quest and errand thread in `Attention` (a question, an approval, or a hold; settled 2026-12-01), each with its Outpost and how long it has waited (oldest open question's `asked_at`, else the thread's newest message, else quest `last_activity_at`).
 4. **Running**: the quests and errands running now, each with its Outpost, its errand count, and how long it has run (latest running turn's `started_at`, else quest `last_activity_at`).
 5. **Pinned Arrangements**: one row per Pin, with a small map of the quest's panes and the worst state among them.
-6. **Outposts**: one line of Outposts, pinned ones first, then the most recently active, four at most, then a "+N" that opens a searchable list. Pressing an Outpost opens a flyout over the panes with its quests (with their errand counts), a way to start a quest in it, and a way to open its channel.
+6. **Outposts**: one line of Outposts, pinned ones first, then the most recently active, four at most, then a "+N" that opens a searchable list. Pressing an Outpost opens a flyout over the panes with its quests (with their errand counts, its Rituals left to the Rituals flyout), a way to start a quest in it, and a way to open its channel. The Rituals flyout shows the eight most recent Rituals of the Realm and, when there are more, a "See all N Rituals" button that opens the Workshop, whose Realms section lists them all.
 7. The floating pill of Crests and the Workshop button.
 
 - The sidebar shows no list of quests at rest and shows no errands: errands are panes, counts, and rows of Needs you and Running while they wait or run.
@@ -110,7 +110,7 @@ From top to bottom:
 - The panes of a quest can be split into at most 4 columns and 2 rows (8 panes), in any shape.
 - A Reply still opens its conversation to the right of its source. The owner splits a pane from its menu (Split down, Split right) or by dragging a conversation to a pane's edge, and resizes the splits by their edges.
 - Where no column is free right of its source, a conversation opens in a free slot, and with all slots taken it replaces the least recently used pane, which the window says (owner default, 2026-12-02).
-- Dragging is offered on the desktop and web by a pane's grip, which moves it to another pane's edge; dragging a conversation from a list or a reply line onto an edge is not built yet (CHG-0892).
+- Dragging is offered on the desktop and web: a pane's grip moves it to another pane's edge, and so does a conversation picked up from a row of a list (the channel's quest and errand lists, an Outpost or Borderlands flyout) or from a reply line in a conversation (CHG-0906). A conversation that is a pane already moves; a new one opens at the edge, or by the rule above when the edge has no room, and one of another quest than the open one is refused with a notice, since each quest keeps its own panes. Phones and other native builds split from the pane menu.
 - A row keeps only the columns that fit at the minimum pane width (380 px); the least recently used panes fold to the notches at the edge, and one press brings a folded pane back.
 - On a phone or a narrow window one pane shows at a time ([Phone](#phone)), as the [requirement](../../requirements.md) of the same features in every app asks.
 

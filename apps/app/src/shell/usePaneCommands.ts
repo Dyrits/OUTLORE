@@ -4,9 +4,12 @@ import { pinActionOf } from "../quests/pinAction";
 import { canDropOnEdgeOf, type PaneTreeHandle } from "./arrangement";
 import { closedPanes } from "./arrangement/closedPanes";
 import { type PaneActions, useStableActions } from "./paneActions";
+import { droppedConversationOf } from "./paneHostRules";
 import { channelId, starterId } from "./paneIds";
 import type { PaneRequest } from "./paneRequests";
 import { isRememberedPane, type usePaneOpening } from "./usePaneOpening";
+
+const noRoomNotice = "No room to put the pane there: at most 4 columns and 2 rows";
 
 /** What the owner does to the panes from their headers, menus, notches and drags. */
 export function usePaneCommands({
@@ -75,6 +78,20 @@ export function usePaneCommands({
 
   const actions: PaneActions = useStableActions({
     close,
+    dropConversation: (conversation, targetPaneId, edge) => {
+      const drop = droppedConversationOf({
+        arrangement: tree.arrangement,
+        conversation,
+        edge,
+        openMissionId: missionId,
+        targetPaneId,
+      });
+      if (drop === "place") tree.dropOnEdge(conversation.threadId, targetPaneId, edge);
+      else if (drop === "open-beside") openFrom(targetPaneId, conversation.threadId);
+      else if (drop === "no-room") notify(noRoomNotice);
+      else if (drop === "another-quest")
+        notify("That conversation belongs to another quest: open the quest to place it");
+    },
     expand: tree.expand,
     focus: tree.focus,
     fold: (paneId) => {
@@ -86,7 +103,7 @@ export function usePaneCommands({
       if (draggedPaneId === targetPaneId) return;
       if (canDropOnEdgeOf(tree.arrangement, draggedPaneId, targetPaneId, edge))
         tree.dropOnEdge(draggedPaneId, targetPaneId, edge);
-      else notify("No room to put the pane there: at most 4 columns and 2 rows");
+      else notify(noRoomNotice);
     },
     openChannelQuest: (id) => {
       if (id === missionId && topThreadId !== null) showPane(topThreadId);

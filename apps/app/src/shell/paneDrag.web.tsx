@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTheme } from "../foundation/theme";
+import { conversationDragType, conversationOfPayload, dragCarriesConversation } from "../ui/conversationDragTypes";
 import type { DropEdge } from "./arrangement";
 import { type PaneDragHandleProps, type PaneDropZoneProps, paneDragType } from "./paneDragTypes";
 import { dropEdgeOf } from "./paneHostRules";
@@ -50,13 +51,16 @@ export function PaneDragHandle({ label, paneId }: PaneDragHandleProps) {
   );
 }
 
+const isDragOverPane = (types: ReadonlyArray<string>): boolean =>
+  types.includes(paneDragType) || dragCarriesConversation(types);
+
 const edgeAt = (event: { clientX: number; clientY: number; currentTarget: Element }): DropEdge => {
   const box = event.currentTarget.getBoundingClientRect();
   return dropEdgeOf(event.clientX - box.left, event.clientY - box.top, box);
 };
 
-/** A pane that shades the half a dragged pane would take, and hears the drop. */
-export function PaneDropZone({ children, onDropPane }: PaneDropZoneProps) {
+/** A pane that shades the half a dragged pane or conversation would take, and hears the drop. */
+export function PaneDropZone({ children, onDropConversation, onDropPane }: PaneDropZoneProps) {
   const { colors } = useTheme();
   const [edge, setEdge] = useState<DropEdge | null>(null);
   return (
@@ -66,7 +70,7 @@ export function PaneDropZone({ children, onDropPane }: PaneDropZoneProps) {
         if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setEdge(null);
       }}
       onDragOverCapture={(event) => {
-        if (!event.dataTransfer.types.includes(paneDragType)) return;
+        if (!isDragOverPane(event.dataTransfer.types)) return;
         // Heard on the way down, so a message box inside the pane does not take the drag for its own.
         event.preventDefault();
         event.stopPropagation();
@@ -75,11 +79,13 @@ export function PaneDropZone({ children, onDropPane }: PaneDropZoneProps) {
       }}
       onDropCapture={(event) => {
         const dragged = event.dataTransfer.getData(paneDragType);
+        const conversation = conversationOfPayload(event.dataTransfer.getData(conversationDragType));
         setEdge(null);
-        if (dragged === "") return;
+        if (dragged === "" && conversation === null) return;
         event.preventDefault();
         event.stopPropagation();
-        onDropPane(dragged, edgeAt(event));
+        if (conversation === null) onDropPane(dragged, edgeAt(event));
+        else onDropConversation(conversation, edgeAt(event));
       }}
       style={column}
     >

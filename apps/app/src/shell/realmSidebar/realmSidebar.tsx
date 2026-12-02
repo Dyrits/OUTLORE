@@ -132,6 +132,8 @@ export function RealmSidebar({
     onOpenBorderlands,
     onOpenChannel,
     onPinOutpost,
+    // The Workshop is a toggle: from it, the Rituals' card is already one scroll away, so a second press must not close it.
+    onSeeRituals: isWorkshopOpen ? () => setFlyout(null) : onOpenWorkshop,
   };
   return (
     <View style={styles.root}>

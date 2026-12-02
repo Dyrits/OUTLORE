@@ -7,6 +7,7 @@ import {
   flyoutMissionsOf,
   flyoutTitleOf,
   isSameFlyoutTarget,
+  seeAllLabelOf,
 } from "../../src/shell/realmSidebar/flyoutRules";
 
 const zeroTokens = { cacheCreation: 0, cacheRead: 0, input: 0, output: 0 };
@@ -48,8 +49,8 @@ const missions = [
 ];
 
 describe("choosing what an Outpost flyout lists", () => {
-  it("lists the quests and Rituals of the Outpost, the most recently active first", () => {
-    expect(flyoutMissionsOf(missions, outpost).items.map((mission) => mission.id)).toEqual(["nightly", "new", "old"]);
+  it("lists the quests of the Outpost, the most recently active first, and leaves its Rituals to the Rituals flyout", () => {
+    expect(flyoutMissionsOf(missions, outpost).items.map((mission) => mission.id)).toEqual(["new", "old"]);
   });
 
   it("lists the Borderlands quests, which are in no Outpost and are no Rituals", () => {
@@ -61,9 +62,24 @@ describe("choosing what an Outpost flyout lists", () => {
   });
 
   it("keeps the most recent ones when there are more than it has room for, and counts them all", () => {
-    const shown = flyoutMissionsOf(missions, outpost, 2);
-    expect(shown.items.map((mission) => mission.id)).toEqual(["nightly", "new"]);
+    const shown = flyoutMissionsOf(missions, outpost, 1);
+    expect(shown.items.map((mission) => mission.id)).toEqual(["new"]);
+    expect(shown.total).toBe(2);
+  });
+
+  it("counts every Ritual of the Realm in the Rituals flyout, however many it shows", () => {
+    const rituals = [1, 2, 3].map((at) => quest(`ritual-${at}`, at, { isRitual: true, outpostId: core }));
+    const shown = flyoutMissionsOf(rituals, { kind: "rituals" }, 2);
+    expect(shown.items.map((mission) => mission.id)).toEqual(["ritual-3", "ritual-2"]);
     expect(shown.total).toBe(3);
+  });
+});
+
+describe("offering the rest of what a flyout cannot show", () => {
+  it("offers to see all the Rituals only when some are left out", () => {
+    expect(seeAllLabelOf(11, 8)).toBe("See all 11 Rituals");
+    expect(seeAllLabelOf(8, 8)).toBeNull();
+    expect(seeAllLabelOf(0, 0)).toBeNull();
   });
 });
 
@@ -92,6 +108,7 @@ const dispatchedBy = (target: FlyoutTarget, isPinned = false) => {
     onOpenBorderlands: () => dispatched.push("Borderlands channel"),
     onOpenChannel: (id) => dispatched.push(`channel of ${id}`),
     onPinOutpost: (id, isPinning) => dispatched.push(`${isPinning ? "pin" : "unpin"} ${id}`),
+    onSeeRituals: () => dispatched.push("Rituals in the Workshop"),
   };
   const actions = flyoutActionsOf(target, handlers, isPinned);
   const offered = Object.entries(actions).flatMap(([name, run]) => (run === undefined ? [] : [{ name, run }]));
@@ -117,7 +134,10 @@ describe("acting from a flyout", () => {
     ]);
   });
 
-  it("offers no action of another place in the Rituals flyout", () => {
-    expect(dispatchedBy({ kind: "rituals" })).toEqual({ dispatched: [], offered: [] });
+  it("offers only the way to the Realm's Rituals in the Workshop from the Rituals flyout", () => {
+    expect(dispatchedBy({ kind: "rituals" })).toEqual({
+      dispatched: ["Rituals in the Workshop"],
+      offered: ["onSeeAll"],
+    });
   });
 });

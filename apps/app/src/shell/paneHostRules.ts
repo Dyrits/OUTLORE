@@ -1,6 +1,7 @@
 import type { MissionSummary, ThreadSummary } from "@outlore/contracts";
 import { outpostMarkOf } from "../foundation/outpostMark";
-import type { DropEdge, OpenResult } from "./arrangement";
+import type { DraggedConversation } from "../ui/conversationDragTypes";
+import { type Arrangement, canDropOnEdgeOf, type DropEdge, type OpenResult, paneIdsOf } from "./arrangement";
 import { childStatusOf } from "./childNotches";
 import { inOutpostOf } from "./outpostRoster";
 import { channelId, starterId } from "./paneIds";
@@ -185,3 +186,37 @@ export const shownThreadIdsOf = (
       const kind = paneKindOf(paneId, topThreadId);
       return kind === "quest" || kind === "errand";
     });
+
+/** What a conversation dropped from a list does to the open quest's panes. */
+export type ConversationDrop =
+  /** The dragged conversation is another quest's, whose panes are not the open quest's. */
+  | "another-quest"
+  /** Nothing to do: the panes are not known yet, or the pane was dropped on itself. */
+  | "ignore"
+  /** An open pane would pass the 4 columns or 2 rows at that edge, so it stays where it is. */
+  | "no-room"
+  /** A conversation not open yet has no room at that edge: it opens beside the target, by the rule for opening past 4x2. */
+  | "open-beside"
+  /** The pane moves to the edge, or the conversation takes the edge as a new pane. */
+  | "place";
+
+/** What dropping a dragged conversation on an edge of a pane asks of the open quest's panes. */
+export const droppedConversationOf = ({
+  arrangement,
+  conversation,
+  edge,
+  openMissionId,
+  targetPaneId,
+}: {
+  arrangement: Arrangement | null;
+  conversation: DraggedConversation;
+  edge: DropEdge;
+  openMissionId: string | null;
+  targetPaneId: string;
+}): ConversationDrop => {
+  const { missionId, threadId } = conversation;
+  if (arrangement === null || threadId === targetPaneId) return "ignore";
+  if (missionId !== null && missionId !== openMissionId) return "another-quest";
+  if (canDropOnEdgeOf(arrangement, threadId, targetPaneId, edge)) return "place";
+  return paneIdsOf(arrangement).includes(threadId) ? "no-room" : "open-beside";
+};

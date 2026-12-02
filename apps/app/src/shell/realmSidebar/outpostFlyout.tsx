@@ -1,10 +1,11 @@
 import type { MissionId, MissionSummary } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
 import { stateLabels } from "../../foundation/theme";
+import { ConversationDragSource } from "../../ui/conversationDrag";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { StateIndicator } from "../../ui/stateMarks";
 import { useEscapeKey } from "./escapeKey";
-import { type FlyoutTarget, flyoutMissionsOf } from "./flyoutRules";
+import { type FlyoutTarget, flyoutMissionsOf, seeAllLabelOf } from "./flyoutRules";
 import { useOutpostLineStyles } from "./outpostLineStyles";
 
 /** The flyout's place and quests, and the actions it offers, each left out when it is not given. */
@@ -16,6 +17,7 @@ export type OutpostFlyoutProps = {
   readonly onNewRitual?: (() => void) | undefined;
   readonly onOpenChannel?: (() => void) | undefined;
   readonly onOpenMission: (missionId: MissionId) => void;
+  readonly onSeeAll?: (() => void) | undefined;
   readonly onTogglePin?: (() => void) | undefined;
   readonly target: FlyoutTarget;
   readonly title: string;
@@ -30,6 +32,7 @@ export function OutpostFlyout({
   onNewRitual,
   onOpenChannel,
   onOpenMission,
+  onSeeAll,
   onTogglePin,
   target,
   title,
@@ -37,6 +40,7 @@ export function OutpostFlyout({
   const styles = useOutpostLineStyles();
   useEscapeKey(true, onClose);
   const { items, total } = flyoutMissionsOf(missions, target);
+  const seeAllLabel = seeAllLabelOf(total, items.length);
   const done = (action: () => void) => () => {
     action();
     onClose();
@@ -49,6 +53,7 @@ export function OutpostFlyout({
       label: total > items.length ? `Open channel (${total})` : "Open channel",
       onPress: onOpenChannel,
     },
+    { isPrimary: false, label: seeAllLabel ?? "See all", onPress: seeAllLabel === null ? undefined : onSeeAll },
   ].flatMap((action) => (action.onPress === undefined ? [] : [{ ...action, onPress: action.onPress }]));
   return (
     <View accessibilityLabel={`${title} flyout`} style={styles.flyout}>
@@ -82,23 +87,24 @@ export function OutpostFlyout({
         const errandLabel = errandCount === 1 ? "1 errand" : `${errandCount} errands`;
         const label = [mission.title, stateLabels[mission.state], ...(errandCount > 0 ? [errandLabel] : [])].join(", ");
         return (
-          <Pressable
-            accessibilityLabel={label}
-            accessibilityRole="button"
-            key={mission.id}
-            onPress={done(() => onOpenMission(mission.id))}
-            style={(state) => [styles.item, handCursor, isHovered(state) && styles.hovered]}
-          >
-            <StateIndicator state={mission.state} />
-            <Text numberOfLines={1} style={styles.itemText}>
-              {mission.title}
-            </Text>
-            {errandCount > 0 ? (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{errandCount}</Text>
-              </View>
-            ) : null}
-          </Pressable>
+          <ConversationDragSource key={mission.id} missionId={mission.id} threadId={mission.topThreadId}>
+            <Pressable
+              accessibilityLabel={label}
+              accessibilityRole="button"
+              onPress={done(() => onOpenMission(mission.id))}
+              style={(state) => [styles.item, handCursor, isHovered(state) && styles.hovered]}
+            >
+              <StateIndicator state={mission.state} />
+              <Text numberOfLines={1} style={styles.itemText}>
+                {mission.title}
+              </Text>
+              {errandCount > 0 ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{errandCount}</Text>
+                </View>
+              ) : null}
+            </Pressable>
+          </ConversationDragSource>
         );
       })}
       <View style={styles.actionsRow}>
