@@ -8,7 +8,7 @@ import type {
 } from "@outlore/contracts";
 import { type ColorScheme, schemeOf } from "./colorSchemeRules";
 import { customPaletteOf } from "./customTokens";
-import { avoidWarmMud, clampSurfaceForContrast } from "./oklch";
+import { avoidWarmMud, clampSurfaceForContrast, endpointOf } from "./oklch";
 import { type Palette, palettes } from "./palettes";
 import { keepReadable } from "./readableTokens";
 import { defaultGradientAngle, themeSlugOf } from "./themeRules";
@@ -88,7 +88,8 @@ const backdropGradientOf = (
       hue: stop.hue,
       lightness: baseLightness,
     });
-    return clampSurfaceForContrast(candidate, backdropInks, textFloor * backdropMargin, scheme);
+    // A margined floor no stop reaches keeps the direction's endpoint, the farthest color there is, and the readability test holds the drawn stops to the plain floor.
+    return clampSurfaceForContrast(candidate, backdropInks, textFloor * backdropMargin, scheme) ?? endpointOf(scheme);
   });
   return { css: formatGradientCss(gradient, stops), stops };
 };
@@ -105,7 +106,7 @@ export function deriveTokens(
   const controlFloor = accessibility.increasedContrast ? 4.5 : 3.0;
 
   if (realmTheme._tag === "Classic") {
-    const colors = keepReadable(palettes[themeSlugOf(realmTheme.name)][scheme], textFloor, controlFloor);
+    const { colors } = keepReadable(palettes[themeSlugOf(realmTheme.name)][scheme], textFloor, controlFloor);
     return {
       colors,
       gradientCss: null,
@@ -122,7 +123,7 @@ export function deriveTokens(
     : realmTheme.intensity;
   const effectiveContrast = accessibility.increasedContrast ? Math.max(realmTheme.contrast, 0.85) : realmTheme.contrast;
 
-  const colors = keepReadable(
+  const { colors } = keepReadable(
     customPaletteOf(
       base,
       { contrast: effectiveContrast, hue: realmTheme.hue, intensity: effectiveIntensity, scheme },

@@ -4,6 +4,7 @@ import {
   avoidWarmMud,
   clampForegroundForContrast,
   clampSurfaceForContrast,
+  endpointOf,
   hexToOklch,
   type Oklch,
   oklchToHex,
@@ -71,7 +72,11 @@ const surfacesOf = (base: Palette, tint: Tint, floors: Floors): Record<Surface, 
   const tinted = (surface: Surface) => {
     const { chromaScale, isGround } = surfaceTints[surface];
     const color = tintOf(base[surface], tint, chromaScale);
-    return clampSurfaceForContrast(color, isGround ? groundGuards : textGuards, floors.text, tint.scheme);
+    // A floor no color reaches keeps the direction's endpoint, the farthest color there is, and the readability pass reports the pair it cannot verify.
+    return (
+      clampSurfaceForContrast(color, isGround ? groundGuards : textGuards, floors.text, tint.scheme) ??
+      endpointOf(tint.scheme)
+    );
   };
   return {
     bubble: tinted("bubble"),
@@ -96,45 +101,36 @@ export const customPaletteOf = (base: Palette, tint: Tint, floors: Floors): Pale
   const { canvas, control, ground, page, sidebar, surface } = surfaces;
   const primarySurfaces = [page, surface, canvas, control, surfaces.bubble, surfaces.bubbleUser];
   const inkOf = (hex: string, on: ReadonlyArray<string>) =>
-    clampForegroundForContrast(hexToOklch(hex), on, floors.text, away);
+    clampForegroundForContrast(hexToOklch(hex), on, floors.text, away) ?? endpointOf(away);
   const text = inkOf(base.text, [...primarySurfaces, sidebar, ground]);
   const textSecondary = inkOf(base.textSecondary, [...primarySurfaces, sidebar]);
   const onGround = inkOf(base.onGround, [ground, sidebar]);
 
   const accentDirection: ColorScheme = luminanceOf(base.onAccent) > 0.5 ? "dark" : "light";
-  const accent = clampSurfaceForContrast(
-    avoidWarmMud({
-      chroma: Math.max(0.09, Math.min(0.18, 0.08 + tint.intensity * 0.1)),
-      hue: tint.hue,
-      lightness: scheme === "dark" ? 0.56 : 0.44,
-    }),
-    [base.onAccent],
-    floors.text,
-    accentDirection,
-  );
-  const accentSoft = clampSurfaceForContrast(
-    avoidWarmMud({
-      chroma: Math.min(0.07, 0.02 + tint.intensity * 0.05),
-      hue: tint.hue,
-      lightness: scheme === "dark" ? 0.24 : 0.91,
-    }),
-    [text],
-    floors.text,
-    scheme,
-  );
-  const accentText = clampForegroundForContrast(
-    avoidWarmMud({
-      chroma: Math.min(0.16, 0.07 + tint.intensity * 0.09),
-      hue: tint.hue,
-      lightness: scheme === "dark" ? 0.78 : 0.36,
-    }),
-    [page, surface, accentSoft],
-    floors.text,
-    away,
-  );
+  const accentCandidate = avoidWarmMud({
+    chroma: Math.max(0.09, Math.min(0.18, 0.08 + tint.intensity * 0.1)),
+    hue: tint.hue,
+    lightness: scheme === "dark" ? 0.56 : 0.44,
+  });
+  const accent =
+    clampSurfaceForContrast(accentCandidate, [base.onAccent], floors.text, accentDirection) ??
+    endpointOf(accentDirection);
+  const accentSoftCandidate = avoidWarmMud({
+    chroma: Math.min(0.07, 0.02 + tint.intensity * 0.05),
+    hue: tint.hue,
+    lightness: scheme === "dark" ? 0.24 : 0.91,
+  });
+  const accentSoft = clampSurfaceForContrast(accentSoftCandidate, [text], floors.text, scheme) ?? endpointOf(scheme);
+  const accentTextCandidate = avoidWarmMud({
+    chroma: Math.min(0.16, 0.07 + tint.intensity * 0.09),
+    hue: tint.hue,
+    lightness: scheme === "dark" ? 0.78 : 0.36,
+  });
+  const accentText =
+    clampForegroundForContrast(accentTextCandidate, [page, surface, accentSoft], floors.text, away) ?? endpointOf(away);
 
   const graphicOf = (color: Oklch, on: ReadonlyArray<string>) =>
-    clampForegroundForContrast(color, on, floors.control, away);
+    clampForegroundForContrast(color, on, floors.control, away) ?? endpointOf(away);
   // The hairline border is decorative, so it takes the tint with no floor (acceptance 12, CHG-0877).
   const border = oklchToHex(tintOf(base.border, tint, 0.06));
 
