@@ -103,7 +103,7 @@ function AppWindow({ connection, dispatch, hostMenu, location }: AppWindowProps)
     setIsAddingHost,
     status,
   } = connection;
-  useRealmLocations(location, dispatch);
+  useRealmLocations(location, dispatch, hostId);
   const { openMission, openThread, place } = location;
   const rightPanel = useRightPanel(hostId, panelScopeOf(location));
   const { archiveNavigation, details, navigation, pageNavigation, ritualFormNavigation, sidebar, view } =

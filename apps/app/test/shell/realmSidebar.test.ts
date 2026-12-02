@@ -372,4 +372,9 @@ describe("rendering the Realm sidebar", () => {
     expect(markup.indexOf("UsageFooter")).toBeGreaterThan(-1);
     expect(markup.indexOf("UsageFooter")).toBeLessThan(markup.lastIndexOf("Workshop"));
   });
+
+  it("shows the footer slot once", () => {
+    const markup = renderSidebar({ footerSlot: createElement("span", null, "UsageFooter") });
+    expect(markup.split("UsageFooter")).toHaveLength(2);
+  });
 });
