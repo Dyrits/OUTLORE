@@ -164,6 +164,52 @@ describe("the service client's reconnection", () => {
     expect(seen).toEqual(["Partly", ""]);
     client.close();
   });
+
+  it("wakes a backed-off host link immediately and resets its retry delay", async () => {
+    const closers: Array<(code: number, reason: string) => void> = [];
+    const client = await ServiceClient.connectThrough((next) => {
+      closers.push(next.onClose);
+      next.onOpen();
+      return { close: () => {}, isOpen: true, send: () => {} };
+    }, "host-1");
+    // Fail 5 times so host retry backoff reaches 16 seconds.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      closers.at(-1)?.(4000, "Could not reach the relay.");
+      if (attempt < 4) await vi.advanceTimersByTimeAsync(16_000);
+    }
+    const opensBeforeWake = closers.length;
+    // Waking (for example on phone foreground) cancels the 16s wait and tries immediately.
+    client.wake();
+    expect(closers).toHaveLength(opensBeforeWake + 1);
+    // Because wake reset the failure count, a transient failure retries after 1s instead of 30s.
+    closers.at(-1)?.(4000, "Could not reach the relay.");
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(closers).toHaveLength(opensBeforeWake + 2);
+    client.close();
+  });
+
+  it("probes an open transport immediately on wake, and ignores wake after giving up", async () => {
+    let probes = 0;
+    const closers: Array<(code: number, reason: string) => void> = [];
+    const client = await ServiceClient.connectThrough((next) => {
+      closers.push(next.onClose);
+      next.onOpen();
+      return {
+        close: () => {},
+        isOpen: true,
+        probe: () => {
+          probes += 1;
+        },
+        send: () => {},
+      };
+    }, "host-1");
+    client.wake();
+    expect(probes).toBe(1);
+    closers.at(-1)?.(4002, "The host no longer knows this phone.");
+    expect(client.hasGivenUp).toBe(true);
+    client.wake();
+    expect(probes).toBe(1);
+  });
 });
 
 describe("the update link to a host that restarts to install", () => {

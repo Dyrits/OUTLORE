@@ -1,8 +1,11 @@
 import type { Carrier } from "@outlore/channel";
 import { encodeBase64Url } from "@outlore/channel/base64url";
 import { Effect, Schema } from "effect";
+import { createKeepAlive, keepAlive, openTimeoutMillis } from "./keepAlive.ts";
 import { clientIdBytes, hostFrame, readClosingFrame, relayFrame } from "./roomFrames.ts";
 import { claimProtocolOf, relayProtocol } from "./route.ts";
+
+export { keepAlive };
 
 // The relay as its users see it: a host keeps one connection and hears from its clients by their identifiers; a client
 // (a paired device) has one connection that carries its own frames only. Isomorphic: the standard WebSocket only.
@@ -15,9 +18,6 @@ export class ConnectFailure extends Schema.TaggedError<ConnectFailure>()("Connec
   kind: Schema.Literal("unreachable"),
 }) {}
 
-/** A text frame the relay answers without waking its room: it keeps a path through a mobile network or a NAT open. */
-const keepAliveMillis = 25_000;
-
 const socketUrl = (relayOrigin: string, room: string, query: Record<string, string>) => {
   const url = new URL(`/r/${room}`, relayOrigin);
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
@@ -25,7 +25,7 @@ const socketUrl = (relayOrigin: string, room: string, query: Record<string, stri
   return url.toString();
 };
 
-/** Opens the socket; an attempt that is interrupted before it opens is abandoned. */
+/** Opens the socket within `openTimeoutMillis`; an attempt that stalls or is interrupted before opening is closed. */
 const open = (url: string, protocols?: string[]) =>
   Effect.callback<WebSocket, ConnectFailure>((resume) => {
     let socket: WebSocket;
@@ -35,15 +35,33 @@ const open = (url: string, protocols?: string[]) =>
       resume(Effect.fail(new ConnectFailure({ kind: "unreachable" })));
       return;
     }
+    let isSettled = false;
+    const fail = () => {
+      if (isSettled) return;
+      isSettled = true;
+      resume(Effect.fail(new ConnectFailure({ kind: "unreachable" })));
+    };
     socket.binaryType = "arraybuffer";
-    socket.addEventListener("open", () => resume(Effect.succeed(socket)), { once: true });
-    socket.addEventListener("error", () => resume(Effect.fail(new ConnectFailure({ kind: "unreachable" }))), {
-      once: true,
-    });
+    socket.addEventListener(
+      "open",
+      () => {
+        if (isSettled) return;
+        isSettled = true;
+        resume(Effect.succeed(socket));
+      },
+      { once: true },
+    );
+    socket.addEventListener("error", fail, { once: true });
+    socket.addEventListener("close", fail, { once: true });
     return Effect.sync(() => {
       if (socket.readyState !== WebSocket.OPEN) socket.close();
     });
-  });
+  }).pipe(
+    Effect.timeoutOrElse({
+      duration: openTimeoutMillis,
+      orElse: () => Effect.fail(new ConnectFailure({ kind: "unreachable" })),
+    }),
+  );
 
 const bytesOf = (data: unknown): Uint8Array | null =>
   data instanceof ArrayBuffer
@@ -54,26 +72,6 @@ const bytesOf = (data: unknown): Uint8Array | null =>
 
 const hex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 const unhex = (text: string) => Uint8Array.from(text.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
-/**
- * Pings the relay at a fixed interval until the socket closes; a socket that is not open when this starts has nothing
- * to keep alive, so it ends at once instead of waiting for a close it already missed.
- */
-export const keepAlive = (socket: Pick<WebSocket, "addEventListener" | "readyState" | "send">) =>
-  Effect.suspend(() =>
-    socket.readyState !== WebSocket.OPEN
-      ? Effect.void
-      : Effect.sync(() => {
-          if (socket.readyState === WebSocket.OPEN) socket.send("ping");
-        }).pipe(
-          Effect.delay(keepAliveMillis),
-          Effect.forever,
-          Effect.raceFirst(
-            Effect.callback<void>((resume) => {
-              socket.addEventListener("close", () => resume(Effect.void), { once: true });
-            }),
-          ),
-        ),
-  );
 
 /** A host's connection to its room. */
 export interface HostConnection {
@@ -91,11 +89,13 @@ export interface HostConnection {
   onClientLeft(listener: (clientId: string) => void): void;
   /** Runs once when the connection ends, with the relay's close code (1006 when it dropped without one). */
   onClose(listener: (code: number, reason: string) => void): void;
+  /** Sends an immediate ping to detect a half-open socket without waiting for the next scheduled keep-alive. */
+  probe(): void;
   sendToClient(clientId: string, data: Uint8Array): void;
 }
 
 /** The host's side of an open socket. */
-const hostConnectionOf = (socket: WebSocket, isUsingLegacyClaim: boolean): HostConnection => {
+const hostConnectionOf = (socket: WebSocket, isUsingLegacyClaim: boolean) => {
   const joined: Array<(clientId: string) => void> = [];
   const left: Array<(clientId: string) => void> = [];
   const data: Array<(clientId: string, data: Uint8Array) => void> = [];
@@ -108,6 +108,7 @@ const hostConnectionOf = (socket: WebSocket, isUsingLegacyClaim: boolean): HostC
     ended = { code, reason };
     for (const listener of closed) listener(code, reason);
   };
+  const alive = createKeepAlive(socket, () => end(1006, "keepalive timeout"));
 
   socket.addEventListener("message", (event) => {
     if (typeof event.data === "string") {
@@ -139,7 +140,7 @@ const hostConnectionOf = (socket: WebSocket, isUsingLegacyClaim: boolean): HostC
     if (socket.readyState === WebSocket.OPEN) socket.send(frame);
   };
 
-  return {
+  const connection: HostConnection = {
     close: () => socket.close(1000, "host closed"),
     closeClient: (clientId) => send(framed(hostFrame.disconnect, clientId, new Uint8Array(0))),
     isUsingLegacyClaim,
@@ -150,8 +151,10 @@ const hostConnectionOf = (socket: WebSocket, isUsingLegacyClaim: boolean): HostC
       if (ended !== null) listener(ended.code, ended.reason);
       else closed.push(listener);
     },
+    probe: alive.probe,
     sendToClient: (clientId, payload) => send(framed(hostFrame.forward, clientId, payload)),
   };
+  return { connection, keepAliveEffect: alive.effect };
 };
 
 /** A client's connection: the carrier for a secure channel, and why the relay closed it, if it did. */
@@ -159,10 +162,12 @@ export interface ClientConnection {
   readonly carrier: RelayCarrier;
   /** The relay's close code once the connection ended; null while it is open. */
   closeCode(): number | null;
+  /** Sends an immediate ping to detect a half-open socket without waiting for the next scheduled keep-alive. */
+  probe(): void;
 }
 
 /** The client's side of an open socket. */
-const clientConnectionOf = (socket: WebSocket): ClientConnection => {
+const clientConnectionOf = (socket: WebSocket) => {
   const messages: Array<(data: Uint8Array) => void> = [];
   const closed: Array<() => void> = [];
   const early: Uint8Array[] = [];
@@ -174,6 +179,7 @@ const clientConnectionOf = (socket: WebSocket): ClientConnection => {
     code = endCode;
     for (const listener of closed) listener();
   };
+  const alive = createKeepAlive(socket, () => end(1006));
 
   socket.addEventListener("message", (event) => {
     if (typeof event.data === "string") {
@@ -191,7 +197,7 @@ const clientConnectionOf = (socket: WebSocket): ClientConnection => {
   });
   socket.addEventListener("close", (event) => end(event.code));
 
-  return {
+  const connection: ClientConnection = {
     carrier: {
       close: () => socket.close(1000, "client closed"),
       onClose: (listener) => {
@@ -207,7 +213,9 @@ const clientConnectionOf = (socket: WebSocket): ClientConnection => {
       },
     },
     closeCode: () => code,
+    probe: alive.probe,
   };
+  return { connection, keepAliveEffect: alive.effect };
 };
 
 /**
@@ -234,8 +242,9 @@ export const connectHost = Effect.fnUntraced(function* (options: {
   const { socket, isUsingLegacyClaim } = yield* options.shouldFallBackToLegacyClaim === true
     ? withSubprotocol.pipe(Effect.catch(() => inAddress))
     : withSubprotocol;
-  yield* Effect.forkDetach(keepAlive(socket));
-  return hostConnectionOf(socket, isUsingLegacyClaim);
+  const { connection, keepAliveEffect } = hostConnectionOf(socket, isUsingLegacyClaim);
+  yield* Effect.forkDetach(keepAliveEffect);
+  return connection;
 });
 
 /**
@@ -244,6 +253,7 @@ export const connectHost = Effect.fnUntraced(function* (options: {
  */
 export const connectClient = Effect.fnUntraced(function* (options: { relayOrigin: string; room: string }) {
   const socket = yield* open(socketUrl(options.relayOrigin, options.room, { role: "client" }));
-  yield* Effect.forkDetach(keepAlive(socket));
-  return clientConnectionOf(socket);
+  const { connection, keepAliveEffect } = clientConnectionOf(socket);
+  yield* Effect.forkDetach(keepAliveEffect);
+  return connection;
 });
