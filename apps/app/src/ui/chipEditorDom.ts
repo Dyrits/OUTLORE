@@ -1,4 +1,3 @@
-import type { Palette } from "../foundation/palettes";
 import { radii } from "../foundation/theme";
 import { type Chip, triggerLengthOf, triggerOfEnd } from "./chipEditorTypes";
 import { chipIcons } from "./chips";
@@ -8,16 +7,19 @@ import { chipIcons } from "./chips";
 
 const SVG = "http://www.w3.org/2000/svg";
 
+/** A chip's colors, as the theme's live variables on the document, so chips already typed recolor with the theme. */
+export const chipPaint = { ink: "var(--outlore-accentText)", surface: "var(--outlore-accentSoft)" } as const;
+
 /** The chip as it sits in the text: not editable, so the caret moves across it and Backspace removes it whole. */
-export const chipElementOf = (chip: Chip, colors: Palette) => {
+export const chipElementOf = (chip: Chip) => {
   const element = document.createElement("span");
   element.contentEditable = "false";
   element.dataset.token = chip.token;
   Object.assign(element.style, {
     alignItems: "center",
-    background: colors.accentSoft,
+    background: chipPaint.surface,
     borderRadius: `${radii.sm}px`,
-    color: colors.accentText,
+    color: chipPaint.ink,
     display: "inline-flex",
     gap: "4px",
     height: "18px",
@@ -31,7 +33,7 @@ export const chipElementOf = (chip: Chip, colors: Palette) => {
   for (const [name, value] of Object.entries({
     fill: "none",
     height: "12",
-    stroke: colors.accentText,
+    stroke: chipPaint.ink,
     "stroke-linecap": "round",
     "stroke-linejoin": "round",
     "stroke-width": "1.5",

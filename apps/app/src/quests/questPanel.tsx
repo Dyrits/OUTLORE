@@ -400,7 +400,6 @@ export const OutpostPanel = memo(function OutpostPanel({
 });
 
 const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
   return {
     card: {
       backgroundColor: colors.surface,
@@ -458,15 +457,16 @@ const useLocalStyles = makeThemedStyles((colors) => {
       width: "100%",
     },
     open: {
-      ...outline,
       alignItems: "center",
-      backgroundColor: colors.edge,
+      backgroundColor: colors.accent,
+      borderColor: colors.accent,
       borderRadius: radii.sm,
+      borderWidth: 1,
       paddingVertical: 10,
     },
-    openPressed: { backgroundColor: colors.highlight },
+    openPressed: { opacity: 0.8 },
     openText: {
-      color: colors.text,
+      color: colors.onAccent,
       fontFamily: fonts.sans,
       fontSize: fontSizes.md,
       fontWeight: "700",

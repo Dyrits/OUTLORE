@@ -11,7 +11,8 @@ import {
 } from "./deriveTokens";
 import { syncDesktopTheme } from "./desktopTheme";
 import type { Palette } from "./palettes";
-import { classicNameOf, type Theme, themeOf, themeSlugOf } from "./themeRules";
+import { useSystemAccessibility } from "./systemAccessibility";
+import { storedThemeOf, type Theme, themeSlugOf } from "./themeRules";
 
 // Reactive theme provider and hook factory so switching Realms or editing a theme recolors in place with no reload (ADR 0031).
 
@@ -37,19 +38,10 @@ export const preferenceFromLook = (look: RealmLook): ColorSchemePreference => {
 
 const readSystemScheme = (): ColorScheme => (Appearance.getColorScheme() === "light" ? "light" : "dark");
 
-const readStoredTheme = (): RealmTheme => {
-  if (!hasStorage) return { _tag: "Classic", name: "One" };
-  const customRaw = localStorage.getItem(storageCustomKey);
-  if (customRaw !== null) {
-    try {
-      const parsed = JSON.parse(customRaw) as RealmTheme;
-      if (parsed !== null && typeof parsed === "object" && parsed._tag === "Custom") return parsed;
-    } catch {
-      // Ignore corrupt local custom theme and fall back to Classic.
-    }
-  }
-  return { _tag: "Classic", name: classicNameOf(themeOf(localStorage.getItem(storageThemeKey))) };
-};
+const readStoredTheme = (): RealmTheme =>
+  hasStorage
+    ? storedThemeOf(localStorage.getItem(storageCustomKey), localStorage.getItem(storageThemeKey))
+    : { _tag: "Classic", name: "One" };
 
 const readStoredLook = (): RealmLook =>
   hasStorage ? realmLookOf(preferenceOf(localStorage.getItem(storageLookKey))) : "System";
@@ -107,7 +99,7 @@ const applyWebAppearance = (value: ThemeContextValue): void => {
   if (typeof window !== "undefined") void syncDesktopTheme(window.outlore, value.classicSlug);
 };
 
-/** Props for ThemeProvider; pass realmTheme and look to control the theme from the active Realm. */
+/** Props for ThemeProvider; pass realmTheme and look to control the theme from the active Realm, and accessibility to override the system settings. */
 export type ThemeProviderProps = {
   readonly accessibility?: AccessibilityFloors;
   readonly children?: ReactNode;
@@ -121,7 +113,7 @@ export type ThemeProviderProps = {
 
 /** Provides reactive theme tokens to the tree and updates web CSS variables and desktop appearance in place. */
 export function ThemeProvider({
-  accessibility = defaultAccessibilityFloors,
+  accessibility: controlledAccessibility,
   children,
   initialLook,
   initialTheme,
@@ -134,6 +126,8 @@ export function ThemeProvider({
   const [localLook, setLocalLook] = useState<RealmLook>(() => initialLook ?? readStoredLook());
   const [systemScheme, setSystemScheme] = useState<ColorScheme>(readSystemScheme);
 
+  const systemAccessibility = useSystemAccessibility();
+  const accessibility = controlledAccessibility ?? systemAccessibility;
   const activeTheme = controlledTheme ?? localTheme;
   const activeLook = controlledLook ?? localLook;
 
