@@ -11,6 +11,7 @@ PR #15 second review (CHG-0876): `EraseRealm` names the archive the owner saw, a
 Batch 3 (CHG-0872, reactive `ThemeProvider` + 7 Classic themes + OKLCH Custom generator + 197 migrated files): PR #17 (`02718dc5`, handoff `43b19df4`).
 Batch 4 (CHG-0873, Crests & `CrestPill`, Realm cards & `RealmProvider`, `RealmSidebar`, `QuickOpenModal`, Workshop `HostsCard`, active-Realm wiring): PR #18 (`62bd57b4`, handoff `f0190913`).
 Batch 5 (CHG-0874, `Arrangement` 4×2 split tree, 380 px min width + LRU folding, versioned `arrangementStore.ts`, `usePaneTree`, and `PaneTreeHost`) is built and verified ([proof](verification/2026-12-02-arrangements-splits-batch5.md)) on `worktree/realms-redesign-batch5`: Biome clean, 7-workspace `bun run typecheck` exit 0, and 15/15 new Arrangement tests passing.
+Review fixes of PRs #17 to #19 (CHG-0877 to CHG-0879): theme contrast acceptance and Custom backdrop on web, Realm switching kept per host with cards and theme kept on Android, split dividers tied to the whole tree; `RealmSidebar`, Quick open and `PaneTreeHost` are still not mounted.
 Next: commit and push Batch 5 into a stacked PR, then address CodeRabbit feedback on PR #15 (and PRs #17–#19 as reviews arrive).
 
 ## Dependencies updated and audited · 2026-12-01 · built and tested; no packaged build

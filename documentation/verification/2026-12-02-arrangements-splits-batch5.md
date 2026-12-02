@@ -13,6 +13,10 @@ Date: 2026-12-02. Starting revision: `f0190913` (`worktree/realms-redesign-batch
 - **C1 & C2 (proven)**: `bun run test apps/app/test/shell/arrangement.test.ts apps/app/test/shell/arrangementStore.test.ts` passes (2 files, 15/15 tests).
 - **C3 (proven)**: `bunx biome check` passes (0 errors); `bun run --filter app typecheck` exits 0; pre-commit hook runs Biome, 7-workspace typecheck, and related tests cleanly.
 
+## Correction (CHG-0879)
+
+At this revision dividers were computed on a copy of the tree pruned of folded panes while resizes applied to the whole tree, a drag started from the stored weight rather than the boundary as shown, and arrangements were not kept on Android. `PaneTreeHost` and `usePaneTree` are not mounted in the app, so C3 covers compilation and unit tests only. `apps/app/test/shell/arrangementDividers.test.ts` now covers the divider fixes.
+
 ## Reproduce
 
 ```bash

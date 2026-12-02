@@ -28,6 +28,7 @@ export {
   layoutWithDividersOf,
   type PaneSlot,
   type SplitDivider,
+  storedRatioOf,
   touchRecency,
 } from "./arrangementLayout";
 export {

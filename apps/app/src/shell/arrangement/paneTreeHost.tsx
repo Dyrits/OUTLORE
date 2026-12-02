@@ -10,7 +10,7 @@ export type PaneTreeHostProps = {
   readonly dividers?: ReadonlyArray<SplitDivider>;
   readonly folded: ReadonlyArray<string>;
   readonly labelOfPane?: (paneId: string) => string;
-  readonly onResize?: (splitPath: ReadonlyArray<number>, dividerIndex: number, nextRatio: number) => void;
+  readonly onResize?: (divider: SplitDivider, firstFraction: number) => void;
   readonly onReveal?: (paneId: string) => void;
   readonly renderPane: (paneId: string, slot: PaneSlot) => ReactNode;
   readonly slots: ReadonlyArray<PaneSlot>;
@@ -20,30 +20,30 @@ const dividerHitSize = 8;
 
 type DividerBarProps = {
   readonly divider: SplitDivider;
-  readonly onResize: (splitPath: ReadonlyArray<number>, dividerIndex: number, nextRatio: number) => void;
+  readonly onResize: (divider: SplitDivider, firstFraction: number) => void;
 };
 
 function DividerBar({ divider, onResize }: DividerBarProps) {
   const styles = useStyles();
   const latestRef = useRef({ divider, onResize });
   latestRef.current = { divider, onResize };
-  const startWeightRef = useRef(0.5);
+  // The drag starts from the divider as shown and from the layout it was shown in, which minimum widths can move.
+  const startRef = useRef(divider);
 
   const responder = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: () => true,
       onPanResponderGrant: () => {
         const current = latestRef.current.divider;
-        startWeightRef.current = current.weights[current.dividerIndex] ?? 0.5;
+        startRef.current = current;
         // Prevent accidental text selection while dragging a split divider on the web.
         if (typeof document !== "undefined") document.body.style.userSelect = "none";
       },
       onPanResponderMove: (_event, gesture) => {
-        const { divider: current, onResize: resize } = latestRef.current;
-        if (current.splitSize <= 0) return;
-        const delta = current.axis === "horizontal" ? gesture.dx : gesture.dy;
-        const nextRatio = startWeightRef.current + delta / current.splitSize;
-        resize(current.path, current.dividerIndex, nextRatio);
+        const start = startRef.current;
+        if (start.splitSize <= 0) return;
+        const delta = start.axis === "horizontal" ? gesture.dx : gesture.dy;
+        latestRef.current.onResize(start, start.firstFraction + delta / start.splitSize);
       },
       onPanResponderRelease: () => {
         if (typeof document !== "undefined") document.body.style.userSelect = "";

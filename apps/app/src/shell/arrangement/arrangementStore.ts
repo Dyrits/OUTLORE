@@ -1,3 +1,4 @@
+import { deviceStorage } from "../../foundation/deviceStorage";
 import { type Arrangement, normalizeArrangement, paneIdsOf, pruneArrangement, type SplitAxis } from "./arrangement";
 
 /** Versioned storage key holding per-host per-quest pane arrangements. */
@@ -24,25 +25,9 @@ type StoredArrangementEnvelope = {
   readonly version: 1;
 };
 
-const browserArrangementStorage: ArrangementStorage = {
-  getItem: (key) => {
-    try {
-      return globalThis.localStorage?.getItem(key) ?? null;
-    } catch {
-      return null;
-    }
-  },
-  removeItem: (key) => {
-    try {
-      globalThis.localStorage?.removeItem(key);
-    } catch {}
-  },
-  setItem: (key, value) => {
-    try {
-      globalThis.localStorage?.setItem(key, value);
-    } catch {}
-  },
-};
+// The device's own store, as for Realm cards and the theme: the phone's secure store on Android, where the browser's
+// storage does not exist. Like every device-local store in the app, a refused write keeps the change in memory only.
+const deviceArrangementStorage: ArrangementStorage = deviceStorage;
 
 /** Creates an isolated in-memory arrangement storage fake for tests. */
 export const createMemoryArrangementStorage = (): ArrangementStorage => {
@@ -134,7 +119,7 @@ export const loadArrangement = (
   hostKey: string,
   questId: string,
   validPaneIds: ReadonlySet<string> | ReadonlyArray<string> | null = null,
-  storage: ArrangementStorage = browserArrangementStorage,
+  storage: ArrangementStorage = deviceArrangementStorage,
 ): SavedArrangement | null => {
   const envelope = readEnvelope(storage);
   if (!Object.hasOwn(envelope.hosts, hostKey)) return null;
@@ -158,7 +143,7 @@ export const saveArrangement = (
   questId: string,
   arrangement: Arrangement,
   recency: ReadonlyArray<string>,
-  storage: ArrangementStorage = browserArrangementStorage,
+  storage: ArrangementStorage = deviceArrangementStorage,
   updatedAt = Date.now(),
 ): SavedArrangement => {
   const normalized = normalizeArrangement(arrangement);
@@ -189,7 +174,7 @@ export const saveArrangement = (
 export const removeArrangement = (
   hostKey: string,
   questId: string,
-  storage: ArrangementStorage = browserArrangementStorage,
+  storage: ArrangementStorage = deviceArrangementStorage,
 ): void => {
   const envelope = readEnvelope(storage);
   if (!Object.hasOwn(envelope.hosts, hostKey)) return;
@@ -212,7 +197,7 @@ export const removeArrangement = (
 /** Lists quest identifiers for one host ordered from most recently updated to oldest. */
 export const listRecentQuestIds = (
   hostKey: string,
-  storage: ArrangementStorage = browserArrangementStorage,
+  storage: ArrangementStorage = deviceArrangementStorage,
 ): ReadonlyArray<string> => {
   const envelope = readEnvelope(storage);
   if (!Object.hasOwn(envelope.hosts, hostKey)) return [];

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   type Arrangement,
   closePane,
@@ -8,7 +8,6 @@ import {
   minPaneWidth,
   openPane,
   paneIdsOf,
-  pruneArrangement,
   resizeSplit,
   splitDown as splitPaneDown,
 } from "./arrangement";
@@ -18,6 +17,7 @@ import {
   layoutWithDividersOf,
   type PaneSlot,
   type SplitDivider,
+  storedRatioOf,
   touchRecency,
 } from "./arrangementLayout";
 import { type ArrangementStorage, loadArrangement, removeArrangement, saveArrangement } from "./arrangementStore";
@@ -44,7 +44,8 @@ export type PaneTreeHandle = {
   readonly folded: ReadonlyArray<string>;
   readonly open: (sourcePaneId: string, newPaneId: string) => void;
   readonly recency: ReadonlyArray<string>;
-  readonly resize: (splitPath: ReadonlyArray<number>, dividerIndex: number, nextRatio: number) => void;
+  /** Moves a divider's boundary to `firstFraction` of its split as shown. */
+  readonly resize: (divider: SplitDivider, firstFraction: number) => void;
   readonly reveal: (paneId: string) => void;
   readonly slots: ReadonlyArray<PaneSlot>;
   readonly splitDown: (sourcePaneId: string, newPaneId: string) => void;
@@ -55,6 +56,22 @@ type PaneTreeState = {
   readonly explicitlyFolded: ReadonlyArray<string>;
   readonly recency: ReadonlyArray<string>;
 };
+
+type ScopedState = PaneTreeState & { readonly scopeKey: string };
+
+/** The panes still folded after a close: none when every pane left would be folded, so the panes never all vanish. */
+export const foldedAfterClose = (
+  folded: ReadonlyArray<string>,
+  arrangement: Arrangement | null,
+): ReadonlyArray<string> => {
+  const remaining = arrangement === null ? [] : paneIdsOf(arrangement);
+  const kept = folded.filter((paneId) => remaining.includes(paneId));
+  return kept.length === remaining.length ? [] : kept;
+};
+
+/** The state for a host and quest: the current one when it is theirs, else the one loaded for them. */
+export const stateForScope = (current: ScopedState, scopeKey: string, load: () => PaneTreeState): ScopedState =>
+  current.scopeKey === scopeKey ? current : { ...load(), scopeKey };
 
 const initialStateFor = (
   hostKey: string,
@@ -74,16 +91,15 @@ const computePaneLayout = (state: PaneTreeState, bounds: LayoutBounds, minimumWi
   if (state.arrangement === null) return { dividers: [], folded: [], slots: [] };
   const allIds = paneIdsOf(state.arrangement);
   const activeExplicitFolded = state.explicitlyFolded.filter((paneId) => allIds.includes(paneId));
-  const explicitSet = new Set(activeExplicitFolded);
-  const visibleTree =
-    activeExplicitFolded.length > 0
-      ? pruneArrangement(
-          state.arrangement,
-          allIds.filter((paneId) => !explicitSet.has(paneId)),
-        )
-      : state.arrangement;
-  if (visibleTree === null) return { dividers: [], folded: allIds, slots: [] };
-  const layout = layoutWithDividersOf(visibleTree, state.recency, bounds, minimumWidth);
+  if (activeExplicitFolded.length === allIds.length) return { dividers: [], folded: allIds, slots: [] };
+  // Folded panes are laid out as absent on the whole tree, so the dividers name the splits that `resize` changes.
+  const layout = layoutWithDividersOf(
+    state.arrangement,
+    state.recency,
+    bounds,
+    minimumWidth,
+    new Set(activeExplicitFolded),
+  );
   const combinedFolded = [...activeExplicitFolded];
   for (const foldedId of layout.folded) {
     if (!combinedFolded.includes(foldedId)) combinedFolded.push(foldedId);
@@ -104,24 +120,25 @@ export function usePaneTree({
   const validPaneIdsRef = useRef(validPaneIds);
   validPaneIdsRef.current = validPaneIds;
 
-  const [state, setState] = useState<PaneTreeState>(() =>
-    initialStateFor(hostKey, questId, initialPaneId, validPaneIds, storage),
-  );
-
-  // Reload the saved arrangement whenever the active host or quest changes.
+  // The state belongs to one host and quest; on a change the new scope's state is shown in the same render, so no
+  // mutation can save a layout of the previous scope under the new one.
   const scopeKey = `${hostKey}\u0000${questId}`;
-  const loadedScopeRef = useRef(scopeKey);
-  useEffect(() => {
-    if (loadedScopeRef.current === scopeKey) return;
-    loadedScopeRef.current = scopeKey;
-    setState(initialStateFor(hostKey, questId, initialPaneId, validPaneIdsRef.current, storage));
-  }, [hostKey, initialPaneId, questId, scopeKey, storage]);
+  const [storedState, setState] = useState<ScopedState>(() => ({
+    ...initialStateFor(hostKey, questId, initialPaneId, validPaneIds, storage),
+    scopeKey,
+  }));
+  const state = stateForScope(storedState, scopeKey, () =>
+    initialStateFor(hostKey, questId, initialPaneId, validPaneIdsRef.current, storage),
+  );
+  if (state !== storedState) setState(state);
 
   const applyMutation = useCallback(
     (updater: (current: PaneTreeState) => PaneTreeState) => {
       setState((current) => {
-        const next = updater(current);
-        if (next === current) return current;
+        if (current.scopeKey !== scopeKey) return current;
+        const changed = updater(current);
+        if (changed === current) return current;
+        const next = { ...changed, scopeKey };
         if (next.arrangement === null) {
           removeArrangement(hostKey, questId, storage);
         } else {
@@ -130,7 +147,7 @@ export function usePaneTree({
         return next;
       });
     },
-    [hostKey, questId, storage],
+    [hostKey, questId, scopeKey, storage],
   );
 
   const open = useCallback(
@@ -179,9 +196,10 @@ export function usePaneTree({
     (paneId: string) => {
       applyMutation((current) => {
         if (current.arrangement === null) return current;
+        const arrangement = closePane(current.arrangement, paneId);
         return {
-          arrangement: closePane(current.arrangement, paneId),
-          explicitlyFolded: current.explicitlyFolded.filter((entry) => entry !== paneId),
+          arrangement,
+          explicitlyFolded: foldedAfterClose(current.explicitlyFolded, arrangement),
           recency: current.recency.filter((entry) => entry !== paneId),
         };
       });
@@ -214,10 +232,11 @@ export function usePaneTree({
   );
 
   const resize = useCallback(
-    (splitPath: ReadonlyArray<number>, dividerIndex: number, nextRatio: number) => {
+    (divider: SplitDivider, firstFraction: number) => {
       applyMutation((current) => {
         if (current.arrangement === null) return current;
-        const nextArrangement = resizeSplit(current.arrangement, splitPath, dividerIndex, nextRatio);
+        const nextRatio = storedRatioOf(current.arrangement, divider, firstFraction);
+        const nextArrangement = resizeSplit(current.arrangement, divider.path, divider.dividerIndex, nextRatio);
         return nextArrangement === current.arrangement ? current : { ...current, arrangement: nextArrangement };
       });
     },

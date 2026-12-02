@@ -16,6 +16,10 @@ export type PaneSlot = {
 export type SplitDivider = {
   readonly axis: SplitAxis;
   readonly dividerIndex: number;
+  /** Where the boundary is shown: the first child's displayed share of the split, minimum widths included. */
+  readonly firstFraction: number;
+  /** The displayed share of the split taken by the two children beside the divider. */
+  readonly pairFraction: number;
   readonly height: number;
   readonly path: ReadonlyArray<number>;
   readonly splitSize: number;
@@ -87,15 +91,14 @@ const distributeHorizontalWidths = (
 const selectVisibleHorizontal = (
   children: ReadonlyArray<Arrangement>,
   weights: ReadonlyArray<number>,
+  isShown: (child: Arrangement) => boolean,
   recency: ReadonlyArray<string>,
   availableWidth: number,
   minimumWidth: number,
 ): { readonly foldedIds: ReadonlyArray<string>; readonly surviving: ReadonlyArray<IndexedChild> } => {
-  const indexed: IndexedChild[] = children.map((child, originalIndex) => ({
-    child,
-    originalIndex,
-    weight: weights[originalIndex] ?? 1,
-  }));
+  const indexed: IndexedChild[] = children
+    .map((child, originalIndex) => ({ child, originalIndex, weight: weights[originalIndex] ?? 1 }))
+    .filter((item) => isShown(item.child));
   const maxVisible = Math.max(1, Math.floor(availableWidth / minimumWidth));
   if (indexed.length <= maxVisible) return { foldedIds: [], surviving: indexed };
 
@@ -113,6 +116,8 @@ const selectVisibleHorizontal = (
 
 type WalkCollector = {
   readonly dividers: SplitDivider[];
+  /** Panes the owner folded: laid out as absent, while paths and divider indexes stay those of the whole tree. */
+  readonly excluded: ReadonlySet<string>;
   readonly folded: string[];
   readonly minimumWidth: number;
   readonly recency: ReadonlyArray<string>;
@@ -125,10 +130,13 @@ const walkLayout = (node: Arrangement, rect: Rect, path: ReadonlyArray<number>, 
     return;
   }
 
+  const isShown = (child: Arrangement) => paneIdsOf(child).some((paneId) => !collector.excluded.has(paneId));
+
   if (node.axis === "horizontal") {
     const { foldedIds, surviving } = selectVisibleHorizontal(
       node.children,
       node.weights,
+      isShown,
       collector.recency,
       rect.width,
       collector.minimumWidth,
@@ -150,10 +158,13 @@ const walkLayout = (node: Arrangement, rect: Rect, path: ReadonlyArray<number>, 
       cursorX += childWidth;
       const nextItem = surviving[index + 1];
       if (nextItem !== undefined && nextItem.originalIndex === item.originalIndex + 1) {
+        const pairWidth = childWidth + (widths[index + 1] ?? 0);
         collector.dividers.push({
           axis: "horizontal",
           dividerIndex: item.originalIndex,
+          firstFraction: rect.width > 0 ? childWidth / rect.width : 0,
           height: rect.height,
+          pairFraction: rect.width > 0 ? pairWidth / rect.width : 0,
           path,
           splitSize: rect.width,
           weights: node.weights,
@@ -166,11 +177,9 @@ const walkLayout = (node: Arrangement, rect: Rect, path: ReadonlyArray<number>, 
     return;
   }
 
-  const indexed: IndexedChild[] = node.children.map((child, originalIndex) => ({
-    child,
-    originalIndex,
-    weight: node.weights[originalIndex] ?? 1,
-  }));
+  const indexed: IndexedChild[] = node.children
+    .map((child, originalIndex) => ({ child, originalIndex, weight: node.weights[originalIndex] ?? 1 }))
+    .filter((item) => isShown(item.child));
   const normalizedWeights = normalizeRawWeights(indexed);
   let cursorY = rect.y;
 
@@ -185,11 +194,15 @@ const walkLayout = (node: Arrangement, rect: Rect, path: ReadonlyArray<number>, 
       collector,
     );
     cursorY += childHeight;
-    if (index < indexed.length - 1) {
+    const nextItem = indexed[index + 1];
+    if (nextItem !== undefined && nextItem.originalIndex === item.originalIndex + 1) {
+      const first = normalizedWeights[index] ?? 0;
       collector.dividers.push({
         axis: "vertical",
         dividerIndex: item.originalIndex,
+        firstFraction: first,
         height: 0,
+        pairFraction: first + (normalizedWeights[index + 1] ?? 0),
         path,
         splitSize: rect.height,
         weights: node.weights,
@@ -201,15 +214,20 @@ const walkLayout = (node: Arrangement, rect: Rect, path: ReadonlyArray<number>, 
   }
 };
 
-/** Computes visible pane slots, folded pane identifiers, and split dividers for an arrangement. */
+/**
+ * Computes visible pane slots, folded pane identifiers, and split dividers for an arrangement. Panes in `excluded`, folded
+ * by the owner, take no space; the divider paths and indexes still name the whole tree, so a resize lands where it shows.
+ */
 export const layoutWithDividersOf = (
   tree: Arrangement,
   recency: ReadonlyArray<string>,
   bounds: LayoutBounds,
   minimumWidth = minPaneWidth,
+  excluded: ReadonlySet<string> = new Set(),
 ): LayoutWithDividers => {
   const collector: WalkCollector = {
     dividers: [],
+    excluded,
     folded: [],
     minimumWidth: minimumWidth > 0 ? minimumWidth : minPaneWidth,
     recency,
@@ -228,4 +246,25 @@ export const layoutOf = (
 ): LayoutResult => {
   const { folded, slots } = layoutWithDividersOf(tree, recency, bounds, minimumWidth);
   return { folded, slots };
+};
+
+const splitAt = (tree: Arrangement, path: ReadonlyArray<number>): Arrangement | undefined =>
+  path.reduce<Arrangement | undefined>(
+    (node, index) => (node === undefined || node._tag === "Leaf" ? undefined : node.children[index]),
+    tree,
+  );
+
+/**
+ * The stored weight `resizeSplit` takes for a boundary dragged to `firstFraction` of the split as shown. The pair beside
+ * the divider keeps its stored total and divides it as the drag divides its displayed width, so a pane held at its
+ * minimum width moves with the pointer from the first pixel.
+ */
+export const storedRatioOf = (tree: Arrangement, divider: SplitDivider, firstFraction: number): number => {
+  const node = splitAt(tree, divider.path);
+  if (node === undefined || node._tag === "Leaf" || divider.pairFraction <= 0) return Number.NaN;
+  const total = node.weights.reduce((sum, weight) => sum + (weight > 0 && Number.isFinite(weight) ? weight : 0), 0);
+  const weightOf = (index: number) => (total > 0 ? (node.weights[index] ?? 0) / total : 1 / node.children.length);
+  const pairWeight = weightOf(divider.dividerIndex) + weightOf(divider.dividerIndex + 1);
+  const share = Math.min(1, Math.max(0, firstFraction / divider.pairFraction));
+  return pairWeight * share;
 };
