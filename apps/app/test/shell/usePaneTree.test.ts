@@ -98,15 +98,19 @@ describe("keeping saved panes while a quest's pane list loads", () => {
     expect(shownOf(pane.handleOf())).toEqual(["quest", "errand-a"]);
   });
 
-  it("keeps a pane opened before the complete list includes it", () => {
+  it("keeps a pane opened before the complete list includes it through an intervening change", () => {
     const storage = createMemoryArrangementStorage();
     const pane = mountPaneTree(optionsOf({ isPaneListComplete: true, storage, validPaneIds: ["quest"] }));
     act(() => {
       pane.handleOf().open("quest", "errand-new");
     });
-    pane.render(optionsOf({ isPaneListComplete: true, storage, validPaneIds: ["quest", "errand-new"] }));
-    expect(shownOf(pane.handleOf())).toEqual(["quest", "errand-new"]);
-    expect(savedPanesOf(storage)).toEqual(["quest", "errand-new"]);
+    expect(shownOf(pane.handleOf())).toEqual(["quest"]);
+    act(() => {
+      pane.handleOf().open("quest", "errand-x");
+    });
+    pane.render(optionsOf({ isPaneListComplete: true, storage, validPaneIds: ["quest", "errand-new", "errand-x"] }));
+    expect(shownOf(pane.handleOf())).toEqual(["quest", "errand-x", "errand-new"]);
+    expect(savedPanesOf(storage)).toEqual(["quest", "errand-x", "errand-new"]);
   });
 
   it("shows the quest's first pane when a complete list has none of the saved panes", () => {

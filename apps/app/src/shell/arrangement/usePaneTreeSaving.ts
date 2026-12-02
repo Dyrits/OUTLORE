@@ -9,7 +9,7 @@ type PaneTreeSaving = {
   /** The state as the owner last left it, which is what is saved. */
   readonly ownerState: ScopedPaneTreeState;
   readonly questId: string;
-  /** The committed state on screen, saved for a quest opened for the first time. */
+  /** The committed state transitions build from, saved for a quest opened for the first time. */
   readonly stateRef: RefObject<ScopedPaneTreeState>;
   readonly storage: ArrangementStorage | undefined;
 };
