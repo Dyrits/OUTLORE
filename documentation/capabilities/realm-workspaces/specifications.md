@@ -1,6 +1,6 @@
 # Realm workspaces
 
-Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); Batches 1, 2, and 3 (Outpost rename, Realm records/migration/scopes/activity, reactive ThemeProvider, 7 Classic themes, and OKLCH Custom generator) built (CHG-0869 to CHG-0871); Batches 4 and 5 (Crests/sidebar/Quick open, Arrangements/splits) not yet built.
+Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); Batches 1, 2, and 3 (Outpost rename, Realm records/migration/scopes/activity, reactive ThemeProvider, 7 Classic themes, and OKLCH Custom generator) built (CHG-0870 to CHG-0872); Batches 4 and 5 (Crests/sidebar/Quick open, Arrangements/splits) not yet built.
 It is planned for 0.3.0-Alpha, after one more Pre-Alpha release.
 Open items and proposals are in the [draft](draft.md); the design is in [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md).
 Technical design: [blueprint](blueprint.md).
@@ -25,6 +25,8 @@ Terms are in the [glossary](../../glossary.md): Realm, Outpost, Crest, Arrangeme
 - Each Realm has its own Borderlands: the quests of the Realm that belong to no Outpost.
 - A Realm's name is unique on its host. The Realm's Chronicle shows only that Realm's updates and reminders; the attention of other hosts' Realms is not shown.
 - The owner can rename and reorder a Realm, and delete it. A host always keeps at least one Realm, so the last one cannot be deleted. Deleting a Realm that holds anything first shows a warning with the counts of its Outposts, quests and lore entries and asks to confirm; an empty Realm is deleted at once. Deleting a Realm that holds content archives it with its Outposts and quests, so it can be restored whole from the Archive; erasing it for good is a second, explicit step there.
+- The host's Chronicler conversations, the global one and the Borderlands', belong to the host and not to a Realm: when the Realm they are filed under is deleted or archived they move to another active Realm, they never count as its content, and erasing a Realm never removes them. An Outpost's Chronicler channel goes with its Outpost.
+- While something in an archived Realm is being erased, restoring that Realm is refused.
 
 ### Switching Realm
 

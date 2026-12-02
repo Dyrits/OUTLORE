@@ -39,6 +39,8 @@ export type AcpProviderDefinition = {
  * Everything not named here is the same for every ACP agent.
  */
 export type AcpProviderProtocol = {
+  /** Built-in provider tools switched off via `_meta.<namespace>.disabledTools` on `session/new` (ADR 0007). */
+  readonly disabledTools?: ReadonlyArray<string>;
   /**
    * A pattern matching a failure line the agent writes into an `agent_message_chunk` instead of returning a JSON-RPC error (such as Antigravity's inline quota warning).
    * When matched, the matched line is stripped from the reply and the prompt fails with `HarnessFailure`, so backups and Ritual fallbacks run instead of leaving the thread idle.

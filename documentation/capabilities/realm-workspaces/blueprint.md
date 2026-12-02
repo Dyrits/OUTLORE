@@ -1,6 +1,6 @@
 # Realm workspaces blueprint
 
-Status: Batches 1 to 3 implemented (2026-12-02, CHG-0869 to CHG-0871), for [specifications](specifications.md); Batches 4 and 5 remain.
+Status: Batches 1 to 3 implemented (2026-12-02, CHG-0870 to CHG-0872), for [specifications](specifications.md); Batches 4 and 5 remain.
 It lives in the host service (the Realm and Outpost records, the migration, the activity feed) and in the app (the reactive theme, the Crests, the sidebar, the Arrangements and the split panes), inside the parts of the [architecture](../../architecture.md), under [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md).
 The build is one iteration, in this order, each step leaving the typecheck and the tests green: (1) the rename of realm to Outpost; (2) the Realm record and its migration; (3) the reactive theme; (4) the Crests and the new sidebar; (5) the Arrangements and the split panes.
 Facts about the code come from a read of the code on 2026-12-01 (the pane, host, theme and rename reports of that day); line numbers will have moved.
