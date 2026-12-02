@@ -1,5 +1,5 @@
 import { contrastOf, luminanceOf } from "./colorMix";
-import { clampForegroundForContrast, clampSurfaceForContrast, hexToOklch } from "./oklch";
+import { clampForegroundForContrast, clampSurfaceForContrast, endpointOf, hexToOklch } from "./oklch";
 import type { Palette } from "./palettes";
 
 // What each ink is drawn on, as acceptance 12 of the Realm workspaces agreement lists it (CHG-0877): text at the text floor, icons and control borders at the graphic floor.
@@ -49,32 +49,45 @@ export const graphicPairs: InkPairs = [
 const passes = (ink: string, surfaces: ReadonlyArray<string>, floor: number) =>
   surfaces.every((surface) => contrastOf(ink, surface) >= floor);
 
-/** The ink, or the nearest ink of its hue that reaches the floor on every surface, moving away from their luminance. */
+/** The ink, or the nearest ink of its hue that reaches the floor on every surface, moving away from their luminance; the direction's endpoint when no color reaches the floor. */
 const readableOn = (ink: string, surfaces: ReadonlyArray<string>, floor: number): string => {
   if (passes(ink, surfaces, floor)) return ink;
   const mean = surfaces.reduce((sum, surface) => sum + luminanceOf(surface), 0) / surfaces.length;
-  return clampForegroundForContrast(hexToOklch(ink), surfaces, floor, mean > 0.18 ? "dark" : "light");
+  const away = mean > 0.18 ? "dark" : "light";
+  // A floor no color reaches keeps the endpoint, the farthest color in the direction, and the pass reports the pair it could not verify.
+  return clampForegroundForContrast(hexToOklch(ink), surfaces, floor, away) ?? endpointOf(away);
 };
 
-/** A palette whose every listed pair reaches its floor; the accent is moved off its label rather than the label off it. */
-export const keepReadable = (palette: Palette, textFloor: number, graphicFloor: number): Palette => {
+/** A pair whose floor no color reaches, not even white or black: the ink the palette keeps anyway and the surfaces it cannot read on. */
+export type UnreadablePair = {
+  readonly ink: keyof Palette;
+  readonly surfaces: ReadonlyArray<keyof Palette>;
+};
+
+/** A palette tightened to its floors with the pairs no color could verify listed beside it; the accent is moved off its label rather than the label off it. */
+export const keepReadable = (
+  palette: Palette,
+  textFloor: number,
+  graphicFloor: number,
+): { colors: Palette; unreadable: ReadonlyArray<UnreadablePair> } => {
   const colors: Record<keyof Palette, string> = { ...palette };
+  const unreadable: UnreadablePair[] = [];
   const tighten = (pairs: InkPairs, floor: number) => {
-    for (const [ink, surfaces] of pairs)
-      colors[ink] = readableOn(
-        colors[ink],
-        surfaces.map((surface) => colors[surface]),
-        floor,
-      );
+    for (const [ink, surfaces] of pairs) {
+      const on = surfaces.map((surface) => colors[surface]);
+      colors[ink] = readableOn(colors[ink], on, floor);
+      // The recheck catches a pair whose floor no color reaches, so the pass fails it instead of claiming it.
+      if (!passes(colors[ink], on, floor)) unreadable.push({ ink, surfaces });
+    }
   };
   tighten(textPairs, textFloor);
   tighten(graphicPairs, graphicFloor);
-  if (!passes(colors.onAccent, [colors.accent], textFloor))
-    colors.accent = clampSurfaceForContrast(
-      hexToOklch(colors.accent),
-      [colors.onAccent],
-      textFloor,
-      luminanceOf(colors.onAccent) > 0.5 ? "dark" : "light",
-    );
-  return colors;
+  if (!passes(colors.onAccent, [colors.accent], textFloor)) {
+    const away = luminanceOf(colors.onAccent) > 0.5 ? "dark" : "light";
+    colors.accent =
+      clampSurfaceForContrast(hexToOklch(colors.accent), [colors.onAccent], textFloor, away) ?? endpointOf(away);
+    if (!passes(colors.onAccent, [colors.accent], textFloor))
+      unreadable.push({ ink: "onAccent", surfaces: ["accent"] });
+  }
+  return { colors, unreadable };
 };

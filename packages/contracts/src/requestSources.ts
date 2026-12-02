@@ -163,6 +163,7 @@ export const requestSourceRules = {
   RewriteBriefing: shared,
   RunRitual: shared,
   SaveIntel: shared,
+  SearchErrands: shared,
   SearchFolders: shared,
   SendMessage: shared,
   SetAccountBudget: shared,

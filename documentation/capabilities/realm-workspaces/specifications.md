@@ -1,6 +1,6 @@
 # Realm workspaces
 
-Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); host service, reactive theme, Crest, Realm sidebar, Quick open, and Arrangement modules are built and unit-tested across five batches (CHG-0870 to CHG-0889), `RealmSidebar` (docked, overlay and Islands), the Crest pill on the desktop and wide web, per-Realm lists and per-(host, Realm) locations are wired into the app (CHG-0890), as is Realm management (creating a Realm, its settings in the Workshop, deleting, restoring and erasing, and lore at the Realm scope, CHG-0893), while `QuickOpenModal` (so the search field is hidden), `PaneTreeHost`, `usePaneTree`, the Pinned rows' pane mini-map, and live desktop and Android checks remain.
+Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); host service, reactive theme, Crest, Realm sidebar, Quick open, and Arrangement modules are built and unit-tested across five batches (CHG-0870 to CHG-0889), `RealmSidebar` (docked, overlay and Islands), the Crest pill on the desktop and wide web, per-Realm lists and per-(host, Realm) locations are wired into the app (CHG-0890), as is Realm management (creating a Realm, its settings in the Workshop, deleting, restoring and erasing, and lore at the Realm scope, CHG-0893), and the sidebar carries the agreed options-3 look with Quick open mounted on the desktop and wide web (CHG-0891: one usage ring in the header, the floating dock, and the `SearchErrands` errand search), while `PaneTreeHost`, `usePaneTree` (so ⌘Enter behaves as Enter), the "Reopen the last closed pane" action, the Pinned rows' pane mini-map, and live desktop and Android checks remain.
 It is planned for 0.3.0-Alpha, after one more Pre-Alpha release.
 Open items and proposals are in the [draft](draft.md); the design is in [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md).
 Technical design: [blueprint](blueprint.md).
@@ -72,7 +72,7 @@ From top to bottom:
 - Each row shows the item's Outpost and state; Enter opens a quest as its Arrangement was left, or switches to it when it is already open, and ⌘Enter opens it in a new split.
 - Quests of the host's other Realms come after the current Realm's, each with its Realm's Crest, and opening one switches Realm.
 - The Realms of other hosts are listed by name only, from their cards, and opening one switches host; their quests are not searched, since one host link is open at a time.
-- The actions are New quest, New quest in an Outpost, Reopen the last closed pane, Open the Chronicle, Open the Archive and Open the Workshop, each with its shortcut.
+- The actions are New quest, New quest in an Outpost (which turns the list into the Realm's Outpost chooser), Open the Chronicle, Open the Archive, Open Lore and Open the Workshop, each with its shortcut; Reopen the last closed pane joins them once the panes are an Arrangement the app closes panes in.
 - On the phone, Quick open is a full-screen sheet opened by the search button of the side menu.
 
 ### Arrangements and Pins

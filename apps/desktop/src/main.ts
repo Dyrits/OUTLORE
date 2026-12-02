@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { realpathSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -8,7 +9,7 @@ import { iconFileOf } from "./appIcon.ts";
 import { appMenuTemplateOf } from "./appMenu.ts";
 import { appVersionOf } from "./appVersion.ts";
 import { moveFormerData } from "./formerData.ts";
-import { instanceOf } from "./instance.ts";
+import { dataFolderRefusalOf, instanceOf } from "./instance.ts";
 import { createPairingLinkQueue, pairingLinkIn, protocolClientOf } from "./pairingLinks.ts";
 import { answerServiceUpdates, type ServiceUpdates } from "./serviceUpdates.ts";
 import { mergedPathOf, readLoginPath } from "./shellPath.ts";
@@ -33,14 +34,26 @@ const instance = instanceOf({
   isPackaged: app.isPackaged,
 });
 app.setName(instance.name);
-if (instance.profileFolder !== null) app.setPath("userData", instance.profileFolder);
+// A run that is not the installed app never opens the installed app's folder: it would migrate the owner's store past the installed release.
+const realPathOf = (path: string) => {
+  try {
+    return realpathSync(path);
+  } catch {
+    return path;
+  }
+};
+const dataFolderRefusal = dataFolderRefusalOf({
+  appData: realPathOf(app.getPath("appData")),
+  dataDirectory: process.env.OUTLORE_DATA_DIR === undefined ? void 0 : realPathOf(process.env.OUTLORE_DATA_DIR),
+});
+if (instance.profileFolder !== null && dataFolderRefusal === null) app.setPath("userData", instance.profileFolder);
 // A scheme with a stable origin keeps the installed app's local storage from one launch to the next.
 protocol.registerSchemesAsPrivileged([
   { privileges: { secure: true, standard: true, stream: true, supportFetchAPI: true }, scheme: appScheme },
 ]);
 // One instance per profile: a second launch on the owner's data would run two services on one database.
-const isFirstInstance = app.requestSingleInstanceLock();
-if (!isFirstInstance) app.quit();
+const isFirstInstance = dataFolderRefusal === null && app.requestSingleInstanceLock();
+if (!isFirstInstance && dataFolderRefusal === null) app.quit();
 // A stop signal quits through the usual path, so will-quit stops the service too (dev.ts relaunches with it).
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => app.quit());
 
@@ -158,6 +171,9 @@ if (isFirstInstance) {
 
 app
   .whenReady()
+  .then(() => {
+    if (dataFolderRefusal !== null) quitWith(dataFolderRefusal);
+  })
   .then(() => formerDataMoved)
   .then(async () => {
     if (!isFirstInstance) return;

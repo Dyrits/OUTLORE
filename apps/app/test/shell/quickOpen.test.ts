@@ -2,11 +2,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  type QuickOpenErrandItem,
   QuickOpenModal,
   type QuickOpenOtherHostRealm,
   type QuickOpenOutpostItem,
   type QuickOpenQuestItem,
 } from "../../src/shell/quickOpen";
+import { quickOpenActions } from "../../src/shell/quickOpen/quickOpenActions";
 import {
   captureQuickOpenFocus,
   clampQuickOpenIndex,
@@ -14,7 +16,7 @@ import {
   nextQuickOpenIndex,
   quickOpenKeyActionOf,
 } from "../../src/shell/quickOpen/quickOpenKeys";
-import { groupQuickOpenEntries, quickOpenActions, rankQuickOpen } from "../../src/shell/quickOpen/quickOpenRules";
+import { groupQuickOpenEntries, rankQuickOpen } from "../../src/shell/quickOpen/quickOpenRules";
 
 const sampleQuests: readonly QuickOpenQuestItem[] = [
   {
@@ -24,6 +26,7 @@ const sampleQuests: readonly QuickOpenQuestItem[] = [
     realmName: "Personal",
     state: "Underway",
     title: "Atlas migration plan",
+    topThreadId: "top-current",
   },
   {
     id: "quest-other-realm",
@@ -32,6 +35,7 @@ const sampleQuests: readonly QuickOpenQuestItem[] = [
     realmName: "Work",
     state: "Attention",
     title: "Atlas invoice audit",
+    topThreadId: "top-other",
   },
   {
     id: "quest-borderlands",
@@ -40,6 +44,18 @@ const sampleQuests: readonly QuickOpenQuestItem[] = [
     realmName: "Personal",
     state: "Resting",
     title: "Weekend errands",
+    topThreadId: null,
+  },
+];
+
+const sampleErrands: readonly QuickOpenErrandItem[] = [
+  {
+    missionId: "quest-current",
+    outpostName: "Atlas API",
+    questTitle: "Atlas migration plan",
+    state: "Attention",
+    threadId: "errand-1",
+    title: "Draft the changelog",
   },
 ];
 
@@ -68,7 +84,7 @@ const sampleOtherHostRealms: readonly QuickOpenOtherHostRealm[] = [
 const noop = () => {};
 
 describe("ranking Quick open entries", () => {
-  it("lists recent quests first and then all six agreed actions with no duplicated shortcut subtitle when the query is empty", () => {
+  it("lists recent quests first and then the agreed actions when the query is empty", () => {
     const entries = rankQuickOpen({
       currentRealmId: "realm-personal",
       otherHostRealms: sampleOtherHostRealms,
@@ -86,22 +102,35 @@ describe("ranking Quick open entries", () => {
     ]);
 
     const actionEntries = entries.slice(2);
-    expect(actionEntries).toHaveLength(6);
     expect(actionEntries.map((entry) => entry.title)).toEqual([
       "New quest",
       "New quest in an Outpost",
-      "Reopen the last closed pane",
       "Open the Chronicle",
       "Open the Archive",
+      "Open Lore",
       "Open the Workshop",
     ]);
     expect(actionEntries.every((entry) => entry.section === "actions" && entry.subtitle === null)).toBe(true);
     expect(quickOpenActions).toHaveLength(6);
   });
 
-  it("orders matches by current Realm, host other Realms, other hosts Realms by name only, and actions", () => {
+  it("keeps a quest's top thread, so opening it can record the pane it falls back to", () => {
     const entries = rankQuickOpen({
       currentRealmId: "realm-personal",
+      otherHostRealms: [],
+      outposts: [],
+      query: "",
+      quests: sampleQuests,
+      recentQuestIds: ["quest-current"],
+    });
+    const recent = entries[0];
+    expect(recent && recent._tag === "Quest" ? recent.topThreadId : undefined).toBe("top-current");
+  });
+
+  it("orders matches by the current Realm's quests, errands and Outposts, then other Realms, other hosts, and actions", () => {
+    const entries = rankQuickOpen({
+      currentRealmId: "realm-personal",
+      errands: sampleErrands,
       otherHostRealms: [
         ...sampleOtherHostRealms,
         {
@@ -113,40 +142,59 @@ describe("ranking Quick open entries", () => {
         },
       ],
       outposts: [...sampleOutposts, { id: "outpost-new", name: "New Outpost", realmId: "realm-personal" }],
-      query: "new",
-      quests: [
-        ...sampleQuests,
-        {
-          id: "quest-cur-new",
-          outpostName: "Core",
-          realmId: "realm-personal",
-          realmName: "Personal",
-          state: "Underway",
-          title: "New onboarding flow",
-        },
-        {
-          id: "quest-other-new",
-          outpostName: "Ops",
-          realmId: "realm-work",
-          realmName: "Work",
-          state: "Resting",
-          title: "New deploy script",
-        },
-      ],
+      query: "atlas",
+      quests: sampleQuests,
       recentQuestIds: [],
     });
 
     expect(entries.map((entry) => ({ section: entry.section, tag: entry._tag, title: entry.title }))).toEqual([
-      { section: "current", tag: "Quest", title: "New onboarding flow" },
-      { section: "current", tag: "Outpost", title: "New Outpost" },
-      { section: "otherRealms", tag: "Quest", title: "New deploy script" },
-      { section: "otherHosts", tag: "OtherHostRealm", title: "New Horizon" },
-      { section: "actions", tag: "Action", title: "New quest" },
-      { section: "actions", tag: "Action", title: "New quest in an Outpost" },
+      { section: "current", tag: "Quest", title: "Atlas migration plan" },
+      { section: "current", tag: "Outpost", title: "Atlas Core" },
+      { section: "otherRealms", tag: "Quest", title: "Atlas invoice audit" },
+      { section: "otherHosts", tag: "OtherHostRealm", title: "Atlas Studio" },
     ]);
 
     const otherRealmQuest = entries.find((entry) => entry.section === "otherRealms");
     expect(otherRealmQuest?.realmName).toBe("Work");
+  });
+
+  it("matches the current Realm's errands by title and keeps them in the current Realm's own group", () => {
+    const entries = rankQuickOpen({
+      currentRealmId: "realm-personal",
+      errands: sampleErrands,
+      otherHostRealms: [],
+      outposts: [],
+      query: "changelog",
+      quests: sampleQuests,
+      recentQuestIds: [],
+    });
+    const errand = entries[0];
+    expect(
+      errand && errand._tag === "Errand"
+        ? { missionId: errand.missionId, section: errand.section, subtitle: errand.subtitle, threadId: errand.threadId }
+        : null,
+    ).toEqual({
+      missionId: "quest-current",
+      section: "current",
+      subtitle: "Atlas API · Atlas migration plan",
+      threadId: "errand-1",
+    });
+  });
+
+  it("lists only the current Realm's Outposts while one is being chosen for a new quest", () => {
+    const entries = rankQuickOpen({
+      currentRealmId: "realm-personal",
+      errands: sampleErrands,
+      isChoosingOutpost: true,
+      otherHostRealms: sampleOtherHostRealms,
+      outposts: sampleOutposts,
+      query: "",
+      quests: sampleQuests,
+      recentQuestIds: ["quest-current"],
+    });
+    expect(entries.map((entry) => ({ tag: entry._tag, title: entry.title }))).toEqual([
+      { tag: "Outpost", title: "Atlas Core" },
+    ]);
   });
 
   it("matches other hosts by cached Realm name only and ignores host names", () => {
@@ -254,13 +302,12 @@ describe("rendering QuickOpenModal", () => {
     expect(markup).toBe("");
   });
 
-  it("renders recent quests, actions with each shortcut shown once, and desktop keyboard hints when open", () => {
+  it("renders recent quests, each action once with its shortcut, and no split hint until splits exist", () => {
     const markup = renderToStaticMarkup(
       createElement(QuickOpenModal, {
         currentRealmId: "realm-personal",
         isVisible: true,
         onClose: noop,
-        onOpenInSplit: noop,
         onSelect: noop,
         otherHostRealms: sampleOtherHostRealms,
         outposts: sampleOutposts,
@@ -274,9 +321,82 @@ describe("rendering QuickOpenModal", () => {
     expect(markup).toContain("New quest in an Outpost");
     expect(markup).toContain("Open the Workshop");
     expect(markup).toContain("Enter to open");
+    expect(markup).not.toContain("split");
+    // A plain test window is neither the desktop app nor a Mac, so the hints read Control chords.
     for (const action of quickOpenActions) {
-      expect(markup.split(`>${action.shortcut}<`).length - 1).toBe(1);
+      expect(markup.split(`>${action.label}<`).length - 1).toBe(1);
     }
+  });
+
+  it("keeps an empty field to the recently opened quests and the actions, without the Realm's errands", () => {
+    const markup = renderToStaticMarkup(
+      createElement(QuickOpenModal, {
+        currentRealmId: "realm-personal",
+        errands: sampleErrands,
+        isVisible: true,
+        onClose: noop,
+        onSelect: noop,
+        otherHostRealms: [],
+        outposts: [],
+        quests: sampleQuests,
+        recentQuestIds: ["quest-current"],
+      }),
+    );
+    expect(markup).toContain("Recent");
+    expect(markup).toContain("Actions");
+    expect(markup).not.toContain("Draft the changelog");
+  });
+
+  it("renders the Outpost chooser and its empty state while an Outpost is being chosen", () => {
+    const markup = renderToStaticMarkup(
+      createElement(QuickOpenModal, {
+        currentRealmId: "realm-personal",
+        isChoosingOutpost: true,
+        isVisible: true,
+        onClose: noop,
+        onSelect: noop,
+        otherHostRealms: [],
+        outposts: sampleOutposts,
+        quests: [],
+        recentQuestIds: [],
+      }),
+    );
+    expect(markup).toContain("Choose the Outpost for the new quest");
+    expect(markup).toContain("Atlas Core");
+    expect(markup).not.toContain("Actions");
+
+    const empty = renderToStaticMarkup(
+      createElement(QuickOpenModal, {
+        currentRealmId: "realm-personal",
+        isChoosingOutpost: true,
+        isVisible: true,
+        onClose: noop,
+        onSelect: noop,
+        otherHostRealms: [],
+        outposts: sampleOutposts.filter((outpost) => outpost.realmId !== "realm-personal"),
+        quests: [],
+        recentQuestIds: [],
+      }),
+    );
+    expect(empty).toContain("This Realm has no Outposts.");
+  });
+
+  it("reports a refusal inside the window", () => {
+    const markup = renderToStaticMarkup(
+      createElement(QuickOpenModal, {
+        currentRealmId: "realm-personal",
+        failure: "The host refused the quest start.",
+        isVisible: true,
+        onClose: noop,
+        onSelect: noop,
+        otherHostRealms: [],
+        outposts: [],
+        quests: [],
+        recentQuestIds: [],
+      }),
+    );
+    expect(markup).toContain("The host refused the quest start.");
+    expect(markup).toContain('role="alert"');
   });
 
   it("renders a full-screen sheet with a Close button on narrow viewports", () => {

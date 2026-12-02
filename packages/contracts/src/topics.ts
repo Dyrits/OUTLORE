@@ -62,6 +62,7 @@ export const queryTopics = {
   ReadThreadTree: ["work"],
   ReadUsage: ["spend", "work"],
   ReadVault: [],
+  SearchErrands: ["work"],
   SearchFolders: ["work"],
 } as const satisfies Partial<Record<RequestTag, ReadonlyArray<Topic>>>;
 

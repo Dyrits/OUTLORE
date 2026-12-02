@@ -34,9 +34,9 @@ const showsOutside = (location: Location, realm: Listing): boolean => {
 };
 
 /**
- * The bar's memory for the screen on show in the active Realm. After a switch, while the screen still shows the previous
- * Realm's quest or Outpost, the bar holds nothing and asks for that screen to close; it takes the new Realm only then, so
- * no later render restores what was left behind. The same memory comes back when nothing changed.
+ * The bar's memory for the screen on show in the active Realm. After a switch the bar holds nothing of the previous Realm's
+ * choices right away, and asks for a screen the new Realm's listing says shows the previous Realm to close; it takes the
+ * new Realm only then, so no later render restores what was left behind. The same memory comes back when nothing changed.
  */
 export const followRealm = (
   memory: PhoneBarMemory,
@@ -51,10 +51,9 @@ export const followRealm = (
   const isSwitching = memory.realmId !== activeRealmId;
   const realm = listed === null ? null : realmActiveOf(listed, activeRealmId);
   if (isSwitching && (realm === null || showsOutside(location, realm))) {
-    // Nothing is decided before the listing arrives.
-    if (realm === null) return { memory, shouldCloseLocation: false };
+    // Nothing is decided before the listing arrives, and nothing of the previous Realm stays selectable until it does.
     const held = memory.selection === emptySelection ? memory : { ...memory, selection: emptySelection };
-    return { memory: held, shouldCloseLocation: true };
+    return { memory: held, shouldCloseLocation: realm !== null };
   }
   const open = realm?.missions.find((mission) => mission.id === location.openMission) ?? null;
   const followed = selectionOf(isSwitching ? emptySelection : memory.selection, location, questOutpostOf(open));

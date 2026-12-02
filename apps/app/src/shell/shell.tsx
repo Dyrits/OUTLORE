@@ -15,6 +15,7 @@ import {
 import { chooseSidebarPinned, useSidebarPreference } from "../foundation/sidebarPreference";
 import { useTheme } from "../foundation/themeContext";
 import type { RightPanel } from "../foundation/useRightPanel";
+import { DesktopQuickOpen } from "./desktopQuickOpen";
 import { EdgeResizer } from "./edgeResizer";
 import type { Location, NavigationEvent } from "./location";
 import { NarrowShell } from "./narrowShell";
@@ -86,6 +87,10 @@ export function Shell(
   const togglePin = useCallback(() => chooseSidebarPinned(!isPinned), [isPinned]);
   const [isHidden, setIsHidden] = useState(readHidden);
   const [storedRailWidth, setRailWidth] = useState(readRailWidth);
+  // Quick open is a window over the panes of a wide window: the search field and its chords show it.
+  const [isQuickOpenShown, setIsQuickOpenShown] = useState(false);
+  const openQuickOpen = useCallback(() => setIsQuickOpenShown(true), []);
+  const closeQuickOpen = useCallback(() => setIsQuickOpenShown(false), []);
   // Held to a quarter of the window again whenever the window changes size; the remembered width stays as dragged.
   const railWidth = clampRailWidth(storedRailWidth, width);
   const overlay = useSidebarOverlay({
@@ -133,6 +138,7 @@ export function Shell(
       onOpenChronicle,
       onOpenLore,
       onOpenMission,
+      onOpenQuickOpen: openQuickOpen,
       onOpenThread,
       onWorkshop,
       openMission,
@@ -149,6 +155,7 @@ export function Shell(
       onOpenThread,
       onWorkshop,
       openMission,
+      openQuickOpen,
       openThread,
     ],
   );
@@ -167,6 +174,7 @@ export function Shell(
       onOpenChronicle: choosing(onOpenChronicle),
       onOpenLore: choosing(onOpenLore),
       onOpenMission: choosing(onOpenMission),
+      onOpenQuickOpen: choosing(openQuickOpen),
       onOpenThread: choosing(onOpenThread),
       onWorkshop: choosing(onWorkshop),
     };
@@ -179,6 +187,7 @@ export function Shell(
     onOpenMission,
     onOpenThread,
     onWorkshop,
+    openQuickOpen,
     sidebarProps,
   ]);
   const topBarSidebar = useMemo(
@@ -333,6 +342,20 @@ export function Shell(
                       </View>
                     )}
                     {isFloating && floatingSidebar}
+                    <DesktopQuickOpen
+                      client={client}
+                      isVisible={isQuickOpenShown}
+                      location={props.location}
+                      onClose={closeQuickOpen}
+                      onOpen={openQuickOpen}
+                      onOpenArchive={onOpenArchive}
+                      onOpenChannel={onOpenChannel}
+                      onOpenChronicle={onOpenChronicle}
+                      onOpenLore={onOpenLore}
+                      onOpenMission={onOpenMission}
+                      onOpenThread={onOpenThread}
+                      onWorkshop={onWorkshop}
+                    />
                   </View>
                 </View>
               </QuestTabButtonContext.Provider>

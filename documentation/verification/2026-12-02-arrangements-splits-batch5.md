@@ -48,3 +48,9 @@ bun run test \
 
 - Wiring `PaneTreeHost` and `usePaneTree` into the running app (follow-up PR).
 - Live drag-and-drop, keyboard focus/arrow-key resize, and Android touch divider interaction (requires human inspection once wired).
+
+## Update (CHG-0897)
+
+A pane opened or split off while a complete pane list still lacks it now stays in the state the next change builds from, until the list includes it (`usePaneTree.ts`).
+The extended hook test (open, a second open before the list updates, then the list) failed before the fix and passes after; 7 Arrangement test files (53 tests), Biome on the touched files, and `apps/app` `tsc --noEmit` pass.
+`usePaneTree` is unwired into the app on this branch, so no live window or device was checked.

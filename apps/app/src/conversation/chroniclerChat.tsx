@@ -9,7 +9,13 @@ import { usePageNavigation } from "../foundation/pageNavigation";
 import { allMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { creationRealmIdOf, realmPlacementOf, useRealms } from "../realms";
+import {
+  creationRealmIdOf,
+  realmPlacementOf,
+  useEmptyQuestRequest,
+  useOpenInStartingRealm,
+  useRealms,
+} from "../realms";
 import { Composer } from "../ui/controls";
 import { ChannelHeader, ChroniclerHeader, OutpostNote } from "./chroniclerHeader";
 import { useChroniclerStyles } from "./chroniclerStyles";
@@ -51,6 +57,8 @@ export function ChroniclerChat({
   const styles = useStyles();
   const local = useChroniclerStyles();
   const realms = useRealms();
+  const emptyQuestRequest = useEmptyQuestRequest();
+  const openInStartingRealm = useOpenInStartingRealm();
   const { data: known } = useServiceQuery(client, allMissions);
   const outposts = known?.workspaces ?? [];
   // An outpost tied to no folder has a null path too, so no path chosen matches none of them (CHG-0161).
@@ -110,21 +118,18 @@ export function ChroniclerChat({
       onOpenMission(existing.missionId);
       return;
     }
-    void act(
-      client
-        .request({
-          _tag: "ReplyToMessage",
-          accountId: thread.accountId,
-          effort: thread.effort,
-          harness: thread.harness,
-          messageId: message.id,
-          model: thread.model,
-          ...(outpost === null ? {} : { outpostPath: outpost.path }),
-          ...realmPlacementOf(creationRealmIdOf(realms)),
-          requestId: newRequestId(),
-        })
-        .then((started) => onOpenMission(started.missionId)),
-    );
+    const creation = client.request({
+      _tag: "ReplyToMessage",
+      accountId: thread.accountId,
+      effort: thread.effort,
+      harness: thread.harness,
+      messageId: message.id,
+      model: thread.model,
+      ...(outpost === null ? {} : { outpostPath: outpost.path }),
+      ...realmPlacementOf(creationRealmIdOf(realms)),
+      requestId: newRequestId(),
+    });
+    void act(openInStartingRealm(creation, (started) => onOpenMission(started.missionId)));
   };
   const { canResume, canStop } = thread.actions;
   const mark =
@@ -146,11 +151,8 @@ export function ChroniclerChat({
           onBack={onBack}
           onNewQuest={() => {
             if (channel === undefined) return;
-            void act(
-              client
-                .request({ _tag: "StartEmptyQuest", outpostId: channel.id, requestId: newRequestId() })
-                .then((started) => onOpenMission(started.missionId)),
-            );
+            const creation = client.request(emptyQuestRequest(channel.id));
+            void act(openInStartingRealm(creation, (started) => onOpenMission(started.missionId)));
           }}
           onResume={() => void act(client.request({ _tag: "ResumeThread", threadId: thread.id }))}
         />
