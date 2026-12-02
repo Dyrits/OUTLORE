@@ -1,5 +1,6 @@
 import { MissionId, ThreadId } from "@outlore/contracts";
 import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
 import type { Connectors } from "../connectors/index.ts";
 import { invalid, readStartChoices } from "../core/index.ts";
 import { readFileDiff } from "./activities.ts";
@@ -18,6 +19,8 @@ import { insertMission, insertQuest } from "./missions.ts";
 import type { PhoneLink } from "./phoneLink.ts";
 import { moveQuest } from "./questMoves.ts";
 import { placeQuestOrigin } from "./questOrigins.ts";
+import { resolvePlacementRealm } from "./questPlacement.ts";
+import { readRealmRunner } from "./realmCompanions.ts";
 import { readThreadAnchors, replyToMessage } from "./replies.ts";
 import type { HandlerDependencies, OwnerHandlers } from "./requestContext.ts";
 import { readStartingContext } from "./startingContextSizing.ts";
@@ -146,11 +149,29 @@ export const questsHandlers = (
     StartMission: (start) =>
       Effect.gen(function* () {
         const attachmentIds = start.attachmentIds ?? [];
-        const text = yield* admitOwnerText(
-          start.text,
-          attachmentIds,
-          runnerOfStarted({ accountId: start.accountId, harness: start.harness, model: start.model }),
-        );
+        const realmRunner =
+          start.isCompanionChosen === false
+            ? yield* Effect.gen(function* () {
+                const sql = yield* SqlClient.SqlClient;
+                const [existing] =
+                  start.workspacePath === null
+                    ? []
+                    : yield* sql<{
+                        id: string;
+                      }>`SELECT id FROM workspaces WHERE path = ${start.workspacePath} AND archived_at IS NULL`;
+                const realmId = yield* resolvePlacementRealm(existing?.id ?? null, start.realmId ?? null);
+                return yield* readRealmRunner(realmId);
+              })
+            : null;
+        const admissionRunner =
+          realmRunner === null
+            ? runnerOfStarted({ accountId: start.accountId, harness: start.harness, model: start.model })
+            : runnerOfStarted({
+                accountId: realmRunner.accountId,
+                harness: realmRunner.harness,
+                model: realmRunner.model,
+              });
+        const text = yield* admitOwnerText(start.text, attachmentIds, admissionRunner);
         return yield* commands.run(
           commands.once(
             start.requestId,

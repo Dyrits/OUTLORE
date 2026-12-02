@@ -180,12 +180,14 @@ const inErasingOrder = Effect.fn("inErasingOrder")(function* (trees: ReadonlyArr
 export const deleteQuests = Effect.fn("deleteQuests")(function* <Failure, Services>(
   missionIds: ReadonlyArray<string>,
   alsoErase: Effect.Effect<void, Failure, Services>,
+  beforeErase?: Effect.Effect<void, Failure, Services>,
 ) {
   const commands = yield* Commands;
   const marked = yield* commands.run(markQuestsDeleting(missionIds));
   const files = yield* commands
     .run(
       Effect.gen(function* () {
+        if (beforeErase !== undefined) yield* beforeErase;
         const sql = yield* SqlClient.SqlClient;
         const trees = yield* inErasingOrder(marked.trees);
         const rowIds = trees.flatMap((rows) => rows.map((row) => row.id));

@@ -58,6 +58,11 @@ describe("erasing a Realm", () => {
           id: string;
         }>`SELECT id FROM missions WHERE realm_id = ${pro.id} OR chronicler_channel = ${outpostId}`;
         const missionIds = missions.map((row) => row.id);
+        const threadsBefore = yield* sql<{
+          id: string;
+        }>`SELECT id FROM threads WHERE mission_id IN ${sql.in(missionIds)} OR workspace_id = ${outpostId}`;
+        const threadIds = threadsBefore.map((row) => row.id);
+        expect(threadIds.length).toBeGreaterThan(0);
         yield* call({ _tag: "DeleteRealm", realmId: pro.id });
         yield* call({ _tag: "EraseRealm", realmId: pro.id });
         yield* recoverThreadStates;
@@ -65,7 +70,7 @@ describe("erasing a Realm", () => {
           archived: listArchivedRealms,
           choices: sql`SELECT * FROM connector_choices WHERE realm_id = ${pro.id}`,
           intels: countRows("intels", `realm_id = '${pro.id}' OR workspace_id = '${outpostId}'`),
-          messages: sql`SELECT * FROM messages WHERE thread_id IN (SELECT id FROM threads WHERE mission_id IN ${sql.in(missionIds)})`,
+          messages: sql`SELECT * FROM messages WHERE thread_id IN ${sql.in(threadIds)}`,
           missions: countRows("missions", `realm_id = '${pro.id}' OR chronicler_channel = '${outpostId}'`),
           rituals: sql`SELECT * FROM rituals WHERE mission_id IN ${sql.in(missionIds)}`,
           threads: sql`SELECT * FROM threads WHERE mission_id IN ${sql.in(missionIds)} OR workspace_id = ${outpostId}`,

@@ -10,7 +10,7 @@ import { settingWriterOfCaller } from "./guildmasterPlace.ts";
 import { readRitualPreflight, readSettingChange } from "./guildmasterPreflight.ts";
 import { placeOf, threadsLineOf } from "./guildmasterText.ts";
 import { deriveOutpostCreation, deriveOutpostRename } from "./outpostActions.ts";
-import { readThreadRealm, resolvePlacementRealm } from "./questPlacement.ts";
+import { readQuestPlacement, readThreadRealm, resolvePlacementRealm } from "./questPlacement.ts";
 import { isVisibleQuestOf, questsFrom } from "./questVisibility.ts";
 import { readSettingsInRealm } from "./realmCompanions.ts";
 import { readRitualEdit } from "./ritualEdits.ts";
@@ -161,7 +161,10 @@ const deriveRitualCreation = Effect.fnUntraced(function* (args: ArgumentsOf<"cre
   const checked = yield* readRitualPreflight(callerId, args);
   if (checked._tag === "Refused") return null;
   const { originMissionId, outpost, outpostId, title } = checked;
-  const realmId = yield* resolvePlacementRealm(outpostId, outpostId === null ? yield* readThreadRealm(callerId) : null);
+  const originRealmId =
+    originMissionId === null ? null : ((yield* readQuestPlacement(originMissionId))?.realmId ?? null);
+  const fallbackRealmId = originRealmId ?? (outpostId === null ? yield* readThreadRealm(callerId) : null);
+  const realmId = yield* resolvePlacementRealm(outpostId, fallbackRealmId);
   const { companion, fallbacks } = ritualStartOf(yield* readSettingsInRealm(realmId), args);
   return {
     details: { companion, fallbacks, instruction: args.instruction, schedule: args.schedule },
@@ -170,7 +173,7 @@ const deriveRitualCreation = Effect.fnUntraced(function* (args: ArgumentsOf<"cre
     // A Ritual runs unattended, so the owner always sees its instruction, schedule, outpost, and Companion before it
     // exists: naming the title in a message authorizes none of them (audit SA-01, SA-05).
     shouldAsk: true,
-    state: { companion, fallbacks, originMissionId, outpost, outpostId, title },
+    state: { companion, fallbacks, originMissionId, outpost, outpostId, realmId, title },
     summary: `Create the Ritual "${title}", ${JSON.stringify(args.schedule)}, ${placeOf(outpost)}, on ${companion.harness} ${companion.model}${fallbackNoteOf(fallbacks, args.tier ?? null)}.`,
   } satisfies Found;
 });

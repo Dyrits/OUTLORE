@@ -148,6 +148,8 @@ export const createRitual = Effect.fnUntraced(function* (input: {
   readonly outpost: { name: string } | null;
   /** The outpost conversation that made the Ritual, when it has no origin quest. */
   readonly outpostId?: string | null;
+  /** The Realm of a Ritual with no origin quest and no Outpost; null uses the default Realm. */
+  readonly realmId?: RealmId | null;
   readonly schedule: RitualSchedule;
   readonly title: string;
   readonly workspacePath: string | null;
@@ -161,7 +163,7 @@ export const createRitual = Effect.fnUntraced(function* (input: {
       // An origin quest names the outpost; folder and outpost names matter only when there is none.
       outpost: origin === null ? input.outpost : null,
       outpostId: origin === null ? (input.outpostId ?? null) : origin.outpostId,
-      realmId: origin === null ? null : origin.realmId,
+      realmId: origin === null ? (input.realmId ?? null) : origin.realmId,
       shouldRememberChoices: false,
       // A Ritual runs on the Companion it was made with, never on a Realm's default.
       shouldUseRealmCompanion: false,

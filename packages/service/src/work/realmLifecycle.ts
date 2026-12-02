@@ -179,6 +179,11 @@ export const eraseRealm = Effect.fn("eraseRealm")(function* (realmId: RealmId) {
   yield* deleteQuests(
     missions.map((row) => row.id),
     eraseRealmRecords(realmId, outpostIds),
+    Effect.gen(function* () {
+      const current = yield* readRealm(realmId);
+      if (current === null) return yield* notFound(`Realm ${realmId} not found.`);
+      if (current.archivedAt === null) return yield* invalid("This Realm must be archived before it can be erased.");
+    }),
   );
   return null;
 });
