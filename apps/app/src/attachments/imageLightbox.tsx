@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, radii } from "../foundation/theme";
 import { type LightboxImage, lightboxBoundsOf, lightboxIndexAfter, lightboxKeyActionOf } from "./imageLightboxLogic";
 import { loadSentImage, type SentImage, sentImages } from "./sentImage";
 
@@ -170,7 +170,7 @@ export function ImageLightbox({
 }
 
 const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     backdrop: {
       alignItems: "center",

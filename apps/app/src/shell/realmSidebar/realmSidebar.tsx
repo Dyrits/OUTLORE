@@ -9,13 +9,14 @@ import type {
 } from "@outlore/contracts";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
+import { stateLabels, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { SettingsIcon } from "../../ui/settingsIcons";
 import { StateIndicator } from "../../ui/stateMarks";
 import { ActivitySection } from "./activitySection";
 import { OutpostLine } from "./outpostLine";
 import { outpostLineItemsOf, pinnedQuestsOf } from "./outpostLineRules";
+import { useRealmSidebarStyles } from "./realmSidebarStyles";
 
 /** Props for the Realm sidebar composing header, search, activity, pins, Outposts line, and bottom bar. */
 export type RealmSidebarProps = {
@@ -40,73 +41,6 @@ export type RealmSidebarProps = {
   readonly selectedThreadId?: ThreadId | null;
   readonly usageSlot?: ReactNode;
 };
-
-const useRealmSidebarStyles = makeThemedStyles((colors) => ({
-  badge: {
-    alignItems: "center",
-    backgroundColor: colors.marker,
-    borderColor: colors.accentText,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    justifyContent: "center",
-    minWidth: 18,
-    paddingHorizontal: 5,
-  },
-  badgeText: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
-  body: { flex: 1 },
-  bodyContent: { gap: 14, paddingBottom: 12, paddingTop: 6 },
-  bottomBar: {
-    alignItems: "center",
-    borderTopColor: colors.border,
-    borderTopWidth: 1,
-    flexDirection: "row",
-    gap: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  bottomSlot: { flex: 1, minWidth: 0 },
-  buttonRow: {
-    alignItems: "center",
-    borderRadius: radii.md,
-    flexDirection: "row",
-    gap: 6,
-    minHeight: 28,
-    paddingHorizontal: 8,
-  },
-  container: { backgroundColor: colors.sidebar, borderRightColor: colors.border, borderRightWidth: 1, flex: 1 },
-  header: { alignItems: "center", flexDirection: "row", gap: 8, paddingHorizontal: 12, paddingTop: 10 },
-  headerActions: { alignItems: "center", flexDirection: "row", gap: 4 },
-  headerIdentity: { flex: 1, gap: 1, minWidth: 0 },
-  heading: {
-    color: colors.textMuted,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.xs,
-    fontWeight: "600",
-    letterSpacing: 0.4,
-    paddingHorizontal: 8,
-    textTransform: "uppercase",
-  },
-  hovered: { backgroundColor: colors.controlHover },
-  muted: { color: colors.textMuted, flexShrink: 0, fontFamily: fonts.sans, fontSize: fontSizes.xs },
-  outlined: { borderColor: colors.edge, borderWidth: 1 },
-  pinsSection: { gap: 4 },
-  pinTitle: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  realmName: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "700" },
-  search: {
-    backgroundColor: colors.control,
-    justifyContent: "space-between",
-    marginHorizontal: 10,
-    marginTop: 8,
-    minHeight: 32,
-    paddingHorizontal: 10,
-  },
-  searchLabel: { color: colors.placeholder, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  searchShortcut: { color: colors.textMuted, fontFamily: fonts.mono, fontSize: fontSizes.xs },
-  selected: { backgroundColor: colors.controlActive },
-  selectedText: { fontWeight: "600" },
-  workshopActive: { backgroundColor: colors.controlActive, borderColor: colors.accent },
-  workshopLabel: { color: colors.onGround, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
-}));
 
 /** Renders a Realm's full sidebar: header, Quick open search, Needs you, Running, Pins, Outposts line, and bottom bar. */
 export function RealmSidebar({
@@ -191,10 +125,19 @@ export function RealmSidebar({
             {pinnedQuests.map((mission) => {
               const isSelected = selectedMissionId === mission.id;
               const placeLabel = mission.workspaceName ?? "Borderlands";
+              const errandCount = Math.max(0, mission.threadCount - 1);
+              const errandLabel = errandCount === 1 ? "1 errand" : `${errandCount} errands`;
+              const pinLabel = [
+                mission.title,
+                stateLabels[mission.state],
+                placeLabel,
+                ...(errandCount > 0 ? [errandLabel] : []),
+              ].join(", ");
               return (
                 <Pressable
-                  accessibilityLabel={`${mission.title}, ${placeLabel}`}
+                  accessibilityLabel={pinLabel}
                   accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
                   key={mission.id}
                   onPress={() => onOpenMission(mission.id)}
                   style={(state) => [
@@ -232,6 +175,7 @@ export function RealmSidebar({
         <Pressable
           accessibilityLabel="Workshop"
           accessibilityRole="button"
+          accessibilityState={{ selected: isWorkshopOpen }}
           onPress={onOpenWorkshop}
           style={(state) => [
             styles.buttonRow,

@@ -4,16 +4,15 @@ import { crestPillRealmsOf, realmCardOfKey } from "../../src/crest/crestPillReal
 import type { ServiceClient } from "../../src/foundation/client";
 import { secureKeyOf } from "../../src/foundation/deviceStorageKeys";
 import {
-  appearanceAfterFailure,
-  clientForHost,
   createMemoryCardStorage,
   mergeRealmCards,
   readCachedRealmCards,
   saveHostRealmCards,
-} from "../../src/realms";
+} from "../../src/realms/realmCards";
+import { appearanceAfterFailure, clientForHost } from "../../src/realms/realmStore";
 import { hostEntriesOf } from "../../src/settings/hostEntries";
 import { placementsOf } from "../../src/shell/questTree";
-import { quickOpenKeyActionOf, trappedFocusIndex } from "../../src/shell/quickOpen/quickOpenRules";
+import { quickOpenKeyActionOf, trappedFocusIndex } from "../../src/shell/quickOpen/quickOpenKeys";
 
 const realmOf = (id: string, name: string, position = 0): Realm => ({
   archivedAt: null,
@@ -35,9 +34,9 @@ describe("Realm cards of other hosts", () => {
     const cached = readCachedRealmCards(storage);
     const live = [realmOf("iskios", "Iskios")];
     const fresh = mergeRealmCards("host-a", "Home Mac", live, true, cached, new Set());
-    expect(fresh.map((card) => `${card.hostId}:${card.reachable}`)).toEqual(["host-a:true", "host-b:true"]);
+    expect(fresh.map((card) => `${card.hostId}:${card.isReachable}`)).toEqual(["host-a:true", "host-b:true"]);
     const failed = mergeRealmCards("host-a", "Home Mac", live, true, cached, new Set(["host-b"]));
-    expect(failed.map((card) => `${card.hostId}:${card.reachable}`)).toEqual(["host-a:true", "host-b:false"]);
+    expect(failed.map((card) => `${card.hostId}:${card.isReachable}`)).toEqual(["host-a:true", "host-b:false"]);
   });
 
   it("are told apart from the same Realm of another host in the Crest pill", () => {
@@ -69,12 +68,11 @@ describe("the Realms a client lists", () => {
 });
 
 describe("a Realm appearance change that the host refuses", () => {
-  it("goes back to the confirmed appearance, unless a newer change replaced it meanwhile", () => {
-    const before = realmOf("forge", "Forge");
-    const attempted = { ...before, look: "Dark" as const };
-    expect(appearanceAfterFailure([attempted], before, attempted)).toEqual([before]);
-    const newer = { ...before, look: "Light" as const };
-    expect(appearanceAfterFailure([newer], before, attempted)).toEqual([newer]);
+  it("goes back to the confirmed appearance only when the refused request is still the latest one", () => {
+    const confirmed = realmOf("forge", "Forge");
+    const attempted = { ...confirmed, look: "Dark" as const };
+    expect(appearanceAfterFailure([attempted], [confirmed], confirmed.id, true)).toEqual([confirmed]);
+    expect(appearanceAfterFailure([attempted], [confirmed], confirmed.id, false)).toEqual([attempted]);
   });
 });
 

@@ -1,16 +1,17 @@
-import { localHostKey } from "../realms/realmCards";
+import { localHostKey } from "../realms";
 
 // The rows of the Workshop's hosts card: this computer, when it runs a service, then every paired host.
 
 type HostMenuPart = {
+  readonly activeId?: string | null;
   readonly computerName: string;
   readonly hasLocalComputer: boolean;
   readonly hosts: ReadonlyArray<{ readonly id: string; readonly name: string }>;
+  readonly isActiveReachable?: boolean;
 };
 
 /** One row of the hosts card. */
 export type HostEntry = {
-  readonly address: null;
   readonly id: string;
   readonly isLocal?: boolean;
   readonly isReachable?: boolean;
@@ -18,12 +19,16 @@ export type HostEntry = {
 };
 
 /**
- * The hosts card's rows. A paired host has no reachability here, so its row reads "Paired host": a saved pairing does not
- * show that the host can be reached now.
+ * The hosts card's rows: reachability is reported only for this computer or the currently active paired host, while
+ * other paired hosts read "Paired host" instead of claiming reachability without a live link.
  */
 export const hostEntriesOf = (menu: HostMenuPart): ReadonlyArray<HostEntry> => [
-  ...(menu.hasLocalComputer
-    ? [{ address: null, id: localHostKey, isLocal: true, isReachable: true, name: menu.computerName }]
-    : []),
-  ...menu.hosts.map((host) => ({ address: null, id: host.id, name: host.name })),
+  ...(menu.hasLocalComputer ? [{ id: localHostKey, isLocal: true, isReachable: true, name: menu.computerName }] : []),
+  ...menu.hosts.map((host) => ({
+    id: host.id,
+    ...(menu.activeId === host.id && menu.isActiveReachable !== undefined
+      ? { isReachable: menu.isActiveReachable }
+      : {}),
+    name: host.name,
+  })),
 ];

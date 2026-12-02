@@ -129,7 +129,7 @@ export function SideMenu({
             activeKey={crestKeyOf(activeRealm)}
             onSelectRealm={(key) => {
               const target = realmCardOfKey(realms, key);
-              if (target !== undefined) switchRealm(target);
+              if (target !== null) switchRealm(target);
               onClose();
             }}
             realms={crestPillRealmsOf(realms)}

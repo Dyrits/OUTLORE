@@ -23,6 +23,7 @@ import {
   emptySelection,
   heldChoiceOf,
   questOutpostOf,
+  realmActiveOf,
   reconcileSelection,
   selectionOf,
   tappedTabOf,
@@ -45,6 +46,7 @@ export function NarrowShell({
   client,
   details,
   dispatch,
+  hasBackdrop = false,
   location,
   panelColumn,
   showsDetails,
@@ -53,6 +55,8 @@ export function NarrowShell({
   client: ServiceClient;
   details: DetailsToggle | null;
   dispatch: Dispatch<NavigationEvent>;
+  /** Whether a Custom theme backdrop is drawn behind the page on web, keeping the narrow shell's ground clear. */
+  hasBackdrop?: boolean;
   location: Location;
   /** The quest panel, shown in the content's place while it is open. */
   panelColumn: ReactNode;
@@ -63,9 +67,16 @@ export function NarrowShell({
   const isKeyboardOpen = useKeyboardHeight() > 0;
   const isBarShown = shell.hasBar && !isKeyboardOpen;
   const clearance = barClearanceOf(barBottom);
+  const { activeRealmId } = useRealms();
   // The outpost, quest and errand the bar holds follow the screen on show, and stay while another screen shows.
   const { data: listed } = useServiceQuery(client, listedMissions);
-  const questOutpost = questOutpostOf(listed?.missions.find((mission) => mission.id === location.openMission) ?? null);
+  const realmListed = useMemo(
+    () => (listed === null ? null : realmActiveOf(listed, activeRealmId)),
+    [activeRealmId, listed],
+  );
+  const questOutpost = questOutpostOf(
+    realmListed?.missions.find((mission) => mission.id === location.openMission) ?? null,
+  );
   const [selection, setSelection] = useState(emptySelection);
   const [chooser, setChooser] = useState<ChoiceKind | null>(null);
   const [header, setHeader] = useState<PhoneHeader | null>(null);
@@ -86,16 +97,15 @@ export function NarrowShell({
   );
   const followed = selectionOf(selection, location, questOutpost);
   const reconciled =
-    listed === null
+    realmListed === null
       ? followed
       : reconcileSelection(
           followed,
-          listed,
+          realmListed,
           location,
           questDetail === null ? null : { missionId: questDetail.mission.id, threads: questDetail.threads },
         );
   if (reconciled !== selection) setSelection(reconciled);
-  const { activeRealmId } = useRealms();
   const choices = useMemo(() => {
     if (chooser === "errand") return errandChoicesOf(questDetail?.threads ?? [], selection);
     if (everything === null) return [];
@@ -155,7 +165,7 @@ export function NarrowShell({
   return (
     <PhoneHeaderSetter.Provider value={setHeader}>
       <BarClearanceContext.Provider value={isBarShown && !shell.isClearOfBar ? clearance : 0}>
-        <View style={local.narrow}>
+        <View style={hasBackdrop ? local.narrowClear : local.narrow}>
           <NarrowTopBar
             details={
               location.ritualForm === null && !location.isErrandStarterOpen && location.openThread === null
@@ -230,4 +240,5 @@ const useLocalStyles = makeThemedStyles((colors) => ({
   content: { flex: 1 },
   hidden: { display: "none" },
   narrow: { backgroundColor: colors.page, flex: 1 },
+  narrowClear: { flex: 1 },
 }));

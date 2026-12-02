@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 import { messageOf } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, radii } from "../foundation/theme";
 import { canCheckNow, lastCheckedTextOf, statusTextOf } from "../foundation/updateText";
 import { useAppUpdates } from "../foundation/useAppUpdates";
 import { Button } from "../ui/button";
@@ -97,7 +97,7 @@ export function UpdatesCard() {
 }
 
 const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     actions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
     notes: { ...outline, backgroundColor: colors.page, borderRadius: radii.md, padding: 10 },

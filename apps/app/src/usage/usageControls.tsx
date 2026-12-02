@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, round, useTheme } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, round, useTheme } from "../foundation/theme";
 import { noFocusRing } from "../ui/pointer";
 import { type ChosenFilter, filterTextOf } from "./usageLabels";
 import { periodOfRange } from "./usageScale";
@@ -109,7 +109,7 @@ export function Estimates() {
 }
 
 const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     caption: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },
     chip: { ...round, ...outline, backgroundColor: colors.accentSoft, paddingHorizontal: 10, paddingVertical: 5 },

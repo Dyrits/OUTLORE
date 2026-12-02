@@ -1,24 +1,20 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  groupQuickOpenEntries,
-  nextQuickOpenIndex,
   QuickOpenModal,
   type QuickOpenOtherHostRealm,
   type QuickOpenOutpostItem,
   type QuickOpenQuestItem,
-  quickOpenActions,
-  rankQuickOpen,
 } from "../../src/shell/quickOpen";
-
-// QuickOpenModal renders with react-native; react-native-web renders the same tree to static markup in Node.
-vi.mock("react-native", async () => await import("react-native-web"));
-vi.mock("react-native-svg", () => ({
-  default: () => null,
-  Path: () => null,
-  Rect: () => null,
-}));
+import {
+  captureQuickOpenFocus,
+  clampQuickOpenIndex,
+  isQuickOpenSearchTarget,
+  nextQuickOpenIndex,
+  quickOpenKeyActionOf,
+} from "../../src/shell/quickOpen/quickOpenKeys";
+import { groupQuickOpenEntries, quickOpenActions, rankQuickOpen } from "../../src/shell/quickOpen/quickOpenRules";
 
 const sampleQuests: readonly QuickOpenQuestItem[] = [
   {
@@ -72,7 +68,7 @@ const sampleOtherHostRealms: readonly QuickOpenOtherHostRealm[] = [
 const noop = () => {};
 
 describe("ranking Quick open entries", () => {
-  it("lists recent quests first and then all six agreed actions when the query is empty", () => {
+  it("lists recent quests first and then all six agreed actions with no duplicated shortcut subtitle when the query is empty", () => {
     const entries = rankQuickOpen({
       currentRealmId: "realm-personal",
       otherHostRealms: sampleOtherHostRealms,
@@ -99,7 +95,7 @@ describe("ranking Quick open entries", () => {
       "Open the Archive",
       "Open the Workshop",
     ]);
-    expect(actionEntries.every((entry) => entry.section === "actions")).toBe(true);
+    expect(actionEntries.every((entry) => entry.section === "actions" && entry.subtitle === null)).toBe(true);
     expect(quickOpenActions).toHaveLength(6);
   });
 
@@ -183,6 +179,62 @@ describe("ranking Quick open entries", () => {
     expect(nextQuickOpenIndex(3, 1, 4)).toBe(0);
     expect(nextQuickOpenIndex(0, 1, 0)).toBe(0);
   });
+
+  it("clamps a stored active index before stepping with Arrow keys after results shrink", () => {
+    expect(clampQuickOpenIndex(4, 2)).toBe(1);
+    expect(clampQuickOpenIndex(4, 0)).toBe(0);
+    // Stored index 4 in a 2-row list highlights row 1, so ArrowDown wraps to 0 and ArrowUp moves to 0.
+    expect(nextQuickOpenIndex(4, 1, 2)).toBe(0);
+    expect(nextQuickOpenIndex(4, -1, 2)).toBe(0);
+    // Stored index 4 in a 3-row list highlights row 2, so ArrowDown wraps to 0 and ArrowUp moves to 1.
+    expect(nextQuickOpenIndex(4, 1, 3)).toBe(0);
+    expect(nextQuickOpenIndex(4, -1, 3)).toBe(1);
+  });
+
+  it("scopes Enter and Mod+Enter to the search input while keeping Escape and arrows active on dialog buttons", () => {
+    const searchInput = { tag: "input" };
+    const closeButton = { tag: "button" };
+    expect(isQuickOpenSearchTarget(searchInput, searchInput)).toBe(true);
+    expect(isQuickOpenSearchTarget(closeButton, searchInput)).toBe(false);
+    expect(isQuickOpenSearchTarget(closeButton, null)).toBe(false);
+
+    const enterKey = { ctrlKey: false, isComposing: false, key: "Enter", metaKey: false };
+    const modEnterKey = { ctrlKey: false, isComposing: false, key: "Enter", metaKey: true };
+    const escapeKey = { ctrlKey: false, isComposing: false, key: "Escape", metaKey: false };
+    const downKey = { ctrlKey: false, isComposing: false, key: "ArrowDown", metaKey: false };
+    const upKey = { ctrlKey: false, isComposing: false, key: "ArrowUp", metaKey: false };
+
+    expect(quickOpenKeyActionOf(enterKey, true, true)).toBe("open");
+    expect(quickOpenKeyActionOf(modEnterKey, true, true)).toBe("openInSplit");
+    expect(quickOpenKeyActionOf(enterKey, true, false)).toBeNull();
+    expect(quickOpenKeyActionOf(modEnterKey, true, false)).toBeNull();
+    expect(quickOpenKeyActionOf(escapeKey, true, false)).toBe("close");
+    expect(quickOpenKeyActionOf(downKey, true, false)).toBe("next");
+    expect(quickOpenKeyActionOf(upKey, true, false)).toBe("previous");
+  });
+
+  it("captures the previously focused control before focusing the search input and restores it on close", () => {
+    const events: string[] = [];
+    let focused: { readonly focus: () => void } | null = null;
+    const trigger = {
+      focus: () => {
+        focused = trigger;
+        events.push("focus:trigger");
+      },
+    };
+    const searchInput = {
+      focus: () => {
+        focused = searchInput;
+        events.push("focus:input");
+      },
+    };
+    trigger.focus();
+    const restore = captureQuickOpenFocus(focused, searchInput);
+    expect(focused).toBe(searchInput);
+    restore();
+    expect(focused).toBe(trigger);
+    expect(events).toEqual(["focus:trigger", "focus:input", "focus:trigger"]);
+  });
 });
 
 describe("rendering QuickOpenModal", () => {
@@ -190,22 +242,23 @@ describe("rendering QuickOpenModal", () => {
     const markup = renderToStaticMarkup(
       createElement(QuickOpenModal, {
         currentRealmId: "realm-personal",
+        isVisible: false,
         onClose: noop,
         onSelect: noop,
         otherHostRealms: sampleOtherHostRealms,
         outposts: sampleOutposts,
         quests: sampleQuests,
         recentQuestIds: ["quest-current"],
-        visible: false,
       }),
     );
     expect(markup).toBe("");
   });
 
-  it("renders recent quests, actions, and desktop keyboard hints when open", () => {
+  it("renders recent quests, actions with each shortcut shown once, and desktop keyboard hints when open", () => {
     const markup = renderToStaticMarkup(
       createElement(QuickOpenModal, {
         currentRealmId: "realm-personal",
+        isVisible: true,
         onClose: noop,
         onOpenInSplit: noop,
         onSelect: noop,
@@ -213,7 +266,6 @@ describe("rendering QuickOpenModal", () => {
         outposts: sampleOutposts,
         quests: sampleQuests,
         recentQuestIds: ["quest-current"],
-        visible: true,
       }),
     );
     expect(markup).toContain("Recent");
@@ -222,6 +274,9 @@ describe("rendering QuickOpenModal", () => {
     expect(markup).toContain("New quest in an Outpost");
     expect(markup).toContain("Open the Workshop");
     expect(markup).toContain("Enter to open");
+    for (const action of quickOpenActions) {
+      expect(markup.split(`>${action.shortcut}<`).length - 1).toBe(1);
+    }
   });
 
   it("renders a full-screen sheet with a Close button on narrow viewports", () => {
@@ -229,16 +284,17 @@ describe("rendering QuickOpenModal", () => {
       createElement(QuickOpenModal, {
         currentRealmId: "realm-personal",
         isNarrow: true,
+        isVisible: true,
         onClose: noop,
         onSelect: noop,
         otherHostRealms: sampleOtherHostRealms,
         outposts: sampleOutposts,
         quests: sampleQuests,
         recentQuestIds: [],
-        visible: true,
       }),
     );
     expect(markup).toContain("Close");
     expect(markup).not.toContain("Enter to open");
+    expect(markup.toLowerCase()).not.toContain("autofocus");
   });
 });

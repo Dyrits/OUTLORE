@@ -2,8 +2,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Text } from "react-native";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { backdropImageOf } from "../../src/foundation/backdrop";
+import { backdropImageOf, pageBackdropOf } from "../../src/foundation/backdrop";
 import { deriveTokens } from "../../src/foundation/deriveTokens";
+import { canvasOf } from "../../src/foundation/islandsRules";
 import { accessibilityQueries, readWebAccessibility } from "../../src/foundation/systemAccessibility";
 import { ThemeProvider, useTheme } from "../../src/foundation/themeContext";
 import { storedThemeOf } from "../../src/foundation/themeRules";
@@ -92,6 +93,22 @@ describe("painting a Custom theme's backdrop", () => {
     const plain = deriveTokens({ ...custom, texture: 0 }, "Dark", "dark");
     expect(backdropImageOf(plain)).toBe(plain.gradientCss);
     expect(backdropImageOf(deriveTokens({ ...custom, gradient: null }, "Dark", "dark"))).toMatch(/^url\(/);
+  });
+
+  it("layers the translucent Islands glow above the Custom backdrop and keeps the opaque canvas fallback beneath", () => {
+    const dark = deriveTokens(custom, "Dark", "dark");
+    const backdrop = backdropImageOf(dark);
+    const cool = canvasOf("cool", dark.colors, "dark");
+    const flat = canvasOf("flat", dark.colors, "dark");
+    const wide = pageBackdropOf({ backdrop, hasRail: true, islandBase: cool.base, islandGlow: cool.glow });
+    expect(cool.glow).not.toBeNull();
+    expect(wide.startsWith(cool.glow ?? "")).toBe(true);
+    expect(wide.indexOf(backdrop ?? "")).toBeGreaterThan((cool.glow ?? "").length);
+    expect(wide.endsWith(cool.base)).toBe(true);
+    expect(pageBackdropOf({ backdrop, hasRail: true, islandBase: flat.base, islandGlow: flat.glow })).toBe(
+      `${backdrop}, ${flat.base}`,
+    );
+    expect(pageBackdropOf({ backdrop, hasRail: false, islandBase: cool.base, islandGlow: cool.glow })).toBe(backdrop);
   });
 });
 

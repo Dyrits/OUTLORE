@@ -1,8 +1,8 @@
-import { fontSizes, fonts, makeThemedStyles, radii, round } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round } from "../foundation/theme";
 
 /** Styles shared by the queued message tray and each of its rows. */
 export const useQueuedMessageStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     actionButton: {
       alignItems: "center",

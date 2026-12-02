@@ -1,33 +1,22 @@
-import { createElement } from "react";
+import { RealmId } from "@outlore/contracts";
+import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { CrestPill, type CrestPillRealm } from "../../src/crest/crestPill";
 import {
-  CrestPill,
-  type CrestPillRealm,
-  CrestView,
   chooseCrestPillStyle,
-  crestColorsOf,
-  crestOf,
+  createCrestPillPreference,
+  crestPillStorageKey,
   crestPillStyleOf,
   crestPillStyles,
-  shieldPath,
-  shuffleCrest,
   useCrestPillStyle,
-} from "../../src/crest";
+} from "../../src/crest/crestPillPreference";
+import { crestLabelOf, crestPillRealmsOf, crestTargetSize, phoneHitSlopOf } from "../../src/crest/crestPillRealms";
+import { crestColorsOf, shieldPath, shuffleCrest } from "../../src/crest/crestRules";
+import { CrestView } from "../../src/crest/crestView";
 import { contrastOf } from "../../src/foundation/colorMix";
 import { emblemPaths, isEmblemName } from "../../src/foundation/emblems";
 import { ThemeProvider } from "../../src/foundation/themeContext";
-
-// The vitest alias replaces react-native-svg with a null stand-in, so this test renders plain SVG elements to inspect shield and emblem markup.
-vi.mock("react-native-svg", async () => {
-  const { createElement: makeElement } = await import("react");
-  return {
-    default: (props: { children?: unknown; stroke?: string; viewBox?: string }) =>
-      makeElement("svg", { stroke: props.stroke, viewBox: props.viewBox }, props.children as never),
-    Path: (props: { d: string; fill?: string; stroke?: string }) =>
-      makeElement("path", { d: props.d, fill: props.fill, stroke: props.stroke }),
-  };
-});
 
 const sampleRealms: ReadonlyArray<CrestPillRealm> = [
   { crest: { emblem: "compass", hue: 38 }, id: "iskios", isReachable: true, key: "local/iskios", name: "Iskios" },
@@ -40,26 +29,17 @@ const renderThemed = (element: ReturnType<typeof createElement>): string =>
     createElement(ThemeProvider, { look: "Dark", realmTheme: { _tag: "Classic", name: "One" } }, element),
   );
 
+const findAll = (node: ReactNode, matches: (props: Record<string, unknown>) => boolean): ReactElement[] => {
+  if (!isValidElement(node)) return Array.isArray(node) ? node.flatMap((child) => findAll(child, matches)) : [];
+  const props = node.props as Record<string, unknown>;
+  return [...(matches(props) ? [node] : []), ...findAll(props.children as ReactNode, matches)];
+};
+
 function StyleProbe() {
   return createElement("span", null, useCrestPillStyle());
 }
 
-describe("deriving and shuffling Realm Crests", () => {
-  it("returns the same emblem and hue for the same Realm identifier", () => {
-    const first = crestOf("realm-personal");
-    const second = crestOf("realm-personal");
-    expect(first).toEqual(second);
-    expect(isEmblemName(first.emblem)).toBe(true);
-    expect(first.hue).toBeGreaterThanOrEqual(0);
-    expect(first.hue).toBeLessThan(360);
-  });
-
-  it("varies default Crests across distinct identifiers", () => {
-    const crests = ["iskios", "personal", "pro", "lab", "sandbox"].map((id) => crestOf(id));
-    const uniquePairs = new Set(crests.map((crest) => `${crest.emblem}:${crest.hue}`));
-    expect(uniquePairs.size).toBeGreaterThan(3);
-  });
-
+describe("shuffling Realm Crests and computing shield colors", () => {
   it("shuffles to a valid emblem and hue with deterministic seeding", () => {
     const seededFirst = shuffleCrest(0.25);
     const seededAgain = shuffleCrest(0.25);
@@ -108,7 +88,70 @@ describe("rendering CrestView", () => {
 });
 
 describe("rendering CrestPill", () => {
-  it("renders Realms as Crest icons with accessible names, unreachable dimming, and an add button", () => {
+  it("names unreachable Realms and expands touch targets to 44 points on a phone", () => {
+    expect(crestTargetSize).toBe(24);
+    expect(phoneHitSlopOf(false)).toBe(0);
+    expect(crestTargetSize + 2 * phoneHitSlopOf(true)).toBe(44);
+    expect(crestLabelOf({ isReachable: true, name: "Work" })).toBe("Work");
+    expect(crestLabelOf({ isReachable: false, name: "Remote Lab" })).toBe("Remote Lab (unreachable)");
+    expect(crestLabelOf({ hostName: "Work Mac", isReachable: true, name: "Iskios" })).toBe("Iskios — Work Mac");
+    expect(crestLabelOf({ hostName: "Work Mac", isReachable: false, name: "Iskios" })).toBe(
+      "Iskios — Work Mac (unreachable)",
+    );
+  });
+
+  it("includes the host name in Crest labels only when Realms span more than one host", () => {
+    const singleHostCards = [
+      {
+        crest: { emblem: "compass", hue: 38 },
+        hostId: "local",
+        hostName: "Local",
+        id: RealmId.make("iskios"),
+        isReachable: true,
+        look: "System" as const,
+        name: "Iskios",
+        position: 0,
+        theme: { _tag: "Classic" as const, name: "Iskios" as const },
+      },
+      {
+        crest: { emblem: "castle", hue: 210 },
+        hostId: "local",
+        hostName: "Local",
+        id: RealmId.make("work"),
+        isReachable: false,
+        look: "Dark" as const,
+        name: "Work",
+        position: 1,
+        theme: { _tag: "Classic" as const, name: "One" as const },
+      },
+    ];
+    expect(crestPillRealmsOf(singleHostCards).map(crestLabelOf)).toEqual(["Iskios", "Work (unreachable)"]);
+
+    const multiHostCards = [
+      singleHostCards[0],
+      {
+        ...singleHostCards[0],
+        hostId: "work-mac",
+        hostName: "Work Mac",
+        isReachable: false,
+      },
+    ];
+    const multiHostPill = crestPillRealmsOf(multiHostCards);
+    expect(multiHostPill.map(crestLabelOf)).toEqual(["Iskios — Local", "Iskios — Work Mac (unreachable)"]);
+
+    const markup = renderThemed(
+      createElement(CrestPill, {
+        activeKey: "local/iskios",
+        onSelectRealm: () => {},
+        realms: multiHostPill,
+        style: "Icons",
+      }),
+    );
+    expect(markup).toContain('aria-label="Iskios — Local"');
+    expect(markup).toContain('aria-label="Iskios — Work Mac (unreachable)"');
+  });
+
+  it("renders Realms as Crest icons with accessible names, unreachable dimming and mark, and an add button", () => {
     const markup = renderThemed(
       createElement(CrestPill, {
         activeKey: "local/iskios",
@@ -123,10 +166,11 @@ describe("rendering CrestPill", () => {
     expect(markup).toContain('aria-label="Remote Lab (unreachable)"');
     expect(markup).toContain('aria-label="Add Realm"');
     expect(markup).toContain(`d="${shieldPath}"`);
+    expect(markup).toContain('data-testid="crest-unreachable"');
     expect(markup).toContain("r-opacity-");
   });
 
-  it("renders Realms as 8px dots with active filled, inactive outlined, and unreachable dimmed", () => {
+  it("renders Realms as dots with active filled, inactive outlined, unreachable dimmed and marked, and hover handlers", () => {
     const markup = renderThemed(
       createElement(CrestPill, {
         activeKey: "local/iskios",
@@ -140,9 +184,30 @@ describe("rendering CrestPill", () => {
     expect(markup).toContain('aria-label="Remote Lab (unreachable)"');
     expect(markup).not.toContain('aria-label="Add Realm"');
     expect(markup).not.toContain(`d="${shieldPath}"`);
+    expect(markup).toContain('data-testid="crest-unreachable"');
     expect(markup).toMatch(/aria-label="Iskios"[^>]*><div[^>]*r-backgroundColor-/);
     expect(markup).toMatch(/aria-label="Work"[^>]*><div(?![^>]*r-backgroundColor-)[^>]*r-borderWidth-/);
     expect(markup).toMatch(/aria-label="Remote Lab \(unreachable\)"[^>]*><div[^>]*r-opacity-/);
+
+    let tree: ReactNode = null;
+    renderThemed(
+      createElement(() => {
+        tree = CrestPill({
+          activeKey: "local/iskios",
+          onSelectRealm: () => {},
+          realms: sampleRealms,
+          style: "Dots",
+        });
+        return null;
+      }),
+    );
+    const buttons = findAll(tree, (props) => props.accessibilityRole === "button");
+    expect(buttons).toHaveLength(3);
+    for (const button of buttons) {
+      const props = button.props as { onHoverIn?: unknown; onHoverOut?: unknown };
+      expect(typeof props.onHoverIn).toBe("function");
+      expect(typeof props.onHoverOut).toBe("function");
+    }
   });
 });
 
@@ -153,6 +218,29 @@ describe("storing the Crest pill display preference", () => {
     expect(crestPillStyleOf("Dots")).toBe("Dots");
     expect(crestPillStyleOf(null)).toBe("Icons");
     expect(crestPillStyleOf("Unknown")).toBe("Icons");
+  });
+
+  it("reads, writes, and notifies listeners through the device storage adapter", () => {
+    const values = new Map<string, string>([[crestPillStorageKey, "Dots"]]);
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        values.set(key, value);
+      },
+    };
+    const preference = createCrestPillPreference(storage);
+    let notifications = 0;
+    const unsubscribe = preference.subscribe(() => {
+      notifications += 1;
+    });
+    expect(preference.read()).toBe("Dots");
+    preference.choose("Icons");
+    expect(preference.read()).toBe("Icons");
+    expect(values.get(crestPillStorageKey)).toBe("Icons");
+    expect(notifications).toBe(1);
+    unsubscribe();
+    preference.choose("Dots");
+    expect(notifications).toBe(1);
   });
 
   it("updates the active preference when chosen", () => {

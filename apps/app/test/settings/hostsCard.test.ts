@@ -1,22 +1,16 @@
 import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { hostEntriesOf } from "../../src/settings/hostEntries";
 import { type HostCardItem, HostsCard } from "../../src/settings/hostsCard";
-
-// The card is drawn with react-native; react-native-web renders the same tree to static markup in Node.
-vi.mock("react-native", async () => await import("react-native-web"));
-vi.mock("react-native-svg", () => ({
-  default: () => null,
-  Path: () => null,
-  Rect: () => null,
-}));
 
 const noop = () => {};
 
 const sampleHosts: readonly HostCardItem[] = [
-  { address: "localhost:4242", id: "local", isLocal: true, isReachable: true, name: "This Mac" },
-  { address: "studio.local", id: "host-studio", isReachable: true, name: "Studio Mac" },
-  { address: "mini.local", id: "host-mini", isReachable: false, name: "Office Mini" },
+  { id: "local", isLocal: true, isReachable: true, name: "This Mac" },
+  { id: "host-studio", isReachable: true, name: "Studio Mac" },
+  { id: "host-laptop", name: "Travel Laptop" },
+  { id: "host-mini", isReachable: false, name: "Office Mini" },
 ];
 
 const findAll = (node: ReactNode, matches: (props: Record<string, unknown>) => boolean): ReactElement[] => {
@@ -42,8 +36,28 @@ const renderCardTree = (props: Parameters<typeof HostsCard>[0]): ReactNode => {
   return tree;
 };
 
+describe("building host entries for the Hosts card", () => {
+  it("reports reachability only for the local computer or the currently active paired host", () => {
+    const entries = hostEntriesOf({
+      activeId: "host-studio",
+      computerName: "This Mac",
+      hasLocalComputer: true,
+      hosts: [
+        { id: "host-studio", name: "Studio Mac" },
+        { id: "host-mini", name: "Office Mini" },
+      ],
+      isActiveReachable: false,
+    });
+    expect(entries).toEqual([
+      { id: "local", isLocal: true, isReachable: true, name: "This Mac" },
+      { id: "host-studio", isReachable: false, name: "Studio Mac" },
+      { id: "host-mini", name: "Office Mini" },
+    ]);
+  });
+});
+
 describe("the Hosts card of the Workshop", () => {
-  it("lists every known host with its address and reachability", () => {
+  it("lists every known host with its current state and no false reachability", () => {
     const markup = renderToStaticMarkup(
       createElement(HostsCard, {
         activeHostId: "host-studio",
@@ -54,13 +68,15 @@ describe("the Hosts card of the Workshop", () => {
     );
 
     expect(markup).toContain("Hosts");
-    expect(markup).toContain("3 hosts");
+    expect(markup).toContain("4 hosts");
     expect(markup).toContain("This Mac");
-    expect(markup).toContain("localhost:4242 · This computer");
+    expect(markup).toContain("This computer");
     expect(markup).toContain("Studio Mac");
-    expect(markup).toContain("studio.local · Reachable");
+    expect(markup).toContain("Reachable");
+    expect(markup).toContain("Travel Laptop");
+    expect(markup).toContain("Paired host");
     expect(markup).toContain("Office Mini");
-    expect(markup).toContain("mini.local · Unreachable");
+    expect(markup).toContain("Unreachable");
   });
 
   it("marks the active host and switches hosts when another row is pressed", () => {
@@ -103,6 +119,37 @@ describe("the Hosts card of the Workshop", () => {
 
     officeRow.onPress();
     expect(chosen).toEqual(["host-mini"]);
+  });
+
+  it("offers Remove only for paired hosts and waits for confirmation before calling onRemoveHost", () => {
+    const removed: string[] = [];
+    const tree = renderCardTree({
+      activeHostId: "local",
+      hosts: sampleHosts,
+      onAddHost: noop,
+      onChooseHost: noop,
+      onRemoveHost: (hostId) => {
+        removed.push(hostId);
+      },
+    });
+
+    const removeButtons = findAll(
+      tree,
+      (props) =>
+        props.accessibilityRole === "button" &&
+        typeof props.accessibilityLabel === "string" &&
+        props.accessibilityLabel.startsWith("Remove "),
+    );
+    expect(removeButtons.map((button) => (button.props as { accessibilityLabel: string }).accessibilityLabel)).toEqual([
+      "Remove Studio Mac",
+      "Remove Travel Laptop",
+      "Remove Office Mini",
+    ]);
+
+    // Pressing Remove opens confirmation instead of removing immediately.
+    const studioRemove = removeButtons[0]?.props as { onPress: () => void };
+    studioRemove.onPress();
+    expect(removed).toEqual([]);
   });
 
   it("provides an Add a host button that triggers pairing", () => {

@@ -28,6 +28,7 @@ files:
   - assets/rose-pine.LICENSE
   - assets/flexoki.LICENSE
   - assets/tokyo-night.LICENSE
+  - assets/tokyonight-nvim.LICENSE
   - package.json
 extraResources:
   - from: dist/whisper

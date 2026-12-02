@@ -1,7 +1,7 @@
 import type { MissionId, OutpostArchivePreview } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
 import { useStyles } from "../foundation/styles";
-import { makeThemedStyles, radii } from "../foundation/theme";
+import { makeThemedStyles, outlineOf, radii } from "../foundation/theme";
 
 /** The quests the owner may carry out of the outpost, each with a checkbox; one at work cannot be chosen. */
 export function QuestChecklist({
@@ -54,7 +54,7 @@ export function QuestChecklist({
 }
 
 const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     box: {
       ...outline,

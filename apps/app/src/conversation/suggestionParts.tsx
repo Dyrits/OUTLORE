@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import type { Runner } from "../editors/runners";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, radii, round } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round } from "../foundation/theme";
 
 // The pieces a suggestion card is built from (conversation panes): its frame, its rows, and the answer it sends.
 
@@ -40,7 +40,7 @@ export function ChoiceRow({
 
 /** The styles of the card, shared with the two cards that draw it. */
 export const useSuggestionStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     card: { ...outline, ...round, backgroundColor: colors.surface, gap: 10, padding: 14 },
     change: { justifyContent: "center", paddingHorizontal: 12 },

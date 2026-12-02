@@ -3,20 +3,11 @@ import { luminanceOf } from "../foundation/colorMix";
 import { emblemPaths } from "../foundation/emblems";
 import { avoidWarmMud, clampForegroundForContrast, oklchToHex } from "../foundation/oklch";
 
-// Pure crest derivation, shuffling, and WCAG-verified shield color math (CHG-0866).
+// Pure crest shuffling and WCAG-verified shield color math (CHG-0866).
 
 const emblemNames: ReadonlyArray<string> = Object.keys(emblemPaths);
 
 const normalizeHue = (hue: number): number => ((Math.round(hue) % 360) + 360) % 360;
-
-const hashText = (text: string): number => {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < text.length; index += 1) {
-    hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return hash >>> 0;
-};
 
 /** The SVG path for a Realm's shield plate on a 24 by 24 viewBox. */
 export const shieldPath = "M12 2l8 3.2v6.3c0 5.1-3.4 8.6-8 10.5-4.6-1.9-8-5.4-8-10.5V5.2z";
@@ -27,17 +18,6 @@ export type CrestColors = {
   readonly ink: string;
   readonly stroke: string;
 };
-
-/** Derives a deterministic default Crest (emblem and hue) from a Realm's identifier. */
-export function crestOf(id: string): RealmCrest {
-  const hash = hashText(id);
-  const emblemIndex = hash % emblemNames.length;
-  const hueHash = Math.imul(hash ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
-  return {
-    emblem: emblemNames[emblemIndex] ?? "compass",
-    hue: hueHash % 360,
-  };
-}
 
 /** Generates a fresh Crest emblem and hue, optionally seeded for deterministic results. */
 export function shuffleCrest(seed: number = Math.random()): RealmCrest {

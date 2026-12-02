@@ -2,7 +2,7 @@ import type { HarnessList } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, radii, round, useTheme } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round, useTheme } from "../foundation/theme";
 import { useFoldState, useOpenFold } from "../ui/fold";
 import { FoldChevron } from "../ui/foldChevron";
 import { handCursor } from "../ui/pointer";
@@ -208,7 +208,7 @@ export function ChainRows({
 }
 
 const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     add: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
     addButton: {

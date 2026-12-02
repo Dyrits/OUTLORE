@@ -1,7 +1,7 @@
 import type { RealmActivity, RealmActivityRow, ThreadId } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
 import { agoOf } from "../../foundation/formatting";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii, stateLabels } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { StateIndicator } from "../../ui/stateMarks";
 
@@ -102,10 +102,18 @@ function ActivityGroup({ heading, now, onOpenRow, rows, selectedThreadId, should
           const placeLabel = row.outpostName ?? "Borderlands";
           const relativeTime = agoOf(row.since, now);
           const errandLabel = row.errandCount === 1 ? "1 errand" : `${row.errandCount} errands`;
+          const rowLabel = [
+            row.title,
+            stateLabels[row.state],
+            placeLabel,
+            relativeTime,
+            ...(row.errandCount > 0 ? [errandLabel] : []),
+          ].join(", ");
           return (
             <Pressable
-              accessibilityLabel={`${row.title}, ${placeLabel}, ${relativeTime}`}
+              accessibilityLabel={rowLabel}
               accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
               key={`${row.missionId}:${row.threadId}`}
               onPress={() => onOpenRow(row)}
               style={(state) => [

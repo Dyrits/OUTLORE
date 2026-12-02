@@ -91,6 +91,7 @@ const failuresOf = (name: string, theme: DerivedTheme, accessibility: Accessibil
     for (const ink of backdropInks) check(`${ink} on gradient ${backdrop}`, theme.colors[ink], backdrop, textFloor);
   const styles = controlStylesOf(theme.colors);
   check("chosen answer", styles.answerTextPrimary.color, styles.answerPrimary.backgroundColor, textFloor);
+  if ("borderColor" in styles.answerPrimary) failures.push(`${name}: answerPrimary overrides edge border`);
   check("primary button", styles.buttonText.color, styles.button.backgroundColor, textFloor);
   return failures;
 };

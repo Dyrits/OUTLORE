@@ -7,29 +7,19 @@ import type {
   WorkspaceChoice,
   WorkspaceId,
 } from "@outlore/contracts";
-import { createElement } from "react";
+import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { ThemeProvider } from "../../src/foundation/theme";
-import {
-  filterOutposts,
-  type OutpostLineItem,
-  orderOutpostLine,
-  RealmSidebar,
-  type RealmSidebarProps,
-} from "../../src/shell/realmSidebar";
+import { RealmSidebar, type RealmSidebarProps } from "../../src/shell/realmSidebar";
+import { ActivitySection } from "../../src/shell/realmSidebar/activitySection";
+import { filterOutposts, type OutpostLineItem, orderOutpostLine } from "../../src/shell/realmSidebar/outpostLineRules";
 
-// React Native renders through react-native-web for static markup checks, and SVG icon paths are not inspected here.
-vi.mock("react-native", async () => await import("react-native-web"));
-vi.mock("react-native-svg", () => ({
-  Circle: () => null,
-  default: () => null,
-  G: () => null,
-  Line: () => null,
-  Path: () => null,
-  Polyline: () => null,
-  Rect: () => null,
-}));
+const findAll = (node: ReactNode, matches: (props: Record<string, unknown>) => boolean): ReactElement[] => {
+  if (!isValidElement(node)) return Array.isArray(node) ? node.flatMap((child) => findAll(child, matches)) : [];
+  const props = node.props as Record<string, unknown>;
+  return [...(matches(props) ? [node] : []), ...findAll(props.children as ReactNode, matches)];
+};
 
 const workspaceId = (value: string) => value as WorkspaceId;
 const missionId = (value: string) => value as MissionId;
@@ -208,6 +198,8 @@ describe("rendering the Realm sidebar", () => {
       chronicleAttentionCount: 4,
       missions,
       outposts,
+      selectedMissionId: missionId("m-pin"),
+      selectedThreadId: threadId("thread-m-run"),
       usageSlot: createElement("span", null, "UsageRingSlot"),
     });
 
@@ -220,13 +212,16 @@ describe("rendering the Realm sidebar", () => {
       "⌘K",
       "Needs you",
       "Approve release notes",
+      'aria-label="Approve release notes, Attention, Borderlands, 5 minutes ago"',
       "Borderlands · 5 minutes ago",
       "Running",
       "Index search tables",
+      'aria-label="Index search tables, Underway, Core, 2 minutes ago, 3 errands"',
       "Core · 2 minutes ago",
       "3 errands",
       "Pinned",
       "Architecture roadmap",
+      'aria-label="Architecture roadmap, Resting, Core"',
       "Outposts",
       "+2",
       "CrestPillSlot",
@@ -235,6 +230,96 @@ describe("rendering the Realm sidebar", () => {
       expect(markup).toContain(expected);
     }
     expect(markup).not.toContain("Quiet backlog quest");
+
+    let sidebarTree: ReactNode = null;
+    renderToStaticMarkup(
+      createElement(
+        ThemeProvider,
+        null,
+        createElement(() => {
+          sidebarTree = RealmSidebar({
+            activity,
+            hostName: "Studio Mac",
+            missions,
+            now,
+            onNewQuestInOutpost: noop,
+            onOpenChannel: noop,
+            onOpenChronicle: noop,
+            onOpenMission: noop,
+            onOpenQuickOpen: noop,
+            onOpenRow: noop,
+            onOpenWorkshop: noop,
+            outposts,
+            realmName: "Iskios",
+            selectedMissionId: missionId("m-pin"),
+            selectedThreadId: threadId("thread-m-run"),
+          });
+          return null;
+        }),
+      ),
+    );
+    const pinRows = findAll(
+      sidebarTree,
+      (props) =>
+        props.accessibilityRole === "button" &&
+        typeof props.accessibilityLabel === "string" &&
+        props.accessibilityLabel.startsWith("Architecture roadmap"),
+    );
+    const firstPin = pinRows[0];
+    expect(firstPin).toBeDefined();
+    expect(
+      firstPin === undefined
+        ? false
+        : (firstPin.props as { accessibilityState?: { selected?: boolean } }).accessibilityState?.selected,
+    ).toBe(true);
+
+    let activityTree: ReactNode = null;
+    renderToStaticMarkup(
+      createElement(
+        ThemeProvider,
+        null,
+        createElement(() => {
+          activityTree = ActivitySection({
+            activity,
+            now,
+            onOpenRow: noop,
+            selectedThreadId: threadId("thread-m-run"),
+          });
+          return null;
+        }),
+      ),
+    );
+    const groups = findAll(activityTree, (props) => Array.isArray(props.rows));
+    const runningGroup = groups.find((group) => (group.props as { heading?: string }).heading === "Running");
+    expect(runningGroup).toBeDefined();
+    let groupTree: ReactNode = null;
+    if (runningGroup !== undefined) {
+      const GroupComponent = runningGroup.type as (props: unknown) => ReactNode;
+      renderToStaticMarkup(
+        createElement(
+          ThemeProvider,
+          null,
+          createElement(() => {
+            groupTree = GroupComponent(runningGroup.props);
+            return null;
+          }),
+        ),
+      );
+    }
+    const runningRows = findAll(
+      groupTree,
+      (props) =>
+        props.accessibilityRole === "button" &&
+        typeof props.accessibilityLabel === "string" &&
+        props.accessibilityLabel.startsWith("Index search tables"),
+    );
+    const firstRunning = runningRows[0];
+    expect(firstRunning).toBeDefined();
+    expect(
+      firstRunning === undefined
+        ? false
+        : (firstRunning.props as { accessibilityState?: { selected?: boolean } }).accessibilityState?.selected,
+    ).toBe(true);
   });
 
   it("hides empty Needs you, Running, and Pinned sections cleanly", () => {

@@ -1,10 +1,10 @@
 import type { Palette } from "./palettes";
-import { fontSizes, fonts, makeThemedStyles, radii, round } from "./theme";
+import { fontSizes, fonts, outlineOf, radii, round } from "./theme";
 import { webStyleOf } from "./webStyle";
 
 /** Builds the shared look of conversations from a reactive palette. */
 export const messageStylesOf = (colors: Palette) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     anchoredReplies: { marginTop: 6 },
     /** The small gold button at a card's top right corner that opens the quest it speaks of. */
@@ -179,6 +179,3 @@ export const messageStylesOf = (colors: Palette) => {
     threadRootRule: { backgroundColor: colors.border, flex: 1, height: 1 },
   } as const;
 };
-
-/** Reactive hook for the shared look of conversations. */
-export const useMessageStyles = makeThemedStyles(messageStylesOf);
