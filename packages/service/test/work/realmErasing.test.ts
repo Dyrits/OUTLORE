@@ -5,7 +5,7 @@ import { SqlClient } from "effect/sql";
 import { writeChoice } from "../../src/connectors/connectorStore.ts";
 import { recoverThreadStates } from "../../src/work/lifecycle.ts";
 import { listArchivedRealms } from "../../src/work/realms.ts";
-import { countRows, makeOutpost, makeQuest, makeRealm, startWork } from "../fixtures/realms.ts";
+import { countRows, eraseArchivedRealm, makeOutpost, makeQuest, makeRealm, startWork } from "../fixtures/realms.ts";
 import { call, send, settle, withService } from "../fixtures/service.ts";
 
 /** Seeds one Realm with an Outpost quest holding messages, a quest at work, a Ritual, lore, a Companion quest, a Chronicler channel and a connector choice. */
@@ -43,7 +43,7 @@ describe("erasing a Realm", () => {
     withService(
       Effect.gen(function* () {
         const pro = yield* makeRealm("Pro");
-        const failure = yield* call({ _tag: "EraseRealm", realmId: pro.id }).pipe(Effect.flip);
+        const failure = yield* call({ _tag: "EraseRealm", archivedAt: 1, realmId: pro.id }).pipe(Effect.flip);
         expect(failure.message).toContain("archived");
       }),
     ),
@@ -64,7 +64,7 @@ describe("erasing a Realm", () => {
         const threadIds = threadsBefore.map((row) => row.id);
         expect(threadIds.length).toBeGreaterThan(0);
         yield* call({ _tag: "DeleteRealm", realmId: pro.id });
-        yield* call({ _tag: "EraseRealm", realmId: pro.id });
+        yield* eraseArchivedRealm(pro.id);
         yield* recoverThreadStates;
         const remaining = yield* Effect.all({
           archived: listArchivedRealms,
@@ -101,7 +101,7 @@ describe("erasing a Realm", () => {
         const kept = yield* makeQuest(defaultRealmId, null);
         const keptOutpost = yield* makeOutpost(defaultRealmId, "home");
         yield* call({ _tag: "DeleteRealm", realmId: pro.id });
-        yield* call({ _tag: "EraseRealm", realmId: pro.id });
+        yield* eraseArchivedRealm(pro.id);
         expect(yield* countRows("missions", `id = '${kept.missionId}'`)).toBe(1);
         expect(yield* countRows("workspaces", `id = '${keptOutpost}'`)).toBe(1);
       }),

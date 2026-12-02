@@ -53,6 +53,8 @@ export const RestoreRealm = Schema.TaggedStruct("RestoreRealm", {
 
 /** Permanently erases an archived Realm and its archived content (second explicit step after archive). */
 export const EraseRealm = Schema.TaggedStruct("EraseRealm", {
+  /** When the archive the owner saw was made: an erase asked of another archive of the Realm is refused. */
+  archivedAt: Schema.Number,
   realmId: RealmId,
 });
 

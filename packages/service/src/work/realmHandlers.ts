@@ -25,7 +25,7 @@ export const realmHandlers = (commands: CommandRunner) => {
   return {
     CreateRealm: (given: typeof CreateRealm.Type) => runChanged(createRealm(given)),
     DeleteRealm: (given: typeof DeleteRealm.Type) => commands.run(deleteRealm(given.realmId)),
-    EraseRealm: (given: typeof EraseRealm.Type) => eraseRealm(given.realmId),
+    EraseRealm: (given: typeof EraseRealm.Type) => eraseRealm(given.realmId, given.archivedAt),
     ListArchivedRealms: () => listArchivedRealms,
     ListRealms: () => listRealms,
     PinOutpost: (given: typeof PinOutpost.Type) => runChanged(pinOutpost(given.outpostId, given.isPinned)),
