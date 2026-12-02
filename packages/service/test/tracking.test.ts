@@ -181,7 +181,7 @@ describe("ending a mission", () => {
 
   it.effect("deletes a quest that used no tokens when it is archived", () =>
     Effect.gen(function* () {
-      const empty = yield* call({ _tag: "StartEmptyQuest", realmId: null, requestId: "empty" });
+      const empty = yield* call({ _tag: "StartEmptyQuest", outpostId: null, requestId: "empty" });
       yield* end(empty.missionId, "Archived");
       expect(summaryOf(yield* list(), empty.missionId)).toBeUndefined();
       expect(summaryOf(yield* list({ isArchived: true }), empty.missionId)).toBeUndefined();
@@ -191,7 +191,7 @@ describe("ending a mission", () => {
 
   it.effect("reports a quest as empty only while it holds no message, no tokens, and no Ritual", () =>
     Effect.gen(function* () {
-      const empty = yield* call({ _tag: "StartEmptyQuest", realmId: null, requestId: "empty" });
+      const empty = yield* call({ _tag: "StartEmptyQuest", outpostId: null, requestId: "empty" });
       const used = yield* idle();
       const missions = yield* list();
       expect(summaryOf(missions, empty.missionId)?.isEmpty).toBe(true);
@@ -236,7 +236,7 @@ describe("archiving done missions automatically", () => {
   it.effect("deletes a Done quest that used no tokens instead of archiving it", () =>
     Effect.gen(function* () {
       yield* updateSettings({ autoArchiveDays: 30, shouldAutoArchive: true });
-      const empty = yield* call({ _tag: "StartEmptyQuest", realmId: null, requestId: "empty" });
+      const empty = yield* call({ _tag: "StartEmptyQuest", outpostId: null, requestId: "empty" });
       yield* end(empty.missionId, "Fulfilled");
       yield* advance(31 * day);
       expect(summaryOf(yield* list(), empty.missionId)).toBeUndefined();

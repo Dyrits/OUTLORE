@@ -16,7 +16,7 @@ import {
   deleteRitualConfirm,
   deleteRitualLoss,
   deleteRitualQuestion,
-  isRealmArchivedOf,
+  isOutpostArchivedOf,
   runIsUnderwayOf,
   takesTurnsIn,
 } from "../../src/rituals/ritualRow";
@@ -24,8 +24,8 @@ import { channelId } from "../../src/shell/paneIds";
 import { paneNotchesOf } from "../../src/shell/paneNotches";
 import { placementsOf } from "../../src/shell/questTree";
 
-// A Ritual among the realm's quests (CHG-0616): the lists ask for the realm's Rituals, place them with the quests of
-// their realm, and draw them with their own look; the composer stays hidden in a Ritual's own conversation, and its
+// A Ritual among the outpost's quests (CHG-0616): the lists ask for the outpost's Rituals, place them with the quests of
+// their outpost, and draw them with their own look; the composer stays hidden in a Ritual's own conversation, and its
 // Delete asks one question naming what is lost.
 
 const usage = { cacheCreation: 0, cacheRead: 0, input: 0, output: 0 };
@@ -62,30 +62,32 @@ const quest = (id: string, ritual: RitualCard | null = null, workspaceId: Worksp
     workspaceId,
     workspaceName: null,
   });
-const realm = (id: string): WorkspaceChoice =>
+const outpost = (id: string): WorkspaceChoice =>
   Schema.decodeUnknownSync(WorkspaceChoice)({ id: id as WorkspaceId, name: id, path: null });
 
-describe("the realm's lists asking for its Rituals", () => {
-  it("sends includeRituals, so the Rituals come with the quests of the realm", () => {
+describe("the outpost's lists asking for its Rituals", () => {
+  it("sends includeRituals, so the Rituals come with the quests of the outpost", () => {
     expect(listedMissions).toMatchObject({ _tag: "ListMissions", includeRituals: true, isArchived: false });
     expect(requestKeyOf(listedMissions)).not.toBe(requestKeyOf(allMissions));
   });
-  it("places a Ritual beside the quests of its realm, or with the realm-less quests in no realm", () => {
+  it("places a Ritual beside the quests of its outpost, or with the outpost-less quests in no outpost", () => {
     const missions = [
       quest("plain"),
       quest("moon", ritualCard(), "ws" as WorkspaceId),
       quest("lost", ritualCard(), "ws" as WorkspaceId),
     ];
-    const placements = placementsOf(missions, [realm("ws")]);
+    const placements = placementsOf(missions, [outpost("ws")]);
     expect(placements.borderlands.map((mission) => mission.id)).toEqual(["plain"]);
-    expect(placements.realms.map((realm) => realm.quests.map((mission) => mission.id))).toEqual([["moon", "lost"]]);
-    const realmless = placementsOf([quest("orphan", ritualCard())], []);
-    expect(realmless.borderlands.map((mission) => mission.id)).toEqual(["orphan"]);
+    expect(placements.outposts.map((outpost) => outpost.quests.map((mission) => mission.id))).toEqual([
+      ["moon", "lost"],
+    ]);
+    const outpostless = placementsOf([quest("orphan", ritualCard())], []);
+    expect(outpostless.borderlands.map((mission) => mission.id)).toEqual(["orphan"]);
   });
 });
 
 describe("a Ritual's row among the quests", () => {
-  it("keeps Rituals and other realms out of the Quests notch status", () => {
+  it("keeps Rituals and other outposts out of the Quests notch status", () => {
     const folded = quest("Morning digest", ritualCard());
     const threadId = ThreadId.make("top");
     const edges = paneNotchesOf({
@@ -93,7 +95,7 @@ describe("a Ritual's row among the quests", () => {
       missionId: folded.id,
       missions: [
         { ...folded, state: "Failed" },
-        { ...quest("Other realm", null, "other" as WorkspaceId), state: "Attention" },
+        { ...quest("Other outpost", null, "other" as WorkspaceId), state: "Attention" },
         quest("Ordinary quest"),
       ],
       openList: () => {},
@@ -116,11 +118,11 @@ describe("a Ritual's row among the quests", () => {
     expect(runIsUnderwayOf(ritualCard({ lastRunState: "Done" }))).toBe(false);
     expect(runIsUnderwayOf(null)).toBe(false);
   });
-  it("marks a Ritual of an archived realm: its realm is missing from the active realms", () => {
+  it("marks a Ritual of an archived outpost: its outpost is missing from the active outposts", () => {
     const mission = quest("moon", ritualCard(), "ws" as WorkspaceId);
-    expect(isRealmArchivedOf(mission, [realm("ws")])).toBe(false);
-    expect(isRealmArchivedOf(mission, [realm("other")])).toBe(true);
-    expect(isRealmArchivedOf(quest("plain"), [])).toBe(false);
+    expect(isOutpostArchivedOf(mission, [outpost("ws")])).toBe(false);
+    expect(isOutpostArchivedOf(mission, [outpost("other")])).toBe(true);
+    expect(isOutpostArchivedOf(quest("plain"), [])).toBe(false);
   });
 });
 
@@ -146,7 +148,7 @@ describe("deleting a Ritual", () => {
 
 describe("scheduling a Ritual from a quest", () => {
   const runner = { accountId: null, effort: "default", harness: "claude", model: "default" } as const;
-  it("sends the origin quest, whose realm the Ritual then takes", () => {
+  it("sends the origin quest, whose outpost the Ritual then takes", () => {
     const request = createRequestOf({
       fallbacks: [],
       instruction: "Digest.",
@@ -165,7 +167,7 @@ describe("scheduling a Ritual from a quest", () => {
       workspacePath: null,
     });
   });
-  it("makes a Ritual of a realm directly, with no origin quest", () => {
+  it("makes a Ritual of an outpost directly, with no origin quest", () => {
     const request = createRequestOf({
       fallbacks: [],
       instruction: "Digest.",
@@ -175,9 +177,9 @@ describe("scheduling a Ritual from a quest", () => {
       schedule: { _tag: "Daily", time: "07:00" },
       scope: [],
       title: "Morning digest",
-      workspacePath: "/realm/workspace",
+      workspacePath: "/outpost/workspace",
     });
     expect(request).not.toHaveProperty("originMissionId");
-    expect(request.workspacePath).toBe("/realm/workspace");
+    expect(request.workspacePath).toBe("/outpost/workspace");
   });
 });

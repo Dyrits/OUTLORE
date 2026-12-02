@@ -93,7 +93,7 @@ export function NewErrandButton({
   );
 }
 
-/** Starts a new quest in the current realm. */
+/** Starts a new quest in the current outpost. */
 export function NewQuestButton({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
   return (
     <Pressable

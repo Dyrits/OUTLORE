@@ -93,7 +93,7 @@ export function Estimates() {
           <Text style={local.caption}>
             A turn with an unknown price or incomplete usage stays unavailable and is never guessed, so known totals may
             understate what was used. Cached input can exceed the other tokens because a conversation's context is read
-            again with each turn. A quest's realm is the one it is in now.
+            again with each turn. A quest's outpost is the one it is in now.
           </Text>
           <Text style={local.caption}>
             Token figures here do not change the tokens that budgets count, which include cache reads.

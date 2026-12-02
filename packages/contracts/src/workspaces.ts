@@ -27,13 +27,13 @@ export const FolderListing = Schema.Struct({
 export type FolderListing = typeof FolderListing.Type;
 
 /**
- * One realm the dashboard can filter by (mission-tracking): its quests share its lore. A realm tied to a folder gives
- * its quests that folder to work in; a realm tied to none has a null path, and its quests work in their scratch folder.
+ * One outpost the dashboard can filter by (mission-tracking): its quests share its lore. An outpost tied to a folder gives
+ * its quests that folder to work in; an outpost tied to none has a null path, and its quests work in their scratch folder.
  */
 export const WorkspaceChoice = Schema.Struct({
   id: WorkspaceId,
   name: Schema.String,
-  /** The realm's folder, or null for a realm tied to no folder. */
+  /** The outpost's folder, or null for an outpost tied to no folder. */
   path: Schema.NullOr(Schema.String),
 });
 export type WorkspaceChoice = typeof WorkspaceChoice.Type;

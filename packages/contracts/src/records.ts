@@ -69,7 +69,7 @@ export const MissionSummary = Schema.Struct({
   /** Whether the owner renamed it, after which `set_mission_title` is refused. */
   isTitleByUser: Schema.Boolean,
   lastActivityAt: Schema.Number,
-  /** A sample of the top thread's last exchange, for the realm's reply line. */
+  /** A sample of the top thread's last exchange, for the outpost's reply line. */
   lastExchange: LastExchange,
   model: ModelChoice,
   /** The question the dashboard asks of it, or null. */

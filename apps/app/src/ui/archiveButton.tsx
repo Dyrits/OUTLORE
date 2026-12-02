@@ -2,7 +2,7 @@ import { Pressable, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { colors } from "../foundation/theme";
 
-/** The archive action for a quest or realm, with the bin icon when the action deletes empty work. */
+/** The archive action for a quest or outpost, with the bin icon when the action deletes empty work. */
 export function ArchiveButton({
   isDelete = false,
   isDisabled = false,

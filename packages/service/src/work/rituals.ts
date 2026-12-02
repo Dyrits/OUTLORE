@@ -9,7 +9,7 @@ import { decodeCompanion, type RitualRow, readRows } from "./ritualStore.ts";
 import { timedSweep } from "./timedSweep.ts";
 import { insertThread } from "./tree.ts";
 
-// Rituals (rituals): an instruction run on a schedule, or by hand; an entity of its realm beside the quests
+// Rituals (rituals): an instruction run on a schedule, or by hand; an entity of its outpost beside the quests
 // (CHG-0616). Its conversation — the mission's top thread — is the run history: each run leaves its trigger line
 // there, then opens an errand beneath the Ritual, and its result line lands when the errand's turn ends. No thread
 // ever takes a turn at the Ritual's top. A failed run falls back through its Ritual's Companion list (fallbackChain.ts).
@@ -77,7 +77,7 @@ const beginRun = Effect.fnUntraced(function* (
 export const runRitual = Effect.fnUntraced(function* (ritualId: string) {
   const [row] = yield* readRows({ id: ritualId });
   if (row === undefined) return yield* notFound("No such Ritual.");
-  if (row.isRealmArchived === 1) return yield* invalid("Restore this Ritual's archived realm before running it.");
+  if (row.isOutpostArchived === 1) return yield* invalid("Restore this Ritual's archived outpost before running it.");
   const threadsToWake = yield* beginRun(row, { kind: "manual" });
   return changed(null, { threadsToWake });
 });

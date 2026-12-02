@@ -9,9 +9,9 @@ import { colors, fontSizes, fonts, radii, stateLabels, stateTones } from "../fou
 import { useEnding } from "../foundation/useEnding";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { EndingConfirmation } from "../quests/missionActions";
-import { DeleteRitualButton, realmArchivedNotice } from "../rituals/ritualCard";
+import { DeleteRitualButton, outpostArchivedNotice } from "../rituals/ritualCard";
 import { nextRunLabelOf, scheduleLabelOf } from "../rituals/ritualLabels";
-import { isRealmArchivedOf } from "../rituals/ritualRow";
+import { isOutpostArchivedOf } from "../rituals/ritualRow";
 import { agoOf } from "./questRecency";
 import { questListRowsOf } from "./questTree";
 import { ArchiveIcon, DeleteIcon } from "./railActions";
@@ -103,14 +103,14 @@ function QuestLine({
 }
 
 /**
- * A Ritual's line on a list of a realm's things (CHG-0616): the moon and its schedule, a dot while a run is
+ * A Ritual's line on a list of an outpost's things (CHG-0616): the moon and its schedule, a dot while a run is
  * underway, dimmed while off, and its runs beneath it as errands. Its only mark is Delete, whose one confirmation
  * names what is lost; a Ritual archives nothing.
  */
 function RitualLine({
   client,
   collapsed,
-  isRealmArchived,
+  isOutpostArchived,
   mission,
   now,
   onOpen,
@@ -121,7 +121,7 @@ function RitualLine({
 }: {
   client: ServiceClient;
   collapsed: ReadonlySet<string>;
-  isRealmArchived: boolean;
+  isOutpostArchived: boolean;
   mission: MissionSummary;
   now: number;
   onOpen: (missionId: MissionId) => void;
@@ -180,7 +180,7 @@ function RitualLine({
           <DeleteRitualButton client={client} onError={setError} ritualId={ritual.id} title={mission.title} />
         </View>
       )}
-      {isRealmArchived && <Text style={[local.meta, { paddingLeft: 22 }]}>{realmArchivedNotice}</Text>}
+      {isOutpostArchived && <Text style={[local.meta, { paddingLeft: 22 }]}>{outpostArchivedNotice}</Text>}
       {questListRowsOf(mission, threads, collapsed, shouldShowAgentThreads)
         // The Ritual's own row is drawn above; only its runs' errand rows follow beneath it.
         .flatMap(({ depth, hasChildren, id, thread }) =>
@@ -218,7 +218,7 @@ export function QuestTreeLines({
   onOpen,
   onOpenThread,
   onToggle,
-  realms = [],
+  outposts = [],
   shouldShowAgentThreads,
 }: {
   client: ServiceClient;
@@ -230,8 +230,8 @@ export function QuestTreeLines({
   onOpen: (missionId: MissionId) => void;
   onOpenThread: (missionId: MissionId, threadId: ThreadId) => void;
   onToggle: (id: string) => void;
-  /** The active realms, from which a missing one means a Ritual's realm is archived. */
-  realms?: ReadonlyArray<WorkspaceChoice>;
+  /** The active outposts, from which a missing one means a Ritual's outpost is archived. */
+  outposts?: ReadonlyArray<WorkspaceChoice>;
   shouldShowAgentThreads: boolean;
 }) {
   const ritual = mission.ritual;
@@ -243,7 +243,7 @@ export function QuestTreeLines({
       <RitualLine
         client={client}
         collapsed={collapsed}
-        isRealmArchived={isRealmArchivedOf(mission, realms)}
+        isOutpostArchived={isOutpostArchivedOf(mission, outposts)}
         mission={mission}
         now={now}
         onOpen={onOpen}

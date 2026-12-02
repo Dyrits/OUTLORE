@@ -18,8 +18,8 @@ const runStateColors = {
   Underway: colors.underwayText,
 } as const satisfies Record<RitualRunState, string>;
 
-/** Why a Ritual of an archived realm stays off and cannot run. */
-export const realmArchivedNotice = "Realm archived: restore it to switch this Ritual on.";
+/** Why a Ritual of an archived outpost stays off and cannot run. */
+export const outpostArchivedNotice = "Outpost archived: restore it to switch this Ritual on.";
 
 /** Switches a Ritual on or off, keeping everything else as it is. */
 export const setRitualOn = (client: ServiceClient, ritual: Ritual, isOn: boolean) =>
@@ -44,7 +44,7 @@ export function RunNowButton({
   ritualId,
 }: {
   client: ServiceClient;
-  /** Whether the Ritual's realm is archived, which keeps it from running. */
+  /** Whether the Ritual's outpost is archived, which keeps it from running. */
   isBlocked?: boolean;
   isInHeader?: boolean;
   isUnderway: boolean;
@@ -190,7 +190,7 @@ export function RitualSwitch({
   ritual,
 }: {
   client: ServiceClient;
-  /** Whether the Ritual's realm is archived, which keeps it off. */
+  /** Whether the Ritual's outpost is archived, which keeps it off. */
   isDisabled: boolean;
   onError: (message: string | null) => void;
   ritual: Ritual;

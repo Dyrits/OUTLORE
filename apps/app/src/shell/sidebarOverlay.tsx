@@ -5,7 +5,7 @@ import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
 import { colors } from "../foundation/theme";
 
 // The panel is moved off the window with a transform, not unmounted: the sidebar keeps its folds and its open dialogs
-// (a new realm, a confirmation of a move) when the pointer leaves, and a dialog is not closed under the owner's hand.
+// (a new outpost, a confirmation of a move) when the pointer leaves, and a dialog is not closed under the owner's hand.
 const slide = { transitionDuration: "140ms", transitionProperty: "transform" } as object;
 
 /**

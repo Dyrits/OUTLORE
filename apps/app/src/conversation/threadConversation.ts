@@ -12,7 +12,7 @@ import { newRequestId } from "../foundation/client";
 import { type Comment, messageWithComments } from "./comments";
 
 /** The small differences between Chronicler and a quest conversation. Comments stay quest-only (thread-messaging). */
-export type ConversationOptions = { isChronicler: boolean; realmPath: string | null; viewing: Viewing | null };
+export type ConversationOptions = { isChronicler: boolean; outpostPath: string | null; viewing: Viewing | null };
 
 /** Delivery and placeholder decisions shared by both conversation panes. */
 export const conversationStateOf = (state: string, isInTurn: boolean, name: string) => ({
@@ -49,7 +49,7 @@ export const sendConversationMessage = async (given: {
     requestId: newRequestId(),
     text,
     threadId: given.threadId,
-    ...(given.options.isChronicler ? { realmPath: given.options.realmPath } : {}),
+    ...(given.options.isChronicler ? { outpostPath: given.options.outpostPath } : {}),
     ...(given.sendToParent == null ? {} : { sendToParent: given.sendToParent }),
     ...(given.options.viewing === null ? {} : { viewing: given.options.viewing }),
   });

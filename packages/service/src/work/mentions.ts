@@ -12,7 +12,7 @@ import { SqlClient } from "effect/sql";
 import { readMissionSummaryMap } from "./matching.ts";
 import { isNotBeingDeletedOf, isQuestKindOf, isQuestStandingOf, unarchivedStandings } from "./questVisibility.ts";
 
-// Quests, errands, and realms the owner names with `#` (thread-messaging, Who can message whom; CHG-0181, CHG-0777): what the
+// Quests, errands, and outposts the owner names with `#` (thread-messaging, Who can message whom; CHG-0181, CHG-0777): what the
 // menu offers, the reference appended to the message the harness reads, and what a mention opens for the turn it reaches.
 
 /** A thread of a quest not archived. */
@@ -50,13 +50,13 @@ const trailOf = (thread: ThreadRow, byId: ReadonlyMap<string, ThreadRow>, questT
 };
 
 /**
- * Every quest not archived with its errands beneath it, latest activity first, then every realm by name. Chronicler's own
+ * Every quest not archived with its errands beneath it, latest activity first, then every outpost by name. Chronicler's own
  * quest and threads being deleted are never offered.
  */
 export const listMentionables = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
-  const quests = yield* sql<{ id: string; title: string; realmName: string | null }>`
-    SELECT m.id, m.title, w.name AS realmName FROM missions m
+  const quests = yield* sql<{ id: string; title: string; outpostName: string | null }>`
+    SELECT m.id, m.title, w.name AS outpostName FROM missions m
       JOIN threads top ON top.id = m.top_thread_id LEFT JOIN workspaces w ON w.id = top.workspace_id
     WHERE ${isOpenQuestOf(sql)} AND ${isNotBeingDeletedOf(sql, "top")}
     ORDER BY m.last_activity_at DESC`;
@@ -65,18 +65,18 @@ export const listMentionables = Effect.gen(function* () {
       JOIN missions m ON m.id = t.mission_id
     WHERE ${isOpenQuestOf(sql)} AND ${isNotBeingDeletedOf(sql)}
     ORDER BY t.rowid`;
-  const realms = yield* sql<{ id: string; name: string; path: string | null }>`
+  const outposts = yield* sql<{ id: string; name: string; path: string | null }>`
     SELECT id, name, path FROM workspaces WHERE archived_at IS NULL ORDER BY name COLLATE NOCASE`;
   const byId = new Map(threads.map((thread) => [thread.id, thread]));
   return [
     ...quests.flatMap(
       (quest): ReadonlyArray<Mentionable> => [
-        { detail: quest.realmName, id: quest.id, kind: "quest", trail: [quest.title] },
+        { detail: quest.outpostName, id: quest.id, kind: "quest", trail: [quest.title] },
         ...threads
           .filter((thread) => thread.missionId === quest.id && thread.parentId !== null)
           .map(
             (thread): Mentionable => ({
-              detail: quest.realmName,
+              detail: quest.outpostName,
               id: thread.id,
               kind: "side-quest",
               trail: trailOf(thread, byId, quest.title),
@@ -84,7 +84,9 @@ export const listMentionables = Effect.gen(function* () {
           ),
       ],
     ),
-    ...realms.map((realm): Mentionable => ({ detail: realm.path, id: realm.id, kind: "realm", trail: [realm.name] })),
+    ...outposts.map(
+      (outpost): Mentionable => ({ detail: outpost.path, id: outpost.id, kind: "outpost", trail: [outpost.name] }),
+    ),
   ];
 });
 
@@ -97,7 +99,7 @@ const readSideQuest = Effect.fnUntraced(function* (threadId: string) {
   return row ?? null;
 });
 
-/** A quest not archived, nor Chronicler's own, with its state and realm; empty when there is none. */
+/** A quest not archived, nor Chronicler's own, with its state and outpost; empty when there is none. */
 const readQuest = Effect.fnUntraced(function* (missionId: string) {
   const sql = yield* SqlClient.SqlClient;
   const rows = yield* sql<{
@@ -126,20 +128,20 @@ type ResolvedMention = {
   readonly readableQuest: string | null;
 };
 
-/** The words for a quest's realm, as the receiving thread reads them. */
-const realmLabelOf = (quest: { readonly workspaceName: string | null }) =>
-  quest.workspaceName === null ? "no realm" : `realm ${quest.workspaceName}`;
+/** The words for a quest's outpost, as the receiving thread reads them. */
+const outpostLabelOf = (quest: { readonly workspaceName: string | null }) =>
+  quest.workspaceName === null ? "no outpost" : `outpost ${quest.workspaceName}`;
 
-const resolveRealmMention = Effect.fnUntraced(function* (reference: MentionReference) {
+const resolveOutpostMention = Effect.fnUntraced(function* (reference: MentionReference) {
   const sql = yield* SqlClient.SqlClient;
   const token = mentionTokenOf(reference);
-  const [realm] = yield* sql<{ name: string; path: string | null }>`
+  const [outpost] = yield* sql<{ name: string; path: string | null }>`
       SELECT name, path FROM workspaces WHERE id = ${reference.id}`;
   const line =
-    realm === undefined
-      ? `${token} = no realm has this id any more.`
-      : `${token} = Realm "${realm.name}" (id ${reference.id}, ${realm.path === null ? "tied to no folder" : `folder ${realm.path}`}).`;
-  // A realm is context only: it opens no quest and no thread.
+    outpost === undefined
+      ? `${token} = no outpost has this id any more.`
+      : `${token} = Outpost "${outpost.name}" (id ${reference.id}, ${outpost.path === null ? "tied to no folder" : `folder ${outpost.path}`}).`;
+  // An outpost is context only: it opens no quest and no thread.
   return { line, reachableThread: null, readableQuest: null } satisfies ResolvedMention;
 });
 
@@ -150,7 +152,7 @@ const resolveQuestMention = Effect.fnUntraced(function* (reference: MentionRefer
   if (quest === undefined)
     return { line: `${token} = no open ${reference.kind} has this id: it was archived or deleted.`, ...grants };
   return {
-    line: `${token} = Quest "${quest.title}" (id ${quest.id}, state ${quest.state}, ${realmLabelOf(quest)}, top thread id ${quest.topThreadId}). This turn you may read its journal with read_journal (mission ${quest.id}) and message its top thread with send_thread_message.`,
+    line: `${token} = Quest "${quest.title}" (id ${quest.id}, state ${quest.state}, ${outpostLabelOf(quest)}, top thread id ${quest.topThreadId}). This turn you may read its journal with read_journal (mission ${quest.id}) and message its top thread with send_thread_message.`,
     ...grants,
   } satisfies ResolvedMention;
 });
@@ -168,14 +170,14 @@ const resolveSideQuestMention = Effect.fnUntraced(function* (reference: MentionR
     return { line: `${token} = no open ${reference.kind} has this id: it was archived or deleted.`, ...grants };
   const [thread] = yield* sql<{ title: string }>`SELECT title FROM threads WHERE id = ${reference.id}`;
   return {
-    line: `${token} = Errand "${thread?.title ?? ""}" of quest "${quest.title}" (thread id ${reference.id}, state ${sideQuest.state}, quest id ${quest.id}, ${realmLabelOf(quest)}). This turn you may read its quest's journal with read_journal (mission ${quest.id}) and message it with send_thread_message.`,
+    line: `${token} = Errand "${thread?.title ?? ""}" of quest "${quest.title}" (thread id ${reference.id}, state ${sideQuest.state}, quest id ${quest.id}, ${outpostLabelOf(quest)}). This turn you may read its quest's journal with read_journal (mission ${quest.id}) and message it with send_thread_message.`,
     ...grants,
   } satisfies ResolvedMention;
 });
 
 const resolvers = {
+  outpost: resolveOutpostMention,
   quest: resolveQuestMention,
-  realm: resolveRealmMention,
   "side-quest": resolveSideQuestMention,
 } satisfies Record<MentionReference["kind"], (reference: MentionReference) => unknown>;
 
@@ -189,7 +191,7 @@ export const pathNoteOf = (text: string) => {
 };
 
 /**
- * What the owner's message tells its receiving thread about the quests, errands, and realms it mentions: a block
+ * What the owner's message tells its receiving thread about the quests, errands, and outposts it mentions: a block
  * appended after the owner's own words, which stay as typed; empty when it mentions none.
  */
 export const readMentionNote = Effect.fnUntraced(function* (text: string) {

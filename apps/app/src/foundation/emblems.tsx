@@ -30,7 +30,7 @@ export const crossedSwordsPaths = [
   "M10.5 8.5L6 4H4v2l4.5 4.5M19 13l-6 6M17 17l3 3",
 ] as const;
 
-/** The names of the emblems a realm or a quest can wear. */
+/** The names of the emblems an outpost or a quest can wear. */
 export type EmblemName = keyof typeof emblemPaths;
 
 /** Whether a name read from storage is an emblem of the table: an own key, never an inherited one such as "constructor". */

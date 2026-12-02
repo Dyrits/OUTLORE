@@ -21,7 +21,7 @@ type QuestThread = {
   readonly parentId: string | null;
   readonly missionId: string;
   readonly topThreadId: string;
-  readonly realmId: string;
+  readonly outpostId: string;
   readonly state: ThreadState;
   readonly questTitle: string;
   readonly messageId: string | null;
@@ -32,7 +32,7 @@ const postDueMissives = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const now = yield* Clock.currentTimeMillis;
   const threads = yield* sql<QuestThread>`
-    SELECT t.id, t.parent_id AS parentId, m.id AS missionId, top.id AS topThreadId, w.id AS realmId,
+    SELECT t.id, t.parent_id AS parentId, m.id AS missionId, top.id AS topThreadId, w.id AS outpostId,
       t.state, m.title AS questTitle, last.id AS messageId, last.sent_at AS lastMessageAt
     FROM threads t JOIN missions m ON m.id = t.mission_id
       JOIN threads top ON top.id = m.top_thread_id JOIN workspaces w ON w.id = top.workspace_id
@@ -67,7 +67,7 @@ const postDueMissives = Effect.gen(function* () {
       return [{ state, thread }];
     });
     if (due.length === 0) continue;
-    const channel = yield* ensureGuildmaster(top.realmId);
+    const channel = yield* ensureGuildmaster(top.outpostId);
     const lines = [plainTitleOf(top.questTitle)];
     for (const [state, warnings] of Map.groupBy(due, (warning) => warning.state)) {
       const hasQuest = warnings.some(({ thread }) => thread === top);

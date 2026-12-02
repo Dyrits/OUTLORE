@@ -7,7 +7,7 @@ import { TimeOfDay } from "./ritualSchedules.ts";
 export const BackgroundCheckIns = Schema.Struct({
   companion: BackupCompanion,
   isEnabled: Schema.Boolean,
+  outpostIds: Schema.Array(WorkspaceId).check(Schema.isMinLength(1)),
   paidFallback: Schema.NullOr(BackupCompanion),
-  realmIds: Schema.Array(WorkspaceId).check(Schema.isMinLength(1)),
   time: TimeOfDay,
 });

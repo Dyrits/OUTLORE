@@ -32,7 +32,7 @@ export type ListState = {
 
 export const initialListState: ListState = { category: null, chosen: 0 };
 
-/** What the list is built from. `mentions` is null where a `#` or a `+` offers nothing; `hasFolder` is whether the message is written in a realm with a folder. */
+/** What the list is built from. `mentions` is null where a `#` or a `+` offers nothing; `hasFolder` is whether the message is written in an outpost with a folder. */
 export type ListSource = {
   /** The models of the signed-in accounts an `@` offers; empty while loading. */
   readonly companions: ReadonlyArray<CompanionChoice>;
@@ -88,7 +88,7 @@ const rowsByMark = {
 /** Whether the trigger's mark opens categories under a bare mark: `#` and `@` do. */
 const hasCategories = (trigger: Trigger) => ["mention", "companion"].includes(markNameOf(trigger.character) ?? "");
 
-/** The lines a trigger offers: skills for `$`, the workspace's paths for `+`, quests, errands, and realms for `#`, the Companion models for `@`. */
+/** The lines a trigger offers: skills for `$`, the workspace's paths for `+`, quests, errands, and outposts for `#`, the Companion models for `@`. */
 const rowsOf = (source: ListSource, state: ListState): ReadonlyArray<MenuRow> => {
   const { trigger } = source;
   const mark = trigger === null ? null : markNameOf(trigger.character);

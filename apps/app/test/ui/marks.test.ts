@@ -13,7 +13,7 @@ describe("the message marks as the composer reads them", () => {
   });
 
   it("draws only the chip kinds its marks declare", () => {
-    const mentionKinds = (["quest", "side-quest", "realm"] as const).map(
+    const mentionKinds = (["quest", "side-quest", "outpost"] as const).map(
       (kind) => chipOfMentionable({ detail: null, id: "x1", kind, trail: ["T"] }).kind,
     );
     for (const kind of mentionKinds) expect(messageMarks.mention.chipKinds).toContain(kind);

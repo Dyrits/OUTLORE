@@ -106,7 +106,7 @@ const validateTarget = Effect.fnUntraced(function* (id: string, cwd: string | nu
   if (typeof id !== "string" || id.length === 0 || id.length > 4096)
     return yield* invalid("Invalid terminal identifier.");
   if (cwd !== null && (typeof cwd !== "string" || !isAbsolute(cwd)))
-    return yield* invalid("Choose an absolute realm folder.");
+    return yield* invalid("Choose an absolute outpost folder.");
 });
 
 /**

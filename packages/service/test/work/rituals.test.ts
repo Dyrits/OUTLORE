@@ -175,9 +175,9 @@ describe("a Ritual's reviewed scope", () => {
       const created = yield* withScope("Hello", [{ operation: "Archive", payload: null, target: quest.missionId }]);
       const done = yield* runErrandDetail(created);
       const errandId = done.thread.id;
-      expect(yield* tool(errandId, "create_realm", { name: "Ideas" })).toContain("Only Chronicler makes realms");
-      expect(yield* tool(errandId, "rename_realm", { name: "Ideas", realm: "Borderlands" })).toContain(
-        "Only Chronicler renames realms",
+      expect(yield* tool(errandId, "create_outpost", { name: "Ideas" })).toContain("Only Chronicler makes outposts");
+      expect(yield* tool(errandId, "rename_outpost", { name: "Ideas", outpost: "Borderlands" })).toContain(
+        "Only Chronicler renames outposts",
       );
       const settingArgs = { setting: "shouldShowFinishedQuests", value: "true" };
       expect(yield* tool(quest.threadId, "change_setting", settingArgs)).toContain(

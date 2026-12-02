@@ -16,15 +16,15 @@ import {
 } from "../foundation/labels";
 import { styles } from "../foundation/styles";
 import { colors, fontSizes, fonts, outline, radii, stateLabels, stateTones } from "../foundation/theme";
-import { RealmArchiveAction } from "../realms/realmArchiveAction";
-import { RealmName } from "../realms/realmName";
+import { OutpostArchiveAction } from "../outposts/outpostArchiveAction";
+import { OutpostName } from "../outposts/outpostName";
 import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
 import { RitualControls } from "../rituals/rituals";
 import { Button } from "../ui/button";
 import { ProviderMark } from "../ui/providerMarks";
 import { RowChevron, RowIcon, type RowIconName } from "../ui/rowIcons";
 import { MissionEndingActions, MissionTitle } from "./missionActions";
-import { QuestRealm } from "./questRealm";
+import { QuestOutpost } from "./questOutpost";
 
 /** A labelled group of rows in a rounded card, as in the quest's side panel; the rows are set apart by thin rules. */
 export function Group({ children, label }: { children: ReactNode; label: string }) {
@@ -182,11 +182,11 @@ export function QuestSidebar({
         <Group label="Knows">
           <Row icon="book" label="Journal" onPress={onOpenJournal} value="Where it stands" />
           {thread?.sideQuest == null && mission.ritual === null && (
-            <QuestRealm
+            <QuestOutpost
               client={client}
               mission={mission}
               renderRow={(onPress) => (
-                <Row icon="state" label="Realm" onPress={onPress} value={mission.workspaceName ?? "None"} />
+                <Row icon="state" label="Outpost" onPress={onPress} value={mission.workspaceName ?? "None"} />
               )}
             />
           )}
@@ -203,13 +203,13 @@ export function QuestSidebar({
           {thread?.spends}
           <Row icon="wallet" label="Quest budget" onPress={onOpenBudget} value={budgetValueOf(mission.budget)} />
           <Row icon="chart" label="Quest usage" value={usedTextOf(mission.consumption)} />
-          {/* An ordinary quest schedules its work for a Ritual: the form takes the quest's realm and keeps a link (CHG-0616);
+          {/* An ordinary quest schedules its work for a Ritual: the form takes the quest's outpost and keeps a link (CHG-0616);
               it opens as the conversation area's own screen (CHG-0643), covered quests staying beneath it. */}
           {mission.ritual === null && thread?.sideQuest == null && mission.state !== "Archived" && (
             <Row
               icon="moon"
               label="Schedule as a Ritual"
-              onPress={() => openRitualForm({ kind: "create", originMissionId: mission.id, realmPath: null })}
+              onPress={() => openRitualForm({ kind: "create", originMissionId: mission.id, outpostPath: null })}
             />
           )}
           {/* Archive and completion live in the header, while restore or reopen appears here for archived work. */}
@@ -332,22 +332,22 @@ function QuestLedger({
 }
 
 /**
- * What the board's side panel shows for a realm while no quest is chosen: its name, its folder, the ledger
+ * What the board's side panel shows for an outpost while no quest is chosen: its name, its folder, the ledger
  * of its quests, and those needing the owner or underway.
  */
-export const RealmPanel = memo(function RealmPanel({
+export const OutpostPanel = memo(function OutpostPanel({
   client,
   missions,
   onOpenLore,
   onSelect,
-  realm,
+  outpost,
 }: {
   client: ServiceClient;
   missions: ReadonlyArray<MissionSummary>;
-  /** Opens the lore kept for this realm. */
+  /** Opens the lore kept for this outpost. */
   onOpenLore: () => void;
   onSelect: (id: MissionId) => void;
-  realm: WorkspaceChoice;
+  outpost: WorkspaceChoice;
 }) {
   const lastActivity = missions.length === 0 ? null : Math.max(...missions.map((mission) => mission.lastActivityAt));
   const cost = costTextOf({
@@ -360,12 +360,12 @@ export const RealmPanel = memo(function RealmPanel({
     <View style={local.panel}>
       <ScrollView contentContainerStyle={local.content} style={styles.flex}>
         <View style={local.hero}>
-          <Text style={local.kicker}>Realm</Text>
+          <Text style={local.kicker}>Outpost</Text>
           <View style={local.heroRow}>
-            <RealmName client={client} realm={realm} textStyle={local.heroName} />
+            <OutpostName client={client} outpost={outpost} textStyle={local.heroName} />
           </View>
           <Text numberOfLines={2} style={local.meta}>
-            {realm.path ?? "Tied to no folder"}
+            {outpost.path ?? "Tied to no folder"}
           </Text>
         </View>
         <Group label="Details">
@@ -378,11 +378,11 @@ export const RealmPanel = memo(function RealmPanel({
           <Row label="Spent" value={spentText} />
         </Group>
         <Group label="Lore">
-          <Row label="What this realm has learned" onPress={onOpenLore} />
+          <Row label="What this outpost has learned" onPress={onOpenLore} />
         </Group>
-        <ConnectorChoicePanel client={client} key={realm.id} level={{ _tag: "Realm", realmId: realm.id }} />
+        <ConnectorChoicePanel client={client} key={outpost.id} level={{ _tag: "Outpost", outpostId: outpost.id }} />
         <QuestLedger missions={missions} onSelect={onSelect} />
-        <RealmArchiveAction client={client} workspaceId={realm.id} />
+        <OutpostArchiveAction client={client} workspaceId={outpost.id} />
       </ScrollView>
     </View>
   );

@@ -6,7 +6,7 @@ import { advance } from "../fixtures/rituals.ts";
 import { call, read, withService as runIn } from "../fixtures/service.ts";
 
 // A scheduled Ritual run whose start fails is made visible, and leaves no half-made run (rituals, fault injection).
-// A Ritual is an entity of its realm (CHG-0616): the failure line lands in its conversation, and its conversation
+// A Ritual is an entity of its outpost (CHG-0616): the failure line lands in its conversation, and its conversation
 // thread stays Resting — no errand was opened, and nothing woke it.
 
 const claude: RitualCompanion = { accountId: null, effort: "default", harness: "claude", model: "claude-sonnet-5-5" };

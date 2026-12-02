@@ -34,7 +34,7 @@ describe("taking structural actions the owner's message names", () => {
   it.live("deletes a quest that used no tokens and holds no message when it archives it", () =>
     Effect.gen(function* () {
       const place = yield* guildmaster;
-      const empty = yield* call({ _tag: "StartEmptyQuest", realmId: null, requestId: "empty" });
+      const empty = yield* call({ _tag: "StartEmptyQuest", outpostId: null, requestId: "empty" });
       yield* say(place.threadId, `Please archive Quest.\n${archiveQuest(empty.missionId)}`);
       const detail = yield* settle(place.missionId, isIdle, place.threadId);
       expect(lastAgentText(detail)).toContain('Deleted "Quest"');
@@ -42,16 +42,16 @@ describe("taking structural actions the owner's message names", () => {
     }).pipe(Effect.provide(setup().layer)),
   );
 
-  it.live("runs a realm change and a setting change the owner named exactly, with no question", () =>
+  it.live("runs an outpost change and a setting change the owner named exactly, with no question", () =>
     Effect.gen(function* () {
       const place = yield* guildmaster;
-      yield* call({ _tag: "CreateRealm", name: "Ideas", path: null });
+      yield* call({ _tag: "CreateOutpost", name: "Ideas", path: null });
       yield* say(
         place.threadId,
-        `Rename the realm Ideas to Notions.\ncall rename_realm ${JSON.stringify({ name: "Notions", realm: "Ideas" })}`,
+        `Rename the outpost Ideas to Notions.\ncall rename_outpost ${JSON.stringify({ name: "Notions", outpost: "Ideas" })}`,
       );
       expect(openQuestions(yield* settle(place.missionId, isIdle, place.threadId))).toEqual([]);
-      expect((yield* listed).workspaces.map((realm) => realm.name)).toEqual(["notions"]);
+      expect((yield* listed).workspaces.map((outpost) => outpost.name)).toEqual(["notions"]);
       yield* say(
         place.threadId,
         `Set shouldShowFinishedQuests to true.\ncall change_setting ${JSON.stringify({ setting: "shouldShowFinishedQuests", value: "true" })}`,

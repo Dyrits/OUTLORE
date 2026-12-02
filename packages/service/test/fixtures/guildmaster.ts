@@ -23,8 +23,8 @@ export const listed = call({ _tag: "ListMissions", isArchived: false, search: nu
 export const guildmaster = call({ _tag: "ReadGuildmaster" });
 
 /** Writes to the Guildmaster as the owner; the fake harness runs the scripted `call` line as its agent would. */
-export const say = (threadId: ThreadId, text: string, realmPath: string | null = null) =>
-  call({ _tag: "SendMessage", delivery: null, realmPath, requestId: crypto.randomUUID(), text, threadId });
+export const say = (threadId: ThreadId, text: string, outpostPath: string | null = null) =>
+  call({ _tag: "SendMessage", delivery: null, outpostPath, requestId: crypto.randomUUID(), text, threadId });
 
 /** Drives the owner's actual one-click approval for successful management fixtures. */
 export const approvedCall = (place: { missionId: MissionId; threadId: ThreadId }, name: string, args: object) =>

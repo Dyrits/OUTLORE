@@ -9,8 +9,8 @@ import type { CommandRunner } from "./commands.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { actOnMission, readControlHistory, refuseAction } from "./guildmaster.ts";
 import { readAppGuideByGuildmaster } from "./guildmasterGuide.ts";
+import { createOutpostByGuildmaster, renameOutpostByGuildmaster } from "./guildmasterOutposts.ts";
 import { withProvenance } from "./guildmasterProvenance.ts";
-import { createRealmByGuildmaster, renameRealmByGuildmaster } from "./guildmasterRealms.ts";
 import { changeSettingByGuildmaster, readSettingsByGuildmaster } from "./guildmasterSettings.ts";
 import { journalToolsOf } from "./journalTools.ts";
 import { loreToolsOf } from "./loreTools.ts";
@@ -122,9 +122,9 @@ export const makeToolHandlers = (dependencies: {
       withProvenance(approvals, commit, threadId, "change_setting", args, (authorize) =>
         runTool(authorize(changeSettingByGuildmaster(threadId, args))),
       ),
-    create_realm: (threadId, args) =>
-      withProvenance(approvals, commit, threadId, "create_realm", args, (authorize) =>
-        runTool(authorize(createRealmByGuildmaster(threadId, args))),
+    create_outpost: (threadId, args) =>
+      withProvenance(approvals, commit, threadId, "create_outpost", args, (authorize) =>
+        runTool(authorize(createOutpostByGuildmaster(threadId, args))),
       ),
     create_ritual: (threadId, args) =>
       withProvenance(approvals, commit, threadId, "create_ritual", args, (authorize) =>
@@ -149,9 +149,9 @@ export const makeToolHandlers = (dependencies: {
     read_control_history: (threadId, args) => commit(readControlHistory(threadId, args)),
     read_parent_messages: (threadId, args) => commit(readParentMessages(threadId, args)),
     read_settings: (threadId) => runTool(readSettingsByGuildmaster(threadId)),
-    rename_realm: (threadId, args) =>
-      withProvenance(approvals, commit, threadId, "rename_realm", args, (authorize) =>
-        runTool(authorize(renameRealmByGuildmaster(threadId, args))),
+    rename_outpost: (threadId, args) =>
+      withProvenance(approvals, commit, threadId, "rename_outpost", args, (authorize) =>
+        runTool(authorize(renameOutpostByGuildmaster(threadId, args))),
       ),
     report_result: (threadId, { includeContext, journal, result }) =>
       journal.trim() === ""

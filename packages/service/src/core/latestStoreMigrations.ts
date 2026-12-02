@@ -1,6 +1,12 @@
-import { realmSlugOf } from "@outlore/contracts";
+import { outpostSlugOf } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+
+/** Whether a SQLite table already defines the given column. */
+const hasColumn = (sql: SqlClient.SqlClient, table: string, column: string) =>
+  sql<{ name: string }>`SELECT name FROM pragma_table_info(${table}) WHERE name = ${column}`.pipe(
+    Effect.map((rows) => rows.length > 0),
+  );
 
 /** Additive latest migrations, kept apart from earlier schema batches to keep each file readable. */
 export const latestStoreMigrations = {
@@ -20,13 +26,9 @@ export const latestStoreMigrations = {
   // Each column is added only where it is missing, so a store that ran the migrations in their final form is untouched.
   "0066_repair_pane_columns": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
-    const has = (table: string, column: string) =>
-      sql<{ name: string }>`SELECT name FROM pragma_table_info(${table}) WHERE name = ${column}`.pipe(
-        Effect.map((rows) => rows.length > 0),
-      );
-    if (!(yield* has("messages", "is_conversation_only")))
+    if (!(yield* hasColumn(sql, "messages", "is_conversation_only")))
       yield* sql`ALTER TABLE messages ADD COLUMN is_conversation_only INTEGER NOT NULL DEFAULT 0`;
-    if (!(yield* has("suggestions", "proposal_message_id")))
+    if (!(yield* hasColumn(sql, "suggestions", "proposal_message_id")))
       yield* sql`ALTER TABLE suggestions ADD COLUMN proposal_message_id TEXT`;
   }),
   // CHG-0599: a status and its displayed name are one word.
@@ -97,7 +99,7 @@ export const latestStoreMigrations = {
     const sql = yield* SqlClient.SqlClient;
     const realms = yield* sql<{ id: string; name: string }>`SELECT id, name FROM workspaces`;
     for (const realm of realms) {
-      const slug = realmSlugOf(realm.name);
+      const slug = outpostSlugOf(realm.name);
       if (slug !== "" && slug !== realm.name) yield* sql`UPDATE workspaces SET name = ${slug} WHERE id = ${realm.id}`;
     }
   }),
@@ -174,5 +176,41 @@ export const latestStoreMigrations = {
     yield* sql`ALTER TABLE companion_exchanges ADD COLUMN is_context_shared INTEGER NOT NULL DEFAULT 0`;
     yield* sql`UPDATE companion_exchanges SET is_context_shared = 1 WHERE context_turn_id IS NOT NULL`;
     yield* sql`CREATE INDEX companion_exchanges_frame ON companion_exchanges (parent_thread_id, frame_message_id)`;
+  }),
+  // Rename persisted literals and schema for today's realm becoming Outpost (ADR 0030, realm-workspaces Batch 1): rewrites
+  // connector_choices.kind, stored #realm:<id> mention tokens, and the archive/path schema before the new Realm exists.
+  "0084_rename_realm_to_outpost": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DROP INDEX IF EXISTS connector_choices_realm`;
+    yield* sql`UPDATE connector_choices SET kind = 'Outpost' WHERE kind = 'Realm'`;
+    yield* sql`CREATE UNIQUE INDEX IF NOT EXISTS connector_choices_outpost ON connector_choices (connector_id, workspace_id) WHERE kind = 'Outpost'`;
+    const [archivedTable] = yield* sql<{ name: string }>`
+      SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'realm_archived_quests'`;
+    if (archivedTable !== undefined) yield* sql`ALTER TABLE realm_archived_quests RENAME TO outpost_archived_quests`;
+    if (yield* hasColumn(sql, "messages", "realm_path"))
+      yield* sql`ALTER TABLE messages RENAME COLUMN realm_path TO outpost_path`;
+    if (yield* hasColumn(sql, "suggestions", "realm_path"))
+      yield* sql`ALTER TABLE suggestions RENAME COLUMN realm_path TO outpost_path`;
+    yield* sql`UPDATE settings
+      SET value = json_remove(
+        json_set(value, '$.backgroundCheckIns.outpostIds', json_extract(value, '$.backgroundCheckIns.realmIds')),
+        '$.backgroundCheckIns.realmIds'
+      )
+      WHERE key = 'settings'
+        AND json_type(value, '$.backgroundCheckIns.realmIds') IS NOT NULL
+        AND json_type(value, '$.backgroundCheckIns.outpostIds') IS NULL`;
+    const rewriteMention = (text: string) => text.replace(/(^|\s)#realm:([A-Za-z0-9-]+)/g, "$1#outpost:$2");
+    const messages = yield* sql<{ id: string; text: string }>`
+      SELECT id, text FROM messages WHERE text LIKE '%#realm:%'`;
+    for (const message of messages) {
+      const next = rewriteMention(message.text);
+      if (next !== message.text) yield* sql`UPDATE messages SET text = ${next} WHERE id = ${message.id}`;
+    }
+    const suggestions = yield* sql<{ id: string; text: string }>`
+      SELECT id, text FROM suggestions WHERE text LIKE '%#realm:%'`;
+    for (const suggestion of suggestions) {
+      const next = rewriteMention(suggestion.text);
+      if (next !== suggestion.text) yield* sql`UPDATE suggestions SET text = ${next} WHERE id = ${suggestion.id}`;
+    }
   }),
 };

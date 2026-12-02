@@ -20,13 +20,13 @@ const row = (key: string, name: string | null = null): UsageRow => ({
 });
 
 describe("naming breakdown rows", () => {
-  it("names harnesses, no realm, Chronicler, deleted quests, and what was not recorded", () => {
+  it("names harnesses, no outpost, Chronicler, deleted quests, and what was not recorded", () => {
     expect(rowLabelOf("Harness", row("claude"))).toBe("Claude Code");
     expect(rowLabelOf("Harness", row(""))).toBe("Not recorded");
-    expect(rowLabelOf("Realm", row(""))).toBe("No realm");
-    expect(rowLabelOf("Realm", row("~chronicler", "Chronicler (assistant)"))).toBe("Chronicler (assistant)");
-    expect(rowLabelOf("Realm", row("~deleted"))).toBe("Deleted quests");
-    expect(rowLabelOf("Realm", row("realm-1", "Atlas"))).toBe("Atlas");
+    expect(rowLabelOf("Outpost", row(""))).toBe("No outpost");
+    expect(rowLabelOf("Outpost", row("~chronicler", "Chronicler (assistant)"))).toBe("Chronicler (assistant)");
+    expect(rowLabelOf("Outpost", row("~deleted"))).toBe("Deleted quests");
+    expect(rowLabelOf("Outpost", row("outpost-1", "Atlas"))).toBe("Atlas");
     expect(rowLabelOf("Quest", row("m1", "Port the parser"))).toBe("Port the parser");
     expect(rowLabelOf("Quest", row("m2"))).toBe("Deleted quest");
     expect(rowLabelOf("Model", row(""))).toBe("Not recorded");
@@ -47,7 +47,7 @@ describe("naming breakdown rows", () => {
 
 describe("naming a chosen filter", () => {
   it("writes the dimension, with the model's as Companion, and the label chosen with it", () => {
-    expect(filterTextOf({ dimension: "Realm", key: "r", label: "Atlas" })).toBe("Realm: Atlas");
+    expect(filterTextOf({ dimension: "Outpost", key: "r", label: "Atlas" })).toBe("Outpost: Atlas");
     expect(filterTextOf({ dimension: "Model", key: "m", label: "Opus 5.5" })).toBe("Companion (model): Opus 5.5");
   });
 
@@ -55,7 +55,7 @@ describe("naming a chosen filter", () => {
     const chosen = [{ dimension: "Harness", key: "claude", label: "Claude Code" }] as const;
     expect(isFilterChosen(chosen, { dimension: "Harness", key: "claude" })).toBe(true);
     expect(isFilterChosen(chosen, { dimension: "Harness", key: "codex" })).toBe(false);
-    expect(isFilterChosen(chosen, { dimension: "Realm", key: "claude" })).toBe(false);
+    expect(isFilterChosen(chosen, { dimension: "Outpost", key: "claude" })).toBe(false);
   });
 });
 

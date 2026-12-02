@@ -9,7 +9,7 @@ import { definitionOf, optionalText, text } from "./toolDefinition.ts";
 export const ritualToolDefinitions = {
   create_ritual: definitionOf({
     description:
-      "Propose a scheduled Ritual in this conversation's realm. From a quest or errand, Outlore links it to that quest. Pick the schedule preset that fits. It always asks the owner one Allow or Deny question with its title, schedule, realm, Companion, and instruction, and waits; naming the title in a message is not enough. It starts on and runs when next due; each run is an errand beneath the Ritual, and its whole history shows in the Ritual's own conversation. Its runs may take no structural action unasked until the owner sets its scope in the Ritual's form; its instruction never grants any.",
+      "Propose a scheduled Ritual in this conversation's outpost. From a quest or errand, Outlore links it to that quest. Pick the schedule preset that fits. It always asks the owner one Allow or Deny question with its title, schedule, outpost, Companion, and instruction, and waits; naming the title in a message is not enough. It starts on and runs when next due; each run is an errand beneath the Ritual, and its whole history shows in the Ritual's own conversation. Its runs may take no structural action unasked until the owner sets its scope in the Ritual's form; its instruction never grants any.",
     invalid: toolRefusal(
       "Invalid arguments: give instruction, title, and schedule (Daily, Weekdays, Weekly, Monthly, or Hourly).",
     ),
@@ -22,10 +22,10 @@ export const ritualToolDefinitions = {
       instruction: text("What each run does, complete enough to act on: a run sees none of your conversation."),
       model: Schema.optionalKey(ModelChoice.annotate({ description: "The model. Yours when left out." })),
       origin: optionalText(
-        "Leave out in a realm conversation, quest, or errand. The original control conversation can specify an origin quest by id.",
+        "Leave out in an outpost conversation, quest, or errand. The original control conversation can specify an origin quest by id.",
       ),
-      realm: optionalText(
-        "Leave out in a realm conversation, quest, or errand. The original control conversation can name a realm when it gives no origin.",
+      outpost: optionalText(
+        "Leave out in an outpost conversation, quest, or errand. The original control conversation can name an outpost when it gives no origin.",
       ),
       schedule: RitualSchedule.annotate({
         description:
@@ -42,7 +42,7 @@ export const ritualToolDefinitions = {
   }),
   edit_ritual: definitionOf({
     description:
-      "From a quest or errand, propose changes to a Ritual in your realm. Give its exact title or Ritual id and the fields to change. The owner sees the proposed changes and must approve them. Changes take effect on the next run.",
+      "From a quest or errand, propose changes to a Ritual in your outpost. Give its exact title or Ritual id and the fields to change. The owner sees the proposed changes and must approve them. Changes take effect on the next run.",
     invalid: toolRefusal("Give a Ritual title or id and the fields to change."),
     isUnasked: true,
     schema: Schema.Struct({

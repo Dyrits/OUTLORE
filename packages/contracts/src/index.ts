@@ -52,6 +52,24 @@ export * from "./loreRequests.ts";
 export * from "./marks.ts";
 export * from "./mentions.ts";
 export { isRecord } from "./objects.ts";
+export {
+  ArchiveOutpost,
+  CreateOutpost,
+  CreateRepositoryOutpost,
+  FindArchivedOutpost,
+  ListArchivedOutposts,
+  OutpostAppearance,
+  OutpostArchivePreview,
+  OutpostArchiveQuest,
+  OutpostArchiveRitual,
+  OutpostCreation,
+  PreviewOutpostArchive,
+  QuestPlacement,
+  RenameOutpost,
+  ReorderOutposts,
+  RestoreOutpost,
+} from "./outpostRequests.ts";
+export * from "./outpostSlugs.ts";
 export * from "./phoneCalls.ts";
 export * from "./pickerRequests.ts";
 export * from "./questions.ts";
@@ -67,24 +85,6 @@ export {
   StartEmptyQuest,
   StartMission,
 } from "./questRequests.ts";
-export {
-  ArchiveRealm,
-  CreateRealm,
-  CreateRepositoryRealm,
-  FindArchivedRealm,
-  ListArchivedRealms,
-  PreviewRealmArchive,
-  QuestPlacement,
-  RealmAppearance,
-  RealmArchivePreview,
-  RealmArchiveQuest,
-  RealmArchiveRitual,
-  RealmCreation,
-  RenameRealm,
-  ReorderRealms,
-  RestoreRealm,
-} from "./realmRequests.ts";
-export * from "./realmSlugs.ts";
 export * from "./records.ts";
 export {
   checksumsOf,

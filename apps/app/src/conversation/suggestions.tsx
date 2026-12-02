@@ -8,7 +8,7 @@ import { settledSuggestionLabelOf } from "../foundation/labels";
 import { allMissions } from "../foundation/queries";
 import { styles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { companionChoicesOf, hasTiers, realmOptionsOf, selectedChoiceOf } from "./suggestionChoices";
+import { companionChoicesOf, hasTiers, outpostOptionsOf, selectedChoiceOf } from "./suggestionChoices";
 import {
   ChangeLink,
   ChoiceRow,
@@ -57,7 +57,7 @@ export function SuggestionLine({
   );
 }
 
-/** The channel a suggestion names: the realm it proposes for a quest, or the realm and Borderlands for an off-topic message. */
+/** The channel a suggestion names: the outpost it proposes for a quest, or the outpost and Borderlands for an off-topic message. */
 type Channel = { id: WorkspaceId | null; name: string };
 
 /** An open suggestion card: Chronicler's proposal of a new quest, or where a thread's off-topic message should go. */
@@ -81,7 +81,7 @@ export function SuggestionCard({
 
 /**
  * Chronicler's proposal: the quests that may already cover it, when there are any, then the new quest as one row that
- * names its realm and Companion. Changing either opens the rows of chips and the pickers behind "Customize the
+ * names its outpost and Companion. Changing either opens the rows of chips and the pickers behind "Customize the
  * Companion" (CHG-0179); the Companion is offered by the tiers the owner set in the Workshop, or only the default.
  */
 function ProposalCard({
@@ -100,17 +100,19 @@ function ProposalCard({
   const [runner, setRunner] = useState<Tier>({ ...suggestionRunnerOf(suggestion), backups: suggestion.backups });
   const [isChanging, setIsChanging] = useState(false);
   const [isCustomizing, setIsCustomizing] = useState(false);
-  // The proposed realm until the owner picks another, or the Borderlands.
-  const [chosenRealm, setChosenRealm] = useState<{ id: WorkspaceId | null } | null>(null);
+  // The proposed outpost until the owner picks another, or the Borderlands.
+  const [chosenOutpost, setChosenOutpost] = useState<{ id: WorkspaceId | null } | null>(null);
   const choices =
     settings === null ? [] : companionChoicesOf(settings, (tier) => companionLabelOf(tier.harness, null, tier.model));
   const selected = selectedChoiceOf(choices, runner);
-  const realms = known?.workspaces ?? [];
-  const realmOptions = realmOptionsOf(realms);
-  const proposedRealm = realms.find((realm) => suggestion.realmPath !== null && realm.path === suggestion.realmPath);
-  const defaultRealm = proposedRealm?.id ?? channel?.id ?? null;
-  const realmId = chosenRealm === null ? defaultRealm : chosenRealm.id;
-  const realmLabel = realmOptions.find((realm) => realm.id === realmId)?.label ?? "No realm";
+  const outposts = known?.workspaces ?? [];
+  const outpostOptions = outpostOptionsOf(outposts);
+  const proposedOutpost = outposts.find(
+    (outpost) => suggestion.outpostPath !== null && outpost.path === suggestion.outpostPath,
+  );
+  const defaultOutpost = proposedOutpost?.id ?? channel?.id ?? null;
+  const outpostId = chosenOutpost === null ? defaultOutpost : chosenOutpost.id;
+  const outpostLabel = outpostOptions.find((outpost) => outpost.id === outpostId)?.label ?? "No outpost";
   const companionLabel = selected?.label ?? companionLabelOf(runner.harness, null, runner.model);
   const hasMatches = suggestion.matches.length > 0;
   return (
@@ -121,19 +123,19 @@ function ProposalCard({
         isChanging && (
           <View style={local.setup}>
             <ChoiceRow
-              label="Realm"
+              label="Outpost"
               options={[
                 {
-                  isSelected: realmId === null,
+                  isSelected: outpostId === null,
                   key: "borderlands",
-                  label: "No realm",
-                  onPress: () => setChosenRealm({ id: null }),
+                  label: "No outpost",
+                  onPress: () => setChosenOutpost({ id: null }),
                 },
-                ...realmOptions.map((realm) => ({
-                  isSelected: realmId === realm.id,
-                  key: realm.id,
-                  label: realm.label,
-                  onPress: () => setChosenRealm({ id: realm.id }),
+                ...outpostOptions.map((outpost) => ({
+                  isSelected: outpostId === outpost.id,
+                  key: outpost.id,
+                  label: outpost.label,
+                  onPress: () => setChosenOutpost({ id: outpost.id }),
                 })),
               ]}
             />
@@ -174,10 +176,10 @@ function ProposalCard({
     >
       <MatchRows onContinue={(missionId) => send({ _tag: "Continue", missionId })} suggestion={suggestion} />
       <DestinationRow
-        detail={`${realmLabel} · ${companionLabel}`}
+        detail={`${outpostLabel} · ${companionLabel}`}
         glyph="+"
         isPrimary
-        onPress={() => send({ _tag: "NewMission", ...runner, realmId })}
+        onPress={() => send({ _tag: "NewMission", ...runner, outpostId })}
         title={`${hasMatches ? "New quest" : "Open quest"} "${suggestion.title}"`}
         trailing={<ChangeLink isOpen={isChanging} onPress={() => setIsChanging(!isChanging)} />}
       />

@@ -57,7 +57,7 @@ const rowProps = {
   openThread: null,
   shouldShowAgentThreads: true,
 };
-const realms: ReadonlyArray<WorkspaceChoice> = [];
+const outposts: ReadonlyArray<WorkspaceChoice> = [];
 
 // The fold chevron of a row with errands beneath it, as the markup draws it: a button named Expand or Collapse.
 const chevronOf = (markup: string): string =>
@@ -69,7 +69,7 @@ describe("the fold chevron of a Ritual row (CHG-0635)", () => {
       renderToStaticMarkup(createElement(Quest, { ...rowProps, mission: mission("quest", null) })),
     );
     const row = chevronOf(
-      renderToStaticMarkup(createElement(RitualRow, { ...rowProps, mission: mission("moon", ritual), realms })),
+      renderToStaticMarkup(createElement(RitualRow, { ...rowProps, mission: mission("moon", ritual), outposts })),
     );
     expect(quest).toContain('aria-label="Expand quest"');
     expect(quest).not.toContain("opacity:0");

@@ -11,7 +11,7 @@ describe("searching lore as Chronicler", () => {
       const chronicler = yield* guildmaster;
       const quest = yield* start("Quest", directory);
       yield* settle(quest.missionId, (detail) => detail.thread.state === "Resting");
-      const realmId = idOf(yield* save(quest.threadId, "Orchid realm detail.", "workspace"));
+      const outpostId = idOf(yield* save(quest.threadId, "Orchid outpost detail.", "workspace"));
       const questId = idOf(yield* save(quest.threadId, "Orchid quest detail.", "mission"));
       yield* save(quest.threadId, "Orchid global detail.", "global");
       yield* approveAll();
@@ -21,20 +21,20 @@ describe("searching lore as Chronicler", () => {
       const other = yield* start("Other quest", null);
       yield* settle(other.missionId, (detail) => detail.thread.state === "Resting");
       const found = yield* tool(chronicler.threadId, "search_intel", { query: "orchid" });
-      expect(found).toContain("Orchid realm detail.");
+      expect(found).toContain("Orchid outpost detail.");
       expect(found).toContain("Orchid quest detail.");
       expect(found).toContain("Orchid errand detail.");
       expect(found).toContain("Orchid global detail.");
       expect(found.indexOf("Orchid errand detail.")).toBeLessThan(found.indexOf("Orchid quest detail."));
-      expect(found.indexOf("Orchid quest detail.")).toBeLessThan(found.indexOf("Orchid realm detail."));
-      expect(found.indexOf("Orchid realm detail.")).toBeLessThan(found.indexOf("Orchid global detail."));
+      expect(found.indexOf("Orchid quest detail.")).toBeLessThan(found.indexOf("Orchid outpost detail."));
+      expect(found.indexOf("Orchid outpost detail.")).toBeLessThan(found.indexOf("Orchid global detail."));
       const questOnly = yield* tool(chronicler.threadId, "search_intel", { query: "orchid", scope: "mission" });
       expect(questOnly).toContain("Orchid quest detail.");
       expect(questOnly).not.toContain("Orchid errand detail.");
-      expect(yield* tool(chronicler.threadId, "search_intel", { ids: [realmId, questId, sideId] })).toContain(
+      expect(yield* tool(chronicler.threadId, "search_intel", { ids: [outpostId, questId, sideId] })).toContain(
         "Orchid errand detail.",
       );
-      expect(yield* tool(other.threadId, "search_intel", { ids: [realmId, questId, sideId] })).toContain("No lore");
+      expect(yield* tool(other.threadId, "search_intel", { ids: [outpostId, questId, sideId] })).toContain("No lore");
       const helper = yield* open(chronicler.threadId, "Chronicler helper");
       yield* settle(chronicler.missionId, (detail) => detail.thread.state === "Resting", helper.threadId);
       expect(yield* tool(helper.threadId, "search_intel", { ids: [questId] })).toContain("No lore");

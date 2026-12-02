@@ -1,7 +1,7 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
 import { initialLocation, navigate } from "../../src/shell/location";
-import type { PhoneRealm } from "../../src/shell/phoneSelection";
+import type { PhoneOutpost } from "../../src/shell/phoneSelection";
 import {
   barBottomGap,
   barClearanceOf,
@@ -16,12 +16,12 @@ import {
 const quest = "quest" as MissionId;
 const errand = "errand" as ThreadId;
 const start = initialLocation(null);
-const realm: PhoneRealm = { id: "realm", name: "Realm" };
-const listing = { id: "realm", name: "Realm" };
+const outpost: PhoneOutpost = { id: "outpost", name: "Outpost" };
+const listing = { id: "outpost", name: "Outpost" };
 
 describe("choosing the phone's tabs", () => {
-  it("are the Chronicle, Realms, Quests and Errands, in that order", () => {
-    expect(phoneTabs.map((tab) => tab.label)).toEqual(["Chronicle", "Realms", "Quests", "Errands"]);
+  it("are the Chronicle, Outposts, Quests and Errands, in that order", () => {
+    expect(phoneTabs.map((tab) => tab.label)).toEqual(["Chronicle", "Outposts", "Quests", "Errands"]);
   });
 
   it("start on the Chronicle, with the bar and the top bar naming it", () => {
@@ -33,14 +33,14 @@ describe("choosing the phone's tabs", () => {
     expect(phoneShellOf(navigate(start, chronicleEvent), false).tab).toBe("chronicle");
   });
 
-  it("light Realms on a realm's channel, which is a conversation the top bar leaves to its own header", () => {
+  it("light Outposts on an outpost's channel, which is a conversation the top bar leaves to its own header", () => {
     const channel = navigate(start, { listing, type: "channel" });
     expect(phoneShellOf(channel, false)).toMatchObject({
       hasBar: true,
-      tab: "realms",
+      tab: "outposts",
       title: null,
     });
-    expect(phoneShellOf(navigate(start, { listing: null, type: "channel" }), false).tab).toBe("realms");
+    expect(phoneShellOf(navigate(start, { listing: null, type: "channel" }), false).tab).toBe("outposts");
   });
 
   it("light Quests on a quest and Errands on an errand, both conversations", () => {
@@ -63,7 +63,7 @@ describe("showing or hiding the bar", () => {
     const opened = navigate(start, { id: quest, type: "quest" });
     expect(phoneShellOf(opened, true).hasBar).toBe(false);
     const form = navigate(opened, {
-      target: { kind: "create", originMissionId: null, realmPath: null },
+      target: { kind: "create", originMissionId: null, outpostPath: null },
       type: "ritualForm",
     });
     expect(phoneShellOf(form, false).hasBar).toBe(false);
@@ -108,8 +108,8 @@ describe("sizing the bar's clearance", () => {
 });
 
 describe("pressing the phone's Back", () => {
-  const press = (location: typeof start, realmHeld = realm, showsDetails = false) => {
-    const back = phoneBackOf(location, showsDetails, realmHeld);
+  const press = (location: typeof start, outpostHeld = outpost, showsDetails = false) => {
+    const back = phoneBackOf(location, showsDetails, outpostHeld);
     return back === null || back.type === "closeChooser" || back.type === "closeDetails"
       ? location
       : navigate(location, back);
@@ -119,7 +119,7 @@ describe("pressing the phone's Back", () => {
     expect(phoneBackOf(start, false, null)).toBeNull();
   });
 
-  it("goes from an errand to its quest, then to its realm's channel, then to the Chronicle", () => {
+  it("goes from an errand to its quest, then to its outpost's channel, then to the Chronicle", () => {
     const inErrand = navigate(navigate(start, { id: quest, type: "quest" }), {
       id: errand,
       missionId: quest,
@@ -127,32 +127,32 @@ describe("pressing the phone's Back", () => {
     });
     const toQuest = press(inErrand);
     expect(toQuest).toMatchObject({ openMission: quest, openThread: null });
-    const toRealm = press(toQuest);
-    expect(toRealm).toMatchObject({ listedRealm: listing, openMission: null, place: "Channel" });
-    const toChronicle = press(toRealm);
+    const toOutpost = press(toQuest);
+    expect(toOutpost).toMatchObject({ listedOutpost: listing, openMission: null, place: "Channel" });
+    const toChronicle = press(toOutpost);
     expect(toChronicle.place).toBe("Chronicle");
-    expect(phoneBackOf(toChronicle, false, realm)).toBeNull();
+    expect(phoneBackOf(toChronicle, false, outpost)).toBeNull();
   });
 
   it("returns the Borderlands' quest to the Borderlands' channel", () => {
-    const toRealm = press(navigate(start, { id: quest, type: "quest" }), { id: null, name: "Borderlands" });
-    expect(toRealm).toMatchObject({ listedRealm: null, openMission: null, place: "Channel" });
+    const toOutpost = press(navigate(start, { id: quest, type: "quest" }), { id: null, name: "Borderlands" });
+    expect(toOutpost).toMatchObject({ listedOutpost: null, openMission: null, place: "Channel" });
   });
 
-  it("returns a quest to the Chronicle it was opened from, whatever realm the bar holds", () => {
+  it("returns a quest to the Chronicle it was opened from, whatever outpost the bar holds", () => {
     const opened = navigate(start, { id: quest, origin: "chronicle", type: "quest" });
     expect(press(opened)).toMatchObject({ openMission: null, place: "Chronicle" });
   });
 
-  it("returns a quest to the Chronicle while the bar holds no realm yet", () => {
+  it("returns a quest to the Chronicle while the bar holds no outpost yet", () => {
     const opened = navigate(start, { id: quest, type: "quest" });
     expect(phoneBackOf(opened, false, null)).toEqual({ type: "backFromQuest" });
   });
 
   it("closes the chooser sheet, quest panel, a quest page and the side menu one layer at a time", () => {
     const open = navigate(start, { id: quest, type: "quest" });
-    expect(phoneBackOf(open, false, realm, true)).toEqual({ type: "closeChooser" });
-    expect(phoneBackOf(open, true, realm)).toEqual({ type: "closeDetails" });
+    expect(phoneBackOf(open, false, outpost, true)).toEqual({ type: "closeChooser" });
+    expect(phoneBackOf(open, true, outpost)).toEqual({ type: "closeDetails" });
     const paged = navigate(open, { page: { kind: "budget" } as never, type: "page" });
     expect(press(paged).page).toBeNull();
     const menu = navigate(open, { isOpen: true, type: "menu" });
@@ -166,7 +166,7 @@ describe("pressing the phone's Back", () => {
       type: "thread",
     });
     const menu = navigate(inErrand, { isOpen: true, type: "menu" });
-    expect(phoneBackOf(menu, false, realm, true)).toEqual({ isOpen: false, type: "menu" });
+    expect(phoneBackOf(menu, false, outpost, true)).toEqual({ isOpen: false, type: "menu" });
     const starting = navigate(inErrand, { isOpen: true, type: "errandStarter" });
     expect(phoneShellOf(starting, false)).toEqual({
       hasBar: false,
@@ -174,7 +174,7 @@ describe("pressing the phone's Back", () => {
       tab: null,
       title: "New errand",
     });
-    expect(phoneBackOf(starting, false, realm)).toEqual({ isOpen: false, type: "errandStarter" });
+    expect(phoneBackOf(starting, false, outpost)).toEqual({ isOpen: false, type: "errandStarter" });
     expect(press(starting)).toMatchObject({ isErrandStarterOpen: false, openMission: quest, openThread: errand });
   });
 

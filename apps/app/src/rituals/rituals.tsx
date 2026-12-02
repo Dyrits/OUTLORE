@@ -7,15 +7,15 @@ import { useServiceQuery } from "../foundation/useServiceQuery";
 import {
   companionLineOf,
   DeleteRitualButton,
+  outpostArchivedNotice,
   RitualSwitch,
   RunNowButton,
-  realmArchivedNotice,
   scheduleLineOf,
 } from "./ritualCard";
 import { useRitualFormNavigation } from "./ritualFormNavigation";
 import { ritualStyles } from "./ritualStyles";
 
-// Rituals in the interface (CHG-0616): a Ritual is one of its realm's things, drawn beside the quests, opened like a
+// Rituals in the interface (CHG-0616): a Ritual is one of its outpost's things, drawn beside the quests, opened like a
 // quest; its controls live in its panel, the details column beside its conversation — the form that makes or edits one.
 
 /**
@@ -43,11 +43,11 @@ export function RitualControls({
     <View style={ritualStyles.controls}>
       {scheduleLineOf(ritual)}
       <Text style={ritualStyles.fact}>{companionLineOf(ritual)}</Text>
-      {ritual.isRealmArchived && <Text style={ritualStyles.fact}>{realmArchivedNotice}</Text>}
-      <RitualSwitch client={client} isDisabled={ritual.isRealmArchived} onError={setError} ritual={ritual} />
+      {ritual.isOutpostArchived && <Text style={ritualStyles.fact}>{outpostArchivedNotice}</Text>}
+      <RitualSwitch client={client} isDisabled={ritual.isOutpostArchived} onError={setError} ritual={ritual} />
       <RunNowButton
         client={client}
-        isBlocked={ritual.isRealmArchived}
+        isBlocked={ritual.isOutpostArchived}
         isUnderway={ritual.lastRunState === "Underway"}
         ritualId={ritual.id}
       />

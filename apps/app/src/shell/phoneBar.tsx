@@ -133,8 +133,8 @@ function BarTab({
 }
 
 /**
- * The floating bar of the phone shell (CHG-0773): the Chronicle and Realms tabs, and the Quests and Errands tabs that
- * grow in once a realm and a quest are chosen. A tap shows a tab's choice, or opens its sheet while there is none; a hold
+ * The floating bar of the phone shell (CHG-0773): the Chronicle and Outposts tabs, and the Quests and Errands tabs that
+ * grow in once an outpost and a quest are chosen. A tap shows a tab's choice, or opens its sheet while there is none; a hold
  * opens the sheet to change it. The Quests tab shows crossed swords until a quest is chosen and then the quest's single
  * sword; the Errands tab shows the errand list's three branches until an errand is chosen and then the errand's one.
  */
@@ -175,12 +175,12 @@ export function PhoneBar({
         </Slot>
         <Slot isShown width={tabWidth}>
           <BarTab
-            icon="realms"
-            isLit={tab === "realms"}
-            label={tabLabelOf("realms")}
-            name={tabLabelOf("realms")}
-            onHold={() => onHold("realms")}
-            onTap={() => onTap("realms")}
+            icon="outposts"
+            isLit={tab === "outposts"}
+            label={tabLabelOf("outposts")}
+            name={tabLabelOf("outposts")}
+            onHold={() => onHold("outposts")}
+            onTap={() => onTap("outposts")}
             width={tabWidth}
           />
         </Slot>

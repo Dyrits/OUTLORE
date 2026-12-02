@@ -4,14 +4,14 @@ import { appsAfterToggle, installAddressOf, toolGroupsOf } from "../../src/conne
 import { leftBehindOf, storingRefusalOf } from "../../src/connectors/vaultWords";
 
 describe("choosing connectors in the Charter", () => {
-  it("shows an inherited realm choice and permits resetting an explicit choice", () => {
-    expect(choiceViewOf({ choice: null, inherited: "Off", inheritedFrom: "Realm", isEnabled: true })).toEqual({
+  it("shows an inherited outpost choice and permits resetting an explicit choice", () => {
+    expect(choiceViewOf({ choice: null, inherited: "Off", inheritedFrom: "Outpost", isEnabled: true })).toEqual({
       canReset: false,
       isDisabled: false,
       isOn: false,
-      note: "Inherited from the realm",
+      note: "Inherited from the outpost",
     });
-    expect(choiceViewOf({ choice: "On", inherited: "Off", inheritedFrom: "Realm", isEnabled: true })).toEqual({
+    expect(choiceViewOf({ choice: "On", inherited: "Off", inheritedFrom: "Outpost", isEnabled: true })).toEqual({
       canReset: true,
       isDisabled: false,
       isOn: true,

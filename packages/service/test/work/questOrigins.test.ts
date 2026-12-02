@@ -6,9 +6,9 @@ import { call, fixture, read, settle } from "../fixtures/service.ts";
 it.live("copies the first message sent inside an empty quest to its channel as the quest's anchor, once", () => {
   const store = fixture();
   return Effect.gen(function* () {
-    yield* call({ _tag: "CreateRealm", name: "Ideas", path: null });
+    yield* call({ _tag: "CreateOutpost", name: "Ideas", path: null });
     const {
-      workspaces: [realm],
+      workspaces: [outpost],
     } = yield* call({
       _tag: "ListMissions",
       isArchived: false,
@@ -16,12 +16,12 @@ it.live("copies the first message sent inside an empty quest to its channel as t
       state: null,
       workspaceId: null,
     });
-    if (realm === undefined) return yield* Effect.die("Missing realm");
-    const channel = yield* call({ _tag: "ReadGuildmaster", channelId: realm.id });
+    if (outpost === undefined) return yield* Effect.die("Missing outpost");
+    const channel = yield* call({ _tag: "ReadGuildmaster", channelId: outpost.id });
     yield* call({ _tag: "SetThreadPermissionMode", mode: "Auto", threadId: channel.threadId });
-    const quest = yield* call({ _tag: "StartEmptyQuest", realmId: realm.id, requestId: crypto.randomUUID() });
+    const quest = yield* call({ _tag: "StartEmptyQuest", outpostId: outpost.id, requestId: crypto.randomUUID() });
     yield* call({ _tag: "SetThreadPermissionMode", mode: null, threadId: channel.threadId });
-    const next = yield* call({ _tag: "StartEmptyQuest", realmId: realm.id, requestId: crypto.randomUUID() });
+    const next = yield* call({ _tag: "StartEmptyQuest", outpostId: outpost.id, requestId: crypto.randomUUID() });
     expect((yield* read(quest.missionId)).thread.permissionMode).toBe("Auto");
     expect((yield* read(next.missionId)).thread.permissionMode).toBeNull();
     const text = "Catalogue the folio";

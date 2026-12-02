@@ -17,7 +17,7 @@ import { useMentionables } from "../foundation/useMentionables";
 import { chipsOf } from "./chipPlaces";
 import { errandIconPath } from "./composerIcons";
 
-// A chosen skill, workspace path, quest, errand, realm, or Companion drawn as a small chip with an icon, in the conversation and
+// A chosen skill, workspace path, quest, errand, outpost, or Companion drawn as a small chip with an icon, in the conversation and
 // in the suggestion list.
 
 const ICON_SIZE = 12;
@@ -36,12 +36,12 @@ export const chipIcons = {
   errand: { paths: [errandIconPath], viewBox: "0 0 20 20" },
   file: { paths: ["M3.5 1.5 H9.5 L12.5 4.5 V14.5 H3.5 Z", "M9.5 1.5 V4.5 H12.5"], viewBox: "0 0 16 16" },
   folder: { paths: ["M1.5 3.5 H6 L7.5 5 H14.5 V13 H1.5 Z"], viewBox: "0 0 16 16" },
-  quest: { paths: emblemPaths.sword, viewBox: "0 0 24 24" },
-  // A realm is a keep: a banner over a gate, as the chips drew it before CHG-0701 and draw it again from CHG-0777.
-  realm: {
+  // An outpost is a keep: a banner over a gate, as the chips drew it before CHG-0701 and draw it again from CHG-0777.
+  outpost: {
     paths: ["M3 5h18", "M12 2v3", "M5 5v12l7 5 7-5V5", "M8 8v7l4 3 4-3V8", "M12 9l1.5 3-1.5 2-1.5-2z"],
     viewBox: "0 0 24 24",
   },
+  quest: { paths: emblemPaths.sword, viewBox: "0 0 24 24" },
   ritual: { paths: emblemPaths.moon, viewBox: "0 0 24 24" },
   skill: { paths: ["M2.5 5.5 H6 a1.5 1.5 0 0 1 3 0 H11.5 V8 a1.5 1.5 0 0 1 0 3 V13.5 H2.5 Z"], viewBox: "0 0 16 16" },
 } as const;
@@ -117,7 +117,7 @@ function useMentionKinds(
   return found;
 }
 
-/** The chips of a text: skills, workspace paths as the service knows them, and quests, errands, and realms. */
+/** The chips of a text: skills, workspace paths as the service knows them, and quests, errands, and outposts. */
 function useChipsOf({
   client,
   skills,
@@ -139,7 +139,7 @@ function useChipsOf({
   return chipsOf(text, { companions, entries, mentionables, skills });
 }
 
-/** A message's text with each chosen skill, workspace path, quest, errand, or realm as a chip with its icon. */
+/** A message's text with each chosen skill, workspace path, quest, errand, or outpost as a chip with its icon. */
 export function ChipText({
   client,
   skills,

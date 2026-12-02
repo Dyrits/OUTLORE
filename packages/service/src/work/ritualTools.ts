@@ -19,37 +19,37 @@ export type RitualToolOutcome =
 /** A refused Ritual operation, which changes nothing. */
 export const refuseRitual = (reason: string) => unchanged<RitualToolOutcome>({ _tag: "Refused", reason });
 
-/** Creates an approved Ritual in the resolved realm and links it in the caller's conversation. */
+/** Creates an approved Ritual in the resolved outpost and links it in the caller's conversation. */
 export const createRitualByThread = Effect.fnUntraced(function* (callerId: string, args: ArgumentsOf<"create_ritual">) {
   const checked = yield* readRitualPreflight(callerId, args);
   if (checked._tag === "Refused") return refuseRitual(checked.text);
-  const { originMissionId, realm, realmId, title } = checked;
+  const { originMissionId, outpost, outpostId, title } = checked;
   if (!(yield* consumeReceipt(callerId, "create_ritual", args))) return refuseRitual(notAuthorizedText);
   const { companion: runner, fallbacks } = ritualStartOf(yield* readSettings, args);
   const created = yield* createRitual({
     fallbacks,
     instruction: args.instruction,
-    // An origin quest names the realm the Ritual lives in, keeping a visible link to it (rituals, Creation).
+    // An origin quest names the outpost the Ritual lives in, keeping a visible link to it (rituals, Creation).
     originMissionId,
+    outpost: originMissionId === null ? outpost : null,
+    outpostId,
     primary: { ...runner, accountId: runner.accountId as AccountId | null },
-    realm: originMissionId === null ? realm : null,
-    realmId,
     schedule: args.schedule,
     title,
-    workspacePath: originMissionId === null ? (realm?.path ?? null) : null,
+    workspacePath: originMissionId === null ? (outpost?.path ?? null) : null,
   });
   yield* recordResolvedCard({
     callerId,
     isRitual: true,
-    realmPath: realm?.path ?? null,
+    outpostPath: outpost?.path ?? null,
     target: { missionId: created.value.missionId, threadId: created.value.threadId, title },
     text: args.instruction,
     title,
   });
-  const where = placeOf(realm);
+  const where = placeOf(outpost);
   return changed<RitualToolOutcome>({
     _tag: "Done",
-    text: `Created the Ritual "${title}" ${where}, ${JSON.stringify(args.schedule)}, on ${companionLineOf(args.tier ?? null, runner)}. It runs by itself when due on its realm's list among the quests, each run an errand beneath the Ritual, and is on. Tell the owner in a sentence what it will do and when; do not repeat the instruction.`,
+    text: `Created the Ritual "${title}" ${where}, ${JSON.stringify(args.schedule)}, on ${companionLineOf(args.tier ?? null, runner)}. It runs by itself when due on its outpost's list among the quests, each run an errand beneath the Ritual, and is on. Tell the owner in a sentence what it will do and when; do not repeat the instruction.`,
   });
 });
 

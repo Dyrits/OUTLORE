@@ -299,7 +299,7 @@ describe("finding Chronicler's own quest", () => {
         missionId: quests.chronicler.missionId,
         threadId: quests.chronicler.threadId,
       });
-      expect(yield* readChroniclerPlace("a-realm")).toBeNull();
+      expect(yield* readChroniclerPlace("a-outpost")).toBeNull();
       expect(yield* isChroniclerChannelThread(quests.chronicler.threadId)).toBe(false);
     }).pipe(Effect.provide(setup().layer)),
   );
@@ -307,9 +307,9 @@ describe("finding Chronicler's own quest", () => {
   it.live("makes a quest Chronicler's for a channel, which then reads as a channel thread", () =>
     Effect.gen(function* () {
       const quests = yield* world;
-      yield* makeQuestChronicler(quests.opened.missionId, "a-realm");
+      yield* makeQuestChronicler(quests.opened.missionId, "a-outpost");
       expect(yield* readQuestKind(quests.opened.missionId)).toBe("chronicler");
-      expect(yield* readChroniclerPlace("a-realm")).toEqual({
+      expect(yield* readChroniclerPlace("a-outpost")).toEqual({
         missionId: quests.opened.missionId,
         threadId: quests.opened.threadId,
       });

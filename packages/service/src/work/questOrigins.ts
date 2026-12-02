@@ -7,10 +7,10 @@ import { isQuestKindOf } from "./questVisibility.ts";
 /** Puts the quest's originating message in its channel, keeping an existing anchor's identity. */
 export const placeQuestOrigin = Effect.fnUntraced(function* (threadId: string, opening?: string) {
   const sql = yield* SqlClient.SqlClient;
-  const [quest] = yield* sql<{ realmId: string | null; messageId: string | null }>`
-    SELECT workspace_id AS realmId, anchor_message_id AS messageId FROM threads WHERE id = ${threadId}`;
+  const [quest] = yield* sql<{ outpostId: string | null; messageId: string | null }>`
+    SELECT workspace_id AS outpostId, anchor_message_id AS messageId FROM threads WHERE id = ${threadId}`;
   if (quest === undefined || (quest.messageId === null && opening === undefined)) return;
-  const channel = yield* ensureGuildmaster(quest.realmId);
+  const channel = yield* ensureGuildmaster(quest.outpostId);
   if (quest.messageId === null) {
     if (opening === undefined) return;
     const { messageId } = yield* insertMessage({

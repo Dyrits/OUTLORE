@@ -37,7 +37,7 @@ const setup = (isRefused = false, isChronicler = false) => {
     follow: () => {
       events.push("follow");
     },
-    options: { isChronicler, realmPath: "/realm", viewing: null },
+    options: { isChronicler, outpostPath: "/outpost", viewing: null },
     prepare: async (text: string) => {
       events.push("prepare");
       return `${text} terminal`;
@@ -58,17 +58,17 @@ describe("sending a conversation message", () => {
     expect(fake.events).toEqual(["prepare", "follow", "send", "clear", "sent"]);
     expect(fake.requests[0]).toMatchObject({ delivery: "Queue", text: expect.stringContaining("hello terminal") });
     expect(fake.requests[0]?.text).toContain("<comments>");
-    expect(fake.requests[0]).not.toHaveProperty("realmPath");
+    expect(fake.requests[0]).not.toHaveProperty("outpostPath");
   });
   it("keeps comments and terminal content when the service refuses", async () => {
     const fake = setup(true);
     await expect(sendConversationMessage(fake.given)).rejects.toThrow("refused");
     expect(fake.events).toEqual(["prepare", "follow", "send"]);
   });
-  it("sends Chronicler's realm without quest-only comments", async () => {
+  it("sends Chronicler's outpost without quest-only comments", async () => {
     const fake = setup(false, true);
     await sendConversationMessage(fake.given);
-    expect(fake.requests[0]).toMatchObject({ realmPath: "/realm", text: "hello terminal" });
+    expect(fake.requests[0]).toMatchObject({ outpostPath: "/outpost", text: "hello terminal" });
   });
   it("includes sendToParent on SendMessage when requested", async () => {
     const fake = setup();

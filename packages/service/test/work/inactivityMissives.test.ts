@@ -8,8 +8,8 @@ import { call, fixture, open, read } from "../fixtures/service.ts";
 
 const hour = 60 * 60 * 1000;
 
-const createRealm = Effect.fnUntraced(function* (name: string) {
-  yield* call({ _tag: "CreateRealm", name, path: null });
+const createOutpost = Effect.fnUntraced(function* (name: string) {
+  yield* call({ _tag: "CreateOutpost", name, path: null });
   const { workspaces } = yield* call({
     _tag: "ListMissions",
     isArchived: false,
@@ -17,13 +17,13 @@ const createRealm = Effect.fnUntraced(function* (name: string) {
     state: null,
     workspaceId: null,
   });
-  const realm = workspaces.find((candidate) => candidate.name === name.toLowerCase());
-  if (realm === undefined) return yield* Effect.die(`Missing realm ${name}`);
-  return realm.id;
+  const outpost = workspaces.find((candidate) => candidate.name === name.toLowerCase());
+  if (outpost === undefined) return yield* Effect.die(`Missing outpost ${name}`);
+  return outpost.id;
 });
 
-const startQuest = Effect.fnUntraced(function* (realmId: WorkspaceId) {
-  return yield* call({ _tag: "StartEmptyQuest", realmId, requestId: crypto.randomUUID() });
+const startQuest = Effect.fnUntraced(function* (outpostId: WorkspaceId) {
+  return yield* call({ _tag: "StartEmptyQuest", outpostId, requestId: crypto.randomUUID() });
 });
 
 const insertLastMessage = Effect.fnUntraced(function* (
@@ -47,16 +47,16 @@ it.effect("groups quiet errands in one linked Missive after four hours and waits
   const store = fixture();
   const filename = `${store.directory}/store.sqlite`;
   return Effect.gen(function* () {
-    const realmId = yield* createRealm("Ideas");
-    const otherRealm = yield* createRealm("Elsewhere");
-    const quest = yield* startQuest(realmId);
+    const outpostId = yield* createOutpost("Ideas");
+    const otherOutpost = yield* createOutpost("Elsewhere");
+    const quest = yield* startQuest(outpostId);
     const errand = yield* open(quest.threadId, "wait 999999999");
     const sibling = yield* open(quest.threadId, "wait 999999999");
     yield* TestClock.adjust(20);
     yield* seedLastMessage(filename, errand.threadId, "Attention", "agent", 0);
     yield* seedLastMessage(filename, sibling.threadId, "Attention", "agent", 0);
-    const channel = yield* call({ _tag: "ReadGuildmaster", channelId: realmId });
-    const elsewhere = yield* call({ _tag: "ReadGuildmaster", channelId: otherRealm });
+    const channel = yield* call({ _tag: "ReadGuildmaster", channelId: outpostId });
+    const elsewhere = yield* call({ _tag: "ReadGuildmaster", channelId: otherOutpost });
     const warnings = read(channel.missionId).pipe(
       Effect.map((detail) => detail.messages.filter((message) => message.sender === "system")),
     );
@@ -88,19 +88,19 @@ it.effect("warns about a Resting quest after twelve hours and skips threads at w
   const store = fixture();
   const filename = `${store.directory}/store.sqlite`;
   return Effect.gen(function* () {
-    const realmId = yield* createRealm("Ideas");
-    const resting = yield* startQuest(realmId);
-    const reported = yield* startQuest(realmId);
-    const underway = yield* startQuest(realmId);
-    const waiting = yield* startQuest(realmId);
-    yield* startQuest(realmId);
+    const outpostId = yield* createOutpost("Ideas");
+    const resting = yield* startQuest(outpostId);
+    const reported = yield* startQuest(outpostId);
+    const underway = yield* startQuest(outpostId);
+    const waiting = yield* startQuest(outpostId);
+    yield* startQuest(outpostId);
     yield* call({ _tag: "RenameMission", missionId: resting.missionId, title: "Restore catalogue" });
     yield* call({ _tag: "RenameMission", missionId: reported.missionId, title: "Review inventory" });
     yield* seedLastMessage(filename, resting.threadId, "Resting", "user", 0);
     yield* seedLastMessage(filename, reported.threadId, "Fulfilled", "agent", 0);
     yield* seedLastMessage(filename, underway.threadId, "Underway", "user", 0);
     yield* seedLastMessage(filename, waiting.threadId, "Waiting", "user", 0);
-    const channel = yield* call({ _tag: "ReadGuildmaster", channelId: realmId });
+    const channel = yield* call({ _tag: "ReadGuildmaster", channelId: outpostId });
     yield* TestClock.adjust(12 * hour - 1);
     expect((yield* read(channel.missionId)).messages).toEqual([]);
     yield* TestClock.adjust(1);

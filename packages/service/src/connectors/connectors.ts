@@ -51,7 +51,7 @@ export class Connectors extends Context.Service<
     readonly card: (connectorId: string) => Effect.Effect<ConnectorCard, ServiceFailure | SqlError.SqlError>;
     /** Every connector the catalog offers, as cards. */
     readonly cards: Effect.Effect<ReadonlyArray<ConnectorCard>, SqlError.SqlError>;
-    /** Every installed connector's own choice at one level, and what Inherit gives there: a realm's or a quest's panel. */
+    /** Every installed connector's own choice at one level, and what Inherit gives there: an outpost's or a quest's panel. */
     readonly choicesAt: (
       level: ConnectorChoiceLevel,
     ) => Effect.Effect<ReadonlyArray<ConnectorChoiceCard>, ServiceFailure | SqlError.SqlError>;

@@ -130,7 +130,7 @@ const makeWorld = Effect.gen(function* () {
       const startRunningTurn = Effect.gen(function* () {
         const quest = yield* (yield* Service).handle({
           _tag: "StartEmptyQuest",
-          realmId: null,
+          outpostId: null,
           requestId: "quest-running",
         });
         const sql = yield* SqlClient.SqlClient;

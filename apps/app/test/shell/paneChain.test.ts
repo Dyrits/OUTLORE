@@ -291,7 +291,7 @@ describe("a quest opened from the sidebar", () => {
   const channel = "channel";
   const starter = "starter";
 
-  it("starts with the realm's channel folded, so the quest's conversation is the only pane open", () => {
+  it("starts with the outpost's channel folded, so the quest's conversation is the only pane open", () => {
     const slots = layoutOf({
       available: 1244,
       chain: [channel, "quest", starter],
@@ -338,7 +338,7 @@ describe("a quest opened from the sidebar", () => {
   });
 });
 
-describe("a quest opened while the realm's channel is open", () => {
+describe("a quest opened while the outpost's channel is open", () => {
   const channel = "channel";
 
   it("leaves the channel open beside the quest instead of folding it", () => {

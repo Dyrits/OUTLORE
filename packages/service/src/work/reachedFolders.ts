@@ -1,5 +1,5 @@
 // The folders a request names, and whether a paired device may name them (device-pairing, audit SA-08). A paired device
-// reaches only the browsable roots, or a folder the owner already attached as a realm; the host's own window any folder.
+// reaches only the browsable roots, or a folder the owner already attached as an outpost; the host's own window any folder.
 import { type Request, sourceRulesOf } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
@@ -8,7 +8,7 @@ import { type FolderAccess, invalid, listBrowsableRoots, realFolderOf, rootOf } 
 /** The folder each request names, where it names one. */
 export const folderOfRequest = (request: Request): string | null => sourceRulesOf(request).folder;
 
-/** Refuses a request that names a folder outside the browsable roots and outside every realm, unless the caller is the host. */
+/** Refuses a request that names a folder outside the browsable roots and outside every outpost, unless the caller is the host. */
 export const requireReachableFolder = Effect.fnUntraced(function* (request: Request, access: FolderAccess) {
   if (access === "anywhere") return;
   const named = folderOfRequest(request);

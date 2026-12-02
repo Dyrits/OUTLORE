@@ -8,15 +8,15 @@ describe("naming lore scopes", () => {
     const row = { isTopThread: false, missionTitle: "Release", threadTitle: "Tests", workspaceName: "Studio" };
     expect(scopeLabelOf({ ...row, scope: "Thread" })).toBe('Errand "Tests"');
     expect(scopeLabelOf({ ...row, isTopThread: true, scope: "Thread" })).toBe('Quest "Release"');
-    expect(scopeLabelOf({ ...row, scope: "Workspace" })).toBe("Realm Studio");
+    expect(scopeLabelOf({ ...row, scope: "Workspace" })).toBe("Outpost Studio");
     expect(scopeLabelOf({ ...row, scope: "Global" })).toBe("Global");
-    expect(loreInstructions).toContain("workspace (the realm, with or without a folder");
+    expect(loreInstructions).toContain("workspace (the outpost, with or without a folder");
     expect(loreInstructions).toContain("mission (the quest");
     expect(loreInstructions).toContain("thread (the errand");
   });
 
   it("names the glossary's terms in the tool scope help and says where a top thread's lore is searched", () => {
-    expect(scopeHelp).toContain("workspace: the realm, with or without a folder, and all its quests");
+    expect(scopeHelp).toContain("workspace: the outpost, with or without a folder, and all its quests");
     expect(scopeHelp).toContain("mission: the quest and all its threads");
     expect(scopeHelp).toContain("searching with thread leaves it out: search it with mission");
     expect(scopeHelp).not.toContain("every thread in this folder");

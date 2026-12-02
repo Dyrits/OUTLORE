@@ -42,7 +42,7 @@ export const Suggestion = Schema.Struct({
   id: SuggestionId,
   /** Whether the setting opened a new mission without asking. */
   isAutomatic: Schema.Boolean,
-  /** Whether the Chronicler asked: it offers no aside, and opens the quest in the realm the owner named. */
+  /** Whether the Chronicler asked: it offers no aside, and opens the quest in the outpost the owner named. */
   isFromGuildmaster: Schema.Boolean,
   /** Whether the card is a Ritual the Chronicler created, whose link opens the Ritual's quest. */
   isRitual: Schema.Boolean,
@@ -51,8 +51,8 @@ export const Suggestion = Schema.Struct({
   /** The suggesting thread's model, prefilled for Open as new mission. */
   model: ModelChoice,
   outcome: Schema.NullOr(SuggestionOutcome),
-  /** The folder of the realm Chronicler proposed for a new quest, or null for none (the owner may change it on the card). */
-  realmPath: Schema.NullOr(Schema.String),
+  /** The folder of the outpost Chronicler proposed for a new quest, or null for none (the owner may change it on the card). */
+  outpostPath: Schema.NullOr(Schema.String),
   resolvedAt: Schema.NullOr(Schema.Number),
   targetMissionId: Schema.NullOr(MissionId),
   targetThreadId: Schema.NullOr(ThreadId),

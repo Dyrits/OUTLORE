@@ -11,17 +11,17 @@ import { notchWidth } from "./paneNotches";
 import { NewQuestIcon } from "./railActions";
 
 /** The icon for a folded pane or a child navigation control. */
-export type NotchKind = "borderlands" | "errand" | "list" | "quest" | "realm" | "ritual";
+export type NotchKind = "borderlands" | "errand" | "list" | "quest" | "outpost" | "ritual";
 
 const emblems = {
   quest: "sword",
   ritual: "moon",
-} as const satisfies Record<Exclude<NotchKind, "borderlands" | "errand" | "list" | "realm">, EmblemName>;
+} as const satisfies Record<Exclude<NotchKind, "borderlands" | "errand" | "list" | "outpost">, EmblemName>;
 
 /** A folded pane or a control for creating or browsing the children of a pane. */
 export type NotchPart = {
   id: string;
-  /** The notch starts a new object (an errand of the quest, a quest of the realm): its icon carries a small "+". */
+  /** The notch starts a new object (an errand of the quest, a quest of the outpost): its icon carries a small "+". */
   isNew?: boolean;
   kind: NotchKind;
   /** What a list notch lists: crossed swords for quests, a line with three branches for errands. */
@@ -91,7 +91,7 @@ export function PaneNotches({
             )
           ) : part.isNew === true && part.kind === "quest" ? (
             <NewQuestIcon color={colors.textMuted} />
-          ) : part.kind === "realm" || part.kind === "borderlands" ? (
+          ) : part.kind === "outpost" || part.kind === "borderlands" ? (
             <ChipIcon color={colors.textSecondary} kind={part.kind} size={16} />
           ) : part.kind === "errand" ? (
             <ErrandMark />
@@ -100,7 +100,10 @@ export function PaneNotches({
           )}
           {part.isNew === true && part.kind !== "quest" && <PlusMark />}
           {part.isNew !== true &&
-            (part.state !== null || part.kind === "realm" || part.kind === "borderlands" || part.kind === "errand") && (
+            (part.state !== null ||
+              part.kind === "outpost" ||
+              part.kind === "borderlands" ||
+              part.kind === "errand") && (
               // The dot's ring is the notch's own background, drawn as a view around the dot: a border could not hold an image.
               <View
                 accessibilityLabel={part.state === null ? "No active status" : stateLabels[part.state]}

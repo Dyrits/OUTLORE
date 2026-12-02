@@ -1,8 +1,8 @@
 import type { MissionSummary, RitualCard, ThreadSummary, WorkspaceChoice } from "@outlore/contracts";
 
 /**
- * How a Ritual reads as a row among the quests of its realm (CHG-0616): the moon, its schedule, a dot while a run is
- * underway, dimmed while off — and the realm-archived notice for a Ritual whose realm is archived. The service sends
+ * How a Ritual reads as a row among the quests of its outpost (CHG-0616): the moon, its schedule, a dot while a run is
+ * underway, dimmed while off — and the outpost-archived notice for a Ritual whose outpost is archived. The service sends
  * the Ritual's fields on its own mission record; these helpers are how every list draws them the same way.
  */
 
@@ -10,14 +10,14 @@ import type { MissionSummary, RitualCard, ThreadSummary, WorkspaceChoice } from 
 export const runIsUnderwayOf = (ritual: RitualCard | null): boolean => ritual?.lastRunState === "Underway";
 
 /**
- * Whether a mission's realm is archived: the active views hold every active realm, even one with nothing in it, so a
- * realm missing from them is archived. A Ritual of an archived realm keeps that realm as its place, and its row keeps
+ * Whether a mission's outpost is archived: the active views hold every active outpost, even one with nothing in it, so a
+ * outpost missing from them is archived. A Ritual of an archived outpost keeps that outpost as its place, and its row keeps
  * the notice.
  */
-export const isRealmArchivedOf = (
+export const isOutpostArchivedOf = (
   mission: Pick<MissionSummary, "workspaceId">,
-  realms: ReadonlyArray<Pick<WorkspaceChoice, "id">>,
-): boolean => mission.workspaceId !== null && realms.every((realm) => realm.id !== mission.workspaceId);
+  outposts: ReadonlyArray<Pick<WorkspaceChoice, "id">>,
+): boolean => mission.workspaceId !== null && outposts.every((outpost) => outpost.id !== mission.workspaceId);
 
 /** The one confirmation a Ritual's Delete asks: it names what is lost — the Ritual, its runs' errands, and their history. */
 export const deleteRitualQuestion = (title: string): string => `Delete "${title}"?`;

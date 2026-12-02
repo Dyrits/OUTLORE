@@ -3,9 +3,9 @@ import { messageWithTerminal, terminalSnapshotOf, terminalTextOf } from "../../s
 
 describe("sending terminal output to the Companion", () => {
   it("keeps the owner's request and rendered command output in the persisted message", () => {
-    const message = messageWithTerminal("Explain this failure", "/realms/app", "$ bun test\nFAIL login");
+    const message = messageWithTerminal("Explain this failure", "/outposts/app", "$ bun test\nFAIL login");
     expect(message).toContain("Explain this failure");
-    expect(message).toContain("started in /realms/app");
+    expect(message).toContain("started in /outposts/app");
     expect(message).toContain("$ bun test\nFAIL login");
   });
 
@@ -25,7 +25,7 @@ describe("sending terminal output to the Companion", () => {
   });
 
   it("keeps output containing Markdown fences inside the transcript", () => {
-    expect(messageWithTerminal("", "/realm", "```\noutput\n```")).toContain("````text\n```\noutput\n```\n````");
+    expect(messageWithTerminal("", "/outpost", "```\noutput\n```")).toContain("````text\n```\noutput\n```\n````");
   });
 
   it("joins wrapped display lines without inventing new command lines", () => {

@@ -21,8 +21,8 @@ describe("changing some settings", () => {
       const backgroundCheckIns = {
         companion: { accountId: null, effort: "default", harness: "claude", model: "haiku" },
         isEnabled: true,
+        outpostIds: [WorkspaceId.make("test-outpost")],
         paidFallback: null,
-        realmIds: [WorkspaceId.make("test-realm")],
         time: "08:30",
       } as const;
       const selected = yield* call({ _tag: "ChangeSettings", change: { backgroundCheckIns } });

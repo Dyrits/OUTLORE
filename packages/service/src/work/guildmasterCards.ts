@@ -7,7 +7,7 @@ export type ResolvedCard = {
   /** The thread whose conversation shows the card. */
   readonly callerId: string;
   readonly isRitual: boolean;
-  readonly realmPath: string | null;
+  readonly outpostPath: string | null;
   readonly target: { readonly missionId: string; readonly threadId: string; readonly title: string };
   readonly text: string;
   readonly title: string;
@@ -22,7 +22,7 @@ export const recordResolvedCard = Effect.fnUntraced(function* (card: ResolvedCar
   const now = yield* Clock.currentTimeMillis;
   const cardId = yield* newId;
   yield* sql`INSERT INTO suggestions (id, mission_id, thread_id, text, title, matches, asked_at, outcome, is_automatic,
-        is_ritual, target_mission_id, target_thread_id, target_title, resolved_at, realm_path)
+        is_ritual, target_mission_id, target_thread_id, target_title, resolved_at, outpost_path)
       VALUES (${cardId}, ${caller?.missionId ?? ""}, ${card.callerId}, ${card.text}, ${card.title}, '[]', ${now},
-        'MovedToMission', 1, ${card.isRitual ? 1 : 0}, ${card.target.missionId}, ${card.target.threadId}, ${card.target.title}, ${now}, ${card.realmPath})`;
+        'MovedToMission', 1, ${card.isRitual ? 1 : 0}, ${card.target.missionId}, ${card.target.threadId}, ${card.target.title}, ${now}, ${card.outpostPath})`;
 });

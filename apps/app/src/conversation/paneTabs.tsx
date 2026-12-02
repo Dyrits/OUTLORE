@@ -22,9 +22,9 @@ const tabIcons = {
   Errands: { paths: [errandsIconPath], viewBox: "0 0 20 20" },
   History: { paths: ["M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z", "M12 8v4l3 2"], viewBox: "0 0 24 24" },
   Missives: { paths: ["M4 5h16v11H10l-4 4v-4H4z"], viewBox: "0 0 24 24" },
+  Outpost: chipIcons.outpost,
   Quest: chipIcons.quest,
   Quests: { paths: crossedSwordsPaths, viewBox: "0 0 24 24" },
-  Realm: chipIcons.realm,
   Ritual: chipIcons.ritual,
   Rituals: chipIcons.ritual,
 } satisfies Record<string, TabIcon>;

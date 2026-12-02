@@ -8,20 +8,20 @@ import { pathNoteOf } from "../../src/work/mentions.ts";
 import { isIdle, lastAgentText } from "../fixtures/guildmaster.ts";
 import { call, fixture, open, read, send, settle, start, tool } from "../fixtures/service.ts";
 
-// Quests, errands, and realms named with `@` (thread-messaging, Who can message whom; CHG-0181).
+// Quests, errands, and outposts named with `@` (thread-messaging, Who can message whom; CHG-0181).
 
 const fixtures: ReturnType<typeof fixture>[] = [];
 afterEach(() => {
   for (const value of fixtures.splice(0)) value.remove();
 });
 
-/** Runs a check on a service whose data folder also holds a folder to tie a realm to. */
+/** Runs a check on a service whose data folder also holds a folder to tie an outpost to. */
 const withService = <Value, Failure, Requirements>(
   body: (folder: string) => Effect.Effect<Value, Failure, Requirements>,
 ) => {
   const value = fixture();
   fixtures.push(value);
-  // A real path, as a realm stores it: the temporary folder is a link on macOS.
+  // A real path, as an outpost stores it: the temporary folder is a link on macOS.
   const folder = join(realpathSync(value.directory), "garden");
   mkdirSync(folder);
   return body(folder).pipe(Effect.provide(value.layer));
@@ -92,23 +92,23 @@ describe("reading references in a message", () => {
     ),
   );
 
-  it("reads quest, errand, and realm tokens once each, and leaves workspace paths alone", () => {
-    const text = "Ask #quest:1a-2b, then #side-quest:3c and #realm:4d; #quest:1a-2b again. Read +src/index.ts.";
+  it("reads quest, errand, and outpost tokens once each, and leaves workspace paths alone", () => {
+    const text = "Ask #quest:1a-2b, then #side-quest:3c and #outpost:4d; #quest:1a-2b again. Read +src/index.ts.";
     expect(mentionReferencesOf(text)).toEqual([
       { id: "1a-2b", kind: "quest" },
       { id: "3c", kind: "side-quest" },
-      { id: "4d", kind: "realm" },
+      { id: "4d", kind: "outpost" },
     ]);
     expect(pathTokensOf(text).map((token) => token.path)).toContain("src/index.ts");
     expect(mentionReferencesOf("#quest: and #quests:1 and #notes/quest:1 and @quest:1a")).toEqual([]);
   });
 });
 
-describe("offering quests, errands, and realms to the @ menu", () => {
-  it.live("lists open quests with their errands beneath, then realms, and leaves out archived quests", () =>
+describe("offering quests, errands, and outposts to the @ menu", () => {
+  it.live("lists open quests with their errands beneath, then outposts, and leaves out archived quests", () =>
     withService((folder) =>
       Effect.gen(function* () {
-        yield* call({ _tag: "CreateRealm", name: "Garden", path: folder });
+        yield* call({ _tag: "CreateOutpost", name: "Garden", path: folder });
         const login = yield* startQuest("Fix login", folder);
         const side = yield* open(login.threadId, "Write the tests");
         yield* settle(login.missionId, (detail) => detail.threads.every((thread) => thread.state !== "Underway"));
@@ -126,7 +126,7 @@ describe("offering quests, errands, and realms to the @ menu", () => {
         expect(sideQuest?.kind).toBe("side-quest");
         expect(sideQuest?.trail[0]).toBe("Fix login");
         expect(sideQuest?.trail).toHaveLength(2);
-        expect(listed.find((each) => each.kind === "realm")).toMatchObject({ detail: folder, trail: ["garden"] });
+        expect(listed.find((each) => each.kind === "outpost")).toMatchObject({ detail: folder, trail: ["garden"] });
         expect(listed.some((each) => each.id === old.missionId)).toBe(false);
         expect(listed.some((each) => each.trail[0] === "Chronicler")).toBe(false);
       }),
@@ -135,22 +135,22 @@ describe("offering quests, errands, and realms to the @ menu", () => {
 });
 
 describe("resolving the owner's mentions for the receiving thread", () => {
-  it.live("appends what each mentioned quest and realm is, with its ids, after the owner's unchanged words", () =>
+  it.live("appends what each mentioned quest and outpost is, with its ids, after the owner's unchanged words", () =>
     withService((folder) =>
       Effect.gen(function* () {
-        yield* call({ _tag: "CreateRealm", name: "Garden", path: folder });
-        const realm = (yield* call({ _tag: "ListMentionables" })).find((each) => each.kind === "realm");
+        yield* call({ _tag: "CreateOutpost", name: "Garden", path: folder });
+        const outpost = (yield* call({ _tag: "ListMentionables" })).find((each) => each.kind === "outpost");
         const login = yield* startQuest("Fix login", folder);
         const here = yield* startQuest("Release notes");
-        const text = `Compare with ${mentionTokenOf({ id: login.missionId, kind: "quest" })} in ${mentionTokenOf({ id: realm?.id ?? "", kind: "realm" })}`;
+        const text = `Compare with ${mentionTokenOf({ id: login.missionId, kind: "quest" })} in ${mentionTokenOf({ id: outpost?.id ?? "", kind: "outpost" })}`;
 
         const reply = yield* say(here.missionId, here.threadId, text);
 
         expect(reply).toContain(text);
         expect(reply).toContain(
-          `Quest "Fix login" (id ${login.missionId}, state Resting, realm garden, top thread id ${login.threadId})`,
+          `Quest "Fix login" (id ${login.missionId}, state Resting, outpost garden, top thread id ${login.threadId})`,
         );
-        expect(reply).toContain(`Realm "garden" (id ${realm?.id}, folder ${folder})`);
+        expect(reply).toContain(`Outpost "garden" (id ${outpost?.id}, folder ${folder})`);
         const stored = (yield* read(here.missionId)).messages.find(
           (message) => message.sender === "user" && message.text === text,
         );
@@ -295,19 +295,19 @@ describe("reaching a quest the owner mentioned", () => {
     ),
   );
 
-  it.live("grants nothing for a realm's mention, even of the realm a quest sits in", () =>
+  it.live("grants nothing for an outpost's mention, even of the outpost a quest sits in", () =>
     withService((folder) =>
       Effect.gen(function* () {
-        yield* call({ _tag: "CreateRealm", name: "Garden", path: folder });
-        const realm = (yield* call({ _tag: "ListMentionables" })).find((each) => each.kind === "realm");
+        yield* call({ _tag: "CreateOutpost", name: "Garden", path: folder });
+        const outpost = (yield* call({ _tag: "ListMentionables" })).find((each) => each.kind === "outpost");
         const login = yield* startQuest("Fix login", folder);
         const here = yield* startQuest("Release notes");
         const reply = yield* say(
           here.missionId,
           here.threadId,
-          `Look in ${mentionTokenOf({ id: realm?.id ?? "", kind: "realm" })}`,
+          `Look in ${mentionTokenOf({ id: outpost?.id ?? "", kind: "outpost" })}`,
         );
-        expect(reply).toContain(`Realm "garden"`);
+        expect(reply).toContain(`Outpost "garden"`);
 
         expect(yield* tool(here.threadId, "read_journal", { mission: login.missionId })).toContain("Only Chronicler");
         expect(yield* tool(here.threadId, "send_thread_message", { text: "Hi", to: login.threadId })).toContain(

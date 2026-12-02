@@ -131,7 +131,7 @@ export const loreProposalLineOf = (
   },
 ) =>
   proposal.kind === "Widen"
-    ? `Saved separately in ${proposal.loreEntries.length} realms: make it one global lore entry`
+    ? `Saved separately in ${proposal.loreEntries.length} outposts: make it one global lore entry`
     : `Used only in ${scopeNameOf(proposal.scopeLabel)} for ${proposal.halfLifeDays ?? 0} days, ${
         proposal.uses === 1 ? "once" : `${proposal.uses ?? 0} times`
       }: move it there`;
@@ -140,5 +140,5 @@ export const loreProposalLineOf = (
 export const scopeNameOf = (label: string) =>
   label.replace(
     /^(Mission|Thread|Workspace)(?= |$)/,
-    (term) => ({ Mission: "Quest", Thread: "Errand", Workspace: "Realm" })[term] ?? term,
+    (term) => ({ Mission: "Quest", Thread: "Errand", Workspace: "Outpost" })[term] ?? term,
   );

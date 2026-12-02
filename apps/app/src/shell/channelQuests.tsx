@@ -10,12 +10,12 @@ import { useServiceQuery } from "../foundation/useServiceQuery";
 import { EndingConfirmation } from "../quests/missionActions";
 import { ArchiveButton } from "../ui/archiveButton";
 import { DoneButton } from "../ui/questHeaderButtons";
+import { inOutpostOf } from "./outpostRoster";
 import { latestFirstOf } from "./questRecency";
-import { inRealmOf } from "./realmRoster";
 import { useStartQuest } from "./useStartQuest";
 
 /**
- * The Quests and Rituals tabs list the corresponding work in the channel's realm or the Borderlands.
+ * The Quests and Rituals tabs list the corresponding work in the channel's outpost or the Borderlands.
  * Pressing a card opens its conversation in the next pane.
  */
 export function ChannelQuests({
@@ -23,20 +23,20 @@ export function ChannelQuests({
   isTouch = false,
   onOpen,
   openMission,
-  realmId,
+  outpostId,
   show,
 }: {
   client: ServiceClient;
   isTouch?: boolean;
   onOpen: (missionId: MissionId) => void;
   openMission?: MissionId | undefined;
-  realmId: WorkspaceId | null;
+  outpostId: WorkspaceId | null;
   show: "Quests" | "Rituals";
 }) {
   const { data, error } = useServiceQuery(client, listedMissions);
-  const { failure, isStarting, start } = useStartQuest(client, realmId, onOpen);
+  const { failure, isStarting, start } = useStartQuest(client, outpostId, onOpen);
   const showRituals = show === "Rituals";
-  const missions = latestFirstOf(inRealmOf(data?.missions ?? [], realmId, showRituals ? "Ritual" : "Quest"));
+  const missions = latestFirstOf(inOutpostOf(data?.missions ?? [], outpostId, showRituals ? "Ritual" : "Quest"));
   return (
     <ScrollView contentContainerStyle={[local.list, isTouch && local.touchList]} style={local.page}>
       {!showRituals && <NewReplyCard isDisabled={isStarting} label="New quest" onPress={() => void start()} />}

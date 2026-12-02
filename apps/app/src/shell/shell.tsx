@@ -219,7 +219,7 @@ export function Shell(
   const hasLeftRail = placement === "docked" ? !isHidden : placement === "pinned" && side === "left";
   const hasRightRail = placement === "pinned" && side === "right";
   // In the Islands layout the content is an island of its own, except where it holds the panes, which are islands each:
-  // a quest's panes, or the realm's channel alone.
+  // a quest's panes, or the outpost's channel alone.
   const isPaneRow = hasPanes && ritualForm === null;
   const panelStyle =
     islands === null ? hasLeftRail && local.panelDivider : isPaneRow ? local.panelOfIslands : islands.island;

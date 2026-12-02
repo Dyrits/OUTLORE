@@ -14,7 +14,7 @@ export const UpdateHost = Schema.TaggedStruct("UpdateHost", {});
 export const ForceUpdateHost = Schema.TaggedStruct("ForceUpdateHost", {});
 /** Where the Chronicler's conversation is; the service makes it on first use. */
 export const ReadChronicle = Schema.TaggedStruct("ReadChronicle", {});
-/** Reads the Chronicler's conversation for a realm channel, or the Borderlands when absent or null. */
+/** Reads the Chronicler's conversation for an outpost channel, or the Borderlands when absent or null. */
 export const ReadGuildmaster = Schema.TaggedStruct("ReadGuildmaster", {
   channelId: Schema.optional(Schema.NullOr(WorkspaceId)),
 });
@@ -70,10 +70,10 @@ export const SuggestionAnswer = Schema.Union([
     effort: EffortChoice,
     harness: Schema.optionalKey(HarnessName),
     model: ModelChoice,
-    /** The realm identity chosen on the card, including realms without a folder. */
-    realmId: Schema.optionalKey(Schema.NullOr(WorkspaceId)),
-    /** The folder of the realm to open it in, or null for the Borderlands; absent keeps the realm proposed. */
-    realmPath: Schema.optionalKey(Schema.NullOr(Schema.String)),
+    /** The outpost identity chosen on the card, including outposts without a folder. */
+    outpostId: Schema.optionalKey(Schema.NullOr(WorkspaceId)),
+    /** The folder of the outpost to open it in, or null for the Borderlands; absent keeps the outpost proposed. */
+    outpostPath: Schema.optionalKey(Schema.NullOr(Schema.String)),
   }),
   Schema.TaggedStruct("Aside", {}),
 ]);

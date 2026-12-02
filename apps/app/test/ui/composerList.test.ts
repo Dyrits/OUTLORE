@@ -16,7 +16,7 @@ const skills: ReadonlyArray<Skill> = [
 ];
 const mentionables: ReadonlyArray<Mentionable> = [
   { detail: "Outlore", id: "q1", kind: "quest", trail: ["Fix login"] },
-  { detail: "/code/iskios", id: "r1", kind: "realm", trail: ["outlore"] },
+  { detail: "/code/iskios", id: "r1", kind: "outpost", trail: ["outlore"] },
 ];
 const companions: ReadonlyArray<CompanionChoice> = [
   { accountId: null, accountLabel: "This computer", harness: "codex", model: "gpt-6.1-sol", modelLabel: "GPT 6.1 Sol" },
@@ -108,7 +108,7 @@ describe("the + list", () => {
 describe("the # list", () => {
   it("offers the three categories for a bare #, with nothing inside a category yet", () => {
     const list = composerListOf(source(typed("#")), initialListState);
-    expect(labelsOf(list.rows)).toEqual(["category:realms", "category:quests", "category:errands"]);
+    expect(labelsOf(list.rows)).toEqual(["category:outposts", "category:quests", "category:errands"]);
     expect(list.isInCategory).toBe(false);
   });
 
@@ -125,7 +125,7 @@ describe("the # list across keystrokes", () => {
   it("opens a category with Enter, shows its items, and returns on Backspace", () => {
     const bare = source(typed("#"));
     const categories = composerListOf(bare, initialListState);
-    expect(labelsOf(categories.rows)).toEqual(["category:realms", "category:quests", "category:errands"]);
+    expect(labelsOf(categories.rows)).toEqual(["category:outposts", "category:quests", "category:errands"]);
     const opened = press(initialListState, categories, "ArrowDown");
     expect(opened.state.chosen).toBe(1);
     const inQuests = press(opened.state, composerListOf(bare, opened.state), "Enter");
@@ -155,8 +155,8 @@ describe("the # list across keystrokes", () => {
   });
 
   it("keeps the category only under a bare #, and goes back to the first line on any typing", () => {
-    const inside: ListState = { category: "realms", chosen: 2 };
-    expect(listAfterTyping(inside, typed("#"))).toEqual({ category: "realms", chosen: 0 });
+    const inside: ListState = { category: "outposts", chosen: 2 };
+    expect(listAfterTyping(inside, typed("#"))).toEqual({ category: "outposts", chosen: 0 });
     expect(listAfterTyping(inside, typed("#", "s"))).toEqual({ category: null, chosen: 0 });
     expect(listAfterTyping(inside, typed("$"))).toEqual({ category: null, chosen: 0 });
     expect(listAfterTyping(inside, null)).toEqual({ category: null, chosen: 0 });

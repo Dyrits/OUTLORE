@@ -21,12 +21,12 @@ import type { ChipKind } from "./chips";
 // Where the chips of a sent message sit in its text, kept apart from the drawing so it can be checked without a screen.
 
 /** The icon each kind of mention draws, drawn from the kinds the `#` mark declares (`messageMarks.mention.chipKinds`). */
-const chipKinds = { quest: "quest", realm: "realm", "side-quest": "errand" } as const satisfies Record<
+const chipKinds = { outpost: "outpost", quest: "quest", "side-quest": "errand" } as const satisfies Record<
   MentionKind,
   (typeof messageMarks.mention.chipKinds)[number]
 >;
 
-/** The chip a quest, errand, or realm is as a choice in the list and in the message: its icon, label, and token. */
+/** The chip a quest, errand, or outpost is as a choice in the list and in the message: its icon, label, and token. */
 export const chipOfMentionable = (mentionable: Mentionable): Chip => ({
   kind: chipKinds[mentionable.kind],
   label: mentionLabelOf(mentionable),
@@ -41,7 +41,7 @@ type ChipPlace = {
   readonly start: number;
 };
 
-/** What a text's chips are drawn from; `mentionables` is null while the quests and realms load. */
+/** What a text's chips are drawn from; `mentionables` is null while the quests and outposts load. */
 type ChipSource = {
   /** The models the `@` menu offers, to name a Companion's chip; null or absent while they load, when its model's identifier stands for it. */
   readonly companions?: ReadonlyArray<CompanionChoice> | null;

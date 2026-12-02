@@ -15,8 +15,8 @@ it.effect("admits one check-in per local day and reads the current settings befo
       backgroundCheckIns: {
         companion: { accountId: null, effort: "default", harness: "opencode", model: "local/first" },
         isEnabled: true,
+        outpostIds: [WorkspaceId.make("outpost-one")],
         paidFallback: null,
-        realmIds: [WorkspaceId.make("realm-one")],
         time: "09:00",
       },
     });

@@ -6,8 +6,8 @@ import { errandIconPath, errandsIconPath } from "../ui/composerIcons";
 /** The quest's sword, the app's own emblem. */
 const swordPaths = emblemPaths.sword.map((path) => <Path d={path} key={path} />);
 
-/** The realm's keep, the same drawing the desktop's chips and pane strip give a realm. */
-const keepPaths = chipIcons.realm.paths.map((path) => <Path d={path} key={path} />);
+/** The outpost's keep, the same drawing the desktop's chips and pane strip give an outpost. */
+const keepPaths = chipIcons.outpost.paths.map((path) => <Path d={path} key={path} />);
 
 /** The phone shell's line drawings on a 24 by 24 grid, as the mobile shell pages draw them. */
 const drawings = {
@@ -33,7 +33,7 @@ const drawings = {
   ),
   lore: <Path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11" />,
   menu: <Path d="M4 7h16M4 12h16M4 17h16" />,
-  realms: keepPaths,
+  outposts: keepPaths,
   sword: swordPaths,
   swords: crossedSwordsPaths.map((path) => <Path d={path} key={path} />),
 } as const;

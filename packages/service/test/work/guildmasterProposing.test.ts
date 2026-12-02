@@ -19,14 +19,14 @@ afterEach(() => {
 
 describe("proposing a quest", () => {
   it.live(
-    "proposes it as a card with no match, opens nothing until the owner chooses, then opens it in the realm",
+    "proposes it as a card with no match, opens nothing until the owner chooses, then opens it in the outpost",
     () => {
       const { directory, layer } = setup();
       return Effect.gen(function* () {
         const folder = folderIn(directory, "app");
         yield* startIdle("Existing work", folder);
         const place = yield* guildmaster;
-        const args = { realm: "app", text: "Fix the login redirect loop", title: "Login loop" };
+        const args = { outpost: "app", text: "Fix the login redirect loop", title: "Login loop" };
         yield* say(place.threadId, `call suggest_mission ${JSON.stringify(args)}`);
         const waiting = yield* settle(
           place.missionId,
@@ -59,7 +59,7 @@ describe("proposing a quest", () => {
     },
   );
 
-  const twoRealms = () => {
+  const twoOutposts = () => {
     const { directory, layer } = setup();
     return {
       directory,
@@ -74,13 +74,13 @@ describe("proposing a quest", () => {
     };
   };
 
-  it.live("proposes the realm Chronicler names, and opens the quest in the one the owner picks instead", () => {
-    const { layer, prepare } = twoRealms();
+  it.live("proposes the outpost Chronicler names, and opens the quest in the one the owner picks instead", () => {
+    const { layer, prepare } = twoOutposts();
     return Effect.gen(function* () {
       const { app, place, shop } = yield* prepare;
-      const card = yield* proposeCard(place, { realm: "shop", text: "First", title: "First" });
-      expect(card.realmPath).toBe(shop);
-      yield* answer(card, { _tag: "NewMission", effort: "default", model: "default", realmPath: app });
+      const card = yield* proposeCard(place, { outpost: "shop", text: "First", title: "First" });
+      expect(card.outpostPath).toBe(shop);
+      yield* answer(card, { _tag: "NewMission", effort: "default", model: "default", outpostPath: app });
       const done = yield* settle(
         place.missionId,
         (detail) => detail.suggestions.some((suggestion) => suggestion.outcome === "MovedToMission") && isIdle(detail),
@@ -91,12 +91,12 @@ describe("proposing a quest", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.live("opens the quest in the Borderlands when the owner picks no realm", () => {
-    const { layer, prepare } = twoRealms();
+  it.live("opens the quest in the Borderlands when the owner picks no outpost", () => {
+    const { layer, prepare } = twoOutposts();
     return Effect.gen(function* () {
       const { place } = yield* prepare;
-      const card = yield* proposeCard(place, { realm: "shop", text: "Second", title: "Second" });
-      yield* answer(card, { _tag: "NewMission", effort: "default", model: "default", realmPath: null });
+      const card = yield* proposeCard(place, { outpost: "shop", text: "Second", title: "Second" });
+      yield* answer(card, { _tag: "NewMission", effort: "default", model: "default", outpostPath: null });
       const done = yield* settle(
         place.missionId,
         (detail) => detail.suggestions.some((suggestion) => suggestion.outcome === "MovedToMission") && isIdle(detail),
@@ -106,35 +106,35 @@ describe("proposing a quest", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.live("refuses a folder no realm is tied to, and leaves the card waiting", () => {
-    const { directory, layer, prepare } = twoRealms();
+  it.live("refuses a folder no outpost is tied to, and leaves the card waiting", () => {
+    const { directory, layer, prepare } = twoOutposts();
     return Effect.gen(function* () {
       const { place } = yield* prepare;
-      const card = yield* proposeCard(place, { realm: "shop", text: "Third", title: "Third" });
+      const card = yield* proposeCard(place, { outpost: "shop", text: "Third", title: "Third" });
       const refused = yield* Effect.flip(
         answer(card, {
           _tag: "NewMission",
           effort: "default",
           model: "default",
-          realmPath: join(directory, "nowhere"),
+          outpostPath: join(directory, "nowhere"),
         }),
       );
-      expect(JSON.stringify(refused)).toContain("No realm is tied to that folder");
+      expect(JSON.stringify(refused)).toContain("No outpost is tied to that folder");
       const waiting = yield* read(place.missionId, place.threadId);
       expect(waiting.suggestions.some((suggestion) => suggestion.outcome === null)).toBe(true);
     }).pipe(Effect.provide(layer));
   });
 
-  it.live("makes no card for a realm that does not exist or has no folder, and tells Chronicler which to name", () =>
+  it.live("makes no card for an outpost that does not exist or has no folder, and tells Chronicler which to name", () =>
     Effect.gen(function* () {
-      yield* call({ _tag: "CreateRealm", name: "Ideas", path: null });
+      yield* call({ _tag: "CreateOutpost", name: "Ideas", path: null });
       yield* startIdle("Existing");
       const place = yield* guildmaster;
-      for (const realm of ["nowhere", "Ideas"]) {
-        yield* say(place.threadId, `call suggest_mission ${JSON.stringify({ realm, text: "Job", title: "Job" })}`);
+      for (const outpost of ["nowhere", "Ideas"]) {
+        yield* say(place.threadId, `call suggest_mission ${JSON.stringify({ outpost, text: "Job", title: "Job" })}`);
         const detail = yield* settle(
           place.missionId,
-          (detail) => isIdle(detail) && lastAgentText(detail).includes(`Not proposed: no realm "${realm}"`),
+          (detail) => isIdle(detail) && lastAgentText(detail).includes(`Not proposed: no outpost "${outpost}"`),
           place.threadId,
         );
         expect(detail.suggestions).toEqual([]);

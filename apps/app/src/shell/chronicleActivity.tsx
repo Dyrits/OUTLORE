@@ -15,7 +15,7 @@ import {
   unreadOf,
 } from "./chronicleFeed";
 import { ChronicleRow } from "./chronicleRows";
-import type { RealmListing } from "./questTree";
+import type { OutpostListing } from "./questTree";
 import { isHovered } from "./railStyles";
 
 type Tab = "Attention" | "History";
@@ -29,13 +29,13 @@ const emptyLines = {
     title: "Nothing is waiting for you.",
   },
   History: {
-    hint: "Quests you start, move, finish or archive, and realms you open, show up here.",
+    hint: "Quests you start, move, finish or archive, and outposts you open, show up here.",
     title: "Nothing has happened yet.",
   },
 } as const satisfies Record<Tab, { hint: string; title: string }>;
 
 /**
- * The Chronicle: what asks for the owner across every realm and quest, grouped by conversation (CHG-0569), and the
+ * The Chronicle: what asks for the owner across every outpost and quest, grouped by conversation (CHG-0569), and the
  * routine record beneath it. Reading a conversation marks its updates read; a request stays until answered.
  */
 export function ChronicleActivity({
@@ -45,7 +45,7 @@ export function ChronicleActivity({
   onOpenThread,
 }: {
   client: ServiceClient;
-  onOpenChannel: (realm: RealmListing) => void;
+  onOpenChannel: (outpost: OutpostListing) => void;
   onOpenMission: (id: MissionId, target: ChronicleTarget) => void;
   onOpenThread: (missionId: MissionId, threadId: ThreadId, target: ChronicleTarget | null) => void;
 }) {
@@ -58,7 +58,7 @@ export function ChronicleActivity({
       const target = targetOf(item);
       if (item.threadId === null) onOpenMission(item.missionId, target);
       else onOpenThread(item.missionId, item.threadId, target);
-    } else if (item.realmId !== null) onOpenChannel({ id: item.realmId, name: item.title });
+    } else if (item.outpostId !== null) onOpenChannel({ id: item.outpostId, name: item.title });
   };
   const openConversation = (conversation: ChronicleConversation) => {
     const item = conversation.items[0];

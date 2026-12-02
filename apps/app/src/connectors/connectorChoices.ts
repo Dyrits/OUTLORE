@@ -1,6 +1,6 @@
 import type { ConnectorChoice, ConnectorChoiceCard } from "@outlore/contracts";
 
-// What a connector's switch shows at the Borderlands, a realm or a quest (connectors specification, Where a connector
+// What a connector's switch shows at the Borderlands, an outpost or a quest (connectors specification, Where a connector
 // is available): an ordinary switch with an "inherited" mark and a Reset that goes back to Inherit. Decided here, in
 // plain code, so the screens only draw it.
 
@@ -19,7 +19,7 @@ export type ChoiceView = {
 /** Where an inherited choice comes from, in the words of the note. */
 const originNotes = {
   Borderlands: "Inherited from the Borderlands",
-  Realm: "Inherited from the realm",
+  Outpost: "Inherited from the outpost",
 } as const;
 
 /** The note on a switch that follows the level above. */

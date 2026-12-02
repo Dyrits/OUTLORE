@@ -66,11 +66,11 @@ describe("replaying owner commands", () => {
     withService(
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
-        const first = yield* call({ _tag: "StartEmptyQuest", realmId: null, requestId: "empty" });
+        const first = yield* call({ _tag: "StartEmptyQuest", outpostId: null, requestId: "empty" });
         yield* sql`INSERT INTO command_outcomes (request_id, request_tag, outcome) VALUES ('old-empty', 'StartEmptyQuest', ${JSON.stringify(first)})`;
         const preview = yield* call({ _tag: "PreviewEnding", ending: "Archived", missionId: first.missionId });
         yield* call({ _tag: "EndMission", ending: "Archived", missionId: first.missionId, snapshot: preview.snapshot });
-        const next = yield* call({ _tag: "StartEmptyQuest", realmId: null, requestId: "empty" });
+        const next = yield* call({ _tag: "StartEmptyQuest", outpostId: null, requestId: "empty" });
         expect(next.missionId).not.toBe(first.missionId);
         expect(yield* sql`SELECT request_id FROM command_outcomes WHERE request_id = 'old-empty'`).toEqual([]);
       }),

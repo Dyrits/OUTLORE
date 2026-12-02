@@ -19,8 +19,8 @@ const allowed = [
   /"side-quest"/g,
   /'side-quest'/g,
   /`side-quest`/g,
-  /\(quest\|side-quest\|realm\)/g,
-  /\(\?:quest\|side-quest\|(?:errand\|)?realm\)/g,
+  /\(quest\|side-quest\|outpost\)/g,
+  /\(\?:quest\|side-quest\|(?:errand\|)?outpost\)/g,
 ];
 
 describe("the words for a thread beneath another", () => {

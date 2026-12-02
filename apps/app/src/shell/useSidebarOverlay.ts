@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
-import { dragCarriesQuest, dragCarriesRealm } from "./questDragTypes";
+import { dragCarriesOutpost, dragCarriesQuest } from "./questDragTypes";
 import { isOutsideOverlay, overlayDelays, overlayWishOf } from "./sidebarMode";
 
 /** What the frame needs of the overlay sidebar: whether it shows, how to put it away, and the resize flag. */
@@ -82,7 +82,7 @@ export function useSidebarOverlay(input: {
     };
     const onDragStart = (event: DragEvent) => {
       const types = Array.from(event.dataTransfer?.types ?? []);
-      state.current.isDragging = dragCarriesQuest(types) || dragCarriesRealm(types);
+      state.current.isDragging = dragCarriesQuest(types) || dragCarriesOutpost(types);
     };
     // A drag fires no pointer moves, so its position comes from the drag's own events.
     const onDragOver = (event: DragEvent) => {

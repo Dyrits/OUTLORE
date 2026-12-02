@@ -8,7 +8,7 @@ import { readPaneWeights, rememberPaneWeights } from "./railStorage";
 
 /** What the pane row shows and how it starts; the quest's threads come from its read. */
 export type PaneChainInput = {
-  /** Whether the realm's channel was open when this quest opened: it then stays open beside the quest. */
+  /** Whether the outpost's channel was open when this quest opened: it then stays open beside the quest. */
   isChannelOpen?: boolean;
   /** Whether no quest is open: the row is the channel alone, open, and a quest opened next joins it without remounting it. */
   isStandalone?: boolean;

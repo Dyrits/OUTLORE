@@ -3,7 +3,7 @@ import { Effect, Exit, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { isSettingName, mayWriteSetting, readSettings, type SettingWriter, settingAuthority } from "../core/index.ts";
 import { readWorkingIds } from "./ending.ts";
-import { readOptionalRealm } from "./guildmasterPlace.ts";
+import { readOptionalOutpost } from "./guildmasterPlace.ts";
 import { parseJson } from "./guildmasterText.ts";
 import { everyStanding, isNotBeingDeletedOf, isQuestKindOf, isVisibleQuestOf } from "./questVisibility.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
@@ -55,7 +55,7 @@ export const readQuestAction = Effect.fnUntraced(function* (args: ArgumentsOf<"a
   return { _tag: "Clear", ids, quest } as const;
 });
 
-/** Resolves Ritual creation in the caller's realm and binds its origin and destination to approval. */
+/** Resolves Ritual creation in the caller's outpost and binds its origin and destination to approval. */
 export const readRitualPreflight = Effect.fnUntraced(function* (callerId: string, args: ArgumentsOf<"create_ritual">) {
   const sql = yield* SqlClient.SqlClient;
   if (args.instruction.trim() === "" || titleOf(args.title) === "") return refusal("Give an instruction and a title.");
@@ -69,46 +69,46 @@ export const readRitualPreflight = Effect.fnUntraced(function* (callerId: string
       LEFT JOIN rituals r ON r.mission_id = m.id WHERE t.id = ${callerId} AND ${isNotBeingDeletedOf(sql)}`;
   if (caller === undefined || caller.ritualId !== null) return refusal("A Ritual run cannot create a Ritual.");
   const isLegacyConversation = caller.isControl === 1 && caller.channel === null;
-  if (!isLegacyConversation && (args.realm !== undefined || args.origin !== undefined))
-    return refusal("Leave realm and origin out. Outlore uses this conversation's realm and quest.");
-  if (args.realm !== undefined && args.origin !== undefined) return refusal("Give realm or origin, not both.");
+  if (!isLegacyConversation && (args.outpost !== undefined || args.origin !== undefined))
+    return refusal("Leave outpost and origin out. Outlore uses this conversation's outpost and quest.");
+  if (args.outpost !== undefined && args.origin !== undefined) return refusal("Give outpost or origin, not both.");
   const originMissionId = caller.isControl === 0 ? caller.missionId : args.origin?.trim() || null;
   const [origin] =
     originMissionId === null
       ? []
       : yield* sql<{
-          realmId: string | null;
+          outpostId: string | null;
           name: string | null;
           path: string | null;
           archivedAt: number | null;
-        }>`SELECT w.id AS realmId, w.name, w.path, w.archived_at AS archivedAt
+        }>`SELECT w.id AS outpostId, w.name, w.path, w.archived_at AS archivedAt
     FROM missions m JOIN threads t ON t.id = m.top_thread_id
     LEFT JOIN workspaces w ON w.id = t.workspace_id
     WHERE m.id = ${originMissionId} AND ${isVisibleQuestOf(sql, everyStanding, { top: "t" })}
       AND NOT EXISTS (SELECT 1 FROM rituals WHERE mission_id = m.id)`;
   if (originMissionId !== null && origin === undefined) return refusal("No such origin quest.");
-  const [channelRealm] =
+  const [channelOutpost] =
     caller.channel === null || caller.channel === "borderlands"
       ? []
       : yield* sql<{
-          realmId: string;
+          outpostId: string;
           name: string;
           path: string | null;
           archivedAt: number | null;
-        }>`SELECT id AS realmId, name, path, archived_at AS archivedAt FROM workspaces WHERE id = ${caller.channel}`;
-  if (caller.channel !== null && caller.channel !== "borderlands" && channelRealm === undefined)
-    return refusal("This conversation's realm no longer exists.");
-  const destination = origin ?? channelRealm;
+        }>`SELECT id AS outpostId, name, path, archived_at AS archivedAt FROM workspaces WHERE id = ${caller.channel}`;
+  if (caller.channel !== null && caller.channel !== "borderlands" && channelOutpost === undefined)
+    return refusal("This conversation's outpost no longer exists.");
+  const destination = origin ?? channelOutpost;
   if (destination !== undefined && destination.archivedAt !== null)
-    return refusal("Restore this archived realm before creating a Ritual.");
-  const { isNamed, realm: namedRealm } = yield* readOptionalRealm(args.realm);
-  if (isNamed && namedRealm === null) return refusal(`Not created: no realm "${args.realm}".`);
-  const realm = destination?.name == null ? namedRealm : { name: destination.name, path: destination.path };
+    return refusal("Restore this archived outpost before creating a Ritual.");
+  const { isNamed, outpost: namedOutpost } = yield* readOptionalOutpost(args.outpost);
+  if (isNamed && namedOutpost === null) return refusal(`Not created: no outpost "${args.outpost}".`);
+  const outpost = destination?.name == null ? namedOutpost : { name: destination.name, path: destination.path };
   return {
     _tag: "Clear",
     originMissionId,
-    realm,
-    realmId: destination?.realmId ?? null,
+    outpost,
+    outpostId: destination?.outpostId ?? null,
     title: ritualTitleOf(args.title),
   } as const;
 });

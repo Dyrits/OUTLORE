@@ -43,7 +43,7 @@ export const openByOwner = (place: { missionId: MissionId; threadId: ThreadId },
     return yield* questOf(done.suggestions.find((suggestion) => suggestion.outcome === "MovedToMission"));
   });
 
-/** A folder under the fixture's home, which a quest turns into a realm. */
+/** A folder under the fixture's home, which a quest turns into an outpost. */
 export const folderIn = (directory: string, name: string) => {
   const path = join(realpathSync(directory), name);
   mkdirSync(path, { recursive: true });

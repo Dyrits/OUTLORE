@@ -61,9 +61,9 @@ export const setupGuideTopics: ReadonlyArray<GuideTopic> = [
   },
   {
     body: [
-      "A Ritual is a request with a schedule: a morning digest, a weekly dependency check. It has a title, an instruction, a schedule, a harness and Companion, backup Companions, an on/off switch, and a realm: the realm of the quest it was scheduled from, with a visible link to it, or one chosen when it was made.",
+      "A Ritual is a request with a schedule: a morning digest, a weekly dependency check. It has a title, an instruction, a schedule, a harness and Companion, backup Companions, an on/off switch, and an outpost: the outpost of the quest it was scheduled from, with a visible link to it, or one chosen when it was made.",
       "Schedules are presets, with no cron: every day at a time, weekdays at a time, every week on a day, every month on a day, or every N hours, in the computer's local time.",
-      "A Ritual is an entity of its realm, listed among the quests and opened in the middle pane like one. Each run opens an errand beneath the Ritual, and its history stays in the Ritual's own conversation: the trigger line of every run and each run's report, with no place to write in it. Run now on the Ritual's panel starts a run at any moment. Ask in a realm conversation to create one there, or in a quest or errand to create one linked to that quest. A quest or errand can also propose edits to a Ritual in its realm. Each proposal waits for owner approval.",
+      "A Ritual is an entity of its outpost, listed among the quests and opened in the middle pane like one. Each run opens an errand beneath the Ritual, and its history stays in the Ritual's own conversation: the trigger line of every run and each run's report, with no place to write in it. Run now on the Ritual's panel starts a run at any moment. Ask in an outpost conversation to create one there, or in a quest or errand to create one linked to that quest. A quest or errand can also propose edits to a Ritual in its outpost. Each proposal waits for owner approval.",
       "Rituals run through the local service, so Outlore must be running. A run missed while the app was closed or the computer asleep is skipped, not caught up. A scheduled run that cannot start fails visibly: the Ritual's conversation holds a Failed line with the reason, nothing the failed start wrote is kept, and the next scheduled run is not blocked. A run's commands follow the thread's approval level; a Ritual takes no action on quests or settings unless its scope, set in its form, allows it.",
     ].join("\n"),
     id: "rituals",
@@ -96,7 +96,7 @@ export const setupGuideTopics: ReadonlyArray<GuideTopic> = [
   },
   {
     body: [
-      "Lore is saved facts, preferences, and decisions that threads recall later. Each lore entry belongs to a scope: an errand, a quest, a realm, or global. Its kind sets how fast it fades when unused: a rule never fades; by default a preference loses half its strength in 90 days, a decision or a fact in 45, and a temporary entry in 3 (the half-lives are in the Workshop).",
+      "Lore is saved facts, preferences, and decisions that threads recall later. Each lore entry belongs to a scope: an errand, a quest, an outpost, or global. Its kind sets how fast it fades when unused: a rule never fades; by default a preference loses half its strength in 90 days, a decision or a fact in 45, and a temporary entry in 3 (the half-lives are in the Workshop).",
       "A faded entry becomes dormant (out of the starting context, still found by search) and later archived (out of search too, kept in the lore panel, where it can be restored). Using an entry slows its fading, and a pinned entry never fades.",
       "Lore is in the sidebar's menu, next to the Archive. Threads propose and save lore as they work; the owner can review it, pin it, and restore archived entries.",
     ].join("\n"),
@@ -145,7 +145,7 @@ export const setupGuideTopics: ReadonlyArray<GuideTopic> = [
     body: [
       "Download the installer for the platform from GitHub Releases: a .dmg for macOS (Apple Silicon or Intel), an .exe for Windows, an .AppImage for Linux. The installed app checks for new releases at start and every few hours, downloads one in the background, and installs it only when the owner presses Restart and update; it never updates unasked, and checking can be switched off in the Workshop.",
       "macOS and Windows builds are not signed by a trusted developer yet, so the first launch may be blocked: on macOS Control-click the app and choose Open, or use Open Anyway in System Settings → Privacy & Security; on Windows choose More info → Run anyway. On Linux make the AppImage executable and run it.",
-      "First launch: open the Workshop to see which harnesses are installed and signed in (install a missing one there, or install it yourself), add a realm if agents should work in a folder, then tell Chronicler what to do or start a quest from the sidebar.",
+      "First launch: open the Workshop to see which harnesses are installed and signed in (install a missing one there, or install it yourself), add an outpost if agents should work in a folder, then tell Chronicler what to do or start a quest from the sidebar.",
       "Rituals run only while Outlore is running.",
     ].join("\n"),
     id: "install",

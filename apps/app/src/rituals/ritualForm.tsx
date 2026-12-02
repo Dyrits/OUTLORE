@@ -15,7 +15,7 @@ import { allMissions } from "../foundation/queries";
 import { styles } from "../foundation/styles";
 import { colors } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { RealmChooser } from "../realms/workspaces";
+import { OutpostChooser } from "../outposts/workspaces";
 import { Toggle } from "../ui/controls";
 import { Menu } from "../ui/pickers";
 import { RitualCompanionFields } from "./ritualCompanionFields";
@@ -26,8 +26,8 @@ import { Part, ScheduleRow } from "./scheduleRow";
 
 /**
  * Makes a Ritual, or edits one: its title, instruction, schedule, the Companion it runs on, and the Companions it falls
- * back to, in order, when a run fails. A new Ritual is an entity of its realm, beside the quests; scheduled from an
- * open quest it takes that quest's realm and keeps a link to it.
+ * back to, in order, when a run fails. A new Ritual is an entity of its outpost, beside the quests; scheduled from an
+ * open quest it takes that quest's outpost and keeps a link to it.
  */
 export function RitualForm({
   client,
@@ -38,12 +38,12 @@ export function RitualForm({
   ritual,
 }: {
   client: ServiceClient;
-  /** The folder of the realm a "+ Ritual" was pressed in; the form can change it. */
+  /** The folder of the outpost a "+ Ritual" was pressed in; the form can change it. */
   initialWorkspacePath?: string | null;
   onCancel: () => void;
   /** Called once saved, with the Ritual's own conversation. */
   onDone: (missionId: MissionId) => void;
-  /** The quest the Ritual is scheduled from: its realm is then taken, and no realm is chosen in the form. */
+  /** The quest the Ritual is scheduled from: its outpost is then taken, and no outpost is chosen in the form. */
   originMissionId?: MissionId | null;
   /** The Ritual to edit, or null to make one. */
   ritual: Ritual | null;
@@ -202,18 +202,18 @@ export function RitualForm({
         primary={primary}
       />
       {ritual === null && originMissionId === null ? (
-        <Part name="Realm">
-          <RealmChooser
+        <Part name="Outpost">
+          <OutpostChooser
             client={client}
             onChange={setWorkspacePath}
-            realms={known?.workspaces ?? []}
+            outposts={known?.workspaces ?? []}
             value={workspacePath}
           />
         </Part>
       ) : ritual === null ? (
-        // The origin quest names the realm the Ritual lives in (CHG-0616, Creation): its realm is already taken.
-        <Part name="Realm">
-          <Text style={styles.muted}>This Ritual takes the realm of the quest it is scheduled from.</Text>
+        // The origin quest names the outpost the Ritual lives in (CHG-0616, Creation): its outpost is already taken.
+        <Part name="Outpost">
+          <Text style={styles.muted}>This Ritual takes the outpost of the quest it is scheduled from.</Text>
         </Part>
       ) : (
         <View style={ritualStyles.sentence}>

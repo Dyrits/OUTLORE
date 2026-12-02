@@ -9,7 +9,7 @@ export const ListLore = Schema.TaggedStruct("ListIntel", {
   scope: Schema.NullOr(LoreScope),
   state: Schema.NullOr(LoreStateFilter),
   threadId: Schema.NullOr(ThreadId),
-  /** Only the lore of this realm's own scope; absent shows the lore the other filters give. */
+  /** Only the lore of this outpost's own scope; absent shows the lore the other filters give. */
   workspaceId: Schema.optionalKey(Schema.NullOr(WorkspaceId)),
 });
 /** The owner pins a lore entry so it never fades, or unpins it. */

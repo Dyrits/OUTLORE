@@ -200,7 +200,7 @@ describe("lore history lines", () => {
   it("says where an approved proposal moved or merged a lore entry", () => {
     const owner = { ...entry, actor: "Owner", actorTitle: null } as const;
     expect(loreHistoryLineOf({ ...owner, kind: "Narrowed", scopeLabel: "Workspace alpha" })).toBe(
-      "Moved to Realm alpha by you",
+      "Moved to Outpost alpha by you",
     );
     expect(loreHistoryLineOf({ ...owner, kind: "Merged" })).toBe("Merged into one global lore entry by you");
   });
@@ -215,7 +215,7 @@ describe("lore proposal labels", () => {
       scopeLabel: "Global",
       uses: null,
     } as const;
-    expect(loreProposalLineOf(widen)).toBe("Saved separately in 2 realms: make it one global lore entry");
+    expect(loreProposalLineOf(widen)).toBe("Saved separately in 2 outposts: make it one global lore entry");
     expect(
       loreProposalLineOf({
         halfLifeDays: 45,
@@ -224,7 +224,7 @@ describe("lore proposal labels", () => {
         scopeLabel: "Workspace alpha",
         uses: 1,
       }),
-    ).toBe("Used only in Realm alpha for 45 days, once: move it there");
+    ).toBe("Used only in Outpost alpha for 45 days, once: move it there");
     expect(
       loreProposalLineOf({
         halfLifeDays: 45,
@@ -233,7 +233,7 @@ describe("lore proposal labels", () => {
         scopeLabel: "Workspace alpha",
         uses: 3,
       }),
-    ).toBe("Used only in Realm alpha for 45 days, 3 times: move it there");
+    ).toBe("Used only in Outpost alpha for 45 days, 3 times: move it there");
   });
 });
 
@@ -264,7 +264,7 @@ describe("starting context labels", () => {
 
   it("lists each part of the starting context with its tokens", () => {
     expect(startingContextPartsOf(context.parts)).toBe(
-      "Request 100 · Journal 50 · Lore 20 · Opener's messages 71,800 · Realm 580 · Instructions 2,400 · Title and budget 50 tokens",
+      "Request 100 · Journal 50 · Lore 20 · Opener's messages 71,800 · Outpost 580 · Instructions 2,400 · Title and budget 50 tokens",
     );
   });
 });

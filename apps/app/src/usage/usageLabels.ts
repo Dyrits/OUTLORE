@@ -2,7 +2,7 @@ import {
   type AccountBudget,
   type BillingKind,
   type BudgetWindow,
-  deletedRealmKey,
+  deletedOutpostKey,
   type HarnessName,
   type UsageDay,
   type UsageDimension,
@@ -33,8 +33,8 @@ export const dimensionNames = {
   Day: "Day",
   Harness: "Harness",
   Model: "Companion (model)",
+  Outpost: "Outpost",
   Quest: "Quest",
-  Realm: "Realm",
 } as const satisfies Record<UsageDimension, string>;
 
 /** A harness's name, or "Not recorded" for turns from before harnesses were recorded. */
@@ -57,11 +57,11 @@ const accountLabelOf = (row: UsageRow) => {
   return `${harnessLabels[harness]} · ${row.name ?? (account === "" ? "This computer" : "Account")}`;
 };
 
-/** A realm row's name: the Borderlands for the empty key; Chronicler's own quests carry their name from the service. */
-const realmLabelOf = (row: UsageRow) => {
-  if (row.key === "") return "No realm";
-  if (row.key === deletedRealmKey) return "Deleted quests";
-  return row.name ?? "Realm";
+/** An outpost row's name: the Borderlands for the empty key; Chronicler's own quests carry their name from the service. */
+const outpostLabelOf = (row: UsageRow) => {
+  if (row.key === "") return "No outpost";
+  if (row.key === deletedOutpostKey) return "Deleted quests";
+  return row.name ?? "Outpost";
 };
 
 /** Each dimension's way of naming a row. */
@@ -70,8 +70,8 @@ const rowLabels = {
   Day: (row) => dayLabelOf(row.key),
   Harness: (row) => (isHarnessKey(row.key) ? harnessLabels[row.key] : unrecorded),
   Model: (row) => (row.key === "" ? unrecorded : modelLabelOf(row.key)),
+  Outpost: outpostLabelOf,
   Quest: (row) => row.name ?? "Deleted quest",
-  Realm: realmLabelOf,
 } satisfies Record<UsageDimension, (row: UsageRow) => string>;
 
 /** A row's name as the owner reads it. */

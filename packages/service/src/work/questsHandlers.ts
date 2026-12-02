@@ -47,7 +47,7 @@ export const questsHandlers = (
     ListMissions: (filters) => listMissions(filters),
     MarkThreadDone: (given) => commands.run(markThreadDone(given.threadId)),
     MarkThreadRead: (given) => commands.run(markThreadRead(given.threadId)),
-    MoveQuest: (move) => commands.run(moveQuest(move.missionId, move.realmId)),
+    MoveQuest: (move) => commands.run(moveQuest(move.missionId, move.outpostId)),
     OpenThread: (open) =>
       Effect.gen(function* () {
         const attachmentIds = open.attachmentIds ?? [];
@@ -101,7 +101,7 @@ export const questsHandlers = (
             replyToMessage({
               choice: { accountId: reply.accountId, effort: reply.effort, harness: reply.harness, model: reply.model },
               messageId: reply.messageId,
-              realmPath: reply.realmPath ?? null,
+              outpostPath: reply.outpostPath ?? null,
               text,
             }),
           ),
@@ -122,9 +122,9 @@ export const questsHandlers = (
             const started = yield* insertQuest(
               {
                 firstMessage: null,
-                realm: null,
-                realmId: start.realmId,
-                shouldInheritRealmPermissions: true,
+                outpost: null,
+                outpostId: start.outpostId,
+                shouldInheritOutpostPermissions: true,
                 shouldRememberChoices: false,
                 title: newQuestTitle,
               },
@@ -157,7 +157,7 @@ export const questsHandlers = (
               { accountId: start.accountId, effort: start.effort, harness: start.harness, model: start.model },
               start.workspacePath,
               true,
-              start.realm ?? null,
+              start.outpost ?? null,
               attachmentIds,
             ).pipe(
               Effect.tap((started) => placeQuestOrigin(started.threadId, text)),

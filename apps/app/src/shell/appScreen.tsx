@@ -18,7 +18,7 @@ import { HomeScreen } from "./homeScreen";
 import type { QuestOrigin } from "./location";
 import { NarrowAppScreen } from "./narrowAppScreen";
 import { PaneHost } from "./paneHost";
-import type { RealmListing } from "./questTree";
+import type { OutpostListing } from "./questTree";
 import type { Place } from "./sidebar";
 
 import type { windowViewOf } from "./windowView";
@@ -32,10 +32,10 @@ export interface Navigation {
   /** Closes the Ritual form covering the conversation area, going back to what showed beneath it. */
   closeRitualForm: () => void;
   goTo: (place: Place) => void;
-  openChannel: (listing: RealmListing | null) => void;
+  openChannel: (listing: OutpostListing | null) => void;
   /** Opens a quest; the origin says where its Back returns in a narrow window. */
   openMission: (id: MissionId, origin?: QuestOrigin) => void;
-  /** Goes to a quest's parent view: its realm's channel, or the home screen for a quest in no realm. */
+  /** Goes to a quest's parent view: its outpost's channel, or the home screen for a quest in no outpost. */
   openParent: (quest: { workspaceId: string | null; workspaceName: string | null }) => void;
   /** Opens a quest's errand; the origin says where its Back returns in a narrow window. */
   openThread: (missionId: MissionId, threadId: ThreadId, origin?: QuestOrigin) => void;
@@ -93,7 +93,7 @@ function AppScreenContent({
   view: Destination;
   onTarget: (missionId: MissionId, target: ChronicleTarget | null) => void;
 }) {
-  // Whether the realm's channel is open, as its own screen or as a pane: a quest opened next keeps it open.
+  // Whether the outpost's channel is open, as its own screen or as a pane: a quest opened next keeps it open.
   const isChannelOpen = useRef(false);
   const { openMission, place } = view;
   useEffect(() => {

@@ -15,7 +15,7 @@ import {
 } from "../fixtures/rituals.ts";
 import { call, read, settle } from "../fixtures/service.ts";
 
-// A Ritual is an entity of its realm (CHG-0616): each run opens an errand beneath it, and its conversation — the top
+// A Ritual is an entity of its outpost (CHG-0616): each run opens an errand beneath it, and its conversation — the top
 // thread's message list — is the run history: the trigger line, then the result line. No thread takes a turn at its top.
 
 /** Reads the running errand's conversation through the service. */
@@ -26,45 +26,47 @@ const errandRead = (missionId: MissionId, detail: Parameters<typeof runErrandOf>
 };
 
 describe("creating a Ritual", () => {
-  it.live("makes an entity of its realm that waits for its run, listed with the Rituals and not with the quests", () =>
-    withService(
-      Effect.gen(function* () {
-        const created = yield* create("runner");
-        const detail = yield* read(created.missionId);
-        expect(detail.messages).toEqual([]);
-        expect(detail.thread.title).toBe("Morning digest");
-        expect(detail.thread.state).toBe("Resting");
-        const ritual = yield* readRitual(created.missionId);
-        expect(ritual).toMatchObject({
-          instruction: "runner",
-          isOn: true,
-          lastRunAt: null,
-          originMissionId: null,
-          primary: claude,
-          schedule: daily,
-        });
-        expect(ritual?.nextRunAt).toBeGreaterThan(Date.now());
-        // A Ritual is not a quest: the quest lists keep it out until they ask for the realm's Rituals too.
-        const { missions } = yield* call({
-          _tag: "ListMissions",
-          isArchived: false,
-          search: null,
-          state: null,
-          workspaceId: null,
-        });
-        expect(missions.map((mission) => mission.id)).not.toContain(created.missionId);
-        const rituals = yield* call({ _tag: "ListRituals" });
-        expect(rituals.map((listed) => listed.id)).toEqual([created.ritualId]);
-        expect(rituals[0]).toMatchObject({
-          isOn: true,
-          lastRunState: null,
-          missionId: created.missionId,
-          originMissionId: null,
-          schedule: daily,
-          title: "Morning digest",
-        });
-      }),
-    ),
+  it.live(
+    "makes an entity of its outpost that waits for its run, listed with the Rituals and not with the quests",
+    () =>
+      withService(
+        Effect.gen(function* () {
+          const created = yield* create("runner");
+          const detail = yield* read(created.missionId);
+          expect(detail.messages).toEqual([]);
+          expect(detail.thread.title).toBe("Morning digest");
+          expect(detail.thread.state).toBe("Resting");
+          const ritual = yield* readRitual(created.missionId);
+          expect(ritual).toMatchObject({
+            instruction: "runner",
+            isOn: true,
+            lastRunAt: null,
+            originMissionId: null,
+            primary: claude,
+            schedule: daily,
+          });
+          expect(ritual?.nextRunAt).toBeGreaterThan(Date.now());
+          // A Ritual is not a quest: the quest lists keep it out until they ask for the outpost's Rituals too.
+          const { missions } = yield* call({
+            _tag: "ListMissions",
+            isArchived: false,
+            search: null,
+            state: null,
+            workspaceId: null,
+          });
+          expect(missions.map((mission) => mission.id)).not.toContain(created.missionId);
+          const rituals = yield* call({ _tag: "ListRituals" });
+          expect(rituals.map((listed) => listed.id)).toEqual([created.ritualId]);
+          expect(rituals[0]).toMatchObject({
+            isOn: true,
+            lastRunState: null,
+            missionId: created.missionId,
+            originMissionId: null,
+            schedule: daily,
+            title: "Morning digest",
+          });
+        }),
+      ),
   );
 });
 

@@ -5,8 +5,8 @@ import {
   choiceTitleOf,
   creationOf,
   errandChoicesOf,
+  outpostChoicesOf,
   questChoicesOf,
-  realmChoicesOf,
 } from "../../src/shell/phoneChoices";
 import { emptySelection } from "../../src/shell/phoneSelection";
 import { placementsOf } from "../../src/shell/questTree";
@@ -66,27 +66,29 @@ const placements = placementsOf(
   [workspace("one", "One"), workspace("two", "Two")],
 );
 
-describe("listing realms in the sheet", () => {
-  it("lists the realms in order, then the Borderlands, with their quest counts", () => {
-    const rows = realmChoicesOf(placements, emptySelection);
+describe("listing outposts in the sheet", () => {
+  it("lists the outposts in order, then the Borderlands, with their quest counts", () => {
+    const rows = outpostChoicesOf(placements, emptySelection);
     expect(rows.map((row) => [row.name, row.note])).toEqual([
       ["One", "2 quests"],
       ["Two", "0 quests"],
-      ["Borderlands", "Quests with no realm · 1 quest"],
+      ["Borderlands", "Quests with no outpost · 1 quest"],
     ]);
     expect(rows.map((row) => row.choice)).toEqual([
-      { kind: "realm", realm: { id: "one", name: "One" } },
-      { kind: "realm", realm: { id: "two", name: "Two" } },
-      { kind: "realm", realm: { id: null, name: "Borderlands" } },
+      { kind: "outpost", outpost: { id: "one", name: "One" } },
+      { kind: "outpost", outpost: { id: "two", name: "Two" } },
+      { kind: "outpost", outpost: { id: null, name: "Borderlands" } },
     ]);
   });
 
-  it("marks the realm chosen, and the Borderlands when they are", () => {
+  it("marks the outpost chosen, and the Borderlands when they are", () => {
     expect(
-      realmChoicesOf(placements, { ...emptySelection, realm: { id: "two", name: "Two" } }).map((row) => row.isSelected),
+      outpostChoicesOf(placements, { ...emptySelection, outpost: { id: "two", name: "Two" } }).map(
+        (row) => row.isSelected,
+      ),
     ).toEqual([false, true, false]);
     expect(
-      realmChoicesOf(placements, { ...emptySelection, realm: { id: null, name: "Borderlands" } }).map(
+      outpostChoicesOf(placements, { ...emptySelection, outpost: { id: null, name: "Borderlands" } }).map(
         (row) => row.isSelected,
       ),
     ).toEqual([false, false, true]);
@@ -94,17 +96,17 @@ describe("listing realms in the sheet", () => {
 });
 
 describe("listing quests in the sheet", () => {
-  it("lists the chosen realm's quests with the errands each holds and its state", () => {
-    const rows = questChoicesOf(placements, { ...emptySelection, realm: { id: "one", name: "One" } });
+  it("lists the chosen outpost's quests with the errands each holds and its state", () => {
+    const rows = questChoicesOf(placements, { ...emptySelection, outpost: { id: "one", name: "One" } });
     expect(rows.map((row) => [row.name, row.note, row.state])).toEqual([
       ["Alpha", "2 errands", "Resting"],
       ["Beta", "0 errands", "Resting"],
     ]);
   });
 
-  it("lists the Borderlands' quests, and none while no realm is chosen", () => {
+  it("lists the Borderlands' quests, and none while no outpost is chosen", () => {
     expect(
-      questChoicesOf(placements, { ...emptySelection, realm: { id: null, name: "Borderlands" } }).map(
+      questChoicesOf(placements, { ...emptySelection, outpost: { id: null, name: "Borderlands" } }).map(
         (row) => row.name,
       ),
     ).toEqual(["Gamma"]);
@@ -125,8 +127,8 @@ describe("listing errands in the sheet", () => {
 
 describe("titling a chooser sheet", () => {
   it("says what it chooses and where", () => {
-    const selection = { ...emptySelection, realm: { id: "one", name: "One" } };
-    expect(choiceTitleOf("realm", selection, null)).toBe("Choose a realm");
+    const selection = { ...emptySelection, outpost: { id: "one", name: "One" } };
+    expect(choiceTitleOf("outpost", selection, null)).toBe("Choose an outpost");
     expect(choiceTitleOf("quest", selection, null)).toBe("Choose a quest in One");
     expect(choiceTitleOf("errand", selection, "Alpha")).toBe("Choose an errand in Alpha");
   });
@@ -134,8 +136,8 @@ describe("titling a chooser sheet", () => {
 
 describe("the creation row of a chooser sheet", () => {
   it("names what it makes and where", () => {
-    const selection = { ...emptySelection, realm: { id: "one", name: "One" } };
-    expect(creationOf("realm", selection, null).name).toBe("New realm");
+    const selection = { ...emptySelection, outpost: { id: "one", name: "One" } };
+    expect(creationOf("outpost", selection, null).name).toBe("New outpost");
     expect(creationOf("quest", selection, null)).toEqual({ name: "New quest", note: "In One" });
     expect(creationOf("errand", selection, "Alpha")).toEqual({ name: "New errand", note: "In Alpha" });
   });

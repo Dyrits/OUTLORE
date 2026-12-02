@@ -174,13 +174,22 @@ export const insertOwnerMessage = Effect.fnUntraced(function* (message: {
   readonly attachmentIds: ReadonlyArray<string>;
   readonly frameMessageId?: string | null;
   readonly isQueued: boolean;
-  readonly realmPath: string | null;
+  readonly outpostPath: string | null;
   readonly sentToParent: SendToParentScope | null;
   readonly text: string;
   readonly threadId: string;
   readonly viewing: string | null;
 }) {
-  const { attachmentIds, frameMessageId = null, isQueued, realmPath, sentToParent, text, threadId, viewing } = message;
+  const {
+    attachmentIds,
+    frameMessageId = null,
+    isQueued,
+    outpostPath,
+    sentToParent,
+    text,
+    threadId,
+    viewing,
+  } = message;
   const sql = yield* SqlClient.SqlClient;
   const isChronicler = yield* isChroniclerThread(threadId);
   const mentioned = isChronicler ? [] : companionTokensOf(text);
@@ -192,7 +201,7 @@ export const insertOwnerMessage = Effect.fnUntraced(function* (message: {
     tokens = mergeCompanionTokens(existing, mentioned);
   } else {
     if (mentioned.length === 0)
-      return yield* insertUserMessage(threadId, text, isQueued, attachmentIds, realmPath, viewing, sentToParent);
+      return yield* insertUserMessage(threadId, text, isQueued, attachmentIds, outpostPath, viewing, sentToParent);
     tokens = mentioned;
   }
   const { messageId } = yield* insertMessage({

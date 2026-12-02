@@ -61,7 +61,7 @@ describe("choosing the period", () => {
 describe("choosing rows", () => {
   type Chosen = UsageFilter & { readonly label: string };
   const claude: Chosen = { dimension: "Harness", key: "claude", label: "Claude Code" };
-  const atlas: Chosen = { dimension: "Realm", key: "realm-atlas", label: "Atlas" };
+  const atlas: Chosen = { dimension: "Outpost", key: "outpost-atlas", label: "Atlas" };
 
   it("adds a row's filter beside the filters of other dimensions", () => {
     expect(toggledFiltersOf([claude], atlas)).toEqual([claude, atlas]);

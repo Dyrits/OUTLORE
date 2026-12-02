@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-// Dragging a quest onto a realm or the Borderlands. Only the web build (the desktop window and the phone's browser) can
+// Dragging a quest onto an outpost or the Borderlands. Only the web build (the desktop window and the phone's browser) can
 // drag; other builds draw the children as they are.
 
 /** What a dragged quest carries: its mission id, under this type. */
@@ -13,30 +13,30 @@ export interface DragSourceProps {
   readonly missionId: string;
 }
 
-/** What a dragged realm carries: its workspace id, under this type. */
-export const realmDragType = "application/x-outlore-realm";
+/** What a dragged outpost carries: its workspace id, under this type. */
+export const outpostDragType = "application/x-outlore-outpost";
 
-/** A realm's heading, which can be picked up to put the realm in another place of the list. */
-export interface RealmDragSourceProps {
+/** An outpost's heading, which can be picked up to put the outpost in another place of the list. */
+export interface OutpostDragSourceProps {
   readonly children: ReactNode;
-  /** The realm's workspace id. */
-  readonly realmId: string;
+  /** The outpost's workspace id. */
+  readonly outpostId: string;
 }
 
-/** A place a quest can be dropped on, and where a dragged realm can be put. */
+/** A place a quest can be dropped on, and where a dragged outpost can be put. */
 export interface DropTargetProps {
   readonly children: ReactNode;
+  /**
+   * Hears the workspace id of the outpost dropped here, when the place is an outpost, and whether it was dropped on the
+   * place's upper or lower half: the dragged outpost goes before or after this one.
+   */
+  readonly onDropOutpost?: (outpostId: string, side: "before" | "after") => void;
   /** Hears the mission id of the quest dropped here. */
   readonly onDropQuest: (missionId: string) => void;
-  /**
-   * Hears the workspace id of the realm dropped here, when the place is a realm, and whether it was dropped on the
-   * place's upper or lower half: the dragged realm goes before or after this one.
-   */
-  readonly onDropRealm?: (realmId: string, side: "before" | "after") => void;
 }
 
 /** Whether a drag in progress carries a quest, read from the types its data transfer lists. */
 export const dragCarriesQuest = (types: ReadonlyArray<string>): boolean => types.includes(questDragType);
 
-/** Whether a drag in progress carries a realm, read from the types its data transfer lists. */
-export const dragCarriesRealm = (types: ReadonlyArray<string>): boolean => types.includes(realmDragType);
+/** Whether a drag in progress carries an outpost, read from the types its data transfer lists. */
+export const dragCarriesOutpost = (types: ReadonlyArray<string>): boolean => types.includes(outpostDragType);

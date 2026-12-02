@@ -61,7 +61,7 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
-- To resume the Realm workspaces redesign for `0.3.0-Alpha` (`CHG-0863` to `CHG-0868` on `worktree/realms-redesign`, rebased onto `origin/main` at `c54e7cf3`; specifications, blueprint, ADRs `0030` and `0031`, Crest theming research, 7 Classic themes, and verification proof all passing; force-with-lease push, blueprint Open list, and implementation remain), read the [current handoff](.agents/handoffs/2026-12-01-1655-realm-workspaces-design.md). Handoffs are shared and committed.
+- To resume Realm workspaces Batch 1 and start Batch 2 (`CHG-0863` to `CHG-0868` on `worktree/realms-redesign`: Batch 1 `realm` → `Outpost` rename + migration `0084` committed at `8c4e0619`, reviewed, verified, and proof recorded; Batch 2 Realm record, `Iskios` migration, Realm scopes, `questPlacement`, and `realmActivity` are next), read the [current handoff](.agents/handoffs/2026-12-01-1925-outpost-rename-batch1.md). Handoffs are shared and committed.
 
 - To resume the wake restart-key fix after CodeRabbit's review of PR 12 (CHG-0861 on `fix/wake-restart-key`, rebased onto `origin/main` at `d11269a5`: a wake keeps its process when only the connector tools changed, a changed permission or sandbox still fails it; pool and Claude tests pass; the force-with-lease push, the reply on the PR and a live check remain), read the [current handoff](.agents/handoffs/2026-12-01-1425-wake-restart-key-review.md). Handoffs are shared and committed.
 

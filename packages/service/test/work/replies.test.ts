@@ -24,13 +24,13 @@ afterEach(() => {
 });
 
 /** The reply to a message, on the default Companion. */
-const reply = (messageId: MessageId, text: string | null = "Take it from here", realmPath: string | null = null) =>
+const reply = (messageId: MessageId, text: string | null = "Take it from here", outpostPath: string | null = null) =>
   call({
     _tag: "ReplyToMessage",
     effort: "default",
     messageId,
     model: "default",
-    ...(realmPath === null ? {} : { realmPath }),
+    ...(outpostPath === null ? {} : { outpostPath }),
     requestId: crypto.randomUUID(),
     ...(text === null ? {} : { text }),
   });
@@ -49,23 +49,23 @@ const questWithErrands = (titles: ReadonlyArray<string>) =>
   });
 
 describe("Chronicler channels", () => {
-  it.live("keeps a folderless realm, the Borderlands and the legacy conversation distinct", () => {
+  it.live("keeps a folderless outpost, the Borderlands and the legacy conversation distinct", () => {
     const f = setup();
     return Effect.gen(function* () {
-      yield* call({ _tag: "CreateRealm", name: "Ideas", path: null });
+      yield* call({ _tag: "CreateOutpost", name: "Ideas", path: null });
       const {
-        workspaces: [realm],
+        workspaces: [outpost],
       } = yield* call({ _tag: "ListMissions", isArchived: false, search: null, state: null, workspaceId: null });
-      if (realm === undefined) return yield* Effect.die("Missing realm");
-      const request = { _tag: "ReadGuildmaster", channelId: realm.id } as const;
+      if (outpost === undefined) return yield* Effect.die("Missing outpost");
+      const request = { _tag: "ReadGuildmaster", channelId: outpost.id } as const;
       const channel = yield* call(request);
       expect(yield* call(request)).toEqual(channel);
       const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null });
       const legacy = yield* call({ _tag: "ReadGuildmaster" });
       expect(new Set([channel.threadId, borderlands.threadId, legacy.threadId]).size).toBe(3);
       const detail = yield* read(channel.missionId);
-      expect(detail.mission.workspaceId).toBe(realm.id);
-      const lore = "The blue folio belongs to the realm.";
+      expect(detail.mission.workspaceId).toBe(outpost.id);
+      const lore = "The blue folio belongs to the outpost.";
       yield* tool(channel.threadId, "save_intel", { kind: "fact", scope: "workspace", text: lore });
       expect((yield* prepareStartingContext(channel.threadId)).note).toContain(lore);
       expect((yield* prepareStartingContext(borderlands.threadId)).note).not.toContain(lore);
@@ -76,9 +76,9 @@ describe("Chronicler channels", () => {
       if (message === undefined) return yield* Effect.die("Missing channel message");
       const quest = yield* reply(message.id, "Investigate the folio");
       const started = yield* settle(quest.missionId, isIdle);
-      expect(started.mission.workspaceId).toBe(realm.id);
+      expect(started.mission.workspaceId).toBe(outpost.id);
       expect(started.thread.permissionMode).toBe("Supervised");
-      yield* call({ _tag: "MoveQuest", missionId: quest.missionId, realmId: null });
+      yield* call({ _tag: "MoveQuest", missionId: quest.missionId, outpostId: null });
       expect(yield* anchorsOf(channel.threadId)).toEqual([]);
       expect(yield* anchorsOf(borderlands.threadId)).toEqual([
         expect.objectContaining({ messageId: message.id, missionId: quest.missionId }),
@@ -86,7 +86,7 @@ describe("Chronicler channels", () => {
       const activity = yield* call({ _tag: "ReadChronicle" });
       expect(activity).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ kind: "RealmOpened", realmId: realm.id }),
+          expect.objectContaining({ kind: "OutpostOpened", outpostId: outpost.id }),
           expect.objectContaining({ kind: "QuestOpened", missionId: quest.missionId }),
         ]),
       );
@@ -393,10 +393,10 @@ describe("replying to a message", () => {
     }).pipe(Effect.provide(setup().layer)),
   );
 
-  it.live("places a quest a Reply starts in the realm the Chronicle's menu chose", () => {
+  it.live("places a quest a Reply starts in the outpost the Chronicle's menu chose", () => {
     const value = setup();
-    const realm = join(value.directory, "atlas");
-    mkdirSync(realm);
+    const outpost = join(value.directory, "atlas");
+    mkdirSync(outpost);
     return Effect.gen(function* () {
       const place = yield* guildmaster;
       yield* say(place.threadId, "Hello Chronicler");
@@ -407,9 +407,9 @@ describe("replying to a message", () => {
       );
       const message = chronicle.messages.find((candidate) => candidate.sender === "agent");
       if (message === undefined) return yield* Effect.die("Chronicler wrote nothing");
-      const started = yield* reply(message.id, "Add dark mode", realm);
+      const started = yield* reply(message.id, "Add dark mode", outpost);
       const quest = yield* settle(started.missionId, isIdle);
-      expect(quest.thread.workspace?.path).toBe(realpathSync(realm));
+      expect(quest.thread.workspace?.path).toBe(realpathSync(outpost));
     }).pipe(Effect.provide(value.layer));
   });
 
@@ -499,16 +499,16 @@ describe("errand follow-ups", () => {
   );
 });
 
-describe("realm channels open quests directly", () => {
+describe("outpost channels open quests directly", () => {
   it.live("opens a quest directly under the owner's message with the channel's Companion and no second bubble", () => {
     const f = setup();
     return Effect.gen(function* () {
-      yield* call({ _tag: "CreateRealm", name: "Workshop", path: null });
+      yield* call({ _tag: "CreateOutpost", name: "Workshop", path: null });
       const {
-        workspaces: [realm],
+        workspaces: [outpost],
       } = yield* call({ _tag: "ListMissions", isArchived: false, search: null, state: null, workspaceId: null });
-      if (realm === undefined) return yield* Effect.die("Missing realm");
-      const channel = yield* call({ _tag: "ReadGuildmaster", channelId: realm.id });
+      if (outpost === undefined) return yield* Effect.die("Missing outpost");
+      const channel = yield* call({ _tag: "ReadGuildmaster", channelId: outpost.id });
       yield* call({
         _tag: "ChangeThreadRunner",
         accountId: null,
@@ -537,7 +537,7 @@ describe("realm channels open quests directly", () => {
       if (anchor === undefined) return yield* Effect.die("Missing quest anchor");
       expect(anchor.messageId).toBe(ownerMessage.id);
       const quest = yield* settle(anchor.missionId, isIdle);
-      expect(quest.mission.workspaceId).toBe(realm.id);
+      expect(quest.mission.workspaceId).toBe(outpost.id);
       expect(quest.mission.title).toBe("Fix login redirect");
       expect(quest.thread.harness).toBe("claude");
       expect(quest.thread.model).toBe("claude-sonnet-4-6");
@@ -621,27 +621,27 @@ describe("Batch 2: parent echoes and one-message reporting", () => {
     }).pipe(Effect.provide(setup().layer)),
   );
 
-  it.live("echoes a quest message to its realm channel feed without waking Chronicler", () =>
+  it.live("echoes a quest message to its outpost channel feed without waking Chronicler", () =>
     Effect.gen(function* () {
-      yield* call({ _tag: "CreateRealm", name: "Studio", path: null });
+      yield* call({ _tag: "CreateOutpost", name: "Studio", path: null });
       const {
-        workspaces: [realm],
+        workspaces: [outpost],
       } = yield* call({ _tag: "ListMissions", isArchived: false, search: null, state: null, workspaceId: null });
-      if (realm === undefined) return yield* Effect.die("Missing realm");
-      const channel = yield* call({ _tag: "ReadGuildmaster", channelId: realm.id });
-      const quest = yield* call({ _tag: "StartEmptyQuest", realmId: realm.id, requestId: crypto.randomUUID() });
+      if (outpost === undefined) return yield* Effect.die("Missing outpost");
+      const channel = yield* call({ _tag: "ReadGuildmaster", channelId: outpost.id });
+      const quest = yield* call({ _tag: "StartEmptyQuest", outpostId: outpost.id, requestId: crypto.randomUUID() });
       yield* call({
         _tag: "SendMessage",
         delivery: null,
         requestId: crypto.randomUUID(),
         sendToParent: "MessageOnly",
-        text: "Status update for the realm",
+        text: "Status update for the outpost",
         threadId: quest.threadId,
       });
       yield* settle(quest.missionId, isIdle);
       const channelDetail = yield* read(channel.missionId);
       const echoed = channelDetail.messages.find(
-        (message) => message.sender === "thread" && message.text === "Status update for the realm",
+        (message) => message.sender === "thread" && message.text === "Status update for the outpost",
       );
       expect(echoed?.fromMissionId).toBe(quest.missionId);
       expect(echoed?.fromThreadId).toBe(quest.threadId);

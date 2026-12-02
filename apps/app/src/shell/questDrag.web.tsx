@@ -3,9 +3,9 @@ import { colors, radii } from "../foundation/theme";
 import {
   type DragSourceProps,
   type DropTargetProps,
+  type OutpostDragSourceProps,
+  outpostDragType,
   questDragType,
-  type RealmDragSourceProps,
-  realmDragType,
 } from "./questDragTypes";
 
 // The same column a React Native view is on the web, so wrapping rows in a plain element changes no layout.
@@ -17,7 +17,7 @@ const column = {
   position: "relative",
 } as const;
 
-/** A quest row the owner can pick up and drop on a realm or the Borderlands. */
+/** A quest row the owner can pick up and drop on an outpost or the Borderlands. */
 export function DragSource({ children, missionId }: DragSourceProps) {
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a drag has no semantic element; the row inside stays a button.
@@ -34,8 +34,8 @@ export function DragSource({ children, missionId }: DragSourceProps) {
   );
 }
 
-/** A realm's heading the owner can pick up and drop on another realm to put it in that place. */
-export function RealmDragSource({ children, realmId }: RealmDragSourceProps) {
+/** An outpost's heading the owner can pick up and drop on another outpost to put it in that place. */
+export function OutpostDragSource({ children, outpostId }: OutpostDragSourceProps) {
   const [isDragged, setIsDragged] = useState(false);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a drag has no semantic element; the heading inside stays a button.
@@ -43,7 +43,7 @@ export function RealmDragSource({ children, realmId }: RealmDragSourceProps) {
       draggable
       onDragEnd={() => setIsDragged(false)}
       onDragStart={(event) => {
-        event.dataTransfer.setData(realmDragType, realmId);
+        event.dataTransfer.setData(outpostDragType, outpostId);
         event.dataTransfer.effectAllowed = "move";
         setIsDragged(true);
       }}
@@ -55,11 +55,11 @@ export function RealmDragSource({ children, realmId }: RealmDragSourceProps) {
 }
 
 /**
- * A realm or the Borderlands, ringed while a quest is dragged over it and calling `onDropQuest` when one is dropped.
- * A realm also hears another realm dropped on it, through `onDropRealm`; a dragged realm is shown differently from a
- * dragged quest: not a ring around the place, but a line at its top or bottom edge, where the realm would land.
+ * An outpost or the Borderlands, ringed while a quest is dragged over it and calling `onDropQuest` when one is dropped.
+ * An outpost also hears another outpost dropped on it, through `onDropOutpost`; a dragged outpost is shown differently from a
+ * dragged quest: not a ring around the place, but a line at its top or bottom edge, where the outpost would land.
  */
-export function DropTarget({ children, onDropQuest, onDropRealm }: DropTargetProps) {
+export function DropTarget({ children, onDropQuest, onDropOutpost }: DropTargetProps) {
   const [over, setOver] = useState<"quest" | "before" | "after" | null>(null);
   const sideOf = (event: DragEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -73,8 +73,8 @@ export function DropTarget({ children, onDropQuest, onDropRealm }: DropTargetPro
         if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setOver(null);
       }}
       onDragOver={(event) => {
-        const isRealm = event.dataTransfer.types.includes(realmDragType);
-        if (isRealm && onDropRealm !== undefined) {
+        const isOutpost = event.dataTransfer.types.includes(outpostDragType);
+        if (isOutpost && onDropOutpost !== undefined) {
           event.preventDefault();
           event.dataTransfer.dropEffect = "move";
           setOver(sideOf(event));
@@ -87,10 +87,10 @@ export function DropTarget({ children, onDropQuest, onDropRealm }: DropTargetPro
       }}
       onDrop={(event) => {
         setOver(null);
-        const realmId = event.dataTransfer.getData(realmDragType);
-        if (realmId !== "" && onDropRealm !== undefined) {
+        const outpostId = event.dataTransfer.getData(outpostDragType);
+        if (outpostId !== "" && onDropOutpost !== undefined) {
           event.preventDefault();
-          onDropRealm(realmId, sideOf(event));
+          onDropOutpost(outpostId, sideOf(event));
           return;
         }
         const missionId = event.dataTransfer.getData(questDragType);

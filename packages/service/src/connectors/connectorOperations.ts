@@ -7,8 +7,8 @@ import { catalogToolOf, defaultAppsOf, entryOf, isRunnableOn, isToolName, parseI
 import { narrowSnapshotsToOffered, type StateDependencies } from "./connectorState.ts";
 import {
   type ChoiceLevel,
+  hasOutpost,
   hasQuest,
-  hasRealm,
   insertConnector,
   markRemoving,
   readConnectorRecord,
@@ -86,13 +86,13 @@ export const setConnectorSwitch = Effect.fnUntraced(function* (
     if (choice === "Reset") return yield* invalid("The global switch is on or off; it has no Inherit.");
     yield* writeEnabled(request.connectorId, choice === "On").pipe(provide(dependencies));
   } else {
-    if (level._tag === "Realm" && !(yield* hasRealm(level.realmId).pipe(provide(dependencies))))
-      return yield* notFound("No such realm.");
+    if (level._tag === "Outpost" && !(yield* hasOutpost(level.outpostId).pipe(provide(dependencies))))
+      return yield* notFound("No such outpost.");
     if (level._tag === "Quest" && !(yield* hasQuest(level.missionId).pipe(provide(dependencies))))
       return yield* notFound("No such quest.");
     const stored: ChoiceLevel =
-      level._tag === "Realm"
-        ? { _tag: "Realm", realmId: level.realmId }
+      level._tag === "Outpost"
+        ? { _tag: "Outpost", outpostId: level.outpostId }
         : level._tag === "Quest"
           ? { _tag: "Quest", missionId: level.missionId }
           : { _tag: "Borderlands" };

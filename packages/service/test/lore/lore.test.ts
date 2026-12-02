@@ -64,12 +64,12 @@ describe("saving lore", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.live("refuses realm lore for a quest in no realm", () => {
+  it.live("refuses outpost lore for a quest in no outpost", () => {
     const { layer } = live();
     return Effect.gen(function* () {
       const { threadId } = yield* idle();
       const refusal = yield* save(threadId, "Tests run with bun.", "workspace");
-      expect(refusal).toContain("in no realm");
+      expect(refusal).toContain("in no outpost");
       expect(refusal).toContain("choose thread (this errand) or mission (this quest)");
       expect(refusal).not.toContain("workspace");
       expect((yield* panel()).loreEntries).toEqual([]);
@@ -154,37 +154,37 @@ describe("recalling lore", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.live("takes an errand's realm from the quest's top thread, whatever workspace the errand row names", () => {
+  it.live("takes an errand's outpost from the quest's top thread, whatever workspace the errand row names", () => {
     const { directory, layer } = live();
     return Effect.gen(function* () {
       const { missionId, threadId } = yield* idle(directory);
       yield* save(threadId, "Run the tests before a commit.", "workspace");
       const beneath = yield* child(missionId, threadId);
-      // A quest's realm is its top thread's workspace (ADR 0015): the errand row's own value never decides it.
+      // A quest's outpost is its top thread's workspace (ADR 0015): the errand row's own value never decides it.
       const sql = yield* SqlClient.SqlClient;
       yield* sql`UPDATE threads SET workspace_id = NULL WHERE id = ${beneath}`;
       expect(yield* contextOf(missionId, beneath)).toContain("Run the tests before a commit.");
     }).pipe(Effect.provide(layer));
   });
 
-  it.live("shares realm lore across the quests of a realm with no folder, and not with the Borderlands", () => {
+  it.live("shares outpost lore across the quests of an outpost with no folder, and not with the Borderlands", () => {
     const { layer } = live();
     return Effect.gen(function* () {
-      yield* call({ _tag: "CreateRealm", name: "Game Design", path: null });
+      yield* call({ _tag: "CreateOutpost", name: "Game Design", path: null });
       const list = { _tag: "ListMissions", isArchived: false, search: null, state: null, workspaceId: null } as const;
-      const realmId = (yield* call(list)).workspaces[0]?.id ?? null;
-      const inRealm = () =>
+      const outpostId = (yield* call(list)).workspaces[0]?.id ?? null;
+      const inOutpost = () =>
         Effect.gen(function* () {
-          const started = yield* call({ _tag: "StartEmptyQuest", realmId, requestId: crypto.randomUUID() });
+          const started = yield* call({ _tag: "StartEmptyQuest", outpostId, requestId: crypto.randomUUID() });
           yield* send(started.threadId);
           yield* settle(started.missionId, (detail) => detail.thread.state === "Resting" && detail.messages.length > 1);
           return started;
         });
-      const first = yield* inRealm();
+      const first = yield* inOutpost();
       expect(yield* save(first.threadId, "Levels are drawn on paper first.", "workspace")).toContain(
         "Saved lore entry",
       );
-      const second = yield* inRealm();
+      const second = yield* inOutpost();
       expect(yield* contextOf(second.missionId, second.threadId)).toContain("Levels are drawn on paper first.");
       const side = yield* child(second.missionId, second.threadId);
       expect(yield* contextOf(second.missionId, side)).toContain("Levels are drawn on paper first.");
@@ -377,8 +377,8 @@ describe("warning about lore size", () => {
   });
 });
 
-describe("listing a realm's lore", () => {
-  it.live("lists the realm's own deleted lore and no other", () => {
+describe("listing an outpost's lore", () => {
+  it.live("lists the outpost's own deleted lore and no other", () => {
     const { directory, layer } = live();
     return Effect.gen(function* () {
       const { threadId } = yield* idle(directory);
@@ -390,13 +390,13 @@ describe("listing a realm's lore", () => {
         workspaceId: null,
       });
       const workspaceId = workspaces[0]?.id ?? null;
-      const id = idOf(yield* save(threadId, "The realm uses tabs.", "workspace"));
+      const id = idOf(yield* save(threadId, "The outpost uses tabs.", "workspace"));
       const otherId = idOf(yield* save(threadId, "A fact of this thread.", "thread"));
       yield* tool(threadId, "forget_intel", { id });
       yield* tool(threadId, "forget_intel", { id: otherId });
       yield* approveAll();
       const view = yield* call({ _tag: "ListIntel", scope: null, state: "Deleted", threadId: null, workspaceId });
-      expect(view.deleted.map((loreEntry) => loreEntry.text)).toEqual(["The realm uses tabs."]);
+      expect(view.deleted.map((loreEntry) => loreEntry.text)).toEqual(["The outpost uses tabs."]);
     }).pipe(Effect.provide(layer));
   });
 });

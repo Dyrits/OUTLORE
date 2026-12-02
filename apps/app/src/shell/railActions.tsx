@@ -10,7 +10,7 @@ import { areActionsShown, folderCueOf } from "./questTree";
 
 import { local } from "./railStyles";
 /**
- * The mark that folds or unfolds what lies beneath a realm, quest, or errand row.
+ * The mark that folds or unfolds what lies beneath an outpost, quest, or errand row.
  * A row with nothing beneath it keeps the chevron's place empty.
  */
 export function Chevron({
@@ -48,8 +48,8 @@ export function NewQuestIcon({ color }: { color: string }) {
   return <CreationIcon color={color} paths={emblemPaths.sword} plus="M6 2.5v6M3 5.5h6" />;
 }
 
-/** A plain plus: the mark of visiting a new realm. */
-export function NewRealmIcon({ color }: { color: string }) {
+/** A plain plus: the mark of visiting a new outpost. */
+export function NewOutpostIcon({ color }: { color: string }) {
   return <CreationIcon color={color} paths={["M12 5v14", "M5 12h14"]} />;
 }
 
@@ -109,7 +109,7 @@ function LineIcon({ children, color }: { children: ReactNode; color: string }) {
 }
 
 /**
- * The small folder before the name of a realm tied to a folder (CHG-0161, CHG-0170); a realm tied to none has no folder mark. Hovering
+ * The small folder before the name of an outpost tied to a folder (CHG-0161, CHG-0170); an outpost tied to none has no folder mark. Hovering
  * shows the folder's full path: react-native-web passes no `title` on, so the web build sets it on the element itself.
  */
 export function FolderCue({ path }: { path: string | null }) {

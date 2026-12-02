@@ -1,5 +1,5 @@
 import type { Location, NavigationEvent } from "./location";
-import type { PhoneRealm, PhoneTab } from "./phoneSelection";
+import type { PhoneOutpost, PhoneTab } from "./phoneSelection";
 import { menuPlaces, type Place } from "./placeCatalog";
 
 export type { PhoneTab } from "./phoneSelection";
@@ -11,7 +11,7 @@ export type { PhoneTab } from "./phoneSelection";
 /** The tabs in the bar's order, with the name each carries (the Chronicle shows its icon alone). */
 export const phoneTabs: ReadonlyArray<{ id: PhoneTab; label: string }> = [
   { id: "chronicle", label: "Chronicle" },
-  { id: "realms", label: "Realms" },
+  { id: "outposts", label: "Outposts" },
   { id: "quests", label: "Quests" },
   { id: "errands", label: "Errands" },
 ];
@@ -46,7 +46,7 @@ export const phoneShellOf = (location: Location, showsDetails: boolean): PhoneSh
       title: null,
     };
   const { place } = location;
-  if (place === "Channel") return { hasBar: true, isClearOfBar: true, tab: "realms", title: null };
+  if (place === "Channel") return { hasBar: true, isClearOfBar: true, tab: "outposts", title: null };
   const isOnChronicle = place === "Home" || place === "Chronicle";
   // A place the side menu opened is named in the top bar.
   const menuPlace = menuPlaces.find((entry) => entry.place === place);
@@ -63,14 +63,14 @@ export type PhoneBack = NavigationEvent | { type: "closeChooser" } | { type: "cl
 
 /**
  * What Back does on the phone: it peels the topmost layer or goes up one level, so it never leaves the app from a
- * screen that has somewhere to go back to: an errand to its quest, a quest to its realm's chat (or the Chronicle it was
- * opened from), a realm's chat and a place of the side menu to the Chronicle. Null on the Chronicle, the root, where
- * Back leaves the app. `realm` is the realm the bar holds, which a quest returns to.
+ * screen that has somewhere to go back to: an errand to its quest, a quest to its outpost's chat (or the Chronicle it was
+ * opened from), an outpost's chat and a place of the side menu to the Chronicle. Null on the Chronicle, the root, where
+ * Back leaves the app. `outpost` is the outpost the bar holds, which a quest returns to.
  */
 export const phoneBackOf = (
   location: Location,
   showsDetails: boolean,
-  realm: PhoneRealm | null,
+  outpost: PhoneOutpost | null,
   isChooserOpen = false,
 ): PhoneBack | null => {
   if (location.isMenuOpen) return { isOpen: false, type: "menu" };
@@ -82,8 +82,11 @@ export const phoneBackOf = (
   if (location.openMission !== null) {
     if (location.page !== null) return { page: null, type: "page" };
     if (location.openThread !== null) return { id: null, missionId: location.openMission, type: "thread" };
-    if (location.questReturn === "chronicle" || realm === null) return { type: "backFromQuest" };
-    return { quest: { workspaceId: realm.id, workspaceName: realm.id === null ? null : realm.name }, type: "parent" };
+    if (location.questReturn === "chronicle" || outpost === null) return { type: "backFromQuest" };
+    return {
+      quest: { workspaceId: outpost.id, workspaceName: outpost.id === null ? null : outpost.name },
+      type: "parent",
+    };
   }
   if (location.isPermissionsOpen) return { isOpen: false, type: "permissions" };
   const { place } = location;

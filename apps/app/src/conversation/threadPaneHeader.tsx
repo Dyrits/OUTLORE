@@ -34,7 +34,7 @@ function RitualRunAction({
   return (
     <RunNowButton
       client={client}
-      isBlocked={ritual.isRealmArchived}
+      isBlocked={ritual.isOutpostArchived}
       isInHeader
       isUnderway={ritual.lastRunState === "Underway"}
       onError={onError}
@@ -118,7 +118,7 @@ export function ThreadPaneHeader({
   const startQuest = () =>
     void act(
       client
-        .request({ _tag: "StartEmptyQuest", realmId: detail.mission.workspaceId, requestId: newRequestId() })
+        .request({ _tag: "StartEmptyQuest", outpostId: detail.mission.workspaceId, requestId: newRequestId() })
         .then((started) => onOpenMission(started.missionId)),
     );
   const hasActions = isOwnQuest || hasErrandActions(detail);

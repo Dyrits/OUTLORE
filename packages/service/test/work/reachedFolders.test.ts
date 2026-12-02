@@ -4,8 +4,8 @@ import { folderOfRequest } from "../../src/work/index.ts";
 
 describe("identifying folders named in requests", () => {
   it("extracts the named folder from every folder-bearing request tag", () => {
-    expect(folderOfRequest({ _tag: "CreateRealm", name: "App", path: "/work/app" })).toBe("/work/app");
-    expect(folderOfRequest({ _tag: "FindArchivedRealm", path: "/work/old" })).toBe("/work/old");
+    expect(folderOfRequest({ _tag: "CreateOutpost", name: "App", path: "/work/app" })).toBe("/work/app");
+    expect(folderOfRequest({ _tag: "FindArchivedOutpost", path: "/work/old" })).toBe("/work/old");
     expect(
       folderOfRequest({
         _tag: "CreateRitual",
@@ -35,7 +35,7 @@ describe("identifying folders named in requests", () => {
     expect(
       folderOfRequest({
         _tag: "AnswerSuggestion",
-        answer: { _tag: "NewMission", backups: [], effort: "default", model: "default", realmPath: "/work/new" },
+        answer: { _tag: "NewMission", backups: [], effort: "default", model: "default", outpostPath: "/work/new" },
         suggestionId: SuggestionId.make("s1"),
       }),
     ).toBe("/work/new");

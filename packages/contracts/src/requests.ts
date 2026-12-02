@@ -42,6 +42,7 @@ import {
   RestoreLoreEntry,
   UndoLoreChange,
 } from "./loreRequests.ts";
+import { outpostRequests } from "./outpostRequests.ts";
 import { AnswerPhoneCall, SetPhoneTools } from "./phoneCalls.ts";
 import {
   AddBrowsableRoot,
@@ -55,7 +56,6 @@ import {
   SearchFolders,
 } from "./pickerRequests.ts";
 import { questRequests } from "./questRequests.ts";
-import { realmRequests } from "./realmRequests.ts";
 import {
   AddHost,
   CreatePairingCode,
@@ -108,7 +108,7 @@ export const Request = Schema.Union([
   ResolveLoreProposal,
   ReadLoreHistory,
   UndoLoreChange,
-  ...realmRequests,
+  ...outpostRequests,
   ...connectorRequests,
   ...threadAnchorRequests,
   ...vaultRequests,

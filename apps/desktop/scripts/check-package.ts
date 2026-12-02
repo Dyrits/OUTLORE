@@ -60,7 +60,7 @@ const evaluate = (url: string, expression: string) =>
 // opens on the packaged service, so the check proves the whole path: the bridge, the service, and node-pty in it.
 const expression = `(async () => {
   const text = document.body?.innerText ?? "";
-  if (!(text.includes("Start a new quest") && text.includes("Realms")) || typeof window.outlore?.endpoint !== "function")
+  if (!(text.includes("Start a new quest") && text.includes("Outposts")) || typeof window.outlore?.endpoint !== "function")
     return "waiting";
   const endpoint = await window.outlore.endpoint();
   const answer = await new Promise((resolve, reject) => {

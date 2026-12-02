@@ -2,12 +2,12 @@ import { Schema } from "effect";
 import { ModelChoice } from "./companions.ts";
 import { EffortChoice, HarnessName } from "./harnesses.ts";
 import { AccountId, MissionId, RitualId, ThreadId } from "./ids.ts";
-import { NewRealmAppearance } from "./realmRequests.ts";
+import { NewOutpostAppearance } from "./outpostRequests.ts";
 import { RequestId } from "./records.ts";
 import { RitualRunState, RitualSchedule } from "./ritualSchedules.ts";
 import { MessageText, NameText } from "./texts.ts";
 
-// Rituals: an instruction run on a schedule, an entity of its realm beside the quests, with Companions to fall back on
+// Rituals: an instruction run on a schedule, an entity of its outpost beside the quests, with Companions to fall back on
 // (rituals). Each run opens an errand beneath the Ritual, and its conversation is the run history.
 
 /** One Companion a Ritual runs on: a harness, its account, a model, and an effort. */
@@ -51,13 +51,13 @@ export const Ritual = Schema.Struct({
   id: RitualId,
   instruction: MessageText,
   isOn: Schema.Boolean,
-  /** Whether the realm it runs in is archived, which keeps it off until the realm is restored. */
-  isRealmArchived: Schema.Boolean,
+  /** Whether the outpost it runs in is archived, which keeps it off until the outpost is restored. */
+  isOutpostArchived: Schema.Boolean,
   lastRunAt: Schema.NullOr(Schema.Number),
   lastRunState: Schema.NullOr(RitualRunState),
   missionId: MissionId,
   nextRunAt: Schema.NullOr(Schema.Number),
-  /** The quest the Ritual was made from, whose realm it took, or null; a link, nothing else inherited. */
+  /** The quest the Ritual was made from, whose outpost it took, or null; a link, nothing else inherited. */
   originMissionId: Schema.NullOr(MissionId),
   primary: RitualCompanion,
   schedule: RitualSchedule,
@@ -73,11 +73,11 @@ export type Ritual = typeof Ritual.Type;
 export const CreateRitual = Schema.TaggedStruct("CreateRitual", {
   fallbacks: Fallbacks,
   instruction: MessageText,
-  /** The origin quest, when the Ritual is made from one; its realm and workspace are then taken from it. */
+  /** The origin quest, when the Ritual is made from one; its outpost and workspace are then taken from it. */
   originMissionId: Schema.optionalKey(MissionId),
+  /** The name for a folder that is not an outpost yet, as when starting a quest. */
+  outpost: Schema.optionalKey(NewOutpostAppearance),
   primary: RitualCompanion,
-  /** The name for a folder that is not a realm yet, as when starting a quest. */
-  realm: Schema.optionalKey(NewRealmAppearance),
   requestId: RequestId,
   schedule: RitualSchedule,
   /** The owner's reviewed scope; left out, it is empty. */

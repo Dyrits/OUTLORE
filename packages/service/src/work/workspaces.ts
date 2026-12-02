@@ -1,19 +1,19 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { realmSlugOf, type Workspace, type WorkspaceId } from "@outlore/contracts";
+import { outpostSlugOf, type Workspace, type WorkspaceId } from "@outlore/contracts";
 import { Clock, Context, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, newId, realFolderOf } from "../core/index.ts";
 import { readMissionIdOf } from "./lifecycle.ts";
+import { requireActiveOutpost } from "./outpostAccess.ts";
+import { validateOutpostName } from "./outpostNames.ts";
 import { type OwnCopy, readOwnCopy } from "./ownCopies.ts";
-import { requireActiveRealm } from "./realmAccess.ts";
-import { validateRealmName } from "./realmNames.ts";
 
 /**
- * Makes a realm with the given name: from a folder, where an existing realm for the folder is left as it is,
+ * Makes an outpost with the given name: from a folder, where an existing outpost for the folder is left as it is,
  * or tied to no folder (a null path), refused for a blank name.
  */
-export const createRealm = Effect.fnUntraced(function* (
+export const createOutpost = Effect.fnUntraced(function* (
   path: string | null,
   name: string,
   shouldAllowDuplicateName = false,
@@ -22,7 +22,7 @@ export const createRealm = Effect.fnUntraced(function* (
   const folder = path === null ? null : yield* requireFolder(path);
   const [existing] =
     folder === null ? [] : yield* sql<{ id: string }>`SELECT id FROM workspaces WHERE path = ${folder}`;
-  const trimmed = yield* validateRealmName(
+  const trimmed = yield* validateOutpostName(
     name.trim() || (folder === null ? "" : basename(folder)),
     existing?.id ?? null,
     shouldAllowDuplicateName,
@@ -35,27 +35,27 @@ export const createRealm = Effect.fnUntraced(function* (
   return null;
 });
 
-/** Renames a realm; refused for an unknown realm or a blank name. */
-export const renameRealm = Effect.fnUntraced(function* (
+/** Renames an outpost; refused for an unknown outpost or a blank name. */
+export const renameOutpost = Effect.fnUntraced(function* (
   workspaceId: WorkspaceId,
   name: string,
   shouldAllowDuplicateName = false,
 ) {
   const sql = yield* SqlClient.SqlClient;
   const [row] = yield* sql<{ id: string }>`SELECT id FROM workspaces WHERE id = ${workspaceId}`;
-  if (row === undefined) return yield* invalid("No such realm.");
-  const trimmed = yield* validateRealmName(name, workspaceId, shouldAllowDuplicateName);
+  if (row === undefined) return yield* invalid("No such outpost.");
+  const trimmed = yield* validateOutpostName(name, workspaceId, shouldAllowDuplicateName);
   yield* sql`UPDATE workspaces SET name = ${trimmed} WHERE id = ${workspaceId}`;
   return null;
 });
 
-/** Gives each listed active realm its place in the owner's order; realms not listed keep theirs after those listed. */
-export const reorderRealms = Effect.fnUntraced(function* (workspaceIds: ReadonlyArray<WorkspaceId>) {
+/** Gives each listed active outpost its place in the owner's order; outposts not listed keep theirs after those listed. */
+export const reorderOutposts = Effect.fnUntraced(function* (workspaceIds: ReadonlyArray<WorkspaceId>) {
   const sql = yield* SqlClient.SqlClient;
   const active = yield* sql<{ id: string }>`SELECT id FROM workspaces WHERE archived_at IS NULL`;
   const known = new Set(active.map((row) => row.id));
-  if (workspaceIds.some((id) => !known.has(id))) return yield* invalid("No such realm.");
-  // Listed realms take 0, 1, 2…; the others follow them in the order they already had.
+  if (workspaceIds.some((id) => !known.has(id))) return yield* invalid("No such outpost.");
+  // Listed outposts take 0, 1, 2…; the others follow them in the order they already had.
   const others = yield* sql<{ id: string }>`SELECT id FROM workspaces WHERE archived_at IS NULL
     ORDER BY COALESCE(position, 1000000), name COLLATE NOCASE`;
   const order = [
@@ -80,26 +80,26 @@ const requireFolder = Effect.fnUntraced(function* (path: string) {
  * The workspace for a chosen folder: the existing one for that folder, or a new one,
  * since a folder becomes a workspace the first time it is chosen. Callers run it in a transaction.
  */
-export const attachWorkspace = Effect.fnUntraced(function* (path: string, realm: { name: string } | null = null) {
+export const attachWorkspace = Effect.fnUntraced(function* (path: string, outpost: { name: string } | null = null) {
   const sql = yield* SqlClient.SqlClient;
   // Any folder the owner chose in the system's folder dialog (CHG-0035).
   const folder = yield* requireFolder(path);
   const [existing] = yield* sql<{ id: string }>`SELECT id FROM workspaces WHERE path = ${folder}`;
   if (existing !== undefined) {
-    yield* requireActiveRealm(existing.id);
+    yield* requireActiveOutpost(existing.id);
     return existing.id;
   }
   const id = yield* newId;
   const now = yield* Clock.currentTimeMillis;
-  const name = realmSlugOf(realm?.name ?? "") || realmSlugOf(basename(folder) || folder) || "realm";
+  const name = outpostSlugOf(outpost?.name ?? "") || outpostSlugOf(basename(folder) || folder) || "outpost";
   yield* sql`INSERT INTO workspaces (id, name, path, created_at)
       VALUES (${id}, ${name}, ${folder}, ${now})`;
   return id;
 });
 
 /**
- * A thread's workspace with whether its folder still exists, or null for the scratch folder: a thread with no realm,
- * or in a realm tied to no folder, has no workspace.
+ * A thread's workspace with whether its folder still exists, or null for the scratch folder: a thread with no outpost,
+ * or in an outpost tied to no folder, has no workspace.
  */
 export const readThreadWorkspace = Effect.fnUntraced(function* (threadId: string) {
   const sql = yield* SqlClient.SqlClient;

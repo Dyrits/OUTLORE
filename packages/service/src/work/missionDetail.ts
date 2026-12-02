@@ -124,7 +124,7 @@ export const readMission = Effect.fnUntraced(function* (missionId: string, threa
   const ownCopy = yield* readOwnCopy(selected.id);
   const workingFolder = yield* readWorkingFolder(selected.id, workspace?.path ?? null);
   const messages = yield* readThreadMessageRows(selected.id);
-  // Chronicler and realm/Borderlands channels are channels rather than threads hanging from a root, so they pin none.
+  // Chronicler and outpost/Borderlands channels are channels rather than threads hanging from a root, so they pin none.
   // For quests and errands, the message the thread hangs from is pinned above its own messages.
   // A thread with no anchor, or one whose opening message repeats its anchor, is its own root: its first message is pinned and left out of the replies, so the first reply is the agent's.
   const isChannel = isGuildmaster === 1 && selected.parentId === null;

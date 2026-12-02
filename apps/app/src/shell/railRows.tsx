@@ -108,7 +108,7 @@ export function StateDot({ state }: { state: keyof typeof stateTones }) {
   return <View style={[local.dot, { backgroundColor: stateTones[state].color }]} />;
 }
 
-/** The number at the end of a row, such as a realm's or the archive's quests: shown, like the row's marks, on hover or focus. */
+/** The number at the end of a row, such as an outpost's or the archive's quests: shown, like the row's marks, on hover or focus. */
 export function Count({ isShown, value }: { isShown: boolean; value: number }) {
   return value > 0 ? <Text style={[local.count, !isShown && local.actionsHidden]}>{value}</Text> : null;
 }

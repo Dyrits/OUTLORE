@@ -1,7 +1,12 @@
 import type { RitualScopeOperation } from "@outlore/contracts";
 
 /** The structural actions the service derives from Chronicler's tool calls. */
-export type StructuralOperation = RitualScopeOperation | "CreateRealm" | "RenameRealm" | "CreateRitual" | "EditRitual";
+export type StructuralOperation =
+  | RitualScopeOperation
+  | "CreateOutpost"
+  | "RenameOutpost"
+  | "CreateRitual"
+  | "EditRitual";
 
 /** One structural action as the owner would name it: what, on which target, and to what new value. */
 export type NamedAction = {
@@ -20,7 +25,7 @@ const rename = ["rename", "renames", "retitle", "renomme", "renommer"];
 /** One operation's words: its verbs, and the nouns it also needs. */
 const operationWords = (verbs: ReadonlyArray<string>, nouns: ReadonlyArray<string> = []) => ({ nouns, verbs });
 
-/** The words that name each operation, and the nouns it also needs (a realm, a Ritual), in English and French. */
+/** The words that name each operation, and the nouns it also needs (an outpost, a Ritual), in English and French. */
 export const vocabulary = {
   Archive: operationWords(["archive", "archives", "archiver", "archivé", "archivée"]),
   ChangeSetting: operationWords([
@@ -38,7 +43,8 @@ export const vocabulary = {
     "désactive",
     "désactiver",
   ]),
-  CreateRealm: operationWords(create, ["realm", "royaume"]),
+  // `wordsOf` splits French "avant-poste" on `-`, so matching "poste" covers both "avant-poste" and "poste".
+  CreateOutpost: operationWords(create, ["outpost", "poste"]),
   CreateRitual: operationWords([...create, "schedule", "planifie"], ["ritual", "rituel"]),
   Done: operationWords([
     "done",
@@ -55,7 +61,7 @@ export const vocabulary = {
   ]),
   EditRitual: operationWords(["edit", "modifier"], ["ritual", "rituel"]),
   Rename: operationWords(rename),
-  RenameRealm: operationWords(rename, ["realm", "royaume"]),
+  RenameOutpost: operationWords(rename, ["outpost", "poste"]),
   Stop: operationWords(["stop", "stops", "halt", "arrête", "arrete", "arrêter", "arreter", "stoppe", "stopper"]),
 } satisfies Record<
   StructuralOperation,

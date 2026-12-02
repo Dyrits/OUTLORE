@@ -47,7 +47,7 @@ export const startingContextPartsOf = (parts: StartingContextParts) =>
     `Journal ${tokenCountOf(parts.journal)}`,
     `Lore ${tokenCountOf(parts.lore)}`,
     `Opener's messages ${tokenCountOf(parts.openerMessages)}`,
-    `Realm ${tokenCountOf(parts.workspace)}`,
+    `Outpost ${tokenCountOf(parts.workspace)}`,
     `Instructions ${tokenCountOf(parts.instructions)}`,
     `Title and budget ${tokenCountOf(parts.position + parts.budget)} tokens`,
   ].join(" · ");

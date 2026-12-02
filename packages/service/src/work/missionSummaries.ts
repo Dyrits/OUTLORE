@@ -152,7 +152,7 @@ export const listMissionSummaries = Effect.fnUntraced(function* (missionIds: Rea
 });
 
 /**
- * The summaries of the Archived view's missions, or of the dashboard's: not ended, or Done. The realm's Rituals stay
+ * The summaries of the Archived view's missions, or of the dashboard's: not ended, or Done. The outpost's Rituals stay
  * out unless asked for, when they come with their ritual fields so the app draws them as ritual rows among the quests
  * (CHG-0616); the Guildmaster's own is in no list.
  */

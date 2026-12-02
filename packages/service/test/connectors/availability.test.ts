@@ -19,10 +19,10 @@ const standing = (changes: Partial<Standing> = {}): Standing => ({
 });
 const choices = (
   borderlands: SwitchChoice | null,
-  realms: Array<[string, SwitchChoice]> = [],
+  outposts: Array<[string, SwitchChoice]> = [],
   quests: Array<[string, SwitchChoice]> = [],
-): ConnectorChoices => ({ borderlands, quests: new Map(quests), realms: new Map(realms) });
-const quest = (realmId: string | null, missionId = "q1"): Subject => ({ _tag: "Quest", missionId, realmId });
+): ConnectorChoices => ({ borderlands, outposts: new Map(outposts), quests: new Map(quests) });
+const quest = (outpostId: string | null, missionId = "q1"): Subject => ({ _tag: "Quest", missionId, outpostId });
 
 describe("whether a connector is usable by a subject", () => {
   it("is usable by default once installed and connected, by every kind of subject", () => {
@@ -40,34 +40,38 @@ describe("whether a connector is usable by a subject", () => {
   it("is unusable everywhere with the global switch off, whatever any choice says", () => {
     const everyChoice: Array<SwitchChoice | null> = [null, "On", "Off"];
     for (const borderlands of everyChoice)
-      for (const realm of everyChoice)
+      for (const outpost of everyChoice)
         for (const own of everyChoice) {
-          const given = choices(borderlands, realm === null ? [] : [["r1", realm]], own === null ? [] : [["q1", own]]);
+          const given = choices(
+            borderlands,
+            outpost === null ? [] : [["r1", outpost]],
+            own === null ? [] : [["q1", own]],
+          );
           for (const subject of [quest(null), quest("r1"), { _tag: "Chronicler" } as Subject])
             expect(isUsableBy(standing({ choices: given, isEnabled: false }), subject)).toBe(false);
         }
   });
 
-  it("takes a quest's own choice over its realm's and the Borderlands'", () => {
+  it("takes a quest's own choice over its outpost's and the Borderlands'", () => {
     expect(isUsableBy(standing({ choices: choices(null, [["r1", "Off"]], [["q1", "On"]]) }), quest("r1"))).toBe(true);
     expect(isUsableBy(standing({ choices: choices(null, [["r1", "On"]], [["q1", "Off"]]) }), quest("r1"))).toBe(false);
     expect(isUsableBy(standing({ choices: choices("Off", [], [["q1", "On"]]) }), quest(null))).toBe(true);
   });
 
-  it("takes a quest's realm's choice when the quest has none, and the global switch when the realm has none", () => {
+  it("takes a quest's outpost's choice when the quest has none, and the global switch when the outpost has none", () => {
     expect(isUsableBy(standing({ choices: choices(null, [["r1", "Off"]]) }), quest("r1"))).toBe(false);
     expect(isUsableBy(standing({ choices: choices(null, [["r1", "Off"]]) }), quest("r2"))).toBe(true);
     expect(isUsableBy(standing({ choices: choices(null, [["r1", "On"]]) }), quest("r1"))).toBe(true);
   });
 
-  it("uses the Borderlands' choice only for a quest in no realm: a quest in a realm that inherits is on", () => {
-    // The counterexample to reading placement as a chain: global on, Borderlands Off, a realm that inherits.
+  it("uses the Borderlands' choice only for a quest in no outpost: a quest in an outpost that inherits is on", () => {
+    // The counterexample to reading placement as a chain: global on, Borderlands Off, an outpost that inherits.
     const borderlandsOff = standing({ choices: choices("Off") });
     expect(isUsableBy(borderlandsOff, quest("r1"))).toBe(true);
     expect(isUsableBy(borderlandsOff, quest(null))).toBe(false);
   });
 
-  it("lets Chronicler follow the global switch alone, whatever the Borderlands, a realm or a quest chose", () => {
+  it("lets Chronicler follow the global switch alone, whatever the Borderlands, an outpost or a quest chose", () => {
     const everything = standing({ choices: choices("Off", [["r1", "Off"]], [["q1", "Off"]]) });
     expect(isUsableBy(everything, { _tag: "Chronicler" })).toBe(true);
   });

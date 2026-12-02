@@ -14,12 +14,12 @@ export const readThreadPermissionMode = Effect.fnUntraced(function* (threadId: s
   return thread?.mode ?? null;
 });
 
-/** The mode set on the realm's channel. A realm whose channel has never opened uses the Workshop default. */
-export const readRealmPermissionMode = Effect.fnUntraced(function* (realmId: string) {
+/** The mode set on the outpost's channel. An outpost whose channel has never opened uses the Workshop default. */
+export const readOutpostPermissionMode = Effect.fnUntraced(function* (outpostId: string) {
   const sql = yield* SqlClient.SqlClient;
   const [channel] = yield* sql<{ mode: ThreadPermissionMode | null }>`
     SELECT t.permission_mode AS mode FROM missions m JOIN threads t ON t.id = m.top_thread_id
-    WHERE ${isQuestKindOf(sql, "chronicler")} AND m.chronicler_channel = ${realmId} AND ${isNotBeingDeletedOf(sql)}
+    WHERE ${isQuestKindOf(sql, "chronicler")} AND m.chronicler_channel = ${outpostId} AND ${isNotBeingDeletedOf(sql)}
   `;
   return channel?.mode ?? null;
 });
