@@ -88,4 +88,22 @@ describe("switching the Realm under the phone's bar", () => {
     expect(step.shouldCloseLocation).toBe(false);
     expect(step.memory).toBe(unchosen);
   });
+
+  it("holds nothing of the previous Realm's choices while the listing is still unknown", () => {
+    const selected: PhoneBarMemory = {
+      realmId: defaultRealmId,
+      selection: { errand: null, outpost: { id: "home-outpost", name: "Home" }, quest: homeQuest },
+    };
+
+    const step = followRealm(selected, {
+      activeRealmId: work,
+      listed: null,
+      location: quest(homeQuest),
+      questDetail: null,
+    });
+
+    expect(step.shouldCloseLocation).toBe(false);
+    expect(step.memory).toEqual({ realmId: defaultRealmId, selection: emptySelection });
+    expect(follow(step.memory, work, quest(homeQuest)).shouldCloseLocation).toBe(true);
+  });
 });

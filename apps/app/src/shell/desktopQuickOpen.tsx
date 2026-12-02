@@ -4,7 +4,7 @@ import { Platform } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { listedMissions } from "../foundation/queries";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { useEmptyQuestRequest, useRealms } from "../realms";
+import { useEmptyQuestRequest, useOpenInStartingRealm, useRealms } from "../realms";
 import { leafOf, listRecentQuestIds, markArrangementOpened } from "./arrangement";
 import type { Location } from "./location";
 import type { OutpostListing } from "./questTree";
@@ -61,6 +61,7 @@ export function DesktopQuickOpen({
   const { activeRealm, activeRealmId, realms, switchRealm } = useRealms();
   const hostKey = activeRealm.hostId;
   const emptyQuestRequest = useEmptyQuestRequest();
+  const openInStartingRealm = useOpenInStartingRealm();
   const { data } = useServiceQuery(client, isVisible ? listedMissions : null);
   const [query, setQuery] = useState("");
   const [errands, setErrands] = useState<ReadonlyArray<QuickOpenErrandItem>>([]);
@@ -150,14 +151,12 @@ export function DesktopQuickOpen({
   };
 
   const startQuest = (outpostId: string | null) => {
-    client.request(emptyQuestRequest(outpostId === null ? null : WorkspaceId.make(outpostId))).then(
-      (started) => onOpenMission(started.missionId),
-      (reason) => {
-        // The window is already away; the refusal is shown where the action was chosen.
-        setFailure(messageOf(reason));
-        onOpen();
-      },
-    );
+    const creation = client.request(emptyQuestRequest(outpostId === null ? null : WorkspaceId.make(outpostId)));
+    openInStartingRealm(creation, (started) => onOpenMission(started.missionId)).catch((reason) => {
+      // The window is already away; the refusal is shown where the action was chosen.
+      setFailure(messageOf(reason));
+      onOpen();
+    });
   };
 
   const select = (entry: QuickOpenEntry) => {

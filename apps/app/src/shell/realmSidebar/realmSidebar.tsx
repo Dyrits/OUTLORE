@@ -16,7 +16,7 @@ import { handCursor, isHovered } from "../../ui/pointer";
 import { SettingsIcon } from "../../ui/settingsIcons";
 import { quickOpenShortcutLabelOf, shortcutPlatformOf } from "../quickOpen/quickOpenShortcuts";
 import { ActivitySection } from "./activitySection";
-import { type FlyoutTarget, flyoutTitleOf, isSameFlyoutTarget } from "./flyoutRules";
+import { type FlyoutTarget, flyoutActionsOf, flyoutTitleOf, isSameFlyoutTarget } from "./flyoutRules";
 import { OutpostFlyout } from "./outpostFlyout";
 import { OutpostLine } from "./outpostLine";
 import { outpostLineItemsOf, pinnedQuestsOf } from "./outpostLineRules";
@@ -119,8 +119,16 @@ export function RealmSidebar({
   };
   const chronicleLabel = chronicleAttentionCount > 0 ? `Chronicle, ${chronicleAttentionCount} unread` : "Chronicle";
 
-  const flyoutOutpost = flyout?.kind === "outpost" ? flyout : null;
-  const flyoutPin = outpostItems.find((item) => item.id === flyoutOutpost?.id)?.pinnedAt ?? null;
+  const isFlyoutPinned =
+    flyout?.kind === "outpost" && (outpostItems.find((item) => item.id === flyout.id)?.pinnedAt ?? null) !== null;
+  const flyoutHandlers = {
+    onNewQuestInBorderlands,
+    onNewQuestInOutpost,
+    onNewRitualInOutpost,
+    onOpenBorderlands,
+    onOpenChannel,
+    onPinOutpost,
+  };
   return (
     <View style={styles.root}>
       <View style={[styles.container, frameStyle]}>
@@ -227,22 +235,11 @@ export function RealmSidebar({
       </View>
       {flyout === null ? null : (
         <OutpostFlyout
-          isPinned={flyoutPin !== null}
+          {...flyoutActionsOf(flyout, flyoutHandlers, isFlyoutPinned)}
+          isPinned={isFlyoutPinned}
           missions={missions}
           onClose={() => setFlyout(null)}
-          onNewQuest={flyoutOutpost === null ? onNewQuestInBorderlands : () => onNewQuestInOutpost(flyoutOutpost.id)}
-          onNewRitual={
-            flyoutOutpost === null || onNewRitualInOutpost === undefined
-              ? undefined
-              : () => onNewRitualInOutpost(flyoutOutpost.id)
-          }
-          onOpenChannel={flyoutOutpost === null ? onOpenBorderlands : () => onOpenChannel(flyoutOutpost.id)}
           onOpenMission={onOpenMission}
-          onTogglePin={
-            flyoutOutpost === null || onPinOutpost === undefined
-              ? undefined
-              : () => onPinOutpost(flyoutOutpost.id, flyoutPin === null)
-          }
           target={flyout}
           title={flyoutTitleOf(flyout, outpostItems)}
         />

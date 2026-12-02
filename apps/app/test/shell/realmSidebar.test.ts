@@ -395,4 +395,9 @@ describe("rendering the Realm sidebar", () => {
       expect(markup).toContain(expected);
     }
   });
+
+  it("shows the usage ring once", () => {
+    const markup = renderSidebar({ usageSlot: createElement("span", null, "UsageRingSlot") });
+    expect(markup.split("UsageRingSlot")).toHaveLength(2);
+  });
 });
