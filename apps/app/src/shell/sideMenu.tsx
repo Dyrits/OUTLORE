@@ -1,7 +1,9 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { CrestPill, useCrestPillStyle } from "../crest";
 import { HostMenuContext } from "../foundation/hostContext";
 import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { useRealms } from "../realms";
 import { menuPlaces, type Place } from "./placeCatalog";
 
 const widest = 320;
@@ -40,6 +42,8 @@ export function SideMenu({
     });
   }, [isOpen, slide]);
   const hostMenu = useContext(HostMenuContext);
+  const { activeRealmId, realms, switchRealm } = useRealms();
+  const crestPillStyle = useCrestPillStyle();
   if (!isMounted) return null;
   const renderPlaces = (isWanted: (place: Place) => boolean) =>
     menuPlaces
@@ -120,6 +124,18 @@ export function SideMenu({
           <Text style={local.heading}>More</Text>
           {renderPlaces((place) => !keepPlaces.includes(place))}
         </ScrollView>
+        <View style={local.crestFooter}>
+          <CrestPill
+            activeRealmId={activeRealmId}
+            onSelectRealm={(realmId) => {
+              const target = realms.find((card) => card.id === realmId);
+              if (target !== undefined) switchRealm(target);
+              onClose();
+            }}
+            realms={realms}
+            style={crestPillStyle}
+          />
+        </View>
       </Animated.View>
     </View>
   );
@@ -156,6 +172,13 @@ function HostRow({
 }
 
 const useLocalStyles = makeThemedStyles((colors) => ({
+  crestFooter: {
+    alignItems: "center",
+    borderTopColor: colors.border,
+    borderTopWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
   dot: { backgroundColor: colors.borderStrong, borderRadius: radii.pill, height: 9, width: 9 },
   dotActive: { backgroundColor: colors.success },
   heading: {

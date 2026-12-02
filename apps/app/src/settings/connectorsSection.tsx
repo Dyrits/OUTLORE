@@ -1,4 +1,4 @@
-import { defaultRealmId, type Settings, type SettingsChange } from "@outlore/contracts";
+import type { Settings, SettingsChange } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { ConnectorChoicePanel } from "../connectors";
@@ -6,6 +6,7 @@ import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { useRealms } from "../realms";
 import { CodeModeCard } from "./codeModeCard";
 import { ConnectorPanel } from "./connectorPanel";
 import { SettingsCard } from "./settingsParts";
@@ -28,6 +29,7 @@ export function ConnectorsSection({
   settings: Settings;
 }) {
   const styles = useStyles();
+  const { activeRealmId } = useRealms();
   const local = useLocalStyles();
   const { data, error, refresh } = useServiceQuery(client, { _tag: "ListConnectors" });
   const [chosen, setChosen] = useState<string | null>(null);
@@ -70,7 +72,7 @@ export function ConnectorsSection({
       {active === "borderlands" && (
         <>
           <SettingsCard icon="layers" summary="Which connectors a quest starts with" title="The Borderlands">
-            <ConnectorChoicePanel client={client} level={{ _tag: "Borderlands", realmId: defaultRealmId }} />
+            <ConnectorChoicePanel client={client} level={{ _tag: "Borderlands", realmId: activeRealmId }} />
           </SettingsCard>
           <CodeModeCard onSave={onSave} settings={settings} />
         </>

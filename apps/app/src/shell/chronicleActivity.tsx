@@ -6,6 +6,7 @@ import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
 import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { useRealms } from "../realms";
 import {
   attentionOf,
   type ChronicleConversation,
@@ -50,7 +51,8 @@ export function ChronicleActivity({
   onOpenThread: (missionId: MissionId, threadId: ThreadId, target: ChronicleTarget | null) => void;
 }) {
   const local = useLocalStyles();
-  const { data, error } = useServiceQuery(client, { _tag: "ReadChronicle" });
+  const { activeRealmId } = useRealms();
+  const { data, error } = useServiceQuery(client, { _tag: "ReadChronicle", realmId: activeRealmId });
   const [tab, setTab] = useState<Tab>("Attention");
   const [filter, setFilter] = useState<Filter>("All");
   const barClearance = useBarClearance();

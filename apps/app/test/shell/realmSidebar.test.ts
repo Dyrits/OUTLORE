@@ -1,0 +1,244 @@
+import type {
+  MissionId,
+  MissionSummary,
+  RealmActivity,
+  RealmActivityRow,
+  ThreadId,
+  WorkspaceChoice,
+  WorkspaceId,
+} from "@outlore/contracts";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { ThemeProvider } from "../../src/foundation/theme";
+import {
+  filterOutposts,
+  type OutpostLineItem,
+  orderOutpostLine,
+  RealmSidebar,
+  type RealmSidebarProps,
+} from "../../src/shell/realmSidebar";
+
+// React Native renders through react-native-web for static markup checks, and SVG icon paths are not inspected here.
+vi.mock("react-native", async () => await import("react-native-web"));
+vi.mock("react-native-svg", () => ({
+  Circle: () => null,
+  default: () => null,
+  G: () => null,
+  Line: () => null,
+  Path: () => null,
+  Polyline: () => null,
+  Rect: () => null,
+}));
+
+const workspaceId = (value: string) => value as WorkspaceId;
+const missionId = (value: string) => value as MissionId;
+const threadId = (value: string) => value as ThreadId;
+const noop = () => {};
+const zeroTokens = { cacheCreation: 0, cacheRead: 0, input: 0, output: 0 };
+
+const outpostItem = (
+  id: string,
+  name: string,
+  lastActivityAt: number,
+  pinnedAt: number | null = null,
+): OutpostLineItem => ({
+  id: workspaceId(id),
+  lastActivityAt,
+  name,
+  pinnedAt,
+});
+
+const workspaceChoice = (id: string, name: string, pinnedAt: number | null = null): WorkspaceChoice => ({
+  id: workspaceId(id),
+  name,
+  path: `/code/${name.toLowerCase()}`,
+  pinnedAt,
+});
+
+const missionFixture = (
+  id: string,
+  title: string,
+  pinnedAt: number | null,
+  outpost: { readonly id: string; readonly name: string } | null,
+  lastActivityAt: number,
+): MissionSummary => ({
+  budget: { limits: { cost: null, tokens: null }, spent: { cost: 0, tokens: 0 } },
+  consumption: { earlierTurns: 0, estimated: 0, reported: 0, tokens: zeroTokens, turns: 1, unpricedTurns: 0 },
+  harness: "claude",
+  id: missionId(id),
+  isEmpty: false,
+  isTitleByUser: true,
+  lastActivityAt,
+  lastExchange: { owner: null, reply: null },
+  model: "default",
+  pinnedAt,
+  prompt: null,
+  ritual: null,
+  runningCount: 0,
+  state: "Resting",
+  threadCount: 1,
+  title,
+  topThreadId: threadId(`top-${id}`),
+  usage: zeroTokens,
+  workspaceId: outpost === null ? null : workspaceId(outpost.id),
+  workspaceName: outpost === null ? null : outpost.name,
+});
+
+const activityRow = (
+  id: string,
+  title: string,
+  state: RealmActivityRow["state"],
+  since: number,
+  outpost: { readonly id: string; readonly name: string } | null = null,
+  errandCount = 0,
+): RealmActivityRow => ({
+  errandCount,
+  isErrand: false,
+  missionId: missionId(id),
+  outpostId: outpost === null ? null : workspaceId(outpost.id),
+  outpostName: outpost === null ? null : outpost.name,
+  since,
+  state,
+  threadId: threadId(`thread-${id}`),
+  title,
+});
+
+describe("ordering the Outposts line", () => {
+  it("places pinned Outposts before unpinned ones and caps the visible row at four with an overflow count", () => {
+    const ordered = orderOutpostLine([
+      outpostItem("recent-1", "Recent One", 500),
+      outpostItem("pin-old", "Pinned Old", 100, 1000),
+      outpostItem("recent-3", "Recent Three", 300),
+      outpostItem("pin-new", "Pinned New", 50, 2000),
+      outpostItem("recent-2", "Recent Two", 400),
+      outpostItem("recent-4", "Recent Four", 200),
+    ]);
+    expect(ordered.visible.map((item) => item.id)).toEqual(["pin-new", "pin-old", "recent-1", "recent-2"]);
+    expect(ordered.overflowCount).toBe(2);
+    expect(ordered.all.map((item) => item.id)).toEqual([
+      "pin-new",
+      "pin-old",
+      "recent-1",
+      "recent-2",
+      "recent-3",
+      "recent-4",
+    ]);
+  });
+
+  it("breaks equal pin times and equal activity times deterministically by name then id", () => {
+    const ordered = orderOutpostLine([
+      outpostItem("pin-b", "Beta", 10, 500),
+      outpostItem("pin-a", "Alpha", 10, 500),
+      outpostItem("rec-2", "Delta", 100),
+      outpostItem("rec-1", "Delta", 100),
+      outpostItem("rec-0", "Charlie", 100),
+    ]);
+    expect(ordered.all.map((item) => item.id)).toEqual(["pin-a", "pin-b", "rec-0", "rec-1", "rec-2"]);
+    expect(ordered.overflowCount).toBe(1);
+  });
+});
+
+describe("filtering Outposts", () => {
+  const sample = [
+    outpostItem("outpost-1", "Outlore Service", 300),
+    outpostItem("outpost-2", "Mobile App", 200),
+    outpostItem("outpost-3", "Design Docs", 100),
+  ];
+
+  it("matches Outpost names with a case-insensitive substring check", () => {
+    expect(filterOutposts(sample, "APP").map((item) => item.id)).toEqual(["outpost-2"]);
+    expect(filterOutposts(sample, "  outlore ").map((item) => item.id)).toEqual(["outpost-1"]);
+  });
+
+  it("returns every Outpost when the query is empty and none when nothing matches", () => {
+    expect(filterOutposts(sample, "   ")).toEqual(sample);
+    expect(filterOutposts(sample, "missing")).toEqual([]);
+  });
+});
+
+describe("rendering the Realm sidebar", () => {
+  const now = 1_700_000_000_000;
+  const renderSidebar = (overrides: Partial<RealmSidebarProps> = {}) =>
+    renderToStaticMarkup(
+      createElement(
+        ThemeProvider,
+        null,
+        createElement(RealmSidebar, {
+          activity: { needsYou: [], running: [] },
+          hostName: "Studio Mac",
+          missions: [],
+          now,
+          onNewQuestInOutpost: noop,
+          onOpenChannel: noop,
+          onOpenChronicle: noop,
+          onOpenMission: noop,
+          onOpenQuickOpen: noop,
+          onOpenRow: noop,
+          onOpenWorkshop: noop,
+          outposts: [],
+          realmName: "Iskios",
+          ...overrides,
+        }),
+      ),
+    );
+
+  it("renders Needs you, Running, Pinned rows, Outposts with +N, and omits unpinned quests at rest", () => {
+    const activity: RealmActivity = {
+      needsYou: [activityRow("m-attn", "Approve release notes", "Attention", now - 5 * 60_000)],
+      running: [
+        activityRow("m-run", "Index search tables", "Underway", now - 2 * 60_000, { id: "outpost-1", name: "Core" }, 3),
+      ],
+    };
+    const missions: ReadonlyArray<MissionSummary> = [
+      missionFixture("m-pin", "Architecture roadmap", now - 5_000, { id: "outpost-1", name: "Core" }, now - 10_000),
+      missionFixture("m-rest", "Quiet backlog quest", null, { id: "outpost-2", name: "Docs" }, now - 20_000),
+    ];
+    const outposts: ReadonlyArray<WorkspaceChoice> = [
+      workspaceChoice("outpost-1", "Core", now - 1_000),
+      workspaceChoice("outpost-2", "Docs"),
+      workspaceChoice("outpost-3", "Design"),
+      workspaceChoice("outpost-4", "Infra"),
+      workspaceChoice("outpost-5", "Mobile"),
+      workspaceChoice("outpost-6", "Billing"),
+    ];
+    const markup = renderSidebar({
+      activity,
+      bottomSlot: createElement("span", null, "CrestPillSlot"),
+      chronicleAttentionCount: 4,
+      missions,
+      outposts,
+      usageSlot: createElement("span", null, "UsageRingSlot"),
+    });
+
+    for (const expected of [
+      "Iskios",
+      "Studio Mac",
+      "UsageRingSlot",
+      "Chronicle, 4 unread",
+      "Search…",
+      "⌘K",
+      "Needs you",
+      "Approve release notes",
+      "Borderlands · 5 minutes ago",
+      "Running",
+      "Index search tables",
+      "Core · 2 minutes ago",
+      "3 errands",
+      "Pinned",
+      "Architecture roadmap",
+      "Outposts",
+      "+2",
+      "CrestPillSlot",
+      "Workshop",
+    ]) {
+      expect(markup).toContain(expected);
+    }
+    expect(markup).not.toContain("Quiet backlog quest");
+  });
+
+  it("hides empty Needs you, Running, and Pinned sections cleanly", () => {
+    const markup = renderSidebar();
+    for (const heading of ["Needs you", "Running", "Pinned", "Outposts"]) expect(markup).not.toContain(heading);
+  });
+});

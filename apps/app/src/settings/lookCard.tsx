@@ -1,6 +1,7 @@
 import type { RealmLook, RealmTheme } from "@outlore/contracts";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { type CrestPillStyle, chooseCrestPillStyle, crestPillStyles, useCrestPillStyle } from "../crest";
 import { chooseIslands, useIslands } from "../foundation/islands";
 import {
   type IslandCanvas,
@@ -37,6 +38,7 @@ const liftLabels = { 0: "None", 0.5: "Faint", 1: "Soft", 2: "Strong", 3: "Deep" 
   string
 >;
 
+const crestPillLabels = { Dots: "Dots", Icons: "Icons" } as const satisfies Record<CrestPillStyle, string>;
 const sidebarModeLabels = { docked: "Docked", overlay: "Overlay" } as const satisfies Record<SidebarMode, string>;
 const sidebarSideLabels = { left: "Left", right: "Right" } as const satisfies Record<SidebarSide, string>;
 
@@ -46,6 +48,7 @@ export function LookCard() {
   const { look, realmTheme, setLook, setRealmTheme } = useTheme();
   const [history, setHistory] = useState<ReadonlyArray<RealmTheme>>([]);
   const { mode, side } = useSidebarPreference();
+  const crestPillStyle = useCrestPillStyle();
   const { layout } = useIslands();
 
   const applyTheme = (next: RealmTheme) => {
@@ -127,6 +130,17 @@ export function LookCard() {
           onChange={setLook}
           options={lookOptions}
           value={look}
+        />
+      </View>
+      <SettingsRule />
+      <View style={local.row}>
+        <Text style={[styles.body, local.label]}>Realm switcher · Crests or quiet dots</Text>
+        <Choice
+          accessibilityLabel="Realm switcher"
+          label={(choice) => crestPillLabels[choice]}
+          onChange={chooseCrestPillStyle}
+          options={crestPillStyles}
+          value={crestPillStyle}
         />
       </View>
       <SettingsRule />

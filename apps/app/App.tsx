@@ -1,5 +1,5 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
-import { useEffect, useMemo, useReducer, useRef } from "react";
+import { type ReactNode, useEffect, useMemo, useReducer, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
 import { startAndroidUpdates } from "./src/foundation/androidUpdates/platform";
 import { ArchiveNavigation } from "./src/foundation/archiveNavigation";
@@ -10,6 +10,7 @@ import { PageNavigation } from "./src/foundation/pageNavigation";
 import { ThemeProvider } from "./src/foundation/theme";
 import { useHostConnection } from "./src/foundation/useHostConnection";
 import { useRightPanel } from "./src/foundation/useRightPanel";
+import { RealmProvider, useRealms } from "./src/realms";
 import type { RitualFormTarget } from "./src/rituals/ritualFormNavigation";
 import { RitualFormNavigation } from "./src/rituals/ritualFormNavigation";
 import type { SettingsSectionId } from "./src/settings/settingsSections";
@@ -27,6 +28,20 @@ import { useWorkshopMenu } from "./src/shell/useWorkshopMenu";
 import { useWorkshopTrip } from "./src/shell/useWorkshopTrip";
 import { windowViewOf } from "./src/shell/windowView";
 import { HostUpdateOffer, UpdateNotice } from "./src/updates";
+
+function RealmThemeBridge({ children }: { readonly children: ReactNode }) {
+  const { activeRealm, updateActiveLook, updateActiveTheme } = useRealms();
+  return (
+    <ThemeProvider
+      look={activeRealm.look}
+      onLookChange={updateActiveLook}
+      onThemeChange={updateActiveTheme}
+      realmTheme={activeRealm.theme}
+    >
+      {children}
+    </ThemeProvider>
+  );
+}
 
 export function App() {
   return (
@@ -269,48 +284,58 @@ function AppContent() {
     </Shell>
   );
   return (
-    <ActiveHostContext.Provider value={activeHost}>
-      <HostMenuContext.Provider value={hostMenu}>
-        <View style={[styles.screen, { paddingBottom: keyboardHeight }]}>
-          <AppStatusBar />
-          {status.failure !== null && (
-            <View accessibilityRole="alert" style={styles.banner}>
-              <Text numberOfLines={2} style={styles.bannerText}>
-                {activeHost.name}: {status.failure}
-                {status.isRetrying ? " Trying again…" : ""}
-              </Text>
-              {status.hasReleaseMismatch && <UpdateNotice hasReleaseMismatch />}
-              {status.hasReleaseMismatch && (
-                <HostUpdateOffer key={hostId} onUpdated={retry} openLink={openUpdateLink} />
+    <RealmProvider
+      client={client}
+      hostId={hostId}
+      hostName={activeHost.name}
+      isReachable={status.failure === null}
+      onChooseHost={setHostId}
+    >
+      <RealmThemeBridge>
+        <ActiveHostContext.Provider value={activeHost}>
+          <HostMenuContext.Provider value={hostMenu}>
+            <View style={[styles.screen, { paddingBottom: keyboardHeight }]}>
+              <AppStatusBar />
+              {status.failure !== null && (
+                <View accessibilityRole="alert" style={styles.banner}>
+                  <Text numberOfLines={2} style={styles.bannerText}>
+                    {activeHost.name}: {status.failure}
+                    {status.isRetrying ? " Trying again…" : ""}
+                  </Text>
+                  {status.hasReleaseMismatch && <UpdateNotice hasReleaseMismatch />}
+                  {status.hasReleaseMismatch && (
+                    <HostUpdateOffer key={hostId} onUpdated={retry} openLink={openUpdateLink} />
+                  )}
+                  {status.canRetry && (
+                    <Pressable accessibilityRole="button" onPress={retry}>
+                      <Text style={styles.bannerLink}>Retry</Text>
+                    </Pressable>
+                  )}
+                  {isBrowser ? (
+                    status.canPair && (
+                      <Pressable accessibilityRole="button" onPress={() => setIsAddingHost(true)}>
+                        <Text style={styles.bannerLink}>Pair again</Text>
+                      </Pressable>
+                    )
+                  ) : (
+                    <Pressable accessibilityRole="button" onPress={() => hostMenu.onChoose(null)}>
+                      <Text style={styles.bannerLink}>Use this computer</Text>
+                    </Pressable>
+                  )}
+                </View>
               )}
-              {status.canRetry && (
-                <Pressable accessibilityRole="button" onPress={retry}>
-                  <Text style={styles.bannerLink}>Retry</Text>
-                </Pressable>
-              )}
-              {isBrowser ? (
-                status.canPair && (
-                  <Pressable accessibilityRole="button" onPress={() => setIsAddingHost(true)}>
-                    <Text style={styles.bannerLink}>Pair again</Text>
-                  </Pressable>
-                )
-              ) : (
-                <Pressable accessibilityRole="button" onPress={() => hostMenu.onChoose(null)}>
-                  <Text style={styles.bannerLink}>Use this computer</Text>
-                </Pressable>
-              )}
+              <ArchiveNavigation.Provider value={archiveNavigation}>
+                <PageNavigation.Provider value={pageNavigation}>
+                  <RitualFormNavigation.Provider value={ritualFormNavigation}>
+                    <View style={styles.root}>{shell}</View>
+                  </RitualFormNavigation.Provider>
+                </PageNavigation.Provider>
+              </ArchiveNavigation.Provider>
             </View>
-          )}
-          <ArchiveNavigation.Provider value={archiveNavigation}>
-            <PageNavigation.Provider value={pageNavigation}>
-              <RitualFormNavigation.Provider value={ritualFormNavigation}>
-                <View style={styles.root}>{shell}</View>
-              </RitualFormNavigation.Provider>
-            </PageNavigation.Provider>
-          </ArchiveNavigation.Provider>
-        </View>
-        {addHostDialog}
-      </HostMenuContext.Provider>
-    </ActiveHostContext.Provider>
+            {addHostDialog}
+          </HostMenuContext.Provider>
+        </ActiveHostContext.Provider>
+      </RealmThemeBridge>
+    </RealmProvider>
   );
 }

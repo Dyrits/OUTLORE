@@ -1,20 +1,23 @@
 import type { SettingsChange } from "@outlore/contracts";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useContext, useRef, useState } from "react";
 import { Pressable, ScrollView, type ScrollViewInstance, Text, View } from "react-native";
 import { BudgetEditor } from "../editors/budgets";
 import { useHarnesses } from "../editors/runners";
 import { isMobileApp } from "../foundation/browser/page";
 import { messageOf, type ServiceClient } from "../foundation/client";
+import { HostMenuContext } from "../foundation/hostContext";
 import { useHasSidebar, useHasTopBar } from "../foundation/shellContext";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { localHostKey } from "../realms";
 import { ToggleRow } from "../ui/toggleRow";
 import { UsageScreen } from "../usage";
 import { BrowsableRootsCard } from "./browsableRootsCard";
 import { ComputerNameCard } from "./computerNameCard";
 import { ConnectorsSection } from "./connectorsSection";
 import { DefaultCompanionCard } from "./defaultCompanionCard";
+import { HostsCard } from "./hostsCard";
 import { LimitsSection } from "./limitsSection";
 import { LookCard } from "./lookCard";
 import { NumberField, NumberSetting } from "./numberSetting";
@@ -55,6 +58,7 @@ export function SettingsScreen({
   const hasSidebar = useHasSidebar();
   // With a top bar, the sidebar or the narrow window's menu leads away; the page keeps no Back link.
   const hasTopBar = useHasTopBar();
+  const hostMenu = useContext(HostMenuContext);
   const { data: settings, error } = useServiceQuery(client, { _tag: "ReadSettings" });
   const [saveError, setSaveError] = useState<string | null>(null);
   const harnesses = useHarnesses(client);
@@ -157,6 +161,34 @@ export function SettingsScreen({
               <ConnectorsSection client={client} onSave={save} settings={settings} />
             </Section>
             <Section active={active} id="remote">
+              {hostMenu !== null && (
+                <HostsCard
+                  activeHostId={hostMenu.activeId ?? localHostKey}
+                  hosts={[
+                    ...(hostMenu.hasLocalComputer
+                      ? [
+                          {
+                            address: null,
+                            id: localHostKey,
+                            isLocal: true,
+                            isReachable: true,
+                            name: hostMenu.computerName,
+                          },
+                        ]
+                      : []),
+                    ...hostMenu.hosts.map((host) => ({
+                      address: null,
+                      id: host.id,
+                      isReachable: true,
+                      name: host.name,
+                    })),
+                  ]}
+                  onAddHost={hostMenu.onAdd}
+                  onChooseHost={(chosen) =>
+                    hostMenu.onChoose(chosen === localHostKey ? null : (chosen as typeof hostMenu.activeId))
+                  }
+                />
+              )}
               <RemoteAccessCard client={client} />
               <BrowsableRootsCard client={client} />
             </Section>

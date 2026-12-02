@@ -13,6 +13,7 @@ import { NewOutpostModal } from "../outposts/newOutpostModal";
 import { outpostLabelOf } from "../outposts/outpostLabels";
 import { MoveQuestModal } from "../quests/moveQuestModal";
 import { type Destination, type MoveConfirmation, moveConfirmationOf } from "../quests/questMove";
+import { useRealms } from "../realms";
 import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
 import { FoldChevron } from "../ui/foldChevron";
 import { SettingsIcon } from "../ui/settingsIcons";
@@ -87,7 +88,8 @@ export const Sidebar = memo(function Sidebar({
   const { data } = useServiceQuery(client, listedMissions);
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   // What the Chronicle's badge counts: the updates the owner has not read (CHG-0569).
-  const { data: chronicle } = useServiceQuery(client, { _tag: "ReadChronicle" });
+  const { activeRealmId } = useRealms();
+  const { data: chronicle } = useServiceQuery(client, { _tag: "ReadChronicle", realmId: activeRealmId });
   const unreadCount = unreadCountOf(chronicle ?? []);
   const placements = placementsOf(data?.missions ?? [], data?.workspaces ?? []);
   const islands = useIslandFrame();

@@ -3,6 +3,7 @@ import { Animated, Easing, Platform, Pressable, Text, View } from "react-native"
 import type { ServiceClient } from "../foundation/client";
 import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { useRealms } from "../realms";
 import { unreadCountOf } from "./chronicleFeed";
 import { PhoneIcon, type PhoneIconName } from "./phoneIcons";
 import { barIconsOf, barSlotsOf, type ChoosingTab, type PhoneSelection } from "./phoneSelection";
@@ -157,8 +158,9 @@ export function PhoneBar({
   tab: PhoneTab | null;
 }) {
   const local = useLocalStyles();
+  const { activeRealmId } = useRealms();
   // What the Chronicle's badge counts: the updates the owner has not read, as the sidebar's badge does (CHG-0569).
-  const { data: chronicle } = useServiceQuery(client, { _tag: "ReadChronicle" });
+  const { data: chronicle } = useServiceQuery(client, { _tag: "ReadChronicle", realmId: activeRealmId });
   const unreadCount = unreadCountOf(chronicle ?? []);
   const { hasErrands, hasQuests } = barSlotsOf(selection);
   const icons = barIconsOf(selection);
