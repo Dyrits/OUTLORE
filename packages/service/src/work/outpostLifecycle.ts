@@ -3,6 +3,7 @@ import type {
   MissionId,
   OutpostArchivePreview,
   OutpostArchiveQuest,
+  RealmId,
   RestoreOutpost,
   RitualId,
   WorkspaceId,
@@ -29,7 +30,8 @@ export const previewOutpostArchive = Effect.fn("previewOutpostArchive")(function
     name: string;
     path: string | null;
     archivedAt: number | null;
-  }>`SELECT id, name, path, archived_at AS archivedAt FROM workspaces WHERE id = ${workspaceId}`;
+    realmId: RealmId;
+  }>`SELECT id, name, path, archived_at AS archivedAt, realm_id AS realmId FROM workspaces WHERE id = ${workspaceId}`;
   if (outpost === undefined) return yield* notFound("No such outpost.");
   // A Ritual's quest is one of the outpost's missions but not one of its quests: the archive switches the Ritual off.
   const missions = yield* sql<{ id: string; title: string; ending: string | null; isRitual: number }>`
@@ -59,7 +61,7 @@ export const previewOutpostArchive = Effect.fn("previewOutpostArchive")(function
   return {
     archivedAt: outpost.archivedAt,
     loreCount: lore.length,
-    outpost: { id: outpost.id, name: outpost.name, path: outpost.path },
+    outpost: { id: outpost.id, name: outpost.name, path: outpost.path, realmId: outpost.realmId },
     questCount: missions.filter((mission) => mission.isRitual === 0).length,
     quests,
     rituals: rituals.map((ritual) => ({ id: ritual.id, isOn: ritual.isOn === 1, title: ritual.title })),

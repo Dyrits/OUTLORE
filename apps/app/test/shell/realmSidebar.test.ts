@@ -258,8 +258,24 @@ describe("rendering the Realm sidebar", () => {
         }),
       ),
     );
+    const pinnedSection = findAll(sidebarTree, (props) => "selectedMissionId" in props && "missions" in props)[0];
+    expect(pinnedSection).toBeDefined();
+    let pinnedTree: ReactNode = null;
+    if (pinnedSection !== undefined) {
+      const PinnedComponent = pinnedSection.type as (props: unknown) => ReactNode;
+      renderToStaticMarkup(
+        createElement(
+          ThemeProvider,
+          null,
+          createElement(() => {
+            pinnedTree = PinnedComponent(pinnedSection.props);
+            return null;
+          }),
+        ),
+      );
+    }
     const pinRows = findAll(
-      sidebarTree,
+      pinnedTree,
       (props) =>
         props.accessibilityRole === "button" &&
         typeof props.accessibilityLabel === "string" &&
@@ -324,6 +340,36 @@ describe("rendering the Realm sidebar", () => {
 
   it("hides empty Needs you, Running, and Pinned sections cleanly", () => {
     const markup = renderSidebar();
-    for (const heading of ["Needs you", "Running", "Pinned", "Outposts"]) expect(markup).not.toContain(heading);
+    for (const heading of ["Needs you", "Running", "Pinned"]) expect(markup).not.toContain(heading);
+  });
+
+  it("keeps the Outposts line with the Borderlands and Rituals chips even when the Realm has no Outpost", () => {
+    const markup = renderSidebar({ onNewOutpost: noop, shortcuts: [{ label: "Lore", onPress: noop }] });
+    for (const expected of ["Outposts", 'aria-label="Borderlands"', 'aria-label="Rituals"', 'aria-label="Lore"']) {
+      expect(markup).toContain(expected);
+    }
+    expect(markup).toContain('aria-label="Visit a new outpost"');
+  });
+
+  it("offers to unpin a pinned quest only when it is told how", () => {
+    const pinned = [missionFixture("m-pin", "Roadmap", 5, null, 1)];
+    expect(renderSidebar({ missions: pinned })).not.toContain("Unpin Roadmap");
+    expect(renderSidebar({ missions: pinned, onUnpinQuest: noop })).toContain('aria-label="Unpin Roadmap"');
+  });
+
+  it("leaves the search field out until Quick open can be opened", () => {
+    expect(renderSidebar({ onOpenQuickOpen: undefined })).not.toContain("Search…");
+    expect(renderSidebar({ onOpenQuickOpen: noop })).toContain("Search…");
+  });
+
+  it("says when the host of the Realm is unreachable", () => {
+    expect(renderSidebar({ isUnreachable: true })).toContain("Studio Mac is unreachable.");
+    expect(renderSidebar()).not.toContain("is unreachable");
+  });
+
+  it("shows the footer slot above the Workshop button", () => {
+    const markup = renderSidebar({ footerSlot: createElement("span", null, "UsageFooter") });
+    expect(markup.indexOf("UsageFooter")).toBeGreaterThan(-1);
+    expect(markup.indexOf("UsageFooter")).toBeLessThan(markup.lastIndexOf("Workshop"));
   });
 });

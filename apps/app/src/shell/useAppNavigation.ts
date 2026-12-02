@@ -53,12 +53,11 @@ export function useAppNavigation(
         showDetails: (isOpen: boolean) => rightPanelRef.current.show(isOpen ? { tab: "quest" } : null),
       },
       sidebar: {
+        onOpenArchive: () => goTo("Archived"),
         onOpenChannel: openChannel,
         onOpenChronicle: () => goTo("Chronicle"),
-        onOpenErrands: (id: MissionId) => dispatch({ id, shouldShowErrands: true, type: "quest" }),
+        onOpenLore: () => goTo("Lore"),
         onOpenMission: openMissionFromAnywhere,
-        onOpenQuestsTab: (listing: OutpostListing | null) =>
-          dispatch({ listing, shouldShowQuests: true, type: "channel" }),
         onOpenThread: openSideQuest,
       },
     };

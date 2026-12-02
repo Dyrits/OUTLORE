@@ -1,6 +1,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { defaultRealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { afterEach } from "vitest";
 import { seedLegacyErrand } from "../fixtures/legacyErrands.ts";
@@ -120,6 +121,7 @@ describe("confirming an outpost archive safely", () => {
           id: original.outpost.id,
           name: original.outpost.name,
           path: original.outpost.path,
+          realmId: defaultRealmId,
         });
         expect((yield* read(original.quest.missionId)).messages).toHaveLength(2);
         yield* call({

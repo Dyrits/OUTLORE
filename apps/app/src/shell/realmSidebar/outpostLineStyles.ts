@@ -29,6 +29,21 @@ export const useOutpostLineStyles = makeThemedStyles((colors) => ({
     flexDirection: "row",
     paddingHorizontal: 8,
   },
+  flyout: {
+    backgroundColor: colors.canvas,
+    borderColor: colors.edge,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    boxShadow: "0 6px 24px rgba(0, 0, 0, 0.28)",
+    gap: 6,
+    left: "100%",
+    marginLeft: 8,
+    maxHeight: "90%",
+    padding: 8,
+    position: "absolute",
+    top: 8,
+    width: 300,
+  },
   heading: {
     color: colors.textMuted,
     fontFamily: fonts.sans,
@@ -63,5 +78,5 @@ export const useOutpostLineStyles = makeThemedStyles((colors) => ({
   panelHeader: { alignItems: "center", flexDirection: "row", gap: 8, justifyContent: "space-between" },
   panelTitle: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
   pinDot: { backgroundColor: colors.accent, borderRadius: radii.pill, height: 5, width: 5 },
-  row: { alignItems: "center", flexDirection: "row", flexWrap: "nowrap", gap: 4, paddingHorizontal: 8 },
+  row: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 4, paddingHorizontal: 8 },
 }));

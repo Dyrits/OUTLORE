@@ -4,7 +4,9 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import type { ServiceClient } from "../foundation/client";
 import { messageOf } from "../foundation/client";
 import { useTheme } from "../foundation/theme";
+import { creationRealmIdOf, useRealms } from "../realms";
 import { FolderPicker } from "./folderPicker";
+import { newOutpostRequestOf } from "./newOutpostRequest";
 import { folderNameOf } from "./outpostLabels";
 import { useOutpostModalStyles } from "./outpostModalStyles";
 import { proposedOutpostOf } from "./outpostRecovery";
@@ -34,6 +36,8 @@ export function NewOutpostModal({
 }) {
   const { colors } = useTheme();
   const local = useOutpostModalStyles();
+  const { activeRealmId, hasActiveRealmCard } = useRealms();
+  const realmId = creationRealmIdOf({ activeRealmId, hasActiveRealmCard });
   const [editing, setEditing] = useState(initial);
   const [isChoosingSource, setIsChoosingSource] = useState(!isFolderRequired);
   const [source, setSource] = useState<OutpostSource>("Folder");
@@ -76,20 +80,24 @@ export function NewOutpostModal({
       const allowDuplicateName = shouldAllowDuplicateName;
       const outcome =
         repositorySource === null
-          ? await client.request({
-              _tag: "CreateOutpost",
-              allowDuplicateName,
-              name,
-              path: source === "Empty" ? null : proposed.path,
-              shouldAnswerOutcome: true,
-            })
-          : await client.request({
-              _tag: "CreateRepositoryOutpost",
-              allowDuplicateName,
-              name,
-              parent: proposed.path,
-              source: repositorySource,
-            });
+          ? await client.request(
+              newOutpostRequestOf({
+                allowDuplicateName,
+                folder: source === "Empty" ? null : proposed.path,
+                name,
+                realmId,
+                repository: null,
+              }),
+            )
+          : await client.request(
+              newOutpostRequestOf({
+                allowDuplicateName,
+                folder: null,
+                name,
+                realmId,
+                repository: { parent: proposed.path, source: repositorySource },
+              }),
+            );
       if (outcome?._tag === "ArchivedMatch") {
         setArchived(outcome.archived);
         return;

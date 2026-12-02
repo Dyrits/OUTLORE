@@ -20,6 +20,7 @@ import { initialLocation, navigate, panelScopeOf } from "./src/shell/location";
 import { useAttentionNotice } from "./src/shell/notifications";
 import { Shell } from "./src/shell/shell";
 import { useAppNavigation } from "./src/shell/useAppNavigation";
+import { useRealmLocations } from "./src/shell/useRealmLocations";
 import { useWorkshopMenu } from "./src/shell/useWorkshopMenu";
 import { useWorkshopTrip } from "./src/shell/useWorkshopTrip";
 
@@ -103,6 +104,7 @@ function AppWindow({ connection, dispatch, hostMenu, location }: AppWindowProps)
     setIsAddingHost,
     status,
   } = connection;
+  useRealmLocations(location, dispatch);
   const { openMission, openThread, place } = location;
   const rightPanel = useRightPanel(hostId, panelScopeOf(location));
   const { archiveNavigation, details, navigation, pageNavigation, ritualFormNavigation, sidebar, view } =
@@ -198,11 +200,11 @@ function AppWindow({ connection, dispatch, hostMenu, location }: AppWindowProps)
                     dispatch={dispatch}
                     isWorkshopOpen={place === "Settings" && location.openMission === null}
                     location={location}
+                    onOpenArchive={sidebar.onOpenArchive}
                     onOpenChannel={sidebar.onOpenChannel}
                     onOpenChronicle={sidebar.onOpenChronicle}
-                    onOpenErrands={sidebar.onOpenErrands}
+                    onOpenLore={sidebar.onOpenLore}
                     onOpenMission={sidebar.onOpenMission}
-                    onOpenQuestsTab={sidebar.onOpenQuestsTab}
                     onOpenThread={sidebar.onOpenThread}
                     onWorkshop={onWorkshop}
                     openMission={openMission}

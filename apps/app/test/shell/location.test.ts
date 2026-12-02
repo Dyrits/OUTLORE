@@ -260,3 +260,10 @@ describe("the errand starter over a narrow quest", () => {
     expect(navigate(started, { place: "Chronicle", type: "place" }).isErrandStarterOpen).toBe(false);
   });
 });
+
+describe("restoring a location", () => {
+  it("shows exactly the location it is given", () => {
+    const left = navigate(initialLocation(null), { id: quest, type: "quest" });
+    expect(navigate(initialLocation(null), { location: left, type: "restore" })).toBe(left);
+  });
+});

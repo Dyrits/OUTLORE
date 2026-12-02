@@ -1,13 +1,11 @@
-import { memo, type ReactNode, useContext } from "react";
+import { memo, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { headerIconTarget } from "../conversation/mobileHeader";
-import { HostMenuContext } from "../foundation/hostContext";
 import { useIslandFrame } from "../foundation/islands";
 import type { PhoneHeader } from "../foundation/shellContext";
 import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { HeaderSeparator, QuestPanelButton } from "../ui/questHeaderButtons";
 import { UpdateNotice } from "../updates";
-import { HostMenu } from "./hostMenu";
 import { PhoneIcon } from "./phoneIcons";
 
 // The window's top bar: the host menu, the spending, the quest panel's icon, and the column that
@@ -54,7 +52,6 @@ export const TopBar = memo(function TopBar({
   sidebar?: { isPinned: boolean; onToggle: () => void; side: "left" | "right" };
 }) {
   const local = useLocalStyles();
-  const hostMenu = useContext(HostMenuContext);
   const islands = useIslandFrame();
   // On the Islands canvas, the canvas's own color would hide the pressed state.
   const isOnCanvas = islands !== null;
@@ -82,11 +79,6 @@ export const TopBar = memo(function TopBar({
       ]}
     >
       {sidebar?.side === "left" && sidebarButton}
-      {hostMenu !== null && (
-        <View style={noDragRegion}>
-          <HostMenu {...hostMenu} />
-        </View>
-      )}
       <View style={local.spacer} />
       <View style={noDragRegion}>
         <UpdateNotice />

@@ -51,7 +51,8 @@ export type NavigationEvent =
   | { type: "permissions"; isOpen: boolean }
   | { type: "section"; section: SettingsSectionId }
   | { type: "chroniclerBudget"; isOpen: boolean }
-  | { type: "menu"; isOpen: boolean };
+  | { type: "menu"; isOpen: boolean }
+  | { type: "restore"; location: Location };
 
 /** Starts without a quest; only destinations independent of a saved selection resume. */
 export const initialLocation = (resumed: string | null): Location => ({
@@ -153,6 +154,7 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
       ? { ...uncovered(location), listRequest: location.listRequest, openMission: null, openThread: null }
       : { ...resolved(location, { place: "Chronicle", type: "place" }) };
   if (event.type === "close") return { ...uncovered(location), openMission: null, openThread: null };
+  if (event.type === "restore") return event.location;
   if (event.type === "host")
     return {
       ...uncovered(location),

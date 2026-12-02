@@ -1,81 +1,87 @@
-import type { MissionId, MissionSummary, WorkspaceId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { stateLabels, useTheme } from "../../foundation/theme";
+import { useTheme } from "../../foundation/theme";
 import { handCursor, isHovered, noFocusRing } from "../../ui/pointer";
-import { StateIndicator } from "../../ui/stateMarks";
+import { type FlyoutTarget, isSameFlyoutTarget } from "./flyoutRules";
 import { filterOutposts, type OutpostLineItem, orderOutpostLine } from "./outpostLineRules";
 import { useOutpostLineStyles } from "./outpostLineStyles";
 
-/** Props for the single-row Outposts line, its overflow search list, and its Outpost flyout. */
+/** A chip of the line that does something at once, such as opening a page. */
+export type LineShortcut = { readonly label: string; readonly onPress: () => void };
+
+/** Props for the Outposts line: its chips, its overflow search list, and the flyout it asks for. */
 export type OutpostLineProps = {
-  readonly missions: ReadonlyArray<MissionSummary>;
-  readonly onNewQuestInOutpost: (outpostId: WorkspaceId) => void;
-  readonly onOpenChannel: (outpostId: WorkspaceId) => void;
-  readonly onOpenMission: (missionId: MissionId) => void;
+  /** The flyout on show, which its chip marks. */
+  readonly flyout: FlyoutTarget | null;
+  readonly onChooseFlyout: (target: FlyoutTarget) => void;
+  /** Starts a new Outpost; the chip is left out when it is not given. */
+  readonly onNewOutpost?: (() => void) | undefined;
   readonly outposts: ReadonlyArray<OutpostLineItem>;
-  readonly selectedOutpostId?: WorkspaceId | null;
+  /** The Outpost whose channel is open. */
+  readonly selectedOutpostId?: string | null;
+  /** Further pages that sit on the line after the flyouts' chips. */
+  readonly shortcuts?: ReadonlyArray<LineShortcut>;
 };
 
-/** Renders the single-row Outposts strip (up to four plus overflow) with inline search and quest flyout. */
+const borderlands: FlyoutTarget = { kind: "borderlands" };
+const rituals: FlyoutTarget = { kind: "rituals" };
+
+/** The Outposts line: up to four Outposts, "+N" for the rest, the Borderlands and Rituals chips, a new-Outpost chip, and the shortcuts given. */
 export function OutpostLine({
-  missions,
-  onNewQuestInOutpost,
-  onOpenChannel,
-  onOpenMission,
+  flyout,
+  onChooseFlyout,
+  onNewOutpost,
   outposts,
   selectedOutpostId = null,
+  shortcuts = [],
 }: OutpostLineProps) {
   const { colors } = useTheme();
   const styles = useOutpostLineStyles();
   const [isOverflowOpen, setIsOverflowOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [flyoutOutpostId, setFlyoutOutpostId] = useState<WorkspaceId | null>(null);
-  if (outposts.length === 0) return null;
-
   const { all, overflowCount, visible } = orderOutpostLine(outposts);
   const filteredOutposts = filterOutposts(all, query);
-  const flyoutOutpost = flyoutOutpostId === null ? null : (all.find((item) => item.id === flyoutOutpostId) ?? null);
-  const flyoutMissions =
-    flyoutOutpost === null ? [] : missions.filter((mission) => mission.workspaceId === flyoutOutpost.id);
-  const toggleFlyout = (outpostId: WorkspaceId) => {
-    setFlyoutOutpostId((current) => (current === outpostId ? null : outpostId));
+  const choose = (target: FlyoutTarget) => {
     setIsOverflowOpen(false);
+    onChooseFlyout(target);
   };
-  const runAndClose = (action: () => void) => {
-    action();
-    setFlyoutOutpostId(null);
-  };
-
+  const chipOf = (key: string, label: string, isActive: boolean, onPress: () => void, isPinned = false) => (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ selected: isActive }}
+      key={key}
+      onPress={onPress}
+      style={(state) => [
+        styles.control,
+        styles.chip,
+        styles.outpostChip,
+        handCursor,
+        isHovered(state) && styles.hovered,
+        isActive && styles.chipActive,
+      ]}
+    >
+      {isPinned ? <View style={styles.pinDot} /> : null}
+      <Text numberOfLines={1} style={[styles.chipText, isActive && styles.chipTextActive]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+  const isOutpostActive = (outpost: OutpostLineItem) =>
+    isSameFlyoutTarget({ id: outpost.id, kind: "outpost" }, flyout) || selectedOutpostId === outpost.id;
   return (
     <View style={styles.container}>
       <Text style={styles.heading}>Outposts</Text>
       <View style={styles.row}>
-        {visible.map((outpost) => {
-          const isActive = flyoutOutpostId === outpost.id || selectedOutpostId === outpost.id;
-          return (
-            <Pressable
-              accessibilityLabel={outpost.name}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isActive }}
-              key={outpost.id}
-              onPress={() => toggleFlyout(outpost.id)}
-              style={(state) => [
-                styles.control,
-                styles.chip,
-                styles.outpostChip,
-                handCursor,
-                isHovered(state) && styles.hovered,
-                isActive && styles.chipActive,
-              ]}
-            >
-              {outpost.pinnedAt !== null ? <View style={styles.pinDot} /> : null}
-              <Text numberOfLines={1} style={[styles.chipText, isActive && styles.chipTextActive]}>
-                {outpost.name}
-              </Text>
-            </Pressable>
-          );
-        })}
+        {visible.map((outpost) =>
+          chipOf(
+            outpost.id,
+            outpost.name,
+            isOutpostActive(outpost),
+            () => choose({ id: outpost.id, kind: "outpost" }),
+            outpost.pinnedAt !== null,
+          ),
+        )}
         {overflowCount > 0 ? (
           <Pressable
             accessibilityLabel={`Show ${overflowCount} more outposts`}
@@ -93,8 +99,26 @@ export function OutpostLine({
             <Text style={[styles.chipText, isOverflowOpen && styles.chipTextActive]}>{`+${overflowCount}`}</Text>
           </Pressable>
         ) : null}
+        {chipOf("borderlands", "Borderlands", isSameFlyoutTarget(borderlands, flyout), () => choose(borderlands))}
+        {chipOf("rituals", "Rituals", isSameFlyoutTarget(rituals, flyout), () => choose(rituals))}
+        {shortcuts.map((shortcut) => chipOf(`shortcut:${shortcut.label}`, shortcut.label, false, shortcut.onPress))}
+        {onNewOutpost === undefined ? null : (
+          <Pressable
+            accessibilityLabel="Visit a new outpost"
+            accessibilityRole="button"
+            onPress={onNewOutpost}
+            style={(state) => [
+              styles.control,
+              styles.chip,
+              styles.overflowChip,
+              handCursor,
+              isHovered(state) && styles.hovered,
+            ]}
+          >
+            <Text style={styles.chipText}>＋</Text>
+          </Pressable>
+        )}
       </View>
-
       {isOverflowOpen ? (
         <View style={styles.panel}>
           <TextInput
@@ -113,7 +137,7 @@ export function OutpostLine({
                 accessibilityLabel={outpost.name}
                 accessibilityRole="button"
                 key={outpost.id}
-                onPress={() => toggleFlyout(outpost.id)}
+                onPress={() => choose({ id: outpost.id, kind: "outpost" })}
                 style={(state) => [styles.item, handCursor, isHovered(state) && styles.hovered]}
               >
                 {outpost.pinnedAt !== null ? <View style={styles.pinDot} /> : null}
@@ -123,77 +147,6 @@ export function OutpostLine({
               </Pressable>
             ))
           )}
-        </View>
-      ) : null}
-
-      {flyoutOutpost !== null ? (
-        <View style={styles.panel}>
-          <View style={styles.panelHeader}>
-            <Text numberOfLines={1} style={styles.panelTitle}>
-              {flyoutOutpost.name}
-            </Text>
-            <Pressable
-              accessibilityLabel={`Close ${flyoutOutpost.name}`}
-              accessibilityRole="button"
-              onPress={() => setFlyoutOutpostId(null)}
-              style={handCursor}
-            >
-              <Text style={styles.muted}>Close</Text>
-            </Pressable>
-          </View>
-          {flyoutMissions.length === 0 ? (
-            <Text style={styles.muted}>No quests yet.</Text>
-          ) : (
-            flyoutMissions.map((mission) => {
-              const errandCount = Math.max(0, mission.threadCount - 1);
-              const errandLabel = errandCount === 1 ? "1 errand" : `${errandCount} errands`;
-              const missionLabel = [
-                mission.title,
-                stateLabels[mission.state],
-                ...(errandCount > 0 ? [errandLabel] : []),
-              ].join(", ");
-              return (
-                <Pressable
-                  accessibilityLabel={missionLabel}
-                  accessibilityRole="button"
-                  key={mission.id}
-                  onPress={() => runAndClose(() => onOpenMission(mission.id))}
-                  style={(state) => [styles.item, handCursor, isHovered(state) && styles.hovered]}
-                >
-                  <StateIndicator state={mission.state} />
-                  <Text numberOfLines={1} style={styles.itemText}>
-                    {mission.title}
-                  </Text>
-                  {errandCount > 0 ? (
-                    <View style={styles.badge}>
-                      <Text style={styles.badgeText}>{errandCount}</Text>
-                    </View>
-                  ) : null}
-                </Pressable>
-              );
-            })
-          )}
-          <View style={styles.actionsRow}>
-            {[
-              { isPrimary: true, label: "New quest", onPress: () => onNewQuestInOutpost(flyoutOutpost.id) },
-              { isPrimary: false, label: "Open channel", onPress: () => onOpenChannel(flyoutOutpost.id) },
-            ].map((action) => (
-              <Pressable
-                accessibilityRole="button"
-                key={action.label}
-                onPress={() => runAndClose(action.onPress)}
-                style={(state) => [
-                  styles.control,
-                  styles.action,
-                  action.isPrimary && styles.actionPrimary,
-                  handCursor,
-                  isHovered(state) && styles.hovered,
-                ]}
-              >
-                <Text style={[styles.actionLabel, action.isPrimary && styles.actionPrimaryLabel]}>{action.label}</Text>
-              </Pressable>
-            ))}
-          </View>
         </View>
       ) : null}
     </View>

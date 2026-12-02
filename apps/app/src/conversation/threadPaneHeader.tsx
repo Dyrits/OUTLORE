@@ -1,11 +1,12 @@
 import type { MissionDetail, MissionId, ThreadId } from "@outlore/contracts";
 import { type ReactNode, useContext } from "react";
 import { Pressable, Text, View } from "react-native";
-import { newRequestId, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { QuestTabButtonContext } from "../foundation/shellContext";
 import { useStyles } from "../foundation/styles";
 import type { useEnding } from "../foundation/useEnding";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { useEmptyQuestRequest } from "../realms";
 import { RunNowButton } from "../rituals/ritualCard";
 import { ArchiveButton } from "../ui/archiveButton";
 import {
@@ -117,10 +118,11 @@ export function ThreadPaneHeader({
       style={phoneStyle}
     />
   );
+  const emptyQuestRequest = useEmptyQuestRequest();
   const startQuest = () =>
     void act(
       client
-        .request({ _tag: "StartEmptyQuest", outpostId: detail.mission.workspaceId, requestId: newRequestId() })
+        .request(emptyQuestRequest(detail.mission.workspaceId, detail.mission.realmId))
         .then((started) => onOpenMission(started.missionId)),
     );
   const hasActions = isOwnQuest || hasErrandActions(detail);

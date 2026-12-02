@@ -5,6 +5,7 @@ import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useEnding } from "../foundation/useEnding";
 import { Button } from "../ui/button";
+import { pinActionOf } from "./pinAction";
 
 const endingLabels = { Archived: "Archive", Fulfilled: "Mark as done" } as const satisfies Record<
   MissionEnding,
@@ -46,6 +47,7 @@ export function MissionEndingActions({
   const styles = useStyles();
   const ending = useEnding(client, mission);
   const reopen = () => ending.run(() => client.request({ _tag: "ReopenMission", missionId: mission.id }));
+  const pin = pinActionOf(mission);
   const actions =
     mission.state === "Archived"
       ? [{ isPrimary: true, label: "Reopen", onPress: reopen }]
@@ -58,6 +60,9 @@ export function MissionEndingActions({
             label: endingLabels.Archived,
             onPress: () => ending.start("Archived"),
           },
+          ...(pin === null
+            ? []
+            : [{ isPrimary: false, label: pin.label, onPress: () => ending.run(() => client.request(pin.request)) }]),
         ];
   return (
     <View style={isButtons && { gap: 8 }}>

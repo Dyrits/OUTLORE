@@ -1,5 +1,5 @@
 import type { MissionId, OutpostArchivePreview } from "@outlore/contracts";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ScrollView, Text, TextInput, View } from "react-native";
 import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
@@ -9,6 +9,7 @@ import { useServiceQuery } from "../foundation/useServiceQuery";
 import { matchingArchivedOutpostsOf } from "../outposts/outpostArchive";
 import { OutpostRecoveryModal } from "../outposts/outpostRecoveryModal";
 import { MissionCard } from "../quests/board";
+import { isInRealm, useRealms } from "../realms";
 import { Button } from "../ui/button";
 
 /** Archived outposts, including empty ones, and archived quests remain recoverable from the same destination. */
@@ -18,11 +19,22 @@ export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpe
   const local = useLocalStyles();
   const [search, setSearch] = useState("");
   const request = { _tag: "ListMissions", isArchived: true, search, state: null, workspaceId: null } as const;
-  const { data, error, refresh } = useServiceQuery(client, request);
+  const { activeRealmId } = useRealms();
+  const { data: archived, error, refresh } = useServiceQuery(client, request);
+  const data = useMemo(
+    () =>
+      archived === null
+        ? null
+        : { ...archived, missions: archived.missions.filter((mission) => isInRealm(mission, activeRealmId)) },
+    [activeRealmId, archived],
+  );
   const outposts = useServiceQuery(client, { _tag: "ListArchivedOutposts" });
   const [restoring, setRestoring] = useState<OutpostArchivePreview | null>(null);
   const barClearance = useBarClearance();
-  const shown = matchingArchivedOutpostsOf(outposts.data ?? [], search);
+  const shown = matchingArchivedOutpostsOf(
+    (outposts.data ?? []).filter((preview) => isInRealm(preview.outpost, activeRealmId)),
+    search,
+  );
   return (
     <View style={local.page}>
       <ScrollView contentContainerStyle={[local.content, barClearance]}>

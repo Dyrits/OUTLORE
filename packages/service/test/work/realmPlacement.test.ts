@@ -366,3 +366,18 @@ describe("keeping a quest in the Realm of its Outpost", () => {
     ),
   );
 });
+
+describe("listing archived Outposts", () => {
+  it.live("names the Realm of each archived Outpost, so the Archive can show one Realm's", () =>
+    withService(
+      Effect.gen(function* () {
+        const pro = yield* makeRealm("Pro");
+        const outpostId = yield* makeOutpost("work", pro.id);
+        const preview = yield* call({ _tag: "PreviewOutpostArchive", workspaceId: outpostId });
+        yield* call({ _tag: "ArchiveOutpost", movedQuestIds: [], snapshot: preview.snapshot, workspaceId: outpostId });
+        const [archived] = yield* call({ _tag: "ListArchivedOutposts" });
+        expect(archived?.outpost.realmId).toBe(pro.id);
+      }),
+    ),
+  );
+});

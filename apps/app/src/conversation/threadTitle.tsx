@@ -6,7 +6,7 @@ import { inOutpostOf } from "../foundation/outpostFilter";
 import { listedMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
 import { stateLabels, useTheme } from "../foundation/theme";
-import { useServiceQuery } from "../foundation/useServiceQuery";
+import { useChannelListing } from "../realms";
 import { ChipIcon } from "../ui/chips";
 import { Menu } from "../ui/pickers";
 import { sameTitleChoices, type TitleChoice } from "./titleChoices";
@@ -112,7 +112,7 @@ function QuestTitle({
   onOpenMission: (id: MissionId) => void;
   onShowParent?: () => void;
 }) {
-  const { data } = useServiceQuery(client, listedMissions);
+  const { data } = useChannelListing(client, listedMissions, detail.mission.workspaceId);
   const isRitual = detail.mission.ritual !== null;
   const id = detail.mission.id;
   const state = data?.missions.find((mission) => mission.id === id)?.state ?? detail.thread.state;

@@ -1,22 +1,24 @@
 import type { MissionId } from "@outlore/contracts";
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { messageOf, newRequestId, type ServiceClient } from "../foundation/client";
+import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
+import { useEmptyQuestRequest } from "../realms";
 import { Button } from "../ui/button";
 
 /** What the window shows while no quest is open: the sidebar holds every outpost and quest, so this only offers a start. */
 export function HomeScreen({ client, onOpen }: { client: ServiceClient; onOpen: (id: MissionId) => void }) {
   const styles = useStyles();
   const local = useLocalStyles();
+  const emptyQuestRequest = useEmptyQuestRequest();
   const [isStarting, setStarting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const start = async () => {
     setStarting(true);
     setFailure(null);
     try {
-      const quest = await client.request({ _tag: "StartEmptyQuest", outpostId: null, requestId: newRequestId() });
+      const quest = await client.request(emptyQuestRequest(null));
       onOpen(quest.missionId);
     } catch (reason) {
       setFailure(messageOf(reason));

@@ -5,6 +5,7 @@ import type { ServiceClient } from "../foundation/client";
 import { archivedMissions, listedMissions } from "../foundation/queries";
 import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { useChannelListing } from "../realms";
 import { EmptyBoard } from "../ui/brand";
 import { ToggleRow } from "../ui/toggleRow";
 import { QuestTreeLines } from "./questListRows";
@@ -34,10 +35,10 @@ export function ChannelHistory({
   // Quests start unfolded here, so their errands show; the owner folds any quest or errand.
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const toggle = (id: string) => setCollapsed((current) => toggledFold(current, id));
-  const { data } = useServiceQuery(client, listedMissions);
+  const { data } = useChannelListing(client, listedMissions, outpostId);
   // Archived quests stay out until the owner asks; they are read from the Archived view and drawn among the rest.
   const [isArchivedShown, setIsArchivedShown] = useState(false);
-  const { data: archived } = useServiceQuery(client, archivedMissions);
+  const { data: archived } = useChannelListing(client, archivedMissions, outpostId);
   // The outpost's things: its quests and, beside them, its Rituals (CHG-0616).
   const missions = historyQuestsOf(data?.missions ?? [], archived?.missions ?? [], outpostId, isArchivedShown);
   const archivedIds: ReadonlySet<string> = new Set((archived?.missions ?? []).map((mission) => mission.id));

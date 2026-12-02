@@ -6,8 +6,8 @@ import type { ServiceClient } from "../foundation/client";
 import { listedMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
 import { useEnding } from "../foundation/useEnding";
-import { useServiceQuery } from "../foundation/useServiceQuery";
 import { EndingConfirmation } from "../quests/missionActions";
+import { useChannelListing } from "../realms";
 import { ArchiveButton } from "../ui/archiveButton";
 import { DoneButton } from "../ui/questHeaderButtons";
 import { inOutpostOf } from "./outpostRoster";
@@ -34,7 +34,7 @@ export function ChannelQuests({
   show: "Quests" | "Rituals";
 }) {
   const styles = useStyles();
-  const { data, error } = useServiceQuery(client, listedMissions);
+  const { data, error } = useChannelListing(client, listedMissions, outpostId);
   const { failure, isStarting, start } = useStartQuest(client, outpostId, onOpen);
   const showRituals = show === "Rituals";
   const missions = latestFirstOf(inOutpostOf(data?.missions ?? [], outpostId, showRituals ? "Ritual" : "Quest"));
