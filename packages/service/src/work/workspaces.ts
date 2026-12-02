@@ -79,6 +79,15 @@ const requireFolder = Effect.fnUntraced(function* (path: string) {
   return real;
 });
 
+/** The outpost already made for a folder, its links resolved as when a folder is chosen; null for a folder with none. */
+export const findFolderOutpost = Effect.fnUntraced(function* (path: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const folder = yield* realFolderOf(path);
+  if (folder === null) return null;
+  const [existing] = yield* sql<{ id: WorkspaceId }>`SELECT id FROM workspaces WHERE path = ${folder}`;
+  return existing?.id ?? null;
+});
+
 /**
  * The workspace for a chosen folder: the existing one for that folder, or a new one,
  * since a folder becomes a workspace the first time it is chosen. Callers run it in a transaction.
@@ -91,10 +100,10 @@ export const attachWorkspace = Effect.fnUntraced(function* (
   const sql = yield* SqlClient.SqlClient;
   // Any folder the owner chose in the system's folder dialog (CHG-0035).
   const folder = yield* requireFolder(path);
-  const [existing] = yield* sql<{ id: WorkspaceId }>`SELECT id FROM workspaces WHERE path = ${folder}`;
-  if (existing !== undefined) {
-    yield* requireActiveOutpost(existing.id);
-    return existing.id;
+  const existing = yield* findFolderOutpost(folder);
+  if (existing !== null) {
+    yield* requireActiveOutpost(existing);
+    return existing;
   }
   const targetRealmId = yield* resolvePlacementRealm(null, realmId);
   const id = yield* newId;
