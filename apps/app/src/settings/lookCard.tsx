@@ -1,5 +1,3 @@
-import type { RealmLook, RealmTheme } from "@outlore/contracts";
-import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { type CrestPillStyle, chooseCrestPillStyle, crestPillStyles, useCrestPillStyle } from "../crest";
 import { chooseIslands, useIslands } from "../foundation/islands";
@@ -8,20 +6,14 @@ import { chooseSidebarMode, chooseSidebarSide, useSidebarPreference } from "../f
 import { type SidebarMode, type SidebarSide, sidebarModes, sidebarSides } from "../foundation/sidebarPreferenceRules";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
-import { classicNameOf, type Theme, themeLabels, themeSlugOf, themes } from "../foundation/themeRules";
 import { realmKeyOf, useRealms } from "../realms";
 import { Choice } from "../ui/pickers";
-import { CustomThemeRows } from "./customThemeRows";
 import { IslandRows } from "./islandRows";
+import { RealmAppearanceRows } from "./realmAppearanceRows";
 import { SettingsCard, SettingsRule } from "./settingsParts";
-import { switchThemeMode, type ThemeMode, themeModes } from "./themeEditorRules";
-import { hasThemeHistory, popThemeHistory, pushThemeHistory, type ThemeHistoryByRealm } from "./themeHistory";
-
-const lookOptions: ReadonlyArray<RealmLook> = ["System", "Light", "Dark"];
+import { useThemeUndo } from "./useThemeUndo";
 
 const layoutLabels = { flat: "Flat", islands: "Islands" } as const satisfies Record<Layout, string>;
-const lookLabels = { Dark: "Dark", Light: "Light", System: "System" } as const satisfies Record<RealmLook, string>;
-const modeLabels = { Classic: "Classic", Custom: "Custom" } as const satisfies Record<ThemeMode, string>;
 
 const crestPillLabels = { Dots: "Dots", Icons: "Icons" } as const satisfies Record<CrestPillStyle, string>;
 const sidebarModeLabels = { docked: "Docked", overlay: "Overlay" } as const satisfies Record<SidebarMode, string>;
@@ -32,28 +24,10 @@ export function LookCard() {
   const styles = useStyles();
   const { look, realmTheme, setLook, setRealmTheme } = useTheme();
   const { activeRealm, appearanceFailure } = useRealms();
-  const realmKey = realmKeyOf(activeRealm);
-  const [histories, setHistories] = useState<ThemeHistoryByRealm>({});
+  const { canUndo, changeTheme, undo } = useThemeUndo(realmKeyOf(activeRealm), realmTheme, setRealmTheme);
   const { mode, side } = useSidebarPreference();
   const crestPillStyle = useCrestPillStyle();
   const { layout } = useIslands();
-
-  const applyTheme = (next: RealmTheme) => {
-    setHistories((previous) => pushThemeHistory(previous, realmKey, realmTheme));
-    setRealmTheme(next);
-  };
-
-  const undoTheme = () => {
-    const popped = popThemeHistory(histories, realmKey);
-    if (popped.theme === null) return;
-    setHistories(popped.histories);
-    setRealmTheme(popped.theme);
-  };
-
-  const switchMode = (nextMode: ThemeMode) => {
-    const next = switchThemeMode(realmTheme, nextMode);
-    if (next !== null) applyTheme(next);
-  };
 
   return (
     <SettingsCard icon="sliders" title="Look">
@@ -62,38 +36,14 @@ export function LookCard() {
           {appearanceFailure}
         </Text>
       )}
-      <View style={local.row}>
-        <Text style={[styles.body, local.label]}>Theme style · Classic presets or Custom OKLCH</Text>
-        <Choice
-          accessibilityLabel="Theme style"
-          label={(choice) => modeLabels[choice]}
-          onChange={switchMode}
-          options={themeModes}
-          value={realmTheme._tag}
-        />
-      </View>
-      {realmTheme._tag === "Classic" ? (
-        <>
-          <SettingsRule />
-          <View style={local.row}>
-            <Text style={[styles.body, local.label]}>Theme</Text>
-            <Choice
-              accessibilityLabel="Theme"
-              label={(name: Theme) => themeLabels[name]}
-              onChange={(slug: Theme) => applyTheme({ _tag: "Classic", name: classicNameOf(slug) })}
-              options={themes}
-              value={themeSlugOf(realmTheme.name)}
-            />
-          </View>
-        </>
-      ) : (
-        <CustomThemeRows
-          canUndo={hasThemeHistory(histories, realmKey)}
-          onChange={applyTheme}
-          onUndo={undoTheme}
-          value={realmTheme}
-        />
-      )}
+      <RealmAppearanceRows
+        canUndo={canUndo}
+        look={look}
+        onChangeLook={setLook}
+        onChangeTheme={changeTheme}
+        onUndo={undo}
+        theme={realmTheme}
+      />
       <SettingsRule />
       <View style={local.row}>
         <Text style={[styles.body, local.label]}>Layout · floating islands on a canvas, or one flat frame</Text>
@@ -106,17 +56,6 @@ export function LookCard() {
         />
       </View>
       {layout === "islands" && <IslandRows />}
-      <SettingsRule />
-      <View style={local.row}>
-        <Text style={[styles.body, local.label]}>Appearance · light, dark, or the system's</Text>
-        <Choice
-          accessibilityLabel="Appearance"
-          label={(choice) => lookLabels[choice]}
-          onChange={setLook}
-          options={lookOptions}
-          value={look}
-        />
-      </View>
       <SettingsRule />
       <View style={local.row}>
         <Text style={[styles.body, local.label]}>Realm switcher · Crests or quiet dots</Text>

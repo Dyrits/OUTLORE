@@ -20,6 +20,7 @@ import { LoreChangeCard, LoreProposalCard } from "./loreChanges";
 import { LoreEntryRow } from "./loreEntryRow";
 import { DeletedLoreEntryRow, LoreHistoryScreen } from "./loreHistory";
 import { loreListRequestOf } from "./loreRequests";
+import { NewLoreForm } from "./newLoreForm";
 
 // The changes are drawn in their own file; they are re-exported so the conversation keeps importing them from here.
 export { LoreChangeCard, LoreChangeLine } from "./loreChanges";
@@ -82,7 +83,7 @@ export function LoreScreen({
   const barClearance = useBarClearance();
   const [scope, setScope] = useState<LoreScope | null>(null);
   const [state, setState] = useState<LoreStateFilter | null>(null);
-  const { activeRealmId } = useRealms();
+  const { activeRealm, activeRealmId, isActiveRealmListed } = useRealms();
   const [historyOf, setHistoryOf] = useState<LoreEntryId | null>(null);
   const { data, error } = useServiceQuery(
     client,
@@ -152,6 +153,10 @@ export function LoreScreen({
               value={state}
             />
           </View>
+          {/* The page of all lore is where the owner writes lore at the active Realm's scope. */}
+          {threadId === null && workspaceId === null && isActiveRealmListed && (
+            <NewLoreForm client={client} realmId={activeRealmId} realmName={activeRealm.name} />
+          )}
           {data.loreEntries.length === 0 && data.deleted.length === 0 && (
             <Text style={styles.muted}>{state === "Deleted" ? "No deleted lore." : "No lore here yet."}</Text>
           )}

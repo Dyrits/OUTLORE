@@ -8,7 +8,7 @@ import {
   ThreadId,
   WorkspaceId,
 } from "./ids.ts";
-import { LoreScope, LoreStateFilter } from "./lore.ts";
+import { LoreKind, LoreScope, LoreStateFilter } from "./lore.ts";
 import { MessageText } from "./texts.ts";
 
 // Request tags such as "ListIntel" are wire names kept as `intel`; the constants follow the code.
@@ -21,6 +21,13 @@ export const ListLore = Schema.TaggedStruct("ListIntel", {
   threadId: Schema.NullOr(ThreadId),
   /** Only the lore of this outpost's own scope; absent shows the lore the other filters give. */
   workspaceId: Schema.optionalKey(Schema.NullOr(WorkspaceId)),
+});
+/** The owner saves lore at the Realm's scope, as the Lore page offers (realm-workspaces, What belongs to a Realm). */
+export const SaveLoreEntry = Schema.TaggedStruct("SaveIntel", {
+  kind: LoreKind,
+  /** The active Realm whose scope the lore belongs to. */
+  realmId: RealmId,
+  text: MessageText,
 });
 /** The owner pins a lore entry so it never fades, or unpins it. */
 export const PinLoreEntry = Schema.TaggedStruct("PinIntel", { isPinned: Schema.Boolean, loreEntryId: LoreEntryId });

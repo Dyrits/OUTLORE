@@ -162,6 +162,7 @@ export const requestSourceRules = {
   RetryThread: shared,
   RewriteBriefing: shared,
   RunRitual: shared,
+  SaveIntel: shared,
   SearchFolders: shared,
   SendMessage: shared,
   SetAccountBudget: shared,

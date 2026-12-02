@@ -7,6 +7,7 @@ import { useIslandFrame } from "../foundation/islands";
 import { listedMissions } from "../foundation/queries";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
+import { useRealmCreation } from "../realmManagement";
 import { useEmptyQuestRequest, useRealmListing, useRealms } from "../realms";
 import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
 import { unreadCountOf } from "./chronicleFeed";
@@ -63,6 +64,7 @@ export const Sidebar = memo(function Sidebar({
   const islands = useIslandFrame();
   const crestPillStyle = useCrestPillStyle();
   const { activeRealm, activeRealmId, isUnreachable, realms, switchRealm } = useRealms();
+  const { open: openRealmCreation } = useRealmCreation();
   const { data } = useRealmListing(client, listedMissions);
   const { data: activity } = useServiceQuery(client, { _tag: "ReadRealmActivity", realmId: activeRealmId });
   const { data: chronicle } = useServiceQuery(client, { _tag: "ReadChronicle", realmId: activeRealmId });
@@ -85,6 +87,7 @@ export const Sidebar = memo(function Sidebar({
         bottomSlot={
           <CrestPill
             activeKey={crestKeyOf(activeRealm)}
+            onAddRealm={openRealmCreation}
             onSelectRealm={(key) => {
               const target = realmCardOfKey(realms, key);
               if (target !== null) switchRealm(target);

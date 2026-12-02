@@ -9,7 +9,7 @@ import { connectorResults } from "./connectorRequests.ts";
 import { DictationStatus, Transcript } from "./dictation.ts";
 import { EffortChoice, HarnessList } from "./harnesses.ts";
 import { HostUpdate } from "./hostUpdate.ts";
-import { MessageId, MissionId, ThreadId } from "./ids.ts";
+import { LoreEntryId, MessageId, MissionId, ThreadId } from "./ids.ts";
 import { JournalView } from "./journal.ts";
 import { LoreHistory, LoreView } from "./lore.ts";
 import { Mentionable } from "./mentions.ts";
@@ -155,6 +155,7 @@ export const Results = {
   RetryThread: Schema.Null,
   RewriteBriefing: JournalView,
   RunRitual: Schema.Null,
+  SaveIntel: LoreEntryId,
   SearchFolders: Schema.Array(Folder),
   SendMessage: SendMessageResult,
   SetAccountBudget: Schema.Null,

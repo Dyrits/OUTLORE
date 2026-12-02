@@ -19,6 +19,9 @@ export type CrestColors = {
   readonly stroke: string;
 };
 
+/** The Crest hues an editor offers, every ten degrees around the wheel. */
+export const crestHueSteps: ReadonlyArray<number> = Array.from({ length: 36 }, (_, index) => index * 10);
+
 /** Generates a fresh Crest emblem and hue, optionally seeded for deterministic results. */
 export function shuffleCrest(seed: number = Math.random()): RealmCrest {
   const hueFraction = Math.abs(Math.sin(seed * 12.9898 + 78.233) * 43758.5453) % 1;

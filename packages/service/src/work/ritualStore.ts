@@ -59,7 +59,12 @@ export type RitualRow = {
  * run errand stands. The `runThreadId` condition matches the Ritual whose run errand the thread is.
  */
 export const readRows = Effect.fnUntraced(function* (
-  condition: "all" | { readonly id: string } | { readonly missionId: string } | { readonly runThreadId: string },
+  condition:
+    | "all"
+    | { readonly id: string }
+    | { readonly missionId: string }
+    | { readonly realmId: string }
+    | { readonly runThreadId: string },
 ) {
   const sql = yield* SqlClient.SqlClient;
   const where =
@@ -69,7 +74,9 @@ export const readRows = Effect.fnUntraced(function* (
         ? sql`r.id = ${condition.id}`
         : "missionId" in condition
           ? sql`r.mission_id = ${condition.missionId}`
-          : sql`r.mission_id = (SELECT mission_id FROM threads WHERE id = ${condition.runThreadId})
+          : "realmId" in condition
+            ? sql`m.realm_id = ${condition.realmId}`
+            : sql`r.mission_id = (SELECT mission_id FROM threads WHERE id = ${condition.runThreadId})
               AND m.top_thread_id = (SELECT parent_id FROM threads WHERE id = ${condition.runThreadId})`;
   return yield* sql<RitualRow>`
       SELECT r.id, r.mission_id AS missionId, m.top_thread_id AS threadId, m.title,
@@ -110,9 +117,9 @@ export const readRitual = Effect.fnUntraced(function* (missionId: string) {
   return row === undefined ? null : ritualOf(row);
 });
 
-/** Every Ritual, the latest first. */
-export const listRituals = Effect.gen(function* () {
-  const rows = yield* readRows("all");
+/** Every Ritual, the latest first, or only those of one Realm's Outposts and Borderlands when a Realm is named. */
+export const listRituals = Effect.fnUntraced(function* (realmId: RealmId | null) {
+  const rows = yield* readRows(realmId === null ? "all" : { realmId });
   return rows.toSorted((current, next) => next.createdAt - current.createdAt).map(ritualOf);
 });
 

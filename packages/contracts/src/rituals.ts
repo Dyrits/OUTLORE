@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { ModelChoice } from "./companions.ts";
 import { EffortChoice, HarnessName } from "./harnesses.ts";
-import { AccountId, MissionId, RitualId, ThreadId } from "./ids.ts";
+import { AccountId, MissionId, RealmId, RitualId, ThreadId } from "./ids.ts";
 import { NewOutpostAppearance } from "./outpostRequests.ts";
 import { RequestId } from "./records.ts";
 import { RitualRunState, RitualSchedule } from "./ritualSchedules.ts";
@@ -102,8 +102,10 @@ export const UpdateRitual = Schema.TaggedStruct("UpdateRitual", {
 export const RunRitual = Schema.TaggedStruct("RunRitual", { ritualId: RitualId });
 /** Deletes the Ritual with its runs and their history, permanently. */
 export const DeleteRitual = Schema.TaggedStruct("DeleteRitual", { ritualId: RitualId });
-/** Lists every Ritual, the latest first; the quest lists keep them until asked to include them. */
-export const ListRituals = Schema.TaggedStruct("ListRituals", {});
+/** Lists every Ritual, the latest first, or only a Realm's: those of its Outposts and its Borderlands; the quest lists keep them until asked to include them. */
+export const ListRituals = Schema.TaggedStruct("ListRituals", {
+  realmId: Schema.optionalKey(Schema.NullOr(RealmId)),
+});
 /** Reads the Ritual of a quest, or null when it is not a Ritual's. */
 export const ReadRitual = Schema.TaggedStruct("ReadRitual", { missionId: MissionId });
 

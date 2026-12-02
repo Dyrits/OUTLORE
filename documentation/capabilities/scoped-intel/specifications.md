@@ -95,6 +95,7 @@ Each intel has a kind, which sets how fast it fades when no thread uses it. The 
 ### History and undo
 
 - Every save, replacement, change, widening, deletion, and fading step is recorded with who or what made it and when.
+- The owner writes new intel at the active Realm's scope from the panel of all intel, choosing its kind; it is saved as the owner's, with no thread behind it (CHG-0893, [realm-workspaces](../realm-workspaces/specifications.md#what-belongs-to-a-realm)).
 - The intel panel shows an intel's history, including which intel replaced which, and the user can undo any change. Undoing a deletion restores the intel. Deleted intel stays listed under the panel's Deleted filter, where its deletion can be undone.
 - The [Start afresh flow for an archived realm](../mission-tracking/specifications.md#reusing-an-archived-realms-folder) uses this same deletion and recovery for realm-level lore only (CHG-0271). It is not a permanent purge and does not delete global or quest-scoped lore.
 

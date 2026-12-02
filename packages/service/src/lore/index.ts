@@ -14,6 +14,7 @@ export {
   pinLoreEntryByOwner,
   resolveLoreChange,
   restoreLoreEntryByOwner,
+  saveLoreEntryByOwner,
 } from "./loreDecisions.ts";
 export { readLoreHistory } from "./loreHistoryViews.ts";
 export { resolveLoreProposal } from "./loreProposals.ts";

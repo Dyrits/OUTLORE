@@ -1,4 +1,4 @@
-import type { LoreKind, LoreOrigin } from "@outlore/contracts";
+import { LoreEntryId, type LoreKind, type LoreOrigin } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { newId } from "../core/index.ts";
@@ -43,6 +43,36 @@ export const insertLoreEntry = Effect.fnUntraced(function* (loreEntry: NewLoreEn
     undid: null,
   });
   return id;
+});
+
+/** A new lore entry as the owner writes it, with no thread and nothing it rests on. */
+type NewOwnerLoreEntry = {
+  readonly kind: LoreKind;
+  readonly placement: Placement;
+  readonly text: string;
+};
+
+/** Saves a new lore entry the owner wrote and records its save as theirs, with nothing it rests on; returns its id. */
+export const insertOwnerLoreEntry = Effect.fnUntraced(function* (loreEntry: NewOwnerLoreEntry) {
+  const sql = yield* SqlClient.SqlClient;
+  const now = yield* Clock.currentTimeMillis;
+  const id = yield* newId;
+  const { placement } = loreEntry;
+  yield* sql`INSERT INTO intels (id, scope, kind, thread_id, workspace_id, realm_id, text, saved_by_thread_id, saved_by_title,
+      saved_at, updated_at, last_used_at, origin_kind, origin_entry, origin_from, origin_excerpt)
+    VALUES (${id}, ${placement.scope}, ${loreEntry.kind}, ${placement.threadId}, ${placement.workspaceId}, ${placement.realmId},
+      ${loreEntry.text.trim()}, NULL, NULL, ${now}, ${now}, ${now}, NULL, NULL, NULL, NULL)`;
+  const after = yield* readSnapshot(id);
+  yield* insertEntry({
+    actor: owner,
+    after,
+    approvedAt: null,
+    before: null,
+    kind: "Saved",
+    loreEntryId: id,
+    undid: null,
+  });
+  return LoreEntryId.make(id);
 });
 
 /** Corrects a lore entry's text where it is: Edited by the owner, Corrected by a thread. */
