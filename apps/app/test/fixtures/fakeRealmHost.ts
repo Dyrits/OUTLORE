@@ -27,13 +27,15 @@ export type FakeHost = {
     readonly resolve: () => void;
   }>;
   readonly deferredLists: ReadonlyArray<() => void>;
+  /** The answers to StartEmptyQuest, each opening a quest named after the order its request arrived in. */
+  readonly deferredStarts: ReadonlyArray<() => void>;
   /** Announces a change, so the client asks for what it subscribed to again. */
   readonly pushChange: () => void;
   readonly requests: Request[];
   readonly setRealms: (next: ReadonlyArray<Realm>) => void;
 };
 
-/** Builds a real ServiceClient over an in-memory fake transport serving ListRealms and UpdateRealm. */
+/** Builds a real ServiceClient over an in-memory fake transport serving ListRealms, UpdateRealm, and StartEmptyQuest. */
 export async function connectFakeHost(
   hostId: string | null,
   initialRealms: ReadonlyArray<Realm>,
@@ -54,6 +56,7 @@ export async function connectFakeHost(
   }> = [];
 
   const deferredLists: Array<() => void> = [];
+  const deferredStarts: Array<() => void> = [];
   let sequence = 0;
 
   const open: OpenTransport = (nextHandlers) => {
@@ -71,6 +74,12 @@ export async function connectFakeHost(
           const answer = () => handlers?.onText(JSON.stringify({ _tag: "Success", id: frame.id, value: listed }));
           if (options.shouldDeferList === true) deferredLists.push(answer);
           else queueMicrotask(answer);
+          return;
+        }
+        if (frame.request._tag === "StartEmptyQuest") {
+          const missionId = `quest-${deferredStarts.length + 1}`;
+          const value = { missionId, threadId: `top-${missionId}` };
+          deferredStarts.push(() => handlers?.onText(JSON.stringify({ _tag: "Success", id: frame.id, value })));
           return;
         }
         if (frame.request._tag === "UpdateRealm") {
@@ -115,6 +124,7 @@ export async function connectFakeHost(
   return {
     client,
     deferredLists,
+    deferredStarts,
     deferredUpdates,
     pushChange: () => {
       sequence += 1;

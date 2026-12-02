@@ -14,7 +14,7 @@ import { loreGaugeLabelOf } from "../foundation/loreLabels";
 import { useHasSidebar, useHasTopBar } from "../foundation/shellContext";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { useRealms } from "../realms";
+import { useRealmSelection, useRealms } from "../realms";
 import { Choice } from "../ui/pickers";
 import { LoreChangeCard, LoreProposalCard } from "./loreChanges";
 import { LoreEntryRow } from "./loreEntryRow";
@@ -83,7 +83,7 @@ export function LoreScreen({
   const [scope, setScope] = useState<LoreScope | null>(null);
   const [state, setState] = useState<LoreStateFilter | null>(null);
   const { activeRealmId } = useRealms();
-  const [historyOf, setHistoryOf] = useState<LoreEntryId | null>(null);
+  const [historyOf, setHistoryOf] = useRealmSelection<LoreEntryId>();
   const { data, error } = useServiceQuery(
     client,
     loreListRequestOf({ realmId: activeRealmId, scope, state, threadId, workspaceId }),

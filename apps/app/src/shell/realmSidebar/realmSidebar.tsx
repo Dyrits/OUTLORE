@@ -13,7 +13,7 @@ import { useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { SettingsIcon } from "../../ui/settingsIcons";
 import { ActivitySection } from "./activitySection";
-import { type FlyoutTarget, flyoutTitleOf, isSameFlyoutTarget } from "./flyoutRules";
+import { type FlyoutTarget, flyoutActionsOf, flyoutTitleOf, isSameFlyoutTarget } from "./flyoutRules";
 import { OutpostFlyout } from "./outpostFlyout";
 import { type LineShortcut, OutpostLine } from "./outpostLine";
 import { outpostLineItemsOf, pinnedQuestsOf } from "./outpostLineRules";
@@ -104,8 +104,16 @@ export function RealmSidebar({
     setFlyout((current) => (current !== null && isSameFlyoutTarget(current, target) ? null : target));
   const chronicleLabel = chronicleAttentionCount > 0 ? `Chronicle, ${chronicleAttentionCount} unread` : "Chronicle";
 
-  const flyoutOutpost = flyout?.kind === "outpost" ? flyout : null;
-  const flyoutPin = outpostItems.find((item) => item.id === flyoutOutpost?.id)?.pinnedAt ?? null;
+  const isFlyoutPinned =
+    flyout?.kind === "outpost" && (outpostItems.find((item) => item.id === flyout.id)?.pinnedAt ?? null) !== null;
+  const flyoutHandlers = {
+    onNewQuestInBorderlands,
+    onNewQuestInOutpost,
+    onNewRitualInOutpost,
+    onOpenBorderlands,
+    onOpenChannel,
+    onPinOutpost,
+  };
   return (
     <View style={styles.root}>
       <View style={[styles.container, frameStyle]}>
@@ -180,7 +188,6 @@ export function RealmSidebar({
         </ScrollView>
 
         {footerSlot}
-        {footerSlot}
         <View style={styles.bottomBar}>
           <View style={styles.bottomSlot}>{bottomSlot}</View>
           <Pressable
@@ -203,22 +210,11 @@ export function RealmSidebar({
       </View>
       {flyout === null ? null : (
         <OutpostFlyout
-          isPinned={flyoutPin !== null}
+          {...flyoutActionsOf(flyout, flyoutHandlers, isFlyoutPinned)}
+          isPinned={isFlyoutPinned}
           missions={missions}
           onClose={() => setFlyout(null)}
-          onNewQuest={flyoutOutpost === null ? onNewQuestInBorderlands : () => onNewQuestInOutpost(flyoutOutpost.id)}
-          onNewRitual={
-            flyoutOutpost === null || onNewRitualInOutpost === undefined
-              ? undefined
-              : () => onNewRitualInOutpost(flyoutOutpost.id)
-          }
-          onOpenChannel={flyoutOutpost === null ? onOpenBorderlands : () => onOpenChannel(flyoutOutpost.id)}
           onOpenMission={onOpenMission}
-          onTogglePin={
-            flyoutOutpost === null || onPinOutpost === undefined
-              ? undefined
-              : () => onPinOutpost(flyoutOutpost.id, flyoutPin === null)
-          }
           target={flyout}
           title={flyoutTitleOf(flyout, outpostItems)}
         />

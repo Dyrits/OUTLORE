@@ -7,7 +7,7 @@ import { useIslandFrame } from "../foundation/islands";
 import { listedMissions } from "../foundation/queries";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
-import { useEmptyQuestRequest, useRealmListing, useRealms } from "../realms";
+import { realmKeyOf, useEmptyQuestRequest, useOpenInStartingRealm, useRealmListing, useRealms } from "../realms";
 import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
 import { unreadCountOf } from "./chronicleFeed";
 import type { OutpostListing } from "./questTree";
@@ -44,7 +44,13 @@ export type SidebarProps = {
 };
 
 /** The Realm's sidebar: what needs the owner and what runs, the Pins, the Outposts line, the usage, and at the foot the Crests and the Workshop. */
-export const Sidebar = memo(function Sidebar({
+export const Sidebar = memo(function Sidebar(props: SidebarProps) {
+  const { activeRealm } = useRealms();
+  // Each Realm gets a sidebar of its own, so no flyout, notice or earlier answer of one Realm is drawn under another.
+  return <SidebarOfRealm key={realmKeyOf(activeRealm)} {...props} />;
+});
+
+function SidebarOfRealm({
   client,
   hasLeftDivider = false,
   isWorkshopOpen,
@@ -67,6 +73,7 @@ export const Sidebar = memo(function Sidebar({
   const { data: activity } = useServiceQuery(client, { _tag: "ReadRealmActivity", realmId: activeRealmId });
   const { data: chronicle } = useServiceQuery(client, { _tag: "ReadChronicle", realmId: activeRealmId });
   const emptyQuestRequest = useEmptyQuestRequest();
+  const openInStartingRealm = useOpenInStartingRealm();
   const { open: openRitualForm } = useRitualFormNavigation();
   const [isCreating, setIsCreating] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -76,8 +83,10 @@ export const Sidebar = memo(function Sidebar({
     setFailure(null);
     request.catch((reason) => setFailure(messageOf(reason)));
   };
-  const startQuest = (outpostId: WorkspaceId | null) =>
-    tryRequest(client.request(emptyQuestRequest(outpostId)).then((started) => onOpenMission(started.missionId)));
+  const startQuest = (outpostId: WorkspaceId | null) => {
+    const creation = client.request(emptyQuestRequest(outpostId));
+    tryRequest(openInStartingRealm(creation, (started) => onOpenMission(started.missionId)));
+  };
   return (
     <View style={{ width }}>
       <RealmSidebar
@@ -149,4 +158,4 @@ export const Sidebar = memo(function Sidebar({
       )}
     </View>
   );
-});
+}
