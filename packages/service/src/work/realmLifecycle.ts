@@ -1,4 +1,4 @@
-import { type RealmDeletePreview, type RealmId, WorkspaceId } from "@outlore/contracts";
+import { defaultRealmId, type RealmDeletePreview, type RealmId, WorkspaceId } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
@@ -7,7 +7,15 @@ import { endMission, readWorkingIds } from "./ending.ts";
 import { changed } from "./followUps.ts";
 import { updateJournal } from "./journal.ts";
 import { archiveOutpost, previewOutpostArchive, restoreOutpost, switchRitualsOff } from "./outpostLifecycle.ts";
-import { isVisibleQuestOf, questsFrom, standingOf, unarchivedStandings } from "./questVisibility.ts";
+import {
+  isHostChroniclerOf,
+  isNotBeingDeletedOf,
+  isVisibleQuestOf,
+  moveHostChroniclers,
+  questsFrom,
+  standingOf,
+  unarchivedStandings,
+} from "./questVisibility.ts";
 import { readRealm, requireActiveRealm, requireUniqueRealmName } from "./realms.ts";
 
 // Archiving, restoring, and permanently erasing a Realm (realm-workspaces, Deleting and archiving a Realm).
@@ -44,6 +52,18 @@ const hasRealmContent = Effect.fnUntraced(function* (realmId: RealmId) {
   if ((missions?.count ?? 0) > 0) return true;
   const [lore] = yield* sql<{ count: number }>`SELECT COUNT(*) AS count FROM intels WHERE realm_id = ${realmId}`;
   return (lore?.count ?? 0) > 0;
+});
+
+/**
+ * Moves the host's Chronicler conversations out of a Realm that is going, to Iskios or else the first other active Realm:
+ * they belong to the host, so no Realm takes them with it (realm-workspaces, Deleting and archiving a Realm).
+ */
+const releaseHostChroniclers = Effect.fnUntraced(function* (realmId: RealmId) {
+  const sql = yield* SqlClient.SqlClient;
+  const [other] = yield* sql<{ id: string }>`
+    SELECT id FROM realms WHERE archived_at IS NULL AND id != ${realmId}
+    ORDER BY id = ${defaultRealmId} DESC, position ASC, created_at ASC LIMIT 1`;
+  if (other !== undefined) yield* moveHostChroniclers(realmId, other.id);
 });
 
 /** Archives a non-empty Realm with its active Outposts, Borderlands quests, and Borderlands Rituals in one transaction. */
@@ -89,6 +109,7 @@ export const deleteRealm = Effect.fn("deleteRealm")(function* (realmId: RealmId)
   yield* requireActiveRealm(realmId);
   const [active] = yield* sql<{ count: number }>`SELECT COUNT(*) AS count FROM realms WHERE archived_at IS NULL`;
   if ((active?.count ?? 0) <= 1) return yield* invalid("The last Realm cannot be deleted.");
+  yield* releaseHostChroniclers(realmId);
   if (!(yield* hasRealmContent(realmId))) {
     yield* sql`DELETE FROM realms WHERE id = ${realmId}`;
     return changed(null);
@@ -102,6 +123,11 @@ export const restoreRealm = Effect.fn("restoreRealm")(function* (realmId: RealmI
   const realm = yield* readRealm(realmId);
   if (realm === null) return yield* notFound(`Realm ${realmId} not found.`);
   if (realm.archivedAt === null) return yield* invalid("This Realm is not archived.");
+  const [erasing] = yield* sql<{ id: string }>`
+    SELECT t.id FROM threads t JOIN missions m ON m.id = t.mission_id
+    WHERE m.realm_id = ${realm.id} AND NOT ${isNotBeingDeletedOf(sql, "t")} LIMIT 1`;
+  if (erasing !== undefined)
+    return yield* invalid("Something in this Realm is being erased. Try again once it is done.");
   const nextName = name === undefined ? realm.name : name.trim();
   yield* requireUniqueRealmName(nextName, realm.id);
   // Clear the Realm's archived flag first so restoring its Outposts sees an active Realm.
@@ -157,7 +183,16 @@ const eraseRealmRecords = Effect.fn("eraseRealmRecords")(function* (
   }
   yield* sql`DELETE FROM connector_choices WHERE realm_id = ${realmId}`;
   yield* sql`DELETE FROM workspaces WHERE realm_id = ${realmId}`;
+  yield* releaseHostChroniclers(realmId);
   yield* sql`DELETE FROM realms WHERE id = ${realmId}`;
+});
+
+/** Refuses an erase asked of an archive the Realm has left: it was restored since, even if it was archived again. */
+export const requireSameArchive = Effect.fnUntraced(function* (realmId: RealmId, archivedAt: number) {
+  const current = yield* readRealm(realmId);
+  if (current === null) return yield* notFound(`Realm ${realmId} not found.`);
+  if (current.archivedAt !== archivedAt)
+    return yield* invalid("This Realm was restored since the erase was asked: nothing was erased.");
 });
 
 /** Permanently erases an archived Realm and every quest, Outpost, lore entry, and connector choice it holds. */
@@ -168,22 +203,18 @@ export const eraseRealm = Effect.fn("eraseRealm")(function* (realmId: RealmId) {
   if (realm.archivedAt === null) return yield* invalid("This Realm must be archived before it can be erased.");
   const outposts = yield* sql<{ id: string }>`SELECT id FROM workspaces WHERE realm_id = ${realmId}`;
   const outpostIds = outposts.map((row) => row.id);
-  const missions =
+  const isOfRealm =
     outpostIds.length === 0
-      ? yield* sql<{ id: string }>`SELECT id FROM missions WHERE realm_id = ${realmId}`
-      : yield* sql<{ id: string }>`
-          SELECT id FROM missions
-          WHERE realm_id = ${realmId}
-            OR chronicler_channel IN ${sql.in(outpostIds)}
-            OR id IN (SELECT mission_id FROM threads WHERE workspace_id IN ${sql.in(outpostIds)})`;
+      ? sql`m.realm_id = ${realmId}`
+      : sql`(m.realm_id = ${realmId}
+          OR m.chronicler_channel IN ${sql.in(outpostIds)}
+          OR m.id IN (SELECT mission_id FROM threads WHERE workspace_id IN ${sql.in(outpostIds)}))`;
+  const missions = yield* sql<{ id: string }>`
+    SELECT m.id FROM missions m WHERE ${isOfRealm} AND NOT (${isHostChroniclerOf(sql)})`;
   yield* deleteQuests(
     missions.map((row) => row.id),
     eraseRealmRecords(realmId, outpostIds),
-    Effect.gen(function* () {
-      const current = yield* readRealm(realmId);
-      if (current === null) return yield* notFound(`Realm ${realmId} not found.`);
-      if (current.archivedAt === null) return yield* invalid("This Realm must be archived before it can be erased.");
-    }),
+    requireSameArchive(realmId, realm.archivedAt),
   );
   return null;
 });

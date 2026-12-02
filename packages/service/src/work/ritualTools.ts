@@ -3,10 +3,9 @@ import { Effect } from "effect";
 import { changed, unchanged } from "./followUps.ts";
 import { recordResolvedCard } from "./guildmasterCards.ts";
 import { companionLineOf, ritualStartOf } from "./guildmasterCompanions.ts";
-import { readRitualPreflight } from "./guildmasterPreflight.ts";
+import { readRitualPreflight, readRitualRealm } from "./guildmasterPreflight.ts";
 import { consumeReceipt, notAuthorizedText } from "./guildmasterProvenance.ts";
 import { placeOf } from "./guildmasterText.ts";
-import { readQuestPlacement, readThreadRealm, resolvePlacementRealm } from "./questPlacement.ts";
 import { readSettingsInRealm } from "./realmCompanions.ts";
 import { readRitualEdit } from "./ritualEdits.ts";
 import { createRitual, updateRitual } from "./ritualStore.ts";
@@ -26,10 +25,7 @@ export const createRitualByThread = Effect.fnUntraced(function* (callerId: strin
   if (checked._tag === "Refused") return refuseRitual(checked.text);
   const { originMissionId, outpost, outpostId, title } = checked;
   if (!(yield* consumeReceipt(callerId, "create_ritual", args))) return refuseRitual(notAuthorizedText);
-  const originRealmId =
-    originMissionId === null ? null : ((yield* readQuestPlacement(originMissionId))?.realmId ?? null);
-  const fallbackRealmId = originRealmId ?? (outpostId === null ? yield* readThreadRealm(callerId) : null);
-  const realmId = yield* resolvePlacementRealm(outpostId, fallbackRealmId);
+  const realmId = yield* readRitualRealm(callerId, checked);
   const { companion: runner, fallbacks } = ritualStartOf(yield* readSettingsInRealm(realmId), args);
   const created = yield* createRitual({
     fallbacks,

@@ -1,6 +1,5 @@
 import { MissionId, ThreadId } from "@outlore/contracts";
 import { Effect } from "effect";
-import { SqlClient } from "effect/sql";
 import type { Connectors } from "../connectors/index.ts";
 import { invalid, readStartChoices } from "../core/index.ts";
 import { readFileDiff } from "./activities.ts";
@@ -28,6 +27,7 @@ import { readThreadPanel } from "./threadPanel.ts";
 import { setThreadPermissionMode } from "./threadPermissionMode.ts";
 import { newQuestTitle, renameMission } from "./titles.ts";
 import { openThreadByOwner } from "./tree.ts";
+import { findFolderOutpost } from "./workspaces.ts";
 /** Requests for quests share the service request context. */
 export const questsHandlers = (
   { commands, change, threads }: Pick<HandlerDependencies, "commands" | "change" | "threads">,
@@ -152,15 +152,8 @@ export const questsHandlers = (
         const realmRunner =
           start.isCompanionChosen === false
             ? yield* Effect.gen(function* () {
-                const sql = yield* SqlClient.SqlClient;
-                const [existing] =
-                  start.workspacePath === null
-                    ? []
-                    : yield* sql<{
-                        id: string;
-                      }>`SELECT id FROM workspaces WHERE path = ${start.workspacePath} AND archived_at IS NULL`;
-                const realmId = yield* resolvePlacementRealm(existing?.id ?? null, start.realmId ?? null);
-                return yield* readRealmRunner(realmId);
+                const outpostId = start.workspacePath === null ? null : yield* findFolderOutpost(start.workspacePath);
+                return yield* readRealmRunner(yield* resolvePlacementRealm(outpostId, start.realmId ?? null));
               })
             : null;
         const admissionRunner =

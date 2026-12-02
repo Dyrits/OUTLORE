@@ -90,13 +90,13 @@ describe("deleting a Realm", () => {
     ),
   );
 
-  it.live("archives a Realm that holds only a hidden Chronicler quest", () =>
+  it.live("archives a Realm that holds only a hidden Companion quest", () =>
     withService(
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
         const pro = yield* makeRealm("Pro");
-        yield* sql`INSERT INTO missions (id, top_thread_id, title, created_at, last_activity_at, realm_id, is_guildmaster) VALUES ('chronicler-quest', 'chronicler-thread', 'Chronicler', 1, 1, ${pro.id}, 1)`;
-        yield* sql`INSERT INTO threads (id, mission_id, state, title) VALUES ('chronicler-thread', 'chronicler-quest', 'Resting', 'Chronicler')`;
+        yield* sql`INSERT INTO missions (id, top_thread_id, title, created_at, last_activity_at, realm_id, is_companion) VALUES ('companion-quest', 'companion-thread', 'Companion', 1, 1, ${pro.id}, 1)`;
+        yield* sql`INSERT INTO threads (id, mission_id, state, title) VALUES ('companion-thread', 'companion-quest', 'Resting', 'Companion')`;
         yield* call({ _tag: "DeleteRealm", realmId: pro.id });
         expect((yield* listArchivedRealms).map((realm) => realm.id)).toEqual([pro.id]);
       }),

@@ -7,10 +7,9 @@ import type { NamedAction } from "../policy/index.ts";
 import { previewEnding, readWorkingIds } from "./ending.ts";
 import { fallbackNoteOf, ritualStartOf } from "./guildmasterCompanions.ts";
 import { settingWriterOfCaller } from "./guildmasterPlace.ts";
-import { readRitualPreflight, readSettingChange } from "./guildmasterPreflight.ts";
+import { readRitualPreflight, readRitualRealm, readSettingChange } from "./guildmasterPreflight.ts";
 import { placeOf, threadsLineOf } from "./guildmasterText.ts";
 import { deriveOutpostCreation, deriveOutpostRename } from "./outpostActions.ts";
-import { readQuestPlacement, readThreadRealm, resolvePlacementRealm } from "./questPlacement.ts";
 import { isVisibleQuestOf, questsFrom } from "./questVisibility.ts";
 import { readSettingsInRealm } from "./realmCompanions.ts";
 import { readRitualEdit } from "./ritualEdits.ts";
@@ -161,10 +160,7 @@ const deriveRitualCreation = Effect.fnUntraced(function* (args: ArgumentsOf<"cre
   const checked = yield* readRitualPreflight(callerId, args);
   if (checked._tag === "Refused") return null;
   const { originMissionId, outpost, outpostId, title } = checked;
-  const originRealmId =
-    originMissionId === null ? null : ((yield* readQuestPlacement(originMissionId))?.realmId ?? null);
-  const fallbackRealmId = originRealmId ?? (outpostId === null ? yield* readThreadRealm(callerId) : null);
-  const realmId = yield* resolvePlacementRealm(outpostId, fallbackRealmId);
+  const realmId = yield* readRitualRealm(callerId, checked);
   const { companion, fallbacks } = ritualStartOf(yield* readSettingsInRealm(realmId), args);
   return {
     details: { companion, fallbacks, instruction: args.instruction, schedule: args.schedule },

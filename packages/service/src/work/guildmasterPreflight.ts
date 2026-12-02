@@ -5,9 +5,11 @@ import { isSettingName, mayWriteSetting, readSettings, type SettingWriter, setti
 import { readWorkingIds } from "./ending.ts";
 import { readOptionalOutpost } from "./guildmasterPlace.ts";
 import { parseJson } from "./guildmasterText.ts";
+import { readQuestPlacement, readThreadRealm, resolvePlacementRealm } from "./questPlacement.ts";
 import { everyStanding, isNotBeingDeletedOf, isQuestKindOf, isVisibleQuestOf } from "./questVisibility.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 import { ritualTitleOf, titleOf } from "./titles.ts";
+import { findFolderOutpost } from "./workspaces.ts";
 
 // What structural tools check before acting. Settings and Ritual creation share their checks with the authorization
 // derivation; quest derivation retains its own sequence because its failure order differs.
@@ -111,4 +113,23 @@ export const readRitualPreflight = Effect.fnUntraced(function* (callerId: string
     outpostId: destination?.outpostId ?? null,
     title: ritualTitleOf(args.title),
   } as const;
+});
+
+/**
+ * The Realm a Ritual about to be created goes in, whose Companions it takes: that of the Outpost it works in, whether
+ * the conversation, its origin quest, or Chronicler's `outpost` names it; else the origin quest's, else the caller's.
+ */
+export const readRitualRealm = Effect.fnUntraced(function* (
+  callerId: string,
+  ritual: {
+    readonly originMissionId: string | null;
+    readonly outpost: { readonly path: string | null } | null;
+    readonly outpostId: string | null;
+  },
+) {
+  const path = ritual.outpost?.path ?? null;
+  const outpostId = ritual.outpostId ?? (path === null ? null : yield* findFolderOutpost(path));
+  if (outpostId !== null) return yield* resolvePlacementRealm(outpostId, null);
+  const origin = ritual.originMissionId === null ? null : yield* readQuestPlacement(ritual.originMissionId);
+  return yield* resolvePlacementRealm(null, origin?.realmId ?? (yield* readThreadRealm(callerId)));
 });

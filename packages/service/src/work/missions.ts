@@ -100,10 +100,11 @@ export const insertQuest = Effect.fnUntraced(function* (
   if (quest.isChannel !== true && isReached(global.limits, global.spent))
     return yield* invalid("The global budget is reached. Raise it in the Workshop to start a mission.");
   const settings = yield* readSettings;
-  const runner = yield* checkAccount(
-    runnerOf({ accountId: null, effort: choice.effort, harness: settings.defaultHarness, model: choice.model }, choice),
+  const requested = runnerOf(
+    { accountId: null, effort: choice.effort, harness: settings.defaultHarness, model: choice.model },
+    choice,
   );
-  const { accountId, effort, harness, model } = runner;
+  const { accountId, effort, harness, model } = requested;
   const outpostId = quest.outpostId ?? null;
   if (outpostId !== null) {
     yield* requireActiveOutpost(outpostId);
@@ -116,6 +117,8 @@ export const insertQuest = Effect.fnUntraced(function* (
         : yield* attachWorkspace(workspacePath, outpost, quest.realmId);
   const realmId = yield* resolvePlacementRealm(workspaceId, quest.realmId);
   const realmCompanion = quest.shouldUseRealmCompanion ? yield* readRealmRunner(realmId) : null;
+  // The request's account must exist only when its Companion starts the quest: the Realm's default replaces it unused.
+  if (realmCompanion === null) yield* checkAccount(requested);
   const currentRunner = { accountId, backups: settings.backups, effort, harness, model };
   const startRunner = realmCompanion ?? currentRunner;
   // A reached account budget refuses a quest started on that account (budget-control, Reaching a limit).
@@ -146,8 +149,15 @@ export const insertQuest = Effect.fnUntraced(function* (
         });
   yield* insertJournal(missionId);
   yield* applyDefaultBudget(missionId, settings.defaultMissionBudget);
-  // A mission opened from an off-topic suggestion is not the owner's own start, so the prefill stays.
-  if (shouldRememberChoices)
+  // A mission opened from an off-topic suggestion is not the owner's own start, so the prefill stays; nor is a request the
+  // Realm's default replaced remembered when it names an account that does not exist.
+  const isRemembered =
+    shouldRememberChoices &&
+    (yield* checkAccount(requested).pipe(
+      Effect.as(true),
+      Effect.catchTag("ServiceFailure", () => Effect.succeed(false)),
+    ));
+  if (isRemembered)
     yield* saveStartChoices({
       accountId: accountId as StartChoices["accountId"],
       effort,
