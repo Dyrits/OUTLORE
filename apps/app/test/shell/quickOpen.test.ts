@@ -1,24 +1,14 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  groupQuickOpenEntries,
-  nextQuickOpenIndex,
   QuickOpenModal,
   type QuickOpenOtherHostRealm,
   type QuickOpenOutpostItem,
   type QuickOpenQuestItem,
-  quickOpenActions,
-  rankQuickOpen,
 } from "../../src/shell/quickOpen";
-
-// QuickOpenModal renders with react-native; react-native-web renders the same tree to static markup in Node.
-vi.mock("react-native", async () => await import("react-native-web"));
-vi.mock("react-native-svg", () => ({
-  default: () => null,
-  Path: () => null,
-  Rect: () => null,
-}));
+import { nextQuickOpenIndex } from "../../src/shell/quickOpen/quickOpenKeys";
+import { groupQuickOpenEntries, quickOpenActions, rankQuickOpen } from "../../src/shell/quickOpen/quickOpenRules";
 
 const sampleQuests: readonly QuickOpenQuestItem[] = [
   {
@@ -72,7 +62,7 @@ const sampleOtherHostRealms: readonly QuickOpenOtherHostRealm[] = [
 const noop = () => {};
 
 describe("ranking Quick open entries", () => {
-  it("lists recent quests first and then all six agreed actions when the query is empty", () => {
+  it("lists recent quests first and then all six agreed actions with no duplicated shortcut subtitle when the query is empty", () => {
     const entries = rankQuickOpen({
       currentRealmId: "realm-personal",
       otherHostRealms: sampleOtherHostRealms,
@@ -99,7 +89,7 @@ describe("ranking Quick open entries", () => {
       "Open the Archive",
       "Open the Workshop",
     ]);
-    expect(actionEntries.every((entry) => entry.section === "actions")).toBe(true);
+    expect(actionEntries.every((entry) => entry.section === "actions" && entry.subtitle === null)).toBe(true);
     expect(quickOpenActions).toHaveLength(6);
   });
 
@@ -190,22 +180,23 @@ describe("rendering QuickOpenModal", () => {
     const markup = renderToStaticMarkup(
       createElement(QuickOpenModal, {
         currentRealmId: "realm-personal",
+        isVisible: false,
         onClose: noop,
         onSelect: noop,
         otherHostRealms: sampleOtherHostRealms,
         outposts: sampleOutposts,
         quests: sampleQuests,
         recentQuestIds: ["quest-current"],
-        visible: false,
       }),
     );
     expect(markup).toBe("");
   });
 
-  it("renders recent quests, actions, and desktop keyboard hints when open", () => {
+  it("renders recent quests, actions with each shortcut shown once, and desktop keyboard hints when open", () => {
     const markup = renderToStaticMarkup(
       createElement(QuickOpenModal, {
         currentRealmId: "realm-personal",
+        isVisible: true,
         onClose: noop,
         onOpenInSplit: noop,
         onSelect: noop,
@@ -213,7 +204,6 @@ describe("rendering QuickOpenModal", () => {
         outposts: sampleOutposts,
         quests: sampleQuests,
         recentQuestIds: ["quest-current"],
-        visible: true,
       }),
     );
     expect(markup).toContain("Recent");
@@ -222,6 +212,9 @@ describe("rendering QuickOpenModal", () => {
     expect(markup).toContain("New quest in an Outpost");
     expect(markup).toContain("Open the Workshop");
     expect(markup).toContain("Enter to open");
+    for (const action of quickOpenActions) {
+      expect(markup.split(`>${action.shortcut}<`).length - 1).toBe(1);
+    }
   });
 
   it("renders a full-screen sheet with a Close button on narrow viewports", () => {
@@ -229,13 +222,13 @@ describe("rendering QuickOpenModal", () => {
       createElement(QuickOpenModal, {
         currentRealmId: "realm-personal",
         isNarrow: true,
+        isVisible: true,
         onClose: noop,
         onSelect: noop,
         otherHostRealms: sampleOtherHostRealms,
         outposts: sampleOutposts,
         quests: sampleQuests,
         recentQuestIds: [],
-        visible: true,
       }),
     );
     expect(markup).toContain("Close");

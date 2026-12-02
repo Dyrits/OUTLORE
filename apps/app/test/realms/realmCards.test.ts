@@ -3,17 +3,16 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Text } from "react-native";
 import { describe, expect, it } from "vitest";
+import { RealmProvider, useRealms } from "../../src/realms";
 import {
   cardOfRealm,
   createMemoryCardStorage,
   mergeRealmCards,
-  RealmProvider,
   readCachedRealmCards,
   realmCardsStorageKey,
   removeHostRealmCards,
   saveHostRealmCards,
-  useRealms,
-} from "../../src/realms";
+} from "../../src/realms/realmCards";
 
 const sampleTier = {
   accountId: null,
@@ -65,10 +64,10 @@ describe("projecting Realm records into Realm cards", () => {
       hostId: "host-a",
       hostName: "Studio Mac",
       id: RealmId.make("forge"),
+      isReachable: true,
       look: "Dark",
       name: "Forge",
       position: 2,
-      reachable: true,
       theme: realm.theme,
     });
     expect(Object.keys(card).sort()).toEqual([
@@ -76,10 +75,10 @@ describe("projecting Realm records into Realm cards", () => {
       "hostId",
       "hostName",
       "id",
+      "isReachable",
       "look",
       "name",
       "position",
-      "reachable",
       "theme",
     ]);
   });
@@ -96,7 +95,7 @@ describe("caching Realm cards in device storage", () => {
     saveHostRealmCards("host-b", "Laptop", [gamma], storage);
 
     const loaded = readCachedRealmCards(storage);
-    expect(loaded.map((card) => `${card.hostId}:${card.id}:${card.reachable}`)).toEqual([
+    expect(loaded.map((card) => `${card.hostId}:${card.id}:${card.isReachable}`)).toEqual([
       "host-a:beta:false",
       "host-a:alpha:false",
       "host-b:gamma:false",
@@ -162,7 +161,7 @@ describe("merging live host Realms with cached cards from other hosts", () => {
     ];
 
     const merged = mergeRealmCards("host-a", "Home Mac", liveRealms, true, cached);
-    expect(merged.map((card) => `${card.hostId}:${card.id}:${card.reachable}`)).toEqual([
+    expect(merged.map((card) => `${card.hostId}:${card.id}:${card.isReachable}`)).toEqual([
       "host-a:home-first:true",
       "host-a:home-second:true",
       "host-b:work-early:true",
@@ -186,7 +185,7 @@ describe("merging live host Realms with cached cards from other hosts", () => {
     );
 
     const merged = mergeRealmCards("host-a", "Home Mac", null, false, readCachedRealmCards(storage));
-    expect(merged.map((card) => `${card.hostId}:${card.id}:${card.reachable}`)).toEqual([
+    expect(merged.map((card) => `${card.hostId}:${card.id}:${card.isReachable}`)).toEqual([
       "host-a:home-cached:false",
       "host-b:work-cached:true",
     ]);

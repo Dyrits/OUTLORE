@@ -1,10 +1,11 @@
 import type { MissionId, MissionSummary, WorkspaceId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
+import { stateLabels, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered, noFocusRing } from "../../ui/pointer";
 import { StateIndicator } from "../../ui/stateMarks";
 import { filterOutposts, type OutpostLineItem, orderOutpostLine } from "./outpostLineRules";
+import { useOutpostLineStyles } from "./outpostLineStyles";
 
 /** Props for the single-row Outposts line, its overflow search list, and its Outpost flyout. */
 export type OutpostLineProps = {
@@ -15,70 +16,6 @@ export type OutpostLineProps = {
   readonly outposts: ReadonlyArray<OutpostLineItem>;
   readonly selectedOutpostId?: WorkspaceId | null;
 };
-
-const useOutpostLineStyles = makeThemedStyles((colors) => ({
-  action: { flex: 1, justifyContent: "center", minHeight: 28 },
-  actionLabel: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
-  actionPrimary: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
-  actionPrimaryLabel: { color: colors.accentText },
-  actionsRow: { flexDirection: "row", gap: 6, paddingTop: 4 },
-  badge: { backgroundColor: colors.controlActive, borderRadius: radii.pill, paddingHorizontal: 5, paddingVertical: 1 },
-  badgeText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
-  chip: { flexShrink: 1, gap: 4, maxWidth: 112, minHeight: 26 },
-  chipActive: { backgroundColor: colors.controlActive, borderColor: colors.accent },
-  chipText: {
-    color: colors.onGround,
-    flexShrink: 1,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.xs,
-    fontWeight: "500",
-  },
-  chipTextActive: { color: colors.text, fontWeight: "600" },
-  container: { gap: 6 },
-  control: {
-    alignItems: "center",
-    backgroundColor: colors.control,
-    borderColor: colors.edge,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    flexDirection: "row",
-    paddingHorizontal: 8,
-  },
-  heading: {
-    color: colors.textMuted,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.xs,
-    fontWeight: "600",
-    letterSpacing: 0.4,
-    paddingHorizontal: 8,
-    textTransform: "uppercase",
-  },
-  hovered: { backgroundColor: colors.controlHover },
-  input: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.sm, minHeight: 28 },
-  item: {
-    alignItems: "center",
-    borderRadius: radii.sm,
-    flexDirection: "row",
-    gap: 6,
-    minHeight: 28,
-    paddingHorizontal: 6,
-  },
-  itemText: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  muted: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
-  overflowChip: { flexShrink: 0, maxWidth: undefined },
-  panel: {
-    backgroundColor: colors.canvas,
-    borderColor: colors.edge,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    gap: 6,
-    padding: 8,
-  },
-  panelHeader: { alignItems: "center", flexDirection: "row", gap: 8, justifyContent: "space-between" },
-  panelTitle: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
-  pinDot: { backgroundColor: colors.accent, borderRadius: radii.pill, height: 5, width: 5 },
-  row: { alignItems: "center", flexDirection: "row", flexWrap: "nowrap", gap: 4, paddingHorizontal: 8 },
-}));
 
 /** Renders the single-row Outposts strip (up to four plus overflow) with inline search and quest flyout. */
 export function OutpostLine({
@@ -120,11 +57,13 @@ export function OutpostLine({
             <Pressable
               accessibilityLabel={outpost.name}
               accessibilityRole="button"
+              accessibilityState={{ selected: isActive }}
               key={outpost.id}
               onPress={() => toggleFlyout(outpost.id)}
               style={(state) => [
                 styles.control,
                 styles.chip,
+                styles.outpostChip,
                 handCursor,
                 isHovered(state) && styles.hovered,
                 isActive && styles.chipActive,
@@ -207,9 +146,15 @@ export function OutpostLine({
           ) : (
             flyoutMissions.map((mission) => {
               const errandCount = Math.max(0, mission.threadCount - 1);
+              const errandLabel = errandCount === 1 ? "1 errand" : `${errandCount} errands`;
+              const missionLabel = [
+                mission.title,
+                stateLabels[mission.state],
+                ...(errandCount > 0 ? [errandLabel] : []),
+              ].join(", ");
               return (
                 <Pressable
-                  accessibilityLabel={mission.title}
+                  accessibilityLabel={missionLabel}
                   accessibilityRole="button"
                   key={mission.id}
                   onPress={() => runAndClose(() => onOpenMission(mission.id))}

@@ -76,15 +76,29 @@ export function SettingsScreen({
     scroll.current?.scrollTo({ animated: false, y: 0 });
   };
   const menu = <SettingsMenu active={active} isCompact={!hasSidebar} onChoose={choose} />;
+  const removePairedHost = hostMenu?.onRemove;
   const hostsCard =
     hostMenu === null ? null : (
       <HostsCard
         activeHostId={hostMenu.activeId ?? localHostKey}
         hosts={hostEntriesOf(hostMenu)}
         onAddHost={hostMenu.onAdd}
-        onChooseHost={(chosen) =>
-          hostMenu.onChoose(chosen === localHostKey ? null : (chosen as typeof hostMenu.activeId))
-        }
+        onChooseHost={(chosen) => {
+          if (chosen === localHostKey) {
+            hostMenu.onChoose(null);
+            return;
+          }
+          const target = hostMenu.hosts.find((host) => host.id === chosen);
+          if (target !== undefined) hostMenu.onChoose(target.id);
+        }}
+        {...(removePairedHost === undefined
+          ? {}
+          : {
+              onRemoveHost: (chosen: string) => {
+                const target = hostMenu.hosts.find((host) => host.id === chosen);
+                return target === undefined ? Promise.resolve() : removePairedHost(target.id);
+              },
+            })}
       />
     );
   return (

@@ -17,9 +17,16 @@ import { storedThemeOf, type Theme, themeSlugOf } from "./themeRules";
 
 // Reactive theme provider and hook factory so switching Realms or editing a theme recolors in place with no reload (ADR 0031).
 
-const storageLookKey = "outlore.colorScheme";
-const storageThemeKey = "outlore.theme";
-const storageCustomKey = "outlore.customTheme";
+/** Device storage keys holding the device-level theme and Look fallback. */
+export const themeStorageKeys = {
+  custom: "outlore.customTheme",
+  look: "outlore.colorScheme",
+  theme: "outlore.theme",
+} as const;
+
+const storageLookKey = themeStorageKeys.look;
+const storageThemeKey = themeStorageKeys.theme;
+const storageCustomKey = themeStorageKeys.custom;
 
 /** Maps a legacy lowercase ColorSchemePreference to the contract RealmLook. */
 export const realmLookOf = (preference: ColorSchemePreference): RealmLook => {

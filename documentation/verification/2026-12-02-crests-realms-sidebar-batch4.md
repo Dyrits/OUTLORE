@@ -33,8 +33,15 @@ bun run test \
 
 At this revision `RealmSidebar` and `QuickOpenModal` were defined but mounted nowhere, the sidebar in use still listed every Realm's quests and Outposts, cards of other hosts were always dimmed, and Realm cards and the theme were not kept on Android. C3 holds for the pure rules its tests cover, not for a usable screen. CHG-0878 fixes the review findings; `RealmSidebar` and Quick open are still not mounted.
 
+## Update (CHG-0881)
+
+CHG-0881 closes the remaining Batch 4 internal review findings (`B4-05` to `B4-07`, `B4-09`, `B4-10`, `B4-13` to `B4-18`, `B4-S06`, `B4-S07`, `B4-S12`, `B4-S16`, `B4-S17`, `SM-1`, `SM-3`, `SM-5`).
+Dead `crestOf` was removed (C1 now covers `shuffleCrest` and `crestColorsOf`); `CrestPill` persists its preference in `deviceStorage`, draws its own hover label, meets 24×24 / 44×44 touch targets, and marks unreachable Realms visibly in both Icons and Dots modes.
+`App.tsx` now mounts one `RealmProvider` above pairing, connecting, and shell screens and one `ThemeProvider` inside `RealmThemeBridge`, adopts a device's stored theme and Look into seeded Iskios once (D6), prunes cached cards of unpaired hosts only once hosts load, and shows `<Realm>'s host is unreachable` with Retry and `CrestPill` on the connecting screen.
+`realmStore.test.ts` (7 tests) now exercises real `ServiceClient.connectThrough` fake host links for in-place Realm switching, two hosts both carrying `iskios`, passing `useRealms()` cards into `CrestPill` and `ThemeProvider`, unreachable-host isolation and `ConnectingScreen`, D6 one-time adoption, and host-list pruning; `themeHistory.test.ts` (2 tests) verifies per-`(host, Realm)` Undo isolation; all `vi.mock` module mocks are removed from `crest.test.ts`, `hostsCard.test.ts`, `quickOpen.test.ts`, and `realmSidebar.test.ts`.
+Not delivered yet: `RealmSidebar`, `QuickOpenModal`, the desktop Crest switcher, the split-pane host, and Realm management UI remain unwired until follow-up PRs.
+
 ## Not verified here
 
-- The Realm switch, `ThemeProvider` recoloring, the Borderlands connector panel and the `ReadChronicle` callers in a mounted app (C2's integration).
-
-- Visual appearance and live interaction in desktop Electron window and Android app (requires human review).
+- The Borderlands connector panel and the `ReadChronicle` callers in a mounted app.
+- Visual appearance and live interaction in the desktop Electron window and Android app (requires human review).

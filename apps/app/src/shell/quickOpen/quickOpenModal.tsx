@@ -1,19 +1,17 @@
 import { type ElementRef, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
-import { handCursor } from "../../ui/pointer";
+import { useTheme } from "../../foundation/theme";
 import { StateBadge } from "../../ui/stateMarks";
+import { nextQuickOpenIndex, quickOpenKeyActionOf, trappedFocusIndex } from "./quickOpenKeys";
 import {
   groupQuickOpenEntries,
-  nextQuickOpenIndex,
   type QuickOpenEntry,
   type QuickOpenOtherHostRealm,
   type QuickOpenOutpostItem,
   type QuickOpenQuestItem,
-  quickOpenKeyActionOf,
   rankQuickOpen,
-  trappedFocusIndex,
 } from "./quickOpenRules";
+import { useQuickOpenStyles } from "./quickOpenStyles";
 
 const focusableSelector = 'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])';
 
@@ -21,6 +19,7 @@ const focusableSelector = 'a[href], button, input, textarea, select, [tabindex]:
 export type QuickOpenModalProps = {
   readonly currentRealmId: string;
   readonly isNarrow?: boolean;
+  readonly isVisible: boolean;
   readonly onClose: () => void;
   readonly onOpenInSplit?: (entry: QuickOpenEntry) => void;
   readonly onSelect: (entry: QuickOpenEntry) => void;
@@ -28,13 +27,13 @@ export type QuickOpenModalProps = {
   readonly outposts: readonly QuickOpenOutpostItem[];
   readonly quests: readonly QuickOpenQuestItem[];
   readonly recentQuestIds: readonly string[];
-  readonly visible: boolean;
 };
 
 /** Renders the centered Quick open window on desktop or a full-screen sheet on narrow screens. */
 export function QuickOpenModal({
   currentRealmId,
   isNarrow = false,
+  isVisible,
   onClose,
   onOpenInSplit,
   onSelect,
@@ -42,10 +41,9 @@ export function QuickOpenModal({
   outposts,
   quests,
   recentQuestIds,
-  visible,
 }: QuickOpenModalProps) {
   const { colors } = useTheme();
-  const local = useLocalStyles();
+  const local = useQuickOpenStyles();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -58,11 +56,11 @@ export function QuickOpenModal({
   const boundedIndex = entries.length === 0 ? 0 : Math.min(activeIndex, entries.length - 1);
 
   useEffect(() => {
-    if (!visible) {
+    if (!isVisible) {
       setQuery("");
       setActiveIndex(0);
     }
-  }, [visible]);
+  }, [isVisible]);
 
   const panel = useRef<ElementRef<typeof View>>(null);
   const activeRow = useRef<ElementRef<typeof View>>(null);
@@ -72,7 +70,7 @@ export function QuickOpenModal({
   // listener never sees a key pressed in the search field. Preventing a handled Enter there also keeps the field from
   // submitting it a second time.
   useEffect(() => {
-    if (!visible || Platform.OS !== "web" || typeof window === "undefined") return;
+    if (!isVisible || Platform.OS !== "web" || typeof window === "undefined") return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Tab") {
         const element = panel.current as unknown as HTMLElement | null;
@@ -105,14 +103,14 @@ export function QuickOpenModal({
     };
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [boundedIndex, entries, onClose, onOpenInSplit, onSelect, visible]);
+  }, [boundedIndex, entries, isVisible, onClose, onOpenInSplit, onSelect]);
 
   // The focus goes back where it was when the window closes.
   useEffect(() => {
-    if (!visible || Platform.OS !== "web" || typeof document === "undefined") return;
+    if (!isVisible || Platform.OS !== "web" || typeof document === "undefined") return;
     const previous = document.activeElement as HTMLElement | null;
     return () => previous?.focus?.();
-  }, [visible]);
+  }, [isVisible]);
 
   // A row chosen with the arrow keys is scrolled into view; the list keeps its place while the row is already seen.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the active row moved, which the ref does not show.
@@ -122,7 +120,7 @@ export function QuickOpenModal({
     (activeRow.current as unknown as HTMLElement | null)?.scrollIntoView?.({ block: "nearest" });
   }, [boundedIndex]);
 
-  if (!visible) return null;
+  if (!isVisible) return null;
 
   const submitCurrent = () => {
     const chosen = entries[boundedIndex];
@@ -182,16 +180,18 @@ export function QuickOpenModal({
                       key={entry.id}
                       onHoverIn={() => setActiveIndex(rowIndex)}
                       onPress={() => onSelect(entry)}
-                      ref={isActive ? activeRow : undefined}
+                      ref={isActive ? activeRow : null}
                       style={({ pressed }) => [local.row, isActive && local.rowActive, pressed && local.rowPressed]}
                     >
                       <View style={local.rowText}>
                         <Text numberOfLines={1} style={[local.rowTitle, isActive && local.rowTitleActive]}>
                           {entry.title}
                         </Text>
-                        <Text numberOfLines={1} style={local.rowSubtitle}>
-                          {entry.subtitle}
-                        </Text>
+                        {entry.subtitle !== null && (
+                          <Text numberOfLines={1} style={local.rowSubtitle}>
+                            {entry.subtitle}
+                          </Text>
+                        )}
                       </View>
                       {entry.realmName !== undefined && entry._tag === "Quest" && (
                         <View style={local.realmTag}>
@@ -218,65 +218,3 @@ export function QuickOpenModal({
     </View>
   );
 }
-
-const useLocalStyles = makeThemedStyles((colors) => ({
-  backdrop: { backgroundColor: colors.shadow, opacity: 0.45 },
-  cancelButton: { paddingHorizontal: 10, paddingVertical: 6, ...handCursor },
-  cancelText: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
-  empty: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md, padding: 20, textAlign: "center" },
-  footer: { borderColor: colors.border, borderTopWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
-  footerHint: { color: colors.textDim, fontFamily: fonts.sans, fontSize: fontSizes.xs },
-  input: {
-    color: colors.text,
-    flex: 1,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.base,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  list: { flexGrow: 0, maxHeight: 420 },
-  overlay: { zIndex: 40 },
-  overlayDesktop: { alignItems: "center", justifyContent: "flex-start", paddingHorizontal: 16, paddingTop: 72 },
-  overlayNarrow: { backgroundColor: colors.canvas },
-  panel: { backgroundColor: colors.canvas, overflow: "hidden", width: "100%" },
-  panelDesktop: { borderColor: colors.edge, borderRadius: radii.xl, borderWidth: 1, maxWidth: 580 },
-  panelNarrow: { flex: 1 },
-  realmTag: {
-    backgroundColor: colors.control,
-    borderColor: colors.border,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    maxWidth: 140,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  realmTagText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
-  row: {
-    alignItems: "center",
-    borderRadius: radii.md,
-    flexDirection: "row",
-    gap: 10,
-    marginHorizontal: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    ...handCursor,
-  },
-  rowActive: { backgroundColor: colors.accentSoft },
-  rowPressed: { backgroundColor: colors.controlActive },
-  rowSubtitle: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  rowText: { flex: 1, gap: 2, minWidth: 0 },
-  rowTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "500" },
-  rowTitleActive: { color: colors.accentText, fontWeight: "600" },
-  searchBar: { alignItems: "center", borderBottomWidth: 1, borderColor: colors.border, flexDirection: "row" },
-  section: { paddingVertical: 6 },
-  sectionLabel: {
-    color: colors.textDim,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.xs,
-    fontWeight: "600",
-    paddingHorizontal: 16,
-    paddingVertical: 4,
-    textTransform: "uppercase",
-  },
-  shortcut: { color: colors.textMuted, fontFamily: fonts.mono, fontSize: fontSizes.sm },
-}));

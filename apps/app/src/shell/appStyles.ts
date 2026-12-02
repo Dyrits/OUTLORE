@@ -26,6 +26,8 @@ export const useAppStyles = makeThemedStyles((colors) => ({
     paddingTop: statusBarInset,
   },
   connecting: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.base },
+  connectingDetail: { color: colors.textDim, fontFamily: fonts.sans, fontSize: fontSizes.sm, marginTop: 6 },
+  crestPillSlot: { marginTop: 20 },
   root: { flex: 1 },
   // The outermost view: below the phone's status bar, in the top bar's colour so the bar reads as one band.
   screen: {

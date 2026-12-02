@@ -1,4 +1,4 @@
-import type { KnownHost } from "@outlore/contracts";
+import type { HostId, KnownHost } from "@outlore/contracts";
 import { createPairedHosts } from "@outlore/controller";
 import { openBrowserTransport, pairFromBrowser } from "@outlore/controller/browser";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -28,6 +28,7 @@ export function useHostConnection() {
   );
   const [hostClient, setHostClient] = useState<ServiceClient | null>(null);
   const [hosts, setHosts] = useState<readonly KnownHost[]>(() => pairedHosts?.known() ?? []);
+  const [hasLoadedHosts, setHasLoadedHosts] = useState(usesRemoteHost);
   const [computerName, setComputerName] = useState(`This ${deviceNoun}`);
   const setHostId = useCallback(
     (next: string | null) => {
@@ -75,7 +76,14 @@ export function useHostConnection() {
   // The hosts this installation is paired with, and its own computer's name, read from the local service.
   useEffect(() => {
     if (localClient === null) return;
-    const loadHosts = () => void localClient.request({ _tag: "ListHosts" }).then(setHosts, () => {});
+    const loadHosts = () =>
+      void localClient.request({ _tag: "ListHosts" }).then(
+        (next) => {
+          setHosts(next);
+          setHasLoadedHosts(true);
+        },
+        () => {},
+      );
     const loadName = () => void localClient.request({ _tag: "ReadHostName" }).then(setComputerName, () => {});
     loadHosts();
     loadName();
@@ -147,35 +155,8 @@ export function useHostConnection() {
     },
     [usesRemoteHost],
   );
-  // The phone app is opened with `outlore://pair#<code>` (or the web link, when the system hands it over).
-  usePairingLinks(offerPairing);
-  // A browser opened at `<web app>/#<code>` pairs by itself. The fragment leaves the address bar at once, so a reload
-  // or a bookmark never offers a spent code again, and it never reaches the history entry that was written.
-  useEffect(() => {
-    if (!usesRemoteHost || isMobileApp) return;
-    const takeFragment = () => {
-      const link = window.location.hash;
-      if (pairingOfferOf(link, { hasHosts: false, isBrowser: usesRemoteHost }) === null) return;
-      window.history.replaceState(null, "", window.location.pathname + window.location.search);
-      offerPairing(link);
-    };
-    takeFragment();
-    window.addEventListener("hashchange", takeFragment);
-    return () => window.removeEventListener("hashchange", takeFragment);
-  }, [usesRemoteHost, offerPairing]);
-  // The desktop app is opened with `outlore://pair#<code>`; the window listens first, then asks for what came before.
-  useEffect(() => {
-    const bridge = window.outlore?.pairingLinks;
-    if (bridge === undefined) return;
-    const stop = bridge.listen(offerPairing);
-    bridge.take().then(
-      (link) => {
-        if (link !== null) offerPairing(link);
-      },
-      () => {},
-    );
-    return stop;
-  }, [offerPairing]);
+  // Listens to pairing links from the phone URL, browser hash fragment, or desktop protocol handler.
+  usePairingLinks(offerPairing, usesRemoteHost);
   // A browser pairs on its own and keeps the host; a desktop window asks its local service to.
   const pair = useCallback(
     async (code: string, deviceName: string): Promise<KnownHost> => {
@@ -188,6 +169,22 @@ export function useHostConnection() {
       return localClient.request({ _tag: "AddHost", code, deviceName });
     },
     [localClient, pairedHosts],
+  );
+  const removeHost = useCallback(
+    async (targetHostId: HostId): Promise<void> => {
+      if (pairedHosts !== null) {
+        pairedHosts.remove(targetHostId);
+        const remaining = pairedHosts.known();
+        setHosts(remaining);
+        if (hostId === targetHostId) setHostId(remaining[0]?.id ?? null);
+        return;
+      }
+      if (localClient === null) throw new Error("Connecting to the local service…");
+      const remaining = await localClient.request({ _tag: "RemoveHost", hostId: targetHostId });
+      setHosts(remaining);
+      if (hostId === targetHostId) setHostId(null);
+    },
+    [hostId, localClient, pairedHosts, setHostId],
   );
   // Why the link to a host is down, when it is, for the banner over the window.
   useEffect(() => {
@@ -227,6 +224,7 @@ export function useHostConnection() {
     client,
     computerName,
     deviceNoun,
+    hasLoadedHosts,
     hostId,
     hosts,
     isAddingHost,
@@ -235,6 +233,7 @@ export function useHostConnection() {
     offerPairing,
     openUpdateLink,
     pair,
+    removeHost,
     retry,
     setFailure,
     setHostId,
