@@ -107,6 +107,7 @@ describe("holding a controller host link", () => {
           onClientJoined: () => {},
           onClientLeft: () => {},
           onClose: () => {},
+          probe: () => {},
           sendToClient: () => {},
         };
         expect(presence.attachRelay(stale, generation)).toBe(false);
