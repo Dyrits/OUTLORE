@@ -1,6 +1,8 @@
+import type { RealmCrest } from "@outlore/contracts";
 import { memo, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { headerIconTarget } from "../conversation/mobileHeader";
+import { CrestView } from "../crest";
 import { useIslandFrame } from "../foundation/islands";
 import type { PhoneHeader } from "../foundation/shellContext";
 import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
@@ -101,20 +103,27 @@ export const TopBar = memo(function TopBar({
 /**
  * The narrow window's top bar (CHG-0773): the side menu's button at its start, then the name of the screen or, in a
  * conversation, the title it handed over, and at its end the actions the desktop's pane header carries (new quest or
- * errand, mark as done, archive) and the quest panel's sword.
+ * errand, mark as done, archive) and the quest panel's sword. The current Realm's Crest (realm-workspaces) stands
+ * beside the title, dimmed when its host cannot be reached.
  */
 export function NarrowTopBar({
   details,
   header,
   isMenuOpen,
+  isRealmUnreachable = false,
   onMenu,
+  realmCrest = null,
   title,
 }: {
   details: DetailsToggle | null;
   /** The conversation's own title and actions, which it hands over while it is on show. */
   header: PhoneHeader | null;
   isMenuOpen: boolean;
+  /** Whether the current Realm's host cannot be reached, which dims its Crest. */
+  isRealmUnreachable?: boolean;
   onMenu: () => void;
+  /** The current Realm's Crest, or null while no Realm card is known. */
+  realmCrest?: RealmCrest | null;
   /** What the bar names where the screen has no header of its own. */
   title: string | null;
 }) {
@@ -132,6 +141,7 @@ export function NarrowTopBar({
         <PhoneIcon color={colors.onGround} name="menu" size={20} />
       </Pressable>
       <View style={local.narrowTitleBox}>
+        {realmCrest !== null && <CrestView crest={realmCrest} isDimmed={isRealmUnreachable} size={16} />}
         {header !== null ? (
           header.title
         ) : (

@@ -1,4 +1,4 @@
-import { WorkspaceId } from "@outlore/contracts";
+import { MissionId, type RealmId, WorkspaceId } from "@outlore/contracts";
 import type { Dispatch, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, View } from "react-native";
@@ -11,10 +11,13 @@ import { makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
 import { useRealms } from "../realms";
+import { listRecentQuestIds } from "./arrangement";
 import type { Location, NavigationEvent } from "./location";
 import { barBottom, PhoneBar } from "./phoneBar";
 import { choiceTitleOf, creationOf, errandChoicesOf, outpostChoicesOf, questChoicesOf } from "./phoneChoices";
 import { PhoneChooser } from "./phoneChooser";
+import { PhonePanesSheet } from "./phonePanesSheet";
+import { PhoneQuickOpen } from "./phoneQuickOpen";
 import { followRealm, type PhoneBarMemory } from "./phoneRealm";
 import {
   type Choice,
@@ -29,13 +32,15 @@ import { barClearanceOf, chronicleEvent, phoneBackOf, phoneShellOf } from "./pho
 import { placementsOf } from "./questTree";
 import { SideMenu } from "./sideMenu";
 import { type DetailsToggle, NarrowTopBar } from "./topBar";
+import { usePhonePanes } from "./usePhonePanes";
 import { useStartQuest } from "./useStartQuest";
 
 /**
  * The phone's frame (CHG-0773): a top bar over the content, and the floating bar of tabs over it all. The bar grows as
  * the owner chooses: the Chronicle and Outposts tabs, then Quests once an outpost is chosen and Errands once a quest is. A
  * choice lands in that one's chat, whose composer sits above the bar; a tab is tapped to show its choice and held to
- * change it. The side menu holds the hosts and the places the bar leaves out. The quest panel and the side menu take
+ * change it. The side menu holds the Realm's search, Needs you, Running, the Pins and the Outposts, and at its foot
+ * the Crests and the Workshop (realm-workspaces). The quest panel and the side menu take
  * the content's place or lie over it while the open conversation stays mounted, so it and its draft are kept.
  */
 export function NarrowShell({
@@ -64,13 +69,14 @@ export function NarrowShell({
   const isKeyboardOpen = useKeyboardHeight() > 0;
   const isBarShown = shell.hasBar && !isKeyboardOpen;
   const clearance = barClearanceOf(barBottom);
-  const { activeRealmId } = useRealms();
+  const { activeRealm, activeRealmId, isUnreachable } = useRealms();
   // The outpost, quest and errand the bar holds follow the screen on show, and stay while another screen shows.
   const { data: listed } = useServiceQuery(client, listedMissions);
   const [memory, setMemory] = useState<PhoneBarMemory>(() => ({ realmId: activeRealmId, selection: emptySelection }));
   const [chooser, setChooser] = useState<ChoiceKind | null>(null);
   const [header, setHeader] = useState<PhoneHeader | null>(null);
   const [isNamingOutpost, setNamingOutpost] = useState(false);
+  const [isQuickOpen, setQuickOpen] = useState(false);
   // The sheet closes whenever another screen or the side menu comes on show.
   const { isMenuOpen, listedOutpost, openMission, openThread, place } = location;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the screen or side menu on show is what closes the sheet.
@@ -80,12 +86,12 @@ export function NarrowShell({
     chooser === "outpost" || chooser === "quest" ? allMissions : null,
   );
   const { selection } = memory;
+  const detailMissionId = chooser === "errand" && selection.quest !== null ? selection.quest : openMission;
   const { data: questDetail } = useServiceQuery(
     client,
-    chooser === "errand" && selection.quest !== null
-      ? { _tag: "ReadMission", missionId: selection.quest, threadId: null }
-      : null,
+    detailMissionId !== null ? { _tag: "ReadMission", missionId: detailMissionId, threadId: null } : null,
   );
+  const panes = usePhonePanes({ dispatch, hostKey: activeRealm.hostId, location, questDetail });
   const step = followRealm(memory, {
     activeRealmId,
     listed,
@@ -98,6 +104,29 @@ export function NarrowShell({
   useEffect(() => {
     if (shouldCloseLocation) dispatch({ type: "host" });
   }, [dispatch, shouldCloseLocation]);
+  // A quest chosen in another Realm of the host (Quick open) waits for the switch to settle: the Realm's own restored
+  // location lands first, and the quest opens in its Realm right after.
+  const [pendingQuest, setPendingQuest] = useState<{ missionId: MissionId; realmId: RealmId } | null>(null);
+  const lastRealmRef = useRef(activeRealmId);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the location the Realm switch restores is what the quest opens over, so the effect follows it.
+  useEffect(() => {
+    const isSwitchCommit = lastRealmRef.current !== activeRealmId;
+    lastRealmRef.current = activeRealmId;
+    if (pendingQuest === null) return;
+    if (isSwitchCommit && pendingQuest.realmId !== activeRealmId) {
+      setPendingQuest(null);
+      return;
+    }
+    if (isSwitchCommit || pendingQuest.realmId !== activeRealmId) return;
+    setPendingQuest(null);
+    dispatch({ id: null, missionId: pendingQuest.missionId, type: "thread" });
+  }, [activeRealmId, dispatch, location, pendingQuest]);
+  const quickOpenQuest = useStartQuest(client, null, (missionId) => dispatch({ id: null, missionId, type: "thread" }));
+  // The phone's form of reopening the last closed pane is the quest this device opened most recently.
+  const reopenRecentQuest = () => {
+    const recent = listRecentQuestIds(activeRealm.hostId).find((questId) => questId !== openMission) ?? null;
+    if (recent !== null) dispatch({ id: null, missionId: MissionId.make(recent), type: "thread" });
+  };
   const choices = useMemo(() => {
     if (chooser === "errand") return errandChoicesOf(questDetail?.threads ?? [], selection);
     if (everything === null) return [];
@@ -135,8 +164,30 @@ export function NarrowShell({
     }
   };
   // The phone's Back goes to the screen before, and leaves the app only from the Chronicle.
-  const backRef = useRef({ chooser, details, dispatch, location, selection, showsDetails });
-  backRef.current = { chooser, details, dispatch, location, selection, showsDetails };
+  const backRef = useRef({
+    chooser,
+    closeSheet: panes.closeSheet,
+    details,
+    dispatch,
+    isQuickOpen,
+    isSheetOpen: panes.isSheetOpen,
+    location,
+    selection,
+    setQuickOpen,
+    showsDetails,
+  });
+  backRef.current = {
+    chooser,
+    closeSheet: panes.closeSheet,
+    details,
+    dispatch,
+    isQuickOpen,
+    isSheetOpen: panes.isSheetOpen,
+    location,
+    selection,
+    setQuickOpen,
+    showsDetails,
+  };
   useEffect(() => {
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
       const current = backRef.current;
@@ -145,10 +196,14 @@ export function NarrowShell({
         current.showsDetails,
         current.selection.outpost,
         current.chooser !== null,
+        current.isQuickOpen || current.isSheetOpen,
       );
       if (back === null) return false;
       if (back.type === "closeChooser") setChooser(null);
-      else if (back.type === "closeDetails") current.details?.onToggle();
+      else if (back.type === "closeSheet") {
+        if (current.isQuickOpen) current.setQuickOpen(false);
+        else current.closeSheet();
+      } else if (back.type === "closeDetails") current.details?.onToggle();
       else current.dispatch(back);
       return true;
     });
@@ -166,10 +221,12 @@ export function NarrowShell({
             }
             header={showsDetails || location.isErrandStarterOpen ? null : header}
             isMenuOpen={location.isMenuOpen}
+            isRealmUnreachable={isUnreachable}
             onMenu={() => {
               if (!location.isMenuOpen) setChooser(null);
               dispatch({ isOpen: !location.isMenuOpen, type: "menu" });
             }}
+            realmCrest={activeRealm.crest}
             title={shell.title}
           />
           <View style={local.body}>
@@ -207,6 +264,14 @@ export function NarrowShell({
                 title={choiceTitleOf(chooser, selection, questDetail?.mission.title ?? null)}
               />
             )}
+            {isBarShown && panes.isSheetOpen && panes.sheetTitle !== null && (
+              <PhonePanesSheet
+                onChoose={panes.openPane}
+                onClose={panes.closeSheet}
+                questTitle={panes.sheetTitle}
+                rows={panes.sheetRows}
+              />
+            )}
           </View>
           {isNamingOutpost && (
             <NewOutpostModal
@@ -217,9 +282,26 @@ export function NarrowShell({
             />
           )}
           <SideMenu
+            client={client}
             isOpen={location.isMenuOpen}
             onClose={() => dispatch({ isOpen: false, type: "menu" })}
             onOpen={(next) => dispatch({ place: next, type: "place" })}
+            onOpenChannel={(listing) => dispatch({ listing, type: "channel" })}
+            onOpenMission={(missionId) => dispatch({ id: null, missionId, type: "thread" })}
+            onOpenQuickOpen={() => setQuickOpen(true)}
+            onOpenThread={(missionId, threadId) => dispatch({ id: threadId, missionId, type: "thread" })}
+          />
+          <PhoneQuickOpen
+            client={client}
+            isOpen={isQuickOpen}
+            onClose={() => setQuickOpen(false)}
+            onOpenChannel={(listing) => dispatch({ listing, type: "channel" })}
+            onOpenMission={(missionId) => dispatch({ id: null, missionId, type: "thread" })}
+            onOpenOutpostChooser={() => setChooser(shell.hasBar ? "outpost" : null)}
+            onOpenQuestInRealm={(missionId, realmId) => setPendingQuest({ missionId, realmId })}
+            onPlace={(next) => dispatch({ place: next, type: "place" })}
+            onReopenRecent={reopenRecentQuest}
+            onStartQuest={() => void quickOpenQuest.start()}
           />
         </View>
       </BarClearanceContext.Provider>

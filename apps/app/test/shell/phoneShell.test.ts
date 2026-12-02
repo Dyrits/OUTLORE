@@ -110,7 +110,7 @@ describe("sizing the bar's clearance", () => {
 describe("pressing the phone's Back", () => {
   const press = (location: typeof start, outpostHeld = outpost, showsDetails = false) => {
     const back = phoneBackOf(location, showsDetails, outpostHeld);
-    return back === null || back.type === "closeChooser" || back.type === "closeDetails"
+    return back === null || back.type === "closeChooser" || back.type === "closeDetails" || back.type === "closeSheet"
       ? location
       : navigate(location, back);
   };
@@ -176,6 +176,12 @@ describe("pressing the phone's Back", () => {
     });
     expect(phoneBackOf(starting, false, outpost)).toEqual({ isOpen: false, type: "errandStarter" });
     expect(press(starting)).toMatchObject({ isErrandStarterOpen: false, openMission: quest, openThread: errand });
+  });
+
+  it("closes a full-screen sheet before anything beneath it, without leaving the quest", () => {
+    const open = navigate(start, { id: quest, type: "quest" });
+    expect(phoneBackOf(open, false, outpost, false, true)).toEqual({ type: "closeSheet" });
+    expect(phoneBackOf(open, false, outpost, true, true)).toEqual({ type: "closeChooser" });
   });
 
   it("returns a place of the side menu to the Chronicle", () => {

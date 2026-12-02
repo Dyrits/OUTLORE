@@ -6,3 +6,4 @@ export {
   useCrestPillStyle,
 } from "./crestPillPreference";
 export { crestKeyOf, crestPillRealmsOf, realmCardOfKey } from "./crestPillRealms";
+export { CrestView } from "./crestView";
