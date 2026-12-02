@@ -6,6 +6,7 @@ import { messageOf, type ServiceClient } from "../foundation/client";
 import { listedMissions } from "../foundation/queries";
 import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { useRealmCreation } from "../realmManagement";
 import { useRealmListing, useRealms } from "../realms";
 import { SettingsIcon } from "../ui/settingsIcons";
 import { unreadCountOf } from "./chronicleFeed";
@@ -71,6 +72,7 @@ export function SideMenu({
     });
   }, [isOpen, slide]);
   const { activeRealm, activeRealmId, isUnreachable, realms, switchRealm } = useRealms();
+  const { open: openRealmCreation } = useRealmCreation();
   const crestPillStyle = useCrestPillStyle();
   const { data } = useRealmListing(client, isOpen ? listedMissions : null);
   const { data: activity } = useServiceQuery(
@@ -221,6 +223,10 @@ export function SideMenu({
           <View style={local.footerRow}>
             <CrestPill
               activeKey={crestKeyOf(activeRealm)}
+              onAddRealm={() => {
+                onClose();
+                openRealmCreation();
+              }}
               onSelectRealm={(key) => {
                 const target = realmCardOfKey(realms, key);
                 if (target !== null) switchRealm(target);

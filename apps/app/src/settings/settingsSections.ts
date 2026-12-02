@@ -1,6 +1,7 @@
 /** The Workshop's sections, in the order the menu lists them; the page shows the one chosen. */
 export const settingsSections = [
   { icon: "sliders", id: "defaults", label: "Look and feel" },
+  { icon: "shield", id: "realms", label: "Realms" },
   { icon: "code", id: "providers", label: "Providers" },
   { icon: "sliders", id: "companions", label: "Companions" },
   { icon: "code", id: "connectors", label: "Connectors" },

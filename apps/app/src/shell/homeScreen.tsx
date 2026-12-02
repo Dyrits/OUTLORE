@@ -4,7 +4,7 @@ import { Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
-import { useEmptyQuestRequest } from "../realms";
+import { useEmptyQuestRequest, useOpenInStartingRealm } from "../realms";
 import { Button } from "../ui/button";
 
 /** What the window shows while no quest is open: the sidebar holds every outpost and quest, so this only offers a start. */
@@ -12,14 +12,14 @@ export function HomeScreen({ client, onOpen }: { client: ServiceClient; onOpen: 
   const styles = useStyles();
   const local = useLocalStyles();
   const emptyQuestRequest = useEmptyQuestRequest();
+  const openInStartingRealm = useOpenInStartingRealm();
   const [isStarting, setStarting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const start = async () => {
     setStarting(true);
     setFailure(null);
     try {
-      const quest = await client.request(emptyQuestRequest(null));
-      onOpen(quest.missionId);
+      await openInStartingRealm(client.request(emptyQuestRequest(null)), (quest) => onOpen(quest.missionId));
     } catch (reason) {
       setFailure(messageOf(reason));
     } finally {

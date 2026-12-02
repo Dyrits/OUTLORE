@@ -82,8 +82,9 @@ It finds the quest that already covers the request and offers to continue there,
 
 ### Conversation panes
 
-A realm, its quest, and the quest's errand open side by side, up to three panes at once.
-Fold a pane into a notch on its neighbour's edge, expand one to the full width, or drag the edges between them; the sidebar floats over the panes or stays pinned, on either side.
+A quest and its errands open side by side, split into up to 4 columns and 2 rows, with the realm's channel one press away.
+Split a pane right or down from its menu, drag it to another pane's edge on the desktop and web, fold it into a notch, expand one over the others, or drag the edges between them; each quest opens as you left it on that device.
+The sidebar floats over the panes or stays pinned, on either side.
 Each pane has its own tabs: a quest has **Missives** (the conversation), **Quest** (its details), **Errands**, and **Companions**, and an errand has **Missives**, **Errand**, and **Companions**.
 A realm's channel has **Missives**, **Realm**, **Quests**, **Rituals**, **History**, and **Companions**; the Borderlands has the same without **Realm**.
 On a phone, one pane shows at a time, with Back returning to the channel, tab, or Chronicle you came from.
@@ -334,7 +335,7 @@ In PowerShell, set a variable with `$env:OUTLORE_HARNESS = "fake"` before runnin
 
 | Variable | Purpose |
 | --- | --- |
-| `OUTLORE_DATA_DIR` | Override the application data folder; use an absolute path for an isolated development session. |
+| `OUTLORE_DATA_DIR` | Override the application data folder; use an absolute path for an isolated development session. The installed app's own folder (`~/Library/Application Support/Outlore` on macOS) is refused: copy it and point this at the copy to try a build on real data. |
 | `OUTLORE_<HARNESS>_PATH` | Override a harness's executable, such as `OUTLORE_CLAUDE_PATH`, `OUTLORE_CODEX_PATH`, `OUTLORE_OPENCODE_PATH`, or `OUTLORE_VIBE_PATH`; also `HERMES`, `MUSE`, `PI`, `CURSOR`, `COPILOT`, `CLINE`, `DEVIN`, and `ANTIGRAVITY`. |
 | `OUTLORE_HARNESS=fake` | Replace real harnesses with the echo harness. |
 | `OUTLORE_UPDATE_URL` | With `OUTLORE_DATA_DIR` set, the packaged macOS app reads this release list instead of GitHub's; for [checking updates](documentation/verification/2026-11-13-app-updates.md). |

@@ -266,4 +266,57 @@ describe("restoring a location", () => {
     const left = navigate(initialLocation(null), { id: quest, type: "quest" });
     expect(navigate(initialLocation(null), { location: left, type: "restore" })).toBe(left);
   });
+  it("drops a split the panes never opened when the location comes back", () => {
+    const withSplit = navigate(initialLocation(null), {
+      id: thread,
+      missionId: quest,
+      shouldSplitPane: true,
+      type: "thread",
+    });
+    expect(windowViewOf(withSplit).pendingPaneSplit).toBe(thread);
+    expect(navigate(initialLocation(null), { location: withSplit, type: "restore" }).pendingPaneSplit).toBeNull();
+  });
+});
+
+describe("asking the panes to open a thread in a new split", () => {
+  it("keeps the split ask until the panes open it, and clears it then", () => {
+    const split = navigate(initialLocation(null), {
+      id: thread,
+      missionId: quest,
+      shouldSplitPane: true,
+      type: "thread",
+    });
+    expect(windowViewOf(split).pendingPaneSplit).toBe(thread);
+    expect(windowViewOf(navigate(split, { type: "paneSplitHandled" })).pendingPaneSplit).toBeNull();
+  });
+
+  it("clears the split ask when another thread opens without it or another destination is chosen", () => {
+    const split = navigate(initialLocation(null), {
+      id: thread,
+      missionId: quest,
+      shouldSplitPane: true,
+      type: "thread",
+    });
+    const opened = navigate(split, { id: thread, missionId: quest, type: "thread" });
+    expect(opened.pendingPaneSplit).toBeNull();
+    const again = navigate(opened, {
+      id: thread,
+      missionId: quest,
+      shouldSplitPane: true,
+      type: "thread",
+    });
+    expect(navigate(again, { place: "Chronicle", type: "place" }).pendingPaneSplit).toBeNull();
+  });
+});
+
+describe("asking the panes to reopen the last closed one", () => {
+  it("raises a count the panes watch", () => {
+    const asked = navigate(initialLocation(null), { type: "reopenPane" });
+    expect(windowViewOf(asked).reopenPaneCount).toBe(1);
+  });
+
+  it("does not ask again when a Realm's location is restored", () => {
+    const asked = navigate(initialLocation(null), { type: "reopenPane" });
+    expect(navigate(asked, { location: initialLocation(null), type: "restore" }).reopenPaneCount).toBe(1);
+  });
 });

@@ -88,13 +88,15 @@ export function PhoneQuickOpen({
     }
     if (choice.actionId === "open-archive") onPlace("Archived");
     else if (choice.actionId === "open-chronicle") onPlace("Chronicle");
+    else if (choice.actionId === "open-lore") onPlace("Lore");
     else if (choice.actionId === "open-workshop") onPlace("Settings");
     else if (choice.actionId === "new-outpost-quest") onOpenOutpostChooser();
     else if (choice.actionId === "new-quest") onStartQuest();
-    else onReopenRecent();
+    else if (choice.actionId === "reopen-pane") onReopenRecent();
   };
   return (
     <QuickOpenModal
+      canReopenPane={recentQuestIds.length > 0}
       currentRealmId={activeRealmId}
       isNarrow
       isVisible={isOpen}

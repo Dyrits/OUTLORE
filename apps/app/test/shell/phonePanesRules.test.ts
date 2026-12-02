@@ -2,6 +2,7 @@ import { ThreadSummary } from "@outlore/contracts";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import { type Arrangement, leafOf, openPane, type SavedArrangement } from "../../src/shell/arrangement";
+import { channelId } from "../../src/shell/paneIds";
 import { chosenPaneSavedOf, paneMemoryOf, paneRowsOf, shownPaneSavedOf } from "../../src/shell/phonePanesRules";
 
 const savedOf = (panes: readonly string[], recency: readonly string[] = panes): SavedArrangement => {
@@ -72,8 +73,27 @@ describe("keeping the record behind the one pane the phone shows", () => {
     expect(chosenPaneSavedOf(saved, "errand-1")).toEqual({
       arrangement: saved.arrangement,
       folded: [],
-      recency: ["errand-1", "root"],
+      recency: ["root", "errand-1"],
     });
+  });
+
+  it("lists the panes oldest first, so the chosen pane ends the recency", () => {
+    const saved = savedOf(["root", "errand-1", "errand-2"], ["errand-2", "root", "errand-1"]);
+    expect(chosenPaneSavedOf(saved, "errand-2").recency).toEqual(["root", "errand-1", "errand-2"]);
+  });
+
+  it("does not count the desktop's channel pane as a split when recording the shown pane", () => {
+    expect(shownPaneSavedOf(savedOf([channelId, "root"]), "errand-1")).toEqual({
+      arrangement: leafOf("errand-1"),
+      folded: [],
+      recency: ["errand-1"],
+    });
+    expect(shownPaneSavedOf(savedOf([channelId, "root", "errand-1"]), "errand-1")).toBeNull();
+  });
+
+  it("opens the quest as the location says when only the channel pane sits beside its own pane", () => {
+    expect(paneMemoryOf(savedOf([channelId, "root"]), "root")).toEqual({ kind: "none" });
+    expect(paneMemoryOf(savedOf([channelId, "errand-1"]), "root")).toEqual({ kind: "restore", paneId: "errand-1" });
   });
 });
 

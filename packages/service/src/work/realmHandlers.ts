@@ -8,10 +8,12 @@ import type {
   ReadRealmActivity,
   ReorderRealms,
   RestoreRealm,
+  SearchErrands,
   UpdateRealm,
 } from "@outlore/contracts";
 import { Effect } from "effect";
 import type { CommandRunner } from "./commands.ts";
+import { searchErrands } from "./errandSearch.ts";
 import { changed } from "./followUps.ts";
 import { pinOutpost, pinQuest } from "./pins.ts";
 import { readRealmActivity } from "./realmActivity.ts";
@@ -34,6 +36,7 @@ export const realmHandlers = (commands: CommandRunner) => {
     ReadRealmActivity: (given: typeof ReadRealmActivity.Type) => readRealmActivity(given.realmId),
     ReorderRealms: (given: typeof ReorderRealms.Type) => runChanged(reorderRealms(given.realmIds)),
     RestoreRealm: (given: typeof RestoreRealm.Type) => runChanged(restoreRealm(given.realmId, given.name)),
+    SearchErrands: (given: typeof SearchErrands.Type) => searchErrands(given.realmId, given.search),
     UpdateRealm: (given: typeof UpdateRealm.Type) => runChanged(updateRealm(given)),
   };
 };

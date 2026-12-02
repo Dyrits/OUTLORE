@@ -167,4 +167,37 @@ describe("choosing a Quick open entry on the phone", () => {
       kind: "action",
     });
   });
+
+  it("maps the Lore and the reopen actions, and leaves an errand row to nothing", () => {
+    const actions = rankQuickOpen({
+      canReopenPane: true,
+      currentRealmId: "iskios",
+      otherHostRealms: [],
+      outposts: [],
+      query: "",
+      quests: [],
+      recentQuestIds: [],
+    });
+    const chosen = (actionId: string) =>
+      actions.find((entry) => entry._tag === "Action" && entry.actionId === actionId);
+    expect(phoneQuickOpenChoiceOf(chosen("open-lore") ?? null, "iskios")).toEqual({
+      actionId: "open-lore",
+      kind: "action",
+    });
+    expect(phoneQuickOpenChoiceOf(chosen("reopen-pane") ?? null, "iskios")).toEqual({
+      actionId: "reopen-pane",
+      kind: "action",
+    });
+    const errand = {
+      _tag: "Errand" as const,
+      id: "errand:e-1",
+      missionId: "a",
+      section: "current" as const,
+      state: "Underway" as const,
+      subtitle: "Quest",
+      threadId: "e-1",
+      title: "Errand",
+    };
+    expect(phoneQuickOpenChoiceOf(errand, "iskios")).toBeNull();
+  });
 });

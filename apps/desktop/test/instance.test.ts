@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { instanceOf } from "../src/instance.ts";
+import { dataFolderRefusalOf, instanceOf } from "../src/instance.ts";
 
 const appData = "/Users/owner/Library/Application Support";
 
@@ -36,5 +36,32 @@ describe("instanceOf", () => {
       name: "Outlore Dev",
       profileFolder: null,
     });
+  });
+});
+
+describe("dataFolderRefusalOf", () => {
+  const releaseFolder = `${appData}/Outlore`;
+
+  it("refuses the installed app's data folder to a run that is not the installed app", () => {
+    // The 2026-12-02 incident: `bun run dev` with OUTLORE_DATA_DIR on the release folder migrated it past the installed release.
+    expect(dataFolderRefusalOf({ appData, dataDirectory: releaseFolder })).toContain(releaseFolder);
+  });
+
+  it("recognises the folder written another way", () => {
+    for (const dataDirectory of [`${releaseFolder}/`, `${appData}/outlore`, `${appData}/Outlore Dev/../Outlore`]) {
+      expect(dataFolderRefusalOf({ appData, dataDirectory }), dataDirectory).not.toBeNull();
+    }
+  });
+
+  it("refuses a folder inside the installed app's, such as its Electron profile", () => {
+    for (const dataDirectory of [`${releaseFolder}/profile`, `${releaseFolder}/..hidden`]) {
+      expect(dataFolderRefusalOf({ appData, dataDirectory }), dataDirectory).not.toBeNull();
+    }
+  });
+
+  it("lets a run with another data folder, or none, go on", () => {
+    for (const dataDirectory of [undefined, "", "/tmp/check", `${appData}/Outlore Dev`, `${appData}/Outlore-copy`]) {
+      expect(dataFolderRefusalOf({ appData, dataDirectory }), String(dataDirectory)).toBeNull();
+    }
   });
 });

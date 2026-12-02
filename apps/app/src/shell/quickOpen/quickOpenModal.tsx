@@ -1,7 +1,6 @@
 import { type ElementRef, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTheme } from "../../foundation/theme";
-import { StateBadge } from "../../ui/stateMarks";
 import {
   captureQuickOpenFocus,
   clampQuickOpenIndex,
@@ -11,25 +10,39 @@ import {
   quickOpenKeyActionOf,
   trappedFocusIndex,
 } from "./quickOpenKeys";
+import { QuickOpenRow } from "./quickOpenRow";
 import {
   groupQuickOpenEntries,
   type QuickOpenEntry,
+  type QuickOpenErrandItem,
   type QuickOpenOtherHostRealm,
   type QuickOpenOutpostItem,
   type QuickOpenQuestItem,
   rankQuickOpen,
 } from "./quickOpenRules";
+import { quickOpenShortcutOf, shortcutPlatformOf } from "./quickOpenShortcuts";
 import { useQuickOpenStyles } from "./quickOpenStyles";
 
 const focusableSelector = 'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])';
 
 /** Props for the Quick open modal and phone sheet. */
 export type QuickOpenModalProps = {
+  /** Whether the open quest has a closed pane to bring back. */
+  readonly canReopenPane?: boolean;
   readonly currentRealmId: string;
+  /** The errands the host found for the query, as rows of the current Realm's section. */
+  readonly errands?: readonly QuickOpenErrandItem[];
+  /** A refusal to report inside the window, such as a quest start the host refused; null shows nothing. */
+  readonly failure?: string | null;
+  /** Whether the list is the Outposts to start a quest in, after the "New quest in an Outpost" action. */
+  readonly isChoosingOutpost?: boolean;
   readonly isNarrow?: boolean;
   readonly isVisible: boolean;
   readonly onClose: () => void;
+  /** Opens the entry in a new split; while it is not given, the modifier key opens the entry as Enter does. */
   readonly onOpenInSplit?: (entry: QuickOpenEntry) => void;
+  /** Reports the field's text, so the host can search the Realm's errands with it. */
+  readonly onQueryChange?: (query: string) => void;
   readonly onSelect: (entry: QuickOpenEntry) => void;
   readonly otherHostRealms: readonly QuickOpenOtherHostRealm[];
   readonly outposts: readonly QuickOpenOutpostItem[];
@@ -39,11 +52,16 @@ export type QuickOpenModalProps = {
 
 /** Renders the centered Quick open window on desktop or a full-screen sheet on narrow screens. */
 export function QuickOpenModal({
+  canReopenPane = false,
   currentRealmId,
+  errands,
+  failure = null,
+  isChoosingOutpost = false,
   isNarrow = false,
   isVisible,
   onClose,
   onOpenInSplit,
+  onQueryChange,
   onSelect,
   otherHostRealms,
   outposts,
@@ -54,10 +72,32 @@ export function QuickOpenModal({
   const local = useQuickOpenStyles();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const platform = useMemo(shortcutPlatformOf, []);
 
   const entries = useMemo(
-    () => rankQuickOpen({ currentRealmId, otherHostRealms, outposts, query, quests, recentQuestIds }),
-    [currentRealmId, otherHostRealms, outposts, query, quests, recentQuestIds],
+    () =>
+      rankQuickOpen({
+        canReopenPane,
+        currentRealmId,
+        ...(errands !== undefined ? { errands } : {}),
+        ...(isChoosingOutpost ? { isChoosingOutpost: true } : {}),
+        otherHostRealms,
+        outposts,
+        query,
+        quests,
+        recentQuestIds,
+      }),
+    [
+      canReopenPane,
+      currentRealmId,
+      errands,
+      isChoosingOutpost,
+      otherHostRealms,
+      outposts,
+      query,
+      quests,
+      recentQuestIds,
+    ],
   );
   const groups = useMemo(() => groupQuickOpenEntries(entries), [entries]);
   const indexById = useMemo(() => new Map(entries.map((entry, index) => [entry.id, index] as const)), [entries]);
@@ -69,6 +109,13 @@ export function QuickOpenModal({
       setActiveIndex(0);
     }
   }, [isVisible]);
+
+  // Entering or leaving the Outpost chooser starts the highlight back at the first row, before the list is drawn.
+  const lastModeRef = useRef(isChoosingOutpost);
+  if (lastModeRef.current !== isChoosingOutpost) {
+    lastModeRef.current = isChoosingOutpost;
+    setActiveIndex(0);
+  }
 
   const panel = useRef<ElementRef<typeof View>>(null);
   const searchInput = useRef<ElementRef<typeof TextInput>>(null);
@@ -97,30 +144,45 @@ export function QuickOpenModal({
         onOpenInSplit !== undefined,
         isQuickOpenSearchTarget(event.target, searchInput.current),
       );
-      if (action === null) return;
-      if (action === "close") {
+      if (action !== null) {
+        if (action === "close") {
+          event.preventDefault();
+          onClose();
+          return;
+        }
+        if (action === "next" || action === "previous") {
+          event.preventDefault();
+          isKeyboardMove.current = true;
+          isRowFocusMove.current = isQuickOpenRowTarget(event.target, results.current);
+          setActiveIndex((current) =>
+            nextQuickOpenIndex(
+              clampQuickOpenIndex(current, entries.length),
+              action === "next" ? 1 : -1,
+              entries.length,
+            ),
+          );
+          return;
+        }
+        const chosen = entries[boundedIndex];
+        if (chosen === undefined) return;
         event.preventDefault();
-        onClose();
+        if (action === "openInSplit" && onOpenInSplit !== undefined) onOpenInSplit(chosen);
+        else onSelect(chosen);
         return;
       }
-      if (action === "next" || action === "previous") {
-        event.preventDefault();
-        isKeyboardMove.current = true;
-        isRowFocusMove.current = isQuickOpenRowTarget(event.target, results.current);
-        setActiveIndex((current) =>
-          nextQuickOpenIndex(clampQuickOpenIndex(current, entries.length), action === "next" ? 1 : -1, entries.length),
-        );
-        return;
-      }
-      const chosen = entries[boundedIndex];
+      // An action's chord runs the action at once while the window is open, unless an Outpost is being chosen.
+      const shortcut = quickOpenShortcutOf(event, platform);
+      if (shortcut === null || shortcut === "quick-open" || isChoosingOutpost) return;
+      const chosen = entries.find((entry) => entry._tag === "Action" && entry.actionId === shortcut) as
+        | Extract<QuickOpenEntry, { readonly _tag: "Action" }>
+        | undefined;
       if (chosen === undefined) return;
       event.preventDefault();
-      if (action === "openInSplit" && onOpenInSplit !== undefined) onOpenInSplit(chosen);
-      else onSelect(chosen);
+      onSelect(chosen);
     };
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [boundedIndex, entries, isVisible, onClose, onOpenInSplit, onSelect]);
+  }, [boundedIndex, entries, isChoosingOutpost, isVisible, onClose, onOpenInSplit, onSelect, platform]);
 
   // Capture the trigger before focusing the search input so closing Quick open restores prior focus.
   useEffect(() => {
@@ -149,6 +211,7 @@ export function QuickOpenModal({
     const chosen = entries[boundedIndex];
     if (chosen !== undefined) onSelect(chosen);
   };
+  const openHint = onOpenInSplit !== undefined ? " · ⌘Enter splits an errand" : "";
 
   return (
     <View style={[StyleSheet.absoluteFill, local.overlay, isNarrow ? local.overlayNarrow : local.overlayDesktop]}>
@@ -168,13 +231,18 @@ export function QuickOpenModal({
       >
         <View style={local.searchBar}>
           <TextInput
-            accessibilityLabel="Search quests, Outposts, Realms, and actions"
+            accessibilityLabel="Search quests, errands, Outposts, Realms, and actions"
             onChangeText={(nextQuery) => {
               setQuery(nextQuery);
               setActiveIndex(0);
+              onQueryChange?.(nextQuery);
             }}
             onSubmitEditing={submitCurrent}
-            placeholder="Search quests, Outposts, Realms, or actions…"
+            placeholder={
+              isChoosingOutpost
+                ? "Choose the Outpost for the new quest…"
+                : "Search quests, errands, Outposts, Realms, or actions…"
+            }
             placeholderTextColor={colors.placeholder}
             ref={searchInput}
             style={local.input}
@@ -186,10 +254,19 @@ export function QuickOpenModal({
             </Pressable>
           )}
         </View>
+        {failure !== null && (
+          <Text accessibilityRole="alert" style={local.failure}>
+            {failure}
+          </Text>
+        )}
         <ScrollView keyboardShouldPersistTaps="handled" style={local.list}>
           <View ref={results}>
             {groups.length === 0 ? (
-              <Text style={local.empty}>No matching quests, Outposts, Realms, or actions.</Text>
+              <Text style={local.empty}>
+                {isChoosingOutpost
+                  ? "This Realm has no Outposts."
+                  : "No matching quests, errands, Outposts, Realms, or actions."}
+              </Text>
             ) : (
               groups.map((group) => (
                 <View key={group.section} style={local.section}>
@@ -198,36 +275,18 @@ export function QuickOpenModal({
                     const rowIndex = indexById.get(entry.id) ?? 0;
                     const isActive = rowIndex === boundedIndex;
                     return (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: isActive }}
+                      <QuickOpenRow
+                        entry={entry}
+                        isActive={isActive}
                         key={entry.id}
+                        onActiveInstance={(instance) => {
+                          activeRow.current = instance;
+                        }}
                         onFocus={() => setActiveIndex(rowIndex)}
                         onHoverIn={() => setActiveIndex(rowIndex)}
                         onPress={() => onSelect(entry)}
-                        ref={isActive ? activeRow : null}
-                        style={({ pressed }) => [local.row, isActive && local.rowActive, pressed && local.rowPressed]}
-                      >
-                        <View style={local.rowText}>
-                          <Text numberOfLines={1} style={[local.rowTitle, isActive && local.rowTitleActive]}>
-                            {entry.title}
-                          </Text>
-                          {entry.subtitle !== null && (
-                            <Text numberOfLines={1} style={local.rowSubtitle}>
-                              {entry.subtitle}
-                            </Text>
-                          )}
-                        </View>
-                        {entry.realmName !== undefined && entry._tag === "Quest" && (
-                          <View style={local.realmTag}>
-                            <Text numberOfLines={1} style={local.realmTagText}>
-                              {entry.realmName}
-                            </Text>
-                          </View>
-                        )}
-                        {entry.state !== undefined && <StateBadge state={entry.state} />}
-                        {entry._tag === "Action" && <Text style={local.shortcut}>{entry.shortcut}</Text>}
-                      </Pressable>
+                        platform={platform}
+                      />
                     );
                   })}
                 </View>
@@ -237,7 +296,7 @@ export function QuickOpenModal({
         </ScrollView>
         {!isNarrow && (
           <View style={local.footer}>
-            <Text style={local.footerHint}>Enter to open · ⌘Enter to open in a split · Esc to close</Text>
+            <Text style={local.footerHint}>{`Enter to open${openHint} · Esc to close`}</Text>
           </View>
         )}
       </View>

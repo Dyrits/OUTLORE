@@ -30,41 +30,34 @@ const useActivityStyles = makeThemedStyles((colors) => ({
     fontWeight: "600",
   },
   body: { flex: 1, gap: 1, minWidth: 0 },
-  container: { gap: 12 },
-  headingCount: {
-    color: colors.textMuted,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.xs,
-    fontWeight: "600",
-  },
-  headingRow: {
+  card: {
     alignItems: "center",
+    backgroundColor: colors.control,
+    borderRadius: radii.xl,
     flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 8,
+    gap: 8,
+    marginHorizontal: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
   },
+  // A quest that waits for the owner carries the amber tint, as the agreed prototype's hot cards do.
+  cardHot: { backgroundColor: colors.warningSoft },
+  container: { gap: 10 },
   headingText: {
     color: colors.textMuted,
     fontFamily: fonts.sans,
     fontSize: fontSizes.xs,
     fontWeight: "600",
     letterSpacing: 0.4,
+    paddingHorizontal: 8,
     textTransform: "uppercase",
   },
-  list: { gap: 2 },
+  hint: { color: colors.textDim, fontFamily: fonts.sans, fontSize: fontSizes.xs, paddingHorizontal: 10 },
+  list: { gap: 4 },
   meta: {
     color: colors.textMuted,
     fontFamily: fonts.sans,
     fontSize: fontSizes.xs,
-  },
-  row: {
-    alignItems: "center",
-    borderRadius: radii.md,
-    flexDirection: "row",
-    gap: 8,
-    minHeight: 36,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
   },
   rowHovered: { backgroundColor: colors.controlHover },
   rowSelected: { backgroundColor: colors.controlActive },
@@ -80,6 +73,8 @@ const useActivityStyles = makeThemedStyles((colors) => ({
 
 type ActivityGroupProps = {
   readonly heading: string;
+  readonly hint: string;
+  readonly isHot: boolean;
   readonly now: number;
   readonly onOpenRow: (row: RealmActivityRow) => void;
   readonly rows: ReadonlyArray<RealmActivityRow>;
@@ -87,65 +82,75 @@ type ActivityGroupProps = {
   readonly shouldShowErrandBadge: boolean;
 };
 
-function ActivityGroup({ heading, now, onOpenRow, rows, selectedThreadId, shouldShowErrandBadge }: ActivityGroupProps) {
+function ActivityGroup({
+  heading,
+  hint,
+  isHot,
+  now,
+  onOpenRow,
+  rows,
+  selectedThreadId,
+  shouldShowErrandBadge,
+}: ActivityGroupProps) {
   const styles = useActivityStyles();
-  if (rows.length === 0) return null;
   return (
     <View style={styles.section}>
-      <View style={styles.headingRow}>
-        <Text style={styles.headingText}>{heading}</Text>
-        <Text style={styles.headingCount}>{rows.length}</Text>
-      </View>
-      <View style={styles.list}>
-        {rows.map((row) => {
-          const isSelected = selectedThreadId === row.threadId;
-          const placeLabel = row.outpostName ?? "Borderlands";
-          const relativeTime = agoOf(row.since, now);
-          const errandLabel = row.errandCount === 1 ? "1 errand" : `${row.errandCount} errands`;
-          const rowLabel = [
-            row.title,
-            stateLabels[row.state],
-            placeLabel,
-            relativeTime,
-            ...(row.errandCount > 0 ? [errandLabel] : []),
-          ].join(", ");
-          return (
-            <Pressable
-              accessibilityLabel={rowLabel}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isSelected }}
-              key={`${row.missionId}:${row.threadId}`}
-              onPress={() => onOpenRow(row)}
-              style={(state) => [
-                styles.row,
-                handCursor,
-                isHovered(state) && styles.rowHovered,
-                isSelected && styles.rowSelected,
-              ]}
-            >
-              <StateIndicator state={row.state} />
-              <View style={styles.body}>
-                <Text numberOfLines={1} style={[styles.title, isSelected && styles.titleSelected]}>
-                  {row.title}
-                </Text>
-                <Text numberOfLines={1} style={styles.meta}>
-                  {`${placeLabel} · ${relativeTime}`}
-                </Text>
-              </View>
-              {shouldShowErrandBadge && row.errandCount > 0 ? (
-                <View accessibilityLabel={errandLabel} style={styles.badge}>
-                  <Text style={styles.badgeText}>{row.errandCount}</Text>
+      <Text style={styles.headingText}>{heading}</Text>
+      {rows.length === 0 ? (
+        <Text style={styles.hint}>{hint}</Text>
+      ) : (
+        <View style={styles.list}>
+          {rows.map((row) => {
+            const isSelected = selectedThreadId === row.threadId;
+            const placeLabel = row.outpostName ?? "Borderlands";
+            const relativeTime = agoOf(row.since, now);
+            const errandLabel = row.errandCount === 1 ? "1 errand" : `${row.errandCount} errands`;
+            const rowLabel = [
+              row.title,
+              stateLabels[row.state],
+              placeLabel,
+              relativeTime,
+              ...(row.errandCount > 0 ? [errandLabel] : []),
+            ].join(", ");
+            return (
+              <Pressable
+                accessibilityLabel={rowLabel}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                key={`${row.missionId}:${row.threadId}`}
+                onPress={() => onOpenRow(row)}
+                style={(state) => [
+                  styles.card,
+                  ...(isHot ? [styles.cardHot] : []),
+                  handCursor,
+                  isHovered(state) && styles.rowHovered,
+                  isSelected && styles.rowSelected,
+                ]}
+              >
+                <StateIndicator state={row.state} />
+                <View style={styles.body}>
+                  <Text numberOfLines={1} style={[styles.title, isSelected && styles.titleSelected]}>
+                    {row.title}
+                  </Text>
+                  <Text numberOfLines={1} style={styles.meta}>
+                    {`${placeLabel} · ${relativeTime}`}
+                  </Text>
                 </View>
-              ) : null}
-            </Pressable>
-          );
-        })}
-      </View>
+                {shouldShowErrandBadge && row.errandCount > 0 ? (
+                  <View accessibilityLabel={errandLabel} style={styles.badge}>
+                    <Text style={styles.badgeText}>{row.errandCount}</Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 }
 
-/** Renders the Needs you and Running activity lists for the active Realm, hiding empty sections. */
+/** Renders the Needs you and Running activity lists for the active Realm, each with a quiet hint while it is empty. */
 export function ActivitySection({
   activity,
   now = Date.now(),
@@ -153,11 +158,12 @@ export function ActivitySection({
   selectedThreadId = null,
 }: ActivitySectionProps) {
   const styles = useActivityStyles();
-  if (activity.needsYou.length === 0 && activity.running.length === 0) return null;
   return (
     <View style={styles.container}>
       <ActivityGroup
         heading="Needs you"
+        hint="Nothing waits."
+        isHot
         now={now}
         onOpenRow={onOpenRow}
         rows={activity.needsYou}
@@ -166,6 +172,8 @@ export function ActivitySection({
       />
       <ActivityGroup
         heading="Running"
+        hint="Nothing runs."
+        isHot={false}
         now={now}
         onOpenRow={onOpenRow}
         rows={activity.running}

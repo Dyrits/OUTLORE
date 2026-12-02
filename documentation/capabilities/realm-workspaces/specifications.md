@@ -1,6 +1,6 @@
 # Realm workspaces
 
-Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); host service, reactive theme, Crest, Realm sidebar, Quick open, and Arrangement modules are built and unit-tested across five batches (CHG-0870 to CHG-0889), `RealmSidebar` (docked, overlay and Islands), the Crest pill on the desktop and wide web, per-Realm lists and per-(host, Realm) locations are wired into the app (CHG-0890), and the phone layout carries the capability into the narrow shell (CHG-0894: the Realm's side menu with the Crest pill and the Workshop button, the current Realm's Crest in the top bar, the full-screen Quick open sheet, one pane at a time with a sheet listing an Arrangement's panes, and the Android Look following the system), while the desktop Quick open mount (so the desktop search field is hidden), `PaneTreeHost`, `usePaneTree`, Realm management UI, the Pinned rows' pane mini-map, and live desktop and Android checks remain.
+Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); host service, reactive theme, Crest, Realm sidebar, Quick open, and Arrangement modules are built and unit-tested across five batches (CHG-0870 to CHG-0889), `RealmSidebar` (docked, overlay and Islands), the Crest pill on the desktop and wide web, per-Realm lists and per-(host, Realm) locations are wired into the app (CHG-0890), as is Realm management (creating a Realm, its settings in the Workshop, deleting, restoring and erasing, and lore at the Realm scope, CHG-0893), and the sidebar carries the agreed options-3 look with Quick open mounted on the desktop and wide web (CHG-0891: one usage ring in the header, the floating dock, and the `SearchErrands` errand search), and the split panes, the saved Arrangements and the Pins' pane map are wired on the desktop and wide web (CHG-0892), and the phone layout carries the capability into the narrow shell (CHG-0894: the Realm's side menu with the Crest pill and the Workshop button, the current Realm's Crest in the top bar, the full-screen Quick open sheet, one pane at a time with a sheet listing an Arrangement's panes, and the Android Look following the system), while live desktop and Android checks remain.
 It is planned for 0.3.0-Alpha, after one more Pre-Alpha release.
 Open items and proposals are in the [draft](draft.md); the design is in [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md).
 Technical design: [blueprint](blueprint.md).
@@ -24,6 +24,8 @@ Terms are in the [glossary](../../glossary.md): Realm, Outpost, Crest, Arrangeme
 - The first start after the update creates one Realm named **Iskios** on the host, holding every existing Outpost and every quest of no Outpost. Nothing else changes for the owner's data.
 - Each Realm has its own Borderlands: the quests of the Realm that belong to no Outpost.
 - A Realm's name is unique on its host. The Realm's Chronicle shows only that Realm's updates and reminders; the attention of other hosts' Realms is not shown.
+- The owner manages a Realm in the Workshop's Realms section: its name, Crest, theme and Look, its place among the Crests, its default Companion, its presets (for each tier Chronicler picks from, the Workshop's Companion or the Realm's own), its connectors and the Rituals of its Outposts (CHG-0893).
+- A Reply in the Chronicler's conversation with no Outpost chosen starts its quest in the Borderlands of the Realm the owner replies from (CHG-0893).
 - The owner can rename and reorder a Realm, and delete it. A host always keeps at least one Realm, so the last one cannot be deleted. Deleting a Realm that holds anything first shows a warning with the counts of its Outposts, quests and lore entries and asks to confirm; an empty Realm is deleted at once. Deleting a Realm that holds content archives it with its Outposts and quests, so it can be restored whole from the Archive; erasing it for good is a second, explicit step there.
 - The host's Chronicler conversations, the global one and the Borderlands', belong to the host and not to a Realm: when the Realm they are filed under is deleted or archived they move to another active Realm, they never count as its content, and erasing a Realm never removes them. An Outpost's Chronicler channel goes with its Outpost.
 - While something in an archived Realm is being erased, restoring that Realm and erasing it a second time are refused.
@@ -67,10 +69,10 @@ From top to bottom:
 
 - **Quick open** is a window centered over the panes, like a browser's new tab, opened by the search field, by ⌘K, and by ⌘T for a new pane.
 - Its field searches the quests, errands and Outposts of the current Realm by name; with an empty field it lists the recently opened quests, then the actions.
-- Each row shows the item's Outpost and state; Enter opens a quest as its Arrangement was left, or switches to it when it is already open, and ⌘Enter opens it in a new split.
+- Each row shows the item's Outpost and state; Enter opens a quest as its Arrangement was left, or switches to it when it is already open; ⌘Enter opens an errand in a new split of the open quest's panes and opens a quest as Enter does, since each quest has its own panes.
 - Quests of the host's other Realms come after the current Realm's, each with its Realm's Crest, and opening one switches Realm.
 - The Realms of other hosts are listed by name only, from their cards, and opening one switches host; their quests are not searched, since one host link is open at a time.
-- The actions are New quest, New quest in an Outpost, Reopen the last closed pane, Open the Chronicle, Open the Archive and Open the Workshop, each with its shortcut.
+- The actions are New quest, New quest in an Outpost (which turns the list into the Realm's Outpost chooser), Open the Chronicle, Open the Archive, Open Lore and Open the Workshop, each with its shortcut; Reopen the last closed pane (⇧⌘T) joins them while the open quest has a closed pane to bring back.
 - On the phone, Quick open is a full-screen sheet opened by the search button of the side menu.
 
 ### Arrangements and Pins
@@ -82,6 +84,12 @@ From top to bottom:
 - When a quest is reopened and one of its panes shows an errand that has since been archived or deleted, that pane is dropped and the others keep their shape.
 - Closing a quest's last pane forgets its Arrangement on that device: the quest opens with its first pane again, and is not among the device's recent quests until it is next opened.
 - Arrangements are kept on the device and not shared between devices. A Pin is kept on the host, so it appears on every device of the Realm; where a device has no Arrangement for the quest, the Pin shows as a plain row.
+- A Pin whose Arrangement holds two panes or more shows a small map of them and the most urgent state among them; the Outpost's channel is not one of the quest's panes.
+- The Outpost's channel stands beside a quest's panes: folding or closing it takes it out of the splits, so it uses no column, and its notch on the first pane's edge brings it back to the left of every row.
+- A channel on screen stays open when a quest is opened, while a column is free for it.
+- Every pane's menu closes it, and a quest's or errand's menu also splits it right or down, pins or unpins the quest, and reopens the quest's last closed pane.
+- A split from the menu opens the new-errand pane, which is never saved; the errand it starts or the one picked there takes its place.
+- **Reopen the last closed pane** brings back, newest first, up to ten panes each quest closed or replaced since the app started.
 
 ### What belongs to a Realm
 
@@ -101,6 +109,8 @@ From top to bottom:
 
 - The panes of a quest can be split into at most 4 columns and 2 rows (8 panes), in any shape.
 - A Reply still opens its conversation to the right of its source. The owner splits a pane from its menu (Split down, Split right) or by dragging a conversation to a pane's edge, and resizes the splits by their edges.
+- Where no column is free right of its source, a conversation opens in a free slot, and with all slots taken it replaces the least recently used pane, which the window says (owner default, 2026-12-02).
+- Dragging is offered on the desktop and web by a pane's grip, which moves it to another pane's edge; dragging a conversation from a list or a reply line onto an edge is not built yet (CHG-0892).
 - A row keeps only the columns that fit at the minimum pane width (380 px); the least recently used panes fold to the notches at the edge, and one press brings a folded pane back.
 - On a phone or a narrow window one pane shows at a time ([Phone](#phone)), as the [requirement](../../requirements.md) of the same features in every app asks.
 

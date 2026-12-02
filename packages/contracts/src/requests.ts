@@ -40,6 +40,7 @@ import {
   ResolveLoreChange,
   ResolveLoreProposal,
   RestoreLoreEntry,
+  SaveLoreEntry,
   UndoLoreChange,
 } from "./loreRequests.ts";
 import { outpostRequests } from "./outpostRequests.ts";
@@ -105,6 +106,7 @@ export const Request = Schema.Union([
   DeleteLoreEntry,
   PinLoreEntry,
   RestoreLoreEntry,
+  SaveLoreEntry,
   ResolveLoreChange,
   ResolveLoreProposal,
   ReadLoreHistory,

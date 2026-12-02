@@ -29,7 +29,7 @@ export const ritualsHandlers = ({ commands }: Pick<HandlerDependencies, "command
       ),
     // The deletion erases the Ritual's whole tree and posts its own follow-ups; no outer wrap, or it would nest.
     DeleteRitual: (given) => deleteRitual(given.ritualId),
-    ListRituals: () => listRituals,
+    ListRituals: (given) => listRituals(given.realmId ?? null),
     ReadRitual: (read) => readRitual(read.missionId),
     RunRitual: (given) => commands.run(runRitual(given.ritualId)),
     UpdateRitual: (update) =>

@@ -8,6 +8,7 @@ import { useKeyboardHeight } from "./src/foundation/keyboardHeight";
 import { PageNavigation } from "./src/foundation/pageNavigation";
 import { useHostConnection } from "./src/foundation/useHostConnection";
 import { useRightPanel } from "./src/foundation/useRightPanel";
+import { CreateRealmModal, creationHostsOf, RealmCreationProvider, useRealmCreation } from "./src/realmManagement";
 import { localHostKey, RealmProvider, RealmThemeBridge, removeHostRealmCards } from "./src/realms";
 import { RitualFormNavigation } from "./src/rituals/ritualFormNavigation";
 import { AddHostModal } from "./src/shell/addHostModal";
@@ -72,7 +73,9 @@ export function App() {
       onChooseHost={hostMenu.onChoose}
     >
       <RealmThemeBridge>
-        <AppWindow connection={connection} dispatch={dispatch} hostMenu={hostMenu} location={location} />
+        <RealmCreationProvider>
+          <AppWindow connection={connection} dispatch={dispatch} hostMenu={hostMenu} location={location} />
+        </RealmCreationProvider>
       </RealmThemeBridge>
     </RealmProvider>
   );
@@ -87,6 +90,7 @@ type AppWindowProps = {
 
 function AppWindow({ connection, dispatch, hostMenu, location }: AppWindowProps) {
   const styles = useAppStyles();
+  const realmCreation = useRealmCreation();
   const {
     activeHost,
     client,
@@ -103,7 +107,7 @@ function AppWindow({ connection, dispatch, hostMenu, location }: AppWindowProps)
     setIsAddingHost,
     status,
   } = connection;
-  useRealmLocations(location, dispatch);
+  useRealmLocations(location, dispatch, hostId);
   const { openMission, openThread, place } = location;
   const rightPanel = useRightPanel(hostId, panelScopeOf(location));
   const { archiveNavigation, details, navigation, pageNavigation, ritualFormNavigation, sidebar, view } =
@@ -137,6 +141,21 @@ function AppWindow({ connection, dispatch, hostMenu, location }: AppWindowProps)
     />
   ) : null;
 
+  // Creating a Realm stands above every screen, so a host switch to its chosen host keeps it open until it is created.
+  // It steps aside while a host is being added and comes back with its draft.
+  const createRealmDialog =
+    realmCreation.isCreating && !isAddingHost ? (
+      <CreateRealmModal
+        client={client}
+        connectionFailure={status.failure}
+        hostId={hostId}
+        hosts={creationHostsOf({ computerName, hasLocalComputer: !isBrowser, hosts })}
+        onAddHost={() => setIsAddingHost(true)}
+        onCancel={realmCreation.close}
+        onChooseHost={hostMenu.onChoose}
+      />
+    ) : null;
+
   // A browser with no host has nothing to show: it pairs first.
   if (status.kind === "pairing" || (status.canPair && isAddingHost)) {
     return (
@@ -162,16 +181,19 @@ function AppWindow({ connection, dispatch, hostMenu, location }: AppWindowProps)
   }
   if (status.kind === "connecting" || client === null) {
     return (
-      <ConnectingScreen
-        addHostDialog={addHostDialog}
-        hostId={hostId}
-        hosts={hosts}
-        onChooseHost={hostMenu.onChoose}
-        onOpenAddHost={() => setIsAddingHost(true)}
-        onRetry={retry}
-        openUpdateLink={openUpdateLink}
-        status={status}
-      />
+      <>
+        <ConnectingScreen
+          addHostDialog={addHostDialog}
+          hostId={hostId}
+          hosts={hosts}
+          onChooseHost={hostMenu.onChoose}
+          onOpenAddHost={() => setIsAddingHost(true)}
+          onRetry={retry}
+          openUpdateLink={openUpdateLink}
+          status={status}
+        />
+        {createRealmDialog}
+      </>
     );
   }
   return (
@@ -218,6 +240,7 @@ function AppWindow({ connection, dispatch, hostMenu, location }: AppWindowProps)
           </ArchiveNavigation.Provider>
         </View>
         {addHostDialog}
+        {createRealmDialog}
       </HostMenuContext.Provider>
     </ActiveHostContext.Provider>
   );

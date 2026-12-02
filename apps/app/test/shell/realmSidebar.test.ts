@@ -14,6 +14,7 @@ import { ThemeProvider } from "../../src/foundation/theme";
 import { RealmSidebar, type RealmSidebarProps } from "../../src/shell/realmSidebar";
 import { ActivitySection } from "../../src/shell/realmSidebar/activitySection";
 import { filterOutposts, type OutpostLineItem, orderOutpostLine } from "../../src/shell/realmSidebar/outpostLineRules";
+import { WorkshopMenu } from "../../src/shell/realmSidebar/workshopMenu";
 
 const findAll = (node: ReactNode, matches: (props: Record<string, unknown>) => boolean): ReactElement[] => {
   if (!isValidElement(node)) return Array.isArray(node) ? node.flatMap((child) => findAll(child, matches)) : [];
@@ -274,20 +275,12 @@ describe("rendering the Realm sidebar", () => {
         ),
       );
     }
-    const pinRows = findAll(
-      pinnedTree,
-      (props) =>
-        props.accessibilityRole === "button" &&
-        typeof props.accessibilityLabel === "string" &&
-        props.accessibilityLabel.startsWith("Architecture roadmap"),
+    const pinRows = findAll(pinnedTree, (props) => "mission" in props && "isSelected" in props);
+    expect(pinRows.map((row) => (row.props as { mission: MissionSummary }).mission.title)).toContain(
+      "Architecture roadmap",
     );
-    const firstPin = pinRows[0];
-    expect(firstPin).toBeDefined();
-    expect(
-      firstPin === undefined
-        ? false
-        : (firstPin.props as { accessibilityState?: { selected?: boolean } }).accessibilityState?.selected,
-    ).toBe(true);
+    const selectedPin = pinRows.find((row) => (row.props as { isSelected: boolean }).isSelected);
+    expect((selectedPin?.props as { mission: MissionSummary } | undefined)?.mission.title).toBe("Architecture roadmap");
 
     let activityTree: ReactNode = null;
     renderToStaticMarkup(
@@ -338,17 +331,22 @@ describe("rendering the Realm sidebar", () => {
     ).toBe(true);
   });
 
-  it("hides empty Needs you, Running, and Pinned sections cleanly", () => {
+  it("shows a quiet hint for each empty section instead of hiding its label", () => {
     const markup = renderSidebar();
-    for (const heading of ["Needs you", "Running", "Pinned"]) expect(markup).not.toContain(heading);
+    for (const heading of ["Needs you", "Running", "Pinned", "Outposts"]) expect(markup).toContain(heading);
+    expect(markup).toContain("Nothing waits.");
+    expect(markup).toContain("Nothing runs.");
+    expect(markup).toContain("Nothing pinned.");
   });
 
   it("keeps the Outposts line with the Borderlands and Rituals chips even when the Realm has no Outpost", () => {
-    const markup = renderSidebar({ onNewOutpost: noop, shortcuts: [{ label: "Lore", onPress: noop }] });
-    for (const expected of ["Outposts", 'aria-label="Borderlands"', 'aria-label="Rituals"', 'aria-label="Lore"']) {
+    const markup = renderSidebar({ onNewOutpost: noop });
+    for (const expected of ["Outposts", 'aria-label="Borderlands"', 'aria-label="Rituals"']) {
       expect(markup).toContain(expected);
     }
-    expect(markup).toContain('aria-label="Visit a new outpost"');
+    // The Outposts line carries no page shortcuts anymore: Lore and the Archive live on the Workshop's menu.
+    expect(markup).not.toContain('aria-label="Lore"');
+    expect(markup).not.toContain('aria-label="Archive"');
   });
 
   it("offers to unpin a pinned quest only when it is told how", () => {
@@ -367,9 +365,31 @@ describe("rendering the Realm sidebar", () => {
     expect(renderSidebar()).not.toContain("is unreachable");
   });
 
-  it("shows the footer slot above the Workshop button", () => {
-    const markup = renderSidebar({ footerSlot: createElement("span", null, "UsageFooter") });
-    expect(markup.indexOf("UsageFooter")).toBeGreaterThan(-1);
-    expect(markup.indexOf("UsageFooter")).toBeLessThan(markup.lastIndexOf("Workshop"));
+  it("shows a refusal once, above the floating dock, and the usage ring only where it is given", () => {
+    const markup = renderSidebar({
+      notice: "The host refused the quest start.",
+      usageSlot: createElement("span", null, "UsageRingSlot"),
+    });
+    expect(markup).toContain("The host refused the quest start.");
+    expect(markup.split("The host refused the quest start.").length - 1).toBe(1);
+    expect(renderSidebar().indexOf("UsageRingSlot")).toBe(-1);
+  });
+
+  it("carries Lore and the Archive on the Workshop's menu, beside the Workshop itself", () => {
+    const markup = renderToStaticMarkup(
+      createElement(
+        ThemeProvider,
+        null,
+        createElement(WorkshopMenu, { onClose: noop, onOpenArchive: noop, onOpenLore: noop, onOpenWorkshop: noop }),
+      ),
+    );
+    for (const expected of ['aria-label="Workshop"', 'aria-label="Lore"', 'aria-label="Archive"']) {
+      expect(markup).toContain(expected);
+    }
+  });
+
+  it("shows the usage ring once", () => {
+    const markup = renderSidebar({ usageSlot: createElement("span", null, "UsageRingSlot") });
+    expect(markup.split("UsageRingSlot")).toHaveLength(2);
   });
 });

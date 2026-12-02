@@ -1,72 +1,36 @@
-import type { MissionState, ThreadState } from "@outlore/contracts";
+import { type QuickOpenActionDefinition, quickOpenActions, reopenPaneAction } from "./quickOpenActions";
+import {
+  type QuickOpenEntry,
+  type QuickOpenErrandItem,
+  type QuickOpenGroup,
+  type QuickOpenOtherHostRealm,
+  type QuickOpenOutpostItem,
+  type QuickOpenQuestItem,
+  type QuickOpenSection,
+  quickOpenSectionLabels,
+} from "./quickOpenEntries";
 
-/** The six built-in actions offered by Quick open. */
-export type QuickOpenActionId =
-  | "new-quest"
-  | "new-outpost-quest"
-  | "reopen-pane"
-  | "open-chronicle"
-  | "open-archive"
-  | "open-workshop";
-
-/** One built-in action with its label and keyboard shortcut hint. */
-export type QuickOpenActionDefinition = {
-  readonly id: QuickOpenActionId;
-  readonly label: string;
-  readonly shortcut: string;
-};
-
-/** The six agreed Quick open actions in display order. */
-export const quickOpenActions: readonly QuickOpenActionDefinition[] = [
-  { id: "new-quest", label: "New quest", shortcut: "⌘N" },
-  { id: "new-outpost-quest", label: "New quest in an Outpost", shortcut: "⇧⌘N" },
-  { id: "reopen-pane", label: "Reopen the last closed pane", shortcut: "⇧⌘T" },
-  { id: "open-chronicle", label: "Open the Chronicle", shortcut: "⌘1" },
-  { id: "open-archive", label: "Open the Archive", shortcut: "⇧⌘A" },
-  { id: "open-workshop", label: "Open the Workshop", shortcut: "⌘," },
-];
-
-/** The section buckets Quick open groups ranked entries into. */
-export type QuickOpenSection = "recent" | "current" | "otherRealms" | "otherHosts" | "actions";
-
-/** Display titles for each Quick open section. */
-export const quickOpenSectionLabels = {
-  actions: "Actions",
-  current: "This Realm",
-  otherHosts: "Other hosts",
-  otherRealms: "Other Realms",
-  recent: "Recent",
-} as const satisfies Record<QuickOpenSection, string>;
-
-/** A quest candidate passed into the Quick open ranker. */
-export type QuickOpenQuestItem = {
-  readonly id: string;
-  readonly outpostName: string | null;
-  readonly realmId: string;
-  readonly realmName: string;
-  readonly state?: MissionState | ThreadState;
-  readonly title: string;
-};
-
-/** An Outpost candidate in the current Realm passed into the Quick open ranker. */
-export type QuickOpenOutpostItem = {
-  readonly id: string;
-  readonly name: string;
-  readonly realmId: string;
-};
-
-/** A cached Realm card from another host searched by name only. */
-export type QuickOpenOtherHostRealm = {
-  readonly hostId: string;
-  readonly hostName: string;
-  readonly isReachable: boolean;
-  readonly realmId: string;
-  readonly realmName: string;
-};
+export type { QuickOpenActionDefinition, QuickOpenActionId } from "./quickOpenActions";
+// The entry types stay reachable from here, where the first batches imported them.
+export type {
+  QuickOpenEntry,
+  QuickOpenErrandItem,
+  QuickOpenGroup,
+  QuickOpenOtherHostRealm,
+  QuickOpenOutpostItem,
+  QuickOpenQuestItem,
+  QuickOpenSection,
+} from "./quickOpenEntries";
 
 /** The inputs required to rank Quick open results. */
 export type QuickOpenInput = {
+  /** Whether the open quest has a closed pane to bring back, which adds that action. */
+  readonly canReopenPane?: boolean;
   readonly currentRealmId: string;
+  /** The current Realm's errands the host found for the query. */
+  readonly errands?: readonly QuickOpenErrandItem[];
+  /** Whether the list is the Outposts to start a quest in, after "New quest in an Outpost". */
+  readonly isChoosingOutpost?: boolean;
   readonly otherHostRealms: readonly QuickOpenOtherHostRealm[];
   readonly outposts: readonly QuickOpenOutpostItem[];
   readonly query: string;
@@ -74,63 +38,11 @@ export type QuickOpenInput = {
   readonly recentQuestIds: readonly string[];
 };
 
-/** A ranked entry rendered in the Quick open list. */
-export type QuickOpenEntry =
-  | {
-      readonly _tag: "Quest";
-      readonly id: string;
-      readonly isCurrentRealm: boolean;
-      readonly questId: string;
-      readonly realmId: string;
-      readonly realmName?: string;
-      readonly section: "recent" | "current" | "otherRealms";
-      readonly state?: MissionState | ThreadState;
-      readonly subtitle: string;
-      readonly title: string;
-    }
-  | {
-      readonly _tag: "Outpost";
-      readonly id: string;
-      readonly outpostId: string;
-      readonly realmId: string;
-      readonly realmName?: string;
-      readonly section: "current";
-      readonly state?: MissionState | ThreadState;
-      readonly subtitle: string;
-      readonly title: string;
-    }
-  | {
-      readonly _tag: "OtherHostRealm";
-      readonly hostId: string;
-      readonly id: string;
-      readonly isReachable: boolean;
-      readonly realmId: string;
-      readonly realmName?: string;
-      readonly section: "otherHosts";
-      readonly state?: MissionState | ThreadState;
-      readonly subtitle: string;
-      readonly title: string;
-    }
-  | {
-      readonly _tag: "Action";
-      readonly actionId: QuickOpenActionId;
-      readonly id: QuickOpenActionId;
-      readonly realmName?: string;
-      readonly section: "actions";
-      readonly shortcut: string;
-      readonly state?: MissionState | ThreadState;
-      readonly subtitle: null;
-      readonly title: string;
-    };
-
-/** One contiguous section group of ranked Quick open entries. */
-export type QuickOpenGroup = {
-  readonly entries: readonly QuickOpenEntry[];
-  readonly label: string;
-  readonly section: QuickOpenSection;
-};
-
 const matchesQuery = (text: string | null, needle: string): boolean => text?.toLowerCase().includes(needle) ?? false;
+
+// Reopening stands after the two ways of starting a quest, where the agreed list has it.
+const actionsOf = (input: QuickOpenInput): readonly QuickOpenActionDefinition[] =>
+  input.canReopenPane === true ? quickOpenActions.toSpliced(2, 0, reopenPaneAction) : quickOpenActions;
 
 const questEntryOf = (
   quest: QuickOpenQuestItem,
@@ -142,11 +54,13 @@ const questEntryOf = (
   isCurrentRealm,
   questId: quest.id,
   realmId: quest.realmId,
+  ...(isCurrentRealm || quest.crest === undefined ? {} : { crest: quest.crest }),
   ...(isCurrentRealm ? {} : { realmName: quest.realmName }),
   section,
   ...(quest.state !== undefined ? { state: quest.state } : {}),
   subtitle: quest.outpostName ?? "Borderlands",
   title: quest.title,
+  topThreadId: quest.topThreadId ?? null,
 });
 
 const actionEntryOf = (action: QuickOpenActionDefinition): QuickOpenEntry => ({
@@ -154,14 +68,42 @@ const actionEntryOf = (action: QuickOpenActionDefinition): QuickOpenEntry => ({
   actionId: action.id,
   id: action.id,
   section: "actions",
-  shortcut: action.shortcut,
   subtitle: null,
   title: action.label,
 });
 
+const errandEntryOf = (errand: QuickOpenErrandItem): QuickOpenEntry => ({
+  _tag: "Errand",
+  id: `errand:${errand.threadId}`,
+  missionId: errand.missionId,
+  section: "current",
+  state: errand.state,
+  subtitle: `${errand.outpostName ?? "Borderlands"} · ${errand.questTitle}`,
+  threadId: errand.threadId,
+  title: errand.title,
+});
+
+// An empty field lists every Outpost of the Realm, which is what choosing where to start a quest needs.
+const outpostEntriesOf = (input: QuickOpenInput, needle: string): QuickOpenEntry[] =>
+  input.outposts
+    .filter(
+      (outpost) =>
+        outpost.realmId === input.currentRealmId && (needle.length === 0 || matchesQuery(outpost.name, needle)),
+    )
+    .map((outpost) => ({
+      _tag: "Outpost" as const,
+      id: `outpost:${outpost.id}`,
+      outpostId: outpost.id,
+      realmId: outpost.realmId,
+      section: "current" as const,
+      subtitle: "Outpost",
+      title: outpost.name,
+    }));
+
 /** Ranks Quick open entries for the current query across recent quests, current Realm, other Realms, other hosts, and actions. */
 export function rankQuickOpen(input: QuickOpenInput): readonly QuickOpenEntry[] {
   const needle = input.query.trim().toLowerCase();
+  if (input.isChoosingOutpost === true) return outpostEntriesOf(input, needle);
   if (needle.length === 0) {
     const questById = new Map(input.quests.map((quest) => [quest.id, quest] as const));
     const seenIds = new Set<string>();
@@ -174,7 +116,7 @@ export function rankQuickOpen(input: QuickOpenInput): readonly QuickOpenEntry[] 
         recentEntries.push(questEntryOf(quest, "recent", quest.realmId === input.currentRealmId));
       }
     }
-    return [...recentEntries, ...quickOpenActions.map(actionEntryOf)];
+    return [...recentEntries, ...actionsOf(input).map(actionEntryOf)];
   }
 
   const currentQuests: QuickOpenEntry[] = [];
@@ -194,17 +136,11 @@ export function rankQuickOpen(input: QuickOpenInput): readonly QuickOpenEntry[] 
     }
   }
 
-  const currentOutposts: QuickOpenEntry[] = input.outposts
-    .filter((outpost) => outpost.realmId === input.currentRealmId && matchesQuery(outpost.name, needle))
-    .map((outpost) => ({
-      _tag: "Outpost" as const,
-      id: `outpost:${outpost.id}`,
-      outpostId: outpost.id,
-      realmId: outpost.realmId,
-      section: "current" as const,
-      subtitle: "Outpost",
-      title: outpost.name,
-    }));
+  // The host's errand search already matched the query; the ranker keeps only titles that match, as it does for quests.
+  const currentErrands = (input.errands ?? [])
+    .filter((errand) => matchesQuery(errand.title, needle))
+    .map(errandEntryOf);
+  const currentOutposts = outpostEntriesOf(input, needle);
 
   // Other hosts are matched by Realm name only, because only one host link is open at a time.
   const otherHosts: QuickOpenEntry[] = input.otherHostRealms
@@ -221,9 +157,18 @@ export function rankQuickOpen(input: QuickOpenInput): readonly QuickOpenEntry[] 
       title: realm.realmName,
     }));
 
-  const matchingActions = quickOpenActions.filter((action) => matchesQuery(action.label, needle)).map(actionEntryOf);
+  const matchingActions = actionsOf(input)
+    .filter((action) => matchesQuery(action.label, needle))
+    .map(actionEntryOf);
 
-  return [...currentQuests, ...currentOutposts, ...otherRealmQuests, ...otherHosts, ...matchingActions];
+  return [
+    ...currentQuests,
+    ...currentErrands,
+    ...currentOutposts,
+    ...otherRealmQuests,
+    ...otherHosts,
+    ...matchingActions,
+  ];
 }
 
 /** Groups a ranked list of Quick open entries into contiguous sections preserving order. */

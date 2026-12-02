@@ -1,6 +1,6 @@
 import { fontSizes, fonts, makeThemedStyles, radii } from "../../foundation/theme";
 
-/** Reactive styles for the single-row Outposts strip, overflow filter list, and quest flyout. */
+/** Reactive styles for the Outposts line's calm chips, its overflow filter list, and the quest flyout. */
 export const useOutpostLineStyles = makeThemedStyles((colors) => ({
   action: { flex: 1, justifyContent: "center", minHeight: 28 },
   actionLabel: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
@@ -9,16 +9,25 @@ export const useOutpostLineStyles = makeThemedStyles((colors) => ({
   actionsRow: { flexDirection: "row", gap: 6, paddingTop: 4 },
   badge: { backgroundColor: colors.controlActive, borderRadius: radii.pill, paddingHorizontal: 5, paddingVertical: 1 },
   badgeText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
-  chip: { flexShrink: 1, gap: 4, minHeight: 26 },
-  chipActive: { backgroundColor: colors.controlActive, borderColor: colors.accent },
+  chip: {
+    alignItems: "center",
+    backgroundColor: colors.control,
+    borderRadius: radii.pill,
+    flexDirection: "row",
+    flexShrink: 1,
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  chipActive: { backgroundColor: colors.accent },
   chipText: {
     color: colors.onGround,
     flexShrink: 1,
     fontFamily: fonts.sans,
-    fontSize: fontSizes.xs,
+    fontSize: fontSizes.sm,
     fontWeight: "500",
   },
-  chipTextActive: { color: colors.text, fontWeight: "600" },
+  chipTextActive: { color: colors.onAccent, fontWeight: "600" },
   container: { gap: 6 },
   control: {
     alignItems: "center",
@@ -65,7 +74,7 @@ export const useOutpostLineStyles = makeThemedStyles((colors) => ({
   },
   itemText: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   muted: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
-  outpostChip: { maxWidth: 112 },
+  newOutpostText: { color: colors.textMuted, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   overflowChip: { flexShrink: 0 },
   panel: {
     backgroundColor: colors.canvas,
@@ -78,5 +87,5 @@ export const useOutpostLineStyles = makeThemedStyles((colors) => ({
   panelHeader: { alignItems: "center", flexDirection: "row", gap: 8, justifyContent: "space-between" },
   panelTitle: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
   pinDot: { backgroundColor: colors.accent, borderRadius: radii.pill, height: 5, width: 5 },
-  row: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 4, paddingHorizontal: 8 },
+  row: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 5, paddingHorizontal: 8 },
 }));

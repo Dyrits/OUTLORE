@@ -114,7 +114,7 @@ A message in a quest's, an errand's or a channel's conversation, as the Missives
 _Avoid_: Message (for the tab's name)
 
 **Pane**:
-One conversation column. Desktop shows up to three, in channel, quest, and errand order. [Conversation panes](capabilities/conversation-panes/specifications.md)
+One conversation on screen. The desktop splits a quest's panes into up to 4 columns and 2 rows, beside which its Outpost's channel can stand. [Conversation panes](capabilities/conversation-panes/specifications.md), [Realm workspaces: Splits](capabilities/realm-workspaces/specifications.md#splits)
 _Avoid_: Panel (the details column and the sidebars are panels), window, tab
 
 **Reply line**:
@@ -243,6 +243,10 @@ _Avoid_: Layout (taken by Islands and Flat), saved view, workspace
 **Pin**:
 A shortcut in the sidebar to an Outpost or to a quest's Arrangement. Unpinning removes only the shortcut, never the quest or its remembered Arrangement.
 _Avoid_: Favorite, bookmark
+
+**Quick open**:
+The search window opened over the panes (from the sidebar's search field, ⌘K or ⌘T) that reaches quests, errands, Outposts, other Realms and actions by name (CHG-0867, mounted in CHG-0891).
+_Avoid_: Command palette, launcher
 
 **Borderlands**:
 The sidebar section and stored placement for quests with no realm (from 0.3.0-Alpha, no Outpost: each Realm has its own Borderlands).

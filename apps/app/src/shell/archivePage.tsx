@@ -9,6 +9,7 @@ import { useServiceQuery } from "../foundation/useServiceQuery";
 import { matchingArchivedOutpostsOf } from "../outposts/outpostArchive";
 import { OutpostRecoveryModal } from "../outposts/outpostRecoveryModal";
 import { MissionCard } from "../quests/board";
+import { ArchivedRealms } from "../realmManagement";
 import { isInRealm, useRealms } from "../realms";
 import { Button } from "../ui/button";
 
@@ -95,6 +96,8 @@ export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpe
             </View>
           </>
         )}
+        {/* Archived Realms belong to the host, not one Realm, so the Archive lists every one of them. */}
+        <ArchivedRealms client={client} />
         {data !== null && outposts.data !== null && shown.length === 0 && data.missions.length === 0 && (
           <Text style={styles.muted}>
             {search.trim() === "" ? "No archived outposts or quests." : "No matches. Try another search."}

@@ -1,0 +1,47 @@
+import { join } from "node:path";
+import { describe, expect, it } from "@effect/vitest";
+import { defaultRealmId } from "@outlore/contracts";
+import { Effect } from "effect";
+import { approvedCall, guildmaster } from "../fixtures/guildmaster.ts";
+import { makeRealm } from "../fixtures/realms.ts";
+import { call } from "../fixtures/service.ts";
+import { setUp } from "../fixtures/workspaces.ts";
+
+// A Realm lists the Rituals of all its Outposts (realm-workspaces, What belongs to a Realm).
+
+describe("listing the Rituals of one Realm", () => {
+  it.live("lists only the Rituals of the Outposts of the Realm asked for", () => {
+    const { home, layer } = setUp();
+    return Effect.gen(function* () {
+      const pro = yield* makeRealm("Pro");
+      yield* call({ _tag: "CreateOutpost", name: "work", path: join(home, "app"), realmId: pro.id });
+      yield* call({ _tag: "CreateOutpost", name: "home", path: join(home, "app", "lib"), realmId: defaultRealmId });
+      const chronicler = yield* guildmaster;
+      for (const [outpost, title] of [
+        ["work", "Digest"],
+        ["home", "Chores"],
+      ] as const) {
+        yield* approvedCall(chronicler, "create_ritual", {
+          instruction: "Say hello",
+          outpost,
+          schedule: { _tag: "Hourly", hours: 1 },
+          title,
+        });
+      }
+      const inPro = yield* call({ _tag: "ListRituals", realmId: pro.id });
+      const inDefault = yield* call({ _tag: "ListRituals", realmId: defaultRealmId });
+      const everywhere = yield* call({ _tag: "ListRituals" });
+      expect(inPro.map((ritual) => ritual.title)).toEqual(["Digest"]);
+      expect(inDefault.map((ritual) => ritual.title)).toEqual(["Chores"]);
+      expect(everywhere.map((ritual) => ritual.title).toSorted()).toEqual(["Chores", "Digest"]);
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.live("lists nothing for a Realm whose Outposts hold no Ritual", () => {
+    const { layer } = setUp();
+    return Effect.gen(function* () {
+      const empty = yield* makeRealm("Empty");
+      expect(yield* call({ _tag: "ListRituals", realmId: empty.id })).toEqual([]);
+    }).pipe(Effect.provide(layer));
+  });
+});

@@ -72,6 +72,8 @@ export const phoneQuickOpenChoiceOf = (
       realmId: entry.realmId,
       shouldSwitchRealm: entry.realmId !== currentRealmId,
     };
+  // The sheet is not given errands to search, so a row of one never appears.
+  if (entry._tag === "Errand") return null;
   if (entry._tag === "Outpost") return { kind: "outpost", outpostId: entry.outpostId, title: entry.title };
   if (entry._tag === "OtherHostRealm") return { hostId: entry.hostId, kind: "otherHostRealm", realmId: entry.realmId };
   return { actionId: entry.actionId, kind: "action" };

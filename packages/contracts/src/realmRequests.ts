@@ -1,7 +1,16 @@
 import { Schema } from "effect";
 import { CompanionPresets, Tier } from "./companions.ts";
 import { MissionId, RealmId, WorkspaceId } from "./ids.ts";
-import { Realm, RealmActivity, RealmCrest, RealmDeletePreview, RealmLook, RealmName, RealmTheme } from "./realms.ts";
+import {
+  ErrandMatch,
+  Realm,
+  RealmActivity,
+  RealmCrest,
+  RealmDeletePreview,
+  RealmLook,
+  RealmName,
+  RealmTheme,
+} from "./realms.ts";
 
 // Requests for top-level Realm workspaces, host-side Pins, and Realm activity (realm-workspaces, Batch 2).
 
@@ -77,6 +86,13 @@ export const ReadRealmActivity = Schema.TaggedStruct("ReadRealmActivity", {
   realmId: RealmId,
 });
 
+/** Finds the errands of a Realm's open and done quests whose title holds the text, for Quick open. */
+export const SearchErrands = Schema.TaggedStruct("SearchErrands", {
+  realmId: RealmId,
+  /** Matched against errand titles, ignoring case; blank matches nothing. */
+  search: Schema.String,
+});
+
 /** Every Realm and Pin request, spread into the main Request union. */
 export const realmRequests = [
   ListRealms,
@@ -91,6 +107,7 @@ export const realmRequests = [
   PinOutpost,
   PinQuest,
   ReadRealmActivity,
+  SearchErrands,
 ] as const;
 
 /** Result schemas for every Realm and Pin request, spread into Results. */
@@ -106,5 +123,6 @@ export const realmResults = {
   ReadRealmActivity: RealmActivity,
   ReorderRealms: Schema.Null,
   RestoreRealm: Realm,
+  SearchErrands: Schema.Array(ErrandMatch),
   UpdateRealm: Realm,
 } as const;

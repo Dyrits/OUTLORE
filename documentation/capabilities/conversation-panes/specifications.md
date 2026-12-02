@@ -1,6 +1,7 @@
 # Conversation panes
 
-From 0.3.0-Alpha, the [realm-workspaces specifications](../realm-workspaces/specifications.md) (agreed, not built) replace the fixed chain of at most three panes by splits of up to 4 columns and 2 rows, and the sidebar's quest tree by pinned Arrangements and an Outposts line.
+From 0.3.0-Alpha, the [realm-workspaces specifications](../realm-workspaces/specifications.md) replace the fixed chain of at most three panes by splits of up to 4 columns and 2 rows, and the sidebar's quest tree by pinned Arrangements and an Outposts line.
+The splits are built on the desktop and wide web (CHG-0892): where this document speaks of a chain of at most three panes, of one errand pane at a time, or of widths shared by all quests, the [Arrangements](../realm-workspaces/specifications.md#arrangements-and-pins) and [Splits](../realm-workspaces/specifications.md#splits) rules hold instead.
 
 ## Problem and outcome
 
@@ -74,7 +75,7 @@ Quests with errands show their fold chevron even when collapsed and the pointer 
   - In a realm or Borderlands channel, casual chat receives an in-channel reply with no quest; when a message calls for a quest and no existing quest matches, the channel's Companion directly opens the quest anchored to the owner's message using the channel's current Companion configuration (no second proposal bubble, no confirmation card), and the quest pane opens beside the channel.
   - In the global Chronicler conversation, a quest Chronicler proposes still hangs under Chronicler's proposal message with its confirmation card, as [today](../mission-coordination/specifications.md#chronicler-the-assistant-chg-0173).
   - When the owner supplies an opening request as part of creating the quest, the request appears in the channel with the reply line under it.
-  - A Reply on a message of the Chronicle opens an empty quest at once, hung under the message replied to, and opens its pane; its own composer takes the first message and no box opens at the bottom of the Chronicle.
+  - A Reply on a message of the Chronicle opens an empty quest at once, hung under the message replied to, and opens its pane; its own composer takes the first message and no box opens at the bottom of the Chronicle. With no Outpost chosen, the quest goes in the Borderlands of the Realm the owner replies from (CHG-0893).
   - When the owner creates an empty quest, the first message they send from its composer is also copied to the channel, where it becomes the quest's anchor and shows the reply line. The copy is conversation only: it wakes and tells no one, and only the quest answers. Later messages stay in the quest.
   - The opening of an empty quest still appears in Chronicle History.
   - Moving a quest to another realm moves the message it came from with it, into that realm's channel, under the existing [move confirmation](../mission-tracking/specifications.md#quest-placement-and-moves).
