@@ -100,7 +100,7 @@ const useLocalStyles = makeThemedStyles((colors) => {
     cardDone: { opacity: 0.8 },
     cardHovered: { borderColor: colors.highlight, opacity: 1 },
     cardMain: { gap: 4 },
-    cardSelected: { borderColor: colors.accent },
+    cardSelected: { borderColor: colors.accentText },
     cardTitle: {
       color: colors.text,
       fontFamily: fonts.sans,

@@ -245,7 +245,7 @@ const useLocalStyles = makeThemedStyles((colors) => {
     pressed: { backgroundColor: colors.controlHover },
     primaryBadge: {
       backgroundColor: colors.accentSoft,
-      borderColor: colors.accent,
+      borderColor: colors.accentText,
       borderRadius: radii.pill,
       borderWidth: 1,
       paddingHorizontal: 8,

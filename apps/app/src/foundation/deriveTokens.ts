@@ -11,7 +11,7 @@ import { customPaletteOf } from "./customTokens";
 import { avoidWarmMud, clampSurfaceForContrast } from "./oklch";
 import { type Palette, palettes } from "./palettes";
 import { keepReadable } from "./readableTokens";
-import { themeSlugOf } from "./themeRules";
+import { defaultGradientAngle, themeSlugOf } from "./themeRules";
 
 // Pure token derivation for Classic and Custom OKLCH Realm themes with guaranteed WCAG 2.1 contrast (CHG-0868, ADR 0031).
 
@@ -59,9 +59,9 @@ export const stateTonesOf = (palette: Palette): StateTones => ({
 const formatGradientCss = (gradient: CustomThemeGradient, stops: ReadonlyArray<string>): string => {
   const parts = gradient.stops.map((stop, index) => `${stops[index] ?? stops[0]} ${Math.round(stop.position * 100)}%`);
   if (gradient.type === "Radial") return `radial-gradient(circle at 30% 20%, ${parts.join(", ")})`;
-  if (gradient.type === "Angular")
-    return `conic-gradient(from ${Math.round(gradient.angle ?? 0)}deg, ${parts.join(", ")})`;
-  return `linear-gradient(${Math.round(gradient.angle ?? 135)}deg, ${parts.join(", ")})`;
+  const angle = Math.round(gradient.angle ?? defaultGradientAngle);
+  if (gradient.type === "Angular") return `conic-gradient(from ${angle}deg, ${parts.join(", ")})`;
+  return `linear-gradient(${angle}deg, ${parts.join(", ")})`;
 };
 
 const backdropGradientOf = (
@@ -156,7 +156,7 @@ export function shuffleCustomTheme(base: ClassicThemeName, seed: number): Extrac
     base,
     contrast,
     gradient: {
-      angle: 135,
+      angle: defaultGradientAngle,
       stops: [
         { hue, position: 0 },
         { hue: secondHue, position: 1 },

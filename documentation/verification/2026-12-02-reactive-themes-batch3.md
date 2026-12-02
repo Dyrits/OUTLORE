@@ -22,12 +22,17 @@ Date: 2026-12-02. Starting revision: `6cf811a6` (`worktree/realms-redesign-batch
 bunx biome check packages apps
 bun run typecheck
 bun run test \
+  apps/app/test/conversation/choiceBubbleViews.test.ts \
   apps/app/test/foundation/palettes.test.ts \
-  apps/app/test/foundation/classicPalettes.test.ts \
   apps/app/test/foundation/oklch.test.ts \
   apps/app/test/foundation/deriveTokens.test.ts \
-  apps/app/test/foundation/themeProvider.test.ts \
+  apps/app/test/foundation/themeContext.test.ts \
   apps/app/test/foundation/themeRules.test.ts \
+  apps/app/test/foundation/themeReadability.test.ts \
+  apps/app/test/foundation/themeSettings.test.ts \
+  apps/app/test/foundation/accentUse.test.ts \
+  apps/app/test/settings/themeEditorRules.test.ts \
+  apps/app/test/settings/customThemeRows.test.ts \
   apps/desktop/test/appIcon.test.ts \
   apps/desktop/test/packaging.test.ts
 bun run test apps/app/test/ apps/desktop/test/
@@ -42,6 +47,13 @@ The acceptance is now checked by `apps/app/test/foundation/themeReadability.test
 
 C1's licence claim was refined after primary-source provenance verification ([`classic-theme-palettes-2026-12-02.md`](../research/classic-theme-palettes-2026-12-02.md)): Tokyo Night Day comes from `folke/tokyonight.nvim` under Apache-2.0, whose notice now ships as `apps/desktop/assets/tokyonight-nvim.LICENSE`, in `apps/desktop/electron-builder.yml`, and in `apps/app/public/third-party-notices.txt`, checked by `apps/desktop/test/packaging.test.ts`.
 `themeProvider.test.ts` was renamed to `themeContext.test.ts`, `classicPalettes.test.ts` was merged into `palettes.test.ts`, `apps/app/test/settings/themeEditorRules.test.ts` was added, and `apps/app/src/foundation/colorScheme.ts` was deleted; see [CHG-0880](../changelog/0.3.0-Alpha.md).
+
+## Update (CHG-0887)
+
+CodeRabbit's later review of PR #17 found pairs the readability check did not cover (muted text on `accentSoft`, control outlines drawn in the accent, accent text, check marks on the accent) and a clamp that stopped short of white and black; `themeReadability.test.ts`, `oklch.test.ts` and `accentUse.test.ts` now cover them.
+The gap beside Islands now paints the page's Custom backdrop under a translucent shadow veil (`themeSettings.test.ts`), and every Custom editor control names its exact value aloud while the editor previews the backdrop beside its controls (`customThemeRows.test.ts`).
+The MIT notice of `rose-pine/palette` now ships beside the theme project's in both distributions.
+The "Reproduce" command below was corrected to the current test files; see [CHG-0887](../changelog/0.3.0-Alpha.md).
 
 ## Not verified here
 

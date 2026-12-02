@@ -31,10 +31,9 @@ export const controlStylesOf = (colors: Palette) => {
     button: {
       alignItems: "center",
       alignSelf: "flex-end",
+      ...outline,
       ...round,
       backgroundColor: colors.accent,
-      borderColor: colors.accent,
-      borderWidth: 1,
       justifyContent: "center",
       paddingHorizontal: 14,
       paddingVertical: 6,

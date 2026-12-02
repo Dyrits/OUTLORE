@@ -166,47 +166,6 @@ export function Menu<T extends string | null>({
   );
 }
 
-/** One step on an ordered scale, such as effort: a line with a stop per option and the chosen one filled. */
-export function Steps<T extends string>({
-  accessibilityLabel,
-  options,
-  value,
-  label,
-  onChange,
-}: {
-  accessibilityLabel: string;
-  options: ReadonlyArray<T>;
-  value: T;
-  label: (option: T) => string;
-  onChange: (option: T) => void;
-}) {
-  const local = useLocalStyles();
-  return (
-    <View accessibilityLabel={accessibilityLabel} accessibilityRole="adjustable" style={local.steps}>
-      <View style={[local.stepsLine, { left: `${50 / options.length}%`, right: `${50 / options.length}%` }]} />
-      <View style={local.stepsRow}>
-        {options.map((option) => {
-          const isSelected = option === value;
-          return (
-            <Pressable
-              accessibilityRole="radio"
-              accessibilityState={{ checked: isSelected }}
-              key={option}
-              onPress={() => onChange(option)}
-              style={local.step}
-            >
-              <View style={isSelected ? local.knob : local.tick} />
-              <Text numberOfLines={1} style={[local.stepText, isSelected && local.stepTextSelected]}>
-                {label(option)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
 const useLocalStyles = makeThemedStyles((colors) => {
   const outline = outlineOf(colors);
   return {
@@ -238,28 +197,12 @@ const useLocalStyles = makeThemedStyles((colors) => {
     // placed above its button (a composer at the window's foot) was pushed out of the window.
     floating: { position: "absolute", top: "auto" },
     itemHovered: { backgroundColor: colors.controlHover },
-    knob: {
-      ...outline,
-      backgroundColor: colors.accent,
-      borderRadius: 9,
-      height: 18,
-      marginTop: 1,
-      width: 18,
-    },
     segment: { flexShrink: 1, paddingHorizontal: 12, paddingVertical: 6 },
     segmentDivided: { borderColor: colors.borderStrong, borderLeftWidth: 1.5 },
     segmented: { ...outline, ...round, alignSelf: "flex-start", flexDirection: "row", overflow: "hidden" },
     segmentSelected: { backgroundColor: colors.accent },
     segmentText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "500" },
     segmentTextSelected: { color: colors.onAccent, fontWeight: "600" },
-    step: { alignItems: "center", flex: 1, gap: 4 },
-    steps: { alignSelf: "stretch", maxWidth: 420, paddingTop: 2 },
-    // The line runs between the first and last stops' centers (set inline): each stop takes an equal share of the row.
-    stepsLine: { borderColor: colors.borderStrong, borderTopWidth: 1.5, position: "absolute", top: 11 },
-    stepsRow: { flexDirection: "row" },
-    stepText: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
-    stepTextSelected: { color: colors.accentText, fontWeight: "700" },
-    tick: { backgroundColor: colors.borderStrong, height: 12, marginTop: 4, width: 1.5 },
     titleButton: { paddingHorizontal: 0, paddingVertical: 0 },
     titleHighlight: { borderRadius: radii.lg, ...(Platform.OS === "web" && { cornerShape: "squircle" }) },
     titleText: { flexShrink: 1 },
