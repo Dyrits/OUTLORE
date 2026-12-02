@@ -13,7 +13,8 @@ export type FlyoutMissions = { readonly items: ReadonlyArray<MissionSummary>; re
 const isInFlyout = (mission: MissionSummary, target: FlyoutTarget): boolean => {
   if (target.kind === "rituals") return mission.ritual !== null;
   if (target.kind === "borderlands") return mission.workspaceId === null && mission.ritual === null;
-  return mission.workspaceId === target.id;
+  // The Rituals of an Outpost are listed by the Rituals flyout, so their runs are no errands of the Outpost's quests.
+  return mission.workspaceId === target.id && mission.ritual === null;
 };
 
 /** The most recently active quests of a flyout, at most `limit`, with the count of all of them. */
@@ -27,6 +28,10 @@ export const flyoutMissionsOf = (
     .sort((current, next) => next.lastActivityAt - current.lastActivityAt || current.title.localeCompare(next.title));
   return { items: all.slice(0, limit), total: all.length };
 };
+
+/** The label of the row that opens all the Rituals when the flyout shows `shown` of `total`, or null when it shows them all. */
+export const seeAllLabelOf = (total: number, shown: number): string | null =>
+  total > shown ? `See all ${total} Rituals` : null;
 
 /** Whether two flyout targets are the same place. */
 export const isSameFlyoutTarget = (current: FlyoutTarget, next: FlyoutTarget | null): boolean => {
@@ -49,6 +54,8 @@ export type FlyoutHandlers = {
   readonly onOpenBorderlands?: (() => void) | undefined;
   readonly onOpenChannel: (outpostId: WorkspaceId) => void;
   readonly onPinOutpost?: ((outpostId: WorkspaceId, isPinned: boolean) => void) | undefined;
+  /** Opens the Workshop, where the Realm's Realms section lists all its Rituals. */
+  readonly onSeeRituals?: (() => void) | undefined;
 };
 
 /** The actions one flyout offers, each left out when it is not given or its place has no such action. */
@@ -56,12 +63,13 @@ export type FlyoutActions = {
   readonly onNewQuest?: (() => void) | undefined;
   readonly onNewRitual?: (() => void) | undefined;
   readonly onOpenChannel?: (() => void) | undefined;
+  readonly onSeeAll?: (() => void) | undefined;
   readonly onTogglePin?: (() => void) | undefined;
 };
 
-/** The actions of a flyout, aimed at the place it lists; the Rituals of a Realm are no one place, so theirs offers none. */
+/** The actions of a flyout, aimed at the place it lists; the Rituals of a Realm are no one place, so theirs offers only to see them all. */
 export const flyoutActionsOf = (target: FlyoutTarget, handlers: FlyoutHandlers, isPinned: boolean): FlyoutActions => {
-  if (target.kind === "rituals") return {};
+  if (target.kind === "rituals") return { onSeeAll: handlers.onSeeRituals };
   if (target.kind === "borderlands") {
     return { onNewQuest: handlers.onNewQuestInBorderlands, onOpenChannel: handlers.onOpenBorderlands };
   }

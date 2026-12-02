@@ -23,6 +23,7 @@ const mountAsks = (initial: Partial<Asks>) => {
   const heard: string[] = [];
   const actions: PaneActions = {
     close: ignore,
+    dropConversation: ignore,
     expand: ignore,
     focus: ignore,
     fold: ignore,

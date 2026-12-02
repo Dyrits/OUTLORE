@@ -1,10 +1,13 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
 import { useMemo, useRef } from "react";
+import type { DraggedConversation } from "../ui/conversationDragTypes";
 import type { DropEdge } from "./arrangement";
 
 /** What the controls of a pane ask of the quest's panes. */
 export type PaneActions = {
   readonly close: (paneId: string) => void;
+  /** Puts a conversation dragged from a list on an edge of a pane: moves its pane, or opens it there. */
+  readonly dropConversation: (conversation: DraggedConversation, targetPaneId: string, edge: DropEdge) => void;
   readonly expand: (paneId: string) => void;
   readonly focus: (paneId: string) => void;
   readonly fold: (paneId: string) => void;
@@ -32,6 +35,8 @@ export function useStableActions(actions: PaneActions): PaneActions {
   return useMemo<PaneActions>(
     () => ({
       close: (paneId) => latest.current.close(paneId),
+      dropConversation: (conversation, targetPaneId, edge) =>
+        latest.current.dropConversation(conversation, targetPaneId, edge),
       expand: (paneId) => latest.current.expand(paneId),
       focus: (paneId) => latest.current.focus(paneId),
       fold: (paneId) => latest.current.fold(paneId),

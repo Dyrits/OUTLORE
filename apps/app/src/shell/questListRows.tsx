@@ -20,6 +20,7 @@ import { EndingConfirmation } from "../quests/missionActions";
 import { DeleteRitualButton, outpostArchivedNotice } from "../rituals/ritualCard";
 import { nextRunLabelOf, scheduleLabelOf } from "../rituals/ritualLabels";
 import { isOutpostArchivedOf } from "../rituals/ritualRow";
+import { ConversationDragSource } from "../ui/conversationDrag";
 import { agoOf } from "./questRecency";
 import { questListRowsOf } from "./questTree";
 import { ArchiveIcon, DeleteIcon } from "./railActions";
@@ -27,6 +28,7 @@ import { ArchiveIcon, DeleteIcon } from "./railActions";
 /** The shared compact quest and errand row, indented beneath its parent. */
 function QuestLine({
   depth,
+  drag,
   harness,
   isArchived = false,
   isOpen,
@@ -40,6 +42,8 @@ function QuestLine({
   title,
 }: {
   depth: number;
+  /** The conversation the row is picked up as, to drop it on a pane's edge. */
+  drag: { missionId: MissionId; threadId: ThreadId };
   harness: MissionSummary["harness"];
   /** Whether the quest is archived, which the line says in place of an archive button. */
   isArchived?: boolean;
@@ -58,57 +62,59 @@ function QuestLine({
   const local = useLocalStyles();
   const tone = stateTones[state];
   return (
-    <Pressable
-      accessibilityLabel={title}
-      accessibilityRole="button"
-      onPress={onOpen}
-      style={(pressed: { pressed: boolean; hovered?: boolean }) => [
-        local.line,
-        { paddingLeft: 4 + depth * 18 },
-        (pressed.pressed || pressed.hovered) && local.lineHovered,
-      ]}
-    >
-      {onToggle === null ? (
-        <View style={local.fold} />
-      ) : (
-        <Pressable
-          accessibilityLabel={`${isOpen ? "Collapse" : "Expand"} ${title}`}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: isOpen }}
-          hitSlop={6}
-          onPress={(event) => {
-            event.stopPropagation();
-            onToggle();
-          }}
-          style={local.fold}
-        >
-          <Text style={[local.foldMark, isOpen && local.foldMarkOpen]}>›</Text>
-        </Pressable>
-      )}
-      <View accessibilityLabel={stateLabels[state]} style={[local.dot, { backgroundColor: tone.color }]} />
-      <Text numberOfLines={1} style={local.title}>
-        {title}
-      </Text>
-      <Text numberOfLines={1} style={local.meta}>
-        {isArchived && "Archived · "}
-        {harnessLabels[harness]} · {modelLabelOf(model)} · {agoOf(lastActivityAt, now)}
-      </Text>
-      {onArchive !== null && !isArchived && (
-        <Pressable
-          accessibilityLabel={onArchive.label}
-          accessibilityRole="button"
-          disabled={onArchive.isBusy}
-          hitSlop={6}
-          onPress={(event) => {
-            event.stopPropagation();
-            onArchive.press();
-          }}
-          style={local.archive}
-        >
-          {onArchive.isEmpty ? <DeleteIcon color={colors.textMuted} /> : <ArchiveIcon color={colors.textMuted} />}
-        </Pressable>
-      )}
-    </Pressable>
+    <ConversationDragSource missionId={drag.missionId} threadId={drag.threadId}>
+      <Pressable
+        accessibilityLabel={title}
+        accessibilityRole="button"
+        onPress={onOpen}
+        style={(pressed: { pressed: boolean; hovered?: boolean }) => [
+          local.line,
+          { paddingLeft: 4 + depth * 18 },
+          (pressed.pressed || pressed.hovered) && local.lineHovered,
+        ]}
+      >
+        {onToggle === null ? (
+          <View style={local.fold} />
+        ) : (
+          <Pressable
+            accessibilityLabel={`${isOpen ? "Collapse" : "Expand"} ${title}`}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isOpen }}
+            hitSlop={6}
+            onPress={(event) => {
+              event.stopPropagation();
+              onToggle();
+            }}
+            style={local.fold}
+          >
+            <Text style={[local.foldMark, isOpen && local.foldMarkOpen]}>›</Text>
+          </Pressable>
+        )}
+        <View accessibilityLabel={stateLabels[state]} style={[local.dot, { backgroundColor: tone.color }]} />
+        <Text numberOfLines={1} style={local.title}>
+          {title}
+        </Text>
+        <Text numberOfLines={1} style={local.meta}>
+          {isArchived && "Archived · "}
+          {harnessLabels[harness]} · {modelLabelOf(model)} · {agoOf(lastActivityAt, now)}
+        </Text>
+        {onArchive !== null && !isArchived && (
+          <Pressable
+            accessibilityLabel={onArchive.label}
+            accessibilityRole="button"
+            disabled={onArchive.isBusy}
+            hitSlop={6}
+            onPress={(event) => {
+              event.stopPropagation();
+              onArchive.press();
+            }}
+            style={local.archive}
+          >
+            {onArchive.isEmpty ? <DeleteIcon color={colors.textMuted} /> : <ArchiveIcon color={colors.textMuted} />}
+          </Pressable>
+        )}
+      </Pressable>
+    </ConversationDragSource>
   );
 }
 
@@ -202,6 +208,7 @@ function RitualLine({
             : [
                 <QuestLine
                   depth={depth}
+                  drag={{ missionId: mission.id, threadId: thread.id }}
                   harness={thread.harness}
                   isOpen={!collapsed.has(id)}
                   key={id}
@@ -273,6 +280,7 @@ export function QuestTreeLines({
       {questListRowsOf(mission, threads, collapsed, shouldShowAgentThreads).map((row) => (
         <QuestLine
           depth={row.depth}
+          drag={{ missionId: mission.id, threadId: row.thread?.id ?? mission.topThreadId }}
           harness={row.thread?.harness ?? mission.harness}
           isArchived={isArchived}
           isOpen={!collapsed.has(row.id)}
