@@ -289,7 +289,7 @@ function AppContent() {
       hostId={hostId}
       hostName={activeHost.name}
       isReachable={status.failure === null}
-      onChooseHost={setHostId}
+      onChooseHost={hostMenu.onChoose}
     >
       <RealmThemeBridge>
         <ActiveHostContext.Provider value={activeHost}>

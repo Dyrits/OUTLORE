@@ -13,14 +13,16 @@ export type CrestPillRealm = {
   readonly crest: RealmCrest;
   readonly id: string;
   readonly isReachable?: boolean;
+  /** Unique across hosts: two paired hosts each have a default Realm with the same id. */
+  readonly key: string;
   readonly name: string;
 };
 
 /** Props for the floating Crest pill Realm switcher. */
 export type CrestPillProps = {
-  readonly activeRealmId: string | null;
+  readonly activeKey: string | null;
   readonly onAddRealm?: () => void;
-  readonly onSelectRealm: (realmId: string) => void;
+  readonly onSelectRealm: (key: string) => void;
   readonly realms: ReadonlyArray<CrestPillRealm>;
   readonly style?: CrestPillStyle;
 };
@@ -100,7 +102,7 @@ const useStyles = makeThemedStyles((colors) => ({
 }));
 
 /** Renders the floating Realm switcher pill in Icons or Dots style with an optional Add Realm action. */
-export function CrestPill({ activeRealmId, onAddRealm, onSelectRealm, realms, style }: CrestPillProps) {
+export function CrestPill({ activeKey, onAddRealm, onSelectRealm, realms, style }: CrestPillProps) {
   const styles = useStyles();
   const preferredStyle = useCrestPillStyle();
   const displayStyle = style ?? preferredStyle;
@@ -114,7 +116,7 @@ export function CrestPill({ activeRealmId, onAddRealm, onSelectRealm, realms, st
         style={styles.scroller}
       >
         {realms.map((realm) => {
-          const isActive = realm.id === activeRealmId;
+          const isActive = realm.key === activeKey;
           const isDimmed = realm.isReachable === false;
           const label = isDimmed ? `${realm.name} (unreachable)` : realm.name;
 
@@ -123,8 +125,8 @@ export function CrestPill({ activeRealmId, onAddRealm, onSelectRealm, realms, st
               accessibilityLabel={label}
               accessibilityRole="button"
               accessibilityState={{ selected: isActive }}
-              key={realm.id}
-              onPress={() => onSelectRealm(realm.id)}
+              key={realm.key}
+              onPress={() => onSelectRealm(realm.key)}
               style={displayStyle === "Dots" ? styles.dotButton : styles.iconButton}
               {...tooltipOf(label)}
             >

@@ -11,6 +11,7 @@ import {
   RealmTheme,
 } from "@outlore/contracts";
 import { Option, Schema } from "effect";
+import { deviceStorage } from "../foundation/deviceStorage";
 
 // Device-side Realm card cache: stores only Realm cards (never Outposts, quests, or lore) across known hosts (ADR 0030).
 
@@ -48,23 +49,8 @@ export interface CardStorage {
   readonly setItem: (key: string, value: string) => void;
 }
 
-/** Browser storage adapter that safely ignores unavailable or failing localStorage. */
-export const browserCardStorage: CardStorage = {
-  getItem: (key) => {
-    try {
-      return globalThis.localStorage?.getItem(key) ?? null;
-    } catch {
-      return null;
-    }
-  },
-  setItem: (key, value) => {
-    try {
-      globalThis.localStorage?.setItem(key, value);
-    } catch {
-      // Ignore storage quota or privacy-mode errors so switching Realms keeps working in memory.
-    }
-  },
-};
+/** The device's own store (the browser's on web, the secure store on a phone), which ignores refused writes. */
+export const deviceCardStorage: CardStorage = deviceStorage;
 
 /** Creates an in-memory CardStorage adapter for tests and non-persistent environments. */
 export function createMemoryCardStorage(initial: Readonly<Record<string, string>> = {}): CardStorage {
@@ -134,7 +120,7 @@ export function cardOfRealm(realm: Realm, hostId: string, hostName: string, reac
 }
 
 /** Reads all valid cached Realm cards from storage, marking each unreachable until a live host confirms it. */
-export function readCachedRealmCards(storage: CardStorage = browserCardStorage): ReadonlyArray<RealmCard> {
+export function readCachedRealmCards(storage: CardStorage = deviceCardStorage): ReadonlyArray<RealmCard> {
   const raw = storage.getItem(realmCardsStorageKey);
   if (raw === null) return [];
   let parsed: unknown;
@@ -157,7 +143,7 @@ export function saveHostRealmCards(
   hostId: string,
   hostName: string,
   realms: ReadonlyArray<Realm>,
-  storage: CardStorage = browserCardStorage,
+  storage: CardStorage = deviceCardStorage,
 ): ReadonlyArray<RealmCard> {
   const otherHostCards = readCachedRealmCards(storage).filter((card) => card.hostId !== hostId);
   const hostCards = [...realms].sort(compareByPosition).map((realm) => cardOfRealm(realm, hostId, hostName, false));
@@ -169,20 +155,24 @@ export function saveHostRealmCards(
 /** Removes all cached Realm cards belonging to one forgotten or unpaired host. */
 export function removeHostRealmCards(
   hostId: string,
-  storage: CardStorage = browserCardStorage,
+  storage: CardStorage = deviceCardStorage,
 ): ReadonlyArray<RealmCard> {
   const remaining = readCachedRealmCards(storage).filter((card) => card.hostId !== hostId);
   storage.setItem(realmCardsStorageKey, JSON.stringify(remaining.map(storedCardOf)));
   return remaining;
 }
 
-/** Merges the connected host's live Realms in display order with cached cards of other known hosts. */
+/**
+ * Merges the connected host's live Realms in display order with cached cards of other known hosts, which show as reachable
+ * until a connection to their host has failed (`failedHosts`).
+ */
 export function mergeRealmCards(
   liveHostId: string,
   liveHostName: string,
   liveRealms: ReadonlyArray<Realm> | null,
   liveReachable: boolean,
   cachedCards: ReadonlyArray<RealmCard>,
+  failedHosts: ReadonlySet<string> = new Set(),
 ): ReadonlyArray<RealmCard> {
   const shouldUseLive = liveRealms !== null && (liveRealms.length > 0 || liveReachable);
   const liveHostCards = shouldUseLive
@@ -201,9 +191,9 @@ export function mergeRealmCards(
     const existing = otherHosts.get(card.hostId);
     if (existing === undefined) {
       otherHostOrder.push(card.hostId);
-      otherHosts.set(card.hostId, [{ ...card, reachable: false }]);
+      otherHosts.set(card.hostId, [{ ...card, reachable: !failedHosts.has(card.hostId) }]);
     } else {
-      existing.push({ ...card, reachable: false });
+      existing.push({ ...card, reachable: !failedHosts.has(card.hostId) });
     }
   }
 
@@ -219,7 +209,7 @@ export function mergeRealmCards(
 const decodeRealmId = Schema.decodeUnknownOption(RealmId);
 
 /** Reads the map of last active Realm identifiers remembered per host from storage. */
-export function readActiveRealmsByHost(storage: CardStorage = browserCardStorage): Readonly<Record<string, RealmId>> {
+export function readActiveRealmsByHost(storage: CardStorage = deviceCardStorage): Readonly<Record<string, RealmId>> {
   const raw = storage.getItem(activeRealmsStorageKey);
   if (raw === null) return {};
   let parsed: unknown;
@@ -241,7 +231,7 @@ export function readActiveRealmsByHost(storage: CardStorage = browserCardStorage
 export function saveActiveRealmForHost(
   hostId: string,
   realmId: RealmId,
-  storage: CardStorage = browserCardStorage,
+  storage: CardStorage = deviceCardStorage,
 ): Readonly<Record<string, RealmId>> {
   const next = { ...readActiveRealmsByHost(storage), [hostId]: realmId };
   storage.setItem(activeRealmsStorageKey, JSON.stringify(next));

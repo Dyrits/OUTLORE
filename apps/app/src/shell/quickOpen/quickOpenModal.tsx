@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { type ElementRef, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
 import { handCursor } from "../../ui/pointer";
@@ -10,8 +10,12 @@ import {
   type QuickOpenOtherHostRealm,
   type QuickOpenOutpostItem,
   type QuickOpenQuestItem,
+  quickOpenKeyActionOf,
   rankQuickOpen,
+  trappedFocusIndex,
 } from "./quickOpenRules";
+
+const focusableSelector = 'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])';
 
 /** Props for the Quick open modal and phone sheet. */
 export type QuickOpenModalProps = {
@@ -60,38 +64,63 @@ export function QuickOpenModal({
     }
   }, [visible]);
 
+  const panel = useRef<ElementRef<typeof View>>(null);
+  const activeRow = useRef<ElementRef<typeof View>>(null);
+  const isKeyboardMove = useRef(false);
+
+  // On web, listened to in the capture phase: react-native-web's TextInput stops keydown from bubbling, so a bubbling
+  // listener never sees a key pressed in the search field. Preventing a handled Enter there also keeps the field from
+  // submitting it a second time.
   useEffect(() => {
     if (!visible || Platform.OS !== "web" || typeof window === "undefined") return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Tab") {
+        const element = panel.current as unknown as HTMLElement | null;
+        const focusables = Array.from(element?.querySelectorAll<HTMLElement>(focusableSelector) ?? []);
+        const focused = focusables.indexOf(document.activeElement as HTMLElement);
+        const target = trappedFocusIndex(focused, focusables.length, event.shiftKey);
+        if (target === null) return;
+        event.preventDefault();
+        focusables[target]?.focus();
+        return;
+      }
+      const action = quickOpenKeyActionOf(event, onOpenInSplit !== undefined);
+      if (action === null) return;
+      if (action === "close") {
         event.preventDefault();
         onClose();
         return;
       }
-      if (event.key === "ArrowDown") {
+      if (action === "next" || action === "previous") {
         event.preventDefault();
-        setActiveIndex((current) => nextQuickOpenIndex(current, 1, entries.length));
+        isKeyboardMove.current = true;
+        setActiveIndex((current) => nextQuickOpenIndex(current, action === "next" ? 1 : -1, entries.length));
         return;
       }
-      if (event.key === "ArrowUp") {
-        event.preventDefault();
-        setActiveIndex((current) => nextQuickOpenIndex(current, -1, entries.length));
-        return;
-      }
-      if (event.key === "Enter") {
-        const chosen = entries[boundedIndex];
-        if (chosen === undefined) return;
-        event.preventDefault();
-        if ((event.metaKey || event.ctrlKey) && onOpenInSplit !== undefined) {
-          onOpenInSplit(chosen);
-        } else {
-          onSelect(chosen);
-        }
-      }
+      const chosen = entries[boundedIndex];
+      if (chosen === undefined) return;
+      event.preventDefault();
+      if (action === "openInSplit" && onOpenInSplit !== undefined) onOpenInSplit(chosen);
+      else onSelect(chosen);
     };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, [boundedIndex, entries, onClose, onOpenInSplit, onSelect, visible]);
+
+  // The focus goes back where it was when the window closes.
+  useEffect(() => {
+    if (!visible || Platform.OS !== "web" || typeof document === "undefined") return;
+    const previous = document.activeElement as HTMLElement | null;
+    return () => previous?.focus?.();
+  }, [visible]);
+
+  // A row chosen with the arrow keys is scrolled into view; the list keeps its place while the row is already seen.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the active row moved, which the ref does not show.
+  useEffect(() => {
+    if (!isKeyboardMove.current) return;
+    isKeyboardMove.current = false;
+    (activeRow.current as unknown as HTMLElement | null)?.scrollIntoView?.({ block: "nearest" });
+  }, [boundedIndex]);
 
   if (!visible) return null;
 
@@ -109,7 +138,13 @@ export function QuickOpenModal({
           style={[StyleSheet.absoluteFill, local.backdrop]}
         />
       )}
-      <View accessibilityLabel="Quick open" style={[local.panel, isNarrow ? local.panelNarrow : local.panelDesktop]}>
+      <View
+        accessibilityLabel="Quick open"
+        aria-modal
+        ref={panel}
+        role="dialog"
+        style={[local.panel, isNarrow ? local.panelNarrow : local.panelDesktop]}
+      >
         <View style={local.searchBar}>
           <TextInput
             accessibilityLabel="Search quests, Outposts, Realms, and actions"
@@ -147,6 +182,7 @@ export function QuickOpenModal({
                       key={entry.id}
                       onHoverIn={() => setActiveIndex(rowIndex)}
                       onPress={() => onSelect(entry)}
+                      ref={isActive ? activeRow : undefined}
                       style={({ pressed }) => [local.row, isActive && local.rowActive, pressed && local.rowPressed]}
                     >
                       <View style={local.rowText}>

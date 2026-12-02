@@ -7,5 +7,6 @@ export {
   defaultCrestPillStyle,
   useCrestPillStyle,
 } from "./crestPillPreference";
+export { crestKeyOf, crestPillRealmsOf, realmCardOfKey } from "./crestPillRealms";
 export { type CrestColors, crestColorsOf, crestOf, shieldPath, shuffleCrest } from "./crestRules";
 export { CrestView, type CrestViewProps } from "./crestView";

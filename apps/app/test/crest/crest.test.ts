@@ -30,9 +30,9 @@ vi.mock("react-native-svg", async () => {
 });
 
 const sampleRealms: ReadonlyArray<CrestPillRealm> = [
-  { crest: { emblem: "compass", hue: 38 }, id: "iskios", isReachable: true, name: "Iskios" },
-  { crest: { emblem: "castle", hue: 210 }, id: "work", isReachable: true, name: "Work" },
-  { crest: { emblem: "anchor", hue: 145 }, id: "remote", isReachable: false, name: "Remote Lab" },
+  { crest: { emblem: "compass", hue: 38 }, id: "iskios", isReachable: true, key: "local/iskios", name: "Iskios" },
+  { crest: { emblem: "castle", hue: 210 }, id: "work", isReachable: true, key: "local/work", name: "Work" },
+  { crest: { emblem: "anchor", hue: 145 }, id: "remote", isReachable: false, key: "lab/remote", name: "Remote Lab" },
 ];
 
 const renderThemed = (element: ReturnType<typeof createElement>): string =>
@@ -111,7 +111,7 @@ describe("rendering CrestPill", () => {
   it("renders Realms as Crest icons with accessible names, unreachable dimming, and an add button", () => {
     const markup = renderThemed(
       createElement(CrestPill, {
-        activeRealmId: "iskios",
+        activeKey: "local/iskios",
         onAddRealm: () => {},
         onSelectRealm: () => {},
         realms: sampleRealms,
@@ -129,7 +129,7 @@ describe("rendering CrestPill", () => {
   it("renders Realms as 8px dots with active filled, inactive outlined, and unreachable dimmed", () => {
     const markup = renderThemed(
       createElement(CrestPill, {
-        activeRealmId: "iskios",
+        activeKey: "local/iskios",
         onSelectRealm: () => {},
         realms: sampleRealms,
         style: "Dots",

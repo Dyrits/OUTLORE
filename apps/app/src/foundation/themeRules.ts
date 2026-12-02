@@ -70,9 +70,15 @@ export const themeOf = (stored: string | null): Theme => {
 
 const decodeTheme = Schema.decodeUnknownOption(Schema.fromJsonString(RealmTheme));
 
-/** The theme kept on the device: the stored Custom theme when it decodes as one, else the Classic theme its slug names. */
-export const storedThemeOf = (customRecord: string | null, themeRecord: string | null): RealmTheme => {
-  const custom = customRecord === null ? Option.none() : decodeTheme(customRecord);
-  if (Option.isSome(custom) && custom.value._tag === "Custom") return custom.value;
-  return { _tag: "Classic", name: classicNameOf(themeOf(themeRecord)) };
+/**
+ * The theme kept on the device: one record holds the whole theme, Classic or Custom, so a single write decides it. The
+ * Classic slug beside it is kept for older builds; when it names another palette than the record, an older build chose
+ * since, and the slug wins.
+ */
+export const storedThemeOf = (themeRecord: string | null, slugRecord: string | null): RealmTheme => {
+  const classic: RealmTheme = { _tag: "Classic", name: classicNameOf(themeOf(slugRecord)) };
+  const stored = themeRecord === null ? Option.none() : decodeTheme(themeRecord);
+  if (Option.isNone(stored)) return classic;
+  const palette = stored.value._tag === "Classic" ? stored.value.name : stored.value.base;
+  return slugRecord === null || themeSlugOf(palette) === themeOf(slugRecord) ? stored.value : classic;
 };

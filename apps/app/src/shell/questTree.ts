@@ -1,4 +1,10 @@
-import type { MissionSummary, ThreadSummary, WorkspaceChoice } from "@outlore/contracts";
+import {
+  defaultRealmId,
+  type MissionSummary,
+  type RealmId,
+  type ThreadSummary,
+  type WorkspaceChoice,
+} from "@outlore/contracts";
 import { errandRowsOf } from "../conversation/errandRoster";
 import { latestFirstOf } from "./questRecency";
 
@@ -20,9 +26,15 @@ export interface Placements {
  * An outpost with no quest is kept, so it can be found.
  */
 export const placementsOf = (
-  missions: ReadonlyArray<MissionSummary>,
-  workspaces: ReadonlyArray<WorkspaceChoice>,
+  allMissions: ReadonlyArray<MissionSummary>,
+  allWorkspaces: ReadonlyArray<WorkspaceChoice>,
+  realmId?: RealmId,
 ): Placements => {
+  // In a Realm, only its own quests and Outposts; a record from before Realms belongs to the default one.
+  const isInRealm = (item: { readonly realmId?: RealmId }) =>
+    realmId === undefined || (item.realmId ?? defaultRealmId) === realmId;
+  const missions = allMissions.filter(isInRealm);
+  const workspaces = allWorkspaces.filter(isInRealm);
   const ranked = latestFirstOf(missions);
   return {
     borderlands: ranked.filter((mission) => mission.workspaceId === null),

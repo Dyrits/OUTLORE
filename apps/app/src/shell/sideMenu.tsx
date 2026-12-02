@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { CrestPill, useCrestPillStyle } from "../crest";
+import { CrestPill, crestKeyOf, crestPillRealmsOf, realmCardOfKey, useCrestPillStyle } from "../crest";
 import { HostMenuContext } from "../foundation/hostContext";
 import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { useRealms } from "../realms";
@@ -42,7 +42,7 @@ export function SideMenu({
     });
   }, [isOpen, slide]);
   const hostMenu = useContext(HostMenuContext);
-  const { activeRealmId, realms, switchRealm } = useRealms();
+  const { activeRealm, realms, switchRealm } = useRealms();
   const crestPillStyle = useCrestPillStyle();
   if (!isMounted) return null;
   const renderPlaces = (isWanted: (place: Place) => boolean) =>
@@ -126,13 +126,13 @@ export function SideMenu({
         </ScrollView>
         <View style={local.crestFooter}>
           <CrestPill
-            activeRealmId={activeRealmId}
-            onSelectRealm={(realmId) => {
-              const target = realms.find((card) => card.id === realmId);
+            activeKey={crestKeyOf(activeRealm)}
+            onSelectRealm={(key) => {
+              const target = realmCardOfKey(realms, key);
               if (target !== undefined) switchRealm(target);
               onClose();
             }}
-            realms={realms}
+            realms={crestPillRealmsOf(realms)}
             style={crestPillStyle}
           />
         </View>
