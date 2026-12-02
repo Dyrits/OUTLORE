@@ -1,6 +1,7 @@
 import type { Dispatch, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, useWindowDimensions, View } from "react-native";
+import { backdropImageOf } from "../foundation/backdrop";
 import { useActiveHost } from "../foundation/hostContext";
 import { useIslandFrame } from "../foundation/islands";
 import {
@@ -12,6 +13,7 @@ import {
   TopBarShown,
 } from "../foundation/shellContext";
 import { chooseSidebarPinned, useSidebarPreference } from "../foundation/sidebarPreference";
+import { useTheme } from "../foundation/themeContext";
 import type { RightPanel } from "../foundation/useRightPanel";
 import { EdgeResizer } from "./edgeResizer";
 import type { Location, NavigationEvent } from "./location";
@@ -57,15 +59,20 @@ export function Shell(
   // theme (CHG-0672); the narrow window below keeps its flat frame.
   const islands = useIslandFrame();
   const islandBackground = islands?.background ?? null;
+  // A Custom theme's gradient and grain (CHG-0877) are drawn as the page behind the app, under the Islands canvas when
+  // there is one; the window and frame then stay clear so the backdrop shows where they would paint the ground.
+  const backdrop = backdropImageOf(useTheme());
+  const pageImage = [backdrop, hasRail ? islandBackground : null].filter((layer) => layer !== null).join(", ");
   useEffect(() => {
-    if (!hasRail || islandBackground === null || typeof document === "undefined") return;
+    if (pageImage === "" || typeof document === "undefined") return;
     const page = document.documentElement.style;
-    page.backgroundImage = islandBackground;
+    page.backgroundImage = pageImage;
     // Back to the flat layout, the page behind the app shows the theme's ground, its background color, again.
     return () => {
       page.backgroundImage = "";
     };
-  }, [hasRail, islandBackground]);
+  }, [pageImage]);
+  const clearGround = backdrop !== null && Platform.OS === "web";
   const gap = islands?.gap ?? 0;
   const { isPinned, mode, side } = useSidebarPreference();
   const placement = sidebarPlacementOf({ isPinned, mode });
@@ -252,10 +259,16 @@ export function Shell(
           <CompanionTabOf.Provider value={isCompanionShown ? pillId : null}>
             <TopBarShown.Provider value={true}>
               <QuestTabButtonContext.Provider value={column.questTabButton}>
-                <View style={[local.window, islands !== null && local.islandWindow]}>
+                <View style={[local.window, (islands !== null || clearGround) && local.islandWindow]}>
                   <TopBar details={null} sidebar={topBarSidebar} />
                   <View style={[local.body, islands !== null && { gap, paddingBottom: gap, paddingHorizontal: gap }]}>
-                    <View style={[local.frame, islands !== null && [local.islandFrame, { gap }]]}>
+                    <View
+                      style={[
+                        local.frame,
+                        clearGround && local.islandWindow,
+                        islands !== null && [local.islandFrame, { gap }],
+                      ]}
+                    >
                       {hasLeftRail && sidebar}
                       {hasLeftRail && (
                         <EdgeResizer

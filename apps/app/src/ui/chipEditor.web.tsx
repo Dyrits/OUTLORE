@@ -55,7 +55,7 @@ export function ChipEditor({
       range.deleteContents();
       const after = document.createTextNode(" ");
       range.insertNode(after);
-      range.insertNode(chipElementOf(chip, colors));
+      range.insertNode(chipElementOf(chip));
       element.focus();
       const caret = document.createRange();
       caret.setStart(after, 1);

@@ -1,5 +1,5 @@
 import type { ClassicThemeName, GradientType, RealmTheme } from "@outlore/contracts";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useStyles } from "../foundation/styles";
 import { makeThemedStyles, shuffleCustomTheme } from "../foundation/theme";
 import { classicNameOf, type Theme, themeLabels, themeSlugOf, themes } from "../foundation/themeRules";
@@ -11,6 +11,7 @@ type GradientChoice = "Solid" | GradientType;
 
 const hueSteps = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330] as const;
 const fractionSteps = [0, 0.25, 0.5, 0.75, 1] as const;
+const hasBackdrop = Platform.OS === "web";
 const gradientOptions: ReadonlyArray<GradientChoice> = ["Solid", "Linear", "Radial", "Angular"];
 
 const gradientLabels = {
@@ -117,29 +118,34 @@ export function CustomThemeRows({ canUndo, onChange, onUndo, value }: CustomThem
         </View>
       </View>
       <SettingsRule />
-      <View style={local.row}>
-        <Text style={[styles.body, local.label]}>Gradient</Text>
-        <Choice
-          accessibilityLabel="Gradient"
-          label={(option: GradientChoice) => gradientLabels[option]}
-          onChange={setGradientChoice}
-          options={gradientOptions}
-          value={gradientChoice}
-        />
-      </View>
-      <SettingsRule />
-      <View style={local.row}>
-        <Text style={[styles.body, local.label]}>Texture</Text>
-        <View style={local.steps}>
-          <Steps
-            accessibilityLabel="Texture"
-            label={(text) => `${Math.round(Number(text) * 100)}%`}
-            onChange={(text) => onChange({ ...value, texture: Number(text) })}
-            options={fractionSteps.map(String)}
-            value={nearestStep(value.texture, fractionSteps)}
-          />
-        </View>
-      </View>
+      {/* Only the web and the desktop draw the backdrop (CHG-0877), so the phone does not offer controls that change nothing. */}
+      {hasBackdrop && (
+        <>
+          <View style={local.row}>
+            <Text style={[styles.body, local.label]}>Gradient</Text>
+            <Choice
+              accessibilityLabel="Gradient"
+              label={(option: GradientChoice) => gradientLabels[option]}
+              onChange={setGradientChoice}
+              options={gradientOptions}
+              value={gradientChoice}
+            />
+          </View>
+          <SettingsRule />
+          <View style={local.row}>
+            <Text style={[styles.body, local.label]}>Texture</Text>
+            <View style={local.steps}>
+              <Steps
+                accessibilityLabel="Texture"
+                label={(text) => `${Math.round(Number(text) * 100)}%`}
+                onChange={(text) => onChange({ ...value, texture: Number(text) })}
+                options={fractionSteps.map(String)}
+                value={nearestStep(value.texture, fractionSteps)}
+              />
+            </View>
+          </View>
+        </>
+      )}
       <SettingsRule />
       <View style={local.actions}>
         <Pressable

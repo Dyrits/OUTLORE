@@ -13,9 +13,10 @@ export const controlStylesOf = (colors: Palette) => {
       paddingHorizontal: 12,
       paddingVertical: 5,
     },
-    answerPrimary: { backgroundColor: colors.edge },
+    // Filled like the shared Button's primary: accent and onAccent are a pair the theme keeps readable (CHG-0877).
+    answerPrimary: { backgroundColor: colors.accent, borderColor: colors.accent },
     answerText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
-    answerTextPrimary: { color: colors.text },
+    answerTextPrimary: { color: colors.onAccent },
     badge: {
       alignItems: "center",
       borderRadius: radii.pill,
@@ -30,9 +31,10 @@ export const controlStylesOf = (colors: Palette) => {
     button: {
       alignItems: "center",
       alignSelf: "flex-end",
-      ...outline,
       ...round,
-      backgroundColor: colors.edge,
+      backgroundColor: colors.accent,
+      borderColor: colors.accent,
+      borderWidth: 1,
       justifyContent: "center",
       paddingHorizontal: 14,
       paddingVertical: 6,
@@ -46,7 +48,7 @@ export const controlStylesOf = (colors: Palette) => {
       paddingVertical: 6,
     },
     buttonSecondaryText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "500" },
-    buttonText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
+    buttonText: { color: colors.onAccent, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
     chip: {
       backgroundColor: colors.control,
       borderColor: colors.border,
