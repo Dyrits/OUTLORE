@@ -84,10 +84,18 @@ export function canvasColorOf(tones: Pick<CanvasTones, "ground" | "page">, schem
 /** How much of the theme's glow tint the canvas takes at its brightest, in each look. */
 const glowShares = { dark: 0.09, light: 0.07 } as const satisfies Record<ColorScheme, number>;
 
+/** The glow's tint at its peak share, as an 8-digit hex color: translucent, so a Custom backdrop shows through the glow's center. */
+const glowStartOf = (tint: string, scheme: ColorScheme): string =>
+  `${tint}${Math.round(glowShares[scheme] * 255)
+    .toString(16)
+    .padStart(2, "0")}`;
+
 /**
  * The canvas's plain color, and the CSS background image that draws it with its glow spreading from the lower right.
  * The plain color is a layer of the image, so it needs no background color of its own beside it. A `shade` tints the
- * canvas's colors before they are drawn (the gap's, see `shadedCanvasOf`).
+ * canvas's colors before they are drawn (the gap's, see `shadedCanvasOf`). The glow starts at the tint's peak share
+ * and fades out, so over the plain canvas it composes to the same color an opaque glow drew while a Custom backdrop
+ * shows through it.
  */
 export function canvasOf(
   canvas: IslandCanvas,
@@ -98,11 +106,11 @@ export function canvasOf(
   const plain = canvasColorOf(tones, scheme);
   const tint = canvas === "warm" ? tones.glowWarm : tones.glowCool;
   const color = shade(plain);
-  const glowColor = canvas === "flat" ? color : shade(mixColors(plain, tint, glowShares[scheme]));
-  const glow = canvas === "flat" ? null : `radial-gradient(60% 50% at 70% 85%, ${glowColor}, transparent 70%)`;
+  const start = canvas === "flat" ? color : glowStartOf(shade(tint), scheme);
+  const glow = canvas === "flat" ? null : `radial-gradient(60% 50% at 70% 85%, ${start}, transparent 70%)`;
   const base = `linear-gradient(${color}, ${color})`;
   return {
-    background: `radial-gradient(60% 50% at 70% 85%, ${glowColor}, transparent 70%), ${base}`,
+    background: `radial-gradient(60% 50% at 70% 85%, ${start}, transparent 70%), ${base}`,
     base,
     color,
     glow,

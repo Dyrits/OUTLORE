@@ -19,13 +19,14 @@ Date: 2026-12-02. Starting revision: `6cf811a6` (`worktree/realms-redesign-batch
 ## Reproduce
 
 ```bash
-bunx biome check packages apps
+bun run check
 bun run typecheck
 bun run test \
   apps/app/test/conversation/choiceBubbleViews.test.ts \
   apps/app/test/foundation/palettes.test.ts \
   apps/app/test/foundation/oklch.test.ts \
   apps/app/test/foundation/deriveTokens.test.ts \
+  apps/app/test/foundation/readableTokens.test.ts \
   apps/app/test/foundation/themeContext.test.ts \
   apps/app/test/foundation/themeRules.test.ts \
   apps/app/test/foundation/themeReadability.test.ts \
@@ -54,6 +55,14 @@ CodeRabbit's later review of PR #17 found pairs the readability check did not co
 The gap beside Islands now paints the page's Custom backdrop under a translucent shadow veil (`themeSettings.test.ts`), and every Custom editor control names its exact value aloud while the editor previews the backdrop beside its controls (`customThemeRows.test.ts`).
 The MIT notice of `rose-pine/palette` now ships beside the theme project's in both distributions.
 The "Reproduce" command below was corrected to the current test files; see [CHG-0887](../changelog/0.3.0-Alpha.md).
+
+## Update (CHG-0895)
+
+CodeRabbit's fourth round on PR #17 found that a floor even white or black misses was still returned as if it passed, and that the Islands glow started opaque and hid the Custom backdrop at its center.
+The clamps now return null for such a floor and `keepReadable` lists the pair it cannot verify (`oklch.test.ts`, `readableTokens.test.ts`); `deriveTokens` keeps the black or white endpoint as before and nothing on screen reports the pair.
+The glow now starts at its tint's peak share as a translucent color (`themeSettings.test.ts`).
+The repository's own `bun run check` passes at this change with no error and 6 warnings, all in the HTML reports under `documentation/architecture-audit/`.
+The "Reproduce" commands now include it and `readableTokens.test.ts`; see [CHG-0895](../changelog/0.3.0-Alpha.md).
 
 ## Not verified here
 

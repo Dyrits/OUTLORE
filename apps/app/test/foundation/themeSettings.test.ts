@@ -103,6 +103,17 @@ describe("painting a Custom theme's backdrop", () => {
     );
     expect(pageBackdropOf({ backdrop, hasRail: false, islandBase: cool.base, islandGlow: cool.glow })).toBe(backdrop);
   });
+
+  it("starts the glow at the tint's peak share, so the Custom backdrop shows through the glow's center", () => {
+    const dark = deriveTokens(custom, "Dark", "dark");
+    const cool = canvasOf("cool", dark.colors, "dark");
+    // The dark look's glow share is 0.09, the light look's 0.07, as the last two hex digits of the start color.
+    expect(cool.glow).toBe(`radial-gradient(60% 50% at 70% 85%, ${dark.colors.glowCool}17, transparent 70%)`);
+    const light = deriveTokens(custom, "Light", "light");
+    expect(canvasOf("warm", light.colors, "light").glow).toBe(
+      `radial-gradient(60% 50% at 70% 85%, ${light.colors.glowWarm}12, transparent 70%)`,
+    );
+  });
 });
 
 describe("painting the gap between islands", () => {
