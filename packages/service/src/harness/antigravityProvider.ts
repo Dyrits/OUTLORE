@@ -24,13 +24,10 @@ import { type AcpProviderDefinition, majorVersionAtLeast } from "./acpProviderDe
 //   antigravityTakesStateFolders); the home is GEMINI_HOME, default ~/.gemini
 //   (src/backend/acp-flavor-antigravity.ts:152-154), and its state sits under <home>/antigravity-acp
 //   (src/backend/process-confinement.ts:80-82). Outlore holds the added-account step back: see "Added accounts" below.
-// - Mediation: Antigravity is a plain ACP server, so every sensitive action reaches the host as
-//   session/request_permission and the default answer upstream gives is a refusal
-//   (src/backend/acp-client.ts:4204-4278); its subagents ride the start/invoke_subagent TOOL calls
-//   (ANTIGRAVITY_ACP_FLAVOR selfWakeTools, src/backend/acp-flavor-antigravity.ts), which Outlore mediates per call -
-//   no native-unmediated subagent escape is in evidence, unlike Grok. Upstream also disables two of its own tools in
-//   session/new via sessionMeta.antigravity.disabledTools ["schedule", "run_workflow"], proving the session can name
-//   tools it wants off; Outlore needs no such list while every ask reaches the owner.
+// - Mediation: Antigravity is a plain ACP server, so sensitive actions reach the host as session/request_permission,
+//   except native subagents (invoke_subagent ran without session/request_permission on agy 1.5.18, live check 2026-12-01).
+//   Upstream disables tools in session/new via _meta.antigravity.disabledTools (["schedule", "run_workflow"]);
+//   Outlore disables its native subagent, workflow, schedule, and swarm tools there too so threads open errands via open_thread (ADR 0007).
 // - Sign-in: the ACP authenticate method "oauth-personal" walks a Google account flow
 //   (src/backend/provider-drivers.ts:316-322); Outlore adopts none of upstream's stored-key paths (importAntigravityToken,
 //   apiKey("antigravity") - src/backend/provider-drivers.ts:229-246): credentials stay in the CLI's own channels.
@@ -88,6 +85,16 @@ export const antigravity: AcpProviderDefinition = {
   // T3 Code refuses pre-1.5 runtimes at `initialize` before opening a session (AntigravityDriver.ts:337-357, docs/user/providers-antigravity.md:65).
   protocol: {
     canResumeSessions: true,
+    // Antigravity runs native subagents without sending session/request_permission (live check on agy 1.5.18, 2026-12-01), so its subagent, workflow, schedule, and swarm tools stay off on session/new (ADR 0007).
+    disabledTools: [
+      "define_subagent",
+      "invoke_subagent",
+      "manage_subagents",
+      "run_workflow",
+      "schedule",
+      "send_message",
+      "swarm",
+    ],
     // Antigravity writes quota-reached notices inline as an `agent_message_chunk` and still answers `session/prompt` with `end_turn` (live check 2026-11-25).
     // Treating that line as a turn failure lets backup Companions and Ritual fallbacks take over instead of leaving the thread idle.
     inlineFailurePattern: /^⚠\s+[^\n]*\bquota\s+reached\b[^\n]*$/imu,

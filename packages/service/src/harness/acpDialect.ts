@@ -20,6 +20,8 @@ export type { AcpPermissionContext } from "./acpPermissions.ts";
  * Anything not named here is the same for every ACP harness and lives in this module.
  */
 export type AcpDialect = {
+  /** Built-in agent tools switched off via `_meta.<systemPromptNamespace>.disabledTools` on `session/new` (ADR 0007). */
+  readonly disabledTools?: ReadonlyArray<string>;
   /** Whether each spawned ACP process gets a fresh temporary directory as `TMPDIR`, `TMP`, and `TEMP`, removed when the process ends. */
   readonly hasIsolatedTempDir?: boolean;
   /**

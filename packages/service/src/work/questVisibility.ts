@@ -171,6 +171,17 @@ export const makeQuestChronicler = Effect.fnUntraced(function* (missionId: strin
   yield* sql`UPDATE missions SET is_guildmaster = 1, chronicler_channel = ${channel} WHERE id = ${missionId}`;
 });
 
+/** Chronicler quest `m` is the host's, tied to no Outpost: the global conversation or the Borderlands', as SQL. */
+export const isHostChroniclerOf = (sql: SqlClient.SqlClient, quest = "m") =>
+  sql`${isQuestKindOf(sql, "chronicler", quest)} AND ${sql.literal(`COALESCE(${quest}.chronicler_channel, 'borderlands') = 'borderlands'`)}`;
+
+/** Files the host's Chronicler conversations that are under one Realm under another. */
+export const moveHostChroniclers = Effect.fnUntraced(function* (fromRealmId: string, toRealmId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`UPDATE missions SET realm_id = ${toRealmId}
+    WHERE realm_id = ${fromRealmId} AND ${isHostChroniclerOf(sql, "missions")}`;
+});
+
 /** Whether the quest is one the owner can see, standing as given. */
 export const isVisibleQuest = Effect.fnUntraced(function* (
   missionId: string,

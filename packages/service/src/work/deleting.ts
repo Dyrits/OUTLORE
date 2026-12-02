@@ -176,16 +176,20 @@ const inErasingOrder = Effect.fn("inErasingOrder")(function* (trees: ReadonlyArr
  * Permanently erases whole quests of any kind, Chronicler's and Companions' included, as `deleteThread` does for one:
  * their turns are cancelled first, then their records go in one transaction together with what `alsoErase` removes,
  * and their files and scratch folders go only once it has committed. A failure puts the quests back as they were.
+ * `requireStillWanted` refuses the erasing both before anything is stopped and before any record goes.
  */
 export const deleteQuests = Effect.fn("deleteQuests")(function* <Failure, Services>(
   missionIds: ReadonlyArray<string>,
   alsoErase: Effect.Effect<void, Failure, Services>,
+  requireStillWanted?: Effect.Effect<void, Failure, Services>,
 ) {
   const commands = yield* Commands;
-  const marked = yield* commands.run(markQuestsDeleting(missionIds));
+  const check = requireStillWanted ?? Effect.void;
+  const marked = yield* commands.run(check.pipe(Effect.flatMap(() => markQuestsDeleting(missionIds))));
   const files = yield* commands
     .run(
       Effect.gen(function* () {
+        yield* check;
         const sql = yield* SqlClient.SqlClient;
         const trees = yield* inErasingOrder(marked.trees);
         const rowIds = trees.flatMap((rows) => rows.map((row) => row.id));

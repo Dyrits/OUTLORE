@@ -170,6 +170,9 @@ const dialectOf = (
     });
     return { args: launch.args, env: reducedEnvironmentOf(launch.env, launch.scrubEnvPrefixes) };
   }),
+  ...(definition.protocol?.disabledTools === undefined || definition.protocol.disabledTools.length === 0
+    ? {}
+    : { disabledTools: definition.protocol.disabledTools }),
   ...(definition.protocol?.inlineFailurePattern === undefined
     ? {}
     : { inlineFailurePattern: definition.protocol.inlineFailurePattern }),
