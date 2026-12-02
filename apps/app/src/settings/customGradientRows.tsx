@@ -1,7 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useStyles } from "../foundation/styles";
 import { makeThemedStyles } from "../foundation/theme";
-import { Choice, Steps } from "../ui/pickers";
+import { Choice } from "../ui/pickers";
+import { Steps } from "../ui/steps";
+import { HueField } from "./hueField";
 import { SettingsRule } from "./settingsParts";
 import {
   angleSteps,
@@ -10,13 +12,13 @@ import {
   type GradientStopCount,
   gradientStopCounts,
   hueLabelOf,
-  hueSteps,
   isCustomSettingDefault,
   isGradientStopDefault,
   lightnessLabelOf,
   lightnessSteps,
   nearestHueStep,
   nearestStep,
+  percentLabelOf,
   resetCustomSetting,
   resetGradientStop,
   setGradientAngle,
@@ -28,13 +30,15 @@ import {
 const stopCountOptions: ReadonlyArray<"2" | "3"> = gradientStopCounts.map((count) => (count === 3 ? "3" : "2"));
 const stopCountLabels = { "2": "2 stops", "3": "3 stops" } as const satisfies Record<"2" | "3", string>;
 const angleOptions = angleSteps.map(String);
-const hueOptions = hueSteps.map(String);
 const lightnessOptions: ReadonlyArray<string> = ["auto", ...lightnessSteps.map(String)];
 
 const majorDegreeLabelOf = (text: string): string => {
   const degrees = Number(text);
   return degrees % 90 === 0 ? `${degrees}°` : "";
 };
+
+const angleValueLabelOf = (text: string): string => hueLabelOf(Number(text));
+const lightnessValueLabelOf = (text: string): string => (text === "auto" ? "Auto" : percentLabelOf(Number(text)));
 
 const lightnessTickLabelOf = (text: string): string => {
   if (text === "auto") return "Auto";
@@ -83,6 +87,7 @@ export function CustomGradientRows({ onChange, value }: CustomGradientRowsProps)
                 onChange={(text) => onChange(setGradientAngle(value, Number(text)))}
                 options={angleOptions}
                 value={String(nearestHueStep(angle, angleSteps))}
+                valueLabel={angleValueLabelOf}
               />
             </View>
           </View>
@@ -125,12 +130,10 @@ export function CustomGradientRows({ onChange, value }: CustomGradientRowsProps)
                 )}
               </View>
               <View style={local.steps}>
-                <Steps
-                  accessibilityLabel={`Stop ${stopNumber} hue`}
-                  label={majorDegreeLabelOf}
-                  onChange={(text) => onChange(setGradientStopHue(value, index, Number(text)))}
-                  options={hueOptions}
-                  value={String(nearestHueStep(stop.hue, hueSteps))}
+                <HueField
+                  hue={stop.hue}
+                  label={`Stop ${stopNumber} hue`}
+                  onChange={(hue) => onChange(setGradientStopHue(value, index, hue))}
                 />
               </View>
             </View>
@@ -148,6 +151,7 @@ export function CustomGradientRows({ onChange, value }: CustomGradientRowsProps)
                   }
                   options={lightnessOptions}
                   value={lightnessValue}
+                  valueLabel={lightnessValueLabelOf}
                 />
               </View>
             </View>

@@ -4,6 +4,7 @@ import { contrastOf } from "../../src/foundation/colorMix";
 import type { ColorScheme } from "../../src/foundation/colorSchemeRules";
 import { controlStylesOf } from "../../src/foundation/controlStyles";
 import { type AccessibilityFloors, type DerivedTheme, deriveTokens } from "../../src/foundation/deriveTokens";
+import { messageStylesOf } from "../../src/foundation/messageStyles";
 import type { Palette } from "../../src/foundation/palettes";
 
 // Realm workspaces, acceptance 12: for every Classic theme and every Custom theme across its control ranges and Looks, each
@@ -39,7 +40,7 @@ const reading: ReadonlyArray<Token> = [
 const textPairs: ReadonlyArray<readonly [Token, ReadonlyArray<Token>]> = [
   ["text", [...reading, "accentSoft"]],
   ["textSecondary", reading],
-  ["textMuted", reading],
+  ["textMuted", [...reading, "accentSoft"]],
   ["textDim", reading],
   ["placeholder", ["page", "surface", "canvas", "control"]],
   ["onGround", ["ground", "sidebar"]],
@@ -93,6 +94,8 @@ const failuresOf = (name: string, theme: DerivedTheme, accessibility: Accessibil
   check("chosen answer", styles.answerTextPrimary.color, styles.answerPrimary.backgroundColor, textFloor);
   if ("borderColor" in styles.answerPrimary) failures.push(`${name}: answerPrimary overrides edge border`);
   check("primary button", styles.buttonText.color, styles.button.backgroundColor, textFloor);
+  check("primary button outline", styles.button.borderColor, theme.colors.page, graphicFloor);
+  check("send button outline", messageStylesOf(theme.colors).sendButton.borderColor, theme.colors.canvas, graphicFloor);
   return failures;
 };
 

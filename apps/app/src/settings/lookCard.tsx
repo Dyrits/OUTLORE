@@ -16,7 +16,8 @@ import { type SidebarMode, type SidebarSide, sidebarModes, sidebarSides } from "
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
 import { classicNameOf, type Theme, themeLabels, themeSlugOf, themes } from "../foundation/themeRules";
-import { Choice, Steps } from "../ui/pickers";
+import { Choice } from "../ui/pickers";
+import { Steps } from "../ui/steps";
 import { CustomThemeRows } from "./customThemeRows";
 import { SettingsCard, SettingsRule } from "./settingsParts";
 import { popThemeHistory, pushThemeHistory, switchThemeMode, type ThemeMode, themeModes } from "./themeEditorRules";

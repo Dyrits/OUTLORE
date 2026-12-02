@@ -47,6 +47,6 @@ const useLocalStyles = makeThemedStyles((colors) => ({
   disabled: { opacity: 0.5 },
   plain: { backgroundColor: "transparent", borderColor: colors.edge },
   pressed: { opacity: 0.8 },
-  primary: { backgroundColor: colors.accent, borderColor: colors.accent },
+  primary: { backgroundColor: colors.accent, borderColor: colors.edge },
   primaryText: { color: colors.onAccent },
 }));

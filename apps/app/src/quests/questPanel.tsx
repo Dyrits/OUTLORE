@@ -459,7 +459,7 @@ const useLocalStyles = makeThemedStyles((colors) => {
     open: {
       alignItems: "center",
       backgroundColor: colors.accent,
-      borderColor: colors.accent,
+      borderColor: colors.edge,
       borderRadius: radii.sm,
       borderWidth: 1,
       paddingVertical: 10,

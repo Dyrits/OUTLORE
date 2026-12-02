@@ -19,6 +19,9 @@ export const themes = [
 const everyThemeIsListed: Exclude<Theme, (typeof themes)[number]> extends never ? true : never = true;
 void everyThemeIsListed;
 
+/** The angle of a Linear or Angular gradient that saved none, in the editor and the backdrop alike. */
+export const defaultGradientAngle = 135;
+
 /** Maps each contract Classic theme name to its local theme slug. */
 const slugByClassic = {
   BlackAndWhite: "mono",

@@ -1,5 +1,7 @@
+import { backdropImageOf, pageBackdropOf } from "./backdrop";
 import { channelTextOf, contrastOf, luminanceOf, mixColors } from "./colorMix";
 import type { ColorScheme } from "./colorSchemeRules";
+import type { DerivedTheme } from "./deriveTokens";
 import type { Palette } from "./palettes";
 
 // The Islands layout: the sidebar, each conversation pane, and the quest panel float as rounded panels on a canvas. It
@@ -175,4 +177,51 @@ export function shadedByIslandsOf(
   }: { gap: number; ink: string; lift: number; neighbours: number; scheme: ColorScheme },
 ): string {
   return mixColors(color, shadowInkOf(scheme, ink), shadowCoverOf(gap / 2, neighbours, lift, scheme));
+}
+
+/** What the shadows over the gap depend on: the islands beside it and how they are drawn. */
+type GapShadow = {
+  readonly gap: number;
+  readonly ink: string;
+  readonly lift: number;
+  readonly neighbours: number;
+  readonly scheme: ColorScheme;
+};
+
+/** The same shadows as one translucent CSS layer, for a backdrop whose colors cannot be shaded one by one. */
+const shadowVeilOf = ({ gap, ink, lift, neighbours, scheme }: GapShadow): string => {
+  const cover = shadowCoverOf(gap / 2, neighbours, lift, scheme).toFixed(3);
+  const veil = `rgb(${channelTextOf(shadowInkOf(scheme, ink))} / ${cover})`;
+  return `linear-gradient(${veil}, ${veil})`;
+};
+
+/**
+ * A background drawn as the page behind the app draws its own: the same image, fixed to the window so it lines up
+ * with it wherever the view stands.
+ */
+export type GapBackground = {
+  readonly backgroundAttachment: "fixed";
+  readonly backgroundColor: string;
+  readonly backgroundImage: string;
+};
+
+/**
+ * The page as it shows in the gap beside `neighbours` islands: the canvas shaded by their shadows, or, under a Custom
+ * backdrop, the page's own layers with the shadows laid over them.
+ */
+export function gapBackgroundOf(
+  { canvas, gap, lift }: Pick<Islands, "canvas" | "gap" | "lift">,
+  theme: DerivedTheme,
+  neighbours: number,
+): GapBackground {
+  const { colors, scheme } = theme;
+  const shadow = { gap, ink: colors.text, lift, neighbours, scheme };
+  const shaded = canvasOf(canvas, colors, scheme, (plain) => shadedByIslandsOf(plain, shadow));
+  const backdrop = backdropImageOf(theme);
+  const plain = canvasOf(canvas, colors, scheme);
+  const image =
+    backdrop === null
+      ? shaded.background
+      : `${shadowVeilOf(shadow)}, ${pageBackdropOf({ backdrop, hasRail: true, islandBase: plain.base, islandGlow: plain.glow })}`;
+  return { backgroundAttachment: "fixed", backgroundColor: shaded.color, backgroundImage: image };
 }

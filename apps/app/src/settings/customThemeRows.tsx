@@ -2,8 +2,11 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useStyles } from "../foundation/styles";
 import { makeThemedStyles, outlineOf, shuffleCustomTheme } from "../foundation/theme";
 import { classicNameOf, type Theme, themeLabels, themeSlugOf, themes } from "../foundation/themeRules";
-import { Choice, Steps } from "../ui/pickers";
+import { Choice } from "../ui/pickers";
+import { Steps } from "../ui/steps";
+import { BackdropPreview } from "./backdropPreview";
 import { CustomGradientRows } from "./customGradientRows";
+import { HueField } from "./hueField";
 import { SettingsRule } from "./settingsParts";
 import {
   type CustomSetting,
@@ -15,9 +18,7 @@ import {
   gradientChoiceOf,
   gradientChoices,
   hueLabelOf,
-  hueSteps,
   isCustomSettingDefault,
-  nearestHueStep,
   nearestStep,
   percentLabelOf,
   resetCustomSetting,
@@ -25,7 +26,6 @@ import {
 } from "./themeEditorRules";
 
 const hasBackdrop = Platform.OS === "web";
-const hueOptions = hueSteps.map(String);
 const fractionOptions = fractionSteps.map(String);
 
 const gradientLabels = {
@@ -35,10 +35,7 @@ const gradientLabels = {
   Solid: "Solid",
 } as const satisfies Record<GradientChoice, string>;
 
-const hueTickLabelOf = (text: string): string => {
-  const degrees = Number(text);
-  return degrees % 90 === 0 ? `${degrees}°` : "";
-};
+const fractionValueLabelOf = (text: string): string => percentLabelOf(Number(text));
 
 const fractionTickLabelOf = (text: string): string => {
   const percent = Math.round(Number(text) * 100);
@@ -90,13 +87,7 @@ export function CustomThemeRows({ canUndo, onChange, onUndo, value }: CustomThem
           {resetControlOf("hue", "Hue")}
         </View>
         <View style={local.steps}>
-          <Steps
-            accessibilityLabel="Hue"
-            label={hueTickLabelOf}
-            onChange={(text) => onChange(setCustomHue(value, Number(text)))}
-            options={hueOptions}
-            value={String(nearestHueStep(value.hue, hueSteps))}
-          />
+          <HueField hue={value.hue} label="Hue" onChange={(hue) => onChange(setCustomHue(value, hue))} />
         </View>
       </View>
       <SettingsRule />
@@ -112,6 +103,7 @@ export function CustomThemeRows({ canUndo, onChange, onUndo, value }: CustomThem
             onChange={(text) => onChange({ ...value, intensity: Number(text) })}
             options={fractionOptions}
             value={String(nearestStep(value.intensity, fractionSteps))}
+            valueLabel={fractionValueLabelOf}
           />
         </View>
       </View>
@@ -128,6 +120,7 @@ export function CustomThemeRows({ canUndo, onChange, onUndo, value }: CustomThem
             onChange={(text) => onChange({ ...value, contrast: Number(text) })}
             options={fractionOptions}
             value={String(nearestStep(value.contrast, fractionSteps))}
+            valueLabel={fractionValueLabelOf}
           />
         </View>
       </View>
@@ -135,6 +128,7 @@ export function CustomThemeRows({ canUndo, onChange, onUndo, value }: CustomThem
       {hasBackdrop && (
         <>
           <SettingsRule />
+          <BackdropPreview />
           <View style={local.row}>
             <View style={local.labelGroup}>
               <Text style={styles.body}>Gradient</Text>
@@ -162,6 +156,7 @@ export function CustomThemeRows({ canUndo, onChange, onUndo, value }: CustomThem
                 onChange={(text) => onChange({ ...value, texture: Number(text) })}
                 options={fractionOptions}
                 value={String(nearestStep(value.texture, fractionSteps))}
+                valueLabel={fractionValueLabelOf}
               />
             </View>
           </View>

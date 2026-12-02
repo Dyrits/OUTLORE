@@ -140,7 +140,7 @@ export const messageStylesOf = (colors: Palette) => {
     sendButton: {
       alignItems: "center",
       backgroundColor: colors.accent,
-      borderColor: colors.accent,
+      borderColor: colors.edge,
       borderRadius: 10,
       borderWidth: 1,
       height: 32,

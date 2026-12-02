@@ -36,6 +36,7 @@ describe("the installer's build configuration", () => {
       "one.LICENSE",
       "catppuccin.LICENSE",
       "rose-pine.LICENSE",
+      "rose-pine-palette.LICENSE",
       "flexoki.LICENSE",
       "tokyo-night.LICENSE",
       "tokyonight-nvim.LICENSE",

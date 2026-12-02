@@ -76,10 +76,9 @@ const useLocalStyles = makeThemedStyles((colors) => ({
   },
   boxChecked: {
     backgroundColor: colors.accent,
-    borderColor: colors.accent,
   },
   check: {
-    color: colors.canvas,
+    color: colors.onAccent,
     fontFamily: fonts.sans,
     fontSize: 10,
     fontWeight: "700",
@@ -119,7 +118,7 @@ const useLocalStyles = makeThemedStyles((colors) => ({
   },
   scopePillActive: {
     backgroundColor: colors.controlActive,
-    borderColor: colors.accent,
+    borderColor: colors.accentText,
   },
   scopeText: {
     color: colors.textMuted,

@@ -1,4 +1,5 @@
 import type { ClassicThemeName, GradientStop, GradientType, RealmTheme } from "@outlore/contracts";
+import { defaultGradientAngle } from "../foundation/themeRules";
 
 // Pure rules for the Workshop's theme editor: history, mode switching, step snapping, gradients, and per-setting resets (CHG-0880).
 
@@ -34,7 +35,7 @@ export const gradientStopCounts: ReadonlyArray<GradientStopCount> = [2, 3];
 
 /** Default numeric settings for a newly created Custom theme. */
 export const defaultCustomValues = {
-  angle: 135,
+  angle: defaultGradientAngle,
   contrast: 0.5,
   hue: 215,
   intensity: 0.5,
@@ -61,7 +62,6 @@ const stopHueStep = 45;
 const wrapHue = (hue: number): number => ((hue % 360) + 360) % 360;
 const clampUnit = (value: number): number => Math.min(1, Math.max(0, value));
 const defaultStopHueOf = (hue: number, index: number): number => wrapHue(hue + index * stopHueStep);
-
 const hueDistance = (first: number, second: number): number => {
   const delta = Math.abs(wrapHue(first) - wrapHue(second));
   return Math.min(delta, 360 - delta);
