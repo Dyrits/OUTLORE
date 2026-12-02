@@ -55,6 +55,7 @@ export interface RtcConnection {
   createAnswer(): Promise<RtcDescription>;
   createDataChannel(label: string, options: { id: number; negotiated: boolean; ordered: boolean }): RtcDataChannel;
   createOffer(): Promise<RtcDescription>;
+  readonly iceConnectionState?: string;
   readonly iceGatheringState: string;
   readonly localDescription: RtcDescription | null;
   setLocalDescription(description?: RtcDescription): Promise<unknown>;
@@ -187,16 +188,35 @@ export const rtcPeers = (
     const channel = connection.createDataChannel("outlore", { id: 0, negotiated: true, ordered: true });
     const closeListeners: Array<() => void> = [];
     let isClosed = false;
+    let isClosing = false;
     const end = () => {
       if (isClosed) return;
       isClosed = true;
       for (const listener of closeListeners.splice(0)) listener();
     };
-    connection.addEventListener("connectionstatechange", () => {
-      if (["closed", "failed"].includes(connection.connectionState)) end();
-    });
     const carrier = dataChannelCarrier(channel);
-    carrier.onClose(end);
+    const closePeer = () => {
+      if (isClosing) return;
+      isClosing = true;
+      try {
+        try {
+          carrier.close();
+        } finally {
+          connection.close();
+        }
+      } finally {
+        end();
+      }
+    };
+    carrier.onClose(() => {
+      if (!isClosing) closePeer();
+    });
+    connection.addEventListener("connectionstatechange", () => {
+      if (["closed", "failed"].includes(connection.connectionState)) closePeer();
+    });
+    connection.addEventListener("iceconnectionstatechange", () => {
+      if (["closed", "failed"].includes(connection.iceConnectionState ?? "")) closePeer();
+    });
 
     return {
       accept: async (answer) => connection.setRemoteDescription({ sdp: answer, type: "answer" }),
@@ -206,14 +226,7 @@ export const rtcPeers = (
         await gathered(connection, gatherMillis);
         return descriptionOf(connection);
       },
-      close: () => {
-        try {
-          carrier.close();
-          connection.close();
-        } finally {
-          end();
-        }
-      },
+      close: closePeer,
       offer: async () => {
         await connection.setLocalDescription(await connection.createOffer());
         await gathered(connection, gatherMillis);
@@ -225,8 +238,8 @@ export const rtcPeers = (
       },
       opened: () =>
         new Promise<Carrier>((resolve, reject) => {
-          if (channel.readyState === "open") return resolve(carrier);
           if (isClosed) return reject(new Error("the connection ended before the channel opened"));
+          if (channel.readyState === "open") return resolve(carrier);
           channel.onopen = () => resolve(carrier);
           closeListeners.push(() => reject(new Error("the connection ended before the channel opened")));
         }),
