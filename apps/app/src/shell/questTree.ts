@@ -38,17 +38,13 @@ export const placementsOf = (
   const ranked = latestFirstOf(missions);
   return {
     borderlands: ranked.filter((mission) => mission.workspaceId === null),
-    // The service lists outposts in the owner's order (dragged in the sidebar), by name for those never placed.
+    // The service lists outposts in the owner's order (not by drag any more), by name for those never placed.
     outposts: workspaces.map((workspace) => ({
       quests: ranked.filter((mission) => mission.workspaceId === workspace.id),
       workspace,
     })),
   };
 };
-
-/** What the folder icon after an outpost's name says on hover: its full path; null where no icon shows, for an outpost tied to no folder. */
-export const folderCueOf = (outpost: Pick<WorkspaceChoice, "path">): string | null =>
-  outpost.path === null ? null : `Tied to ${outpost.path}`;
 
 /**
  * The folded ids after the owner presses a heading, a chevron, or an outpost's row: a folded one unfolds, an unfolded one
@@ -59,18 +55,6 @@ export const toggledFold = (folded: ReadonlySet<string>, id: string): ReadonlySe
   if (!next.delete(id)) next.add(id);
   return next;
 };
-
-/**
- * Whether a sidebar row shows its hover marks (a heading's fold arrow; new quest, new outpost): always on a
- * device that cannot hover (a phone, a touch screen), where they could not be found otherwise; elsewhere only while the
- * pointer is over the row, or while a keyboard focus is inside it so they stay reachable. The focus a click leaves does
- * not count. Otherwise they keep their place, unseen.
- */
-export const areActionsShown = (row: {
-  readonly canHover: boolean;
-  readonly hasKeyboardFocusWithin: boolean;
-  readonly isHovered: boolean;
-}): boolean => !row.canHover || row.isHovered || row.hasKeyboardFocusWithin;
 
 /** One row of the full quest list: the quest at depth 0, or one of its errands beneath it. */
 export interface QuestListRow {
@@ -108,22 +92,3 @@ export interface OutpostListing {
   readonly id: string;
   readonly name: string;
 }
-
-/**
- * The order of all outposts after one is dropped before or after another. Null for a drop on itself or on an unknown
- * outpost, and for a drop that leaves the order as it was.
- */
-export const reorderedOutpostIds = (
-  outposts: ReadonlyArray<{ readonly id: string }>,
-  movedId: string,
-  targetId: string,
-  side: "before" | "after",
-): ReadonlyArray<string> | null => {
-  const moved = outposts.find((each) => each.id === movedId);
-  if (moved === undefined || outposts.every((each) => each.id !== targetId) || movedId === targetId) return null;
-  const without = outposts.filter((each) => each.id !== movedId);
-  const at = without.findIndex((each) => each.id === targetId);
-  without.splice(side === "before" ? at : at + 1, 0, moved);
-  const order = without.map((each) => each.id);
-  return order.every((id, index) => id === outposts[index]?.id) ? null : order;
-};

@@ -28,16 +28,12 @@ export const isOutsideOverlay = (geometry: Geometry & { x: number }): boolean =>
 
 /**
  * What the pointer asks of the overlay. Shut, it opens at the edge. Open, it closes when the pointer goes past the
- * panel or out of the window, except while a quest or outpost is dragged or the panel's own edge is dragged, which keep
- * it open: the drop target and the resizer are in it. A drag at the edge still opens it, so a quest can be dropped
- * on an outpost that is not in view yet.
+ * panel or out of the window, except while the panel's own edge is dragged, which keeps it open: the resizer is in it.
  */
-export const overlayWishOf = (
-  input: Geometry & { isDragging: boolean; isOpen: boolean; isResizing: boolean },
-): OverlayWish => {
+export const overlayWishOf = (input: Geometry & { isOpen: boolean; isResizing: boolean }): OverlayWish => {
   const { x } = input;
   if (input.isOpen) {
-    if (input.isDragging || input.isResizing) return "stay";
+    if (input.isResizing) return "stay";
     if (x === null) return "close";
     return isOutsideOverlay({ ...input, x }) ? "close" : "stay";
   }

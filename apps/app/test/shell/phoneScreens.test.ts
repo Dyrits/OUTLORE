@@ -1,4 +1,4 @@
-import type { MissionId, ThreadId } from "@outlore/contracts";
+import type { MissionId, ThreadId, WorkspaceId } from "@outlore/contracts";
 import type { OpenTransport } from "@outlore/controller";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -9,6 +9,7 @@ import { ServiceClient } from "../../src/foundation/client";
 import { chronicleLabelOf, PhoneBar } from "../../src/shell/phoneBar";
 import type { PhoneChoice } from "../../src/shell/phoneChoices";
 import { PhoneChooser } from "../../src/shell/phoneChooser";
+import { PhoneOutpostRow } from "../../src/shell/phoneOutpostRow";
 import { emptySelection } from "../../src/shell/phoneSelection";
 import { SideMenu } from "../../src/shell/sideMenu";
 
@@ -223,5 +224,30 @@ describe("rendering the side menu", () => {
 
   it("draws nothing while it is shut", () => {
     expect(menuOf(false)).toBe("");
+  });
+});
+
+describe("rendering an Outpost row of the side menu", () => {
+  const rowOf = (pinnedAt: number | null) =>
+    renderToStaticMarkup(
+      createElement(PhoneOutpostRow, {
+        note: "2 quests",
+        onOpen: noop,
+        onTogglePin: noop,
+        outpost: { id: "outpost-1" as WorkspaceId, name: "Atlas", pinnedAt },
+      }),
+    );
+
+  it("offers to pin an Outpost that is not pinned", () => {
+    const markup = rowOf(null);
+    expect(markup).toContain("Atlas. 2 quests");
+    expect(markup).toContain('aria-label="Pin Atlas"');
+    expect(markup).not.toContain("Pinned");
+  });
+
+  it("marks a pinned Outpost and offers to unpin it", () => {
+    const markup = rowOf(5);
+    expect(markup).toContain("Atlas · Pinned");
+    expect(markup).toContain('aria-label="Unpin Atlas"');
   });
 });

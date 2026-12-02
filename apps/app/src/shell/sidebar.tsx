@@ -15,6 +15,7 @@ import type { OutpostListing } from "./questTree";
 import { useRailStyles } from "./railStyles";
 import { RealmSidebar } from "./realmSidebar";
 import { emptyActivity, openActivityRow } from "./realmSidebar/activityRules";
+import { pinOutpostRequestOf, pinPanesOf } from "./realmSidebar/outpostPinRules";
 import { SidebarUsage } from "./realmSidebar/sidebarUsage";
 
 export type { Place } from "./placeCatalog";
@@ -138,10 +139,10 @@ function SidebarOfRealm({
         onOpenQuickOpen={onOpenQuickOpen}
         onOpenRow={(row) => openActivityRow(row, { onOpenMission, onOpenThread })}
         onOpenWorkshop={onWorkshop}
-        onPinOutpost={(outpostId, isPinned) => tryRequest(client.request({ _tag: "PinOutpost", isPinned, outpostId }))}
+        onPinOutpost={(outpostId, isPinned) => tryRequest(client.request(pinOutpostRequestOf(outpostId, isPinned)))}
         onUnpinQuest={(missionId) => tryRequest(client.request({ _tag: "PinQuest", isPinned: false, missionId }))}
         outposts={outposts}
-        pinPanes={{ client, hostKey: activeRealm.hostId }}
+        pinPanes={pinPanesOf(client, activeRealm.hostId)}
         realmName={activeRealm.name}
         selectedMissionId={openMission}
         selectedThreadId={openThread}
