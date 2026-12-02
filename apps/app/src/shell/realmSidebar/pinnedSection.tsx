@@ -14,55 +14,58 @@ export type PinnedSectionProps = {
   readonly selectedMissionId: MissionId | null;
 };
 
-/** One small row for each Pin: the quest, its rolled-up state (the worst of its panes), its place, and a button that unpins it. */
+/** One small row per Pin: the quest, its rolled-up state (the worst of its panes), its place, and a button that unpins it. */
 export function PinnedSection({ missions, onOpenMission, onUnpin, selectedMissionId }: PinnedSectionProps) {
   const styles = useRealmSidebarStyles();
-  if (missions.length === 0) return null;
   return (
     <View style={styles.pinsSection}>
       <Text style={styles.heading}>Pinned</Text>
-      {missions.map((mission) => {
-        const isSelected = selectedMissionId === mission.id;
-        const placeLabel = mission.workspaceName ?? "Borderlands";
-        const errandCount = Math.max(0, mission.threadCount - 1);
-        const errandLabel = errandCount === 1 ? "1 errand" : `${errandCount} errands`;
-        const pinLabel = [
-          mission.title,
-          stateLabels[mission.state],
-          placeLabel,
-          ...(errandCount > 0 ? [errandLabel] : []),
-        ].join(", ");
-        return (
-          <View key={mission.id} style={[styles.pinRow, isSelected && styles.selected]}>
-            <Pressable
-              accessibilityLabel={pinLabel}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isSelected }}
-              onPress={() => onOpenMission(mission.id)}
-              style={(state) => [styles.pinMain, handCursor, isHovered(state) && styles.hovered]}
-            >
-              <StateIndicator state={mission.state} />
-              <Text numberOfLines={1} style={[styles.pinTitle, isSelected && styles.selectedText]}>
-                {mission.title}
-              </Text>
-              <Text numberOfLines={1} style={styles.muted}>
-                {placeLabel}
-              </Text>
-            </Pressable>
-            {onUnpin === undefined ? null : (
+      {missions.length === 0 ? (
+        <Text style={styles.hint}>Nothing pinned.</Text>
+      ) : (
+        missions.map((mission) => {
+          const isSelected = selectedMissionId === mission.id;
+          const placeLabel = mission.workspaceName ?? "Borderlands";
+          const errandCount = Math.max(0, mission.threadCount - 1);
+          const errandLabel = errandCount === 1 ? "1 errand" : `${errandCount} errands`;
+          const pinLabel = [
+            mission.title,
+            stateLabels[mission.state],
+            placeLabel,
+            ...(errandCount > 0 ? [errandLabel] : []),
+          ].join(", ");
+          return (
+            <View key={mission.id} style={[styles.pinRow, isSelected && styles.selected]}>
               <Pressable
-                accessibilityLabel={`Unpin ${mission.title}`}
+                accessibilityLabel={pinLabel}
                 accessibilityRole="button"
-                hitSlop={6}
-                onPress={() => onUnpin(mission.id)}
-                style={handCursor}
+                accessibilityState={{ selected: isSelected }}
+                onPress={() => onOpenMission(mission.id)}
+                style={(state) => [styles.pinMain, handCursor, isHovered(state) && styles.hovered]}
               >
-                <Text style={styles.muted}>Unpin</Text>
+                <StateIndicator state={mission.state} />
+                <Text numberOfLines={1} style={[styles.pinTitle, isSelected && styles.selectedText]}>
+                  {mission.title}
+                </Text>
+                <Text numberOfLines={1} style={styles.muted}>
+                  {placeLabel}
+                </Text>
               </Pressable>
-            )}
-          </View>
-        );
-      })}
+              {onUnpin === undefined ? null : (
+                <Pressable
+                  accessibilityLabel={`Unpin ${mission.title}`}
+                  accessibilityRole="button"
+                  hitSlop={6}
+                  onPress={() => onUnpin(mission.id)}
+                  style={handCursor}
+                >
+                  <Text style={styles.muted}>Unpin</Text>
+                </Pressable>
+              )}
+            </View>
+          );
+        })
+      )}
     </View>
   );
 }

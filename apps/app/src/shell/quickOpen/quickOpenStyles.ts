@@ -7,6 +7,13 @@ export const useQuickOpenStyles = makeThemedStyles((colors) => ({
   cancelButton: { paddingHorizontal: 10, paddingVertical: 6, ...handCursor },
   cancelText: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
   empty: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md, padding: 20, textAlign: "center" },
+  failure: {
+    color: colors.dangerText,
+    fontFamily: fonts.sans,
+    fontSize: fontSizes.sm,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
   footer: { borderColor: colors.border, borderTopWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
   footerHint: { color: colors.textDim, fontFamily: fonts.sans, fontSize: fontSizes.xs },
   input: {

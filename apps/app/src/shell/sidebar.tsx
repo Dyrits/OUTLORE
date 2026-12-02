@@ -1,6 +1,6 @@
 import type { MissionId, ThreadId, WorkspaceId } from "@outlore/contracts";
 import { memo, useState } from "react";
-import { type DimensionValue, Text, View } from "react-native";
+import { type DimensionValue, View } from "react-native";
 import { CrestPill, crestKeyOf, crestPillRealmsOf, realmCardOfKey, useCrestPillStyle } from "../crest";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useIslandFrame } from "../foundation/islands";
@@ -26,9 +26,9 @@ export type SidebarProps = {
   /** Opens the page that lists all of an Outpost's quests, or the Borderlands' with null. */
   onOpenChannel: (listing: OutpostListing | null) => void;
   onOpenChronicle: () => void;
-  /** Opens the page of the Archive, which the Outposts line carries until Quick open lists it. */
+  /** Opens the page of the Archive, which the Workshop's menu carries. */
   onOpenArchive: () => void;
-  /** Opens the page of all lore, which the Outposts line carries until Quick open lists it. */
+  /** Opens the page of all lore, which the Workshop's menu carries. */
   onOpenLore: () => void;
   onOpenMission: (id: MissionId) => void;
   /** Opens an errand of a quest. */
@@ -38,6 +38,8 @@ export type SidebarProps = {
   isWorkshopOpen: boolean;
   /** Opens the Workshop, or from it goes back to where the owner was before. */
   onWorkshop: () => void;
+  /** Opens Quick open, whose search field the sidebar carries. */
+  onOpenQuickOpen?: () => void;
   openMission: MissionId | null;
   /** The errand open in the open quest, or null for the quest itself. */
   openThread: ThreadId | null;
@@ -53,6 +55,7 @@ export const Sidebar = memo(function Sidebar({
   onOpenChronicle,
   onOpenLore,
   onOpenMission,
+  onOpenQuickOpen,
   onOpenThread,
   onWorkshop,
   openMission,
@@ -94,21 +97,13 @@ export const Sidebar = memo(function Sidebar({
           />
         }
         chronicleAttentionCount={unreadCountOf(chronicle ?? [])}
-        footerSlot={
-          <>
-            {failure !== null && (
-              <Text accessibilityRole="alert" style={rail.newQuestFailure}>
-                {failure}
-              </Text>
-            )}
-            <SidebarUsage client={client} />
-          </>
-        }
+        crest={activeRealm.crest}
         frameStyle={[rail.sidebarDesktop, hasLeftDivider && rail.sidebarLeftDivider, islands?.island]}
         hostName={activeRealm.hostName}
         isUnreachable={isUnreachable}
         isWorkshopOpen={isWorkshopOpen}
         missions={data?.missions ?? []}
+        notice={failure}
         onNewOutpost={() => setIsCreating(true)}
         onNewQuestInBorderlands={() => startQuest(null)}
         onNewQuestInOutpost={startQuest}
@@ -119,13 +114,16 @@ export const Sidebar = memo(function Sidebar({
             outpostPath: outposts.find((outpost) => outpost.id === outpostId)?.path ?? null,
           })
         }
+        onOpenArchive={onOpenArchive}
         onOpenBorderlands={() => onOpenChannel(null)}
         onOpenChannel={(outpostId) => {
           const outpost = outposts.find((candidate) => candidate.id === outpostId);
           if (outpost !== undefined) onOpenChannel({ id: outpost.id, name: outpost.name });
         }}
         onOpenChronicle={onOpenChronicle}
+        onOpenLore={onOpenLore}
         onOpenMission={onOpenMission}
+        onOpenQuickOpen={onOpenQuickOpen}
         onOpenRow={(row) => openActivityRow(row, { onOpenMission, onOpenThread })}
         onOpenWorkshop={onWorkshop}
         onPinOutpost={(outpostId, isPinned) => tryRequest(client.request({ _tag: "PinOutpost", isPinned, outpostId }))}
@@ -134,10 +132,7 @@ export const Sidebar = memo(function Sidebar({
         realmName={activeRealm.name}
         selectedMissionId={openMission}
         selectedThreadId={openThread}
-        shortcuts={[
-          { label: "Lore", onPress: onOpenLore },
-          { label: "Archive", onPress: onOpenArchive },
-        ]}
+        usageSlot={<SidebarUsage client={client} />}
       />
       {isCreating && (
         <NewOutpostModal
