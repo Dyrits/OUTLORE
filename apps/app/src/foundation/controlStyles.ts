@@ -1,10 +1,10 @@
 import type { Palette } from "./palettes";
-import { fontSizes, fonts, makeThemedStyles, radii, round } from "./theme";
+import { fontSizes, fonts, outlineOf, radii, round } from "./theme";
 import { webStyleOf } from "./webStyle";
 
 /** Builds the shared look of controls from a reactive palette. */
 export const controlStylesOf = (colors: Palette) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     answer: {
       ...outline,
@@ -13,8 +13,8 @@ export const controlStylesOf = (colors: Palette) => {
       paddingHorizontal: 12,
       paddingVertical: 5,
     },
-    // Filled like the shared Button's primary: accent and onAccent are a pair the theme keeps readable (CHG-0877).
-    answerPrimary: { backgroundColor: colors.accent, borderColor: colors.accent },
+    // Filled like the shared Button's primary: accent and onAccent stay readable, while the border inherits edge from answer (CHG-0877).
+    answerPrimary: { backgroundColor: colors.accent },
     answerText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
     answerTextPrimary: { color: colors.onAccent },
     badge: {
@@ -173,6 +173,3 @@ export const controlStylesOf = (colors: Palette) => {
     trimPanel: { ...outline, ...round, height: 420, padding: 8 },
   } as const;
 };
-
-/** Reactive hook for the shared look of controls. */
-export const useControlStyles = makeThemedStyles(controlStylesOf);

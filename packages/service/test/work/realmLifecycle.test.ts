@@ -89,19 +89,6 @@ describe("deleting a Realm", () => {
       }),
     ),
   );
-
-  it.live("archives a Realm that holds only a hidden Companion quest", () =>
-    withService(
-      Effect.gen(function* () {
-        const sql = yield* SqlClient.SqlClient;
-        const pro = yield* makeRealm("Pro");
-        yield* sql`INSERT INTO missions (id, top_thread_id, title, created_at, last_activity_at, realm_id, is_companion) VALUES ('companion-quest', 'companion-thread', 'Companion', 1, 1, ${pro.id}, 1)`;
-        yield* sql`INSERT INTO threads (id, mission_id, state, title) VALUES ('companion-thread', 'companion-quest', 'Resting', 'Companion')`;
-        yield* call({ _tag: "DeleteRealm", realmId: pro.id });
-        expect((yield* listArchivedRealms).map((realm) => realm.id)).toEqual([pro.id]);
-      }),
-    ),
-  );
 });
 
 describe("archiving a Realm", () => {
@@ -120,6 +107,23 @@ describe("archiving a Realm", () => {
         );
         expect((yield* read(inOutpost.missionId, outpostErrand.threadId)).thread.state).toBe("Stopped");
         expect((yield* read(inBorderlands.missionId, borderlandsErrand.threadId)).thread.state).toBe("Stopped");
+      }),
+    ),
+  );
+
+  it.live("halts running Companion threads of the Realm and returns their turns to cancel", () =>
+    withService(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const pro = yield* makeRealm("Pro");
+        yield* sql`INSERT INTO missions (id, top_thread_id, title, created_at, last_activity_at, realm_id, is_companion)
+          VALUES ('companion-quest', 'companion-thread', 'Companion', 1, 1, ${pro.id}, 1)`;
+        yield* sql`INSERT INTO threads (id, mission_id, state, title)
+          VALUES ('companion-thread', 'companion-quest', 'Underway', 'Companion')`;
+        const done = yield* deleteRealm(pro.id);
+        expect(done.followUps.turnsToCancel).toContain("companion-thread");
+        const [thread] = yield* sql<{ state: string }>`SELECT state FROM threads WHERE id = 'companion-thread'`;
+        expect(thread?.state).toBe("Stopped");
       }),
     ),
   );
@@ -242,6 +246,21 @@ describe("restoring a Realm", () => {
         const restored = yield* call({ _tag: "RestoreRealm", name: "Pro again", realmId: pro.id });
         expect(refused.message).toContain("already exists");
         expect(restored.name).toBe("Pro again");
+      }),
+    ),
+  );
+
+  it.live("restores its Outposts even when another active Outpost reused the same name", () =>
+    withService(
+      Effect.gen(function* () {
+        const pro = yield* makeRealm("Pro");
+        const outpostId = yield* makeOutpost(pro.id, "api");
+        yield* makeQuest(pro.id, outpostId);
+        yield* call({ _tag: "DeleteRealm", realmId: pro.id });
+        yield* makeOutpost(defaultRealmId, "api");
+        const restored = yield* call({ _tag: "RestoreRealm", realmId: pro.id });
+        expect(restored.archivedAt).toBeNull();
+        expect(yield* archivedAtOf(outpostId)).toBeNull();
       }),
     ),
   );

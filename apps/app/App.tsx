@@ -3,7 +3,6 @@ import { type Dispatch, useEffect, useMemo, useReducer } from "react";
 import { View } from "react-native";
 import { startAndroidUpdates } from "./src/foundation/androidUpdates/platform";
 import { ArchiveNavigation } from "./src/foundation/archiveNavigation";
-import { rememberPlace, resumedPlace } from "./src/foundation/colorScheme";
 import { ActiveHostContext, HostMenuContext, type HostMenuProps } from "./src/foundation/hostContext";
 import { useKeyboardHeight } from "./src/foundation/keyboardHeight";
 import { PageNavigation } from "./src/foundation/pageNavigation";
@@ -27,7 +26,7 @@ import { useWorkshopTrip } from "./src/shell/useWorkshopTrip";
 /** Root application mounting one Realm-fed ThemeProvider above pairing, connecting, and shell screens. */
 export function App() {
   const connection = useHostConnection();
-  const [location, dispatch] = useReducer(navigate, resumedPlace, initialLocation);
+  const [location, dispatch] = useReducer(navigate, null, initialLocation);
 
   const hostMenu = useMemo<HostMenuProps>(
     () => ({
@@ -117,7 +116,6 @@ function AppWindow({ connection, dispatch, hostMenu, location }: AppWindowProps)
   useWorkshopMenu(place === "Settings" && openMission === null, onWorkshop);
   useAttentionNotice(client);
   const keyboardHeight = useKeyboardHeight();
-  useEffect(() => rememberPlace(place), [place]);
   useEffect(startAndroidUpdates, []);
 
   // Add a host, opened from the host menu or by a pairing link, also over the screen that waits for a host.

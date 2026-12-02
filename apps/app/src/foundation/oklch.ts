@@ -127,56 +127,47 @@ export function oklchToHex(color: Oklch): string {
   return rgbToHex(oklchToRawRgb(heldChroma(color)));
 }
 
+type Direction = "dark" | "light";
+
+/** Bisects lightness toward the direction's bound until every other color reaches minRatio, shaping each candidate on the way. */
+const clampLightness = (
+  color: Oklch,
+  others: ReadonlyArray<string>,
+  minRatio: number,
+  direction: Direction,
+  shape: (candidate: Oklch) => Oklch,
+): string => {
+  const passes = (candidate: Oklch): boolean => {
+    const hex = oklchToHex(candidate);
+    return others.every((other) => contrastOf(hex, other) >= minRatio);
+  };
+  if (passes(color)) return oklchToHex(color);
+  const bound = direction === "dark" ? 0.04 : 0.99;
+  const at = (lightness: number) => shape({ chroma: color.chroma, hue: color.hue, lightness });
+  let low = color.lightness;
+  let high = bound;
+  for (let step = 0; step < 22; step += 1) {
+    const mid = (low + high) / 2;
+    if (passes(at(mid))) high = mid;
+    else low = mid;
+  }
+  const settled = at(high);
+  if (passes(settled)) return oklchToHex(settled);
+  return oklchToHex({ chroma: 0, hue: color.hue, lightness: bound });
+};
+
 /** Shifts a background color's OKLCH lightness toward dark or light until its contrast against every foreground reaches minRatio. */
-export function clampSurfaceForContrast(
+export const clampSurfaceForContrast = (
   surface: Oklch,
   foregrounds: ReadonlyArray<string>,
   minRatio: number,
-  direction: "dark" | "light",
-): string {
-  const passes = (candidate: Oklch): boolean => {
-    const hex = oklchToHex(candidate);
-    return foregrounds.every((foreground) => contrastOf(hex, foreground) >= minRatio);
-  };
-  if (passes(surface)) return oklchToHex(surface);
-
-  const bound = direction === "dark" ? 0.04 : 0.99;
-  let low = surface.lightness;
-  let high = bound;
-  for (let step = 0; step < 22; step += 1) {
-    const mid = (low + high) / 2;
-    const candidate = avoidWarmMud({ chroma: surface.chroma, hue: surface.hue, lightness: mid });
-    if (passes(candidate)) high = mid;
-    else low = mid;
-  }
-  const settled = avoidWarmMud({ chroma: surface.chroma, hue: surface.hue, lightness: high });
-  if (passes(settled)) return oklchToHex(settled);
-  return oklchToHex({ chroma: 0, hue: surface.hue, lightness: bound });
-}
+  direction: Direction,
+): string => clampLightness(surface, foregrounds, minRatio, direction, avoidWarmMud);
 
 /** Shifts a foreground color's OKLCH lightness away from every background until its contrast reaches minRatio. */
-export function clampForegroundForContrast(
+export const clampForegroundForContrast = (
   foreground: Oklch,
   backgrounds: ReadonlyArray<string>,
   minRatio: number,
-  direction: "dark" | "light",
-): string {
-  const passes = (candidate: Oklch): boolean => {
-    const hex = oklchToHex(candidate);
-    return backgrounds.every((background) => contrastOf(hex, background) >= minRatio);
-  };
-  if (passes(foreground)) return oklchToHex(foreground);
-
-  const bound = direction === "dark" ? 0.04 : 0.99;
-  let low = foreground.lightness;
-  let high = bound;
-  for (let step = 0; step < 22; step += 1) {
-    const mid = (low + high) / 2;
-    const candidate = { chroma: foreground.chroma, hue: foreground.hue, lightness: mid };
-    if (passes(candidate)) high = mid;
-    else low = mid;
-  }
-  const settled = { chroma: foreground.chroma, hue: foreground.hue, lightness: high };
-  if (passes(settled)) return oklchToHex(settled);
-  return oklchToHex({ chroma: 0, hue: foreground.hue, lightness: bound });
-}
+  direction: Direction,
+): string => clampLightness(foreground, backgrounds, minRatio, direction, (candidate) => candidate);

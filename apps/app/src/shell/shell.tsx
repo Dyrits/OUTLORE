@@ -1,7 +1,7 @@
 import type { Dispatch, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, useWindowDimensions, View } from "react-native";
-import { backdropImageOf } from "../foundation/backdrop";
+import { backdropImageOf, pageBackdropOf } from "../foundation/backdrop";
 import { useActiveHost } from "../foundation/hostContext";
 import { useIslandFrame } from "../foundation/islands";
 import {
@@ -58,11 +58,15 @@ export function Shell(
   // The Islands layout floats the sidebar, each pane, the content, and the quest panel as panels on a canvas, in any
   // theme (CHG-0672); the narrow window below keeps its flat frame.
   const islands = useIslandFrame();
-  const islandBackground = islands?.background ?? null;
-  // A Custom theme's gradient and grain (CHG-0877) are drawn as the page behind the app, under the Islands canvas when
+  // A Custom theme's gradient and grain (CHG-0877) are drawn as the page behind the app, under the Islands glow when
   // there is one; the window and frame then stay clear so the backdrop shows where they would paint the ground.
   const backdrop = backdropImageOf(useTheme());
-  const pageImage = [backdrop, hasRail ? islandBackground : null].filter((layer) => layer !== null).join(", ");
+  const pageImage = pageBackdropOf({
+    backdrop,
+    hasRail,
+    islandBase: islands?.base ?? null,
+    islandGlow: islands?.glow ?? null,
+  });
   useEffect(() => {
     if (pageImage === "" || typeof document === "undefined") return;
     const page = document.documentElement.style;
@@ -211,6 +215,7 @@ export function Shell(
             client={props.client}
             details={details}
             dispatch={props.dispatch}
+            hasBackdrop={clearGround}
             // The bar's choices belong to one computer: another host starts with none.
             key={hostId ?? "this-computer"}
             location={props.location}

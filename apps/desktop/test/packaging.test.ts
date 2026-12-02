@@ -38,6 +38,7 @@ describe("the installer's build configuration", () => {
       "rose-pine.LICENSE",
       "flexoki.LICENSE",
       "tokyo-night.LICENSE",
+      "tokyonight-nvim.LICENSE",
     ]) {
       expect(webNotices, notice).toContain(readFileSync(join(desktop, "assets", notice), "utf8"));
     }

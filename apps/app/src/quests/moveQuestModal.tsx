@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { messageOf } from "../foundation/client";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, radii } from "../foundation/theme";
 import type { MoveConfirmation } from "./questMove";
 
 /**
@@ -56,7 +56,7 @@ export function MoveQuestModal({
 }
 
 const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     backdrop: {
       alignItems: "center",

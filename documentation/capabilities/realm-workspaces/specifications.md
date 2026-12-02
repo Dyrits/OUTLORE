@@ -1,6 +1,6 @@
 # Realm workspaces
 
-Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); Batches 1 to 4 modules are built (CHG-0870 to CHG-0873, CHG-0875 to CHG-0878, CHG-0881), while the Realm sidebar, Quick open, desktop Crest switcher, split-pane host, and Realm management UI are not wired into the app yet.
+Status: agreed 2026-12-01 (CHG-0863 to CHG-0868); Batches 1 to 4 modules are built (CHG-0870 to CHG-0873, CHG-0875 to CHG-0878, CHG-0880, CHG-0881, CHG-0883 to CHG-0885), while the Realm sidebar, Quick open, desktop Crest switcher, split-pane host, and Realm management UI are not wired into the app yet.
 It is planned for 0.3.0-Alpha, after one more Pre-Alpha release.
 Open items and proposals are in the [draft](draft.md); the design is in [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md).
 Technical design: [blueprint](blueprint.md).
@@ -41,7 +41,8 @@ Terms are in the [glossary](../../glossary.md): Realm, Outpost, Crest, Arrangeme
 ### Crest and theme
 
 - A Realm's Crest is a shield colored from the Realm's hue and carrying an emblem; the owner chooses the emblem and the hue and may shuffle them.
-- A Realm has its own theme and its own Look (light, dark, or following the system). The theme editor offers two clean modes: **Classic** (pick one of seven clean, MIT-sourced or built-in themes with official Light and Dark variants, **One**, **Iskios**, **Black & white**, **Catppuccin** Latte/Mocha, **Rosé Pine** Dawn/Main, **Flexoki** Light/Dark, or **Tokyo Night** Day/Night, with no tweaking needed; any former Slate choice maps to One) and **Custom** (Crest Browser's level of customization, starting from a base palette with hue, optional 2-to-3 stop gradient, intensity, texture, and contrast, kept clean and elegant).
+- A Realm has its own theme and its own Look (light, dark, or following the system).
+  The theme editor offers two clean modes: **Classic** (pick one of seven clean, open-source MIT/Apache-2.0 or built-in themes with official Light and Dark variants, **One**, **Iskios**, **Black & white**, **Catppuccin** Latte/Mocha, **Rosé Pine** Dawn/Main, **Flexoki** Light/Dark, or **Tokyo Night** Day/Night, with no tweaking needed; any former Slate choice maps to One) and **Custom** (Crest Browser's level of customization, starting from a base palette with hue, optional 2-to-3 stop gradient, intensity, texture, and contrast, kept clean and elegant).
 - State colors (running, waiting, failed) never take the tint.
 - The Islands and Flat layouts and their settings stay a setting of the device, not of the Realm.
 - Editing a Realm's theme shows at once.

@@ -14,10 +14,9 @@ import { Choice } from "../ui/pickers";
 import { CustomThemeRows } from "./customThemeRows";
 import { IslandRows } from "./islandRows";
 import { SettingsCard, SettingsRule } from "./settingsParts";
+import { switchThemeMode, type ThemeMode, themeModes } from "./themeEditorRules";
 import { hasThemeHistory, popThemeHistory, pushThemeHistory, type ThemeHistoryByRealm } from "./themeHistory";
 
-type ThemeMode = "Classic" | "Custom";
-const themeModes: ReadonlyArray<ThemeMode> = ["Classic", "Custom"];
 const lookOptions: ReadonlyArray<RealmLook> = ["System", "Light", "Dark"];
 
 const layoutLabels = { flat: "Flat", islands: "Islands" } as const satisfies Record<Layout, string>;
@@ -52,20 +51,8 @@ export function LookCard() {
   };
 
   const switchMode = (nextMode: ThemeMode) => {
-    if (nextMode === realmTheme._tag) return;
-    if (nextMode === "Classic") {
-      applyTheme({ _tag: "Classic", name: realmTheme._tag === "Custom" ? realmTheme.base : realmTheme.name });
-      return;
-    }
-    applyTheme({
-      _tag: "Custom",
-      base: realmTheme._tag === "Classic" ? realmTheme.name : realmTheme.base,
-      contrast: 0.5,
-      gradient: null,
-      hue: 215,
-      intensity: 0.5,
-      texture: 0,
-    });
+    const next = switchThemeMode(realmTheme, nextMode);
+    if (next !== null) applyTheme(next);
   };
 
   return (

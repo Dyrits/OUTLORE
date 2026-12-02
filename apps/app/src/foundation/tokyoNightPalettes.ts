@@ -2,8 +2,8 @@ import type { ColorScheme } from "./colorSchemeRules";
 import type { Palette } from "./palettes";
 
 /**
- * Tokyo Night (dark) and Tokyo Night Day (light), adapted from the official MIT-licensed Tokyo Night palettes.
- * See apps/desktop/assets/tokyo-night.LICENSE for the upstream MIT notice (Copyright (c) 2020 Enkia).
+ * Tokyo Night (dark), adapted from Enkia's MIT-licensed Tokyo Night theme, and Tokyo Night Day (light), adapted from folke/tokyonight.nvim (Apache-2.0).
+ * See apps/desktop/assets/tokyo-night.LICENSE (MIT) and apps/desktop/assets/tokyonight-nvim.LICENSE (Apache-2.0) for the upstream notices.
  */
 const tokyoNightDark: Palette = {
   accent: "#3d59a1",

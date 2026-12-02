@@ -28,19 +28,18 @@ const storageLookKey = themeStorageKeys.look;
 const storageThemeKey = themeStorageKeys.theme;
 const storageCustomKey = themeStorageKeys.custom;
 
-/** Maps a legacy lowercase ColorSchemePreference to the contract RealmLook. */
-export const realmLookOf = (preference: ColorSchemePreference): RealmLook => {
-  if (preference === "light") return "Light";
-  if (preference === "dark") return "Dark";
-  return "System";
-};
+/** Maps a stored color-scheme preference to its Realm Look literal. */
+export const lookByPreference = {
+  dark: "Dark",
+  light: "Light",
+  system: "System",
+} as const satisfies Record<ColorSchemePreference, RealmLook>;
 
-/** Maps a contract RealmLook to the lowercase ColorSchemePreference. */
-export const preferenceFromLook = (look: RealmLook): ColorSchemePreference => {
-  if (look === "Light") return "light";
-  if (look === "Dark") return "dark";
-  return "system";
-};
+const preferenceByLook = {
+  Dark: "dark",
+  Light: "light",
+  System: "system",
+} as const satisfies Record<RealmLook, ColorSchemePreference>;
 
 const readSystemScheme = (): ColorScheme => (Appearance.getColorScheme() === "light" ? "light" : "dark");
 
@@ -48,13 +47,12 @@ const readSystemScheme = (): ColorScheme => (Appearance.getColorScheme() === "li
 const readStoredTheme = (): RealmTheme =>
   storedThemeOf(deviceStorage.getItem(storageCustomKey), deviceStorage.getItem(storageThemeKey));
 
-const readStoredLook = (): RealmLook => realmLookOf(preferenceOf(deviceStorage.getItem(storageLookKey)));
+const readStoredLook = (): RealmLook => lookByPreference[preferenceOf(deviceStorage.getItem(storageLookKey))];
 
 /** The reactive theme value provided to every component in the app. */
 export type ThemeContextValue = DerivedTheme & {
   readonly classicSlug: Theme;
   readonly look: RealmLook;
-  readonly outline: { readonly borderColor: string; readonly borderWidth: number };
   readonly realmTheme: RealmTheme;
   readonly setLook: (next: RealmLook) => void;
   readonly setRealmTheme: (next: RealmTheme) => void;
@@ -74,7 +72,6 @@ const buildValue = (
     ...derived,
     classicSlug,
     look,
-    outline: { borderColor: derived.colors.edge, borderWidth: 1 },
     realmTheme,
     setLook,
     setRealmTheme,
@@ -151,7 +148,7 @@ export function ThemeProvider({
     (next: RealmLook) => {
       if (controlledLook === undefined) {
         setLocalLook(next);
-        deviceStorage.setItem(storageLookKey, preferenceFromLook(next));
+        deviceStorage.setItem(storageLookKey, preferenceByLook[next]);
       }
       onLookChange?.(next);
     },

@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from "react-native";
-import { fonts, makeThemedStyles, round } from "../foundation/theme";
+import { fonts, makeThemedStyles, outlineOf, round } from "../foundation/theme";
 
 /** An ordered scale such as effort as one bar of equal segments, the chosen one filled. */
 export function EffortBar<T extends string>({
@@ -38,7 +38,7 @@ export function EffortBar<T extends string>({
 }
 
 const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     bar: { ...outline, ...round, alignSelf: "stretch", flexDirection: "row", maxWidth: 420, overflow: "hidden" },
     divided: { borderColor: colors.borderStrong, borderLeftWidth: 1.5 },

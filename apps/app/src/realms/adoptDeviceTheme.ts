@@ -8,7 +8,7 @@ import {
   type RealmTheme,
 } from "@outlore/contracts";
 import { preferenceOf } from "../foundation/colorSchemeRules";
-import { realmLookOf, themeStorageKeys } from "../foundation/themeContext";
+import { lookByPreference, themeStorageKeys } from "../foundation/themeContext";
 import { storedThemeOf } from "../foundation/themeRules";
 import { type CardStorage, deviceCardStorage } from "./realmCards";
 
@@ -63,7 +63,7 @@ export function deviceAppearanceToAdopt(
   if (!hasStoredTheme && !hasStoredLook) return { kind: "skip" };
 
   const theme = hasStoredTheme ? storedThemeOf(storedCustom, storedSlug) : defaultRealmTheme;
-  const look = hasStoredLook ? realmLookOf(preferenceOf(storedLook)) : defaultRealmLook;
+  const look = hasStoredLook ? lookByPreference[preferenceOf(storedLook)] : defaultRealmLook;
   if (isDefaultTheme(theme) && look === defaultRealmLook) {
     return { kind: "skip" };
   }

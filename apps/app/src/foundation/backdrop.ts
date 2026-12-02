@@ -25,3 +25,21 @@ export const backdropImageOf = (theme: DerivedTheme): string | null => {
   const layers = [grain, theme.gradientCss].filter((layer): layer is string => layer !== null);
   return layers.length === 0 ? null : layers.join(", ");
 };
+
+/**
+ * Composes the page background layers from top to bottom: translucent Islands glow above any Custom backdrop, with the
+ * opaque Islands canvas fallback beneath it so Cool/Warm glow stays visible over Custom gradients.
+ */
+export const pageBackdropOf = (options: {
+  readonly backdrop: string | null;
+  readonly hasRail: boolean;
+  readonly islandBase: string | null;
+  readonly islandGlow: string | null;
+}): string => {
+  const layers = [
+    options.hasRail ? options.islandGlow : null,
+    options.backdrop,
+    options.hasRail ? options.islandBase : null,
+  ].filter((layer): layer is string => layer !== null);
+  return layers.join(", ");
+};

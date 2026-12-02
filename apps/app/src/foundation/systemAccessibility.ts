@@ -37,6 +37,8 @@ export function useSystemAccessibility(): AccessibilityFloors {
       const lists = Object.values(accessibilityQueries).map((query) => matchMedia(query));
       const update = () => setFloors(readWebAccessibility(matchMedia));
       for (const list of lists) list.addEventListener?.("change", update);
+      // Re-read after subscribing so a change between the initial render and the effect is never missed.
+      update();
       return () => {
         for (const list of lists) list.removeEventListener?.("change", update);
       };

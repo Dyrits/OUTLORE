@@ -1,7 +1,7 @@
 import type { HarnessName } from "@outlore/contracts";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, round, useTheme } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, round, useTheme } from "../foundation/theme";
 import { FoldChevron } from "./foldChevron";
 import { ProviderMark } from "./providerMarks";
 
@@ -78,7 +78,7 @@ export function Fold({
 }
 
 const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     body: { gap: 8, paddingBottom: 10, paddingHorizontal: 10 },
     fold: { ...outline, ...round, backgroundColor: colors.surface, overflow: "hidden" },

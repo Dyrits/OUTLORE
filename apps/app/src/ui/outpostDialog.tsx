@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useStyles } from "../foundation/styles";
-import { makeThemedStyles, radii } from "../foundation/theme";
+import { makeThemedStyles, outlineOf, radii } from "../foundation/theme";
 
 /** An outpost decision above the page, with bounded scrolling and no dismiss while a save is pending. */
 export function OutpostDialog({
@@ -38,7 +38,7 @@ export function OutpostDialog({
 }
 
 const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     backdrop: {
       alignItems: "center",

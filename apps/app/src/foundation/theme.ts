@@ -1,8 +1,12 @@
 import type { MissionState, ThreadState } from "@outlore/contracts";
 import { Platform } from "react-native";
+import type { Palette } from "./palettes";
 
 export { deriveTokens, shuffleCustomTheme, stateTonesOf } from "./deriveTokens";
 export { makeThemedStyles, ThemeProvider, useTheme } from "./themeContext";
+
+/** The hairline control border drawn around boxes, cards, and buttons in the active palette. */
+export const outlineOf = (colors: Palette) => ({ borderColor: colors.edge, borderWidth: 1 }) as const;
 
 /** Corner radii, from small controls to the main panel. */
 export const radii = { lg: 8, md: 6, pill: 999, sm: 4, xl: 12 } as const;

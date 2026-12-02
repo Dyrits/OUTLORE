@@ -2,12 +2,12 @@ import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { countedOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, round, useTheme } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, round, useTheme } from "../foundation/theme";
 import { aboutLabels, type Comment, type SentComment } from "./comments";
 import { useComments } from "./useComments";
 
 const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = { borderColor: colors.edge, borderWidth: 1 } as const;
+  const outline = outlineOf(colors);
   return {
     actions: { alignItems: "center", flexDirection: "row", gap: 12, justifyContent: "flex-end" },
     box: { ...outline, ...round, backgroundColor: colors.canvas, gap: 8, marginTop: 6, padding: 10 },
