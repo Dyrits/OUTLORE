@@ -17,6 +17,7 @@ import { BrowsableRootsCard } from "./browsableRootsCard";
 import { ComputerNameCard } from "./computerNameCard";
 import { ConnectorsSection } from "./connectorsSection";
 import { DefaultCompanionCard } from "./defaultCompanionCard";
+import { hostEntriesOf } from "./hostEntries";
 import { HostsCard } from "./hostsCard";
 import { LimitsSection } from "./limitsSection";
 import { LookCard } from "./lookCard";
@@ -75,6 +76,17 @@ export function SettingsScreen({
     scroll.current?.scrollTo({ animated: false, y: 0 });
   };
   const menu = <SettingsMenu active={active} isCompact={!hasSidebar} onChoose={choose} />;
+  const hostsCard =
+    hostMenu === null ? null : (
+      <HostsCard
+        activeHostId={hostMenu.activeId ?? localHostKey}
+        hosts={hostEntriesOf(hostMenu)}
+        onAddHost={hostMenu.onAdd}
+        onChooseHost={(chosen) =>
+          hostMenu.onChoose(chosen === localHostKey ? null : (chosen as typeof hostMenu.activeId))
+        }
+      />
+    );
   return (
     <View style={[local.page, hasSidebar && local.pageWide]}>
       {hasSidebar && <View style={local.menuColumn}>{menu}</View>}
@@ -88,6 +100,12 @@ export function SettingsScreen({
         {!hasSidebar && menu}
         {error !== null && <Text style={local.error}>{error}</Text>}
         {saveError !== null && <Text style={local.error}>{saveError}</Text>}
+        {/* The hosts come from the host menu, not ReadSettings, so they stay reachable when that read fails. */}
+        {!settings && hostsCard !== null && (
+          <Section active={active} id="remote">
+            {hostsCard}
+          </Section>
+        )}
         {settings && (
           <>
             <Section active={active} id="defaults">
@@ -161,34 +179,7 @@ export function SettingsScreen({
               <ConnectorsSection client={client} onSave={save} settings={settings} />
             </Section>
             <Section active={active} id="remote">
-              {hostMenu !== null && (
-                <HostsCard
-                  activeHostId={hostMenu.activeId ?? localHostKey}
-                  hosts={[
-                    ...(hostMenu.hasLocalComputer
-                      ? [
-                          {
-                            address: null,
-                            id: localHostKey,
-                            isLocal: true,
-                            isReachable: true,
-                            name: hostMenu.computerName,
-                          },
-                        ]
-                      : []),
-                    ...hostMenu.hosts.map((host) => ({
-                      address: null,
-                      id: host.id,
-                      isReachable: true,
-                      name: host.name,
-                    })),
-                  ]}
-                  onAddHost={hostMenu.onAdd}
-                  onChooseHost={(chosen) =>
-                    hostMenu.onChoose(chosen === localHostKey ? null : (chosen as typeof hostMenu.activeId))
-                  }
-                />
-              )}
+              {hostsCard}
               <RemoteAccessCard client={client} />
               <BrowsableRootsCard client={client} />
             </Section>

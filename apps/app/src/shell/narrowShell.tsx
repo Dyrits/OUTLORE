@@ -10,6 +10,7 @@ import { type PhoneHeader, PhoneHeaderSetter } from "../foundation/shellContext"
 import { makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
+import { useRealms } from "../realms";
 import type { Location, NavigationEvent } from "./location";
 import { barBottom, PhoneBar } from "./phoneBar";
 import { choiceTitleOf, creationOf, errandChoicesOf, outpostChoicesOf, questChoicesOf } from "./phoneChoices";
@@ -94,12 +95,13 @@ export function NarrowShell({
           questDetail === null ? null : { missionId: questDetail.mission.id, threads: questDetail.threads },
         );
   if (reconciled !== selection) setSelection(reconciled);
+  const { activeRealmId } = useRealms();
   const choices = useMemo(() => {
     if (chooser === "errand") return errandChoicesOf(questDetail?.threads ?? [], selection);
     if (everything === null) return [];
-    const placements = placementsOf(everything.missions, everything.workspaces);
+    const placements = placementsOf(everything.missions, everything.workspaces, activeRealmId);
     return chooser === "outpost" ? outpostChoicesOf(placements, selection) : questChoicesOf(placements, selection);
-  }, [chooser, everything, questDetail, selection]);
+  }, [activeRealmId, chooser, everything, questDetail, selection]);
   const tapTab = (tab: ChoosingTab) => {
     const result = tappedTabOf(tab, selection, shell.tab);
     if (result.kind === "dismiss") setChooser(null);

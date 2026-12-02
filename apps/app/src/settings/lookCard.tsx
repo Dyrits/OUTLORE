@@ -17,6 +17,7 @@ import { type SidebarMode, type SidebarSide, sidebarModes, sidebarSides } from "
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
 import { classicNameOf, type Theme, themeLabels, themeSlugOf, themes } from "../foundation/themeRules";
+import { useRealms } from "../realms";
 import { Choice, Steps } from "../ui/pickers";
 import { CustomThemeRows } from "./customThemeRows";
 import { SettingsCard, SettingsRule } from "./settingsParts";
@@ -46,6 +47,7 @@ const sidebarSideLabels = { left: "Left", right: "Right" } as const satisfies Re
 export function LookCard() {
   const styles = useStyles();
   const { look, realmTheme, setLook, setRealmTheme } = useTheme();
+  const { appearanceFailure } = useRealms();
   const [history, setHistory] = useState<ReadonlyArray<RealmTheme>>([]);
   const { mode, side } = useSidebarPreference();
   const crestPillStyle = useCrestPillStyle();
@@ -82,6 +84,11 @@ export function LookCard() {
 
   return (
     <SettingsCard icon="sliders" title="Look">
+      {appearanceFailure !== null && (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {appearanceFailure}
+        </Text>
+      )}
       <View style={local.row}>
         <Text style={[styles.body, local.label]}>Theme style · Classic presets or Custom OKLCH</Text>
         <Choice

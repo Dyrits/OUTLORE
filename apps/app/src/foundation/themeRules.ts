@@ -1,4 +1,5 @@
-import type { ClassicThemeName } from "@outlore/contracts";
+import { type ClassicThemeName, RealmTheme } from "@outlore/contracts";
+import { Option, Schema } from "effect";
 import type { Theme } from "./themeName";
 
 export type { Theme };
@@ -65,4 +66,19 @@ export const themeOf = (stored: string | null): Theme => {
   if (stored === null) return "one";
   if (Object.hasOwn(formerNames, stored)) return formerNames[stored] ?? "one";
   return themes.find((theme) => theme === stored) ?? "one";
+};
+
+const decodeTheme = Schema.decodeUnknownOption(Schema.fromJsonString(RealmTheme));
+
+/**
+ * The theme kept on the device: one record holds the whole theme, Classic or Custom, so a single write decides it. The
+ * Classic slug beside it is kept for older builds; when it names another palette than the record, an older build chose
+ * since, and the slug wins.
+ */
+export const storedThemeOf = (themeRecord: string | null, slugRecord: string | null): RealmTheme => {
+  const classic: RealmTheme = { _tag: "Classic", name: classicNameOf(themeOf(slugRecord)) };
+  const stored = themeRecord === null ? Option.none() : decodeTheme(themeRecord);
+  if (Option.isNone(stored)) return classic;
+  const palette = stored.value._tag === "Classic" ? stored.value.name : stored.value.base;
+  return slugRecord === null || themeSlugOf(palette) === themeOf(slugRecord) ? stored.value : classic;
 };

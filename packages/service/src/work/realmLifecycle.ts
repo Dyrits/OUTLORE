@@ -192,11 +192,14 @@ export const requireSameArchive = Effect.fnUntraced(function* (realmId: RealmId,
   const current = yield* readRealm(realmId);
   if (current === null) return yield* notFound(`Realm ${realmId} not found.`);
   if (current.archivedAt !== archivedAt)
-    return yield* invalid("This Realm was restored since the erase was asked: nothing was erased.");
+    return yield* invalid("This Realm was restored or archived again since the erase was asked: nothing was erased.");
 });
 
-/** Permanently erases an archived Realm and every quest, Outpost, lore entry, and connector choice it holds. */
-export const eraseRealm = Effect.fn("eraseRealm")(function* (realmId: RealmId) {
+/**
+ * Permanently erases an archived Realm and every quest, Outpost, lore entry, and connector choice it holds, as long as it
+ * is still in the archive made at `archivedAt`, the one the owner saw.
+ */
+export const eraseRealm = Effect.fn("eraseRealm")(function* (realmId: RealmId, archivedAt: number) {
   const sql = yield* SqlClient.SqlClient;
   const realm = yield* readRealm(realmId);
   if (realm === null) return yield* notFound(`Realm ${realmId} not found.`);
@@ -214,7 +217,7 @@ export const eraseRealm = Effect.fn("eraseRealm")(function* (realmId: RealmId) {
   yield* deleteQuests(
     missions.map((row) => row.id),
     eraseRealmRecords(realmId, outpostIds),
-    requireSameArchive(realmId, realm.archivedAt),
+    requireSameArchive(realmId, archivedAt),
   );
   return null;
 });

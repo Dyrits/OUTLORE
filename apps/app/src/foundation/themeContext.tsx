@@ -10,16 +10,16 @@ import {
   type StateTones,
 } from "./deriveTokens";
 import { syncDesktopTheme } from "./desktopTheme";
+import { deviceStorage } from "./deviceStorage";
 import type { Palette } from "./palettes";
-import { classicNameOf, type Theme, themeOf, themeSlugOf } from "./themeRules";
+import { useSystemAccessibility } from "./systemAccessibility";
+import { storedThemeOf, type Theme, themeSlugOf } from "./themeRules";
 
 // Reactive theme provider and hook factory so switching Realms or editing a theme recolors in place with no reload (ADR 0031).
 
 const storageLookKey = "outlore.colorScheme";
 const storageThemeKey = "outlore.theme";
 const storageCustomKey = "outlore.customTheme";
-
-const hasStorage = Platform.OS === "web" && typeof localStorage !== "undefined";
 
 /** Maps a legacy lowercase ColorSchemePreference to the contract RealmLook. */
 export const realmLookOf = (preference: ColorSchemePreference): RealmLook => {
@@ -37,22 +37,11 @@ export const preferenceFromLook = (look: RealmLook): ColorSchemePreference => {
 
 const readSystemScheme = (): ColorScheme => (Appearance.getColorScheme() === "light" ? "light" : "dark");
 
-const readStoredTheme = (): RealmTheme => {
-  if (!hasStorage) return { _tag: "Classic", name: "One" };
-  const customRaw = localStorage.getItem(storageCustomKey);
-  if (customRaw !== null) {
-    try {
-      const parsed = JSON.parse(customRaw) as RealmTheme;
-      if (parsed !== null && typeof parsed === "object" && parsed._tag === "Custom") return parsed;
-    } catch {
-      // Ignore corrupt local custom theme and fall back to Classic.
-    }
-  }
-  return { _tag: "Classic", name: classicNameOf(themeOf(localStorage.getItem(storageThemeKey))) };
-};
+// Kept in the device's own store, the phone's secure store included, so the theme outlives a restart everywhere.
+const readStoredTheme = (): RealmTheme =>
+  storedThemeOf(deviceStorage.getItem(storageCustomKey), deviceStorage.getItem(storageThemeKey));
 
-const readStoredLook = (): RealmLook =>
-  hasStorage ? realmLookOf(preferenceOf(localStorage.getItem(storageLookKey))) : "System";
+const readStoredLook = (): RealmLook => realmLookOf(preferenceOf(deviceStorage.getItem(storageLookKey)));
 
 /** The reactive theme value provided to every component in the app. */
 export type ThemeContextValue = DerivedTheme & {
@@ -107,7 +96,7 @@ const applyWebAppearance = (value: ThemeContextValue): void => {
   if (typeof window !== "undefined") void syncDesktopTheme(window.outlore, value.classicSlug);
 };
 
-/** Props for ThemeProvider; pass realmTheme and look to control the theme from the active Realm. */
+/** Props for ThemeProvider; pass realmTheme and look to control the theme from the active Realm, and accessibility to override the system settings. */
 export type ThemeProviderProps = {
   readonly accessibility?: AccessibilityFloors;
   readonly children?: ReactNode;
@@ -121,7 +110,7 @@ export type ThemeProviderProps = {
 
 /** Provides reactive theme tokens to the tree and updates web CSS variables and desktop appearance in place. */
 export function ThemeProvider({
-  accessibility = defaultAccessibilityFloors,
+  accessibility: controlledAccessibility,
   children,
   initialLook,
   initialTheme,
@@ -134,6 +123,8 @@ export function ThemeProvider({
   const [localLook, setLocalLook] = useState<RealmLook>(() => initialLook ?? readStoredLook());
   const [systemScheme, setSystemScheme] = useState<ColorScheme>(readSystemScheme);
 
+  const systemAccessibility = useSystemAccessibility();
+  const accessibility = controlledAccessibility ?? systemAccessibility;
   const activeTheme = controlledTheme ?? localTheme;
   const activeLook = controlledLook ?? localLook;
 
@@ -141,15 +132,8 @@ export function ThemeProvider({
     (next: RealmTheme) => {
       if (controlledTheme === undefined) {
         setLocalTheme(next);
-        if (hasStorage) {
-          if (next._tag === "Classic") {
-            localStorage.removeItem(storageCustomKey);
-            localStorage.setItem(storageThemeKey, themeSlugOf(next.name));
-          } else {
-            localStorage.setItem(storageCustomKey, JSON.stringify(next));
-            localStorage.setItem(storageThemeKey, themeSlugOf(next.base));
-          }
-        }
+        deviceStorage.setItem(storageCustomKey, JSON.stringify(next));
+        deviceStorage.setItem(storageThemeKey, themeSlugOf(next._tag === "Classic" ? next.name : next.base));
       }
       onThemeChange?.(next);
     },
@@ -160,7 +144,7 @@ export function ThemeProvider({
     (next: RealmLook) => {
       if (controlledLook === undefined) {
         setLocalLook(next);
-        if (hasStorage) localStorage.setItem(storageLookKey, preferenceFromLook(next));
+        deviceStorage.setItem(storageLookKey, preferenceFromLook(next));
       }
       onLookChange?.(next);
     },

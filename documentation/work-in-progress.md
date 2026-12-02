@@ -7,6 +7,7 @@ Specified in [realm-workspaces](capabilities/realm-workspaces/specifications.md)
 Batch 1 (CHG-0870, Outpost rename + migration `0084`): PR #13 (`8c4e0619`, handoff `8d898237`, CodeRabbit answered).
 Batch 2 (CHG-0871, top-level Realms + migration `0085_realms` + Realm scopes + activity): PR #15 (`cbebd95`, handoff `6cf811a6`, CodeRabbit review ready).
 PR #15 review (CHG-0875): the host's Chronicler is no longer erased with a Realm, and the erase and restore, Companion admission and Chronicler Ritual fixes are in.
+PR #15 second review (CHG-0876): `EraseRealm` names the archive the owner saw, and a second erase is refused while one runs.
 Batch 3 (CHG-0872, reactive `ThemeProvider` + 7 Classic themes + OKLCH Custom generator + 197 migrated files): PR #17 (`02718dc5`, handoff `43b19df4`).
 Batch 4 (CHG-0873, Crests & `CrestPill`, Realm cards & `RealmProvider`, `RealmSidebar`, `QuickOpenModal`, Workshop `HostsCard`, active-Realm wiring): PR #18 (`62bd57b4`, handoff `f0190913`).
 Batch 5 (CHG-0874, `Arrangement` 4×2 split tree, 380 px min width + LRU folding, versioned `arrangementStore.ts`, `usePaneTree`, and `PaneTreeHost`) is built and verified ([proof](verification/2026-12-02-arrangements-splits-batch5.md)) on `worktree/realms-redesign-batch5`: Biome clean, 7-workspace `bun run typecheck` exit 0, and 15/15 new Arrangement tests passing.

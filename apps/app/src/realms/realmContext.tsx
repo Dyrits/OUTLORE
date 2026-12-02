@@ -3,9 +3,9 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import type { ServiceClient } from "../foundation/client";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import {
-  browserCardStorage,
   type CardStorage,
   defaultRealmCard,
+  deviceCardStorage,
   hostIdFromKey,
   hostKeyOf,
   mergeRealmCards,
@@ -23,6 +23,8 @@ const listRealmsRequest = { _tag: "ListRealms" } as const;
 /** Active Realm state, merged host cards, and actions exposed by RealmProvider. */
 export type RealmContextValue = {
   readonly activeRealm: RealmCard;
+  /** Why the last theme or Look change did not reach the host, or null; the change is then undone on this device. */
+  readonly appearanceFailure: string | null;
   readonly activeRealmId: RealmId;
   readonly isUnreachable: boolean;
   readonly realms: ReadonlyArray<RealmCard>;
@@ -34,6 +36,7 @@ export type RealmContextValue = {
 const defaultRealmContextValue: RealmContextValue = {
   activeRealm: defaultRealmCard,
   activeRealmId: defaultRealmId,
+  appearanceFailure: null,
   isUnreachable: false,
   realms: [defaultRealmCard],
   switchRealm: () => {},
@@ -42,6 +45,22 @@ const defaultRealmContextValue: RealmContextValue = {
 };
 
 const RealmContext = createContext<RealmContextValue>(defaultRealmContextValue);
+
+/** The client when it is connected to the chosen host, else null: a client still bound to the previous host lists its Realms. */
+export const clientForHost = (client: ServiceClient | null, hostId: string | null): ServiceClient | null =>
+  client !== null && client.hostId === hostId ? client : null;
+
+const appearanceKeyOf = (realm: Realm) => JSON.stringify([realm.theme, realm.look]);
+
+/** The Realms after the host refused `attempted`: back to `before`, unless a newer change has replaced it meanwhile. */
+export const appearanceAfterFailure = (
+  realms: ReadonlyArray<Realm>,
+  before: Realm,
+  attempted: Realm,
+): ReadonlyArray<Realm> =>
+  realms.map((realm) =>
+    realm.id === attempted.id && appearanceKeyOf(realm) === appearanceKeyOf(attempted) ? before : realm,
+  );
 
 type LiveRealmsSubscriptionProps = {
   readonly client: ServiceClient;
@@ -70,15 +89,28 @@ export type RealmProviderProps = {
 /** Provides the active Realm, merged Realm cards across known hosts, and in-place or cross-host switching. */
 export function RealmProvider({
   children,
-  client,
+  client: anyClient,
   hostId,
   hostName,
   isReachable,
   onChooseHost,
   storage,
 }: RealmProviderProps) {
-  const resolvedStorage = storage ?? browserCardStorage;
+  const resolvedStorage = storage ?? deviceCardStorage;
   const liveHostKey = hostKeyOf(hostId);
+  const client = clientForHost(anyClient, hostId);
+  const [appearanceFailure, setAppearanceFailure] = useState<string | null>(null);
+  // Hosts whose connection failed: their cards dim until a connection to them succeeds again.
+  const [failedHosts, setFailedHosts] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    setFailedHosts((previous) => {
+      if (previous.has(liveHostKey) === !isReachable) return previous;
+      const next = new Set(previous);
+      if (isReachable) next.delete(liveHostKey);
+      else next.add(liveHostKey);
+      return next;
+    });
+  }, [isReachable, liveHostKey]);
   const [cachedCards, setCachedCards] = useState<ReadonlyArray<RealmCard>>(() => readCachedRealmCards(resolvedStorage));
   const [liveState, setLiveState] = useState<{
     readonly hostKey: string;
@@ -105,8 +137,8 @@ export function RealmProvider({
   );
 
   const realms = useMemo(
-    () => mergeRealmCards(liveHostKey, hostName, liveRealms, isReachable, cachedCards),
-    [cachedCards, hostName, isReachable, liveHostKey, liveRealms],
+    () => mergeRealmCards(liveHostKey, hostName, liveRealms, isReachable, cachedCards, failedHosts),
+    [cachedCards, failedHosts, hostName, isReachable, liveHostKey, liveRealms],
   );
 
   const activeRealm = useMemo(() => {
@@ -146,51 +178,58 @@ export function RealmProvider({
     [hostName, liveHostKey, resolvedStorage],
   );
 
-  const updateActiveTheme = useCallback(
-    (theme: RealmTheme) => {
+  const updateAppearance = useCallback(
+    (change: { readonly look?: RealmLook; readonly theme?: RealmTheme }) => {
       if (client === null) return;
-      const targetId = activeRealmId;
+      const before = liveRealms?.find((realm) => realm.id === activeRealmId);
+      if (before === undefined) return;
+      const attempted: Realm = { ...before, ...change };
+      setAppearanceFailure(null);
       setLiveState((previous) =>
         previous === null || previous.hostKey !== liveHostKey
           ? previous
           : {
               hostKey: liveHostKey,
-              realms: previous.realms.map((realm) => (realm.id === targetId ? { ...realm, theme } : realm)),
+              realms: previous.realms.map((realm) => (realm.id === before.id ? attempted : realm)),
             },
       );
-      void client.request({ _tag: "UpdateRealm", realmId: targetId, theme }).then(applyRealmUpdate, () => void 0);
+      void client.request({ _tag: "UpdateRealm", realmId: before.id, ...change }).then(applyRealmUpdate, (error) => {
+        setLiveState((previous) =>
+          previous === null || previous.hostKey !== liveHostKey
+            ? previous
+            : { hostKey: liveHostKey, realms: appearanceAfterFailure(previous.realms, before, attempted) },
+        );
+        setAppearanceFailure(
+          `${before.name} kept its appearance: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
     },
-    [activeRealmId, applyRealmUpdate, client, liveHostKey],
+    [activeRealmId, applyRealmUpdate, client, liveHostKey, liveRealms],
   );
-
-  const updateActiveLook = useCallback(
-    (look: RealmLook) => {
-      if (client === null) return;
-      const targetId = activeRealmId;
-      setLiveState((previous) =>
-        previous === null || previous.hostKey !== liveHostKey
-          ? previous
-          : {
-              hostKey: liveHostKey,
-              realms: previous.realms.map((realm) => (realm.id === targetId ? { ...realm, look } : realm)),
-            },
-      );
-      void client.request({ _tag: "UpdateRealm", look, realmId: targetId }).then(applyRealmUpdate, () => void 0);
-    },
-    [activeRealmId, applyRealmUpdate, client, liveHostKey],
-  );
+  const updateActiveTheme = useCallback((theme: RealmTheme) => updateAppearance({ theme }), [updateAppearance]);
+  const updateActiveLook = useCallback((look: RealmLook) => updateAppearance({ look }), [updateAppearance]);
 
   const value = useMemo<RealmContextValue>(
     () => ({
       activeRealm,
       activeRealmId,
+      appearanceFailure,
       isUnreachable,
       realms,
       switchRealm,
       updateActiveLook,
       updateActiveTheme,
     }),
-    [activeRealm, activeRealmId, isUnreachable, realms, switchRealm, updateActiveLook, updateActiveTheme],
+    [
+      activeRealm,
+      activeRealmId,
+      appearanceFailure,
+      isUnreachable,
+      realms,
+      switchRealm,
+      updateActiveLook,
+      updateActiveTheme,
+    ],
   );
 
   return (

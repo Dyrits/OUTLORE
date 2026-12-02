@@ -30,7 +30,13 @@ bun run test \
   apps/app/test/foundation/themeRules.test.ts \
   apps/desktop/test/appIcon.test.ts \
   apps/desktop/test/packaging.test.ts
+bun run test apps/app/test/ apps/desktop/test/
 ```
+
+## Correction (CHG-0877)
+
+C2's contrast claim did not hold at this revision: Classic palettes were returned untouched, Custom themes clamped surfaces against primary and secondary text only, and the gradient and texture were computed but drawn nowhere.
+The acceptance is now checked by `apps/app/test/foundation/themeReadability.test.ts`, and the backdrop is drawn on web and the desktop only; see [CHG-0877](../changelog/0.3.0-Alpha.md).
 
 ## Not verified here
 

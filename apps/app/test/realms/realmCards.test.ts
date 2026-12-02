@@ -143,7 +143,7 @@ describe("caching Realm cards in device storage", () => {
 });
 
 describe("merging live host Realms with cached cards from other hosts", () => {
-  it("orders live host Realms by position and keeps other hosts unreachable", () => {
+  it("orders live host Realms by position and shows other hosts normally until one fails", () => {
     const storage = createMemoryCardStorage();
     saveHostRealmCards(
       "host-b",
@@ -165,12 +165,12 @@ describe("merging live host Realms with cached cards from other hosts", () => {
     expect(merged.map((card) => `${card.hostId}:${card.id}:${card.reachable}`)).toEqual([
       "host-a:home-first:true",
       "host-a:home-second:true",
-      "host-b:work-early:false",
-      "host-b:work-late:false",
+      "host-b:work-early:true",
+      "host-b:work-late:true",
     ]);
   });
 
-  it("marks all cards unreachable when the live host is unreachable and falls back to cached cards", () => {
+  it("marks the live host's cached cards unreachable when it cannot be reached", () => {
     const storage = createMemoryCardStorage();
     saveHostRealmCards(
       "host-a",
@@ -188,7 +188,7 @@ describe("merging live host Realms with cached cards from other hosts", () => {
     const merged = mergeRealmCards("host-a", "Home Mac", null, false, readCachedRealmCards(storage));
     expect(merged.map((card) => `${card.hostId}:${card.id}:${card.reachable}`)).toEqual([
       "host-a:home-cached:false",
-      "host-b:work-cached:false",
+      "host-b:work-cached:true",
     ]);
   });
 });

@@ -91,7 +91,7 @@ export const Sidebar = memo(function Sidebar({
   const { activeRealmId } = useRealms();
   const { data: chronicle } = useServiceQuery(client, { _tag: "ReadChronicle", realmId: activeRealmId });
   const unreadCount = unreadCountOf(chronicle ?? []);
-  const placements = placementsOf(data?.missions ?? [], data?.workspaces ?? []);
+  const placements = placementsOf(data?.missions ?? [], data?.workspaces ?? [], activeRealmId);
   const islands = useIslandFrame();
   // The menu that makes an outpost, tied to a folder or to none.
   const [isCreating, setIsCreating] = useState(false);

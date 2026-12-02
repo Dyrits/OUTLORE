@@ -1,10 +1,10 @@
 export {
   activeRealmsStorageKey,
-  browserCardStorage,
   type CardStorage,
   cardOfRealm,
   createMemoryCardStorage,
   defaultRealmCard,
+  deviceCardStorage,
   hostIdFromKey,
   hostKeyOf,
   localHostKey,
@@ -17,4 +17,11 @@ export {
   saveActiveRealmForHost,
   saveHostRealmCards,
 } from "./realmCards";
-export { type RealmContextValue, RealmProvider, type RealmProviderProps, useRealms } from "./realmContext";
+export {
+  appearanceAfterFailure,
+  clientForHost,
+  type RealmContextValue,
+  RealmProvider,
+  type RealmProviderProps,
+  useRealms,
+} from "./realmContext";

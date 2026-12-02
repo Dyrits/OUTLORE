@@ -6,7 +6,7 @@ import type {
   RealmTheme,
   ThreadState,
 } from "@outlore/contracts";
-import { luminanceOf } from "./colorMix";
+import { contrastOf, luminanceOf } from "./colorMix";
 import type { ColorScheme } from "./colorSchemeRules";
 import { avoidWarmMud, clampForegroundForContrast, clampSurfaceForContrast, hexToOklch, oklchToHex } from "./oklch";
 import { type Palette, palettes } from "./palettes";
@@ -97,10 +97,7 @@ export function deriveTokens(
   const controlFloor = accessibility.increasedContrast ? 4.5 : 3.0;
 
   if (realmTheme._tag === "Classic") {
-    const base = palettes[themeSlugOf(realmTheme.name)][scheme];
-    const colors = accessibility.increasedContrast
-      ? tightenClassicContrast(base, scheme, textFloor, controlFloor)
-      : base;
+    const colors = keepReadable(palettes[themeSlugOf(realmTheme.name)][scheme], textFloor, controlFloor);
     return {
       colors,
       gradientCss: null,
@@ -255,6 +252,48 @@ export function deriveTokens(
     foregroundDirection,
   );
 
+  // State colors (danger, success, warning, underway, violet, yellow, marker) stay untinted from the base palette.
+  const colors = keepReadable(
+    {
+      ...base,
+      accent,
+      accentSoft,
+      accentText,
+      border,
+      borderStrong,
+      bubble,
+      bubbleUser,
+      canvas,
+      control,
+      controlActive,
+      controlHover,
+      cornerButton: controlActive,
+      edge,
+      frame: surface,
+      glowCool: accent,
+      ground,
+      highlight,
+      onGround,
+      page,
+      sidebar,
+      surface,
+      terminal,
+      text,
+      textSecondary,
+    },
+    textFloor,
+    controlFloor,
+  );
+
+  // Each stop is held away from every ink drawn on the backdrop, the grain only moving it further (backdrop.ts).
+  const backdropInks = [
+    colors.text,
+    colors.textSecondary,
+    colors.textMuted,
+    colors.textDim,
+    colors.onGround,
+    colors.accentText,
+  ];
   const gradientStops =
     gradient === null
       ? []
@@ -265,38 +304,9 @@ export function deriveTokens(
             hue: stop.hue,
             lightness: baseLightness,
           });
-          return clampSurfaceForContrast(candidate, [text, textSecondary, onGround], textFloor, scheme);
+          return clampSurfaceForContrast(candidate, backdropInks, textFloor * backdropMargin, scheme);
         });
   const gradientCss = gradient === null ? null : formatGradientCss(gradient, gradientStops);
-
-  // State colors (danger, success, warning, underway, violet, yellow, marker) stay untinted from the base palette.
-  const colors: Palette = {
-    ...base,
-    accent,
-    accentSoft,
-    accentText,
-    border,
-    borderStrong,
-    bubble,
-    bubbleUser,
-    canvas,
-    control,
-    controlActive,
-    controlHover,
-    cornerButton: controlActive,
-    edge,
-    frame: surface,
-    glowCool: accent,
-    ground,
-    highlight,
-    onGround,
-    page,
-    sidebar,
-    surface,
-    terminal,
-    text,
-    textSecondary,
-  };
 
   const textureOpacity = accessibility.reduceTransparency ? 0 : Math.min(0.35, texture * 0.35);
   return {
@@ -309,37 +319,86 @@ export function deriveTokens(
   };
 }
 
-const tightenClassicContrast = (
-  base: Palette,
-  scheme: ColorScheme,
-  textFloor: number,
-  controlFloor: number,
-): Palette => {
-  const foregroundDirection: ColorScheme = scheme === "dark" ? "light" : "dark";
-  const surfaces = [base.page, base.surface, base.canvas, base.sidebar, base.control];
-  return {
-    ...base,
-    borderStrong: clampForegroundForContrast(
-      hexToOklch(base.borderStrong),
-      [base.page, base.surface],
-      controlFloor,
-      foregroundDirection,
-    ),
-    edge: clampForegroundForContrast(
-      hexToOklch(base.edge),
-      [base.page, base.surface, base.control],
-      controlFloor,
-      foregroundDirection,
-    ),
-    onGround: clampForegroundForContrast(
-      hexToOklch(base.onGround),
-      [base.ground, base.sidebar],
+// What each ink is drawn on, as acceptance 12 of the Realm workspaces agreement lists it (CHG-0877): text at the text floor,
+// icons and control borders at the graphic floor. The hairline `border` is decorative and keeps the theme's own value.
+const readingSurfaces = [
+  "page",
+  "surface",
+  "canvas",
+  "control",
+  "controlHover",
+  "controlActive",
+  "bubble",
+  "bubbleUser",
+  "sidebar",
+] as const satisfies ReadonlyArray<keyof Palette>;
+
+type InkPairs = ReadonlyArray<readonly [keyof Palette, ReadonlyArray<keyof Palette>]>;
+
+/** Text tokens and the surfaces each is read on. */
+export const textPairs: InkPairs = [
+  ["text", [...readingSurfaces, "accentSoft"]],
+  ["textSecondary", readingSurfaces],
+  ["textMuted", readingSurfaces],
+  ["textDim", readingSurfaces],
+  ["placeholder", ["page", "surface", "canvas", "control"]],
+  ["onGround", ["ground", "sidebar"]],
+  ["accentText", ["page", "surface", "canvas", "control", "sidebar", "accentSoft"]],
+  ["dangerText", ["page", "surface", "dangerSoft"]],
+  ["successText", ["page", "surface", "successSoft"]],
+  ["warningText", ["page", "surface", "warningSoft", "marker"]],
+  ["underwayText", ["page", "surface", "underwaySoft"]],
+  ["violet", ["page", "surface", "violetSoft"]],
+  ["yellow", ["page", "surface", "yellowSoft"]],
+];
+
+/** Icon and control-border tokens and the surfaces each is seen against. */
+export const graphicPairs: InkPairs = [
+  ["edge", ["page", "surface", "canvas", "control", "sidebar"]],
+  ["borderStrong", ["page", "surface"]],
+  ["danger", ["page", "surface"]],
+  ["success", ["page", "surface"]],
+  ["warning", ["page", "surface"]],
+  ["underway", ["page", "surface"]],
+  ["highlight", ["page", "surface", "sidebar"]],
+];
+
+// A gradient blends its stops, and a blend of two readable stops can sit slightly closer to the text than either.
+const backdropMargin = 1.08;
+
+const passes = (ink: string, surfaces: ReadonlyArray<string>, floor: number) =>
+  surfaces.every((surface) => contrastOf(ink, surface) >= floor);
+
+/** The ink, or the nearest ink of its hue that reaches the floor on every surface, moving away from their luminance. */
+const readableOn = (ink: string, surfaces: ReadonlyArray<string>, floor: number): string => {
+  if (passes(ink, surfaces, floor)) return ink;
+  const mean = surfaces.reduce((sum, surface) => sum + luminanceOf(surface), 0) / surfaces.length;
+  return clampForegroundForContrast(hexToOklch(ink), surfaces, floor, mean > 0.18 ? "dark" : "light");
+};
+
+/** A palette whose every listed pair reaches its floor; the accent is moved off its label rather than the label off it. */
+const keepReadable = (palette: Palette, textFloor: number, graphicFloor: number): Palette => {
+  const colors: Record<keyof Palette, string> = { ...palette };
+  for (const [ink, surfaces] of textPairs)
+    colors[ink] = readableOn(
+      colors[ink],
+      surfaces.map((surface) => colors[surface]),
       textFloor,
-      foregroundDirection,
-    ),
-    text: clampForegroundForContrast(hexToOklch(base.text), surfaces, textFloor, foregroundDirection),
-    textSecondary: clampForegroundForContrast(hexToOklch(base.textSecondary), surfaces, textFloor, foregroundDirection),
-  };
+    );
+  for (const [ink, surfaces] of graphicPairs)
+    colors[ink] = readableOn(
+      colors[ink],
+      surfaces.map((surface) => colors[surface]),
+      graphicFloor,
+    );
+  if (!passes(colors.onAccent, [colors.accent], textFloor))
+    colors.accent = clampSurfaceForContrast(
+      hexToOklch(colors.accent),
+      [colors.onAccent],
+      textFloor,
+      luminanceOf(colors.onAccent) > 0.5 ? "dark" : "light",
+    );
+  return colors as Palette;
 };
 
 /** Generates a constrained Custom Realm theme that is guaranteed to pass WCAG 2.1 contrast clamping. */

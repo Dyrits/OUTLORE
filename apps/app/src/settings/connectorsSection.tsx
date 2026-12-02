@@ -72,7 +72,12 @@ export function ConnectorsSection({
       {active === "borderlands" && (
         <>
           <SettingsCard icon="layers" summary="Which connectors a quest starts with" title="The Borderlands">
-            <ConnectorChoicePanel client={client} level={{ _tag: "Borderlands", realmId: activeRealmId }} />
+            {/* Keyed by Realm, so a switch never shows one Realm's choices with buttons that save to another. */}
+            <ConnectorChoicePanel
+              client={client}
+              key={activeRealmId}
+              level={{ _tag: "Borderlands", realmId: activeRealmId }}
+            />
           </SettingsCard>
           <CodeModeCard onSave={onSave} settings={settings} />
         </>
