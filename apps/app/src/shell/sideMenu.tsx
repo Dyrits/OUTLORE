@@ -10,12 +10,14 @@ import { useRealmCreation } from "../realmManagement";
 import { useRealmListing, useRealms } from "../realms";
 import { SettingsIcon } from "../ui/settingsIcons";
 import { unreadCountOf } from "./chronicleFeed";
+import { PhoneOutpostRow } from "./phoneOutpostRow";
 import { borderlandsName } from "./phoneSelection";
 import { menuPlaces, type Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
 import { emptyActivity, openActivityRow } from "./realmSidebar/activityRules";
 import { ActivitySection } from "./realmSidebar/activitySection";
 import { orderOutpostLine, outpostLineItemsOf, pinnedQuestsOf } from "./realmSidebar/outpostLineRules";
+import { pinOutpostRequestOf, pinPanesOf } from "./realmSidebar/outpostPinRules";
 import { PinnedSection } from "./realmSidebar/pinnedSection";
 
 const widest = 320;
@@ -110,7 +112,7 @@ export function SideMenu({
   const questCountOf = (outpostId: string | null) =>
     missions.filter((mission) => mission.workspaceId === outpostId).length;
   const countNoteOf = (count: number) => (count === 1 ? "1 quest" : `${count} quests`);
-  // A refusal of an unpin shows above the Crests, where the owner's eye is.
+  // A refusal of an unpin or a pin shows above the Crests, where the owner's eye is.
   const tryRequest = (request: Promise<unknown>) => {
     setFailure(null);
     request.catch((reason) => setFailure(messageOf(reason)));
@@ -183,6 +185,7 @@ export function SideMenu({
               onOpenMission(missionId);
             }}
             onUnpin={(missionId) => tryRequest(client.request({ _tag: "PinQuest", isPinned: false, missionId }))}
+            panes={pinPanesOf(client, activeRealm.hostId)}
             selectedMissionId={null}
           />
           <Text style={local.heading}>Outposts</Text>
@@ -199,19 +202,16 @@ export function SideMenu({
             <Text style={local.note}>{countNoteOf(questCountOf(null))}</Text>
           </Pressable>
           {outpostRows.map((outpost) => (
-            <Pressable
-              accessibilityLabel={`${outpost.name}. ${countNoteOf(questCountOf(outpost.id))}`}
-              accessibilityRole="button"
+            <PhoneOutpostRow
               key={outpost.id}
-              onPress={() => {
+              note={countNoteOf(questCountOf(outpost.id))}
+              onOpen={() => {
                 onClose();
                 onOpenChannel({ id: outpost.id, name: outpost.name });
               }}
-              style={({ pressed }) => [local.row, pressed && local.rowPressed]}
-            >
-              <Text style={local.rowText}>{outpost.pinnedAt === null ? outpost.name : `${outpost.name} · Pinned`}</Text>
-              <Text style={local.note}>{countNoteOf(questCountOf(outpost.id))}</Text>
-            </Pressable>
+              onTogglePin={() => tryRequest(client.request(pinOutpostRequestOf(outpost.id, outpost.pinnedAt === null)))}
+              outpost={outpost}
+            />
           ))}
           <Text style={local.heading}>The Keep</Text>
           {renderPlaces((place) => keepPlaces.includes(place))}

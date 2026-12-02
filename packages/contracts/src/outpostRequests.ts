@@ -77,8 +77,9 @@ export const RenameOutpost = Schema.TaggedStruct("RenameOutpost", {
   workspaceId: WorkspaceId,
 });
 /**
- * Puts the listed outposts in this order in the sidebar (the owner drags one past another). Outposts left out keep their
- * place after those listed; an archived or unknown outpost is refused.
+ * Puts the listed outposts in this order in the sidebar. The Realm sidebar no longer sends it (it orders pinned Outposts
+ * first, then the most recent), but an earlier paired app still does when the owner drags one past another, so the host
+ * keeps answering it. Outposts left out keep their place after those listed; an archived or unknown outpost is refused.
  */
 export const ReorderOutposts = Schema.TaggedStruct("ReorderOutposts", { workspaceIds: Schema.Array(WorkspaceId) });
 /** Previews the quests, lore and working threads covered by an outpost archive. */

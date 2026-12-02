@@ -174,6 +174,17 @@ export function DesktopQuickOpen({
       setIsChoosingOutpost(true);
       return;
     }
+    const realmCard =
+      command.kind === "switchToRealmQuest"
+        ? realms.find((candidate) => candidate.hostId === hostKey && candidate.id === command.realmId)
+        : command.kind === "switchHostRealm"
+          ? realms.find((candidate) => candidate.hostId === command.hostId && candidate.id === command.realmId)
+          : undefined;
+    // A Realm whose card is gone cannot be switched to: the window stays open and says so.
+    if ((command.kind === "switchToRealmQuest" || command.kind === "switchHostRealm") && realmCard === undefined) {
+      setFailure("That Realm is no longer available.");
+      return;
+    }
     setIsChoosingOutpost(false);
     close();
     if (command.kind === "openQuest") {
@@ -205,16 +216,14 @@ export function DesktopQuickOpen({
       return;
     }
     if (command.kind === "switchToRealmQuest") {
-      const card = realms.find((candidate) => candidate.hostId === hostKey && candidate.id === command.realmId);
-      if (card === undefined) return;
+      if (realmCard === undefined) return;
       recordOpened(command.missionId, entry._tag === "Quest" ? entry.topThreadId : null);
-      switchRealm(card);
+      switchRealm(realmCard);
       setPendingQuest({ missionId: MissionId.make(command.missionId), realmId: RealmId.make(command.realmId) });
       return;
     }
     if (command.kind === "switchHostRealm") {
-      const card = realms.find((candidate) => candidate.hostId === command.hostId && candidate.id === command.realmId);
-      if (card !== undefined) switchRealm(card);
+      if (realmCard !== undefined) switchRealm(realmCard);
       return;
     }
     if (command.actionId === "new-quest") startQuest(null);

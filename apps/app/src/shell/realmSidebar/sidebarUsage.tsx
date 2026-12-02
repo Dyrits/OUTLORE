@@ -1,12 +1,44 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import Svg, { Circle } from "react-native-svg";
 import { ReserveRows } from "../../editors/budgets";
 import { PlanUsageDots } from "../../editors/planUsageDots";
 import type { ServiceClient } from "../../foundation/client";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { useEscapeKey } from "./escapeKey";
+import { usageRingLabelOf, usageShareOf } from "./usageRingRules";
+
+const ringSize = 20;
+const ringWidth = 3;
+const ringRadius = (ringSize - ringWidth) / 2;
+const ringLength = 2 * Math.PI * ringRadius;
+
+/** A ring filled clockwise from the top to the share used; with no share it is an empty ring. */
+function UsageRing({ share }: { share: number | null }) {
+  const { colors } = useTheme();
+  const center = ringSize / 2;
+  return (
+    <Svg aria-hidden height={ringSize} width={ringSize}>
+      <Circle cx={center} cy={center} fill="none" r={ringRadius} stroke={colors.border} strokeWidth={ringWidth} />
+      {share === null || share <= 0 ? null : (
+        <Circle
+          cx={center}
+          cy={center}
+          fill="none"
+          origin={`${center}, ${center}`}
+          r={ringRadius}
+          rotation={-90}
+          stroke={colors.accent}
+          strokeDasharray={`${share * ringLength} ${ringLength}`}
+          strokeLinecap="round"
+          strokeWidth={ringWidth}
+        />
+      )}
+    </Svg>
+  );
+}
 
 const useSidebarUsageStyles = makeThemedStyles((colors) => ({
   popover: {
@@ -31,20 +63,11 @@ const useSidebarUsageStyles = makeThemedStyles((colors) => ({
     letterSpacing: 0.4,
     textTransform: "uppercase",
   },
-  ring: {
-    borderColor: colors.accent,
-    borderRadius: radii.pill,
-    borderRightColor: colors.border,
-    borderRightWidth: 3,
-    borderWidth: 3,
-    height: 20,
-    width: 20,
-  },
   ringButton: { padding: 2, ...handCursor },
 }));
 
 /**
- * The usage ring of the sidebar's header: the one place the sidebar shows usage, which opens the host's spending
+ * The usage ring of the sidebar's header, filled to the share of the global limits used: the one place the sidebar shows usage, which opens the host's spending
  * against its global limits and the plans' limit dots, and nothing at all while there is nothing to show.
  */
 export function SidebarUsage({ client }: { client: ServiceClient }) {
@@ -55,6 +78,7 @@ export function SidebarUsage({ client }: { client: ServiceClient }) {
   const hasLimits = global !== null && (global.limits.cost !== null || global.limits.tokens !== null);
   const hasPlanUsage =
     budgets?.some((budget) => budget.planLimits !== null && budget.planLimits.windows.length > 0) ?? false;
+  const share = usageShareOf(global);
   useEscapeKey(isOpen, () => setOpen(false));
   if (!hasLimits && !hasPlanUsage) return null;
   return (
@@ -67,13 +91,13 @@ export function SidebarUsage({ client }: { client: ServiceClient }) {
         </View>
       )}
       <Pressable
-        accessibilityLabel="Usage"
+        accessibilityLabel={usageRingLabelOf(share)}
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
         onPress={() => setOpen((open) => !open)}
         style={(state) => [local.ringButton, isHovered(state) && { opacity: 0.8 }]}
       >
-        <View style={local.ring} />
+        <UsageRing share={share} />
       </Pressable>
     </View>
   );

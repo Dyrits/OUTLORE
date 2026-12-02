@@ -3,14 +3,7 @@ import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import { errandRowsOf } from "../../src/conversation/errandRoster";
 import { agoOf, historyQuestsOf, recencyGroupsOf } from "../../src/shell/questRecency";
-import {
-  areActionsShown,
-  folderCueOf,
-  placementsOf,
-  questListRowsOf,
-  reorderedOutpostIds,
-  toggledFold,
-} from "../../src/shell/questTree";
+import { placementsOf, questListRowsOf, toggledFold } from "../../src/shell/questTree";
 
 const thread = (id: string, parentId: string | null, depth: number, isOpenedByAgent = false) =>
   Schema.decodeUnknownSync(ThreadSummary)({
@@ -121,16 +114,6 @@ describe("the placements of quests", () => {
   });
 });
 
-describe("the folder cue beside an outpost's name", () => {
-  it("shows for an outpost tied to a folder, naming the folder's full path", () => {
-    expect(folderCueOf(outpost("w1", "App", "/Users/owner/Code/app"))).toBe("Tied to /Users/owner/Code/app");
-  });
-
-  it("does not show for an outpost tied to no folder", () => {
-    expect(folderCueOf(outpost("w2", "Ideas", null))).toBeNull();
-  });
-});
-
 describe("the quest list page's groups", () => {
   const now = new Date(2026, 10, 11, 15, 0).getTime();
   const at = (month: number, day: number, hour = 12) => new Date(2026, month, day, hour).getTime();
@@ -199,21 +182,6 @@ describe("folding the sidebar's sections", () => {
   });
 });
 
-describe("the actions of a sidebar row", () => {
-  it("show while the pointer is over the row or a keyboard focus is inside it", () => {
-    expect(areActionsShown({ canHover: true, hasKeyboardFocusWithin: false, isHovered: true })).toBe(true);
-    expect(areActionsShown({ canHover: true, hasKeyboardFocusWithin: true, isHovered: false })).toBe(true);
-  });
-
-  it("always show on a device that cannot hover, such as a phone", () => {
-    expect(areActionsShown({ canHover: false, hasKeyboardFocusWithin: false, isHovered: false })).toBe(true);
-  });
-
-  it("stay hidden otherwise, including after a click left the focus inside the row", () => {
-    expect(areActionsShown({ canHover: true, hasKeyboardFocusWithin: false, isHovered: false })).toBe(false);
-  });
-});
-
 describe("the full quest list's rows", () => {
   const top = { id: "q1", threadCount: 5 } as unknown as MissionSummary;
 
@@ -239,22 +207,5 @@ describe("the full quest list's rows", () => {
     expect(questListRowsOf(single, [thread("top", null, 0)], none).map((row) => [row.id, row.hasChildren])).toEqual([
       ["q2", false],
     ]);
-  });
-});
-
-describe("putting a dragged outpost in another place", () => {
-  const outposts = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "x" }, { id: "y" }];
-  it("lands before or after the outpost it is dropped on", () => {
-    expect(reorderedOutpostIds(outposts, "a", "c", "before")).toEqual(["b", "a", "c", "x", "y"]);
-    expect(reorderedOutpostIds(outposts, "a", "c", "after")).toEqual(["b", "c", "a", "x", "y"]);
-    expect(reorderedOutpostIds(outposts, "c", "a", "before")).toEqual(["c", "a", "b", "x", "y"]);
-    expect(reorderedOutpostIds(outposts, "y", "x", "before")).toEqual(["a", "b", "c", "y", "x"]);
-    expect(reorderedOutpostIds(outposts, "a", "y", "after")).toEqual(["b", "c", "x", "y", "a"]);
-  });
-  it("does nothing when dropped on itself, on an unknown outpost, or where it already stands", () => {
-    expect(reorderedOutpostIds(outposts, "a", "a", "before")).toBeNull();
-    expect(reorderedOutpostIds(outposts, "a", "nope", "after")).toBeNull();
-    expect(reorderedOutpostIds(outposts, "b", "a", "after")).toBeNull();
-    expect(reorderedOutpostIds(outposts, "a", "b", "before")).toBeNull();
   });
 });

@@ -1,16 +1,8 @@
-import {
-  type LoreEntryId,
-  type LoreGauge,
-  LoreScope,
-  type LoreStateFilter,
-  type ThreadId,
-  type WorkspaceId,
-} from "@outlore/contracts";
+import { type LoreEntryId, LoreScope, type LoreStateFilter, type ThreadId, type WorkspaceId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
-import { loreGaugeLabelOf } from "../foundation/loreLabels";
 import { useHasSidebar, useHasTopBar } from "../foundation/shellContext";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
@@ -27,20 +19,7 @@ export { LoreChangeCard, LoreChangeLine } from "./loreChanges";
 
 // Stored and wire names keep `intel` so existing data and agents still work: request tags (`"ListIntel"`, ...).
 
-// Scoped lore (scoped-intel): the thread's lore icon, its changes in the conversation, and the lore panel.
-
-/** The thread's lore icon: its count and share of the context window, red past the warning share. */
-export function LoreIcon({ gauge, onPress }: { gauge: LoreGauge; onPress: () => void }) {
-  const styles = useStyles();
-  return (
-    <Pressable
-      accessibilityHint={`${gauge.tokens} tokens of a ${gauge.windowTokens}-token context window; opens the lore panel`}
-      onPress={onPress}
-    >
-      <Text style={[styles.link, gauge.isOverWarning && styles.error]}>{loreGaugeLabelOf(gauge)}</Text>
-    </Pressable>
-  );
-}
+// Scoped lore (scoped-intel): its changes in the conversation, and the lore panel.
 
 // The scope filter lists the scopes in the contract's order, narrowest first.
 const scopes = [null, ...LoreScope.literals];
