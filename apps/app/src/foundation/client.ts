@@ -117,6 +117,20 @@ export class ServiceClient {
     this.socket?.close();
   }
 
+  /** Reconnects at once when backed off, or probes an open link to detect a half-open socket after sleep or network changes. */
+  wake() {
+    if (this.link.hasGivenUp) return;
+    if (this.retryTimer !== null) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+      this.link = advanceHostLink(this.link, { type: "wake" });
+      this.open().catch(() => void 0);
+      return;
+    }
+    this.socket?.probe?.();
+    this.attempt?.probe?.();
+  }
+
   /** Opens a transport, exposing a failed first attempt as a retrying client so the window can cancel or recover it. */
   private open() {
     return new Promise<void>((resolve) => {
