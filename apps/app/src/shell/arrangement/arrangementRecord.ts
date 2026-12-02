@@ -42,13 +42,35 @@ const VersionHeader = Schema.Struct({
 });
 
 const Envelope = Schema.Struct({
-  hosts: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Unknown)),
+  hosts: Schema.Record(Schema.String, Schema.Unknown),
   version: Schema.Finite,
 });
 
+const HostEntries = Schema.Record(Schema.String, Schema.Unknown);
+const TreeHolder = Schema.Struct({ arrangement: Schema.Unknown });
+const BranchingNode = Schema.Struct({ children: Schema.Array(Schema.Unknown) });
+
+// A tree this version writes is at most four nodes deep; the bound only keeps damaged data from exhausting the stack.
+const maxStoredDepth = 16;
+
 const decodeVersionHeader = Schema.decodeUnknownOption(Schema.fromJsonString(VersionHeader));
 const decodeEnvelope = Schema.decodeUnknownOption(Schema.fromJsonString(Envelope));
+const decodeHostEntries = Schema.decodeUnknownOption(HostEntries);
+const decodeTreeHolder = Schema.decodeUnknownOption(TreeHolder);
+const decodeBranchingNode = Schema.decodeUnknownOption(BranchingNode);
 const decodeSavedRecord = Schema.decodeUnknownOption(SavedRecord);
+
+const isNestedWithin = (node: unknown, levels: number): boolean => {
+  if (levels === 0) return false;
+  const branching = decodeBranchingNode(node);
+  return Option.isNone(branching) || branching.value.children.every((child) => isNestedWithin(child, levels - 1));
+};
+
+// Checked before the recursive decoder, which has no bound of its own.
+const isBoundedRecord = (raw: unknown): boolean => {
+  const holder = decodeTreeHolder(raw);
+  return Option.isSome(holder) && isNestedWithin(holder.value.arrangement, maxStoredDepth);
+};
 
 /** The decoded store: the saved Arrangements by host and quest, and whether this version may write it. */
 export type ArrangementRecords = {
@@ -59,6 +81,7 @@ export type ArrangementRecords = {
 
 /** A saved Arrangement read from storage, or null when it is malformed, past 4x2 or 8 panes, or opens a pane twice. */
 export const savedArrangementOf = (raw: unknown): SavedArrangement | null => {
+  if (!isBoundedRecord(raw)) return null;
   const decoded = decodeSavedRecord(raw);
   if (Option.isNone(decoded) || !isValidArrangement(decoded.value.arrangement)) return null;
   const arrangement = normalizeArrangement(decoded.value.arrangement);
@@ -85,8 +108,11 @@ export const arrangementRecordsOf = (raw: string | null): ArrangementRecords => 
   if (decoded.value.version !== arrangementRecordVersion) return { hosts: {}, isWritable: true };
   const hosts: Record<string, Record<string, SavedArrangement>> = {};
   for (const [hostKey, rawHost] of Object.entries(decoded.value.hosts)) {
+    // One damaged host entry holds no records, and must not take the other hosts' records with it.
+    const rawEntries = decodeHostEntries(rawHost);
+    if (Option.isNone(rawEntries)) continue;
     const entries: Record<string, SavedArrangement> = {};
-    for (const [questId, rawSaved] of Object.entries(rawHost)) {
+    for (const [questId, rawSaved] of Object.entries(rawEntries.value)) {
       const saved = savedArrangementOf(rawSaved);
       if (saved !== null) entries[questId] = saved;
     }

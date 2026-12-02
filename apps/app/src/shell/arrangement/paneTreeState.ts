@@ -175,6 +175,22 @@ export const prunedStateOf = (
   };
 };
 
+/**
+ * What a quest shows of the owner's state: without the panes a complete list lacks, which stay in the owner's state
+ * until their next change, and with the first pane when a list lacks every saved pane of a quest just loaded.
+ */
+export const shownStateOf = (
+  state: ScopedPaneTreeState,
+  completePaneIds: ReadonlySet<string> | ReadonlyArray<string> | null,
+  initialPaneId: string | null,
+): ScopedPaneTreeState => {
+  const pruned = prunedStateOf(state, completePaneIds);
+  if (pruned === state) return state;
+  const isEmptiedOnLoad = pruned.arrangement === null && state.revision === 0;
+  const shown = isEmptiedOnLoad ? initialPaneTreeStateOf(null, initialPaneId) : pruned;
+  return { ...shown, persistMode: state.persistMode, revision: state.revision, scopeKey: state.scopeKey };
+};
+
 /** Computes visible slots, combined folded panes, and split dividers from a pane tree state. */
 export const paneLayoutOf = (state: PaneTreeState, bounds: LayoutBounds, minimumWidth: number): LayoutWithDividers => {
   if (state.arrangement === null) return { dividers: [], folded: [], slots: [] };

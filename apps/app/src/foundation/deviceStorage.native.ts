@@ -2,7 +2,7 @@ import { deleteItemAsync, getItem, setItem } from "expo-secure-store";
 import { secureKeyOf } from "./deviceStorageKeys";
 
 // What the phone keeps between launches, apart from pairings: its secure store, which has synchronous reads and writes.
-// Reads and writes never throw, as on web.
+// The store's reads and writes never throw, as on web.
 
 /** A device-local store of text records. */
 export type DeviceStorage = {
@@ -11,12 +11,17 @@ export type DeviceStorage = {
   readonly setItem: (key: string, value: string) => void;
 };
 
+/** The text of a record in the phone's secure store, null where there is none; throws when the read is refused. */
+export const readDeviceItem = (key: string): string | null => {
+  const value = getItem(secureKeyOf(key));
+  return value === "" ? null : value;
+};
+
 /** The phone's secure store, with keys it accepts. */
 export const deviceStorage: DeviceStorage = {
   getItem: (key) => {
     try {
-      const value = getItem(secureKeyOf(key));
-      return value === "" ? null : value;
+      return readDeviceItem(key);
     } catch {
       return null;
     }

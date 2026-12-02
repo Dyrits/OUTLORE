@@ -80,6 +80,7 @@ From top to bottom:
 - **Pin** adds a shortcut to a quest's Arrangement in the sidebar. A quest with a single pane shows as a plain row. Unpin removes only the shortcut.
 - An Arrangement belongs to one quest and its errands. Archiving a quest hides its Pin and restoring the quest brings it back.
 - When a quest is reopened and one of its panes shows an errand that has since been archived or deleted, that pane is dropped and the others keep their shape.
+- Closing a quest's last pane forgets its Arrangement on that device: the quest opens with its first pane again, and is not among the device's recent quests until it is next opened.
 - Arrangements are kept on the device and not shared between devices. A Pin is kept on the host, so it appears on every device of the Realm; where a device has no Arrangement for the quest, the Pin shows as a plain row.
 
 ### What belongs to a Realm

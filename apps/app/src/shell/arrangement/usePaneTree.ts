@@ -1,15 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type Arrangement, type DropEdge, minPaneWidth } from "./arrangement";
 import type { LayoutBounds, PaneSlot, SplitDivider } from "./arrangementLayout";
 import { type FoldedNotches, foldedNotchesOf } from "./arrangementNotches";
 import type { OpenResult } from "./arrangementOpening";
-import {
-  type ArrangementStorage,
-  loadArrangement,
-  markArrangementOpened,
-  removeArrangement,
-  saveArrangement,
-} from "./arrangementStore";
+import { type ArrangementStorage, loadArrangement } from "./arrangementStore";
 import {
   closedStateOf,
   droppedStateOf,
@@ -20,20 +14,21 @@ import {
   type PaneTreeState,
   type PersistMode,
   paneLayoutOf,
-  prunedStateOf,
   resizedStateOf,
   type ScopedPaneTreeState,
+  shownStateOf,
   splitStateOf,
   stateForScope,
 } from "./paneTreeState";
-
-const resizePersistDelayMs = 150;
+import { usePaneTreeSaving } from "./usePaneTreeSaving";
 
 /** Options configuring the quest pane tree hook and its backing persistence. */
 export type UsePaneTreeOptions = {
   readonly bounds: LayoutBounds;
   readonly hostKey: string;
   readonly initialPaneId: string | null;
+  /** Whether `validPaneIds` names every pane the quest has; until it does, no pane is dropped. */
+  readonly isPaneListComplete?: boolean;
   readonly minimumWidth?: number;
   readonly questId: string;
   readonly storage?: ArrangementStorage;
@@ -66,15 +61,15 @@ const loadScopeState = (
   hostKey: string,
   questId: string,
   initialPaneId: string | null,
-  validPaneIds: ReadonlySet<string> | ReadonlyArray<string> | null,
   storage: ArrangementStorage | undefined,
-): PaneTreeState => initialPaneTreeStateOf(loadArrangement(hostKey, questId, validPaneIds, storage), initialPaneId);
+): PaneTreeState => initialPaneTreeStateOf(loadArrangement(hostKey, questId, null, storage), initialPaneId);
 
 /** Manages one quest's split tree, LRU recency, folding, edge notches, and versioned arrangement persistence. */
 export function usePaneTree({
   bounds,
   hostKey,
   initialPaneId,
+  isPaneListComplete = false,
   minimumWidth = minPaneWidth,
   questId,
   storage,
@@ -82,86 +77,31 @@ export function usePaneTree({
 }: UsePaneTreeOptions): PaneTreeHandle {
   const scopeKey = `${hostKey}\u0000${questId}`;
   const [storedState, setState] = useState<ScopedPaneTreeState>(() => ({
-    ...loadScopeState(hostKey, questId, initialPaneId, validPaneIds, storage),
+    ...loadScopeState(hostKey, questId, initialPaneId, storage),
     persistMode: "none",
     revision: 0,
     scopeKey,
   }));
 
-  // Scope changes and known-list pruning take effect in the same render without bumping revision, so unknown or
-  // still-loading pane lists can never overwrite a saved Arrangement on their own.
-  const scopedState = stateForScope(storedState, scopeKey, () =>
-    loadScopeState(hostKey, questId, initialPaneId, validPaneIds, storage),
+  // A scope change takes effect in the same render, so no frame shows another quest's panes.
+  const ownerState = stateForScope(storedState, scopeKey, () =>
+    loadScopeState(hostKey, questId, initialPaneId, storage),
   );
-  const pruned = prunedStateOf(scopedState, validPaneIds);
-  const state: ScopedPaneTreeState =
-    pruned === scopedState
-      ? scopedState
-      : { ...pruned, persistMode: scopedState.persistMode, revision: scopedState.revision, scopeKey };
-  if (state !== storedState) setState(state);
+  if (ownerState !== storedState) setState(ownerState);
 
+  const completePaneIds = isPaneListComplete ? validPaneIds : null;
+  const state = useMemo(
+    () => shownStateOf(ownerState, completePaneIds, initialPaneId),
+    [completePaneIds, initialPaneId, ownerState],
+  );
+
+  // Written after commit, so a render React discards never changes what the callbacks on screen act on.
   const stateRef = useRef(state);
-  stateRef.current = state;
+  useLayoutEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
-  const lastPersistedRef = useRef({ revision: 0, scopeKey });
-  const pendingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingFlushRef = useRef<(() => void) | null>(null);
-
-  const commitResize = useCallback(() => {
-    pendingFlushRef.current?.();
-  }, []);
-
-  // Record when the quest was opened separately from layout edits so Quick open orders by recent opens.
-  useEffect(() => {
-    const current = stateRef.current;
-    const fallback =
-      current.arrangement === null
-        ? null
-        : { arrangement: current.arrangement, folded: current.explicitlyFolded, recency: current.recency };
-    markArrangementOpened(hostKey, questId, fallback, storage);
-    return () => {
-      pendingFlushRef.current?.();
-    };
-  }, [hostKey, questId, storage]);
-
-  // Persist only owner changes, after commit, debouncing continuous divider drags until pause or release.
-  useEffect(() => {
-    if (state.revision === 0 || state.persistMode === "none") return;
-    if (lastPersistedRef.current.scopeKey === state.scopeKey && lastPersistedRef.current.revision === state.revision) {
-      return;
-    }
-    const flush = () => {
-      if (pendingTimerRef.current !== null) {
-        clearTimeout(pendingTimerRef.current);
-        pendingTimerRef.current = null;
-      }
-      pendingFlushRef.current = null;
-      if (state.arrangement === null) {
-        removeArrangement(hostKey, questId, storage);
-      } else {
-        saveArrangement(
-          hostKey,
-          questId,
-          { arrangement: state.arrangement, folded: state.explicitlyFolded, recency: state.recency },
-          storage,
-        );
-      }
-      lastPersistedRef.current = { revision: state.revision, scopeKey: state.scopeKey };
-    };
-    if (state.persistMode === "immediate") {
-      flush();
-      return;
-    }
-    if (pendingTimerRef.current !== null) clearTimeout(pendingTimerRef.current);
-    pendingFlushRef.current = flush;
-    pendingTimerRef.current = setTimeout(flush, resizePersistDelayMs);
-    return () => {
-      if (pendingTimerRef.current !== null) {
-        clearTimeout(pendingTimerRef.current);
-        pendingTimerRef.current = null;
-      }
-    };
-  }, [hostKey, questId, state, storage]);
+  const commitResize = usePaneTreeSaving({ hostKey, ownerState, questId, stateRef, storage });
 
   const commitTransition = useCallback(
     (updater: (current: PaneTreeState) => PaneTreeState, persistMode: PersistMode = "immediate") => {

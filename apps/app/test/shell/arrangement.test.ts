@@ -22,6 +22,7 @@ import {
 } from "../../src/shell/arrangement";
 import { panesByRecencyOf } from "../../src/shell/arrangement/arrangementOpening";
 import { requiredWidthOf } from "../../src/shell/arrangement/arrangementWidths";
+import { createSeededRandom } from "../fixtures/seededRandom";
 
 const split = (axis: "horizontal" | "vertical", children: Arrangement[], weights?: number[]): Arrangement => ({
   _tag: "Split",
@@ -40,14 +41,6 @@ const expectSplit = (tree: Arrangement): SplitArrangement => {
   expect(tree._tag).toBe("Split");
   if (tree._tag !== "Split") throw new Error("Expected a Split arrangement");
   return tree;
-};
-
-const createSeededRandom = (seed: number) => {
-  let state = seed >>> 0;
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
 };
 
 describe("splitting and managing a 4x2 arrangement tree", () => {
