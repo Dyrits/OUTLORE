@@ -63,6 +63,60 @@ describe("deleting a Realm", () => {
     ),
   );
 
+  it.live("previews a Ritual, an archived quest and an archived Outpost as content the Realm holds", () =>
+    withService(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const pro = yield* makeRealm("Pro");
+        const ritual = yield* call({
+          _tag: "CreateRitual",
+          fallbacks: [],
+          instruction: "runner",
+          primary: { accountId: null, effort: "default", harness: "claude", model: "claude-sonnet-5-5" },
+          requestId: crypto.randomUUID(),
+          schedule: { _tag: "Hourly", hours: 1 },
+          title: "Digest",
+          workspacePath: null,
+        });
+        yield* sql`UPDATE missions SET realm_id = ${pro.id} WHERE id = ${ritual.missionId}`;
+        expect(yield* previewRealmDelete(pro.id)).toEqual({ loreCount: 0, outpostCount: 0, questCount: 1 });
+        const quest = yield* makeQuest(pro.id, null);
+        yield* sql`UPDATE missions SET ending = 'Archived' WHERE id = ${quest.missionId}`;
+        expect(yield* previewRealmDelete(pro.id)).toEqual({ loreCount: 0, outpostCount: 0, questCount: 2 });
+        const outpostId = yield* makeOutpost(pro.id, "api");
+        const outpostPreview = yield* call({ _tag: "PreviewOutpostArchive", workspaceId: outpostId });
+        yield* call({ _tag: "ArchiveOutpost", snapshot: outpostPreview.snapshot, workspaceId: outpostId });
+        expect((yield* previewRealmDelete(pro.id)).outpostCount).toBe(1);
+      }),
+    ),
+  );
+
+  it.live("refuses a delete whose confirmed counts no longer match what the Realm holds", () =>
+    withService(
+      Effect.gen(function* () {
+        const pro = yield* makeRealm("Pro");
+        const confirmed = yield* previewRealmDelete(pro.id);
+        yield* makeQuest(pro.id, null);
+        const failure = yield* call({ _tag: "DeleteRealm", counts: confirmed, realmId: pro.id }).pipe(Effect.flip);
+        expect(failure.kind).toBe("StaleVersion");
+        expect((yield* listRealms).map((realm) => realm.id)).toContain(pro.id);
+        expect(yield* listArchivedRealms).toEqual([]);
+      }),
+    ),
+  );
+
+  it.live("deletes a Realm whose confirmed counts still match", () =>
+    withService(
+      Effect.gen(function* () {
+        const pro = yield* makeRealm("Pro");
+        yield* makeQuest(pro.id, null);
+        const confirmed = yield* previewRealmDelete(pro.id);
+        yield* call({ _tag: "DeleteRealm", counts: confirmed, realmId: pro.id });
+        expect((yield* listArchivedRealms).map((realm) => realm.id)).toEqual([pro.id]);
+      }),
+    ),
+  );
+
   it.live("archives a Realm that holds only an archived Outpost with no quest", () =>
     withService(
       Effect.gen(function* () {
@@ -101,7 +155,7 @@ describe("archiving a Realm", () => {
         const inBorderlands = yield* makeQuest(pro.id, null);
         const outpostErrand = yield* startWork(inOutpost);
         const borderlandsErrand = yield* startWork(inBorderlands);
-        const done = yield* deleteRealm(pro.id);
+        const done = yield* deleteRealm(pro.id, null);
         expect([...done.followUps.turnsToCancel].sort()).toEqual(
           [outpostErrand.threadId, borderlandsErrand.threadId].sort(),
         );
@@ -120,7 +174,7 @@ describe("archiving a Realm", () => {
           VALUES ('companion-quest', 'companion-thread', 'Companion', 1, 1, ${pro.id}, 1)`;
         yield* sql`INSERT INTO threads (id, mission_id, state, title)
           VALUES ('companion-thread', 'companion-quest', 'Underway', 'Companion')`;
-        const done = yield* deleteRealm(pro.id);
+        const done = yield* deleteRealm(pro.id, null);
         expect(done.followUps.turnsToCancel).toContain("companion-thread");
         const [thread] = yield* sql<{ state: string }>`SELECT state FROM threads WHERE id = 'companion-thread'`;
         expect(thread?.state).toBe("Stopped");

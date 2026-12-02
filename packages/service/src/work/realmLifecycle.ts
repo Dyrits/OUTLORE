@@ -1,7 +1,7 @@
 import { defaultRealmId, type RealmDeletePreview, type RealmId, WorkspaceId } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { invalid, notFound } from "../core/index.ts";
+import { invalid, notFound, ServiceFailure } from "../core/index.ts";
 import { deleteQuests } from "./deleting.ts";
 import { endMission, readWorkingIds } from "./ending.ts";
 import { changed } from "./followUps.ts";
@@ -15,22 +15,24 @@ import {
   moveHostChroniclers,
   questsFrom,
   standingOf,
-  unarchivedStandings,
 } from "./questVisibility.ts";
 import { readRealm, requireActiveRealm, requireUniqueRealmName } from "./realms.ts";
 
 // Archiving, restoring, and permanently erasing a Realm (realm-workspaces, Deleting and archiving a Realm).
 
-/** Counts the active Outposts, unarchived quests, and lore entries shown in the delete-Realm confirmation warning. */
-export const previewRealmDelete = Effect.fn("previewRealmDelete")(function* (realmId: RealmId) {
+/**
+ * Counts what a Realm keeps: every Outpost and quest of any kind or standing (Rituals, Companions' quests, and archived ones
+ * included, the host's Chronicler conversations excluded as they move out first) and the lore of the Realm and its Outposts.
+ * Deleting a Realm warns with these counts and treats a Realm as empty only when all three are zero.
+ */
+const countRealmContent = Effect.fnUntraced(function* (realmId: RealmId) {
   const sql = yield* SqlClient.SqlClient;
-  yield* requireActiveRealm(realmId);
-  const [outposts] = yield* sql<{ count: number }>`
-    SELECT COUNT(*) AS count FROM workspaces WHERE realm_id = ${realmId} AND archived_at IS NULL`;
+  const [outposts] = yield* sql<{
+    count: number;
+  }>`SELECT COUNT(*) AS count FROM workspaces WHERE realm_id = ${realmId}`;
   const [quests] = yield* sql<{ count: number }>`
-    SELECT COUNT(*) AS count FROM ${questsFrom(sql)}
-    WHERE m.realm_id = ${realmId} AND ${isVisibleQuestOf(sql, unarchivedStandings)}
-      AND NOT EXISTS (SELECT 1 FROM rituals r WHERE r.mission_id = m.id)`;
+    SELECT COUNT(*) AS count FROM missions m
+    WHERE m.realm_id = ${realmId} AND NOT (${isHostChroniclerOf(sql)})`;
   const [lore] = yield* sql<{ count: number }>`
     SELECT COUNT(*) AS count FROM intels
     WHERE realm_id = ${realmId}
@@ -42,17 +44,16 @@ export const previewRealmDelete = Effect.fn("previewRealmDelete")(function* (rea
   } satisfies RealmDeletePreview;
 });
 
-/** Whether any Outpost, quest of any kind or standing, or lore entry still references the Realm. */
-const hasRealmContent = Effect.fnUntraced(function* (realmId: RealmId) {
-  const sql = yield* SqlClient.SqlClient;
-  const [outposts] = yield* sql<{
-    count: number;
-  }>`SELECT COUNT(*) AS count FROM workspaces WHERE realm_id = ${realmId}`;
-  if ((outposts?.count ?? 0) > 0) return true;
-  const [missions] = yield* sql<{ count: number }>`SELECT COUNT(*) AS count FROM missions WHERE realm_id = ${realmId}`;
-  if ((missions?.count ?? 0) > 0) return true;
-  const [lore] = yield* sql<{ count: number }>`SELECT COUNT(*) AS count FROM intels WHERE realm_id = ${realmId}`;
-  return (lore?.count ?? 0) > 0;
+/** Whether two sets of counts are equal, field by field. */
+const isSameCounts = (left: RealmDeletePreview, right: RealmDeletePreview) =>
+  left.loreCount === right.loreCount &&
+  left.outpostCount === right.outpostCount &&
+  left.questCount === right.questCount;
+
+/** Counts the Outposts, quests (Rituals and archived ones included), and lore entries shown in the delete-Realm confirmation warning. */
+export const previewRealmDelete = Effect.fn("previewRealmDelete")(function* (realmId: RealmId) {
+  yield* requireActiveRealm(realmId);
+  return yield* countRealmContent(realmId);
 });
 
 /**
@@ -114,14 +115,24 @@ const archiveRealm = Effect.fn("archiveRealm")(function* (realmId: RealmId) {
   return changed(null, { threadsToWake, turnsToCancel });
 });
 
-/** Deletes an empty Realm at once or archives one that holds anything; refuses the last active Realm. */
-export const deleteRealm = Effect.fn("deleteRealm")(function* (realmId: RealmId) {
+/**
+ * Deletes an empty Realm at once or archives one that holds anything; refuses the last active Realm, and a Realm whose
+ * counts are no longer the `confirmed` ones the owner saw (a client that sends none skips that check).
+ */
+export const deleteRealm = Effect.fn("deleteRealm")(function* (realmId: RealmId, confirmed: RealmDeletePreview | null) {
   const sql = yield* SqlClient.SqlClient;
   yield* requireActiveRealm(realmId);
   const [active] = yield* sql<{ count: number }>`SELECT COUNT(*) AS count FROM realms WHERE archived_at IS NULL`;
   if ((active?.count ?? 0) <= 1) return yield* invalid("The last Realm cannot be deleted.");
+  const counts = yield* countRealmContent(realmId);
+  if (confirmed !== null && !isSameCounts(counts, confirmed)) {
+    return yield* new ServiceFailure({
+      kind: "StaleVersion",
+      message: "What the Realm holds changed. Review the warning again before deleting it.",
+    });
+  }
   yield* releaseHostChroniclers(realmId);
-  if (!(yield* hasRealmContent(realmId))) {
+  if (counts.loreCount + counts.outpostCount + counts.questCount === 0) {
     yield* sql`DELETE FROM realms WHERE id = ${realmId}`;
     return changed(null);
   }
