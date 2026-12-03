@@ -6,6 +6,7 @@ import { SqlClient } from "effect/sql";
 import { invalid, newId, realFolderOf } from "../core/index.ts";
 import { readMissionIdOf } from "./lifecycle.ts";
 import { requireActiveOutpost } from "./outpostAccess.ts";
+import { requireFolderInRealm } from "./outpostFolderRealm.ts";
 import { validateOutpostName } from "./outpostNames.ts";
 import { type OwnCopy, readOwnCopy } from "./ownCopies.ts";
 import { resolvePlacementRealm } from "./questPlacement.ts";
@@ -23,6 +24,8 @@ export const createOutpost = Effect.fnUntraced(function* (
   const sql = yield* SqlClient.SqlClient;
   const targetRealmId = yield* resolvePlacementRealm(null, realmId);
   const folder = path === null ? null : yield* requireFolder(path);
+  // A folder's Outpost is only ever reused in its own Realm, however the caller wants the answer.
+  if (folder !== null && realmId !== null) yield* requireFolderInRealm(folder, realmId);
   const [existing] =
     folder === null ? [] : yield* sql<{ id: string }>`SELECT id FROM workspaces WHERE path = ${folder}`;
   const trimmed = yield* validateOutpostName(

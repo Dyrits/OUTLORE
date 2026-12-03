@@ -28,7 +28,7 @@ export function RealmPresetsCard({ client, realm }: { client: ServiceClient; rea
   const local = useLocalStyles();
   const { data: harnesses } = useHarnesses(client);
   const { data: settings, error: settingsError } = useServiceQuery(client, { _tag: "ReadSettings" });
-  const { error, presets, save } = useRealmPresetSave(client, realm);
+  const { error, presets, save, shownPresets } = useRealmPresetSave(client, realm);
   return (
     <SettingsCard
       icon="layers"
@@ -42,13 +42,13 @@ export function RealmPresetsCard({ client, realm }: { client: ServiceClient; rea
         </Text>
       )}
       {tierNames.map(({ hint, name: tier }) => {
-        const stack = tierStackOf(realm.presets, tier);
+        const stack = tierStackOf(shownPresets, tier);
         // The base of an edit is the latest presets sent, read when the edit is made, not when it was drawn.
         const change = (next: Tier) => save(withTierStackOf(presets(), tier, next));
         const latestStackOf = (shown: Tier) => tierStackOf(presets(), tier) ?? shown;
         return (
           <View key={tier} style={local.tier}>
-            <Text style={local.tierName}>{realm.presets?.tierNames[tier] ?? tier}</Text>
+            <Text style={local.tierName}>{shownPresets?.tierNames[tier] ?? tier}</Text>
             <Text style={styles.muted}>{hint}</Text>
             {stack === null ? (
               <>

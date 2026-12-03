@@ -2,6 +2,7 @@ import type { CompanionPresets, Realm } from "@outlore/contracts";
 import { act, createElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ServiceClient } from "../../src/foundation/client";
+import { withTierStackOf } from "../../src/settings/realmPresetRules";
 import { useRealmPresetSave } from "../../src/settings/useRealmPresetSave";
 import { connectFakeHost, flush, makeRealm } from "../fixtures/fakeRealmHost";
 import { createStandInRoot, type StandInRoot } from "../fixtures/standInRoot";
@@ -84,5 +85,45 @@ describe("editing a Realm's presets before the host's answer shows", () => {
     await act(flush);
     expect(handleOf().presets()).toBeNull();
     expect(handleOf().error).not.toBeNull();
+  });
+
+  it("shows the presets already sent, so the editors are drawn from them", async () => {
+    const host = await connectFakeHost(null, [makeRealm({ id: "lab", name: "Lab" })], { shouldDeferUpdate: true });
+    const { handleOf } = mountSave(host.client, makeRealm({ id: "lab", name: "Lab" }));
+    const sent = presetsNamed("Light");
+    act(() => handleOf().save(sent));
+    expect(handleOf().shownPresets).toBe(sent);
+  });
+
+  it("keeps a later save held when an earlier one is refused while it is on its way", async () => {
+    const host = await connectFakeHost(null, [makeRealm({ id: "lab", name: "Lab" })], { shouldDeferUpdate: true });
+    const { handleOf } = mountSave(host.client, makeRealm({ id: "lab", name: "Lab" }));
+    const second = presetsNamed("Heavy");
+    act(() => handleOf().save(presetsNamed("Light")));
+    act(() => handleOf().save(second));
+    await act(async () => {
+      host.deferredUpdates[0]?.reject();
+      await flush();
+    });
+    expect(handleOf().presets()).toBe(second);
+    expect(handleOf().shownPresets).toBe(second);
+    expect(handleOf().error).not.toBeNull();
+  });
+
+  it("sends both tier edits in the second request when the first has not shown yet", async () => {
+    const host = await connectFakeHost(null, [makeRealm({ id: "lab", name: "Lab" })], { shouldDeferUpdate: true });
+    const { handleOf } = mountSave(host.client, makeRealm({ id: "lab", name: "Lab" }));
+    const stack = {
+      accountId: null,
+      backups: [],
+      effort: "high",
+      harness: "claude",
+      model: "claude-opus-5-5",
+    } as const;
+    act(() => handleOf().save(withTierStackOf(handleOf().presets(), "Light", stack)));
+    act(() => handleOf().save(withTierStackOf(handleOf().presets(), "Balanced", stack)));
+    await flush();
+    const names = host.deferredUpdates[1]?.change.presets?.custom.map((preset) => preset.name);
+    expect(names).toEqual(["Light", "Balanced"]);
   });
 });
