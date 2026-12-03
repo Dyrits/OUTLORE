@@ -169,6 +169,15 @@ export function offeredActionOf(input: QuickOpenInput, shortcut: string): QuickO
   return offered.find((entry) => entry._tag === "Action" && entry.actionId === shortcut) ?? null;
 }
 
+/** The sentence an empty list shows, which in the Outpost chooser tells a Realm without Outposts from words matching none. */
+export function emptyResultsTextOf(
+  input: Pick<QuickOpenInput, "currentRealmId" | "isChoosingOutpost" | "outposts">,
+): string {
+  if (input.isChoosingOutpost !== true) return "No matching quests, errands, Outposts, Realms, or actions.";
+  const hasOutposts = input.outposts.some((outpost) => outpost.realmId === input.currentRealmId);
+  return hasOutposts ? "No matching Outposts." : "This Realm has no Outposts.";
+}
+
 /** Groups a ranked list of Quick open entries into contiguous sections preserving order. */
 export function groupQuickOpenEntries(entries: readonly QuickOpenEntry[]): readonly QuickOpenGroup[] {
   const groups: { entries: QuickOpenEntry[]; label: string; section: QuickOpenSection }[] = [];

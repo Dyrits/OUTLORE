@@ -16,7 +16,12 @@ import {
   nextQuickOpenIndex,
   quickOpenKeyActionOf,
 } from "../../src/shell/quickOpen/quickOpenKeys";
-import { groupQuickOpenEntries, offeredActionOf, rankQuickOpen } from "../../src/shell/quickOpen/quickOpenRules";
+import {
+  emptyResultsTextOf,
+  groupQuickOpenEntries,
+  offeredActionOf,
+  rankQuickOpen,
+} from "../../src/shell/quickOpen/quickOpenRules";
 
 const sampleQuests: readonly QuickOpenQuestItem[] = [
   {
@@ -436,5 +441,21 @@ describe("rendering QuickOpenModal", () => {
     expect(markup).toContain("Close");
     expect(markup).not.toContain("Enter to open");
     expect(markup.toLowerCase()).not.toContain("autofocus");
+  });
+});
+
+describe("saying why Quick open lists nothing", () => {
+  const chooser = { currentRealmId: "realm-personal", isChoosingOutpost: true };
+
+  it("tells a Realm without Outposts from words matching none of them", () => {
+    const elsewhere = sampleOutposts.filter((outpost) => outpost.realmId !== "realm-personal");
+    expect(emptyResultsTextOf({ ...chooser, outposts: elsewhere })).toBe("This Realm has no Outposts.");
+    expect(emptyResultsTextOf({ ...chooser, outposts: sampleOutposts })).toBe("No matching Outposts.");
+  });
+
+  it("names everything searched outside the Outpost chooser", () => {
+    expect(emptyResultsTextOf({ currentRealmId: "realm-personal", outposts: sampleOutposts })).toBe(
+      "No matching quests, errands, Outposts, Realms, or actions.",
+    );
   });
 });
