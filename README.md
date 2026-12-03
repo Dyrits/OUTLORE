@@ -329,8 +329,23 @@ bun install
 bun run dev
 ```
 
-The development command starts the Expo web server on port 8081 and opens Electron as **Outlore Dev**, with its own profile and data separate from the installed app.
-The interface hot-reloads; changes to the service, contracts, or desktop process rebuild and restart Electron, stopping running turns.
+The development command starts the Expo web server on port 8081 and opens Electron as **Outlore Dev**, beside the installed app if that is running.
+Saving a file of the interface updates the open window, without restarting it.
+Saving a file of the desktop process or of any package under `packages/` also rebuilds and restarts Electron, stopping running turns.
+Closing the window, or pressing Ctrl-C in the terminal, ends the whole session.
+
+Outlore Dev has one database of its own, kept from one run to the next and shared by every checkout and branch:
+
+| System | Development data folder (the database is `outlore.sqlite` in it) |
+| --- | --- |
+| macOS | `~/Library/Application Support/Outlore Dev` |
+| Windows | `%APPDATA%\Outlore Dev` |
+| Linux | `~/.config/Outlore Dev` |
+
+The installed app's data is never opened.
+A branch that adds a database migration upgrades the development database, after copying it to `backups/` in the same folder; a branch without that migration then refuses to open it.
+The development command works from a terminal inside the installed Outlore: the settings that terminal inherits from the app, such as its data folder, are left out.
+It refuses to start while port 8081 is in use, for instance by another checkout's session, rather than show that server's interface.
 
 To try the interface without a provider account or model spending, use the echo harness:
 
@@ -343,7 +358,7 @@ In PowerShell, set a variable with `$env:OUTLORE_HARNESS = "fake"` before runnin
 
 | Variable | Purpose |
 | --- | --- |
-| `OUTLORE_DATA_DIR` | Override the application data folder; use an absolute path for an isolated development session. The installed app's own folder (`~/Library/Application Support/Outlore` on macOS) is refused: copy it and point this at the copy to try a build on real data. |
+| `OUTLORE_DATA_DIR` | Override the application data folder; use an absolute path for an isolated development session. The installed app's own folder (`~/Library/Application Support/Outlore` on macOS) is refused when you set it yourself, and ignored when a terminal inside the installed app passes it on: copy the folder and point this at the copy to try a build on real data. |
 | `OUTLORE_<HARNESS>_PATH` | Override a harness's executable, such as `OUTLORE_CLAUDE_PATH`, `OUTLORE_CODEX_PATH`, `OUTLORE_OPENCODE_PATH`, or `OUTLORE_VIBE_PATH`; also `HERMES`, `MUSE`, `PI`, `CURSOR`, `COPILOT`, `CLINE`, `DEVIN`, and `ANTIGRAVITY`. |
 | `OUTLORE_HARNESS=fake` | Replace real harnesses with the echo harness. |
 | `OUTLORE_UPDATE_URL` | With `OUTLORE_DATA_DIR` set, the packaged macOS app reads this release list instead of GitHub's; for [checking updates](documentation/verification/2026-11-13-app-updates.md). |

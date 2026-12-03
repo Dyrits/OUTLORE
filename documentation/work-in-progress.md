@@ -1,5 +1,11 @@
 # Work in progress
 
+## Live development server (0.3.1-Experimental) · 2026-12-03 · built and proved with a hidden window; the owner's window check is pending
+
+CHG-0932 on branch `iterate/dev-hot-reload`, not pushed: `bun run dev` now reloads the interface as files are saved, and Outlore Dev keeps its one database ([proof](verification/2026-12-03-dev-hot-reload.md)).
+Next, for the owner in a window: run `bun run dev` from this checkout (first from a terminal inside the installed Outlore), see a changed sentence appear without a restart, close the window and check the terminal returns to its prompt.
+The development database was last used in November, so the first run upgrades it.
+
 ## Realm workspaces (0.3.0-Experimental) · 2026-12-02 · Modules built, reviewed, and stack-synced; the sidebar, Quick open, Realm management, split panes and the phone layout are wired (Batches 6 to 10; starting revision `8a53245a`)
 
 CHG-0863 to CHG-0868 and CHG-0870 to CHG-0907 in `0.3.0-Experimental`: Realms become top-level workspaces on one host with a Crest, theme (seven Classic presets or Crest-level Custom with WCAG 4.5:1/3:1 contrast clamping) and Look, today's realm becomes an Outpost, the sidebar follows the owner's two chosen proposals (Quick open search, Needs you and Running, Outposts line, pinned Arrangements, a floating Crest pill in Icons or Dots mode), and panes split up to 4 columns by 2 rows.
