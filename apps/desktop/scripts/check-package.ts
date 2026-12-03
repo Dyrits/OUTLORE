@@ -59,8 +59,9 @@ const evaluate = (url: string, expression: string) =>
 // The endpoint itself contains an owner token, so only the success verdict leaves the renderer. The shell itself
 // opens on the packaged service, so the check proves the whole path: the bridge, the service, and node-pty in it.
 const expression = `(async () => {
-  const text = document.body?.innerText ?? "";
-  if (!(text.includes("Start a new quest") && text.includes("Outposts")) || typeof window.outlore?.endpoint !== "function")
+  // Compared without case: innerText gives what is drawn, and the sidebar draws its headings in capitals.
+  const text = (document.body?.innerText ?? "").toLowerCase();
+  if (!(text.includes("start a new quest") && text.includes("outposts")) || typeof window.outlore?.endpoint !== "function")
     return "waiting";
   const endpoint = await window.outlore.endpoint();
   const answer = await new Promise((resolve, reject) => {
