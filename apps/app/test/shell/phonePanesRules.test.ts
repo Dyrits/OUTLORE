@@ -1,7 +1,8 @@
 import { ThreadSummary } from "@outlore/contracts";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
-import { type Arrangement, leafOf, openPane, type SavedArrangement } from "../../src/shell/arrangement";
+import { type Arrangement, leafOf, type SavedArrangement } from "../../src/shell/arrangement";
+import { openPane } from "../../src/shell/arrangement/arrangement";
 import { channelId } from "../../src/shell/arrangement/paneIds";
 import { chosenPaneSavedOf, paneMemoryOf, paneRowsOf, shownPaneSavedOf } from "../../src/shell/phonePanesRules";
 

@@ -2,17 +2,16 @@ import { act, createElement, Suspense, startTransition, use } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   type Arrangement,
-  arrangementStorageKey,
-  createMemoryArrangementStorage,
   leafOf,
   loadArrangement,
-  openPane,
   type PaneTreeHandle,
   paneIdsOf,
   saveArrangement,
-  type UsePaneTreeOptions,
   usePaneTree,
 } from "../../src/shell/arrangement";
+import { openPane } from "../../src/shell/arrangement/arrangement";
+import { arrangementStorageKey, createMemoryArrangementStorage } from "../../src/shell/arrangement/arrangementStore";
+import type { UsePaneTreeOptions } from "../../src/shell/arrangement/usePaneTree";
 import { createStandInRoot, type StandInRoot } from "../fixtures/standInRoot";
 
 const bounds = { height: 600, width: 2000 };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Arrangement, leafOf, openPane, paneIdsOf, saveArrangement, splitDown } from "../../src/shell/arrangement";
+import { type Arrangement, leafOf, paneIdsOf, saveArrangement } from "../../src/shell/arrangement";
+import { openPane, splitDown } from "../../src/shell/arrangement/arrangement";
 import { createMemoryArrangementStorage } from "../../src/shell/arrangement/arrangementStore";
 import {
   canDropOnEdgeOf,

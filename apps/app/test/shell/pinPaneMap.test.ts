@@ -1,13 +1,8 @@
 import { ThreadId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
-import {
-  type Arrangement,
-  createMemoryArrangementStorage,
-  leafOf,
-  openPane,
-  saveArrangement,
-  splitDown,
-} from "../../src/shell/arrangement";
+import { type Arrangement, leafOf, saveArrangement } from "../../src/shell/arrangement";
+import { openPane, splitDown } from "../../src/shell/arrangement/arrangement";
+import { createMemoryArrangementStorage } from "../../src/shell/arrangement/arrangementStore";
 import { channelId } from "../../src/shell/arrangement/paneIds";
 import { pinPaneMapOf, worstPaneStateOf } from "../../src/shell/realmSidebar/pinPaneMap";
 

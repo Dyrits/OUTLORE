@@ -1,7 +1,8 @@
 import { MissionSummary, RitualCard, ThreadId, WorkspaceId } from "@outlore/contracts";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
-import { type Arrangement, leafOf, type OpenResult, openPane, splitDown } from "../../src/shell/arrangement";
+import { type Arrangement, leafOf, type OpenResult } from "../../src/shell/arrangement";
+import { openPane, splitDown } from "../../src/shell/arrangement/arrangement";
 import { channelId, starterId } from "../../src/shell/arrangement/paneIds";
 import {
   childControlsOf,

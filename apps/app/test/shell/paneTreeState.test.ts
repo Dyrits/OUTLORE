@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Arrangement, countAxisSpan, leafOf, openPane, paneIdsOf, splitDown } from "../../src/shell/arrangement";
+import { type Arrangement, leafOf, paneIdsOf } from "../../src/shell/arrangement";
+import { countAxisSpan, openPane, splitDown } from "../../src/shell/arrangement/arrangement";
 import { openPaneOf } from "../../src/shell/arrangement/arrangementOpening";
 import {
   closedStateOf,

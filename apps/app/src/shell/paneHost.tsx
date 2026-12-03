@@ -8,9 +8,7 @@ import { useIslandFrame } from "../foundation/islands";
 import { makeThemedStyles } from "../foundation/theme";
 import { pinActionOf } from "../quests/pinAction";
 import { localHostKey } from "../realms";
-import { type LayoutBounds, paneIdsOf, usePaneTree } from "./arrangement";
-import { closedPaneScopeOf } from "./arrangement/closedPanes";
-import { channelId, starterId } from "./arrangement/paneIds";
+import { channelId, closedPaneScopeOf, type LayoutBounds, paneIdsOf, starterId, usePaneTree } from "./arrangement";
 import { PaneDropZone } from "./paneDrag";
 import type { PaneHostProps } from "./paneHostProps";
 import {
@@ -22,13 +20,13 @@ import {
   shownThreadIdsOf,
 } from "./paneHostRules";
 import { notchesWithChannelOf, paneControlsOf } from "./paneMarks";
-import { PaneNotice, usePaneNotice } from "./paneNotice";
 import { PaneButton } from "./paneStrip";
 import { PaneTreeHost } from "./paneTreeHost";
 import { QuestPane } from "./questPanes";
 import { noDragRegion } from "./topBar";
 import { usePaneAsks } from "./usePaneAsks";
 import { usePaneCommands } from "./usePaneCommands";
+import { PaneNotice, usePaneNotice } from "./usePaneNotice";
 import { usePaneOpening } from "./usePaneOpening";
 import { usePaneRequests } from "./usePaneRequests";
 import { useQuestPanes } from "./useQuestPanes";

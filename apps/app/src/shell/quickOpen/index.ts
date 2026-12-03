@@ -1,18 +1,17 @@
-export { type QuickOpenActionDefinition, type QuickOpenActionId, quickOpenActions } from "./quickOpenActions";
-export type {
-  QuickOpenEntry,
-  QuickOpenErrandItem,
-  QuickOpenGroup,
-  QuickOpenOtherHostRealm,
-  QuickOpenOutpostItem,
-  QuickOpenQuestItem,
-  QuickOpenSection,
-} from "./quickOpenEntries";
-export { QuickOpenModal, type QuickOpenModalProps } from "./quickOpenModal";
-export { commandOfEntry, type QuickOpenCommand } from "./quickOpenSelection";
+export type { QuickOpenActionId } from "./quickOpenActions";
+export type { QuickOpenErrandItem } from "./quickOpenEntries";
 export {
-  quickOpenShortcutLabelOf,
-  quickOpenShortcutOf,
-  type ShortcutPlatform,
-  shortcutPlatformOf,
-} from "./quickOpenShortcuts";
+  quickOpenErrandItemsOf,
+  quickOpenOtherHostRealmItemsOf,
+  quickOpenOutpostItemsOf,
+  quickOpenQuestItemsOf,
+} from "./quickOpenItems";
+export { QuickOpenModal } from "./quickOpenModal";
+export {
+  commandOfEntry,
+  commandOfSplitEntry,
+  type QuickOpenCommand,
+  type QuickOpenRunners,
+  runQuickOpenCommand,
+} from "./quickOpenSelection";
+export { quickOpenShortcutLabelOf, quickOpenShortcutOf, shortcutPlatformOf } from "./quickOpenShortcuts";

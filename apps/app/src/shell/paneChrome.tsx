@@ -1,9 +1,9 @@
 import { memo } from "react";
 import { ActionMenu } from "../ui/actionMenu";
 import { ExpandPaneButton, FoldPaneButton } from "../ui/questHeaderButtons";
-import type { PaneActions } from "./paneActions";
 import { PaneDragHandle } from "./paneDrag";
 import { type PaneKind, type PaneMenuItem, paneMenuItemsOf } from "./paneHostRules";
+import type { PaneActions } from "./useStableActions";
 
 const foldLabels = {
   channel: "Fold the channel",

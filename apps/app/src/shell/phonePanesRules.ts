@@ -1,6 +1,5 @@
 import type { ThreadSummary } from "@outlore/contracts";
-import { type ArrangedPanes, leafOf, paneIdsOf, type SavedArrangement } from "./arrangement";
-import { channelId } from "./arrangement/paneIds";
+import { type ArrangedPanes, channelId, leafOf, paneIdsOf, type SavedArrangement } from "./arrangement";
 
 // The phone's single-pane flow (realm-workspaces): one pane shows at a time, so a quest's saved Arrangement opens as
 // the pane it was left on, and a tree with several panes opens as a sheet that lists them.

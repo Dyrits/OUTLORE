@@ -10,11 +10,11 @@ import type {
 } from "@outlore/contracts";
 import { type ReactNode, useMemo, useState } from "react";
 import { Pressable, ScrollView, type StyleProp, Text, View, type ViewStyle } from "react-native";
-import { CrestView } from "../../crest/crestView";
+import { CrestView } from "../../crest";
 import { useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { SettingsIcon } from "../../ui/settingsIcons";
-import { quickOpenShortcutLabelOf, shortcutPlatformOf } from "../quickOpen/quickOpenShortcuts";
+import { quickOpenShortcutLabelOf, shortcutPlatformOf } from "../quickOpen";
 import { ActivitySection } from "./activitySection";
 import { type FlyoutTarget, flyoutActionsOf, flyoutTitleOf, isSameFlyoutTarget } from "./flyoutRules";
 import { OutpostFlyout } from "./outpostFlyout";

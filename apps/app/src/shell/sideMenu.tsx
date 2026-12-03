@@ -14,11 +14,17 @@ import { PhoneOutpostRow } from "./phoneOutpostRow";
 import { borderlandsName } from "./phoneSelection";
 import { menuPlaces, type Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
-import { emptyActivity, openActivityRow } from "./realmSidebar/activityRules";
-import { ActivitySection } from "./realmSidebar/activitySection";
-import { orderOutpostLine, outpostLineItemsOf, pinnedQuestsOf } from "./realmSidebar/outpostLineRules";
-import { pinOutpostRequestOf, pinPanesOf } from "./realmSidebar/outpostPinRules";
-import { PinnedSection } from "./realmSidebar/pinnedSection";
+import {
+  ActivitySection,
+  emptyActivity,
+  openActivityRow,
+  orderOutpostLine,
+  outpostLineItemsOf,
+  PinnedSection,
+  pinnedQuestsOf,
+  pinOutpostRequestOf,
+  pinPanesOf,
+} from "./realmSidebar";
 
 const widest = 320;
 

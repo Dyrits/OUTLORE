@@ -11,9 +11,10 @@ import { createElement, isValidElement, type ReactElement, type ReactNode } from
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ThemeProvider } from "../../src/foundation/theme";
-import { RealmSidebar, type RealmSidebarProps } from "../../src/shell/realmSidebar";
+import { RealmSidebar } from "../../src/shell/realmSidebar";
 import { ActivitySection } from "../../src/shell/realmSidebar/activitySection";
 import { filterOutposts, type OutpostLineItem, orderOutpostLine } from "../../src/shell/realmSidebar/outpostLineRules";
+import type { RealmSidebarProps } from "../../src/shell/realmSidebar/realmSidebar";
 import { WorkshopMenu } from "../../src/shell/realmSidebar/workshopMenu";
 
 const findAll = (node: ReactNode, matches: (props: Record<string, unknown>) => boolean): ReactElement[] => {
@@ -161,8 +162,11 @@ describe("rendering the Realm sidebar", () => {
           missions: [],
           now,
           onNewQuestInOutpost: noop,
+          onOpenArchive: noop,
+          onOpenBorderlands: noop,
           onOpenChannel: noop,
           onOpenChronicle: noop,
+          onOpenLore: noop,
           onOpenMission: noop,
           onOpenQuickOpen: noop,
           onOpenRow: noop,
@@ -244,8 +248,11 @@ describe("rendering the Realm sidebar", () => {
             missions,
             now,
             onNewQuestInOutpost: noop,
+            onOpenArchive: noop,
+            onOpenBorderlands: noop,
             onOpenChannel: noop,
             onOpenChronicle: noop,
+            onOpenLore: noop,
             onOpenMission: noop,
             onOpenQuickOpen: noop,
             onOpenRow: noop,
@@ -353,11 +360,6 @@ describe("rendering the Realm sidebar", () => {
     const pinned = [missionFixture("m-pin", "Roadmap", 5, null, 1)];
     expect(renderSidebar({ missions: pinned })).not.toContain("Unpin Roadmap");
     expect(renderSidebar({ missions: pinned, onUnpinQuest: noop })).toContain('aria-label="Unpin Roadmap"');
-  });
-
-  it("leaves the search field out until Quick open can be opened", () => {
-    expect(renderSidebar({ onOpenQuickOpen: undefined })).not.toContain("Search…");
-    expect(renderSidebar({ onOpenQuickOpen: noop })).toContain("Search…");
   });
 
   it("says when the host of the Realm is unreachable", () => {

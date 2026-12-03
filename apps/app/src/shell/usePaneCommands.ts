@@ -1,13 +1,11 @@
 import { type MissionId, type MissionSummary, ThreadId } from "@outlore/contracts";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { pinActionOf } from "../quests/pinAction";
-import { canDropOnEdgeOf, type PaneTreeHandle } from "./arrangement";
-import { closedPanes } from "./arrangement/closedPanes";
-import { channelId, starterId } from "./arrangement/paneIds";
-import { type PaneActions, useStableActions } from "./paneActions";
+import { canDropOnEdgeOf, channelId, closedPanes, type PaneTreeHandle, starterId } from "./arrangement";
 import { droppedConversationOf } from "./paneHostRules";
 import type { PaneRequest } from "./paneRequests";
 import { isRememberedPane, type usePaneOpening } from "./usePaneOpening";
+import { type PaneActions, useStableActions } from "./useStableActions";
 
 const noRoomNotice = "No room to put the pane there: at most 4 columns and 2 rows";
 

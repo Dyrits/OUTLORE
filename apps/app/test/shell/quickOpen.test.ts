@@ -1,14 +1,13 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import {
-  type QuickOpenErrandItem,
-  QuickOpenModal,
-  type QuickOpenOtherHostRealm,
-  type QuickOpenOutpostItem,
-  type QuickOpenQuestItem,
-} from "../../src/shell/quickOpen";
+import { type QuickOpenErrandItem, QuickOpenModal } from "../../src/shell/quickOpen";
 import { quickOpenActions } from "../../src/shell/quickOpen/quickOpenActions";
+import type {
+  QuickOpenOtherHostRealm,
+  QuickOpenOutpostItem,
+  QuickOpenQuestItem,
+} from "../../src/shell/quickOpen/quickOpenEntries";
 import {
   captureQuickOpenFocus,
   clampQuickOpenIndex,

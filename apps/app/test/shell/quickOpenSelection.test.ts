@@ -24,7 +24,7 @@ describe("mapping a chosen Quick open row to what the app does", () => {
     });
     expect(
       commandOfEntry(questEntry({ isCurrentRealm: false, realmId: "realm-work", section: "otherRealms" }), false),
-    ).toEqual({ kind: "switchToRealmQuest", missionId: "m-1", realmId: "realm-work" });
+    ).toEqual({ kind: "switchToRealmQuest", missionId: "m-1", realmId: "realm-work", topThreadId: "t-1" });
   });
 
   it("opens an errand of a quest", () => {

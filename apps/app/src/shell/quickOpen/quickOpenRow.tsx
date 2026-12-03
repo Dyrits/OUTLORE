@@ -1,6 +1,6 @@
 import type { ElementRef } from "react";
 import { Pressable, Text, View } from "react-native";
-import { CrestView } from "../../crest/crestView";
+import { CrestView } from "../../crest";
 import { stateLabels } from "../../foundation/theme";
 import { StateBadge } from "../../ui/stateMarks";
 import type { QuickOpenEntry } from "./quickOpenEntries";

@@ -23,7 +23,7 @@ export type QuickOpenQuestItem = {
   readonly realmName: string;
   readonly state?: MissionState | ThreadState;
   readonly title: string;
-  /** The quest's own top thread, the pane its arrangement falls back to when none is saved; the phone leaves it out. */
+  /** The quest's own top thread, the pane its arrangement falls back to when none is saved. */
   readonly topThreadId?: string | null;
 };
 

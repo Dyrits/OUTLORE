@@ -1,26 +1,22 @@
 import { describe, expect, it } from "vitest";
+import { type Arrangement, layoutOf, leafOf, paneIdsOf, pruneArrangement } from "../../src/shell/arrangement";
 import {
-  type Arrangement,
   closePane,
   countAxisSpan,
   dropOnEdge,
   isValidArrangement,
-  layoutOf,
-  leafOf,
   maxColumns,
   maxPanes,
   maxRows,
   minPaneWidth,
   normalizeArrangement,
   openPane,
-  paneIdsOf,
-  pruneArrangement,
-  resizeSplit,
   type SplitArrangement,
   splitDown,
-  touchRecency,
-} from "../../src/shell/arrangement";
+} from "../../src/shell/arrangement/arrangement";
+import { touchRecency } from "../../src/shell/arrangement/arrangementLayout";
 import { panesByRecencyOf } from "../../src/shell/arrangement/arrangementOpening";
+import { resizeSplit } from "../../src/shell/arrangement/arrangementResize";
 import { requiredWidthOf } from "../../src/shell/arrangement/arrangementWidths";
 import { createSeededRandom } from "../fixtures/seededRandom";
 

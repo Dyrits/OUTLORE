@@ -1,6 +1,4 @@
-import { canOpenBesideOf, type PaneTreeHandle, paneIdsOf } from "./arrangement";
-import { closedPanes } from "./arrangement/closedPanes";
-import { channelId, starterId } from "./arrangement/paneIds";
+import { canOpenBesideOf, channelId, closedPanes, type PaneTreeHandle, paneIdsOf, starterId } from "./arrangement";
 import { replacedNoticeOf } from "./paneHostRules";
 import { type PaneRequest, sourcePaneOf } from "./paneRequests";
 

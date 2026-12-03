@@ -4,9 +4,9 @@ import { stateLabels } from "../../foundation/theme";
 import { ConversationDragSource } from "../../ui/conversationDrag";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { StateIndicator } from "../../ui/stateMarks";
-import { useEscapeKey } from "./escapeKey";
 import { type FlyoutTarget, flyoutMissionsOf, seeAllLabelOf } from "./flyoutRules";
 import { useOutpostLineStyles } from "./outpostLineStyles";
+import { useEscapeKey } from "./useEscapeKey";
 
 /** The flyout's place and quests, and the actions it offers, each left out when it is not given. */
 export type OutpostFlyoutProps = {

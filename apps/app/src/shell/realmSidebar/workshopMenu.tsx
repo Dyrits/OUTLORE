@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
-import { useEscapeKey } from "./escapeKey";
+import { useEscapeKey } from "./useEscapeKey";
 
 /** Props for the menu the dock's gear opens: the Workshop itself, then Lore and the Archive (D1). */
 export type WorkshopMenuProps = {

@@ -4,14 +4,10 @@ import { Text } from "react-native";
 import { afterEach, describe, expect, it } from "vitest";
 import { chooseIslands } from "../../src/foundation/islands";
 import { ThemeProvider } from "../../src/foundation/theme";
-import {
-  type Arrangement,
-  foldedNotchesOf,
-  layoutWithDividersOf,
-  leafOf,
-  openPane,
-  splitDown,
-} from "../../src/shell/arrangement";
+import { type Arrangement, leafOf } from "../../src/shell/arrangement";
+import { openPane, splitDown } from "../../src/shell/arrangement/arrangement";
+import { layoutWithDividersOf } from "../../src/shell/arrangement/arrangementLayout";
+import { foldedNotchesOf } from "../../src/shell/arrangement/arrangementNotches";
 import { PaneTreeHost } from "../../src/shell/paneTreeHost";
 
 afterEach(() => {

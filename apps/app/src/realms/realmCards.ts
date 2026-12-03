@@ -44,6 +44,10 @@ export type RealmCard = RealmKey & {
   readonly theme: RealmTheme;
 };
 
+/** The card of one host's Realm, matched by host and Realm together because every host holds its own `iskios`. */
+export const realmCardOf = (cards: ReadonlyArray<RealmCard>, hostId: string, realmId: string): RealmCard | null =>
+  cards.find((card) => card.hostId === hostId && card.id === realmId) ?? null;
+
 /** Persistence adapter for cached Realm cards on one device. */
 export interface CardStorage {
   readonly getItem: (key: string) => string | null;

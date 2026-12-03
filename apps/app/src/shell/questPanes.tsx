@@ -4,13 +4,13 @@ import { StyleSheet, View } from "react-native";
 import { listedErrandsOf } from "../conversation/errandRoster";
 import type { QuestTabMemory } from "../conversation/questTabMemory";
 import type { ServiceClient } from "../foundation/client";
-import { channelId, starterId } from "./arrangement/paneIds";
+import { channelId, starterId } from "./arrangement";
 import { ChannelPane, type ChannelTabMemory, QuestStartFailure } from "./channelPane";
 import { ErrandStarter } from "./errandStarter";
-import type { PaneActions } from "./paneActions";
 import { PaneChrome, type PaneControls } from "./paneChrome";
 import { ThreadSlot } from "./threadSlot";
 import type { useQuestPanes } from "./useQuestPanes";
+import type { PaneActions } from "./useStableActions";
 
 type ListRequest = { readonly id: string } | null;
 

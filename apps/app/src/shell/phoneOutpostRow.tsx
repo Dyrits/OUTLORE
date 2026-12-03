@@ -1,7 +1,7 @@
 import type { WorkspaceId } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
 import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
-import { outpostPinLabelOf } from "./realmSidebar/outpostPinRules";
+import { outpostPinLabelOf } from "./realmSidebar";
 
 /** The Outpost an Outpost row of the side menu shows. */
 export type PhoneOutpost = { readonly id: WorkspaceId; readonly name: string; readonly pinnedAt: number | null };

@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  type Arrangement,
-  foldedNotchesOf,
-  layoutWithDividersOf,
-  leafOf,
-  resizedWeightsOf,
-  type SplitDivider,
-  setSplitWeights,
-} from "../../src/shell/arrangement";
+import { type Arrangement, leafOf, type SplitDivider } from "../../src/shell/arrangement";
+import { layoutWithDividersOf } from "../../src/shell/arrangement/arrangementLayout";
+import { foldedNotchesOf } from "../../src/shell/arrangement/arrangementNotches";
+import { resizedWeightsOf, setSplitWeights } from "../../src/shell/arrangement/arrangementResize";
 import {
   dividerFractionAfterActionOf,
   dividerFractionAfterKeyOf,

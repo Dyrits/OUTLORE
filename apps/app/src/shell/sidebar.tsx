@@ -13,10 +13,14 @@ import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
 import { unreadCountOf } from "./chronicleFeed";
 import type { OutpostListing } from "./questTree";
 import { useRailStyles } from "./railStyles";
-import { RealmSidebar } from "./realmSidebar";
-import { emptyActivity, openActivityRow } from "./realmSidebar/activityRules";
-import { pinOutpostRequestOf, pinPanesOf } from "./realmSidebar/outpostPinRules";
-import { SidebarUsage } from "./realmSidebar/sidebarUsage";
+import {
+  emptyActivity,
+  openActivityRow,
+  pinOutpostRequestOf,
+  pinPanesOf,
+  RealmSidebar,
+  SidebarUsage,
+} from "./realmSidebar";
 
 export type { Place } from "./placeCatalog";
 

@@ -1,2 +1,2 @@
-export { RealmAppearanceRows, type RealmAppearanceRowsProps } from "./realmAppearanceRows";
+export { RealmAppearanceRows } from "./realmAppearanceRows";
 export { useThemeUndo } from "./useThemeUndo";

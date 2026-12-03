@@ -1,4 +1,4 @@
-import { createContext, createElement, type ReactNode, useContext, useState } from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import { resetHeldCreation } from "./heldCreation";
 
 type RealmCreationWindow = {
@@ -7,7 +7,7 @@ type RealmCreationWindow = {
   readonly open: () => void;
 };
 
-const RealmCreationNavigation = createContext<RealmCreationWindow>({
+const RealmCreationContext = createContext<RealmCreationWindow>({
   close: () => {},
   isCreating: false,
   open: () => {},
@@ -24,8 +24,8 @@ export function RealmCreationProvider({ children }: { children: ReactNode }) {
       setCreating(true);
     },
   };
-  return createElement(RealmCreationNavigation.Provider, { value }, children);
+  return <RealmCreationContext.Provider value={value}>{children}</RealmCreationContext.Provider>;
 }
 
 /** Opens and closes the window's Create Realm dialog. */
-export const useRealmCreation = () => useContext(RealmCreationNavigation);
+export const useRealmCreation = () => useContext(RealmCreationContext);

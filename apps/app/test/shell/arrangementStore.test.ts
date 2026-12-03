@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
   type Arrangement,
-  arrangementStorageKey,
-  countAxisSpan,
-  createMemoryArrangementStorage,
   leafOf,
   listRecentQuestIds,
   loadArrangement,
   markArrangementOpened,
-  openPane,
   paneIdsOf,
-  removeArrangement,
   saveArrangement,
-  splitDown,
 } from "../../src/shell/arrangement";
-import { maxRecordsPerHost } from "../../src/shell/arrangement/arrangementStore";
+import { countAxisSpan, openPane, splitDown } from "../../src/shell/arrangement/arrangement";
+import {
+  arrangementStorageKey,
+  createMemoryArrangementStorage,
+  maxRecordsPerHost,
+  removeArrangement,
+} from "../../src/shell/arrangement/arrangementStore";
 
 const expectPresent = <Value>(value: Value | null): Value => {
   expect(value).not.toBeNull();

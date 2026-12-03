@@ -1,23 +1,21 @@
-import { MissionId, RealmId } from "@outlore/contracts";
+import type { MissionId, RealmId } from "@outlore/contracts";
 import { useMemo } from "react";
 import type { ServiceClient } from "../foundation/client";
 import { listedMissions } from "../foundation/queries";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useRealms } from "../realms";
 import { listRecentQuestIds } from "./arrangement";
-import {
-  phoneQuickOpenChoiceOf,
-  quickOpenOtherHostRealmsOf,
-  quickOpenOutpostsOf,
-  quickOpenQuestsOf,
-  realmCardOf,
-  recentQuestIdsOf,
-  reopenableQuestIdOf,
-} from "./phoneQuickOpenRules";
+import { phoneQuickOpenRunnersOf, recentQuestIdsOf, reopenableQuestIdOf } from "./phoneQuickOpenRules";
 import type { Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
-import { QuickOpenModal } from "./quickOpen";
-import type { QuickOpenEntry } from "./quickOpen/quickOpenRules";
+import {
+  commandOfEntry,
+  QuickOpenModal,
+  quickOpenOtherHostRealmItemsOf,
+  quickOpenOutpostItemsOf,
+  quickOpenQuestItemsOf,
+  runQuickOpenCommand,
+} from "./quickOpen";
 
 /**
  * The phone's Quick open (realm-workspaces): the side menu's search opens it as a full-screen sheet over everything,
@@ -56,52 +54,29 @@ export function PhoneQuickOpen({
   const { activeRealm, activeRealmId, realms, switchRealm } = useRealms();
   const hostKey = activeRealm.hostId;
   const { data } = useServiceQuery(client, isOpen ? listedMissions : null);
-  const realmNames = useMemo(
-    () => new Map(realms.filter((card) => card.hostId === hostKey).map((card) => [card.id, card.name] as const)),
-    [hostKey, realms],
-  );
   const quests = useMemo(
-    () => (data === null ? null : quickOpenQuestsOf(data.missions, realmNames)),
-    [data, realmNames],
+    () => (data === null ? null : quickOpenQuestItemsOf(data.missions, realms, hostKey)),
+    [data, hostKey, realms],
   );
-  const outposts = useMemo(() => (data === null ? null : quickOpenOutpostsOf(data.workspaces)), [data]);
-  const otherHostRealms = useMemo(() => quickOpenOtherHostRealmsOf(realms, hostKey), [hostKey, realms]);
+  const outposts = useMemo(() => (data === null ? null : quickOpenOutpostItemsOf(data.workspaces)), [data]);
+  const otherHostRealms = useMemo(() => quickOpenOtherHostRealmItemsOf(realms, hostKey), [hostKey, realms]);
   const recentQuestIds = useMemo(
     () => (isOpen && data !== null ? recentQuestIdsOf(listRecentQuestIds(hostKey), data.missions, activeRealmId) : []),
     [activeRealmId, data, hostKey, isOpen],
   );
-  const choose = (entry: QuickOpenEntry) => {
-    const choice = phoneQuickOpenChoiceOf(entry, activeRealmId);
-    if (choice === null) return;
-    onClose();
-    if (choice.kind === "quest") {
-      if (!choice.shouldSwitchRealm) {
-        onOpenMission(MissionId.make(choice.questId));
-        return;
-      }
-      const card = realmCardOf(realms, hostKey, choice.realmId);
-      if (card === null) return;
-      switchRealm(card);
-      onOpenQuestInRealm(MissionId.make(choice.questId), RealmId.make(choice.realmId));
-      return;
-    }
-    if (choice.kind === "outpost") {
-      onOpenChannel({ id: choice.outpostId, name: choice.title });
-      return;
-    }
-    if (choice.kind === "otherHostRealm") {
-      const card = realmCardOf(realms, choice.hostId, choice.realmId);
-      if (card !== null) switchRealm(card);
-      return;
-    }
-    if (choice.actionId === "open-archive") onPlace("Archived");
-    else if (choice.actionId === "open-chronicle") onPlace("Chronicle");
-    else if (choice.actionId === "open-lore") onPlace("Lore");
-    else if (choice.actionId === "open-workshop") onPlace("Settings");
-    else if (choice.actionId === "new-outpost-quest") onOpenOutpostChooser();
-    else if (choice.actionId === "new-quest") onStartQuest();
-    else if (choice.actionId === "reopen-pane") onReopenRecent();
-  };
+  const runners = phoneQuickOpenRunnersOf({
+    cards: realms,
+    close: onClose,
+    hostKey,
+    onOpenChannel,
+    onOpenMission,
+    onOpenOutpostChooser,
+    onOpenQuestInRealm,
+    onPlace,
+    onReopenRecent,
+    onStartQuest,
+    switchRealm,
+  });
   return (
     <QuickOpenModal
       canReopenPane={reopenableQuestIdOf(recentQuestIds, openMissionId) !== null}
@@ -109,7 +84,7 @@ export function PhoneQuickOpen({
       isNarrow
       isVisible={isOpen}
       onClose={onClose}
-      onSelect={choose}
+      onSelect={(entry) => runQuickOpenCommand(commandOfEntry(entry, false), runners)}
       otherHostRealms={otherHostRealms}
       outposts={outposts ?? []}
       quests={quests ?? []}

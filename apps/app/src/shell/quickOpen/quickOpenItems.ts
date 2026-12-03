@@ -1,5 +1,5 @@
 import { defaultRealmId, type ErrandMatch, type MissionSummary, type WorkspaceChoice } from "@outlore/contracts";
-import type { RealmCard } from "../../realms/realmCards";
+import type { RealmCard } from "../../realms";
 import type {
   QuickOpenErrandItem,
   QuickOpenOtherHostRealm,

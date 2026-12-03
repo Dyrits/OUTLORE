@@ -1,14 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { leafOf, loadArrangement, markArrangementOpened, saveArrangement } from "../../src/shell/arrangement";
+import { openPane } from "../../src/shell/arrangement/arrangement";
 import {
   type ArrangementStorage,
   arrangementStorageKey,
   createMemoryArrangementStorage,
-  leafOf,
-  loadArrangement,
-  markArrangementOpened,
-  openPane,
-  saveArrangement,
-} from "../../src/shell/arrangement";
+} from "../../src/shell/arrangement/arrangementStore";
 
 const twoPanes = openPane(leafOf("quest"), "quest", "errand");
 const panes = { arrangement: twoPanes, folded: [], recency: ["quest", "errand"] };

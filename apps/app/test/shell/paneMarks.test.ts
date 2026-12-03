@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { leafOf, openPane } from "../../src/shell/arrangement";
+import { leafOf } from "../../src/shell/arrangement";
+import { openPane } from "../../src/shell/arrangement/arrangement";
 import { channelId } from "../../src/shell/arrangement/paneIds";
 import { notchesWithChannelOf, paneControlsOf } from "../../src/shell/paneMarks";
 

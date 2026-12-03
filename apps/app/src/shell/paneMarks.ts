@@ -1,5 +1,4 @@
-import { type Arrangement, canDropOnEdgeOf, type FoldedNotches } from "./arrangement";
-import { channelId, starterId } from "./arrangement/paneIds";
+import { type Arrangement, canDropOnEdgeOf, channelId, type FoldedNotches, starterId } from "./arrangement";
 import type { PaneControls } from "./paneChrome";
 
 /** What one pane's header offers, from the tree's room for a split and the state of the quest. */

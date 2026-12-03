@@ -2,18 +2,13 @@ import { ThreadId } from "@outlore/contracts";
 import { act, createElement, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ServiceClient } from "../../src/foundation/client";
-import {
-  type ArrangementStorage,
-  createMemoryArrangementStorage,
-  loadArrangement,
-  paneIdsOf,
-  usePaneTree,
-} from "../../src/shell/arrangement";
+import { loadArrangement, paneIdsOf, usePaneTree } from "../../src/shell/arrangement";
+import { type ArrangementStorage, createMemoryArrangementStorage } from "../../src/shell/arrangement/arrangementStore";
 import { channelId, starterId } from "../../src/shell/arrangement/paneIds";
-import type { PaneActions } from "../../src/shell/paneActions";
 import { usePaneCommands } from "../../src/shell/usePaneCommands";
 import { usePaneOpening } from "../../src/shell/usePaneOpening";
 import { usePaneRequests } from "../../src/shell/usePaneRequests";
+import type { PaneActions } from "../../src/shell/useStableActions";
 import { createStandInRoot, type StandInRoot } from "../fixtures/standInRoot";
 
 const roots: StandInRoot[] = [];

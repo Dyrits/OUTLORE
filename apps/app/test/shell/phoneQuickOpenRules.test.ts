@@ -1,17 +1,11 @@
-import { MissionSummary, RealmId, WorkspaceChoice } from "@outlore/contracts";
+import { MissionSummary, RealmId } from "@outlore/contracts";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import { defaultRealmCard, type RealmCard } from "../../src/realms/realmCards";
-import {
-  phoneQuickOpenChoiceOf,
-  quickOpenOtherHostRealmsOf,
-  quickOpenOutpostsOf,
-  quickOpenQuestsOf,
-  realmCardOf,
-  recentQuestIdsOf,
-  reopenableQuestIdOf,
-} from "../../src/shell/phoneQuickOpenRules";
+import { phoneQuickOpenRunnersOf, recentQuestIdsOf, reopenableQuestIdOf } from "../../src/shell/phoneQuickOpenRules";
+import { quickOpenActions, reopenPaneAction } from "../../src/shell/quickOpen/quickOpenActions";
 import { rankQuickOpen } from "../../src/shell/quickOpen/quickOpenRules";
+import { commandOfEntry, runQuickOpenCommand } from "../../src/shell/quickOpen/quickOpenSelection";
 
 const emptyUsage = { cacheCreation: 0, cacheRead: 0, input: 0, output: 0 };
 
@@ -46,66 +40,6 @@ const mission = (id: string, title: string, realmId: string | null, workspaceNam
     workspaceName,
   });
 
-const outpost = (id: string, name: string, realmId: string | null) =>
-  Schema.decodeUnknownSync(WorkspaceChoice)({ id, name, path: null, ...(realmId === null ? {} : { realmId }) });
-
-const card = (hostId: string, id: string, name: string, isReachable: boolean): RealmCard => ({
-  ...defaultRealmCard,
-  hostId,
-  hostName: `Host of ${name}`,
-  id: RealmId.make(id),
-  isReachable,
-  name,
-});
-
-describe("mapping the host's listing to Quick open's quests and Outposts", () => {
-  it("names each quest's Outpost and Realm, defaulting the Realm of a record from before Realms", () => {
-    const quests = quickOpenQuestsOf(
-      [mission("a", "Alpha", null, "One"), mission("b", "Beta", "other", null)],
-      new Map([
-        ["iskios", "Iskios"],
-        ["other", "Other"],
-      ]),
-    );
-    expect(quests).toEqual([
-      { id: "a", outpostName: "One", realmId: "iskios", realmName: "Iskios", state: "Resting", title: "Alpha" },
-      { id: "b", outpostName: null, realmId: "other", realmName: "Other", state: "Resting", title: "Beta" },
-    ]);
-  });
-
-  it("carries each Outpost's Realm the same way", () => {
-    expect(quickOpenOutpostsOf([outpost("one", "One", null), outpost("two", "Two", "other")])).toEqual([
-      { id: "one", name: "One", realmId: "iskios" },
-      { id: "two", name: "Two", realmId: "other" },
-    ]);
-  });
-});
-
-describe("listing the Realms of other hosts from their cards", () => {
-  it("leaves the active host's Realms to the quest lists and keeps the others' reachability", () => {
-    const realms = quickOpenOtherHostRealmsOf(
-      [card("local", "iskios", "Iskios", true), card("remote", "lab", "Lab", false)],
-      "local",
-    );
-    expect(realms).toEqual([
-      { hostId: "remote", hostName: "Host of Lab", isReachable: false, realmId: "lab", realmName: "Lab" },
-    ]);
-  });
-});
-
-describe("finding the card a Quick open choice switches to", () => {
-  const cards = [card("local", "iskios", "Local Iskios", true), card("remote", "iskios", "Remote Iskios", true)];
-
-  it("matches the host as well as the Realm, since every host has its own default Realm", () => {
-    expect(realmCardOf(cards, "remote", "iskios")?.name).toBe("Remote Iskios");
-    expect(realmCardOf(cards, "local", "iskios")?.name).toBe("Local Iskios");
-  });
-
-  it("finds no card for a Realm the host does not hold", () => {
-    expect(realmCardOf(cards, "remote", "lab")).toBeNull();
-  });
-});
-
 describe("recalling the quests this device opened", () => {
   const missions = [
     mission("a", "Alpha", null, null),
@@ -127,114 +61,94 @@ describe("recalling the quests this device opened", () => {
   });
 });
 
+const card = (hostId: string, id: string, name: string): RealmCard => ({
+  ...defaultRealmCard,
+  hostId,
+  id: RealmId.make(id),
+  name,
+});
+
+/** A stand-in for the app around the phone's sheet, which writes down what it is asked. */
+const fakeHost = () => {
+  const asked: string[] = [];
+  return {
+    asked,
+    runners: phoneQuickOpenRunnersOf({
+      cards: [card("local", "other", "Other"), card("remote", "lab", "Lab")],
+      close: () => asked.push("close"),
+      hostKey: "local",
+      onOpenChannel: (listing) => asked.push(`channel ${listing.id} ${listing.name}`),
+      onOpenMission: (missionId) => asked.push(`quest ${missionId}`),
+      onOpenOutpostChooser: () => asked.push("outpost chooser"),
+      onOpenQuestInRealm: (missionId, realmId) => asked.push(`quest ${missionId} in ${realmId}`),
+      onPlace: (place) => asked.push(`place ${place}`),
+      onReopenRecent: () => asked.push("reopen"),
+      onStartQuest: () => asked.push("new quest"),
+      switchRealm: (chosen) => asked.push(`switch ${chosen.hostId} ${chosen.id}`),
+    }),
+  };
+};
+
 describe("choosing a Quick open entry on the phone", () => {
   const quests = [
     { id: "a", outpostName: null, realmId: "iskios", realmName: "Iskios", title: "Alpha" },
     { id: "b", outpostName: null, realmId: "other", realmName: "Other", title: "Beta" },
   ];
+  const ranked = (query: string, extra: Partial<Parameters<typeof rankQuickOpen>[0]> = {}) =>
+    rankQuickOpen({
+      currentRealmId: "iskios",
+      otherHostRealms: [],
+      outposts: [],
+      query,
+      quests,
+      recentQuestIds: [],
+      ...extra,
+    });
+  const chosen = (entry: ReturnType<typeof ranked>[number] | undefined) => {
+    const host = fakeHost();
+    if (entry !== undefined) runQuickOpenCommand(commandOfEntry(entry, false), host.runners);
+    return host.asked;
+  };
 
-  it("opens the current Realm's quest, and switches Realm for another Realm's quest of the host", () => {
-    const entries = rankQuickOpen({
-      currentRealmId: "iskios",
-      otherHostRealms: [],
-      outposts: [],
-      query: "a",
-      quests,
-      recentQuestIds: [],
-    });
-    expect(phoneQuickOpenChoiceOf(entries[0] ?? null, "iskios")).toEqual({
-      kind: "quest",
-      questId: "a",
-      realmId: "iskios",
-      shouldSwitchRealm: false,
-    });
-    const otherEntries = rankQuickOpen({
-      currentRealmId: "iskios",
-      otherHostRealms: [],
-      outposts: [],
-      query: "Beta",
-      quests,
-      recentQuestIds: [],
-    });
-    expect(phoneQuickOpenChoiceOf(otherEntries[0] ?? null, "iskios")).toEqual({
-      kind: "quest",
-      questId: "b",
-      realmId: "other",
-      shouldSwitchRealm: true,
+  it("closes the sheet and opens the current Realm's quest", () => {
+    expect(chosen(ranked("Alpha")[0])).toEqual(["close", "quest a"]);
+  });
+
+  it("switches Realm before opening another Realm's quest of the host", () => {
+    expect(chosen(ranked("Beta")[0])).toEqual(["close", "switch local other", "quest b in other"]);
+  });
+
+  it("opens an Outpost's channel", () => {
+    expect(chosen(ranked("one", { outposts: [{ id: "one", name: "One", realmId: "iskios" }] })[0])).toEqual([
+      "close",
+      "channel one One",
+    ]);
+  });
+
+  it("switches host for another host's Realm", () => {
+    const otherHostRealms = [
+      { hostId: "remote", hostName: "Remote", isReachable: true, realmId: "lab", realmName: "Lab" },
+    ];
+    expect(chosen(ranked("lab", { otherHostRealms })[0])).toEqual(["close", "switch remote lab"]);
+  });
+
+  it("answers every built-in action", () => {
+    const actions = ranked("", { canReopenPane: true });
+    expect(actions.map((entry) => chosen(entry))).toHaveLength(quickOpenActions.length + 1);
+    expect(Object.fromEntries(actions.map((entry) => [entry.id, chosen(entry)[1]]))).toEqual({
+      "new-outpost-quest": "outpost chooser",
+      "new-quest": "new quest",
+      "open-archive": "place Archived",
+      "open-chronicle": "place Chronicle",
+      "open-lore": "place Lore",
+      "open-workshop": "place Settings",
+      [reopenPaneAction.id]: "reopen",
     });
   });
 
-  it("opens an Outpost, switches host for another host's Realm, and runs an action", () => {
-    const outpostEntries = rankQuickOpen({
-      currentRealmId: "iskios",
-      otherHostRealms: [{ hostId: "remote", hostName: "Remote", isReachable: true, realmId: "lab", realmName: "Lab" }],
-      outposts: [{ id: "one", name: "One", realmId: "iskios" }],
-      query: "one",
-      quests,
-      recentQuestIds: [],
-    });
-    expect(phoneQuickOpenChoiceOf(outpostEntries[0] ?? null, "iskios")).toEqual({
-      kind: "outpost",
-      outpostId: "one",
-      title: "One",
-    });
-    const realmEntries = rankQuickOpen({
-      currentRealmId: "iskios",
-      otherHostRealms: [{ hostId: "remote", hostName: "Remote", isReachable: true, realmId: "lab", realmName: "Lab" }],
-      outposts: [],
-      query: "lab",
-      quests,
-      recentQuestIds: [],
-    });
-    expect(phoneQuickOpenChoiceOf(realmEntries[0] ?? null, "iskios")).toEqual({
-      hostId: "remote",
-      kind: "otherHostRealm",
-      realmId: "lab",
-    });
-    const actionEntries = rankQuickOpen({
-      currentRealmId: "iskios",
-      otherHostRealms: [],
-      outposts: [],
-      query: "chronicle",
-      quests,
-      recentQuestIds: [],
-    });
-    expect(phoneQuickOpenChoiceOf(actionEntries[0] ?? null, "iskios")).toEqual({
-      actionId: "open-chronicle",
-      kind: "action",
-    });
-  });
-
-  it("maps the Lore and the reopen actions, and leaves an errand row to nothing", () => {
-    const actions = rankQuickOpen({
-      canReopenPane: true,
-      currentRealmId: "iskios",
-      otherHostRealms: [],
-      outposts: [],
-      query: "",
-      quests: [],
-      recentQuestIds: [],
-    });
-    const chosen = (actionId: string) =>
-      actions.find((entry) => entry._tag === "Action" && entry.actionId === actionId);
-    expect(phoneQuickOpenChoiceOf(chosen("open-lore") ?? null, "iskios")).toEqual({
-      actionId: "open-lore",
-      kind: "action",
-    });
-    expect(phoneQuickOpenChoiceOf(chosen("reopen-pane") ?? null, "iskios")).toEqual({
-      actionId: "reopen-pane",
-      kind: "action",
-    });
-    const errand = {
-      _tag: "Errand" as const,
-      id: "errand:e-1",
-      missionId: "a",
-      section: "current" as const,
-      state: "Underway" as const,
-      subtitle: "Quest",
-      threadId: "e-1",
-      title: "Errand",
-    };
-    expect(phoneQuickOpenChoiceOf(errand, "iskios")).toBeNull();
+  it("leaves an errand row to nothing, the sheet staying open", () => {
+    const host = fakeHost();
+    runQuickOpenCommand({ kind: "openErrand", missionId: "a", threadId: "e-1" }, host.runners);
+    expect(host.asked).toEqual([]);
   });
 });

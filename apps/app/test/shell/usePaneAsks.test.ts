@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { PaneActions } from "../../src/shell/paneActions";
 import { usePaneAsks } from "../../src/shell/usePaneAsks";
+import type { PaneActions } from "../../src/shell/useStableActions";
 import { createStandInRoot, type StandInRoot } from "../fixtures/standInRoot";
 
 const roots: StandInRoot[] = [];

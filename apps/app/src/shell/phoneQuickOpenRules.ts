@@ -1,61 +1,10 @@
-import { defaultRealmId, type MissionSummary, type RealmId, type WorkspaceChoice } from "@outlore/contracts";
-import type { RealmCard } from "../realms/realmCards";
-import { isInRealm } from "../realms/realmScope";
-import type {
-  QuickOpenActionId,
-  QuickOpenEntry,
-  QuickOpenOtherHostRealm,
-  QuickOpenOutpostItem,
-  QuickOpenQuestItem,
-} from "./quickOpen/quickOpenRules";
+import { MissionId, type MissionSummary, RealmId } from "@outlore/contracts";
+import { isInRealm, type RealmCard, realmCardOf } from "../realms";
+import type { Place } from "./placeCatalog";
+import type { OutpostListing } from "./questTree";
+import type { QuickOpenActionId, QuickOpenRunners } from "./quickOpen";
 
-// The phone's Quick open sheet (realm-workspaces): the same rules as the desktop window, fed with the host's whole
-// listing, so its search reaches the current Realm's quests and Outposts, the host's other Realms' quests, and the
-// other hosts' Realm cards.
-
-/** The quests Quick open searches, each with its Outpost and its Realm named from the host's Realm cards. */
-export const quickOpenQuestsOf = (
-  missions: ReadonlyArray<MissionSummary>,
-  realmNames: ReadonlyMap<string, string>,
-): ReadonlyArray<QuickOpenQuestItem> =>
-  missions.map((mission) => {
-    const realmId = mission.realmId ?? defaultRealmId;
-    return {
-      id: mission.id,
-      outpostName: mission.workspaceName,
-      realmId,
-      realmName: realmNames.get(realmId) ?? realmId,
-      state: mission.state,
-      title: mission.title,
-    };
-  });
-
-/** The Outposts Quick open searches, each with the Realm it belongs to. */
-export const quickOpenOutpostsOf = (workspaces: ReadonlyArray<WorkspaceChoice>): ReadonlyArray<QuickOpenOutpostItem> =>
-  workspaces.map((workspace) => ({
-    id: workspace.id,
-    name: workspace.name,
-    realmId: workspace.realmId ?? defaultRealmId,
-  }));
-
-/** The Realms of the hosts the device knows but is not on, offered by name only, from their Realm cards. */
-export const quickOpenOtherHostRealmsOf = (
-  cards: ReadonlyArray<RealmCard>,
-  activeHostKey: string,
-): ReadonlyArray<QuickOpenOtherHostRealm> =>
-  cards
-    .filter((card) => card.hostId !== activeHostKey)
-    .map((card) => ({
-      hostId: card.hostId,
-      hostName: card.hostName,
-      isReachable: card.isReachable,
-      realmId: card.id,
-      realmName: card.name,
-    }));
-
-/** The card of one host's Realm, matched by host and Realm together because every host holds its own `iskios`. */
-export const realmCardOf = (cards: ReadonlyArray<RealmCard>, hostId: string, realmId: string): RealmCard | null =>
-  cards.find((card) => card.hostId === hostId && card.id === realmId) ?? null;
+// The phone's Quick open sheet (realm-workspaces): its items and commands are the desktop window's, and this module holds what the phone alone does with them.
 
 /** The device's recent quests that the active Realm still lists, so a deleted, archived, or other Realm's quest never shows. */
 export const recentQuestIdsOf = (
@@ -73,29 +22,56 @@ export const recentQuestIdsOf = (
 export const reopenableQuestIdOf = (recentIds: ReadonlyArray<string>, openQuestId: string | null): string | null =>
   recentIds.find((questId) => questId !== openQuestId) ?? null;
 
-/** What the phone does with the Quick open entry the owner chooses. */
-export type PhoneQuickOpenChoice =
-  | { kind: "quest"; questId: string; realmId: string; shouldSwitchRealm: boolean }
-  | { kind: "outpost"; outpostId: string; title: string }
-  | { kind: "otherHostRealm"; hostId: string; realmId: string }
-  | { kind: "action"; actionId: QuickOpenActionId };
+/** What the phone's Quick open sheet can ask of the app around it. */
+export type PhoneQuickOpenHost = {
+  readonly cards: ReadonlyArray<RealmCard>;
+  readonly close: () => void;
+  readonly hostKey: string;
+  readonly onOpenChannel: (listing: OutpostListing) => void;
+  readonly onOpenMission: (missionId: MissionId) => void;
+  readonly onOpenOutpostChooser: () => void;
+  readonly onOpenQuestInRealm: (missionId: MissionId, realmId: RealmId) => void;
+  readonly onPlace: (place: Place) => void;
+  readonly onReopenRecent: () => void;
+  readonly onStartQuest: () => void;
+  readonly switchRealm: (card: RealmCard) => void;
+};
 
-/** Says what choosing a Quick open entry asks of the phone, or null while there is no entry to choose. */
-export const phoneQuickOpenChoiceOf = (
-  entry: QuickOpenEntry | null,
-  currentRealmId: string,
-): PhoneQuickOpenChoice | null => {
-  if (entry === null) return null;
-  if (entry._tag === "Quest")
-    return {
-      kind: "quest",
-      questId: entry.questId,
-      realmId: entry.realmId,
-      shouldSwitchRealm: entry.realmId !== currentRealmId,
-    };
-  // The sheet is not given errands to search, so a row of one never appears.
-  if (entry._tag === "Errand") return null;
-  if (entry._tag === "Outpost") return { kind: "outpost", outpostId: entry.outpostId, title: entry.title };
-  if (entry._tag === "OtherHostRealm") return { hostId: entry.hostId, kind: "otherHostRealm", realmId: entry.realmId };
-  return { actionId: entry.actionId, kind: "action" };
+/** What the phone runs for each kind of command and each built-in action; the sheet closes as it acts. */
+export const phoneQuickOpenRunnersOf = (host: PhoneQuickOpenHost): QuickOpenRunners => {
+  const leaveFor = (act: () => void) => {
+    host.close();
+    act();
+  };
+  const leaveForRealm = (hostId: string, realmId: string, enter: (card: RealmCard) => void) =>
+    leaveFor(() => {
+      const card = realmCardOf(host.cards, hostId, realmId);
+      if (card !== null) enter(card);
+    });
+  const actions = {
+    "new-outpost-quest": host.onOpenOutpostChooser,
+    "new-quest": host.onStartQuest,
+    "open-archive": () => host.onPlace("Archived"),
+    "open-chronicle": () => host.onPlace("Chronicle"),
+    "open-lore": () => host.onPlace("Lore"),
+    "open-workshop": () => host.onPlace("Settings"),
+    "reopen-pane": host.onReopenRecent,
+  } satisfies Record<QuickOpenActionId, () => void>;
+  // The sheet is given no errands to search and never chooses an Outpost, so those commands do not reach it.
+  const unreached = () => {};
+  return {
+    action: ({ actionId }) => leaveFor(actions[actionId]),
+    openChannel: ({ outpostId, outpostTitle }) =>
+      leaveFor(() => host.onOpenChannel({ id: outpostId, name: outpostTitle })),
+    openErrand: unreached,
+    openQuest: ({ missionId }) => leaveFor(() => host.onOpenMission(MissionId.make(missionId))),
+    splitErrand: unreached,
+    startQuestInOutpost: unreached,
+    switchHostRealm: ({ hostId, realmId }) => leaveForRealm(hostId, realmId, host.switchRealm),
+    switchToRealmQuest: ({ missionId, realmId }) =>
+      leaveForRealm(host.hostKey, realmId, (card) => {
+        host.switchRealm(card);
+        host.onOpenQuestInRealm(MissionId.make(missionId), RealmId.make(realmId));
+      }),
+  };
 };

@@ -8,8 +8,11 @@ import { saveActiveRealmForHost } from "../../src/realms/activeRealms";
 import {
   cardOfRealm,
   createMemoryCardStorage,
+  defaultRealmCard,
   mergeRealmCards,
+  type RealmCard,
   readCachedRealmCards,
+  realmCardOf,
   realmCardsStorageKey,
   removeHostRealmCards,
   saveHostRealmCards,
@@ -261,5 +264,20 @@ describe("providing Realm context with useRealms and RealmProvider", () => {
       ),
     );
     expect(markup).toContain("workshop:Workshop:true:1");
+  });
+});
+
+const lookupCard = (hostId: string, name: string): RealmCard => ({ ...defaultRealmCard, hostId, name });
+
+describe("finding the card of one host's Realm", () => {
+  const cards = [lookupCard("local", "Local Iskios"), lookupCard("remote", "Remote Iskios")];
+
+  it("matches the host as well as the Realm, since every host has its own default Realm", () => {
+    expect(realmCardOf(cards, "remote", "iskios")?.name).toBe("Remote Iskios");
+    expect(realmCardOf(cards, "local", "iskios")?.name).toBe("Local Iskios");
+  });
+
+  it("finds no card for a Realm the host does not hold", () => {
+    expect(realmCardOf(cards, "remote", "lab")).toBeNull();
   });
 });

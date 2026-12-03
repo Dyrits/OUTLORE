@@ -1,4 +1,4 @@
-import { MissionId, type RealmId, WorkspaceId } from "@outlore/contracts";
+import { MissionId, WorkspaceId } from "@outlore/contracts";
 import type { Dispatch, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, View } from "react-native";
@@ -33,6 +33,7 @@ import { barClearanceOf, chronicleEvent, phoneBackOf, phoneShellOf } from "./pho
 import { placementsOf } from "./questTree";
 import { SideMenu } from "./sideMenu";
 import { type DetailsToggle, NarrowTopBar } from "./topBar";
+import { usePendingRealmQuest } from "./usePendingRealmQuest";
 import { usePhonePanes } from "./usePhonePanes";
 import { useStartQuest } from "./useStartQuest";
 
@@ -105,23 +106,9 @@ export function NarrowShell({
   useEffect(() => {
     if (shouldCloseLocation) dispatch({ type: "host" });
   }, [dispatch, shouldCloseLocation]);
-  // A quest chosen in another Realm of the host (Quick open) waits for the switch to settle: the Realm's own restored
-  // location lands first, and the quest opens in its Realm right after.
-  const [pendingQuest, setPendingQuest] = useState<{ missionId: MissionId; realmId: RealmId } | null>(null);
-  const lastRealmRef = useRef(activeRealmId);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the location the Realm switch restores is what the quest opens over, so the effect follows it.
-  useEffect(() => {
-    const isSwitchCommit = lastRealmRef.current !== activeRealmId;
-    lastRealmRef.current = activeRealmId;
-    if (pendingQuest === null) return;
-    if (isSwitchCommit && pendingQuest.realmId !== activeRealmId) {
-      setPendingQuest(null);
-      return;
-    }
-    if (isSwitchCommit || pendingQuest.realmId !== activeRealmId) return;
-    setPendingQuest(null);
-    dispatch({ id: null, missionId: pendingQuest.missionId, type: "thread" });
-  }, [activeRealmId, dispatch, location, pendingQuest]);
+  const openInRealm = usePendingRealmQuest(activeRealmId, location, (missionId) =>
+    dispatch({ id: null, missionId, type: "thread" }),
+  );
   const quickOpenQuest = useStartQuest(client, null, (missionId) => dispatch({ id: null, missionId, type: "thread" }));
   // The phone's form of reopening the last closed pane is the quest this device opened most recently.
   const reopenRecentQuest = () => {
@@ -300,7 +287,7 @@ export function NarrowShell({
             onOpenChannel={(listing) => dispatch({ listing, type: "channel" })}
             onOpenMission={(missionId) => dispatch({ id: null, missionId, type: "thread" })}
             onOpenOutpostChooser={() => setChooser(shell.hasBar ? "outpost" : null)}
-            onOpenQuestInRealm={(missionId, realmId) => setPendingQuest({ missionId, realmId })}
+            onOpenQuestInRealm={openInRealm}
             onPlace={(next) => dispatch({ place: next, type: "place" })}
             onReopenRecent={reopenRecentQuest}
             onStartQuest={() => void quickOpenQuest.start()}

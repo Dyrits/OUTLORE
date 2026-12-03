@@ -7,8 +7,8 @@ import type { ServiceClient } from "../../foundation/client";
 import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
 import { handCursor, isHovered } from "../../ui/pointer";
-import { useEscapeKey } from "./escapeKey";
 import { usageRingLabelOf, usageShareOf } from "./usageRingRules";
+import { useEscapeKey } from "./useEscapeKey";
 
 const ringSize = 20;
 const ringWidth = 3;
