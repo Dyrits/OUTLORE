@@ -7,7 +7,8 @@ import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
 import { realmNameLimit } from "../realms";
 import { Button } from "../ui/button";
-import { SettingsCard, SettingsRule } from "./settingsParts";
+import { SettingsRule } from "../ui/settingsRule";
+import { SettingsCard } from "./settingsParts";
 
 /** Renames a Realm and edits its Crest, each change sent as it is chosen and a refusal shown as the service words it. */
 export function RealmIdentityCard({ client, realm }: { client: ServiceClient; realm: Realm }) {

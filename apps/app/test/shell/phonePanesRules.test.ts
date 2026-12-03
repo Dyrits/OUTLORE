@@ -2,7 +2,7 @@ import { ThreadSummary } from "@outlore/contracts";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import { type Arrangement, leafOf, openPane, type SavedArrangement } from "../../src/shell/arrangement";
-import { channelId } from "../../src/shell/paneIds";
+import { channelId } from "../../src/shell/arrangement/paneIds";
 import { chosenPaneSavedOf, paneMemoryOf, paneRowsOf, shownPaneSavedOf } from "../../src/shell/phonePanesRules";
 
 const savedOf = (panes: readonly string[], recency: readonly string[] = panes): SavedArrangement => {

@@ -14,8 +14,8 @@ import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
+import { SettingsRule } from "../ui/settingsRule";
 import { ToggleRow } from "../ui/toggleRow";
-import { SettingsRule } from "./settingsParts";
 
 /** Runs one request for a panel: the panel is busy meanwhile, shows the refusal in its own words, and can cancel a wait. */
 export function useAttempt(onChanged: () => void) {

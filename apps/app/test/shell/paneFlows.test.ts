@@ -9,8 +9,8 @@ import {
   paneIdsOf,
   usePaneTree,
 } from "../../src/shell/arrangement";
+import { channelId, starterId } from "../../src/shell/arrangement/paneIds";
 import type { PaneActions } from "../../src/shell/paneActions";
-import { channelId, starterId } from "../../src/shell/paneIds";
 import { usePaneCommands } from "../../src/shell/usePaneCommands";
 import { usePaneOpening } from "../../src/shell/usePaneOpening";
 import { usePaneRequests } from "../../src/shell/usePaneRequests";

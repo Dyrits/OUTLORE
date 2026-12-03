@@ -3,8 +3,9 @@ import { holderLineOf, leftBehindOf, storingRefusalOf, vaultStateLabels, vaultSt
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { SettingsRule } from "../ui/settingsRule";
 import { SecretField } from "./secretField";
-import { SettingsCard, SettingsRule } from "./settingsParts";
+import { SettingsCard } from "./settingsParts";
 
 /** The Vault's state and protection, and the secrets no connector panel holds. It only returns their metadata. */
 export function VaultCard({ client }: { client: ServiceClient }) {

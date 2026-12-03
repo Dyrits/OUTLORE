@@ -1,10 +1,10 @@
 import type { RealmLook, RealmTheme } from "@outlore/contracts";
 import { StyleSheet, Text, View } from "react-native";
-import { useStyles } from "../foundation/styles";
-import { classicNameOf, type Theme, themeLabels, themeSlugOf, themes } from "../foundation/themeRules";
-import { Choice } from "../ui/pickers";
+import { useStyles } from "../../foundation/styles";
+import { classicNameOf, type Theme, themeLabels, themeSlugOf, themes } from "../../foundation/themeRules";
+import { Choice } from "../../ui/pickers";
+import { SettingsRule } from "../../ui/settingsRule";
 import { CustomThemeRows } from "./customThemeRows";
-import { SettingsRule } from "./settingsParts";
 import { switchThemeMode, type ThemeMode, themeModes } from "./themeEditorRules";
 
 const lookOptions: ReadonlyArray<RealmLook> = ["System", "Light", "Dark"];

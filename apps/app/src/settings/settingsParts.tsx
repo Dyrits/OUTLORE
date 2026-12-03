@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round, useTheme } from "../foundation/theme";
 import { SettingsIcon, type SettingsIconName } from "../ui/settingsIcons";
+import { SettingsRule } from "../ui/settingsRule";
 import { type SettingsSectionId, settingsSections } from "./settingsSections";
 
 /**
@@ -54,12 +55,6 @@ export function SettingsCard({
   );
 }
 
-/** A thin gold rule between the blocks of one card. */
-export function SettingsRule() {
-  const local = useLocalStyles();
-  return <View style={local.rule} />;
-}
-
 /**
  * The menu beside the Charter's page: one entry per section, the one in view marked. On a window with room it is a
  * column on a parchment card; on a narrow one, a row to scroll sideways.
@@ -96,7 +91,7 @@ export function SettingsMenu({
   return (
     <View style={local.menu}>
       <Text style={local.menuTitle}>Workshop</Text>
-      <View style={local.rule} />
+      <SettingsRule />
       {entries}
     </View>
   );
@@ -178,7 +173,6 @@ const useLocalStyles = makeThemedStyles((colors) => {
       paddingHorizontal: 6,
       paddingVertical: 4,
     },
-    rule: { backgroundColor: colors.edge, height: 1, opacity: 0.6 },
     summary: {
       color: colors.textSecondary,
       flexShrink: 1,

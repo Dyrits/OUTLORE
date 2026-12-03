@@ -7,7 +7,8 @@ import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
-import { SettingsCard, SettingsRule } from "./settingsParts";
+import { SettingsRule } from "../ui/settingsRule";
+import { SettingsCard } from "./settingsParts";
 
 /** The stack the Set-a-Companion flow starts from: the Workshop's default, as a Realm with none of its own starts. */
 const workshopRunnerOf = (settings: Settings): Runner => ({

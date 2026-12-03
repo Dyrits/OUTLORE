@@ -3,8 +3,8 @@ import { chooseIslands, useIslands } from "../foundation/islands";
 import { type IslandCanvas, islandCanvases, islandGaps, islandLifts, islandRadii } from "../foundation/islandsRules";
 import { useStyles } from "../foundation/styles";
 import { Choice } from "../ui/pickers";
+import { SettingsRule } from "../ui/settingsRule";
 import { Steps } from "../ui/steps";
-import { SettingsRule } from "./settingsParts";
 
 const canvasLabels = { cool: "Cool glow", flat: "Flat", warm: "Warm glow" } as const satisfies Record<
   IslandCanvas,

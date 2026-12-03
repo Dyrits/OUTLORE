@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { leafOf, openPane } from "../../src/shell/arrangement";
-import { channelId } from "../../src/shell/paneIds";
+import { channelId } from "../../src/shell/arrangement/paneIds";
 import { notchesWithChannelOf, paneControlsOf } from "../../src/shell/paneMarks";
 
 const shared = { hasClosedPanes: false, hasMultiplePanes: false, hasQuest: true, pinLabel: "Pin" as const };

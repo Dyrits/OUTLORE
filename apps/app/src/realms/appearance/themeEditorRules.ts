@@ -1,5 +1,5 @@
 import type { ClassicThemeName, GradientStop, GradientType, RealmTheme } from "@outlore/contracts";
-import { defaultGradientAngle } from "../foundation/themeRules";
+import { defaultGradientAngle } from "../../foundation/themeRules";
 
 // Pure rules for the Workshop's theme editor: history, mode switching, step snapping, gradients, and per-setting resets (CHG-0880).
 

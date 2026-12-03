@@ -1,13 +1,13 @@
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { useStyles } from "../foundation/styles";
-import { makeThemedStyles, outlineOf, shuffleCustomTheme } from "../foundation/theme";
-import { classicNameOf, type Theme, themeLabels, themeSlugOf, themes } from "../foundation/themeRules";
-import { Choice } from "../ui/pickers";
-import { Steps } from "../ui/steps";
+import { useStyles } from "../../foundation/styles";
+import { makeThemedStyles, outlineOf, shuffleCustomTheme } from "../../foundation/theme";
+import { classicNameOf, type Theme, themeLabels, themeSlugOf, themes } from "../../foundation/themeRules";
+import { Choice } from "../../ui/pickers";
+import { SettingsRule } from "../../ui/settingsRule";
+import { Steps } from "../../ui/steps";
 import { BackdropPreview } from "./backdropPreview";
 import { CustomGradientRows } from "./customGradientRows";
 import { HueField } from "./hueField";
-import { SettingsRule } from "./settingsParts";
 import {
   type CustomSetting,
   type CustomTheme,

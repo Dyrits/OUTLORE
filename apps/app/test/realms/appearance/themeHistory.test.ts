@@ -1,6 +1,6 @@
 import type { RealmTheme } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
-import { hasThemeHistory, popThemeHistory, pushThemeHistory } from "../../src/settings/themeHistory";
+import { hasThemeHistory, popThemeHistory, pushThemeHistory } from "../../../src/realms/appearance/themeHistory";
 
 const one: RealmTheme = { _tag: "Classic", name: "One" };
 const flexoki: RealmTheme = { _tag: "Classic", name: "Flexoki" };

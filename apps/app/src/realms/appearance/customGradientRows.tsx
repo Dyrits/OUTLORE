@@ -1,10 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useStyles } from "../foundation/styles";
-import { makeThemedStyles } from "../foundation/theme";
-import { Choice } from "../ui/pickers";
-import { Steps } from "../ui/steps";
+import { useStyles } from "../../foundation/styles";
+import { makeThemedStyles } from "../../foundation/theme";
+import { Choice } from "../../ui/pickers";
+import { SettingsRule } from "../../ui/settingsRule";
+import { Steps } from "../../ui/steps";
 import { HueField } from "./hueField";
-import { SettingsRule } from "./settingsParts";
 import {
   angleSteps,
   type CustomTheme,

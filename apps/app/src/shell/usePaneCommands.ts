@@ -3,9 +3,9 @@ import { messageOf, type ServiceClient } from "../foundation/client";
 import { pinActionOf } from "../quests/pinAction";
 import { canDropOnEdgeOf, type PaneTreeHandle } from "./arrangement";
 import { closedPanes } from "./arrangement/closedPanes";
+import { channelId, starterId } from "./arrangement/paneIds";
 import { type PaneActions, useStableActions } from "./paneActions";
 import { droppedConversationOf } from "./paneHostRules";
-import { channelId, starterId } from "./paneIds";
 import type { PaneRequest } from "./paneRequests";
 import { isRememberedPane, type usePaneOpening } from "./usePaneOpening";
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
+import { channelId } from "./arrangement/paneIds";
 import type { PaneActions } from "./paneActions";
-import { channelId } from "./paneIds";
 
 /** Runs `answer` once for each new ask that is not null, which waits while `isReady` is false. */
 const useEachAsk = (ask: object | null, isReady: boolean, answer: () => void) => {

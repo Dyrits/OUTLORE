@@ -5,9 +5,9 @@ import { PaneThread } from "../conversation/paneThread";
 import type { QuestTabMemory } from "../conversation/questTabMemory";
 import type { ServiceClient } from "../foundation/client";
 import { makeThemedStyles } from "../foundation/theme";
+import { channelId } from "./arrangement/paneIds";
 import type { PaneActions } from "./paneActions";
 import { PaneChrome, type PaneControls } from "./paneChrome";
-import { channelId } from "./paneIds";
 
 /**
  * One thread's pane among the quest's panes: every prop is a value or a callback that keeps its identity,

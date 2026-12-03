@@ -1,12 +1,10 @@
 import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { type LayoutChangeEvent, View } from "react-native";
-import { useIslandFrame } from "../../foundation/islands";
-import { makeThemedStyles } from "../../foundation/theme";
-import { notchWidth } from "../paneNotches";
-import { type NotchPart, PaneNotches } from "../paneStrip";
-import type { LayoutBounds, PaneSlot, SplitDivider } from "./arrangementLayout";
-import type { FoldedNotches } from "./arrangementNotches";
-import { DividerBar } from "./paneDividerBar";
+import { useIslandFrame } from "../foundation/islands";
+import { makeThemedStyles } from "../foundation/theme";
+import { DividerBar, type FoldedNotches, type LayoutBounds, type PaneSlot, type SplitDivider } from "./arrangement";
+import { notchWidth } from "./paneNotches";
+import { type NotchPart, PaneNotches } from "./paneStrip";
 
 /** Visual details for one folded pane's edge notch. */
 export type PaneNotchDetails = Pick<NotchPart, "kind" | "state" | "title">;

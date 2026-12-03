@@ -2,9 +2,9 @@ import type { MissionSummary, ThreadSummary } from "@outlore/contracts";
 import { outpostMarkOf } from "../foundation/outpostMark";
 import type { DraggedConversation } from "../ui/conversationDragTypes";
 import { type Arrangement, canDropOnEdgeOf, type DropEdge, type OpenResult, paneIdsOf } from "./arrangement";
-import { childStatusOf } from "./childNotches";
+import { childStatusOf } from "./arrangement/childNotches";
+import { channelId, starterId } from "./arrangement/paneIds";
 import { inOutpostOf } from "./outpostRoster";
-import { channelId, starterId } from "./paneIds";
 import { childPartsOf } from "./paneNotches";
 import type { NotchPart } from "./paneStrip";
 

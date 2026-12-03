@@ -1,4 +1,4 @@
-import { Choice } from "../ui/pickers";
+import { Choice } from "../../ui/pickers";
 import { hueLabelOf, hueSteps } from "./themeEditorRules";
 
 const hueOptions = hueSteps.map(String);

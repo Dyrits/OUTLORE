@@ -5,7 +5,8 @@ import { useStyles } from "../foundation/styles";
 import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { handCursor } from "../ui/pointer";
-import { SettingsCard, SettingsRule } from "./settingsParts";
+import { SettingsRule } from "../ui/settingsRule";
+import { SettingsCard } from "./settingsParts";
 
 /** A known host listed in the Workshop Hosts card. */
 export type HostCardItem = {

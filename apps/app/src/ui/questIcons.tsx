@@ -38,8 +38,6 @@ export function ArchiveIcon({ color }: { color: string }) {
   );
 }
 
-export { DeleteIcon } from "../ui/archiveButton";
-
 function LineIcon({ children, color }: { children: ReactNode; color: string }) {
   return (
     <Svg

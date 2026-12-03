@@ -1,7 +1,7 @@
 import { canOpenBesideOf, type PaneTreeHandle, paneIdsOf } from "./arrangement";
 import { closedPanes } from "./arrangement/closedPanes";
+import { channelId, starterId } from "./arrangement/paneIds";
 import { replacedNoticeOf } from "./paneHostRules";
-import { channelId, starterId } from "./paneIds";
 import { type PaneRequest, sourcePaneOf } from "./paneRequests";
 
 /** Whether closing a pane is worth remembering: the channel and the starter are always a press away. */

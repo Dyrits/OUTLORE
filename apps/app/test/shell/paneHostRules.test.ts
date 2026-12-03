@@ -2,6 +2,7 @@ import { MissionSummary, RitualCard, ThreadId, WorkspaceId } from "@outlore/cont
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import { type Arrangement, leafOf, type OpenResult, openPane, splitDown } from "../../src/shell/arrangement";
+import { channelId, starterId } from "../../src/shell/arrangement/paneIds";
 import {
   childControlsOf,
   dropEdgeOf,
@@ -16,7 +17,6 @@ import {
   replacedNoticeOf,
   shownThreadIdsOf,
 } from "../../src/shell/paneHostRules";
-import { channelId, starterId } from "../../src/shell/paneIds";
 
 const usage = { cacheCreation: 0, cacheRead: 0, input: 0, output: 0 };
 

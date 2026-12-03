@@ -1,9 +1,13 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ThemeProvider } from "../../src/foundation/themeContext";
-import { CustomThemeRows } from "../../src/settings/customThemeRows";
-import { type CustomTheme, chooseGradient, defaultCustomThemeOf } from "../../src/settings/themeEditorRules";
+import { ThemeProvider } from "../../../src/foundation/themeContext";
+import { CustomThemeRows } from "../../../src/realms/appearance/customThemeRows";
+import {
+  type CustomTheme,
+  chooseGradient,
+  defaultCustomThemeOf,
+} from "../../../src/realms/appearance/themeEditorRules";
 
 const solid: CustomTheme = { ...defaultCustomThemeOf("One"), hue: 217 };
 const linear = chooseGradient(solid, "Linear");

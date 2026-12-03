@@ -9,7 +9,8 @@ import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
 import { Choice } from "../ui/pickers";
-import { SettingsCard, SettingsRule } from "./settingsParts";
+import { SettingsRule } from "../ui/settingsRule";
+import { SettingsCard } from "./settingsParts";
 
 /** How an account's budget is counted: over a period, or as credits bought on a day with no period. */
 const kinds = ["Day", "Week", "Month", "Credits"] as const;

@@ -48,7 +48,9 @@ export {
   saveArrangement,
   subscribeArrangements,
 } from "./arrangementStore";
+export { childStatusOf, urgencyOf } from "./childNotches";
+export { DividerBar } from "./paneDividerBar";
+export { channelId, starterId } from "./paneIds";
 export { canDropOnEdgeOf, canOpenBesideOf } from "./paneTreeEdits";
-export { type PaneNotchDetails, PaneTreeHost, type PaneTreeHostProps } from "./paneTreeHost";
 export { type PaneTreeHandle, type UsePaneTreeOptions, usePaneTree } from "./usePaneTree";
 export { useSavedArrangement } from "./useSavedArrangement";

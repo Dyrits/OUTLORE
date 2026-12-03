@@ -1,6 +1,6 @@
 import type { RealmTheme } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
-import { shuffleCustomTheme } from "../../src/foundation/deriveTokens";
+import { shuffleCustomTheme } from "../../../src/foundation/deriveTokens";
 import {
   angleSteps,
   chooseGradient,
@@ -27,7 +27,7 @@ import {
   setGradientStopHue,
   setGradientStopLightness,
   switchThemeMode,
-} from "../../src/settings/themeEditorRules";
+} from "../../../src/realms/appearance/themeEditorRules";
 
 const classicOne: RealmTheme = { _tag: "Classic", name: "One" };
 const classicFlexoki: RealmTheme = { _tag: "Classic", name: "Flexoki" };

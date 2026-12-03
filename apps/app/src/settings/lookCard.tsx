@@ -7,11 +7,11 @@ import { type SidebarMode, type SidebarSide, sidebarModes, sidebarSides } from "
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
 import { realmKeyOf, useRealms } from "../realms";
+import { RealmAppearanceRows, useThemeUndo } from "../realms/appearance";
 import { Choice } from "../ui/pickers";
+import { SettingsRule } from "../ui/settingsRule";
 import { IslandRows } from "./islandRows";
-import { RealmAppearanceRows } from "./realmAppearanceRows";
-import { SettingsCard, SettingsRule } from "./settingsParts";
-import { useThemeUndo } from "./useThemeUndo";
+import { SettingsCard } from "./settingsParts";
 
 const layoutLabels = { flat: "Flat", islands: "Islands" } as const satisfies Record<Layout, string>;
 

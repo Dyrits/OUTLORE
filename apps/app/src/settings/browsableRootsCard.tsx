@@ -6,7 +6,8 @@ import { useStyles } from "../foundation/styles";
 import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
-import { SettingsCard, SettingsRule } from "./settingsParts";
+import { SettingsRule } from "../ui/settingsRule";
+import { SettingsCard } from "./settingsParts";
 
 /**
  * The folders open to Outlore (device-pairing, CHG-0253): the host's browsable roots, where the folder picker searches

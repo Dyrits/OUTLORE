@@ -1,6 +1,6 @@
 import { type Arrangement, canDropOnEdgeOf, type FoldedNotches } from "./arrangement";
+import { channelId, starterId } from "./arrangement/paneIds";
 import type { PaneControls } from "./paneChrome";
-import { channelId, starterId } from "./paneIds";
 
 /** What one pane's header offers, from the tree's room for a split and the state of the quest. */
 export const paneControlsOf = (

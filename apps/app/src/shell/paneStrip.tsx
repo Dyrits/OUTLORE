@@ -1,17 +1,16 @@
 import type { MissionState, ThreadState } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
-import { crossedSwordsPaths, Emblem, type EmblemName } from "../foundation/emblems";
+import { Emblem, type EmblemName } from "../foundation/emblems";
 import { useIslandFrame } from "../foundation/islands";
 import { fontSizes, makeThemedStyles, radii, stateLabels, useTheme } from "../foundation/theme";
 import { ChipIcon } from "../ui/chips";
-import { errandIconPath, errandsIconPath } from "../ui/composerIcons";
+import { NewQuestIcon } from "../ui/questIcons";
+import { ErrandMark, ErrandsMark, PlusMark, QuestsMark } from "./notchMarks";
 import { notchWidth } from "./paneNotches";
-import { NewQuestIcon } from "./railActions";
 
 /** The icon for a folded pane or a child navigation control. */
-export type NotchKind = "borderlands" | "errand" | "list" | "quest" | "outpost" | "ritual";
+type NotchKind = "borderlands" | "errand" | "list" | "quest" | "outpost" | "ritual";
 
 const emblems = {
   quest: "sword",
@@ -113,87 +112,6 @@ export function PaneNotches({ parts, side }: { parts: ReadonlyArray<NotchPart>; 
   );
 }
 
-/** The quest list: two crossed swords, the quest's sword and a second one passing behind it. */
-function QuestsMark() {
-  const { colors } = useTheme();
-  return (
-    <Svg
-      aria-hidden
-      fill="none"
-      height={16}
-      stroke={colors.textSecondary}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={1.7}
-      viewBox="0 0 24 24"
-      width={16}
-    >
-      {crossedSwordsPaths.map((path) => (
-        <Path d={path} key={path} />
-      ))}
-    </Svg>
-  );
-}
-
-/** The errand list: the errand's line with three branches, and no plus. */
-function ErrandsMark() {
-  const { colors } = useTheme();
-  return (
-    <Svg
-      aria-hidden
-      fill="none"
-      height={16}
-      stroke={colors.textSecondary}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={1.6}
-      viewBox="0 0 20 20"
-      width={16}
-    >
-      <Path d={errandsIconPath} />
-    </Svg>
-  );
-}
-
-/** The small "+" on the corner of a notch that starts something new. */
-function PlusMark() {
-  const { colors } = useTheme();
-  const local = useLocalStyles();
-  return (
-    <Svg
-      fill="none"
-      height={9}
-      stroke={colors.textSecondary}
-      strokeLinecap="round"
-      strokeWidth={1.8}
-      style={local.plus}
-      viewBox="0 0 10 10"
-      width={9}
-    >
-      <Path d="M5 1v8M1 5h8" />
-    </Svg>
-  );
-}
-
-/** The branch that marks an errand, as in # mentions. */
-function ErrandMark() {
-  const { colors } = useTheme();
-  return (
-    <Svg
-      fill="none"
-      height={16}
-      stroke={colors.textSecondary}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={1.6}
-      viewBox="0 0 20 20"
-      width={16}
-    >
-      <Path d={errandIconPath} />
-    </Svg>
-  );
-}
-
 /** A small text button in a pane’s header. */
 export function PaneButton({ glyph, label, onPress }: { glyph: string; label: string; onPress: () => void }) {
   const local = useLocalStyles();
@@ -236,7 +154,6 @@ const useLocalStyles = makeThemedStyles((colors) => ({
   notches: { bottom: 0, gap: 6, justifyContent: "center", position: "absolute", top: 0, zIndex: 2 },
   notchLeft: { borderBottomRightRadius: radii.md, borderLeftWidth: 0, borderTopRightRadius: radii.md },
   notchRight: { borderBottomLeftRadius: radii.md, borderRightWidth: 0, borderTopLeftRadius: radii.md },
-  plus: { bottom: 3, position: "absolute", right: 3 },
   pressed: { backgroundColor: colors.controlActive },
   pressedOnIsland: { opacity: 0.7 },
   titleAtLeft: { left: "100%", marginLeft: 6 },

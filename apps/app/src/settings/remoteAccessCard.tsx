@@ -6,12 +6,13 @@ import { useActiveHost } from "../foundation/hostContext";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
+import { SettingsRule } from "../ui/settingsRule";
 import { ToggleRow } from "../ui/toggleRow";
 import { PairingBlock } from "./pairingBlock";
 import { RelayChoice } from "./relayChoice";
 import { deviceLineOf, relayStatusTextOf } from "./remoteAccess";
 import { useRemoteAccessStyles } from "./remoteAccessStyles";
-import { SettingsCard, SettingsRule } from "./settingsParts";
+import { SettingsCard } from "./settingsParts";
 
 /**
  * Charter's remote access section: whether other devices may pair with this computer, a pairing

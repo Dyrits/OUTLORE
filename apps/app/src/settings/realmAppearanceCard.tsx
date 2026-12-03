@@ -5,9 +5,9 @@ import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
 import { useRealms } from "../realms";
-import { RealmAppearanceRows } from "./realmAppearanceRows";
-import { SettingsCard, SettingsRule } from "./settingsParts";
-import { useThemeUndo } from "./useThemeUndo";
+import { RealmAppearanceRows, useThemeUndo } from "../realms/appearance";
+import { SettingsRule } from "../ui/settingsRule";
+import { SettingsCard } from "./settingsParts";
 
 /** The theme and Look of one Realm: the active Realm's change shows at once, another Realm's waits for its switch. */
 export function RealmAppearanceCard({ client, realm }: { client: ServiceClient; realm: Realm }) {

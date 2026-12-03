@@ -8,7 +8,7 @@ import {
   saveArrangement,
   splitDown,
 } from "../../src/shell/arrangement";
-import { channelId } from "../../src/shell/paneIds";
+import { channelId } from "../../src/shell/arrangement/paneIds";
 import { pinPaneMapOf, worstPaneStateOf } from "../../src/shell/realmSidebar/pinPaneMap";
 
 const savedOf = (arrangement: Arrangement) =>

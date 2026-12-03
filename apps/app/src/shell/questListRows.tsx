@@ -20,10 +20,11 @@ import { EndingConfirmation } from "../quests/missionActions";
 import { DeleteRitualButton, outpostArchivedNotice } from "../rituals/ritualCard";
 import { nextRunLabelOf, scheduleLabelOf } from "../rituals/ritualLabels";
 import { isOutpostArchivedOf } from "../rituals/ritualRow";
+import { DeleteIcon } from "../ui/archiveButton";
 import { ConversationDragSource } from "../ui/conversationDrag";
+import { ArchiveIcon } from "../ui/questIcons";
 import { agoOf } from "./questRecency";
 import { questListRowsOf } from "./questTree";
-import { ArchiveIcon, DeleteIcon } from "./railActions";
 
 /** The shared compact quest and errand row, indented beneath its parent. */
 function QuestLine({

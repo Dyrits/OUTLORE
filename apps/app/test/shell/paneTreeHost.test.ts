@@ -10,9 +10,9 @@ import {
   layoutWithDividersOf,
   leafOf,
   openPane,
-  PaneTreeHost,
   splitDown,
 } from "../../src/shell/arrangement";
+import { PaneTreeHost } from "../../src/shell/paneTreeHost";
 
 afterEach(() => {
   chooseIslands({ layout: "islands" });

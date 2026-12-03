@@ -1,7 +1,7 @@
 import { Text, View } from "react-native";
-import { backdropImageOf } from "../foundation/backdrop";
-import { useStyles } from "../foundation/styles";
-import { makeThemedStyles, outlineOf, radii, useTheme } from "../foundation/theme";
+import { backdropImageOf } from "../../foundation/backdrop";
+import { useStyles } from "../../foundation/styles";
+import { makeThemedStyles, outlineOf, radii, useTheme } from "../../foundation/theme";
 
 /** The live Custom backdrop as a swatch among its controls, for the layouts whose Workshop page covers it (CHG-0887). */
 export function BackdropPreview() {
