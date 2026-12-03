@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
 import { describe, expect, it } from "@effect/vitest";
@@ -141,6 +141,39 @@ describe("opening a store", () => {
       yield* backUpStore(filename, newest).pipe(Effect.provide(SqliteClient.layer({ filename })));
       expect(backupsOf(folder)).toEqual(["outlore-schema-0065.sqlite"]);
       expect(readFileSync(earlier, "utf8")).toBe("made before the upgrade");
+    });
+  });
+
+  it.effect("refuses a copy a newer release migrated since the store's version was read", () => {
+    const folder = temporary("outlore-protect-");
+    const filename = join(folder, "outlore.sqlite");
+    return Effect.gen(function* () {
+      yield* leaveStoreAt(filename, "0065_chronicler_channels");
+      yield* Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql`INSERT INTO effect_sql_migrations (migration_id, name) VALUES (${newest + 2}, 'from_the_future')`;
+      }).pipe(Effect.provide(SqliteClient.layer({ filename })));
+      const failure = yield* backUpStore(filename, newest).pipe(
+        Effect.provide(SqliteClient.layer({ filename })),
+        Effect.flip,
+      );
+      expect(String(failure.message)).toContain(`migration ${newest + 2}`);
+      expect(backupsOf(folder)).toEqual([]);
+    });
+  });
+
+  it.live("removes a part-written copy a stopped process left, and leaves one being written", () => {
+    const folder = temporary("outlore-protect-");
+    const filename = join(folder, "outlore.sqlite");
+    return Effect.gen(function* () {
+      yield* leaveStoreAt(filename, "0065_chronicler_channels");
+      mkdirSync(join(folder, "backups"));
+      const abandoned = join(folder, "backups", "outlore-abandoned.partial");
+      writeFileSync(abandoned, "");
+      utimesSync(abandoned, new Date(0), new Date(0));
+      writeFileSync(join(folder, "backups", "outlore-writing.partial"), "");
+      yield* backUpStore(filename, newest).pipe(Effect.provide(SqliteClient.layer({ filename })));
+      expect(backupsOf(folder)).toEqual(["outlore-schema-0065.sqlite", "outlore-writing.partial"]);
     });
   });
 
