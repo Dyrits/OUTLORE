@@ -2,6 +2,7 @@
 
 Date: 2026-12-02. Starting revision: `b808a098` (`worktree/realms-redesign-batch6`). Overall: C1 to C4 proven by unit and render tests, within the limits written under C3; C5 not run (no live window).
 CodeRabbit's first review of PR #21 found defects under C1, C2 and C4, and an untrue part of C3; CHG-0898 fixes the defects and rewrites C3, with its own evidence below.
+Its second review found further defects under C1 and C4 and two holes in the data-folder guard; CHG-0910 fixes them, with its own evidence below.
 
 ## Claims
 
@@ -24,6 +25,8 @@ CodeRabbit's first review of PR #21 found defects under C1, C2 and C4, and an un
 - **C4 (proven)**: `bun run test apps/app/test/quests/pinAction.test.ts apps/app/test/shell/outpostFlyout.test.ts`.
 - **Review fixes (CHG-0898, proven without a window)**: `bun run test apps/app/test/shell/useRealmLocations.test.ts apps/app/test/shell/useStartQuest.test.ts apps/app/test/realms/useRealmSelection.test.ts apps/app/test/shell/realmSidebar.test.ts apps/app/test/shell/outpostFlyout.test.ts`.
   The first three mount the hooks with real React effects under a `RealmProvider` over fake hosts; the keyed sidebar that closes a flyout on a Realm switch, the Lore screen, and the other quest and Reply completions have no mounted test.
+- **Second review fixes (CHG-0910, proven without a window)**: `bun run test apps/desktop/test/instance.test.ts apps/app/test/realms/realmHostSwitch.test.ts apps/app/test/shell/useFocusReturn.test.ts packages/service/test/work/outpostFolderRealm.test.ts`.
+  The focus rules are proven on a stand-in page; that the chips and the flyout hand the hook real elements is covered by the typecheck only.
 - **C5 (not run)**: needs the owner's eyes; see the changelog's Not run line.
 
 ## Reproduce

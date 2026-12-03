@@ -13,8 +13,10 @@ import {
 import { QuickOpenRow } from "./quickOpenRow";
 import {
   groupQuickOpenEntries,
+  offeredActionOf,
   type QuickOpenEntry,
   type QuickOpenErrandItem,
+  type QuickOpenInput,
   type QuickOpenOtherHostRealm,
   type QuickOpenOutpostItem,
   type QuickOpenQuestItem,
@@ -22,6 +24,7 @@ import {
 } from "./quickOpenRules";
 import { quickOpenShortcutOf, shortcutPlatformOf } from "./quickOpenShortcuts";
 import { useQuickOpenStyles } from "./quickOpenStyles";
+import { useChooserEntry } from "./useChooserEntry";
 
 const focusableSelector = 'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])';
 
@@ -71,20 +74,20 @@ export function QuickOpenModal({
   const [activeIndex, setActiveIndex] = useState(0);
   const platform = useMemo(shortcutPlatformOf, []);
 
-  const entries = useMemo(
-    () =>
-      rankQuickOpen({
-        currentRealmId,
-        ...(errands !== undefined ? { errands } : {}),
-        ...(isChoosingOutpost ? { isChoosingOutpost: true } : {}),
-        otherHostRealms,
-        outposts,
-        query,
-        quests,
-        recentQuestIds,
-      }),
+  const input = useMemo<QuickOpenInput>(
+    () => ({
+      currentRealmId,
+      ...(errands !== undefined ? { errands } : {}),
+      ...(isChoosingOutpost ? { isChoosingOutpost: true } : {}),
+      otherHostRealms,
+      outposts,
+      query,
+      quests,
+      recentQuestIds,
+    }),
     [currentRealmId, errands, isChoosingOutpost, otherHostRealms, outposts, query, quests, recentQuestIds],
   );
+  const entries = useMemo(() => rankQuickOpen(input), [input]);
   const groups = useMemo(() => groupQuickOpenEntries(entries), [entries]);
   const indexById = useMemo(() => new Map(entries.map((entry, index) => [entry.id, index] as const)), [entries]);
   const boundedIndex = clampQuickOpenIndex(activeIndex, entries.length);
@@ -109,6 +112,14 @@ export function QuickOpenModal({
   const activeRow = useRef<ElementRef<typeof View>>(null);
   const isKeyboardMove = useRef(false);
   const isRowFocusMove = useRef(false);
+
+  // The chooser starts with an empty field, or the words that found its action would filter the Outposts away.
+  // The focus goes back to the field because the action row that may hold it leaves the list.
+  useChooserEntry(isChoosingOutpost, () => {
+    setQuery("");
+    onQueryChange?.("");
+    searchInput.current?.focus();
+  });
 
   // On web, listened to in the capture phase so search field keys are seen before react-native-web stops propagation.
   // Enter is scoped to the search input so focused buttons and rows keep their own activation behavior.
@@ -159,16 +170,14 @@ export function QuickOpenModal({
       // An action's chord runs the action at once while the window is open, unless an Outpost is being chosen.
       const shortcut = quickOpenShortcutOf(event, platform);
       if (shortcut === null || shortcut === "quick-open" || isChoosingOutpost) return;
-      const chosen = entries.find((entry) => entry._tag === "Action" && entry.actionId === shortcut) as
-        | Extract<QuickOpenEntry, { readonly _tag: "Action" }>
-        | undefined;
-      if (chosen === undefined) return;
+      const chosen = offeredActionOf(input, shortcut);
+      if (chosen === null) return;
       event.preventDefault();
       onSelect(chosen);
     };
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [boundedIndex, entries, isChoosingOutpost, isVisible, onClose, onOpenInSplit, onSelect, platform]);
+  }, [boundedIndex, entries, input, isChoosingOutpost, isVisible, onClose, onOpenInSplit, onSelect, platform]);
 
   // Capture the trigger before focusing the search input so closing Quick open restores prior focus.
   useEffect(() => {

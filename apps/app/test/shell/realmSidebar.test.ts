@@ -11,6 +11,7 @@ import { createElement, isValidElement, type ReactElement, type ReactNode } from
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ThemeProvider } from "../../src/foundation/theme";
+import { quickOpenShortcutLabelOf, shortcutPlatformOf } from "../../src/shell/quickOpen/quickOpenShortcuts";
 import { RealmSidebar, type RealmSidebarProps } from "../../src/shell/realmSidebar";
 import { ActivitySection } from "../../src/shell/realmSidebar/activitySection";
 import { filterOutposts, type OutpostLineItem, orderOutpostLine } from "../../src/shell/realmSidebar/outpostLineRules";
@@ -210,7 +211,7 @@ describe("rendering the Realm sidebar", () => {
       "UsageRingSlot",
       "Chronicle, 4 unread",
       "Search…",
-      "⌘K",
+      quickOpenShortcutLabelOf("quick-open", shortcutPlatformOf()),
       "Needs you",
       "Approve release notes",
       'aria-label="Approve release notes, Attention, Borderlands, 5 minutes ago"',
@@ -388,12 +389,42 @@ describe("rendering the Realm sidebar", () => {
       createElement(
         ThemeProvider,
         null,
-        createElement(WorkshopMenu, { onClose: noop, onOpenArchive: noop, onOpenLore: noop, onOpenWorkshop: noop }),
+        createElement(WorkshopMenu, {
+          onClose: noop,
+          onOpenArchive: noop,
+          onOpenLore: noop,
+          onOpenWorkshop: noop,
+          trigger: { current: null },
+        }),
       ),
     );
     for (const expected of ['aria-label="Workshop"', 'aria-label="Lore"', 'aria-label="Archive"']) {
       expect(markup).toContain(expected);
     }
+  });
+
+  it("keeps the Workshop on its menu when Lore and the Archive cannot be opened", () => {
+    const markup = renderToStaticMarkup(
+      createElement(
+        ThemeProvider,
+        null,
+        createElement(WorkshopMenu, { onClose: noop, onOpenWorkshop: noop, trigger: { current: null } }),
+      ),
+    );
+    expect(markup).toContain('aria-label="Workshop"');
+    expect(markup).not.toContain('aria-label="Lore"');
+    expect(markup).not.toContain('aria-label="Archive"');
+  });
+
+  it("holds the Workshop's items in a menu", () => {
+    const markup = renderToStaticMarkup(
+      createElement(
+        ThemeProvider,
+        null,
+        createElement(WorkshopMenu, { onClose: noop, onOpenWorkshop: noop, trigger: { current: null } }),
+      ),
+    );
+    expect(markup).toMatch(/aria-label="Workshop menu"[^>]*role="menu"|role="menu"[^>]*aria-label="Workshop menu"/);
   });
 
   it("shows the usage ring once", () => {
