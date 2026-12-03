@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { SqliteMigrator } from "@effect/sql-sqlite-node";
@@ -41,19 +42,41 @@ const pruneBackups = (filename: string, made: string) =>
     }
   });
 
-/** Copies the store, WAL included, to its back-up for a schema version, replacing an earlier back-up of that version only once the new copy is whole. */
-const backUpStore = Effect.fnUntraced(function* (filename: string, version: number) {
+/** The latest migration the migrator's table records, null for none; an attached database's name goes before the table's. */
+const latestMigrationOf = Effect.fnUntraced(function* (table: string) {
   const sql = yield* SqlClient.SqlClient;
-  const target = backupPathOf(filename, version);
-  const partial = `${target}.partial`;
-  yield* Effect.sync(() => {
-    mkdirSync(dirname(target), { recursive: true });
-    rmSync(partial, { force: true });
-  });
-  // VACUUM INTO writes a consistent copy of the whole database, whatever the journal holds.
-  yield* sql`VACUUM INTO ${partial}`;
-  yield* Effect.sync(() => renameSync(partial, target));
-  yield* pruneBackups(filename, target);
+  const [latest] = yield* sql<{ id: number | null }>`SELECT MAX(migration_id) AS id FROM ${sql(table)}`;
+  return latest?.id ?? null;
+});
+
+/** The latest migration a copy of the store records, read from the copy itself. */
+const latestMigrationOfCopy = Effect.fnUntraced(function* (copy: string) {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`ATTACH DATABASE ${copy} AS copied`;
+  return yield* latestMigrationOf(`copied.${migrationsTable}`).pipe(
+    Effect.ensuring(Effect.orDie(sql`DETACH DATABASE copied`)),
+  );
+});
+
+/**
+ * Copies the store, WAL included, to a back-up named by the schema version the copy holds, replacing an earlier back-up of that version only once the new copy is whole.
+ * Another process may have migrated the store since its version was read, so a copy that already holds the newest version is discarded and never takes the place of one made before.
+ */
+export const backUpStore = Effect.fnUntraced(function* (filename: string, newest: number) {
+  const sql = yield* SqlClient.SqlClient;
+  const folder = join(dirname(filename), "backups");
+  // A name of its own, so another process backing the same store up neither removes this copy nor publishes it half written.
+  const partial = join(folder, `${basename(filename, ".sqlite")}-${randomUUID()}.partial`);
+  yield* Effect.sync(() => mkdirSync(folder, { recursive: true }));
+  yield* Effect.gen(function* () {
+    // VACUUM INTO writes a consistent copy of the whole database, whatever the journal holds.
+    yield* sql`VACUUM INTO ${partial}`;
+    const version = yield* latestMigrationOfCopy(partial);
+    if (version === null || version >= newest) return;
+    const target = backupPathOf(filename, version);
+    yield* Effect.sync(() => renameSync(partial, target));
+    yield* pruneBackups(filename, target);
+  }).pipe(Effect.ensuring(Effect.sync(() => rmSync(partial, { force: true }))));
 });
 
 /**
@@ -66,8 +89,7 @@ export const protectStore = Effect.fn("protectStore")(function* (filename: strin
     count: number;
   }>`SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'table' AND name = ${migrationsTable}`;
   if ((table?.count ?? 0) === 0) return;
-  const [latest] = yield* sql<{ id: number | null }>`SELECT MAX(migration_id) AS id FROM ${sql(migrationsTable)}`;
-  const applied = latest?.id ?? null;
+  const applied = yield* latestMigrationOf(migrationsTable);
   if (applied === null) return;
   const newest = Math.max(...knownKeys.map(numberOfMigration));
   if (applied > newest) {
@@ -84,6 +106,6 @@ export const protectStore = Effect.fn("protectStore")(function* (filename: strin
           message: `The store could not be backed up before migrating it (${errorMessageOf(reason)}), so it was not migrated.`,
         }),
       );
-    yield* backUpStore(filename, applied).pipe(Effect.catch(failed), Effect.catchDefect(failed));
+    yield* backUpStore(filename, newest).pipe(Effect.catch(failed), Effect.catchDefect(failed));
   }
 });

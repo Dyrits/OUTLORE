@@ -1,10 +1,11 @@
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { migrations, storeLayer } from "../../src/core/store.ts";
+import { backUpStore } from "../../src/core/storeProtection.ts";
 import { temporary } from "../fixtures/service.ts";
 
 // What the store does before migrating an existing file: a back-up under its schema version, and a refusal of a store newer than the release.
@@ -125,6 +126,23 @@ describe("opening a store", () => {
       });
     });
   }
+
+  it.effect("leaves the back-up made before alone when the store was migrated before its own copy was taken", () => {
+    const folder = temporary("outlore-protect-");
+    const filename = join(folder, "outlore.sqlite");
+    return Effect.gen(function* () {
+      yield* Effect.gen(function* () {
+        yield* SqlClient.SqlClient;
+      }).pipe(Effect.provide(storeLayer(filename)), Effect.scoped);
+      mkdirSync(join(folder, "backups"));
+      const earlier = join(folder, "backups", "outlore-schema-0065.sqlite");
+      writeFileSync(earlier, "made before the upgrade");
+      // As a second process does that read version 65 just before the first one migrated the store.
+      yield* backUpStore(filename, newest).pipe(Effect.provide(SqliteClient.layer({ filename })));
+      expect(backupsOf(folder)).toEqual(["outlore-schema-0065.sqlite"]);
+      expect(readFileSync(earlier, "utf8")).toBe("made before the upgrade");
+    });
+  });
 
   it.effect("refuses a store newer than the release, naming both numbers and leaving it untouched", () => {
     const folder = temporary("outlore-protect-");
