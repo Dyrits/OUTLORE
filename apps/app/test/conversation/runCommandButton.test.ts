@@ -1,4 +1,4 @@
-import { type Message, MessageId, ThreadId, type ThreadRoot } from "@outlore/contracts";
+import { type Message, MessageId, MissionId, ThreadId, type ThreadRoot } from "@outlore/contracts";
 import type { OpenTransport } from "@outlore/controller";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -60,6 +60,7 @@ const entryMarkupOf = (entry: Entry, onRunCommand: CommandRunner | null) =>
       client: fakeClient,
       entry,
       harness: "claude",
+      missionId: MissionId.make("quest-1"),
       onOpenMission: noop,
       onRunCommand,
       onSelectThread: noop,

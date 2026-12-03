@@ -11,6 +11,7 @@ import { appVersionOf } from "./appVersion.ts";
 import { moveFormerData } from "./formerData.ts";
 import { dataFolderRefusalOf, instanceOf, serviceDataFolderOf } from "./instance.ts";
 import { createPairingLinkQueue, pairingLinkIn, protocolClientOf } from "./pairingLinks.ts";
+import { waitForServicePort } from "./serviceStart.ts";
 import { answerServiceUpdates, type ServiceUpdates } from "./serviceUpdates.ts";
 import { mergedPathOf, readLoginPath } from "./shellPath.ts";
 import { setUpUpdates } from "./updateSetup.ts";
@@ -100,13 +101,8 @@ const startService = (token: string) => {
   app.on("will-quit", () => service.kill());
   // A paired device may ask this host to update; the service cannot reach the updater, so it asks here.
   const answerUpdates = answerServiceUpdates(updatesOfService, (message) => service.postMessage(message));
-  return new Promise<string>((resolve, reject) => {
-    service.once("exit", (code) => reject(new Error(`The service exited with code ${code}`)));
-    service.on("message", (message: { type?: string; port?: number }) => {
-      answerUpdates(message);
-      if (message.type === "ready") resolve(`ws://127.0.0.1:${message.port}/?token=${token}`);
-    });
-  });
+  service.on("message", answerUpdates);
+  return waitForServicePort(service).then((port) => `ws://127.0.0.1:${port}/?token=${token}`);
 };
 
 /** The dev server may still be starting; waits for it, then loads the app. Resolves false when it never answers. */

@@ -30,6 +30,14 @@ const appliedOf = (filename: string) =>
     return row?.id ?? null;
   }).pipe(Effect.provide(SqliteClient.layer({ filename, readonly: true })));
 
+/** The quests a store file holds, read without migrating it. */
+const questIdsOf = (filename: string) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const rows = yield* sql<{ id: string }>`SELECT id FROM missions`;
+    return rows.map((row) => row.id);
+  }).pipe(Effect.provide(SqliteClient.layer({ filename, readonly: true })));
+
 const backupsOf = (folder: string) => {
   const backups = join(folder, "backups");
   return existsSync(backups) ? readdirSync(backups).sort() : [];
@@ -72,11 +80,7 @@ describe("opening a store", () => {
       expect(backupsOf(folder)).toEqual(["outlore-schema-0065.sqlite"]);
       const backup = join(folder, "backups", "outlore-schema-0065.sqlite");
       expect(yield* appliedOf(backup)).toBe(65);
-      const rows = yield* Effect.gen(function* () {
-        const sql = yield* SqlClient.SqlClient;
-        return yield* sql<{ id: string }>`SELECT id FROM missions`;
-      }).pipe(Effect.provide(SqliteClient.layer({ filename: backup, readonly: true })));
-      expect(rows).toEqual([{ id: "kept" }]);
+      expect(yield* questIdsOf(backup)).toEqual(["kept"]);
     });
   });
 
@@ -98,6 +102,29 @@ describe("opening a store", () => {
       ]);
     });
   });
+
+  for (const { beside, kept } of [
+    { beside: ["0080", "0081", "0082"], kept: ["0065", "0081", "0082"] },
+    { beside: ["0010", "0070", "0080", "0081"], kept: ["0065", "0080", "0081"] },
+    { beside: ["0065", "0080", "0081", "0082"], kept: ["0065", "0081", "0082"] },
+  ]) {
+    it.effect(`keeps the back-up of a store restored beside back-ups of versions ${beside.join(", ")}`, () => {
+      const folder = temporary("outlore-protect-");
+      const filename = join(folder, "outlore.sqlite");
+      return Effect.gen(function* () {
+        yield* leaveStoreAt(filename, "0065_chronicler_channels");
+        mkdirSync(join(folder, "backups"));
+        for (const version of beside) writeFileSync(join(folder, "backups", `outlore-schema-${version}.sqlite`), "");
+        yield* Effect.gen(function* () {
+          yield* SqlClient.SqlClient;
+        }).pipe(Effect.provide(storeLayer(filename)), Effect.scoped);
+        expect(backupsOf(folder)).toEqual(kept.map((version) => `outlore-schema-${version}.sqlite`));
+        const backup = join(folder, "backups", "outlore-schema-0065.sqlite");
+        expect(yield* appliedOf(backup)).toBe(65);
+        expect(yield* questIdsOf(backup)).toEqual(["kept"]);
+      });
+    });
+  }
 
   it.effect("refuses a store newer than the release, naming both numbers and leaving it untouched", () => {
     const folder = temporary("outlore-protect-");

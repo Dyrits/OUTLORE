@@ -6,26 +6,26 @@ import type { ReactNode } from "react";
 /** What a dragged conversation carries: its quest and its thread, under this type. */
 export const conversationDragType = "application/x-outlore-conversation";
 
-/** The conversation a drag carries: the thread to show, and the quest that holds it when the row knows it. */
-export type DraggedConversation = { readonly missionId: string | null; readonly threadId: string };
+/** The conversation a drag carries: the thread to show, and the quest that holds it, since a drag can end in another window. */
+export type DraggedConversation = { readonly missionId: string; readonly threadId: string };
 
 /** A row of a list that can be picked up as a conversation. */
 export type ConversationDragSourceProps = {
   readonly children: ReactNode;
-  /** The quest that holds the conversation, or null where the row stands in that quest's own panes. */
-  readonly missionId: string | null;
+  /** The quest that holds the conversation. */
+  readonly missionId: string;
   /** The conversation's thread: an errand's, or a quest's top thread. */
   readonly threadId: string;
 };
 
-/** The text a drag carries for a conversation: the quest (empty when unknown) and the thread, on two lines. */
+/** The text a drag carries for a conversation: the quest and the thread, on two lines. */
 export const conversationPayloadOf = ({ missionId, threadId }: DraggedConversation): string =>
-  `${missionId ?? ""}\n${threadId}`;
+  `${missionId}\n${threadId}`;
 
 /** The conversation a payload names, or null when it is no conversation's. */
 export const conversationOfPayload = (payload: string): DraggedConversation | null => {
   const [missionId = "", threadId = ""] = payload.split("\n");
-  return threadId === "" ? null : { missionId: missionId === "" ? null : missionId, threadId };
+  return missionId === "" || threadId === "" ? null : { missionId, threadId };
 };
 
 /** Whether a drag in progress carries a conversation, read from the types its data transfer lists. */

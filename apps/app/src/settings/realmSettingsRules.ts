@@ -21,8 +21,14 @@ const countedOf = (count: number, noun: string) => {
   return `${count} ${plural}`;
 };
 
-/** What deleting a Realm that holds something does, in the words of the service's exact counts. */
+/** The label of the button that confirms a delete: a Realm emptied since its warning has nothing to archive. */
+export const realmDeleteConfirmLabelOf = (preview: RealmDeletePreview): string =>
+  isEmptyRealmPreview(preview) ? "Delete" : "Delete and archive";
+
+/** What confirming a Realm's deletion does, in the words of the service's exact counts. */
 export const realmDeleteWarningOf = (preview: RealmDeletePreview, name: string): string => {
+  if (isEmptyRealmPreview(preview))
+    return `"${name}" holds nothing now. Deleting it removes it at once, with nothing to restore.`;
   const counts = [
     countedOf(preview.outpostCount, "Outpost"),
     countedOf(preview.questCount, "quest"),

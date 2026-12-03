@@ -245,7 +245,7 @@ describe("dropping a conversation from a list on a pane's edge", () => {
   const dropOf = (partial: Partial<Parameters<typeof droppedConversationOf>[0]>) =>
     droppedConversationOf({
       arrangement: openPane(leafOf("a"), "a", "b"),
-      conversation: { missionId: null, threadId: "c" },
+      conversation: { missionId: "quest", threadId: "c" },
       edge: "right",
       openMissionId: "quest",
       targetPaneId: "b",
@@ -270,7 +270,7 @@ describe("dropping a conversation from a list on a pane's edge", () => {
     expect(
       dropOf({
         arrangement: fuller,
-        conversation: { missionId: null, threadId: "z" },
+        conversation: { missionId: "quest", threadId: "z" },
         edge: "left",
         targetPaneId: "a",
       }),
@@ -279,7 +279,12 @@ describe("dropping a conversation from a list on a pane's edge", () => {
 
   it("refuses to move a pane to an edge that would pass the rows allowed", () => {
     expect(
-      dropOf({ arrangement: wide, conversation: { missionId: null, threadId: "b" }, edge: "top", targetPaneId: "e" }),
+      dropOf({
+        arrangement: wide,
+        conversation: { missionId: "quest", threadId: "b" },
+        edge: "top",
+        targetPaneId: "e",
+      }),
     ).toBe("no-room");
   });
 
@@ -288,7 +293,7 @@ describe("dropping a conversation from a list on a pane's edge", () => {
   });
 
   it("leaves a pane dropped on itself, and any drop before the panes are known", () => {
-    expect(dropOf({ conversation: { missionId: null, threadId: "b" } })).toBe("ignore");
+    expect(dropOf({ conversation: { missionId: "quest", threadId: "b" } })).toBe("ignore");
     expect(dropOf({ arrangement: null })).toBe("ignore");
   });
 });

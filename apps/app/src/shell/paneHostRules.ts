@@ -216,7 +216,7 @@ export const droppedConversationOf = ({
 }): ConversationDrop => {
   const { missionId, threadId } = conversation;
   if (arrangement === null || threadId === targetPaneId) return "ignore";
-  if (missionId !== null && missionId !== openMissionId) return "another-quest";
+  if (missionId !== openMissionId) return "another-quest";
   if (canDropOnEdgeOf(arrangement, threadId, targetPaneId, edge)) return "place";
   return paneIdsOf(arrangement).includes(threadId) ? "no-room" : "open-beside";
 };

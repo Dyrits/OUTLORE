@@ -38,7 +38,7 @@ Agreed on 2026-11-10 (CHG-0130). On 2026-11-11 (CHG-0161) the placements were re
   This confirmation applies to every placement-changing move, including taking a quest out of its realm, whichever interface initiates it. See [Simplified left navigation](#simplified-left-navigation) for the change to the sidebar targets.
 - A move includes the quest and every errand at every depth, including threads explicitly attached to another workspace; no branch stays behind.
 - A move is refused while any thread in the quest tree is running; it does not stop running threads automatically.
-  The running-thread check applies when the owner confirms, even if no thread was running when the drag began.
+  The running-thread check applies when the owner confirms, even if no thread was running when the move was chosen.
 - Moving into a Realm tied to a workspace changes the workspace of every thread in the tree to that Realm's workspace.
 - Moving into the Borderlands, or into a Realm tied to no workspace, removes workspace attachments throughout the tree; its threads then use the quest's scratch folder.
   Threads keep their harness sessions; the journal gets an entry saying the quest moved, which each turn's note carries (CHG-0172).
@@ -214,7 +214,7 @@ Agreed on 2026-11-18 (CHG-0449). Crest removal is CHG-0452. The sidebar, footer 
 - The interface, Chronicler's guide, and thread tool text use **errand**. Code retains identifiers such as `thread` and `guildmaster`.
 - Remove **Gild** from the available themes. **One** and **Iskios** remain available in their light and dark looks.
 
-**Agent acceptance.** In light and dark looks and at narrow widths, each of the two creation buttons opens its own flow, the Workshop row opens Settings and a second press returns to where the owner was, on desktop and phone. Quests with no realm appear after grouped quests in both views, including when there are no realm groups. Dragging displays no dedicated target for ungrouped quests. Dropping on a realm still requires confirmation. Chronicler and its conversation are accessible after removing the hub. A database with saved crests opens and shows realm names without crests. The interface, guide, and tool text use the new terms. The theme picker offers One and Iskios only.
+**Agent acceptance.** In light and dark looks and at narrow widths, each of the two creation buttons opens its own flow, the Workshop row opens Settings and a second press returns to where the owner was, on desktop and phone. Quests with no realm appear after grouped quests in both views, including when there are no realm groups. Moving a quest from the quest panel's **Outpost** row, to an Outpost or to the Borderlands, asks for confirmation before anything moves. Chronicler and its conversation are accessible after removing the hub. A database with saved crests opens and shows realm names without crests. The interface, guide, and tool text use the new terms. The theme picker offers One and Iskios only.
 
 **Owner acceptance.** Review the sidebar in a window and on a phone.
 
@@ -279,7 +279,7 @@ Threads use this thread tool (see [0005](../../architecture-decision-record/0005
 
 - **Automated, with a fake harness**:
   - direct creation from a Realm and the Borderlands without a Guildmaster turn, checking placement, lore and workspace, the last harness and model, the initial title, and naming on the first message;
-  - dragging quests between sidebar placements opening the move confirmation, with no placement change before confirmation and none on Cancel;
+  - moving a quest between placements from the quest panel's **Outpost** row opening the move confirmation, with no placement change before confirmation and none on Cancel;
   - confirming a move refused if any descendant starts running while confirmation is open;
   - quests in a Realm tied to a workspace, a Realm tied to none, and the Borderlands, with the correct shared lore;
   - moving the entire quest tree between each placement, including nested threads with a different prior workspace;

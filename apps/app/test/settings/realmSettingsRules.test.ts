@@ -1,6 +1,11 @@
 import { RealmId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
-import { isEmptyRealmPreview, movedRealmIdsOf, realmDeleteWarningOf } from "../../src/settings/realmSettingsRules";
+import {
+  isEmptyRealmPreview,
+  movedRealmIdsOf,
+  realmDeleteConfirmLabelOf,
+  realmDeleteWarningOf,
+} from "../../src/settings/realmSettingsRules";
 
 const first = RealmId.make("first");
 const second = RealmId.make("second");
@@ -36,5 +41,21 @@ describe("warning before deleting a Realm", () => {
   it("names one thing without a plural", () => {
     const warning = realmDeleteWarningOf({ loreCount: 1, outpostCount: 1, questCount: 1 }, "One");
     expect(warning).toContain("1 Outpost, 1 quest, 1 lore entry");
+  });
+});
+
+describe("confirming a Realm that was emptied since the warning", () => {
+  const empty = { loreCount: 0, outpostCount: 0, questCount: 0 };
+
+  it("says the Realm now goes at once, with nothing to restore", () => {
+    const warning = realmDeleteWarningOf(empty, "Pro");
+    expect(warning).toContain('"Pro" holds nothing now');
+    expect(warning).toContain("nothing to restore");
+    expect(warning).not.toContain("archive");
+  });
+
+  it("offers archiving only for a Realm that holds something", () => {
+    expect(realmDeleteConfirmLabelOf(empty)).toBe("Delete");
+    expect(realmDeleteConfirmLabelOf({ ...empty, questCount: 1 })).toBe("Delete and archive");
   });
 });

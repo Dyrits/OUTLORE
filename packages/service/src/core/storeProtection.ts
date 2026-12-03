@@ -7,7 +7,7 @@ import { errorMessageOf } from "./errors.ts";
 
 // What stands between a store and a release that cannot read it: a back-up before a migration changes it, and a refusal when the store is newer than the release (2026-12-02: a development run applied migrations 84 and 85 to the installed app's store, and the installed release then failed on it).
 
-/** How many back-ups, of the latest schema versions, stay beside the store. */
+/** How many back-ups stay beside the store: the one just made, and those of the latest schema versions. */
 const keptBackupCount = 3;
 
 /** The table the migrator records every applied migration in. */
@@ -24,15 +24,19 @@ const backupPathOf = (filename: string, version: number) =>
     `${basename(filename, ".sqlite")}-schema-${String(version).padStart(4, "0")}.sqlite`,
   );
 
-/** Removes the oldest back-ups beside the store, keeping the latest few; the version in a name sorts them. */
-const pruneBackups = (filename: string) =>
+/**
+ * Removes the oldest back-ups beside the store, keeping the one just made and the latest few others; the version in a name sorts them.
+ * The one just made is never counted among the oldest: a restored store can have a lower version than back-ups left beside it, and its copy is the only one of what is about to be migrated.
+ */
+const pruneBackups = (filename: string, made: string) =>
   Effect.sync(() => {
-    const folder = join(dirname(filename), "backups");
+    const folder = dirname(made);
     const prefix = `${basename(filename, ".sqlite")}-schema-`;
-    const names = readdirSync(folder)
+    const others = readdirSync(folder)
       .filter((name) => name.startsWith(prefix) && /^\d{4}\.sqlite$/.test(name.slice(prefix.length)))
+      .filter((name) => name !== basename(made))
       .sort();
-    for (const name of names.slice(0, Math.max(0, names.length - keptBackupCount))) {
+    for (const name of others.slice(0, Math.max(0, others.length - (keptBackupCount - 1)))) {
       rmSync(join(folder, name), { force: true });
     }
   });
@@ -49,7 +53,7 @@ const backUpStore = Effect.fnUntraced(function* (filename: string, version: numb
   // VACUUM INTO writes a consistent copy of the whole database, whatever the journal holds.
   yield* sql`VACUUM INTO ${partial}`;
   yield* Effect.sync(() => renameSync(partial, target));
-  yield* pruneBackups(filename);
+  yield* pruneBackups(filename, target);
 });
 
 /**

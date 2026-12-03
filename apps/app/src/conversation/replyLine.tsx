@@ -25,18 +25,20 @@ export const OpenPanes = createContext<ReadonlySet<ThreadId>>(new Set());
 export function ReplyLine({
   actions,
   isCompact = false,
+  missionId,
   onOpen,
   thread,
 }: {
   actions?: ReactNode;
   isCompact?: boolean;
+  /** The quest the errand belongs to, which a drag of its line names. */
+  missionId: MissionId;
   onOpen: (threadId: ThreadId) => void;
   thread: ThreadSummary;
 }) {
   const isOpen = useContext(OpenPanes).has(thread.id);
-  // An errand's reply line stands in its own quest's conversation, so the pane it drops on holds its quest.
   const dragged = (line: ReactNode) => (
-    <ConversationDragSource missionId={null} threadId={thread.id}>
+    <ConversationDragSource missionId={missionId} threadId={thread.id}>
       {line}
     </ConversationDragSource>
   );
