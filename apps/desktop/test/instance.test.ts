@@ -122,7 +122,7 @@ describe("serviceDataFolderOf", () => {
       instance: { ...development, profileFolder: null },
       userData,
     });
-    expect(dataFolderRefusalOf({ appData, dataDirectory: folder })).toContain(userData);
+    expect(dataFolderRefusalOf({ appData, dataDirectory: folder })).toContain(resolve(appData, "Outlore"));
   });
 
   it("names nothing for the installed app, which owns its folder", () => {
