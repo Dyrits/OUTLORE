@@ -1,0 +1,250 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Pressable, useWindowDimensions, View } from "react-native";
+import { useIslandFrame } from "../foundation/islands";
+import {
+  CompanionDockActions,
+  CompanionTabOf,
+  QuestPanelSetter,
+  QuestTabButtonContext,
+  SidebarShown,
+  TopBarShown,
+} from "../foundation/shellContext";
+import { chooseSidebarPinned, useSidebarPreference } from "../foundation/sidebarPreference";
+import { DesktopQuickOpen } from "./desktopQuickOpen";
+import { EdgeResizer } from "./edgeResizer";
+import { clampRailWidth, minRailWidth, readRailWidth, rememberRailWidth } from "./railStorage";
+import type { QuickOpenWindowState, ShellProps } from "./shellProps";
+import { handleSize, useShellStyles } from "./shellStyles";
+import { Sidebar, withSidebarClosed } from "./sidebar";
+import { sidebarPlacementOf } from "./sidebarMode";
+import { SidebarOverlay } from "./sidebarOverlay";
+import { PanelIcon, TopBar } from "./topBar";
+import type { useDetailsColumn } from "./useDetailsColumn";
+import { useDockedRail } from "./useDockedRail";
+import { useSidebarHotkey } from "./useSidebarHotkey";
+import { useSidebarOverlay } from "./useSidebarOverlay";
+import { hasConversationPanes } from "./windowView";
+
+/** Props for the wide window's frame, which the Shell hands it once it knows the window is wide. */
+export type WideShellProps = Omit<ShellProps, "details" | "rightPanel"> & {
+  /** Whether the page behind the app is cleared so the theme's Custom backdrop shows. */
+  readonly clearGround: boolean;
+  readonly column: ReturnType<typeof useDetailsColumn>;
+  /** Quick open's window, which the Shell owns so crossing the width breakpoint keeps it open. */
+  readonly quickOpen: QuickOpenWindowState;
+};
+
+/** The wide window's frame: the sidebar floating over the panes or docked beside them, under a top bar, with Quick open over both. */
+export function WideShell({
+  children,
+  clearGround,
+  client,
+  column,
+  dispatch,
+  isWorkshopOpen,
+  location,
+  onOpenArchive,
+  onOpenChannel,
+  onOpenChronicle,
+  onOpenLore,
+  onOpenMission,
+  onOpenThread,
+  onWorkshop,
+  openMission,
+  openThread,
+  quickOpen,
+}: WideShellProps) {
+  const local = useShellStyles();
+  const { width } = useWindowDimensions();
+  // The Islands layout floats the sidebar, each pane, the content, and the quest panel as panels on a canvas, in any
+  // theme (CHG-0672).
+  const islands = useIslandFrame();
+  const gap = islands?.gap ?? 0;
+  const { isPinned, mode, side } = useSidebarPreference();
+  const placement = sidebarPlacementOf({ isPinned, mode });
+  // The overlay's own pointer, button and key rules apply in both of its states; a pinned sidebar stands in the frame.
+  const isOverlay = mode === "overlay";
+  const isFloating = placement === "floating";
+  const togglePin = useCallback(() => chooseSidebarPinned(!isPinned), [isPinned]);
+  const { isHidden, toggle } = useDockedRail();
+  const [storedRailWidth, setRailWidth] = useState(readRailWidth);
+  const { isVisible: isQuickOpenShown, onClose: closeQuickOpen, onOpen: openQuickOpen } = quickOpen;
+  // Held to a quarter of the window again whenever the window changes size; the remembered width stays as dragged.
+  const railWidth = clampRailWidth(storedRailWidth, width);
+  const overlay = useSidebarOverlay({ isEnabled: isFloating, panelWidth: railWidth, side, windowWidth: width });
+  const { ritualForm } = location;
+  const { close: closeSidebar } = overlay;
+  useEffect(() => {
+    if (ritualForm !== null) closeSidebar();
+  }, [closeSidebar, ritualForm]);
+  const hasPanes = hasConversationPanes(location);
+  // The sidebar and the top bar are panels of their own: they get only what they show, each with one identity, so
+  // another panel's change, such as the details column opening, leaves them as they are.
+  const sidebarProps = useMemo(
+    () => ({
+      client,
+      isWorkshopOpen,
+      onOpenArchive,
+      onOpenChannel,
+      onOpenChronicle,
+      onOpenLore,
+      onOpenMission,
+      onOpenQuickOpen: openQuickOpen,
+      onOpenThread,
+      onWorkshop,
+      openMission,
+      openThread,
+    }),
+    [
+      client,
+      isWorkshopOpen,
+      onOpenArchive,
+      onOpenChannel,
+      onOpenChronicle,
+      onOpenLore,
+      onOpenMission,
+      onOpenThread,
+      onWorkshop,
+      openMission,
+      openQuickOpen,
+      openThread,
+    ],
+  );
+  // Choosing something in the floating sidebar puts it away, so the panes are not left covered.
+  const overlayProps = useMemo(() => withSidebarClosed(sidebarProps, closeSidebar), [closeSidebar, sidebarProps]);
+  const topBarSidebar = useMemo(
+    () => (isOverlay ? { isPinned, onToggle: togglePin, side } : undefined),
+    [isOverlay, isPinned, side, togglePin],
+  );
+  useSidebarHotkey(isOverlay ? togglePin : toggle);
+  const { companionDock, isCompanionShown, pillId, questWidth } = column;
+  // A docked or pinned sidebar stands in the frame, at the left, or at the window's right edge when pinned there.
+  const hasLeftRail = placement === "docked" ? !isHidden : placement === "pinned" && side === "left";
+  const hasRightRail = placement === "pinned" && side === "right";
+  // In the Islands layout the content is an island of its own, except where it holds the panes, which are islands each:
+  // a quest's panes, or the outpost's channel alone.
+  const isPaneRow = hasPanes && ritualForm === null;
+  const panelStyle =
+    islands === null ? hasLeftRail && local.panelDivider : isPaneRow ? local.panelOfIslands : islands.island;
+  const sidebar = <Sidebar {...sidebarProps} hasLeftDivider={hasRightRail} width={railWidth} />;
+  const floatingSidebar = (
+    <SidebarOverlay isOpen={overlay.isOpen} side={side} width={railWidth}>
+      <Sidebar {...overlayProps} width={railWidth} />
+      <EdgeResizer
+        label="Resize the sidebar"
+        leastWidth={minRailWidth}
+        onChange={(next) => {
+          overlay.setIsResizing(true);
+          setRailWidth(next);
+        }}
+        onRelease={(next) => {
+          overlay.setIsResizing(false);
+          rememberRailWidth(next);
+        }}
+        side={side === "left" ? "end" : "start"}
+        width={railWidth}
+        windowWidth={width}
+      />
+    </SidebarOverlay>
+  );
+  return (
+    <QuestPanelSetter.Provider value={column.setPanel}>
+      <SidebarShown.Provider value={true}>
+        <CompanionDockActions.Provider value={companionDock}>
+          <CompanionTabOf.Provider value={isCompanionShown ? pillId : null}>
+            <TopBarShown.Provider value={true}>
+              <QuestTabButtonContext.Provider value={column.questTabButton}>
+                <View style={[local.window, (islands !== null || clearGround) && local.islandWindow]}>
+                  <TopBar details={null} sidebar={topBarSidebar} />
+                  <View style={[local.body, islands !== null && { gap, paddingBottom: gap, paddingHorizontal: gap }]}>
+                    <View
+                      style={[
+                        local.frame,
+                        clearGround && local.islandWindow,
+                        islands !== null && [local.islandFrame, { gap }],
+                      ]}
+                    >
+                      {hasLeftRail && sidebar}
+                      {hasLeftRail && (
+                        <EdgeResizer
+                          label="Resize the sidebar"
+                          leastWidth={minRailWidth}
+                          onChange={setRailWidth}
+                          onRelease={rememberRailWidth}
+                          side="end"
+                          width={railWidth}
+                          windowWidth={width}
+                        />
+                      )}
+                      {placement === "docked" && (
+                        <Pressable
+                          accessibilityLabel={isHidden ? "Show sidebar (⌘B)" : "Hide sidebar (⌘B)"}
+                          accessibilityRole="button"
+                          onPress={toggle}
+                          style={({ pressed }) => [
+                            local.handle,
+                            isHidden ? local.handleTab : { left: railWidth + gap / 2 - handleSize / 2 },
+                            pressed && local.handlePressed,
+                          ]}
+                        >
+                          <PanelIcon />
+                        </Pressable>
+                      )}
+                      <View style={[local.panel, panelStyle]}>{children}</View>
+                    </View>
+                    {!hasPanes && column.wideColumn}
+                    {!hasPanes && column.hasEdgeHandle && (
+                      <Pressable
+                        accessibilityLabel={column.isColumnOpen ? "Hide quest panel" : "Show quest panel"}
+                        accessibilityRole="button"
+                        onPress={column.toggleColumn}
+                        style={({ pressed }) => [
+                          local.handle,
+                          column.isColumnOpen ? { right: questWidth + gap * 1.5 - handleSize / 2 } : local.endHandleTab,
+                          pressed && local.handlePressed,
+                        ]}
+                      >
+                        <PanelIcon side="right" />
+                      </Pressable>
+                    )}
+                    {hasRightRail && (
+                      // A row, so the sidebar stretches to the window's height as it does in the frame.
+                      <View style={{ flexDirection: "row", width: railWidth }}>
+                        {sidebar}
+                        <EdgeResizer
+                          label="Resize the sidebar"
+                          leastWidth={minRailWidth}
+                          onChange={setRailWidth}
+                          onRelease={rememberRailWidth}
+                          side="start"
+                          width={railWidth}
+                          windowWidth={width}
+                        />
+                      </View>
+                    )}
+                    {isFloating && floatingSidebar}
+                    <DesktopQuickOpen
+                      client={client}
+                      dispatch={dispatch}
+                      isVisible={isQuickOpenShown}
+                      location={location}
+                      onClose={closeQuickOpen}
+                      onOpen={openQuickOpen}
+                      onOpenArchive={onOpenArchive}
+                      onOpenChannel={onOpenChannel}
+                      onOpenChronicle={onOpenChronicle}
+                      onOpenLore={onOpenLore}
+                      onOpenMission={onOpenMission}
+                      onOpenThread={onOpenThread}
+                      onWorkshop={onWorkshop}
+                    />
+                  </View>
+                </View>
+              </QuestTabButtonContext.Provider>
+            </TopBarShown.Provider>
+          </CompanionTabOf.Provider>
+        </CompanionDockActions.Provider>
+      </SidebarShown.Provider>
+    </QuestPanelSetter.Provider>
+  );
+}

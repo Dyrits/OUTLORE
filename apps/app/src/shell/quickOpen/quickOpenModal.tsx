@@ -1,15 +1,7 @@
 import { type ElementRef, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTheme } from "../../foundation/theme";
-import {
-  captureQuickOpenFocus,
-  clampQuickOpenIndex,
-  isQuickOpenRowTarget,
-  isQuickOpenSearchTarget,
-  nextQuickOpenIndex,
-  quickOpenKeyActionOf,
-  trappedFocusIndex,
-} from "./quickOpenKeys";
+import { clampQuickOpenIndex } from "./quickOpenKeys";
 import { QuickOpenRow } from "./quickOpenRow";
 import {
   groupQuickOpenEntries,
@@ -20,10 +12,10 @@ import {
   type QuickOpenQuestItem,
   rankQuickOpen,
 } from "./quickOpenRules";
-import { quickOpenShortcutOf, quickOpenSplitLabelOf, shortcutPlatformOf } from "./quickOpenShortcuts";
+import { quickOpenSplitLabelOf, shortcutPlatformOf } from "./quickOpenShortcuts";
 import { useQuickOpenStyles } from "./quickOpenStyles";
-
-const focusableSelector = 'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])';
+import { useQuickOpenFocus } from "./useQuickOpenFocus";
+import { useQuickOpenKeys } from "./useQuickOpenKeys";
 
 /** Props for the Quick open modal and phone sheet. */
 export type QuickOpenModalProps = {
@@ -119,93 +111,19 @@ export function QuickOpenModal({
     setActiveIndex(0);
   }
 
-  const panel = useRef<ElementRef<typeof View>>(null);
-  const searchInput = useRef<ElementRef<typeof TextInput>>(null);
-  const results = useRef<ElementRef<typeof View>>(null);
   const activeRow = useRef<ElementRef<typeof View>>(null);
-  const isKeyboardMove = useRef(false);
-  const isRowFocusMove = useRef(false);
-
-  // On web, listened to in the capture phase so search field keys are seen before react-native-web stops propagation.
-  // Enter is scoped to the search input so focused buttons and rows keep their own activation behavior.
-  useEffect(() => {
-    if (!isVisible || Platform.OS !== "web" || typeof window === "undefined") return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Tab") {
-        const element = panel.current as unknown as HTMLElement | null;
-        const focusables = Array.from(element?.querySelectorAll<HTMLElement>(focusableSelector) ?? []);
-        const focused = focusables.indexOf(document.activeElement as HTMLElement);
-        const target = trappedFocusIndex(focused, focusables.length, event.shiftKey);
-        if (target === null) return;
-        event.preventDefault();
-        focusables[target]?.focus();
-        return;
-      }
-      const action = quickOpenKeyActionOf(
-        event,
-        onOpenInSplit !== undefined,
-        isQuickOpenSearchTarget(event.target, searchInput.current),
-      );
-      if (action !== null) {
-        if (action === "close") {
-          event.preventDefault();
-          onClose();
-          return;
-        }
-        if (action === "next" || action === "previous") {
-          event.preventDefault();
-          isKeyboardMove.current = true;
-          isRowFocusMove.current = isQuickOpenRowTarget(event.target, results.current);
-          setActiveIndex((current) =>
-            nextQuickOpenIndex(
-              clampQuickOpenIndex(current, entries.length),
-              action === "next" ? 1 : -1,
-              entries.length,
-            ),
-          );
-          return;
-        }
-        const chosen = entries[boundedIndex];
-        if (chosen === undefined) return;
-        event.preventDefault();
-        if (action === "openInSplit" && onOpenInSplit !== undefined) onOpenInSplit(chosen);
-        else onSelect(chosen);
-        return;
-      }
-      // An action's chord runs the action at once while the window is open, unless an Outpost is being chosen.
-      const shortcut = quickOpenShortcutOf(event, platform);
-      if (shortcut === null || shortcut === "quick-open" || isChoosingOutpost) return;
-      const chosen = entries.find((entry) => entry._tag === "Action" && entry.actionId === shortcut) as
-        | Extract<QuickOpenEntry, { readonly _tag: "Action" }>
-        | undefined;
-      if (chosen === undefined) return;
-      event.preventDefault();
-      onSelect(chosen);
-    };
-    window.addEventListener("keydown", handleKeyDown, true);
-    return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [boundedIndex, entries, isChoosingOutpost, isVisible, onClose, onOpenInSplit, onSelect, platform]);
-
-  // Capture the trigger before focusing the search input so closing Quick open restores prior focus.
-  useEffect(() => {
-    if (!isVisible) return;
-    if (Platform.OS !== "web" || typeof document === "undefined") {
-      searchInput.current?.focus();
-      return;
-    }
-    return captureQuickOpenFocus(document.activeElement, searchInput.current);
-  }, [isVisible]);
-
-  // A row chosen with the arrow keys is scrolled into view; the list keeps its place while the row is already seen.
-  // Arrows pressed on a row take the focus to the new one, so Enter never opens another row than the highlighted one.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the active row moved, which the ref does not show.
-  useEffect(() => {
-    if (!isKeyboardMove.current) return;
-    isKeyboardMove.current = false;
-    const row = activeRow.current as unknown as HTMLElement | null;
-    if (isRowFocusMove.current) row?.focus();
-    row?.scrollIntoView?.({ block: "nearest" });
-  }, [boundedIndex]);
+  const { isKeyboardMove, isRowFocusMove, panel, results, searchInput } = useQuickOpenKeys({
+    boundedIndex,
+    entries,
+    isChoosingOutpost,
+    isVisible,
+    onClose,
+    onOpenInSplit,
+    onSelect,
+    platform,
+    setActiveIndex,
+  });
+  useQuickOpenFocus({ activeRow, boundedIndex, isKeyboardMove, isRowFocusMove, isVisible, searchInput });
 
   if (!isVisible) return null;
 

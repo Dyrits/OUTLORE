@@ -25,6 +25,9 @@ import type { PinPanes } from "./pinRow";
 import { useRealmSidebarStyles } from "./realmSidebarStyles";
 import { WorkshopMenu } from "./workshopMenu";
 
+/** What the sidebar says when the Realm's host cannot be reached. */
+export const realmUnreachableNoteOf = (hostName: string) => `${hostName} is unreachable.`;
+
 /** Props for the Realm sidebar composing header, search, activity, pins, the Outposts line, and the floating dock. */
 export type RealmSidebarProps = {
   readonly activity: RealmActivity;
@@ -47,14 +50,14 @@ export type RealmSidebarProps = {
   /** Starts a Ritual in an Outpost; the flyout's button is left out when it is not given. */
   readonly onNewRitualInOutpost?: ((outpostId: WorkspaceId) => void) | undefined;
   readonly onNewOutpost?: (() => void) | undefined;
-  readonly onOpenArchive?: (() => void) | undefined;
-  readonly onOpenBorderlands?: (() => void) | undefined;
+  readonly onOpenArchive: () => void;
+  readonly onOpenBorderlands: () => void;
   readonly onOpenChannel: (outpostId: WorkspaceId) => void;
   readonly onOpenChronicle: () => void;
-  readonly onOpenLore?: (() => void) | undefined;
+  readonly onOpenLore: () => void;
   readonly onOpenMission: (missionId: MissionId) => void;
-  /** Opens Quick open; the search field is left out while it is not given. */
-  readonly onOpenQuickOpen?: (() => void) | undefined;
+  /** Opens Quick open from the search field. */
+  readonly onOpenQuickOpen: () => void;
   readonly onOpenRow: (row: RealmActivityRow) => void;
   readonly onOpenWorkshop: () => void;
   /** Pins or unpins an Outpost on the host. */
@@ -164,24 +167,22 @@ export function RealmSidebar({
         </View>
         {isUnreachable ? (
           <Text accessibilityRole="alert" style={styles.notice}>
-            {`${hostName} is unreachable.`}
+            {realmUnreachableNoteOf(hostName)}
           </Text>
         ) : null}
 
-        {onOpenQuickOpen === undefined ? null : (
-          <Pressable
-            accessibilityLabel="Search"
-            accessibilityRole="button"
-            onPress={() => {
-              setIsWorkshopMenuOpen(false);
-              onOpenQuickOpen();
-            }}
-            style={(state) => [styles.search, handCursor, isHovered(state) && styles.hovered]}
-          >
-            <Text style={styles.searchLabel}>Search…</Text>
-            <Text style={styles.searchShortcut}>{quickOpenShortcutLabelOf("quick-open", platform)}</Text>
-          </Pressable>
-        )}
+        <Pressable
+          accessibilityLabel="Search"
+          accessibilityRole="button"
+          onPress={() => {
+            setIsWorkshopMenuOpen(false);
+            onOpenQuickOpen();
+          }}
+          style={(state) => [styles.search, handCursor, isHovered(state) && styles.hovered]}
+        >
+          <Text style={styles.searchLabel}>Search…</Text>
+          <Text style={styles.searchShortcut}>{quickOpenShortcutLabelOf("quick-open", platform)}</Text>
+        </Pressable>
 
         <ScrollView contentContainerStyle={styles.bodyContent} style={styles.body}>
           <ActivitySection activity={activity} now={now} onOpenRow={onOpenRow} selectedThreadId={selectedThreadId} />
@@ -231,7 +232,7 @@ export function RealmSidebar({
             {bottomSlot}
           </View>
         </View>
-        {isWorkshopMenuOpen && onOpenLore !== undefined && onOpenArchive !== undefined ? (
+        {isWorkshopMenuOpen ? (
           <WorkshopMenu
             onClose={() => setIsWorkshopMenuOpen(false)}
             onOpenArchive={onOpenArchive}

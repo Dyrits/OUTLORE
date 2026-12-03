@@ -3,8 +3,8 @@ import type { QuestPage } from "../foundation/pageNavigation";
 import type { RitualFormTarget } from "../rituals/ritualFormNavigation";
 import { initialSettingsSection, type SettingsSectionId } from "../settings/settingsSections";
 import { archiveParentOf, resumablePlaces } from "./navigation";
+import type { Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
-import type { Place } from "./sidebar";
 
 /** Where a quest opened in a narrow window returns to on Back: the channel or the Chronicle it was opened from. */
 export type QuestOrigin = "channel" | "chronicle";

@@ -1,30 +1,27 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { CrestPill, CrestView, crestKeyOf, crestPillRealmsOf, realmCardOfKey, useCrestPillStyle } from "../crest";
-import { messageOf, type ServiceClient } from "../foundation/client";
-import { listedMissions } from "../foundation/queries";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
-import { useServiceQuery } from "../foundation/useServiceQuery";
+import { CrestSwitcher, CrestView } from "../crest";
+import type { ServiceClient } from "../foundation/client";
+import { useTheme } from "../foundation/theme";
 import { useRealmCreation } from "../realmManagement";
-import { useRealmListing, useRealms } from "../realms";
 import { SettingsIcon } from "../ui/settingsIcons";
-import { unreadCountOf } from "./chronicleFeed";
 import { PhoneOutpostRow } from "./phoneOutpostRow";
 import { borderlandsName } from "./phoneSelection";
 import { menuPlaces, type Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
 import {
   ActivitySection,
-  emptyActivity,
   openActivityRow,
   orderOutpostLine,
   outpostLineItemsOf,
   PinnedSection,
   pinnedQuestsOf,
-  pinOutpostRequestOf,
   pinPanesOf,
+  realmUnreachableNoteOf,
 } from "./realmSidebar";
+import { useSideMenuStyles } from "./sideMenuStyles";
+import { useRealmSidebarData } from "./useRealmSidebarData";
 
 const widest = 320;
 
@@ -61,13 +58,12 @@ export function SideMenu({
   onOpenQuickOpen,
   onOpenThread,
 }: SideMenuProps) {
-  const local = useLocalStyles();
+  const local = useSideMenuStyles();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const panelWidth = Math.min(widest, Math.round(width * 0.82));
   const slide = useRef(new Animated.Value(isOpen ? 1 : 0)).current;
   const [isMounted, setMounted] = useState(isOpen);
-  const [failure, setFailure] = useState<string | null>(null);
   useEffect(() => {
     if (isOpen) setMounted(true);
     Animated.timing(slide, {
@@ -79,23 +75,22 @@ export function SideMenu({
       if (finished && !isOpen) setMounted(false);
     });
   }, [isOpen, slide]);
-  const { activeRealm, activeRealmId, isUnreachable, realms, switchRealm } = useRealms();
   const { open: openRealmCreation } = useRealmCreation();
-  const crestPillStyle = useCrestPillStyle();
-  const { data } = useRealmListing(client, isOpen ? listedMissions : null);
-  const { data: activity } = useServiceQuery(
-    client,
-    isOpen ? { _tag: "ReadRealmActivity", realmId: activeRealmId } : null,
-  );
-  const { data: chronicle } = useServiceQuery(
-    client,
-    isOpen ? { _tag: "ReadChronicle", realmId: activeRealmId } : null,
-  );
-  const missions = data?.missions ?? [];
-  const outposts = data?.workspaces ?? [];
+  const {
+    activeRealm,
+    activity,
+    chronicleAttentionCount,
+    failure,
+    isUnreachable,
+    missions,
+    outposts,
+    pinOutpost,
+    realms,
+    switchRealm,
+    unpinQuest,
+  } = useRealmSidebarData(client, isOpen);
   const outpostRows = orderOutpostLine(outpostLineItemsOf(outposts, missions)).all;
   const pinnedQuests = pinnedQuestsOf(missions);
-  const chronicleAttentionCount = unreadCountOf(chronicle ?? []);
   if (!isMounted) return null;
   const renderPlaces = (isWanted: (place: Place) => boolean) =>
     menuPlaces
@@ -118,11 +113,6 @@ export function SideMenu({
   const questCountOf = (outpostId: string | null) =>
     missions.filter((mission) => mission.workspaceId === outpostId).length;
   const countNoteOf = (count: number) => (count === 1 ? "1 quest" : `${count} quests`);
-  // A refusal of an unpin or a pin shows above the Crests, where the owner's eye is.
-  const tryRequest = (request: Promise<unknown>) => {
-    setFailure(null);
-    request.catch((reason) => setFailure(messageOf(reason)));
-  };
   return (
     <View pointerEvents="box-none" style={local.layer}>
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: slide }]}>
@@ -163,7 +153,7 @@ export function SideMenu({
           </View>
           {isUnreachable && (
             <Text accessibilityRole="alert" style={local.unreachable}>
-              {`${activeRealm.hostName} is unreachable.`}
+              {realmUnreachableNoteOf(activeRealm.hostName)}
             </Text>
           )}
           <Pressable
@@ -178,7 +168,7 @@ export function SideMenu({
             <Text style={local.searchLabel}>Search…</Text>
           </Pressable>
           <ActivitySection
-            activity={activity ?? emptyActivity}
+            activity={activity}
             onOpenRow={(row) => {
               onClose();
               openActivityRow(row, { onOpenMission, onOpenThread });
@@ -191,7 +181,7 @@ export function SideMenu({
               onClose();
               onOpenMission(missionId);
             }}
-            onUnpin={(missionId) => tryRequest(client.request({ _tag: "PinQuest", isPinned: false, missionId }))}
+            onUnpin={unpinQuest}
             panes={pinPanesOf(client, activeRealm.hostId)}
             selectedMissionId={null}
           />
@@ -216,7 +206,7 @@ export function SideMenu({
                 onClose();
                 onOpenChannel({ id: outpost.id, name: outpost.name });
               }}
-              onTogglePin={() => tryRequest(client.request(pinOutpostRequestOf(outpost.id, outpost.pinnedAt === null)))}
+              onTogglePin={() => pinOutpost(outpost.id, outpost.pinnedAt === null)}
               outpost={outpost}
             />
           ))}
@@ -228,19 +218,12 @@ export function SideMenu({
         <View style={local.crestFooter}>
           {failure !== null && <Text style={local.failure}>{failure}</Text>}
           <View style={local.footerRow}>
-            <CrestPill
-              activeKey={crestKeyOf(activeRealm)}
-              onAddRealm={() => {
-                onClose();
-                openRealmCreation();
-              }}
-              onSelectRealm={(key) => {
-                const target = realmCardOfKey(realms, key);
-                if (target !== null) switchRealm(target);
-                onClose();
-              }}
-              realms={crestPillRealmsOf(realms)}
-              style={crestPillStyle}
+            <CrestSwitcher
+              activeRealm={activeRealm}
+              onAddRealm={openRealmCreation}
+              onSettle={onClose}
+              realms={realms}
+              switchRealm={switchRealm}
             />
             <Pressable
               accessibilityLabel="Workshop"
@@ -260,98 +243,3 @@ export function SideMenu({
     </View>
   );
 }
-
-const useLocalStyles = makeThemedStyles((colors) => ({
-  attention: {
-    color: colors.textMuted,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.sm,
-    fontWeight: "600",
-  },
-  crestFooter: {
-    borderTopColor: colors.border,
-    borderTopWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  failure: {
-    color: colors.dangerText,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.sm,
-    paddingBottom: 6,
-  },
-  footerRow: { alignItems: "center", flexDirection: "row", gap: 8, justifyContent: "space-between" },
-  header: { alignItems: "center", flexDirection: "row", gap: 10, paddingHorizontal: 8 },
-  headerText: { flex: 1, gap: 1 },
-  heading: {
-    color: colors.textMuted,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.xs,
-    fontWeight: "600",
-    letterSpacing: 0.8,
-    marginBottom: 4,
-    marginTop: 18,
-    paddingHorizontal: 8,
-    textTransform: "uppercase",
-  },
-  layer: { bottom: 0, left: 0, position: "absolute", right: 0, top: 0, zIndex: 30 },
-  note: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  panel: {
-    backgroundColor: colors.page,
-    borderBottomRightRadius: 26,
-    borderColor: colors.edge,
-    borderRightWidth: 1,
-    borderTopRightRadius: 26,
-    bottom: 0,
-    elevation: 16,
-    left: 0,
-    position: "absolute",
-    shadowColor: colors.shadow,
-    shadowOffset: { height: 0, width: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 30,
-    top: 0,
-  },
-  realmName: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "700" },
-  row: {
-    alignItems: "center",
-    borderRadius: radii.xl,
-    flexDirection: "row",
-    gap: 10,
-    justifyContent: "space-between",
-    minHeight: 44,
-    paddingHorizontal: 10,
-  },
-  rowPressed: { backgroundColor: colors.controlHover },
-  rowText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
-  scrim: { backgroundColor: "rgba(15,18,26,0.38)", bottom: 0, left: 0, position: "absolute", right: 0, top: 0 },
-  scrollContent: { gap: 2, paddingBottom: 24, paddingHorizontal: 14, paddingTop: 28 },
-  searchLabel: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.base },
-  searchRow: {
-    alignItems: "center",
-    borderColor: colors.border,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    marginTop: 16,
-    minHeight: 40,
-    paddingHorizontal: 12,
-  },
-  unreachable: {
-    color: colors.dangerText,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.sm,
-    marginTop: 8,
-    paddingHorizontal: 8,
-  },
-  workshopButton: {
-    alignItems: "center",
-    borderColor: colors.border,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  workshopLabel: { color: colors.onGround, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "600" },
-}));

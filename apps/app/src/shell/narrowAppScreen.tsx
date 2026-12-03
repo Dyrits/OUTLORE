@@ -6,7 +6,7 @@ import type { Destination, Navigation } from "./appScreen";
 import { ChannelPane, type ChannelTabMemory } from "./channelPane";
 import { HeaderScope } from "./headerScope";
 import { PhoneErrandStarter } from "./phoneErrandStarter";
-import type { Place } from "./sidebar";
+import type { Place } from "./placeCatalog";
 
 /** Renders the active screen in a narrow window, keeping the channel and quest mounted beneath covering layers. */
 export function NarrowAppScreen({

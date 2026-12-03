@@ -18,8 +18,8 @@ import { HomeScreen } from "./homeScreen";
 import type { QuestOrigin } from "./location";
 import { NarrowAppScreen } from "./narrowAppScreen";
 import { PaneHost } from "./paneHost";
+import type { Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
-import type { Place } from "./sidebar";
 
 import type { windowViewOf } from "./windowView";
 

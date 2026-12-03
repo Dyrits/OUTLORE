@@ -1,28 +1,17 @@
 import type { MissionId, ThreadId, WorkspaceId } from "@outlore/contracts";
 import { memo, useState } from "react";
 import { type DimensionValue, View } from "react-native";
-import { CrestPill, crestKeyOf, crestPillRealmsOf, realmCardOfKey, useCrestPillStyle } from "../crest";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import { CrestSwitcher } from "../crest";
+import type { ServiceClient } from "../foundation/client";
 import { useIslandFrame } from "../foundation/islands";
-import { listedMissions } from "../foundation/queries";
-import { useServiceQuery } from "../foundation/useServiceQuery";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
 import { useRealmCreation } from "../realmManagement";
-import { realmKeyOf, useEmptyQuestRequest, useOpenInStartingRealm, useRealmListing, useRealms } from "../realms";
+import { realmKeyOf, useEmptyQuestRequest, useOpenInStartingRealm, useRealms } from "../realms";
 import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
-import { unreadCountOf } from "./chronicleFeed";
 import type { OutpostListing } from "./questTree";
 import { useRailStyles } from "./railStyles";
-import {
-  emptyActivity,
-  openActivityRow,
-  pinOutpostRequestOf,
-  pinPanesOf,
-  RealmSidebar,
-  SidebarUsage,
-} from "./realmSidebar";
-
-export type { Place } from "./placeCatalog";
+import { openActivityRow, pinPanesOf, RealmSidebar, SidebarUsage } from "./realmSidebar";
+import { useRealmSidebarData } from "./useRealmSidebarData";
 
 /** What the sidebar shows and asks: its callbacks keep one identity, so it skips rendering for another panel's change. */
 export type SidebarProps = {
@@ -45,10 +34,34 @@ export type SidebarProps = {
   /** Opens the Workshop, or from it goes back to where the owner was before. */
   onWorkshop: () => void;
   /** Opens Quick open, whose search field the sidebar carries. */
-  onOpenQuickOpen?: () => void;
+  onOpenQuickOpen: () => void;
   openMission: MissionId | null;
   /** The errand open in the open quest, or null for the quest itself. */
   openThread: ThreadId | null;
+};
+
+/** The sidebar's props with each opening action wrapped to put the floating sidebar away as it acts. */
+export const withSidebarClosed = (
+  props: Omit<SidebarProps, "hasLeftDivider" | "width">,
+  closeSidebar: () => void,
+): Omit<SidebarProps, "hasLeftDivider" | "width"> => {
+  const choosing =
+    <Args extends unknown[]>(action: (...args: Args) => void) =>
+    (...args: Args) => {
+      closeSidebar();
+      action(...args);
+    };
+  return {
+    ...props,
+    onOpenArchive: choosing(props.onOpenArchive),
+    onOpenChannel: choosing(props.onOpenChannel),
+    onOpenChronicle: choosing(props.onOpenChronicle),
+    onOpenLore: choosing(props.onOpenLore),
+    onOpenMission: choosing(props.onOpenMission),
+    onOpenQuickOpen: choosing(props.onOpenQuickOpen),
+    onOpenThread: choosing(props.onOpenThread),
+    onWorkshop: choosing(props.onWorkshop),
+  };
 };
 
 /** The Realm's sidebar: what needs the owner and what runs, the Pins, the Outposts line, the usage, and at the foot the Crests and the Workshop. */
@@ -76,23 +89,25 @@ function SidebarOfRealm({
 }: SidebarProps) {
   const rail = useRailStyles();
   const islands = useIslandFrame();
-  const crestPillStyle = useCrestPillStyle();
-  const { activeRealm, activeRealmId, isUnreachable, realms, switchRealm } = useRealms();
   const { open: openRealmCreation } = useRealmCreation();
-  const { data } = useRealmListing(client, listedMissions);
-  const { data: activity } = useServiceQuery(client, { _tag: "ReadRealmActivity", realmId: activeRealmId });
-  const { data: chronicle } = useServiceQuery(client, { _tag: "ReadChronicle", realmId: activeRealmId });
+  const {
+    activeRealm,
+    activity,
+    chronicleAttentionCount,
+    failure,
+    isUnreachable,
+    missions,
+    outposts,
+    pinOutpost,
+    realms,
+    switchRealm,
+    tryRequest,
+    unpinQuest,
+  } = useRealmSidebarData(client, true);
   const emptyQuestRequest = useEmptyQuestRequest();
   const openInStartingRealm = useOpenInStartingRealm();
   const { open: openRitualForm } = useRitualFormNavigation();
   const [isCreating, setIsCreating] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-  const outposts = data?.workspaces ?? [];
-  // A refusal of a start or a pin shows above the Crests, where the owner's eye is.
-  const tryRequest = (request: Promise<unknown>) => {
-    setFailure(null);
-    request.catch((reason) => setFailure(messageOf(reason)));
-  };
   const startQuest = (outpostId: WorkspaceId | null) => {
     const creation = client.request(emptyQuestRequest(outpostId));
     tryRequest(openInStartingRealm(creation, (started) => onOpenMission(started.missionId)));
@@ -100,26 +115,22 @@ function SidebarOfRealm({
   return (
     <View style={{ width }}>
       <RealmSidebar
-        activity={activity ?? emptyActivity}
+        activity={activity}
         bottomSlot={
-          <CrestPill
-            activeKey={crestKeyOf(activeRealm)}
+          <CrestSwitcher
+            activeRealm={activeRealm}
             onAddRealm={openRealmCreation}
-            onSelectRealm={(key) => {
-              const target = realmCardOfKey(realms, key);
-              if (target !== null) switchRealm(target);
-            }}
-            realms={crestPillRealmsOf(realms)}
-            style={crestPillStyle}
+            realms={realms}
+            switchRealm={switchRealm}
           />
         }
-        chronicleAttentionCount={unreadCountOf(chronicle ?? [])}
+        chronicleAttentionCount={chronicleAttentionCount}
         crest={activeRealm.crest}
         frameStyle={[rail.sidebarDesktop, hasLeftDivider && rail.sidebarLeftDivider, islands?.island]}
         hostName={activeRealm.hostName}
         isUnreachable={isUnreachable}
         isWorkshopOpen={isWorkshopOpen}
-        missions={data?.missions ?? []}
+        missions={missions}
         notice={failure}
         onNewOutpost={() => setIsCreating(true)}
         onNewQuestInBorderlands={() => startQuest(null)}
@@ -143,8 +154,8 @@ function SidebarOfRealm({
         onOpenQuickOpen={onOpenQuickOpen}
         onOpenRow={(row) => openActivityRow(row, { onOpenMission, onOpenThread })}
         onOpenWorkshop={onWorkshop}
-        onPinOutpost={(outpostId, isPinned) => tryRequest(client.request(pinOutpostRequestOf(outpostId, isPinned)))}
-        onUnpinQuest={(missionId) => tryRequest(client.request({ _tag: "PinQuest", isPinned: false, missionId }))}
+        onPinOutpost={pinOutpost}
+        onUnpinQuest={unpinQuest}
         outposts={outposts}
         pinPanes={pinPanesOf(client, activeRealm.hostId)}
         realmName={activeRealm.name}

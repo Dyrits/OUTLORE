@@ -5,8 +5,8 @@ import type { RitualFormTarget } from "../rituals/ritualFormNavigation";
 import type { SettingsSectionId } from "../settings/settingsSections";
 import type { Location, navigate, QuestOrigin } from "./location";
 import { detailsModeOf } from "./navigation";
+import type { Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
-import type { Place } from "./sidebar";
 import { windowViewOf } from "./windowView";
 
 /** Builds stable navigation, sidebar, details, and view objects for the main app window. */

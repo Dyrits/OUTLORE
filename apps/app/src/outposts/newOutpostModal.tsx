@@ -1,17 +1,11 @@
-import { type CreateRepositoryOutpost, type OutpostArchivePreview, outpostSlugOf } from "@outlore/contracts";
-import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { messageOf } from "../foundation/client";
 import { useTheme } from "../foundation/theme";
-import { creationRealmIdOf, useRealms } from "../realms";
 import { FolderPicker } from "./folderPicker";
-import { newOutpostRequestOf } from "./newOutpostRequest";
-import { folderNameOf } from "./outpostLabels";
 import { useOutpostModalStyles } from "./outpostModalStyles";
-import { proposedOutpostOf } from "./outpostRecovery";
 import { OutpostRecoveryModal } from "./outpostRecoveryModal";
-import { type OutpostSource, OutpostSourceChoices } from "./outpostSourceChoices";
+import { OutpostSourceChoices } from "./outpostSourceChoices";
+import { useNewOutpostForm } from "./useNewOutpostForm";
 
 /** An outpost being made: named. The path is empty until a folder is chosen, and stays so for an outpost tied to none. */
 export type NewOutpost = { name: string; path: string };
@@ -36,109 +30,38 @@ export function NewOutpostModal({
 }) {
   const { colors } = useTheme();
   const local = useOutpostModalStyles();
-  const { activeRealmId, hasActiveRealmCard } = useRealms();
-  const realmId = creationRealmIdOf({ activeRealmId, hasActiveRealmCard });
-  const [editing, setEditing] = useState(initial);
-  const [isChoosingSource, setIsChoosingSource] = useState(!isFolderRequired);
-  const [source, setSource] = useState<OutpostSource>("Folder");
-  const [repository, setRepository] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [isPicking, setIsPicking] = useState(false);
-  const [isBusy, setBusy] = useState(false);
-  const [isDuplicate, setDuplicate] = useState(false);
-  const [archived, setArchived] = useState<OutpostArchivePreview | null>(null);
-  const isClone = source === "GitHub" || source === "GitUrl";
-  const isRepository = source === "Project" || isClone;
-  const proposed = source === "Folder" ? proposedOutpostOf(editing) : { ...editing, name: outpostSlugOf(editing.name) };
-  const repositorySource: (typeof CreateRepositoryOutpost.Type)["source"] | null =
-    source === "Project"
-      ? { _tag: "Project" }
-      : source === "GitHub"
-        ? { _tag: "GitHub", repository }
-        : source === "GitUrl"
-          ? { _tag: "GitUrl", url: repository }
-          : null;
-  const isReady =
-    !isChoosingSource &&
-    proposed.name !== "" &&
-    (source === "Empty" || proposed.path !== "") &&
-    (!isClone || repository.trim() !== "") &&
-    !isBusy;
-  const complete = () => {
-    onCreated?.(proposed);
-    onCancel();
-  };
-  const cancel = () => {
-    if (!isBusy) onCancel();
-  };
-  const create = async (shouldAllowDuplicateName = false) => {
-    if (!isReady) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const name = proposed.name;
-      const allowDuplicateName = shouldAllowDuplicateName;
-      const outcome =
-        repositorySource === null
-          ? await client.request(
-              newOutpostRequestOf({
-                allowDuplicateName,
-                folder: source === "Empty" ? null : proposed.path,
-                name,
-                realmId,
-                repository: null,
-              }),
-            )
-          : await client.request(
-              newOutpostRequestOf({
-                allowDuplicateName,
-                folder: null,
-                name,
-                realmId,
-                repository: { parent: proposed.path, source: repositorySource },
-              }),
-            );
-      if (outcome?._tag === "ArchivedMatch") {
-        setArchived(outcome.archived);
-        return;
-      }
-      if (outcome?._tag === "NameTaken") {
-        setDuplicate(true);
-        return;
-      }
-      complete();
-    } catch (reason) {
-      setError(messageOf(reason));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const choose = (path: string) => {
-    setIsPicking(false);
-    setError(null);
-    setDuplicate(false);
-    setEditing({
-      ...editing,
-      name: source === "Folder" && editing.name.trim() === "" ? folderNameOf(path) : editing.name,
-      path,
-    });
-  };
-  const chooseSource = (next: OutpostSource) => {
-    setIsChoosingSource(false);
-    if (next !== source) {
-      setSource(next);
-      setEditing({ ...editing, path: "" });
-      setRepository("");
-      setDuplicate(false);
-      setError(null);
-    }
-  };
+  const {
+    archived,
+    backToSources,
+    cancel,
+    changeName,
+    changeRepository,
+    choose,
+    chooseSource,
+    closeFolderPicker,
+    complete,
+    create,
+    dismissRecovery,
+    editing,
+    error,
+    isBusy,
+    isChoosingSource,
+    isClone,
+    isDuplicate,
+    isPicking,
+    isReady,
+    isRepository,
+    openFolderPicker,
+    proposed,
+    repository,
+    source,
+  } = useNewOutpostForm({ client, initial, isFolderRequired, onCancel, onCreated });
   if (archived !== null)
     return (
       <OutpostRecoveryModal
         client={client}
         initial={archived}
-        onCancel={() => setArchived(null)}
+        onCancel={dismissRecovery}
         onRecovered={complete}
         proposed={proposed}
       />
@@ -169,11 +92,7 @@ export function NewOutpostModal({
                     autoCorrect={false}
                     autoFocus
                     editable={!isBusy}
-                    onChangeText={(value) => {
-                      setRepository(value);
-                      setDuplicate(false);
-                      setError(null);
-                    }}
+                    onChangeText={changeRepository}
                     placeholder={source === "GitHub" ? "owner/repo" : "https://host/owner/repo.git"}
                     placeholderTextColor={colors.placeholder}
                     spellCheck={false}
@@ -194,7 +113,7 @@ export function NewOutpostModal({
                   <Pressable
                     accessibilityRole="button"
                     disabled={isBusy}
-                    onPress={() => setIsPicking(true)}
+                    onPress={openFolderPicker}
                     style={local.menuButton}
                   >
                     <Text style={local.menuButtonText}>
@@ -211,11 +130,7 @@ export function NewOutpostModal({
                     autoFocus={!isClone}
                     editable={!isBusy}
                     maxLength={80}
-                    onChangeText={(name) => {
-                      setEditing({ ...editing, name });
-                      setDuplicate(false);
-                      setError(null);
-                    }}
+                    onChangeText={changeName}
                     placeholder="Name the outpost"
                     placeholderTextColor={colors.placeholder}
                     style={local.nameInput}
@@ -235,7 +150,7 @@ export function NewOutpostModal({
                 <Pressable
                   accessibilityRole="button"
                   disabled={isBusy}
-                  onPress={isFolderRequired ? cancel : () => setIsChoosingSource(true)}
+                  onPress={isFolderRequired ? cancel : backToSources}
                   style={local.menuButton}
                 >
                   <Text style={local.menuButtonText}>{isFolderRequired ? "Cancel" : "Back"}</Text>
@@ -263,7 +178,7 @@ export function NewOutpostModal({
           )}
         </ScrollView>
       </View>
-      {isPicking && <FolderPicker client={client} onCancel={() => setIsPicking(false)} onChoose={choose} />}
+      {isPicking && <FolderPicker client={client} onCancel={closeFolderPicker} onChoose={choose} />}
     </Modal>
   );
 }

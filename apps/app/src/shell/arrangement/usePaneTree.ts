@@ -1,31 +1,18 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type Arrangement, type DropEdge, minPaneWidth } from "./arrangement";
 import type { LayoutBounds, PaneSlot, SplitDivider } from "./arrangementLayout";
 import { type FoldedNotches, foldedNotchesOf } from "./arrangementNotches";
 import type { OpenResult } from "./arrangementOpening";
 import { type ArrangementStorage, loadArrangement } from "./arrangementStore";
+import { firstOpenedStateOf } from "./paneTreeEdits";
 import {
-  equalizedStateOf,
-  expandedStateOf,
-  firstOpenedStateOf,
-  openedBesideStateOf,
-  replacedStateOf,
-} from "./paneTreeEdits";
-import {
-  closedStateOf,
-  droppedStateOf,
-  focusedStateOf,
-  foldedStateOf,
-  openedStateOf,
   type PaneTreeState,
-  type PersistMode,
   paneLayoutOf,
-  resizedStateOf,
   type ScopedPaneTreeState,
   shownStateOf,
-  splitStateOf,
   stateForScope,
 } from "./paneTreeState";
+import { usePaneTreeActions } from "./usePaneTreeActions";
 import { usePaneTreeSaving } from "./usePaneTreeSaving";
 
 /** Options configuring the quest pane tree hook and its backing persistence. */
@@ -149,95 +136,8 @@ export function usePaneTree({
     transientPaneIds,
   });
 
-  const commitTransition = useCallback(
-    (
-      updater: (current: PaneTreeState) => PaneTreeState,
-      persistMode: PersistMode = "immediate",
-    ): ScopedPaneTreeState | null => {
-      const current = stateRef.current;
-      if (current.scopeKey !== scopeKey) return null;
-      const changed = updater(current);
-      if (changed === current) return null;
-      const next: ScopedPaneTreeState = { ...changed, persistMode, revision: current.revision + 1, scopeKey };
-      stateRef.current = next;
-      setState(next);
-      return next;
-    },
-    [scopeKey],
-  );
-
-  const open = useCallback(
-    (sourcePaneId: string, newPaneId: string): OpenResult => {
-      const current = stateRef.current;
-      const outcome = openedStateOf(current, sourcePaneId, newPaneId);
-      if (outcome.state !== current && current.scopeKey === scopeKey) {
-        const next: ScopedPaneTreeState = {
-          ...outcome.state,
-          persistMode: "immediate",
-          revision: current.revision + 1,
-          scopeKey,
-        };
-        stateRef.current = next;
-        setState(next);
-        openedPaneIdsRef.current.add(newPaneId);
-      }
-      return outcome.result;
-    },
-    [scopeKey],
-  );
-
-  const splitDown = useCallback(
-    (sourcePaneId: string, newPaneId: string) => {
-      const next = commitTransition((current) => splitStateOf(current, sourcePaneId, newPaneId));
-      if (next !== null) openedPaneIdsRef.current.add(newPaneId);
-    },
-    [commitTransition],
-  );
-
-  const dropOnEdge = useCallback(
-    (draggedPaneId: string, targetPaneId: string, edge: DropEdge) =>
-      commitTransition((current) => droppedStateOf(current, draggedPaneId, targetPaneId, edge)),
-    [commitTransition],
-  );
-
-  const close = useCallback(
-    (paneId: string) => commitTransition((current) => closedStateOf(current, paneId)),
-    [commitTransition],
-  );
-
-  const fold = useCallback(
-    (paneId: string) => commitTransition((current) => foldedStateOf(current, paneId)),
-    [commitTransition],
-  );
-
-  const activatePane = useCallback(
-    (paneId: string) => commitTransition((current) => focusedStateOf(current, paneId)),
-    [commitTransition],
-  );
-
-  const equalize = useCallback(() => commitTransition((current) => equalizedStateOf(current)), [commitTransition]);
-
-  const expand = useCallback(
-    (paneId: string) => commitTransition((current) => expandedStateOf(current, paneId)),
-    [commitTransition],
-  );
-
-  const replace = useCallback(
-    (targetPaneId: string, newPaneId: string) =>
-      commitTransition((current) => replacedStateOf(current, targetPaneId, newPaneId)),
-    [commitTransition],
-  );
-
-  const openBeside = useCallback(
-    (paneId: string) => commitTransition((current) => openedBesideStateOf(current, paneId)),
-    [commitTransition],
-  );
-
-  const resize = useCallback(
-    (divider: SplitDivider, firstFraction: number) =>
-      commitTransition((current) => resizedStateOf(current, divider, firstFraction), "debounced"),
-    [commitTransition],
-  );
+  const { close, dropOnEdge, equalize, expand, focus, fold, open, openBeside, replace, resize, reveal, splitDown } =
+    usePaneTreeActions({ openedPaneIdsRef, scopeKey, setState, stateRef });
 
   const computed = useMemo(() => paneLayoutOf(state, bounds, minimumWidth), [bounds, minimumWidth, state]);
   const notches = useMemo(
@@ -254,7 +154,7 @@ export function usePaneTree({
     dropOnEdge,
     equalize,
     expand,
-    focus: activatePane,
+    focus,
     fold,
     folded: computed.folded,
     notches,
@@ -263,7 +163,7 @@ export function usePaneTree({
     recency: state.recency,
     replace,
     resize,
-    reveal: activatePane,
+    reveal,
     slots: computed.slots,
     splitDown,
   };

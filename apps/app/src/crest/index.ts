@@ -8,4 +8,5 @@ export {
 } from "./crestPillPreference";
 export { crestKeyOf, crestPillRealmsOf, realmCardOfKey } from "./crestPillRealms";
 export { shuffleCrest } from "./crestRules";
+export { CrestSwitcher } from "./crestSwitcher";
 export { CrestView } from "./crestView";

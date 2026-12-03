@@ -5,10 +5,11 @@ import { headerIconTarget } from "../conversation/mobileHeader";
 import { CrestView } from "../crest";
 import { useIslandFrame } from "../foundation/islands";
 import type { PhoneHeader } from "../foundation/shellContext";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 import { HeaderSeparator, QuestPanelButton } from "../ui/questHeaderButtons";
 import { UpdateNotice } from "../updates";
 import { PhoneIcon } from "./phoneIcons";
+import { useTopBarStyles } from "./topBarStyles";
 
 // The window's top bar: the host menu, the spending, the quest panel's icon, and the column that
 // holds the quest panel.
@@ -33,7 +34,7 @@ export const questColumnWidth = 360;
 
 /** The icon of a window with its left panel: the rail's collapse and expand button. */
 export function PanelIcon({ side = "left" }: { side?: "left" | "right" }) {
-  const local = useLocalStyles();
+  const local = useTopBarStyles();
   return (
     <View style={[local.panelIcon, side === "right" && local.panelIconRight]}>
       <View style={side === "left" ? local.panelIconLeft : local.panelIconEnd} />
@@ -53,7 +54,7 @@ export const TopBar = memo(function TopBar({
   /** The button that pins or unpins the overlay sidebar, on the side the sidebar belongs to; none when it is docked. */
   sidebar?: { isPinned: boolean; onToggle: () => void; side: "left" | "right" };
 }) {
-  const local = useLocalStyles();
+  const local = useTopBarStyles();
   const islands = useIslandFrame();
   // On the Islands canvas, the canvas's own color would hide the pressed state.
   const isOnCanvas = islands !== null;
@@ -128,7 +129,7 @@ export function NarrowTopBar({
   title: string | null;
 }) {
   const { colors } = useTheme();
-  const local = useLocalStyles();
+  const local = useTopBarStyles();
   return (
     <View style={[local.topBar, local.narrowBar]}>
       <Pressable
@@ -191,7 +192,7 @@ export function QuestColumn({
   /** The column's width on a wide window. */
   width: number;
 }) {
-  const local = useLocalStyles();
+  const local = useTopBarStyles();
   const islands = useIslandFrame();
   if (isWide)
     return (
@@ -222,47 +223,3 @@ export function QuestColumn({
     </View>
   );
 }
-
-const useLocalStyles = makeThemedStyles((colors) => ({
-  crumbCurrent: { color: colors.onGround },
-  crumbPinned: { paddingLeft: 6 },
-  crumbText: { fontFamily: fonts.sans, fontSize: fontSizes.lg },
-  narrowActions: { alignItems: "center", flexDirection: "row" },
-  narrowBar: { height: 52 },
-  narrowIcon: { alignItems: "center", borderRadius: radii.pill, height: 38, justifyContent: "center", width: 38 },
-  narrowTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "600" },
-  narrowTitleBox: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8, minWidth: 0 },
-  panelIcon: {
-    borderColor: colors.onGround,
-    borderRadius: 3,
-    borderWidth: 1.5,
-    flexDirection: "row",
-    height: 13,
-    overflow: "hidden",
-    width: 16,
-  },
-  panelIconEnd: { borderColor: colors.onGround, borderLeftWidth: 1.5, marginLeft: "auto", width: 5 },
-  panelIconLeft: { borderColor: colors.onGround, borderRightWidth: 1.5, width: 5 },
-  panelIconRight: { justifyContent: "flex-end" },
-  questBody: { backgroundColor: colors.page, flex: 1 },
-  questClose: { color: colors.highlight, fontSize: fontSizes.base, paddingHorizontal: 4 },
-  questColumn: { borderColor: colors.edge, borderLeftWidth: 1 },
-  questColumnIsland: { borderLeftWidth: 0 },
-  questColumnNarrow: { flex: 1 },
-  spacer: { flex: 1 },
-  topBar: {
-    alignItems: "center",
-    backgroundColor: colors.sidebar,
-    borderBottomColor: colors.edge,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    height: 40,
-    paddingHorizontal: 10,
-  },
-  topBarIsland: { backgroundColor: "transparent", borderBottomWidth: 0 },
-  topBarTitle: { paddingLeft: 82 },
-  topIcon: { alignItems: "center", borderRadius: radii.sm, height: 28, justifyContent: "center", width: 28 },
-  topIconActive: { backgroundColor: colors.ground },
-  topIconOnCanvas: { backgroundColor: colors.controlActive },
-}));
