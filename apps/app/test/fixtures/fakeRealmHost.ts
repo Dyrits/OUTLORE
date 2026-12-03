@@ -42,6 +42,7 @@ export async function connectFakeHost(
   options: {
     readonly shouldDeferList?: boolean;
     readonly shouldDeferUpdate?: boolean;
+    readonly shouldRejectStart?: boolean;
     readonly shouldRejectUpdate?: boolean;
   } = {},
 ): Promise<FakeHost> {
@@ -77,6 +78,11 @@ export async function connectFakeHost(
           return;
         }
         if (frame.request._tag === "StartEmptyQuest") {
+          if (options.shouldRejectStart === true) {
+            const error = { kind: "ExecutionFailure", message: "No room for a quest" };
+            queueMicrotask(() => handlers?.onText(JSON.stringify({ _tag: "Failure", error, id: frame.id })));
+            return;
+          }
           const missionId = `quest-${deferredStarts.length + 1}`;
           const value = { missionId, threadId: `top-${missionId}` };
           deferredStarts.push(() => handlers?.onText(JSON.stringify({ _tag: "Success", id: frame.id, value })));

@@ -40,3 +40,10 @@ Live window, narrow web viewport, and Android device or emulator checks: the sid
 - The panes sheet needs a device store holding a multi-pane Arrangement: narrow the desktop window after arranging a quest, or open the app in a phone-width browser on the same device.
 - The desktop Quick open mount (Batch 7) will give the same rules a window-centered form; the phone keeps its own entry point (the side menu's Search) and its own files (`phoneQuickOpen.tsx`, `phoneQuickOpenRules.ts`).
 - The Arrangement's pane ids are thread ids and the quest's root pane is its `topThreadId`; Batch 8's desktop wiring must use the same ids and the same host key (`activeRealm.hostId`) for a quest's arrangement to travel between the wide and narrow windows of one device.
+
+## After PR #25's review (CHG-0914, 2026-12-03)
+
+- **C2**: the restore the pending quest waits for is now unit-run: `apps/app/test/shell/useRealmLocations.test.ts` shows that a Realm switch from Home or the Chronicle restores a location of its own. The effect inside `narrowShell.tsx` that opens the quest is still reviewed only.
+- **C4**: `phonePanesRules.test.ts` now also shows that a desktop split of the channel beside one pane keeps its shape and the channel's fold when the phone shows another pane, and the new `usePhonePanes.test.ts` that a panes sheet does not follow the owner into another quest.
+- **C6**: still not run, and it now includes the panes sheet as a modal dialog (its place on Android with the system bars, and its focus on web).
+

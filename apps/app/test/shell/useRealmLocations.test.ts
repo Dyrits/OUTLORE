@@ -83,3 +83,22 @@ describe("switching Realm while a restore is pending", () => {
     expect(mounted.viewOf().location.openMission).toBe("forge-quest");
   });
 });
+
+describe("switching Realm from a screen that shows nothing of a Realm", () => {
+  it("restores a location of its own on every switch, which is what the phone's pending quest waits for", async () => {
+    const studio = await connectHost("studio", ["iskios", "forge"]);
+    const mounted = await mountLocations("studio", studio);
+    for (const [place, realmId] of [
+      ["Home", "forge"],
+      ["Chronicle", "iskios"],
+      ["Chronicle", "forge"],
+    ] as const) {
+      await mounted.perform((view) => view.dispatch({ place, type: "place" }));
+      const left = mounted.viewOf().location;
+
+      await mounted.perform(() => mounted.switchTo(realmId));
+
+      expect(mounted.viewOf().location).not.toBe(left);
+    }
+  });
+});

@@ -98,6 +98,22 @@ export const phoneBackOf = (
   return null;
 };
 
+/** What closes one layer that hides the bar: a navigation event, or closing the quest panel. */
+export type PhoneBarCover = NavigationEvent | { type: "closeDetails" };
+
+/**
+ * What closes everything that hides the bar, topmost first: a Ritual form, the New errand starter, and the quest panel,
+ * which may still be open beneath a form. None of them changes the quest or screen on show, so a chooser opened with them
+ * stays open.
+ */
+export const barCoversOf = (location: Location, isDetailsOpen: boolean): ReadonlyArray<PhoneBarCover> => {
+  const covers: Array<PhoneBarCover> = [];
+  if (location.ritualForm !== null) covers.push({ target: null, type: "ritualForm" });
+  if (location.isErrandStarterOpen) covers.push({ isOpen: false, type: "errandStarter" });
+  if (isDetailsOpen) covers.push({ type: "closeDetails" });
+  return covers;
+};
+
 /** What choosing the Chronicle tab asks of the window: the other tabs choose through `tappedTabOf`. */
 export const chronicleEvent: NavigationEvent = { place: "Chronicle", type: "place" };
 

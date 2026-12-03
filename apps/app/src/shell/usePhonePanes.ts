@@ -44,7 +44,9 @@ export function usePhonePanes({
   const { openCount, openMission, openThread } = location;
   const detail =
     questDetail !== null && openMission !== null && questDetail.mission.id === openMission ? questDetail : null;
-  const [sheet, setSheet] = useState<{ panes: ReadonlyArray<string> } | null>(null);
+  const [sheet, setSheet] = useState<{ missionId: MissionId; panes: ReadonlyArray<string> } | null>(null);
+  // A sheet belongs to the quest it was opened for, and never lists its panes under another quest's title.
+  const shownSheet = sheet !== null && detail !== null && sheet.missionId === detail.mission.id ? sheet : null;
   // The open the pane step has already acted on, so a rerender or a refetch never repeats it.
   const steppedRef = useRef<{ missionId: MissionId; openCount: number } | null>(null);
   const recordedRef = useRef<string | null>(null);
@@ -69,12 +71,10 @@ export function usePhonePanes({
     });
     steppedRef.current = { missionId: openMission, openCount };
     const memory = paneMemoryOf(saved, rootPaneId);
-    if (memory.kind === "restore") {
-      // The quest opens as it was left; a thread the owner already chose keeps its place.
-      if (openThread === null) dispatch({ id: ThreadId.make(memory.paneId), missionId: openMission, type: "thread" });
-      return;
-    }
-    if (memory.kind === "sheet") setSheet({ panes: memory.panes });
+    setSheet(memory.kind === "sheet" ? { missionId: openMission, panes: memory.panes } : null);
+    // The quest opens as it was left; a thread the owner already chose keeps its place.
+    if (memory.kind === "restore" && openThread === null)
+      dispatch({ id: ThreadId.make(memory.paneId), missionId: openMission, type: "thread" });
   }, [detail, dispatch, hostKey, openCount, openMission, openThread]);
 
   useEffect(() => {
@@ -88,9 +88,8 @@ export function usePhonePanes({
     saveArrangement(hostKey, openMission, record);
   }, [detail, hostKey, openMission, openThread]);
 
-  const isSheetOpen = sheet !== null && detail !== null;
   const openPane = (paneId: string) => {
-    if (sheet === null || openMission === null) return;
+    if (shownSheet === null || openMission === null) return;
     const saved = loadArrangement(hostKey, openMission, null);
     if (saved !== null) saveArrangement(hostKey, openMission, chosenPaneSavedOf(saved, paneId));
     setSheet(null);
@@ -99,12 +98,12 @@ export function usePhonePanes({
 
   return {
     closeSheet: () => setSheet(null),
-    isSheetOpen,
+    isSheetOpen: shownSheet !== null,
     openPane,
     sheetRows:
-      sheet !== null && detail !== null
-        ? paneRowsOf(sheet.panes, detail.threads, detail.mission.topThreadId, detail.mission.title)
+      shownSheet !== null && detail !== null
+        ? paneRowsOf(shownSheet.panes, detail.threads, detail.mission.topThreadId, detail.mission.title)
         : [],
-    sheetTitle: sheet !== null && detail !== null ? detail.mission.title : null,
+    sheetTitle: shownSheet !== null && detail !== null ? detail.mission.title : null,
   };
 }
