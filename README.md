@@ -5,13 +5,21 @@ A local-first desktop workspace for working with AI agents across twelve harness
 Keep a piece of work in one quest, delegate parts of it into errands, and choose the harness, model, account, and effort for each thread.
 Follow quests and errands side by side in conversation panes, answer approval requests from one Chronicle, and hand a thread over to another harness with its history intact.
 
-Outlore is in **alpha** (currently 0.2.14-Pre-Alpha) and serves one user.
+> [!WARNING]
+> **Use [0.2.15-Pre-Alpha](https://github.com/Dyrits/OUTLORE/releases/tag/0.2.15-Pre-Alpha).**
+> 0.3.0-Experimental is newer, but it is rough and not recommended.
+>
+> - On macOS and Android, 0.2.15-Pre-Alpha offers 0.3.0-Experimental as an update: do not install it.
+> - 0.2.15-Pre-Alpha cannot safely read data that 0.3.0-Experimental has upgraded. To go back, restore the copy that the upgrade saved in the data folder's `backups/`.
+> - The hosted web app follows the newest release, so with a 0.2.15-Pre-Alpha host, use the desktop or Android app of that same release.
+
+Outlore is in early development and serves one user.
 Until the first stable release, what you save (settings, quests, accounts) is not guaranteed to carry over from one release to the next; each release's notes list its breaking changes.
 Open **Workshop → Remote access → Pair a device** on the host to use it from another desktop app, a web browser, or the Android app through an end-to-end encrypted relay.
 Push notifications, multiplayer, daily background check-ins, computer use, and Craft workflow automation remain planned work, and a background host and a merge button for a thread's own copy are not built yet.
 See the [work in progress](documentation/work-in-progress.md) for current verification and unfinished acceptance checks.
 
-[Download installers](https://github.com/Dyrits/OUTLORE/releases) · [Report an issue](https://github.com/Dyrits/OUTLORE/issues) · [Documentation](#documentation)
+[Download 0.2.15-Pre-Alpha (recommended)](https://github.com/Dyrits/OUTLORE/releases/tag/0.2.15-Pre-Alpha) · [All releases](https://github.com/Dyrits/OUTLORE/releases) · [Report an issue](https://github.com/Dyrits/OUTLORE/issues) · [Documentation](#documentation)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="documentation/readme/quest-dark.png">
@@ -205,7 +213,7 @@ The [glossary](documentation/glossary.md) explains the full vocabulary and the t
 
 ## Install and start
 
-Download an installer from [GitHub Releases](https://github.com/Dyrits/OUTLORE/releases); every release so far is a prerelease.
+Download an installer from [GitHub Releases](https://github.com/Dyrits/OUTLORE/releases), preferably [0.2.15-Pre-Alpha](https://github.com/Dyrits/OUTLORE/releases/tag/0.2.15-Pre-Alpha); every release so far is a prerelease.
 Manual builds are also available from the **Artifacts** section of the [desktop workflow](https://github.com/Dyrits/OUTLORE/actions/workflows/package.yml); these expire after 14 days.
 
 | Platform | Build | Installer |
