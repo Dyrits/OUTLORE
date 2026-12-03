@@ -9,6 +9,7 @@ import {
   WorkspaceId,
 } from "./ids.ts";
 import { LoreKind, LoreScope, LoreStateFilter } from "./lore.ts";
+import { RequestId } from "./records.ts";
 import { MessageText } from "./texts.ts";
 
 // Request tags such as "ListIntel" are wire names kept as `intel`; the constants follow the code.
@@ -27,6 +28,7 @@ export const SaveLoreEntry = Schema.TaggedStruct("SaveIntel", {
   kind: LoreKind,
   /** The active Realm whose scope the lore belongs to. */
   realmId: RealmId,
+  requestId: RequestId,
   text: MessageText,
 });
 /** The owner pins a lore entry so it never fades, or unpins it. */

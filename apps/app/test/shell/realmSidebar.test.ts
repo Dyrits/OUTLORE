@@ -11,6 +11,7 @@ import { createElement, isValidElement, type ReactElement, type ReactNode } from
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ThemeProvider } from "../../src/foundation/theme";
+import { quickOpenShortcutLabelOf, shortcutPlatformOf } from "../../src/shell/quickOpen/quickOpenShortcuts";
 import { RealmSidebar, type RealmSidebarProps } from "../../src/shell/realmSidebar";
 import { ActivitySection } from "../../src/shell/realmSidebar/activitySection";
 import { filterOutposts, type OutpostLineItem, orderOutpostLine } from "../../src/shell/realmSidebar/outpostLineRules";
@@ -210,7 +211,7 @@ describe("rendering the Realm sidebar", () => {
       "UsageRingSlot",
       "Chronicle, 4 unread",
       "Search…",
-      "⌘K",
+      quickOpenShortcutLabelOf("quick-open", shortcutPlatformOf()),
       "Needs you",
       "Approve release notes",
       'aria-label="Approve release notes, Attention, Borderlands, 5 minutes ago"',

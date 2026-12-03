@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import { fontSizes, fonts, makeThemedStyles, outlineOf } from "../foundation/theme";
+import { radioGroupKeysOf, radioTabStopOf } from "./radioKeys";
 
 /** One step on an ordered scale, such as effort: a line with a stop per option and the chosen one filled. */
 export function Steps<T extends string>({
@@ -21,10 +22,15 @@ export function Steps<T extends string>({
 }) {
   const local = useLocalStyles();
   return (
-    <View accessibilityLabel={accessibilityLabel} accessibilityRole="radiogroup" style={local.steps}>
+    <View
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="radiogroup"
+      style={local.steps}
+      {...radioGroupKeysOf(options, onChange)}
+    >
       <View style={[local.stepsLine, { left: `${50 / options.length}%`, right: `${50 / options.length}%` }]} />
       <View style={local.stepsRow}>
-        {options.map((option) => {
+        {options.map((option, index) => {
           const isSelected = option === value;
           return (
             <Pressable
@@ -35,6 +41,7 @@ export function Steps<T extends string>({
               key={option}
               onPress={() => onChange(option)}
               style={local.step}
+              {...radioTabStopOf(index, options.indexOf(value))}
             >
               <View style={isSelected ? local.knob : local.tick} />
               <Text numberOfLines={1} style={[local.stepText, isSelected && local.stepTextSelected]}>

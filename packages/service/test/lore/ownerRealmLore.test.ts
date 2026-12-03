@@ -16,7 +16,13 @@ describe("saving lore at the Realm scope as the owner", () => {
     const { layer } = live();
     return Effect.gen(function* () {
       const pro = yield* makeRealm("Pro");
-      const id = yield* call({ _tag: "SaveIntel", kind: "Fact", realmId: pro.id, text: " Pro bills hourly. " });
+      const id = yield* call({
+        _tag: "SaveIntel",
+        kind: "Fact",
+        realmId: pro.id,
+        requestId: crypto.randomUUID(),
+        text: " Pro bills hourly. ",
+      });
       const inPro = yield* listOf(pro.id);
       const saved = inPro.loreEntries.find((loreEntry) => loreEntry.id === id);
       expect(saved).toMatchObject({
@@ -31,6 +37,23 @@ describe("saving lore at the Realm scope as the owner", () => {
     }).pipe(Effect.provide(layer));
   });
 
+  it.live("saves a repeated request once and answers it as the first time", () => {
+    const { layer } = live();
+    return Effect.gen(function* () {
+      const request = {
+        _tag: "SaveIntel",
+        kind: "Fact",
+        realmId: defaultRealmId,
+        requestId: crypto.randomUUID(),
+        text: "The forge closes at six.",
+      } as const;
+      const first = yield* call(request);
+      expect(yield* call(request)).toBe(first);
+      const listed = yield* listOf(defaultRealmId);
+      expect(listed.loreEntries.filter((loreEntry) => loreEntry.text === request.text)).toHaveLength(1);
+    }).pipe(Effect.provide(layer));
+  });
+
   it.live("refuses an empty text with its reason", () => {
     const { layer } = live();
     return Effect.gen(function* () {
@@ -38,6 +61,7 @@ describe("saving lore at the Realm scope as the owner", () => {
         _tag: "SaveIntel",
         kind: "Fact",
         realmId: defaultRealmId,
+        requestId: crypto.randomUUID(),
         text: "   ",
       }).pipe(Effect.flip);
       expect(failure.message).toContain("empty");
@@ -51,6 +75,7 @@ describe("saving lore at the Realm scope as the owner", () => {
         _tag: "SaveIntel",
         kind: "Fact",
         realmId: RealmId.make("no-such-realm"),
+        requestId: crypto.randomUUID(),
         text: "Nothing to save here.",
       }).pipe(Effect.flip);
       expect(failure.message).toContain("no-such-realm");
@@ -68,6 +93,7 @@ describe("saving lore at the Realm scope as the owner", () => {
         _tag: "SaveIntel",
         kind: "Fact",
         realmId: pro.id,
+        requestId: crypto.randomUUID(),
         text: "Nothing to save here.",
       }).pipe(Effect.flip);
       expect(failure.message).toContain("archived");
