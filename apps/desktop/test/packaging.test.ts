@@ -55,7 +55,7 @@ describe("the installer's build configuration", () => {
     const config = configuration.join("\n");
     expect(config).toContain("from: ../../packages/service/src/harness/acpMcpBridge.mjs");
     expect(config).toContain("to: acpMcpBridge.mjs");
-    expect(readFileSync(join(desktop, "src/main.ts"), "utf8")).toContain("OUTLORE_ACP_MCP_BRIDGE");
+    expect(readFileSync(join(desktop, "src/serviceStart.ts"), "utf8")).toContain("OUTLORE_ACP_MCP_BRIDGE");
   });
 
   it("turns off, after packing, the Electron fuses the app does not need", async () => {
@@ -83,8 +83,8 @@ describe("the installer's build configuration", () => {
 
   it("needs none of the disabled fuses on any start path", () => {
     // RunAsNode: the service is an Electron utility process, not the binary started as Node.
-    expect(readFileSync(join(desktop, "src/main.ts"), "utf8")).toContain("utilityProcess.fork");
-    for (const source of ["src/main.ts", "src/preload.ts"]) {
+    expect(readFileSync(join(desktop, "src/serviceStart.ts"), "utf8")).toContain("utilityProcess.fork");
+    for (const source of ["src/main.ts", "src/preload.ts", "src/serviceStart.ts"]) {
       const text = readFileSync(join(desktop, source), "utf8");
       expect(text).not.toContain("ELECTRON_RUN_AS_NODE");
       expect(text).not.toContain("NODE_OPTIONS");
