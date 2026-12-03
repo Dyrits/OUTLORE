@@ -1,6 +1,6 @@
 # Mission tracking
 
-From 0.3.0-Alpha, the [realm-workspaces specifications](../realm-workspaces/specifications.md) (agreed, not built) put realms inside a top-level Realm and rename them Outposts, replace the sidebar described here, and move the Borderlands inside each Realm.
+From 0.3.0-Experimental, the [realm-workspaces specifications](../realm-workspaces/specifications.md) (agreed, not built) put realms inside a top-level Realm and rename them Outposts, replace the sidebar described here, and move the Borderlands inside each Realm.
 
 Technical design: [proposed blueprint](blueprint.md), including the first slice's staged acceptance.
 

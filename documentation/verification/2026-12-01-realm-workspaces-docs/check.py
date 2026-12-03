@@ -12,7 +12,7 @@ def claim(name, ok, detail=""):
     if not ok:
         failures.append(name)
 
-new_docs = [cap / "specifications.md", cap / "blueprint.md", cap / "draft.md", doc / "changelog" / "0.3.0-Alpha.md"] + sorted((doc / "architecture-decision-record").glob("003[01]-*.md"))
+new_docs = [cap / "specifications.md", cap / "blueprint.md", cap / "draft.md", doc / "changelog" / "0.3.0-Experimental.md"] + sorted((doc / "architecture-decision-record").glob("003[01]-*.md"))
 touched = new_docs + [doc / n for n in ("glossary.md", "outline.md", "requirements.md", "architecture.md", "work-in-progress.md", "backlog.md")]
 
 # C1 every relative link resolves
@@ -59,12 +59,12 @@ bp = (cap / "blueprint.md").read_text()
 rows = set(re.findall(r"^\| (\d+)\. ", bp, re.M))
 claim("C5 every agent-checkable acceptance criterion has a blueprint row", set(criteria) <= rows, f"criteria {criteria} rows {sorted(rows)}")
 
-# C6 each changelog entry of 0.3.0-Alpha has the required fields
-text = (doc / "changelog" / "0.3.0-Alpha.md").read_text()
+# C6 each changelog entry of 0.3.0-Experimental has the required fields
+text = (doc / "changelog" / "0.3.0-Experimental.md").read_text()
 entries = re.split(r"^## ", text, flags=re.M)[1:]
 fields = ("Type:", "Event:", "Scope:", "Summary:", "Reason:", "References:", "Validation:", "Not run:")
 short = [e.splitlines()[0][:12] for e in entries if not all(any(l.startswith(f) for l in e.splitlines()) for f in fields)]
-claim("C6 every 0.3.0-Alpha changelog entry has all its fields", entries and not short, ", ".join(short))
+claim("C6 every 0.3.0-Experimental changelog entry has all its fields", entries and not short, ", ".join(short))
 
 # C7 code facts the design rests on (skipped, with a note, when the code is absent)
 def read(path):

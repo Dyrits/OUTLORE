@@ -6,7 +6,7 @@ Scope: documentation and design only; no production code is written.
 
 ## What was settled and written
 
-All owner agreements are recorded in `documentation/changelog/0.3.0-Alpha.md` (`CHG-0863` to `CHG-0868`), `documentation/capabilities/realm-workspaces/specifications.md`, `documentation/capabilities/realm-workspaces/blueprint.md`, `documentation/capabilities/realm-workspaces/draft.md`, `documentation/glossary.md`, `documentation/requirements.md`, `documentation/architecture.md`, and ADRs `0030` and `0031`:
+All owner agreements are recorded in `documentation/changelog/0.3.0-Experimental.md` (`CHG-0863` to `CHG-0868`), `documentation/capabilities/realm-workspaces/specifications.md`, `documentation/capabilities/realm-workspaces/blueprint.md`, `documentation/capabilities/realm-workspaces/draft.md`, `documentation/glossary.md`, `documentation/requirements.md`, `documentation/architecture.md`, and ADRs `0030` and `0031`:
 
 - **Hierarchy & rename**: `Realm > Outpost > Quest > Errand`. Today's Realm becomes **Outpost** in one mechanical code rename first (`workspaces` keeps its table name, ADR `0030`). Each Realm lives on one host (no moving between hosts in v1), has its own Borderlands, and the migration creates one default Realm named **Iskios** holding all existing Outposts and Borderlands quests.
 - **Realm lifecycle & scopes**: unique name per host; deletable with a counted warning (non-empty Realms archive with their content and restore whole; erasing is a second explicit step; the last Realm cannot be deleted). Lore gains a Realm scope, Connectors are enabled per Realm, default Companion & presets are per Realm, Rituals stay in Outposts, and Chronicle is per Realm.

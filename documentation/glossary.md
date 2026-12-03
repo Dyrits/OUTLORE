@@ -16,7 +16,7 @@ User-authored text and historical service messages are not rewritten.
 | Top-level mission thread | Quest |
 | Model selected to do the work | Companion |
 | Thread opened beneath another thread | Errand (formerly Side-quest, renamed 2026-11-18, CHG-0449 and CHG-0456) |
-| Grouping of missions with shared lore, tied or not to a workspace | Realm (Outpost from 0.3.0-Alpha, inside a Realm) |
+| Grouping of missions with shared lore, tied or not to a workspace | Realm (Outpost from 0.3.0-Experimental, inside a Realm) |
 | Autonomous mission, with no workspace and no shared lore | A quest in the Borderlands |
 | Control conversation | Chronicler's conversation (formerly Guild Hall) |
 | Entity the user talks with in Control | Chronicler (formerly Guildmaster, CHG-0173) |
@@ -133,7 +133,7 @@ _Avoid_: Permission, access, scope
 The owner chooses a **Classic** preset or a **Custom** OKLCH theme in the Workshop, each with a dark and a light **Look** (CHG-0868, CHG-0872).
 One is the default, and any former Slate or Islands theme choice maps to One.
 Every Classic and Custom theme stays contrast-clamped for readability, and state colors never take a tint.
-From 0.3.0-Alpha each Realm has its own theme on its host.
+From 0.3.0-Experimental each Realm has its own theme on its host.
 _Avoid_: Skin, style
 
 **Classic**:
@@ -143,7 +143,7 @@ One of the seven ready-to-pick themes with official dark and light pairs: **One*
 An OKLCH theme built from one of the seven Classic base palettes with chosen hue, intensity, contrast, optional 2-to-3 stop gradient (Linear, Radial, or Angular with angle and per-stop hue and lightness), and optional grain texture, clamped to WCAG 2.1 contrast floors (CHG-0868, CHG-0877, CHG-0880).
 
 **Look**:
-A theme's dark or light variant; the owner may follow the system's. Called the color scheme in code. From 0.3.0-Alpha it is set for each Realm.
+A theme's dark or light variant; the owner may follow the system's. Called the color scheme in code. From 0.3.0-Experimental it is set for each Realm.
 _Avoid_: Mode, appearance
 
 **Iskios**:
@@ -223,8 +223,8 @@ A folder or repository on the user's computer, chosen by the user or cloned by O
 _Avoid_: Project, repo, directory
 
 **Realm**:
-Until 0.3.0-Alpha, a grouping of quests with lore shared across its quests, tied to one workspace (a repository or folder) or to none.
-From 0.3.0-Alpha (agreed, CHG-0863), a top-level workspace such as Personal or Pro: it lives on one host, has its own Crest, theme and Look, and holds Outposts and its own Borderlands. What the app calls a realm today becomes an **Outpost**.
+Until 0.3.0-Experimental, a grouping of quests with lore shared across its quests, tied to one workspace (a repository or folder) or to none.
+From 0.3.0-Experimental (agreed, CHG-0863), a top-level workspace such as Personal or Pro: it lives on one host, has its own Crest, theme and Look, and holds Outposts and its own Borderlands. What the app calls a realm today becomes an **Outpost**.
 _Avoid_: Space, profile, account (a Realm is not a sign-in)
 
 **Outpost**:
@@ -249,7 +249,7 @@ The search window opened over the panes (from the sidebar's search field, ⌘K o
 _Avoid_: Command palette, launcher
 
 **Borderlands**:
-The sidebar section and stored placement for quests with no realm (from 0.3.0-Alpha, no Outpost: each Realm has its own Borderlands).
+The sidebar section and stored placement for quests with no realm (from 0.3.0-Experimental, no Outpost: each Realm has its own Borderlands).
 These quests have their own lore and global lore.
 The desktop sidebar also opens the Borderlands conversation. [ADR 0015](architecture-decision-record/0015-realms-tied-or-not-and-one-borderlands.md)
 _Avoid_: Free Realm, Realmless
@@ -397,7 +397,7 @@ Saved facts, preferences, and decisions, each held at one lore scope. One item i
 _Avoid_: Memory, note, knowledge, intel
 
 **Lore scope**:
-Where a lore entry belongs: an errand, a quest, a realm, or global (from 0.3.0-Alpha: an errand, a quest, an Outpost, a Realm, or global).
+Where a lore entry belongs: an errand, a quest, a realm, or global (from 0.3.0-Experimental: an errand, a quest, an Outpost, a Realm, or global).
 See [lore scopes](capabilities/scoped-intel/specifications.md#scopes) for visibility and Guildmaster's access exception.
 
 **Lore kind**:

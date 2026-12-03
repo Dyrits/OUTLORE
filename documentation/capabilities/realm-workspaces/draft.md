@@ -17,7 +17,7 @@ Target hierarchy: `Realm > Outpost > Quest > Errand`.
 The agreed behavior is in the [specifications](specifications.md) (CHG-0863 to CHG-0868). Agreed in the thread and not repeated there:
 
 1. **Rename in code first**, then the new Realm ([0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md)); `workspaces` keeps its name.
-2. **Alpha version**: `0.3.0-Alpha` (the owner's proposal, to confirm at the release).
+2. **Version**: `0.3.0-Experimental` (proposed as `0.3.0-Alpha`, renamed by the owner in CHG-0929).
 3. **Order of work**: one big iteration for the whole Alpha, specified and engineered on 2026-12-01 and built in batches after the Pre-Alpha release (CHG-0870 to CHG-0906).
 4. **Sidebar mockups**: [round one](../../art-direction/2026-12-01-realm-sidebar-options.html), [round two](../../art-direction/2026-12-01-realm-sidebar-options-2.html) and [round three](../../art-direction/2026-12-01-realm-sidebar-options-3.html); they still say "Layouts" for what is now an Arrangement.
 
@@ -31,7 +31,7 @@ None for the owner. The decisions left are technical and are the blueprint's Ope
 
 ## Terms in the glossary
 
-Realm (redefined), Outpost, Crest, Arrangement, Pin and the Borderlands change are in the [glossary](../../glossary.md), marked agreed and not built until 0.3.0-Alpha.
+Realm (redefined), Outpost, Crest, Arrangement, Pin and the Borderlands change are in the [glossary](../../glossary.md), marked agreed and not built until 0.3.0-Experimental.
 
 ## Migration sketch
 

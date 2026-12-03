@@ -21,7 +21,7 @@ Date: 2026-12-02. Starting revision: `27ceba3a` (`worktree/realms-redesign-batch
 
 ## After review (CHG-0911, 2026-12-03)
 
-- C1, C2 and C5 did not hold in full: the ring's popover painted under the search row and the body, the refusal above the dock had no vertical anchor, and an action's chord did nothing while the query hid its row. [CHG-0911](../changelog/0.3.0-Alpha.md) fixes these with the other findings of the review of PR #22.
+- C1, C2 and C5 did not hold in full: the ring's popover painted under the search row and the body, the refusal above the dock had no vertical anchor, and an action's chord did nothing while the query hid its row. [CHG-0911](../changelog/0.3.0-Experimental.md) fixes these with the other findings of the review of PR #22.
 - The popover's stacking and the refusal's place were checked in headless Chrome on a static render of the sidebar with a stand-in popover, not on a live window.
 - `bun run test apps/app/test/shell apps/app/test/realms` passes (442 tests).
 

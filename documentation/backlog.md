@@ -1,7 +1,7 @@
 # Backlog
 
 - **Realm workspaces: Realms on top, Outposts inside, Crests and splits** (owner, 2026-12-01; [draft](capabilities/realm-workspaces/draft.md), [sidebar mockups](art-direction/2026-12-01-realm-sidebar-options.html)).
-  Built in the 0.3.0-Alpha batches (CHG-0870 to CHG-0906); what is left is the owner's live checks on desktop, web and Android. Specified and designed in CHG-0863 to CHG-0865 ([specifications](capabilities/realm-workspaces/specifications.md), [blueprint](capabilities/realm-workspaces/blueprint.md)); build in the blueprint's order, after settling its Open list.
+  Built in the 0.3.0-Experimental batches (CHG-0870 to CHG-0906); what is left is the owner's live checks on desktop, web and Android. Specified and designed in CHG-0863 to CHG-0865 ([specifications](capabilities/realm-workspaces/specifications.md), [blueprint](capabilities/realm-workspaces/blueprint.md)); build in the blueprint's order, after settling its Open list.
 
 - **Connector gaps, live checks** (connectors; built 2026-11-30 as CHG-0798 to CHG-0800, [proof](verification/2026-11-30-connector-gaps.md)).
   Remaining: install GitLab against `https://gitlab.hipay.org` with a real token, check GitHub lists its tools after the session handshake (CHG-0799 is unproven live), and decide whether other static-key HTTP entries should open a session too.

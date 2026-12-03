@@ -66,7 +66,7 @@ App:
 | A Realm stays on its host | Realms live in the host's store; Realm switch is the only module that knows hosts, and Realm cards hold no content. |
 | Same features in every app | The tokens, the Crest and the sidebar are shared Expo code; `layoutOf` returns one slot on a narrow window, which the phone flow already shows. |
 | Local data | Only Realm cards and Arrangements are kept on a device. |
-| No compatibility promise; breaking changes listed | The migration changes persisted literals, and the release notes of 0.3.0-Alpha say so. |
+| No compatibility promise; breaking changes listed | The migration changes persisted literals, and the release notes of 0.3.0-Experimental say so. |
 
 ## Alternatives
 
