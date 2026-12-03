@@ -18,6 +18,8 @@ const snapshotSchema = Schema.Struct({
   originExcerpt: Schema.NullOr(Schema.String),
   originFrom: Schema.NullOr(Schema.String),
   originKind: Schema.NullOr(LoreOrigin.fields.kind),
+  // A snapshot saved before Realms (migration 0085) has no Realm: it reads as none.
+  realmId: Schema.NullOr(Schema.String).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
   savedAt: Schema.Number,
   savedByThreadId: Schema.NullOr(Schema.String),
   savedByTitle: Schema.NullOr(Schema.String),
@@ -44,7 +46,7 @@ export const threadActor = (threadId: string): Actor => ({ kind: "Thread", threa
 export const readSnapshot = Effect.fnUntraced(function* (loreEntryId: string) {
   const sql = yield* SqlClient.SqlClient;
   const [row] = yield* sql<Snapshot>`
-      SELECT id, scope, kind, thread_id AS threadId, workspace_id AS workspaceId, text,
+      SELECT id, scope, kind, thread_id AS threadId, workspace_id AS workspaceId, realm_id AS realmId, text,
         saved_by_thread_id AS savedByThreadId, saved_by_title AS savedByTitle, saved_at AS savedAt,
         updated_at AS updatedAt, last_used_at AS lastUsedAt, uses, is_pinned AS isPinned,
         origin_kind AS originKind, origin_entry AS originEntry, origin_from AS originFrom,

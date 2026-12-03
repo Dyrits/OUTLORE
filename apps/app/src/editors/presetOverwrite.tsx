@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { messageOf } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { Button } from "../ui/button";
 
 /**
@@ -19,6 +19,7 @@ export function PresetOverwrite({
   name: string;
   onOverwrite: () => Promise<unknown>;
 }) {
+  const styles = useStyles();
   const [isConfirming, setIsConfirming] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

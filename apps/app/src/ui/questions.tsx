@@ -2,7 +2,7 @@ import type { Answer, Choice, Question } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { choiceActions } from "./choiceCard";
 import { answersOf, type ChoiceDraft, emptyDraft, pickOption, pickOther, typeOther } from "./questionAnswers";
 import { questionOriginOf } from "./questionOrigin";
@@ -12,6 +12,7 @@ export { QuestionLine } from "./questionLine";
 
 /** The lines that say which quest and errand a question comes from; pressing them opens it. */
 function OriginLink({ onPress, question }: { onPress: () => void; question: Question }) {
+  const styles = useStyles();
   return (
     <Pressable onPress={onPress}>
       {questionOriginOf(question).map((line) => (
@@ -32,6 +33,7 @@ function AnswerButton({
   onPress: () => void;
   isPrimary?: boolean;
 }) {
+  const styles = useStyles();
   return (
     <Pressable onPress={onPress} style={[styles.answer, isPrimary && styles.answerPrimary]}>
       <Text style={[styles.answerText, isPrimary && styles.answerTextPrimary]}>{label}</Text>
@@ -49,6 +51,7 @@ function ChoiceInput({
   draft: ChoiceDraft;
   onChange: (draft: ChoiceDraft) => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.details}>
       {choice.header !== "" && <Text style={styles.muted}>{choice.header}</Text>}
@@ -107,6 +110,7 @@ function ChoiceCard({
   question: Question;
   onOpenMission?: () => void;
 }) {
+  const styles = useStyles();
   const [drafts, setDrafts] = useState<ReadonlyArray<ChoiceDraft>>(() => choices.map(() => emptyDraft));
   const [error, setError] = useState<string | null>(null);
   const actions = choiceActions(
@@ -169,6 +173,7 @@ function ActionCard({
   question: Question;
   onOpenMission?: () => void;
 }) {
+  const styles = useStyles();
   const [isShowingDetails, setIsShowingDetails] = useState(false);
   const [denial, setDenial] = useState("");
   const [error, setError] = useState<string | null>(null);

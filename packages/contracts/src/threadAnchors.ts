@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { ModelChoice } from "./companions.ts";
 import { EffortChoice, HarnessName } from "./harnesses.ts";
-import { AccountId, MessageId, MissionId, ThreadId } from "./ids.ts";
+import { AccountId, MessageId, MissionId, RealmId, ThreadId } from "./ids.ts";
 import { RequestId } from "./records.ts";
 import { OwnerMessageText } from "./texts.ts";
 
@@ -38,6 +38,8 @@ export const ReplyToMessage = Schema.TaggedStruct("ReplyToMessage", {
   model: ModelChoice,
   /** The outpost's folder a quest starts in, from the Chronicle's outpost menu; absent starts it in none. */
   outpostPath: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  /** The Realm the owner is in, whose Borderlands take a Chronicle Reply's quest when it has no Outpost; absent uses the default Realm. */
+  realmId: Schema.optionalKey(RealmId),
   requestId: RequestId,
   /** The first message; absent in the Chronicle starts an empty quest, whose own composer takes it. An errand needs one. */
   text: Schema.optionalKey(OwnerMessageText),

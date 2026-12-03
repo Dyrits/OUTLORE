@@ -6,18 +6,18 @@ import type { ServiceClient } from "../foundation/client";
 import { companionLabelOf, harnessLabels } from "../foundation/formatting";
 import { settledSuggestionLabelOf } from "../foundation/labels";
 import { allMissions } from "../foundation/queries";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { companionChoicesOf, hasTiers, outpostOptionsOf, selectedChoiceOf } from "./suggestionChoices";
 import {
   ChangeLink,
   ChoiceRow,
   DestinationRow,
-  local,
   MatchRows,
   SuggestionFrame,
   suggestionRunnerOf,
   useSuggestionAnswer,
+  useSuggestionStyles,
 } from "./suggestionParts";
 
 /** The line a resolved suggestion leaves in its thread, opening where the request went. */
@@ -30,6 +30,7 @@ export function SuggestionLine({
   onOpenMission: (missionId: MissionId) => void;
   onSelectThread: (threadId: ThreadId) => void;
 }) {
+  const styles = useStyles();
   if (suggestion.outcome === null) return null;
   const label = settledSuggestionLabelOf(suggestion);
   const { targetMissionId, targetThreadId } = suggestion;
@@ -93,6 +94,8 @@ function ProposalCard({
   client: ServiceClient;
   suggestion: Suggestion;
 }) {
+  const styles = useStyles();
+  const local = useSuggestionStyles();
   const { data: harnesses } = useHarnesses(client);
   const { error, send } = useSuggestionAnswer(client, suggestion);
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
@@ -200,6 +203,7 @@ function OffTopicCard({
   client: ServiceClient;
   suggestion: Suggestion;
 }) {
+  const local = useSuggestionStyles();
   const { data: harnesses } = useHarnesses(client);
   const { error, send } = useSuggestionAnswer(client, suggestion);
   const [runner, setRunner] = useState<Runner>(suggestionRunnerOf(suggestion));

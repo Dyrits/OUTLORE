@@ -18,6 +18,8 @@ import { insertMission, insertQuest } from "./missions.ts";
 import type { PhoneLink } from "./phoneLink.ts";
 import { moveQuest } from "./questMoves.ts";
 import { placeQuestOrigin } from "./questOrigins.ts";
+import { resolvePlacementRealm } from "./questPlacement.ts";
+import { readRealmRunner } from "./realmCompanions.ts";
 import { readThreadAnchors, replyToMessage } from "./replies.ts";
 import type { HandlerDependencies, OwnerHandlers } from "./requestContext.ts";
 import { readStartingContext } from "./startingContextSizing.ts";
@@ -25,6 +27,7 @@ import { readThreadPanel } from "./threadPanel.ts";
 import { setThreadPermissionMode } from "./threadPermissionMode.ts";
 import { newQuestTitle, renameMission } from "./titles.ts";
 import { openThreadByOwner } from "./tree.ts";
+import { findFolderOutpost } from "./workspaces.ts";
 /** Requests for quests share the service request context. */
 export const questsHandlers = (
   { commands, change, threads }: Pick<HandlerDependencies, "commands" | "change" | "threads">,
@@ -80,7 +83,7 @@ export const questsHandlers = (
     PreviewEnding: (given) => previewEnding(given.missionId, given.ending),
     PreviewStartingContext: (given) =>
       readStartingContext(given.parentThreadId, { harness: given.harness ?? null, model: given.model }, given.text),
-    ReadChronicle: () => readChronicle,
+    ReadChronicle: (given) => readChronicle(given.realmId ?? null),
     ReadFileDiff: (read) => readFileDiff(read.threadId, read.activityId),
     ReadGuildHallRecap: (read) => readGuildHallRecap(read.since),
     ReadGuildmaster: ({ channelId }) => commands.run(readGuildmaster(channelId)),
@@ -102,6 +105,7 @@ export const questsHandlers = (
               choice: { accountId: reply.accountId, effort: reply.effort, harness: reply.harness, model: reply.model },
               messageId: reply.messageId,
               outpostPath: reply.outpostPath ?? null,
+              realmId: reply.realmId ?? null,
               text,
             }),
           ),
@@ -124,8 +128,11 @@ export const questsHandlers = (
                 firstMessage: null,
                 outpost: null,
                 outpostId: start.outpostId,
+                realmId: start.realmId ?? null,
                 shouldInheritOutpostPermissions: true,
                 shouldRememberChoices: false,
+                // The owner chose no Companion for an empty quest: the Realm's default starts it.
+                shouldUseRealmCompanion: true,
                 title: newQuestTitle,
               },
               {
@@ -143,11 +150,22 @@ export const questsHandlers = (
     StartMission: (start) =>
       Effect.gen(function* () {
         const attachmentIds = start.attachmentIds ?? [];
-        const text = yield* admitOwnerText(
-          start.text,
-          attachmentIds,
-          runnerOfStarted({ accountId: start.accountId, harness: start.harness, model: start.model }),
-        );
+        const realmRunner =
+          start.isCompanionChosen === false
+            ? yield* Effect.gen(function* () {
+                const outpostId = start.workspacePath === null ? null : yield* findFolderOutpost(start.workspacePath);
+                return yield* readRealmRunner(yield* resolvePlacementRealm(outpostId, start.realmId ?? null));
+              })
+            : null;
+        const admissionRunner =
+          realmRunner === null
+            ? runnerOfStarted({ accountId: start.accountId, harness: start.harness, model: start.model })
+            : runnerOfStarted({
+                accountId: realmRunner.accountId,
+                harness: realmRunner.harness,
+                model: realmRunner.model,
+              });
+        const text = yield* admitOwnerText(start.text, attachmentIds, admissionRunner);
         return yield* commands.run(
           commands.once(
             start.requestId,
@@ -159,6 +177,8 @@ export const questsHandlers = (
               true,
               start.outpost ?? null,
               attachmentIds,
+              null,
+              { realmId: start.realmId ?? null, shouldUseRealmCompanion: start.isCompanionChosen === false },
             ).pipe(
               Effect.tap((started) => placeQuestOrigin(started.threadId, text)),
               Effect.map(({ threadsToWake, ...started }) => changed(started, { threadsToWake })),

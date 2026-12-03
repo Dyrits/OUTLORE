@@ -3,6 +3,7 @@ import type {
   MissionId,
   OutpostArchivePreview,
   OutpostArchiveQuest,
+  RealmId,
   RestoreOutpost,
   RitualId,
   WorkspaceId,
@@ -15,6 +16,7 @@ import { endMission, readWorkingIds } from "./ending.ts";
 import { changed } from "./followUps.ts";
 import { updateJournal } from "./journal.ts";
 import { haltThreads } from "./lifecycle.ts";
+import { requireOutpostRealmActive } from "./outpostAccess.ts";
 import { validateOutpostName } from "./outpostNames.ts";
 import { moveQuest } from "./questMoves.ts";
 import { isVisibleQuestOf, questsFrom, standingOf } from "./questVisibility.ts";
@@ -28,7 +30,8 @@ export const previewOutpostArchive = Effect.fn("previewOutpostArchive")(function
     name: string;
     path: string | null;
     archivedAt: number | null;
-  }>`SELECT id, name, path, archived_at AS archivedAt FROM workspaces WHERE id = ${workspaceId}`;
+    realmId: RealmId;
+  }>`SELECT id, name, path, archived_at AS archivedAt, realm_id AS realmId FROM workspaces WHERE id = ${workspaceId}`;
   if (outpost === undefined) return yield* notFound("No such outpost.");
   // A Ritual's quest is one of the outpost's missions but not one of its quests: the archive switches the Ritual off.
   const missions = yield* sql<{ id: string; title: string; ending: string | null; isRitual: number }>`
@@ -58,7 +61,7 @@ export const previewOutpostArchive = Effect.fn("previewOutpostArchive")(function
   return {
     archivedAt: outpost.archivedAt,
     loreCount: lore.length,
-    outpost: { id: outpost.id, name: outpost.name, path: outpost.path },
+    outpost: { id: outpost.id, name: outpost.name, path: outpost.path, realmId: outpost.realmId },
     questCount: missions.filter((mission) => mission.isRitual === 0).length,
     quests,
     rituals: rituals.map((ritual) => ({ id: ritual.id, isOn: ritual.isOn === 1, title: ritual.title })),
@@ -67,10 +70,11 @@ export const previewOutpostArchive = Effect.fn("previewOutpostArchive")(function
   } satisfies OutpostArchivePreview;
 });
 
-/** Archived outposts remain discoverable even when they contain no quests. */
+/** Archived outposts remain discoverable even when they contain no quests; those archived with a Realm come back with it, so they are left out. */
 export const listArchivedOutposts = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
-  const rows = yield* sql<{ id: string }>`SELECT id FROM workspaces WHERE archived_at IS NOT NULL ORDER BY name`;
+  const rows = yield* sql<{ id: string }>`SELECT id FROM workspaces
+    WHERE archived_at IS NOT NULL AND realm_id IN (SELECT id FROM realms WHERE archived_at IS NULL) ORDER BY name`;
   return yield* Effect.forEach(rows, (row) => previewOutpostArchive(row.id));
 });
 
@@ -92,6 +96,19 @@ const requireSnapshot = Effect.fn("requireOutpostSnapshot")(function* (workspace
       message: "The outpost changed. Review it again before continuing.",
     });
   return current;
+});
+
+/** Switches the Rituals of these quests off and stops their runs underway; each stays in the Rituals with its instruction and history. Returns the turns to cancel. */
+export const switchRitualsOff = Effect.fn("switchRitualsOff")(function* (missionIds: ReadonlyArray<string>) {
+  const sql = yield* SqlClient.SqlClient;
+  const turnsToCancel: string[] = [];
+  for (const id of missionIds) {
+    const ids = yield* readWorkingIds(id);
+    yield* haltThreads(ids, "Stopped");
+    turnsToCancel.push(...ids);
+    yield* sql`UPDATE rituals SET is_on = 0, next_run_at = NULL WHERE mission_id = ${id}`;
+  }
+  return turnsToCancel;
 });
 
 /**
@@ -132,16 +149,10 @@ export const archiveOutpost = Effect.fn("archiveOutpost")(function* (
     const ended = yield* endMission(quest.id, "Archived", JSON.stringify(ids), "outpost archive");
     turnsToCancel.push(...ended.followUps.turnsToCancel);
   }
-  // A Ritual stays in the Rituals, off, with its instruction and history; a run underway is stopped.
   const ritualMissions = yield* sql<{ id: string }>`SELECT r.mission_id AS id FROM rituals r
     JOIN missions m ON m.id = r.mission_id JOIN threads top ON top.id = m.top_thread_id
     WHERE top.workspace_id = ${workspaceId}`;
-  for (const { id } of ritualMissions) {
-    const ids = yield* readWorkingIds(id);
-    yield* haltThreads(ids, "Stopped");
-    turnsToCancel.push(...ids);
-    yield* sql`UPDATE rituals SET is_on = 0, next_run_at = NULL WHERE mission_id = ${id}`;
-  }
+  turnsToCancel.push(...(yield* switchRitualsOff(ritualMissions.map((ritual) => ritual.id))));
   const now = yield* Clock.currentTimeMillis;
   yield* sql`UPDATE workspaces SET archived_at = ${now} WHERE id = ${workspaceId}`;
   return changed(null, { threadsToWake, turnsToCancel });
@@ -151,6 +162,7 @@ export const archiveOutpost = Effect.fn("archiveOutpost")(function* (
 export const restoreOutpost = Effect.fn("restoreOutpost")(function* (given: typeof RestoreOutpost.Type) {
   const current = yield* requireSnapshot(given.workspaceId, given.snapshot);
   if (current.archivedAt === null) return yield* invalid("This outpost is not archived.");
+  yield* requireOutpostRealmActive(given.workspaceId);
   const sql = yield* SqlClient.SqlClient;
   yield* validateOutpostName(
     given.appearance?.name ?? current.outpost.name,

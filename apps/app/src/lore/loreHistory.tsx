@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { timeOf } from "../foundation/formatting";
 import { loreHistoryLineOf, scopeNameOf } from "../foundation/labels";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 
 // Stored and wire names keep `intel` so existing data and agents still work: request tags (`"ListIntel"`, ...).
@@ -24,6 +24,7 @@ function useUndo(client: ServiceClient) {
 
 /** One history entry: who or what made it and when, the text before and after, and Undo. */
 function HistoryEntry({ entry, onUndo }: { entry: LoreHistoryEntry; onUndo: () => void }) {
+  const styles = useStyles();
   return (
     <View style={styles.section}>
       <View style={styles.row}>
@@ -54,6 +55,7 @@ export function LoreHistoryScreen({
   loreEntryId: LoreEntryId;
   onBack: () => void;
 }) {
+  const styles = useStyles();
   const { data, error } = useServiceQuery(client, { _tag: "ReadIntelHistory", loreEntryId });
   const undoing = useUndo(client);
   return (
@@ -89,6 +91,7 @@ export function DeletedLoreEntryRow({
   loreEntry: DeletedLoreEntry;
   onHistory: () => void;
 }) {
+  const styles = useStyles();
   const undoing = useUndo(client);
   return (
     <View style={styles.section}>

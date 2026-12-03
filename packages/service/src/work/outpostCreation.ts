@@ -4,6 +4,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, realFolderOf } from "../core/index.ts";
 import { changed, unchanged } from "./followUps.ts";
+import { requireFolderInRealm } from "./outpostFolderRealm.ts";
 import { findArchivedOutpost } from "./outpostLifecycle.ts";
 import { hasActiveOutpostName } from "./outpostResolution.ts";
 import { createOutpost } from "./workspaces.ts";
@@ -14,6 +15,7 @@ export const createOutpostOutcome = Effect.fn("createOutpostOutcome")(function* 
   const folder = given.path === null ? null : yield* realFolderOf(given.path);
   if (given.path !== null && folder === null) return yield* invalid(`No folder at ${given.path}.`);
   if (folder !== null) {
+    if (given.realmId !== undefined) yield* requireFolderInRealm(folder, given.realmId);
     const archived = yield* findArchivedOutpost(folder);
     if (archived !== null) return unchanged<OutpostCreation>({ _tag: "ArchivedMatch", archived });
   }
@@ -24,6 +26,6 @@ export const createOutpostOutcome = Effect.fn("createOutpostOutcome")(function* 
     if (yield* hasActiveOutpostName(name, existing?.id ?? null))
       return unchanged<OutpostCreation>({ _tag: "NameTaken", name });
   }
-  yield* createOutpost(folder, name, given.allowDuplicateName ?? false);
+  yield* createOutpost(folder, name, given.allowDuplicateName ?? false, given.realmId ?? null);
   return changed<OutpostCreation>({ _tag: "Created" });
 });

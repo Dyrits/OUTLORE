@@ -2,7 +2,7 @@ import type { HarnessName, Message, MessageId, ReplyUsage } from "@outlore/contr
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { replyUsageTextOf } from "../foundation/labels";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { ProviderMark } from "../ui/providerMarks";
 import { Commentable } from "./commentable";
 import { type CommandRunner, Markdown } from "./markdown";
@@ -42,6 +42,7 @@ export function AgentReply({
   /** What the model call behind the reply used, with its cost, shown small under it; null shows nothing. */
   usage?: ReplyUsage | null;
 }) {
+  const styles = useStyles();
   return (
     <View
       style={[
@@ -97,6 +98,7 @@ export function CommentableCard({
 
 /** While a thread works: its provider's mark and the step it is on, in place of lines of updates. */
 export function WorkingIndicator({ harness, label }: { harness: HarnessName; label: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.stepsHeader}>
       <ProviderMark harness={harness} />

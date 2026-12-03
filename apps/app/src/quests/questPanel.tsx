@@ -1,6 +1,6 @@
 import type { HarnessName, MissionDetail, MissionId, MissionSummary, WorkspaceChoice } from "@outlore/contracts";
 import { memo, type ReactNode, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { ConnectorChoicePanel } from "../connectors";
 import { BudgetMeters } from "../editors/budgets";
 import { boardOf } from "../foundation/boardColumns";
@@ -14,8 +14,8 @@ import {
   totalTokensOf,
   usedTextOf,
 } from "../foundation/labels";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, outline, radii, stateLabels, stateTones } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii, stateLabels, useTheme } from "../foundation/theme";
 import { OutpostArchiveAction } from "../outposts/outpostArchiveAction";
 import { OutpostName } from "../outposts/outpostName";
 import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
@@ -28,6 +28,7 @@ import { QuestOutpost } from "./questOutpost";
 
 /** A labelled group of rows in a rounded card, as in the quest's side panel; the rows are set apart by thin rules. */
 export function Group({ children, label }: { children: ReactNode; label: string }) {
+  const local = useLocalStyles();
   return (
     <View style={local.group}>
       <Text style={local.groupLabel}>{label}</Text>
@@ -53,6 +54,8 @@ export function Row({
   onPress?: () => void;
   value?: string;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   const content = (
     <>
       {icon !== undefined && <RowIcon name={icon} tint={colors.textSecondary} />}
@@ -128,6 +131,9 @@ export function QuestSidebar({
   /** Given in the quest's conversation: what the open thread adds. */
   thread?: ThreadSections;
 }) {
+  const styles = useStyles();
+  const { stateTones } = useTheme();
+  const local = useLocalStyles();
   const [section, setSection] = useState<"Skills" | "Tools" | "Connectors" | null>(null);
   const { open: openRitualForm } = useRitualFormNavigation();
   const { usage } = mission;
@@ -260,15 +266,10 @@ export function QuestSidebar({
   );
 }
 
-const ledgerColumns = [
-  { color: colors.danger, column: "Attention" },
-  { color: colors.underway, column: "Underway" },
-  { color: stateTones.Resting.color, column: "Resting" },
-  { color: colors.success, column: "Fulfilled" },
-] as const;
-
 /** One row of an overview's list: a quest's name and where it stands; pressing it selects the quest. */
 function OverviewRow({ mission, onPress }: { mission: MissionSummary; onPress: () => void }) {
+  const { stateTones } = useTheme();
+  const local = useLocalStyles();
   const tone = stateTones[mission.state];
   return (
     <Pressable
@@ -295,6 +296,14 @@ function QuestLedger({
   missions: ReadonlyArray<MissionSummary>;
   onSelect: (id: MissionId) => void;
 }) {
+  const { colors, stateTones } = useTheme();
+  const local = useLocalStyles();
+  const ledgerColumns = [
+    { color: colors.danger, column: "Attention" },
+    { color: colors.underway, column: "Underway" },
+    { color: stateTones.Resting.color, column: "Resting" },
+    { color: colors.success, column: "Fulfilled" },
+  ] as const;
   const board = boardOf(missions);
   const lists = [
     { label: "Attention", rows: board.Attention },
@@ -349,6 +358,8 @@ export const OutpostPanel = memo(function OutpostPanel({
   onSelect: (id: MissionId) => void;
   outpost: WorkspaceChoice;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const lastActivity = missions.length === 0 ? null : Math.max(...missions.map((mission) => mission.lastActivityAt));
   const cost = costTextOf({
     estimated: missions.reduce((sum, { consumption }) => sum + consumption.estimated, 0),
@@ -388,103 +399,106 @@ export const OutpostPanel = memo(function OutpostPanel({
   );
 });
 
-const local = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  // Each row draws a rule above it; the first row's is pushed out of the clipped card.
-  cardRows: { marginTop: -1 },
-  content: { gap: 18, paddingHorizontal: 28, paddingVertical: 26 },
-  does: { borderTopColor: colors.border, borderTopWidth: 1, padding: 12 },
-  group: { gap: 6 },
-  groupLabel: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "600" },
-  hero: { gap: 10 },
-  heroName: {
-    color: colors.text,
-    fontFamily: fonts.sans,
-    fontSize: 22,
-    fontWeight: "700",
-    lineHeight: 27,
-  },
-  heroRow: { alignItems: "center", flexDirection: "row", gap: 12, paddingRight: 34 },
-  hidden: { display: "none" },
-  kicker: {
-    color: colors.edge,
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  ledger: { flexDirection: "row", gap: 8 },
-  ledgerCount: { fontFamily: fonts.sans, fontSize: 24, fontWeight: "700" },
-  ledgerLabel: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  ledgerTile: {
-    alignItems: "center",
-    backgroundColor: colors.control,
-    borderRadius: radii.md,
-    flex: 1,
-    gap: 2,
-    paddingVertical: 10,
-  },
-  meta: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  metaState: { fontWeight: "700" },
-  // The field may not outgrow the panel: a web input is as wide as its text unless told otherwise.
-  nameField: { flex: 1, minWidth: 0 },
-  nameInput: {
-    backgroundColor: colors.canvas,
-    borderColor: colors.edge,
-    borderRadius: radii.sm,
-    borderWidth: 1.5,
-    fontSize: 18,
-    lineHeight: 24,
-    minWidth: 0,
-    padding: 6,
-    width: "100%",
-  },
-  open: {
-    ...outline,
-    alignItems: "center",
-    backgroundColor: colors.edge,
-    borderRadius: radii.sm,
-    paddingVertical: 10,
-  },
-  openPressed: { backgroundColor: colors.highlight },
-  openText: {
-    color: colors.text,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.md,
-    fontWeight: "700",
-  },
-  overviewDot: { borderRadius: radii.pill, height: 8, width: 8 },
-  overviewMore: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm, padding: 10 },
-  overviewRow: { alignItems: "center", flexDirection: "row", gap: 8, minHeight: 38, paddingHorizontal: 12 },
-  overviewRowMeta: { color: colors.textMuted, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  overviewRowText: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  panel: { backgroundColor: colors.page, flex: 1 },
-  pressed: { backgroundColor: colors.controlActive },
-  row: {
-    alignItems: "center",
-    borderTopColor: colors.border,
-    borderTopWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    minHeight: 42,
-    paddingHorizontal: 12,
-  },
-  rowLabel: { color: colors.text, flexGrow: 1, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  rowValue: { color: colors.textMuted, flexShrink: 3, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  sectionHeader: {
-    alignItems: "center",
-    borderBottomColor: colors.border,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "space-between",
-    padding: 12,
-  },
-  sectionTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "700" },
-  spends: { gap: 10 },
+const useLocalStyles = makeThemedStyles((colors) => {
+  return {
+    card: {
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderRadius: radii.md,
+      borderWidth: 1,
+      overflow: "hidden",
+    },
+    // Each row draws a rule above it; the first row's is pushed out of the clipped card.
+    cardRows: { marginTop: -1 },
+    content: { gap: 18, paddingHorizontal: 28, paddingVertical: 26 },
+    does: { borderTopColor: colors.border, borderTopWidth: 1, padding: 12 },
+    group: { gap: 6 },
+    groupLabel: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "600" },
+    hero: { gap: 10 },
+    heroName: {
+      color: colors.text,
+      fontFamily: fonts.sans,
+      fontSize: 22,
+      fontWeight: "700",
+      lineHeight: 27,
+    },
+    heroRow: { alignItems: "center", flexDirection: "row", gap: 12, paddingRight: 34 },
+    hidden: { display: "none" },
+    kicker: {
+      color: colors.edge,
+      fontFamily: fonts.sans,
+      fontSize: 12,
+      fontWeight: "700",
+    },
+    ledger: { flexDirection: "row", gap: 8 },
+    ledgerCount: { fontFamily: fonts.sans, fontSize: 24, fontWeight: "700" },
+    ledgerLabel: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
+    ledgerTile: {
+      alignItems: "center",
+      backgroundColor: colors.control,
+      borderRadius: radii.md,
+      flex: 1,
+      gap: 2,
+      paddingVertical: 10,
+    },
+    meta: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },
+    metaState: { fontWeight: "700" },
+    // The field may not outgrow the panel: a web input is as wide as its text unless told otherwise.
+    nameField: { flex: 1, minWidth: 0 },
+    nameInput: {
+      backgroundColor: colors.canvas,
+      borderColor: colors.edge,
+      borderRadius: radii.sm,
+      borderWidth: 1.5,
+      fontSize: 18,
+      lineHeight: 24,
+      minWidth: 0,
+      padding: 6,
+      width: "100%",
+    },
+    open: {
+      alignItems: "center",
+      backgroundColor: colors.accent,
+      borderColor: colors.edge,
+      borderRadius: radii.sm,
+      borderWidth: 1,
+      paddingVertical: 10,
+    },
+    openPressed: { opacity: 0.8 },
+    openText: {
+      color: colors.onAccent,
+      fontFamily: fonts.sans,
+      fontSize: fontSizes.md,
+      fontWeight: "700",
+    },
+    overviewDot: { borderRadius: radii.pill, height: 8, width: 8 },
+    overviewMore: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm, padding: 10 },
+    overviewRow: { alignItems: "center", flexDirection: "row", gap: 8, minHeight: 38, paddingHorizontal: 12 },
+    overviewRowMeta: { color: colors.textMuted, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm },
+    overviewRowText: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.md },
+    panel: { backgroundColor: colors.page, flex: 1 },
+    pressed: { backgroundColor: colors.controlActive },
+    row: {
+      alignItems: "center",
+      borderTopColor: colors.border,
+      borderTopWidth: 1,
+      flexDirection: "row",
+      gap: 10,
+      minHeight: 42,
+      paddingHorizontal: 12,
+    },
+    rowLabel: { color: colors.text, flexGrow: 1, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.md },
+    rowValue: { color: colors.textMuted, flexShrink: 3, fontFamily: fonts.sans, fontSize: fontSizes.sm },
+    sectionHeader: {
+      alignItems: "center",
+      borderBottomColor: colors.border,
+      borderBottomWidth: 1,
+      flexDirection: "row",
+      gap: 8,
+      justifyContent: "space-between",
+      padding: 12,
+    },
+    sectionTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "700" },
+    spends: { gap: 10 },
+  };
 });

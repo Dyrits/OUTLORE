@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { Pressable, Text, View } from "react-native";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { ChipIcon, type ChipKind } from "../ui/chips";
 
 /** Slack-like "Also send to <parent>" checkbox with a message-only vs. full-context toggle. */
@@ -19,6 +19,8 @@ export function SendToParentControl({
   parentKind: Extract<ChipKind, "quest" | "outpost">;
   parentLabel: string;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   return (
     <View style={local.row}>
       <Pressable
@@ -62,7 +64,7 @@ export function SendToParentControl({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   box: {
     alignItems: "center",
     borderColor: colors.edge,
@@ -74,10 +76,9 @@ const local = StyleSheet.create({
   },
   boxChecked: {
     backgroundColor: colors.accent,
-    borderColor: colors.accent,
   },
   check: {
-    color: colors.canvas,
+    color: colors.onAccent,
     fontFamily: fonts.sans,
     fontSize: 10,
     fontWeight: "700",
@@ -117,7 +118,7 @@ const local = StyleSheet.create({
   },
   scopePillActive: {
     backgroundColor: colors.controlActive,
-    borderColor: colors.accent,
+    borderColor: colors.accentText,
   },
   scopeText: {
     color: colors.textMuted,
@@ -128,4 +129,4 @@ const local = StyleSheet.create({
     color: colors.text,
     fontWeight: "600",
   },
-});
+}));

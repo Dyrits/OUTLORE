@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { messageOf } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
 
 /** Opens an inline name form and leaves it open with the host's error if saving fails. */
@@ -17,6 +17,8 @@ export function PresetNameForm({
   label: string;
   onSave: (name: string) => Promise<unknown>;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [isOpen, setIsOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [name, setName] = useState(initialName);

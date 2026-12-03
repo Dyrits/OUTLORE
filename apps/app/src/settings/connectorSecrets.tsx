@@ -2,7 +2,7 @@ import type { ConnectorCard } from "@outlore/contracts";
 import { Text, View } from "react-native";
 import { storingRefusalOf } from "../connectors";
 import type { ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
 import { SecretField } from "./secretField";
@@ -22,6 +22,7 @@ export function ConnectorSecrets({
   onChanged: () => void;
   onOpenVault: () => void;
 }) {
+  const styles = useStyles();
   const { data: view, error, refresh } = useServiceQuery(client, { _tag: "ReadVault" });
   if (view === null) return <Text style={error === null ? styles.muted : styles.error}>{error ?? "Reading…"}</Text>;
   const refusal = storingRefusalOf(view);

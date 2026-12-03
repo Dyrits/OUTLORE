@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from "react-native";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { ChipIcon } from "./chips";
 import { type MenuRow, mentionCategories } from "./mentionMenu";
 
@@ -14,6 +14,7 @@ export function ComposerMenu({
   onChoose: (row: MenuRow) => void;
   rows: ReadonlyArray<MenuRow>;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.skillList}>
       {rows.map((row) =>

@@ -1,19 +1,19 @@
 import { randomBytes } from "node:crypto";
+import { realpathSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell, utilityProcess } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell } from "electron";
 import { appFileOf } from "./appFiles.ts";
 import { iconFileOf } from "./appIcon.ts";
 import { appMenuTemplateOf } from "./appMenu.ts";
-import { appVersionOf } from "./appVersion.ts";
 import { moveFormerData } from "./formerData.ts";
-import { instanceOf } from "./instance.ts";
+import { dataFolderRefusalOf, instanceOf, serviceDataFolderOf } from "./instance.ts";
 import { createPairingLinkQueue, pairingLinkIn, protocolClientOf } from "./pairingLinks.ts";
-import { answerServiceUpdates, type ServiceUpdates } from "./serviceUpdates.ts";
+import { loadAppInto, startService } from "./serviceStart.ts";
+import type { ServiceUpdates } from "./serviceUpdates.ts";
 import { mergedPathOf, readLoginPath } from "./shellPath.ts";
 import { setUpUpdates } from "./updateSetup.ts";
-import { whisperExecutable } from "./whisper.ts";
 import { createWindowHandlers } from "./windowCalls.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -33,14 +33,43 @@ const instance = instanceOf({
   isPackaged: app.isPackaged,
 });
 app.setName(instance.name);
-if (instance.profileFolder !== null) app.setPath("userData", instance.profileFolder);
+// A run that is not the installed app never opens the installed app's folder: it would migrate the owner's store past the installed release.
+const realPathOf = (path: string) => {
+  try {
+    return realpathSync(path);
+  } catch {
+    return path;
+  }
+};
+// The folder the service opens counts, not only OUTLORE_DATA_DIR: a source run given --user-data-dir on the installed folder opens it too.
+const serviceFolder = serviceDataFolderOf({
+  dataDirectory: process.env.OUTLORE_DATA_DIR,
+  instance,
+  userData: app.getPath("userData"),
+});
+const dataFolderRefusal = dataFolderRefusalOf({
+  appData: realPathOf(app.getPath("appData")),
+  dataDirectory: serviceFolder === undefined ? void 0 : realPathOf(serviceFolder),
+});
+// The profile counts as well, even with the data elsewhere: it would share the installed app's storage and single-instance lock.
+const profileFolder = serviceDataFolderOf({ dataDirectory: void 0, instance, userData: app.getPath("userData") });
+const profileRefusal =
+  profileFolder === undefined
+    ? null
+    : dataFolderRefusalOf({ appData: realPathOf(app.getPath("appData")), dataDirectory: realPathOf(profileFolder) });
+const launchRefusal =
+  dataFolderRefusal ??
+  (profileRefusal !== null
+    ? `${profileFolder} is the installed Outlore's own profile folder, and a run from source or under test would share its storage and its single-instance lock; give the run a profile of its own.`
+    : null);
+if (instance.profileFolder !== null && launchRefusal === null) app.setPath("userData", instance.profileFolder);
 // A scheme with a stable origin keeps the installed app's local storage from one launch to the next.
 protocol.registerSchemesAsPrivileged([
   { privileges: { secure: true, standard: true, stream: true, supportFetchAPI: true }, scheme: appScheme },
 ]);
 // One instance per profile: a second launch on the owner's data would run two services on one database.
-const isFirstInstance = app.requestSingleInstanceLock();
-if (!isFirstInstance) app.quit();
+const isFirstInstance = launchRefusal === null && app.requestSingleInstanceLock();
+if (!isFirstInstance && launchRefusal === null) app.quit();
 // A stop signal quits through the usual path, so will-quit stops the service too (dev.ts relaunches with it).
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => app.quit());
 
@@ -57,66 +86,12 @@ const updatesOfService = new Promise<ServiceUpdates>((resolve) => {
   updatesReady = resolve;
 });
 
-/** Starts the local service on Electron's Node and resolves its loopback endpoint. */
-const startService = (token: string) => {
-  const service = utilityProcess.fork(join(here, "service.js"), [], {
-    env: {
-      ...process.env,
-      OUTLORE_DATA_DIR: dataDirectory(),
-      ...(app.isPackaged && { OUTLORE_BUNDLED_WHISPER_CLI: join(process.resourcesPath, "whisper", whisperExecutable) }),
-      // The stdio-to-HTTP MCP bridge for ACP harnesses without HTTP MCP, shipped as a resource in the installed app and beside the harness source in dev.
-      OUTLORE_ACP_MCP_BRIDGE: app.isPackaged
-        ? join(process.resourcesPath, "acpMcpBridge.mjs")
-        : join(here, "..", "..", "..", "packages", "service", "src", "harness", "acpMcpBridge.mjs"),
-      OUTLORE_RELEASE: appVersionOf(),
-      OUTLORE_TOKEN: token,
-      // The vendored connector servers, shipped as a resource in the installed app and vendored in the repo in dev.
-      OUTLORE_VENDOR_DIR: app.isPackaged
-        ? join(process.resourcesPath, "vendor")
-        : join(here, "..", "..", "..", "packages", "service", "vendor"),
-    },
-    serviceName: "Outlore service",
-    stdio: "inherit",
-  });
-  app.on("will-quit", () => service.kill());
-  // A paired device may ask this host to update; the service cannot reach the updater, so it asks here.
-  const answerUpdates = answerServiceUpdates(updatesOfService, (message) => service.postMessage(message));
-  return new Promise<string>((resolve, reject) => {
-    service.once("exit", (code) => reject(new Error(`The service exited with code ${code}`)));
-    service.on("message", (message: { type?: string; port?: number }) => {
-      answerUpdates(message);
-      if (message.type === "ready") resolve(`ws://127.0.0.1:${message.port}/?token=${token}`);
-    });
-  });
-};
-
-/** The dev server may still be starting; waits for it, then loads the app. Resolves false when it never answers. */
-const load = async (window: BrowserWindow) => {
-  if (app.isPackaged) {
-    await window.loadURL(appUrl);
-    return true;
-  }
-  for (let attempt = 0; attempt < 120; attempt++) {
-    const isReachable = await fetch(appUrl).then(
-      (response) => response.ok,
-      () => false,
-    );
-    if (isReachable) {
-      await window.loadURL(appUrl);
-      return true;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
-  return false;
-};
-
+let mainWindow: BrowserWindow | null = null;
 /** Startup failures end here: the owner sees why, and the app quits instead of leaving an empty window. */
 const quitWith = (reason: string) => {
   dialog.showErrorBox("Outlore could not start", reason);
   app.quit();
 };
-
-let mainWindow: BrowserWindow | null = null;
 const bringWindowForward = () => {
   if (mainWindow === null || mainWindow.isDestroyed()) return;
   if (mainWindow.isMinimized()) mainWindow.restore();
@@ -158,6 +133,9 @@ if (isFirstInstance) {
 
 app
   .whenReady()
+  .then(() => {
+    if (launchRefusal !== null) quitWith(launchRefusal);
+  })
   .then(() => formerDataMoved)
   .then(async () => {
     if (!isFirstInstance) return;
@@ -175,7 +153,7 @@ app
       process.env.PATH = mergedPathOf({ home: homedir(), launchPath: process.env.PATH, loginPath });
     }
     const token = randomBytes(32).toString("base64url");
-    const endpoint = await startService(token);
+    const endpoint = await startService({ dataDirectory, here, token, updates: updatesOfService });
 
     // macOS shows the dock icon of the running app; the packaged build carries its own icon file.
     app.dock?.setIcon(iconPath);
@@ -235,7 +213,7 @@ app
       install: () => updates.install(),
       state: () => updates.state(),
     });
-    if (!(await load(window))) quitWith(`Could not load ${appUrl}`);
+    if (!(await loadAppInto(window, appUrl))) quitWith(`Could not load ${appUrl}`);
     else updates.start();
   })
   .catch((error: Error) => quitWith(error.message));

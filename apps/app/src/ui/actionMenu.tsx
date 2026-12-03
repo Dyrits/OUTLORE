@@ -1,7 +1,7 @@
 import { type ComponentRef, useRef, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { type MenuPlacement, menuPlacementOf } from "./menuPlacement";
 
 /** The narrowest an open list of actions is drawn. */
@@ -24,6 +24,9 @@ export function ActionMenu({
   /** The button's mark; the three dots by default. */
   glyph?: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const local = useLocalStyles();
   const [placement, setPlacement] = useState<MenuPlacement | null>(null);
   const button = useRef<ComponentRef<typeof View>>(null);
   const window = useWindowDimensions();
@@ -70,7 +73,7 @@ export function ActionMenu({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   button: {
     alignItems: "center",
     borderRadius: radii.md,
@@ -81,4 +84,4 @@ const local = StyleSheet.create({
   dots: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "700" },
   // See `Menu`: `auto` and not an undefined `top`, so a list placed above its button is not pushed out of the window.
   floating: { position: "absolute", top: "auto" },
-});
+}));

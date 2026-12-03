@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { styles } from "../foundation/styles";
-import { colors, radii } from "../foundation/theme";
+import { Pressable, Text, View } from "react-native";
+import { useStyles } from "../foundation/styles";
+import { makeThemedStyles, radii } from "../foundation/theme";
 import type { MessageMatch } from "./conversationSearch";
 import type { Entry } from "./entries";
 import { sideChatsOf } from "./sideChats";
@@ -16,6 +16,8 @@ export function SideChatsMenu({
   onSelect: (match: MessageMatch | null) => void;
   selectedKey: string | null;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const [isOpen, setOpen] = useState(false);
   const items = sideChatsOf(entries);
   if (items.length === 0) return null;
@@ -61,7 +63,7 @@ export function SideChatsMenu({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   list: {
     backgroundColor: colors.canvas,
     borderColor: colors.border,
@@ -76,4 +78,4 @@ const local = StyleSheet.create({
   rowSelected: { backgroundColor: colors.controlActive },
   trigger: { alignItems: "center", justifyContent: "center", minHeight: 32, paddingHorizontal: 5 },
   wrap: { alignItems: "flex-end" },
-});
+}));

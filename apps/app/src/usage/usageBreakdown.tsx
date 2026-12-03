@@ -1,6 +1,6 @@
 import type { UsageBreakdown, UsageDimension, UsageFilter, UsageRecord } from "@outlore/contracts";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { Pressable, Text, View } from "react-native";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { Count } from "../ui/count";
 import { handCursor, isHovered } from "../ui/pointer";
 import { ProviderMark } from "../ui/providerMarks";
@@ -26,6 +26,7 @@ export function BreakdownTabs({
   onChange: (dimension: UsageDimension) => void;
   value: UsageDimension;
 }) {
+  const local = useLocalStyles();
   return (
     <View accessibilityRole="tablist" style={local.tabs}>
       {breakdownTabs.map((dimension) => (
@@ -58,6 +59,7 @@ export function BreakdownTable({
   metric: UsageMetric;
   onSelect: (filter: UsageFilter, label: string) => void;
 }) {
+  const local = useLocalStyles();
   const { dimension, rows } = breakdown;
   if (rows.length === 0) return <Text style={local.empty}>No usage in this period.</Text>;
   return (
@@ -114,6 +116,7 @@ export function BreakdownTable({
 
 /** One turn behind the selected usage: when, where, on what, and what it used. */
 function RecordRow({ record }: { record: UsageRecord }) {
+  const local = useLocalStyles();
   const where = [
     ...new Set([record.questName ?? "Deleted quest", record.threadTitle ?? ""].filter((part) => part !== "")),
   ];
@@ -146,6 +149,7 @@ function RecordRow({ record }: { record: UsageRecord }) {
 
 /** The turns behind the filters, newest first; the rest are counted. */
 export function RecordsTable({ hiddenCount, rows }: { hiddenCount: number; rows: ReadonlyArray<UsageRecord> }) {
+  const local = useLocalStyles();
   return (
     <View accessibilityLabel="Turn records">
       <View style={local.headerRow}>
@@ -164,7 +168,7 @@ export function RecordsTable({ hiddenCount, rows }: { hiddenCount: number; rows:
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   cell: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base },
   detail: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   empty: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md, paddingVertical: 12 },
@@ -207,4 +211,4 @@ const local = StyleSheet.create({
   tabTextSelected: { color: colors.text },
   timeCell: { width: 120 },
   unavailable: { color: colors.textMuted },
-});
+}));

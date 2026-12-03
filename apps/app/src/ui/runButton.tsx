@@ -1,6 +1,6 @@
 import { Pressable, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { colors } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 
 /** A small icon button that launches a fenced shell command in the conversation's inline terminal. */
 export function RunButton({
@@ -12,6 +12,7 @@ export function RunButton({
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityLabel={label}

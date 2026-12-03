@@ -10,66 +10,68 @@ const isList = (token: Token): token is Tokens.List => token.type === "list";
 const isTable = (token: Token): token is Tokens.Table => token.type === "table";
 
 import { Fragment, type ReactNode, useMemo } from "react";
-import { Linking, StyleSheet, Text, type TextStyle, View } from "react-native";
+import { Linking, Text, type TextStyle, View } from "react-native";
 import { channelTextOf } from "../foundation/colorMix";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { CopyButton } from "../ui/copyButton";
 import { RunButton } from "../ui/runButton";
 import { linkTargetOf, listMarkerOf, runnableCommandOf } from "./markdownRules";
 
-/**
- * A veil of the text color over whatever the message sits on, so code reads apart from prose in every theme: it
- * darkens a light card and lightens a dark one, where the surface color alone is close to the card's own.
- */
-const codeVeil = `rgba(${channelTextOf(colors.text).replaceAll(" ", ", ")}, 0.08)`;
-
-const styles = StyleSheet.create({
-  blockquote: { borderLeftColor: colors.edge, borderLeftWidth: 3, gap: 6, paddingLeft: 10 },
-  bold: { fontWeight: "700" },
-  codeActions: { flexDirection: "row", gap: 8, position: "absolute", right: 10, top: 10 },
-  codeBlock: {
-    backgroundColor: codeVeil,
-    borderColor: colors.edge,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    padding: 10,
-    paddingRight: 36,
-  },
-  codeBlockRunnable: { paddingRight: 60 },
-  codeBlockText: { color: colors.text, fontFamily: fonts.mono, fontSize: fontSizes.md, lineHeight: 18 },
-  codeSpan: { backgroundColor: codeVeil, fontFamily: fonts.mono, fontSize: fontSizes.md },
-  deleted: { textDecorationLine: "line-through" },
-  heading: { color: colors.text, fontFamily: fonts.sans, fontWeight: "700" },
-  italic: { fontStyle: "italic" },
-  itemBody: { flex: 1, gap: 4 },
-  itemRow: { flexDirection: "row", gap: 6 },
-  link: { color: colors.accentText, textDecorationLine: "underline" },
-  list: { gap: 4 },
-  marker: { color: colors.textMuted, minWidth: 14, textAlign: "right" },
-  root: { gap: 8 },
-  rule: { backgroundColor: colors.border, height: 1 },
-  table: { borderColor: colors.border, borderWidth: 1 },
-  tableCell: { borderColor: colors.border, borderWidth: 0.5, flex: 1, padding: 6 },
-  tableRow: { flexDirection: "row" },
-  text: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, lineHeight: 21 },
+const useLocalStyles = makeThemedStyles((colors) => {
+  // A veil of the text color over whatever the message sits on, so code reads apart from prose in every theme.
+  const codeVeil = `rgba(${channelTextOf(colors.text).replaceAll(" ", ", ")}, 0.08)`;
+  return {
+    blockquote: { borderLeftColor: colors.edge, borderLeftWidth: 3, gap: 6, paddingLeft: 10 },
+    bold: { fontWeight: "700" },
+    codeActions: { flexDirection: "row", gap: 8, position: "absolute", right: 10, top: 10 },
+    codeBlock: {
+      backgroundColor: codeVeil,
+      borderColor: colors.edge,
+      borderRadius: radii.md,
+      borderWidth: 1,
+      padding: 10,
+      paddingRight: 36,
+    },
+    codeBlockRunnable: { paddingRight: 60 },
+    codeBlockText: { color: colors.text, fontFamily: fonts.mono, fontSize: fontSizes.md, lineHeight: 18 },
+    codeSpan: { backgroundColor: codeVeil, fontFamily: fonts.mono, fontSize: fontSizes.md },
+    deleted: { textDecorationLine: "line-through" },
+    heading: { color: colors.text, fontFamily: fonts.sans, fontWeight: "700" },
+    italic: { fontStyle: "italic" },
+    itemBody: { flex: 1, gap: 4 },
+    itemRow: { flexDirection: "row", gap: 6 },
+    link: { color: colors.accentText, textDecorationLine: "underline" },
+    list: { gap: 4 },
+    marker: { color: colors.textMuted, minWidth: 14, textAlign: "right" },
+    root: { gap: 8 },
+    rule: { backgroundColor: colors.border, height: 1 },
+    table: { borderColor: colors.border, borderWidth: 1 },
+    tableCell: { borderColor: colors.border, borderWidth: 0.5, flex: 1, padding: 6 },
+    tableRow: { flexDirection: "row" },
+    text: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, lineHeight: 21 },
+  };
 });
+
+type MarkdownStyles = ReturnType<typeof useLocalStyles>;
 
 const headingSizes = [fontSizes.title, fontSizes.xl, fontSizes.lg, fontSizes.base, fontSizes.base, fontSizes.base];
 
 /** The style of each inline token that wraps other inline tokens, by token type; its children are drawn inside it. */
-const wrapperStyles = new Map<string, TextStyle>([
-  ["del", styles.deleted],
-  ["em", styles.italic],
-  ["strong", styles.bold],
-]);
+const wrapperStyleOf = (tokenType: string, styles: MarkdownStyles): TextStyle | undefined => {
+  if (tokenType === "del") return styles.deleted;
+  if (tokenType === "em") return styles.italic;
+  if (tokenType === "strong") return styles.bold;
+  return undefined;
+};
 
 /** Inline tokens drawn as nested runs of text, so bold, code, and links sit in the same line. */
 function Inline({ tokens }: { tokens: ReadonlyArray<Token> }) {
-  return <>{tokens.map((token, index) => inlineOf(token, `${index}`))}</>;
+  const styles = useLocalStyles();
+  return <>{tokens.map((token, index) => inlineOf(token, `${index}`, styles))}</>;
 }
 
-const inlineOf = (token: Token, key: string): ReactNode => {
-  const wrapperStyle = wrapperStyles.get(token.type);
+const inlineOf = (token: Token, key: string, styles: MarkdownStyles): ReactNode => {
+  const wrapperStyle = wrapperStyleOf(token.type, styles);
   if (wrapperStyle !== void 0) {
     return (
       <Text key={key} style={wrapperStyle}>
@@ -101,16 +103,20 @@ const inlineOf = (token: Token, key: string): ReactNode => {
   return token.type === "text" || token.type === "escape" || token.type === "html" ? token.text : token.raw;
 };
 
-const Paragraph = ({ tokens }: { tokens: ReadonlyArray<Token> }) => (
-  <Text style={styles.text}>
-    <Inline tokens={tokens} />
-  </Text>
-);
+const Paragraph = ({ tokens }: { tokens: ReadonlyArray<Token> }) => {
+  const styles = useLocalStyles();
+  return (
+    <Text style={styles.text}>
+      <Inline tokens={tokens} />
+    </Text>
+  );
+};
 
 /** Runs a fenced shell code block in the conversation's inline terminal. */
 export type CommandRunner = (command: string) => void;
 
 function ListView({ list, onRunCommand }: { list: Tokens.List; onRunCommand: CommandRunner | null }) {
+  const styles = useLocalStyles();
   return (
     <View style={styles.list}>
       {list.items.map((item, index) => (
@@ -127,6 +133,7 @@ function ListView({ list, onRunCommand }: { list: Tokens.List; onRunCommand: Com
 }
 
 function TableView({ table }: { table: Tokens.Table }) {
+  const styles = useLocalStyles();
   const rows = [table.header, ...table.rows];
   return (
     <View style={styles.table}>
@@ -148,7 +155,7 @@ function TableView({ table }: { table: Tokens.Table }) {
 }
 
 /** The block tokens, each as the view of its kind; kinds with nothing to show, such as a blank line, draw nothing. */
-const blockOf = (token: Token, key: string, onRunCommand: CommandRunner | null): ReactNode => {
+const blockOf = (token: Token, key: string, onRunCommand: CommandRunner | null, styles: MarkdownStyles): ReactNode => {
   if (token.type === "paragraph" || token.type === "text")
     return <Paragraph key={key} tokens={token.tokens ?? [token]} />;
   if (token.type === "heading") {
@@ -188,7 +195,8 @@ const blockOf = (token: Token, key: string, onRunCommand: CommandRunner | null):
 };
 
 function Blocks({ onRunCommand, tokens }: { onRunCommand: CommandRunner | null; tokens: ReadonlyArray<Token> }) {
-  return <>{tokens.map((token, index) => blockOf(token, `${index}`, onRunCommand))}</>;
+  const styles = useLocalStyles();
+  return <>{tokens.map((token, index) => blockOf(token, `${index}`, onRunCommand, styles))}</>;
 }
 
 /** An agent's reply drawn as Markdown: paragraphs, lists, code, quotes, tables, and links in the guild's type. */
@@ -200,6 +208,7 @@ export function Markdown({
   onRunCommand?: CommandRunner | null;
   text: string;
 }) {
+  const styles = useLocalStyles();
   const tokens = useMemo(() => lexer(text), [text]);
   return (
     <View style={styles.root}>

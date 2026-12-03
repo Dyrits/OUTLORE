@@ -1,11 +1,12 @@
 import type { MissionDetail, MissionId, ThreadId } from "@outlore/contracts";
 import { type ReactNode, useContext } from "react";
 import { Pressable, Text, View } from "react-native";
-import { newRequestId, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { QuestTabButtonContext } from "../foundation/shellContext";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import type { useEnding } from "../foundation/useEnding";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { useOpenInStartingRealm, useStartEmptyQuest } from "../realms";
 import { RunNowButton } from "../rituals/ritualCard";
 import { ArchiveButton } from "../ui/archiveButton";
 import {
@@ -28,6 +29,7 @@ function RitualRunAction({
   missionId: MissionId;
   onError: (message: string | null) => void;
 }) {
+  const styles = useStyles();
   const { data: ritual, error } = useServiceQuery(client, { _tag: "ReadRitual", missionId });
   if (error !== null) return <Text style={styles.error}>{error}</Text>;
   if (ritual === null) return null;
@@ -78,6 +80,7 @@ export function ThreadPaneHeader({
   onShowParent?: () => void;
   canTakeTurns: boolean;
 }) {
+  const styles = useStyles();
   const { thread } = detail;
   const { canResume } = thread.actions;
   // On a phone the actions are drawn in the top bar, where several share the row.
@@ -115,12 +118,12 @@ export function ThreadPaneHeader({
       style={phoneStyle}
     />
   );
-  const startQuest = () =>
-    void act(
-      client
-        .request({ _tag: "StartEmptyQuest", outpostId: detail.mission.workspaceId, requestId: newRequestId() })
-        .then((started) => onOpenMission(started.missionId)),
-    );
+  const startEmptyQuest = useStartEmptyQuest(client);
+  const openInStartingRealm = useOpenInStartingRealm();
+  const startQuest = () => {
+    const creation = startEmptyQuest(detail.mission.workspaceId, detail.mission.realmId);
+    void act(openInStartingRealm(creation, (started) => onOpenMission(started.missionId)));
+  };
   const hasActions = isOwnQuest || hasErrandActions(detail);
   const windowQuestTab = useContext(QuestTabButtonContext);
   const questTab = isInPane ? null : windowQuestTab;

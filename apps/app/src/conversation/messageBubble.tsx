@@ -4,8 +4,8 @@ import { MessageImages } from "../attachments/attachmentViews";
 import type { ServiceClient } from "../foundation/client";
 import { Emblem } from "../foundation/emblems";
 import { replyWriterOf, stampOf } from "../foundation/formatting";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { TerminalMessage } from "../terminal/terminalMessage";
 import { terminalSnapshotOf } from "../terminal/terminalSnapshot";
 import { ChipText } from "../ui/chips";
@@ -17,14 +17,6 @@ import { type CommandRunner, Markdown } from "./markdown";
 import { MessageActions } from "./messageActions";
 import { QuestReplyLine, ReplyLine } from "./replyLine";
 
-/** Each sender's card. */
-const cardStyles = {
-  agent: styles.messageCardAgent,
-  system: styles.messageCardNotice,
-  thread: styles.messageCardThread,
-  user: styles.messageCardUser,
-} satisfies Record<Message["sender"], unknown>;
-
 /** The small button at a card's top right corner that opens the quest or Ritual the card speaks of. */
 function QuestButton({
   isInline = false,
@@ -35,6 +27,8 @@ function QuestButton({
   link: Pick<QuestLink, "label" | "missionId" | "title">;
   onOpenMission: (missionId: MissionId) => void;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityLabel={`${link.label}: ${link.title}`}
@@ -54,21 +48,25 @@ function QuestButton({
 /** Compact reply lines hung directly beneath their anchor message in the same aligned column. */
 function AnchoredReplies({
   client,
+  missionId,
   onOpenMission,
   onSelectThread,
   replies,
 }: {
   client: ServiceClient;
+  /** The quest the replies' errands belong to. */
+  missionId: MissionId;
   onOpenMission: (missionId: MissionId) => void;
   onSelectThread: (threadId: ThreadId) => void;
   replies: ReadonlyArray<AnchoredReply>;
 }) {
+  const styles = useStyles();
   if (replies.length === 0) return null;
   return (
     <View style={styles.anchoredReplies}>
       {replies.map((reply) =>
         reply._tag === "ThreadOpened" ? (
-          <ReplyLine isCompact key={reply.key} onOpen={onSelectThread} thread={reply.thread} />
+          <ReplyLine isCompact key={reply.key} missionId={missionId} onOpen={onSelectThread} thread={reply.thread} />
         ) : (
           <QuestReplyLine
             client={client}
@@ -100,6 +98,7 @@ export function MessageBubble({
   fromQuest,
   harness,
   message,
+  missionId,
   onOpenMission,
   onRunCommand = null,
   onSelectThread,
@@ -113,6 +112,8 @@ export function MessageBubble({
   fromQuest: MissionId | null;
   harness: HarnessName;
   message: Message;
+  /** The quest whose conversation holds the message. */
+  missionId: MissionId;
   replies?: ReadonlyArray<AnchoredReply>;
   replyToText?: string;
   onOpenMission: (missionId: MissionId) => void;
@@ -122,10 +123,18 @@ export function MessageBubble({
   skills: ReadonlyArray<Skill>;
   workspacePath: string | null;
 }) {
+  const styles = useStyles();
+  const cardStyles = {
+    agent: styles.messageCardAgent,
+    system: styles.messageCardNotice,
+    thread: styles.messageCardThread,
+    user: styles.messageCardUser,
+  } satisfies Record<Message["sender"], unknown>;
   const anchored =
     replies !== undefined && replies.length > 0 ? (
       <AnchoredReplies
         client={client}
+        missionId={missionId}
         onOpenMission={onOpenMission}
         onSelectThread={onSelectThread}
         replies={replies}

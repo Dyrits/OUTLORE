@@ -1,8 +1,7 @@
-import { StyleSheet } from "react-native";
-import { colors, fontSizes, fonts } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 
 /** Styles shared by the Chronicler conversation shell, header, and chat pane. */
-export const chroniclerStyles = StyleSheet.create({
+export const useChroniclerStyles = makeThemedStyles((colors) => ({
   body: { flex: 1 },
   chat: { flex: 1, gap: 8 },
   empty: { alignItems: "center", flex: 1, gap: 8, justifyContent: "center", paddingHorizontal: 24 },
@@ -24,4 +23,4 @@ export const chroniclerStyles = StyleSheet.create({
   noteText: { color: colors.onGround, fontFamily: fonts.sans, fontSize: fontSizes.md },
   page: { backgroundColor: colors.page, flex: 1, gap: 8, paddingBottom: 14, paddingHorizontal: 16, paddingTop: 12 },
   sub: { color: colors.onGround, fontFamily: fonts.sans, fontSize: fontSizes.md, opacity: 0.8 },
-});
+}));

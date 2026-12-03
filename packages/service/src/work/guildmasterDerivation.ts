@@ -2,15 +2,16 @@ import { RitualScope as RitualScopeSchema } from "@outlore/contracts";
 import { Effect, Match, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
-import { readSettings, type ServiceFailure } from "../core/index.ts";
+import type { ServiceFailure } from "../core/index.ts";
 import type { NamedAction } from "../policy/index.ts";
 import { previewEnding, readWorkingIds } from "./ending.ts";
 import { fallbackNoteOf, ritualStartOf } from "./guildmasterCompanions.ts";
 import { settingWriterOfCaller } from "./guildmasterPlace.ts";
-import { readRitualPreflight, readSettingChange } from "./guildmasterPreflight.ts";
+import { readRitualPreflight, readRitualRealm, readSettingChange } from "./guildmasterPreflight.ts";
 import { placeOf, threadsLineOf } from "./guildmasterText.ts";
 import { deriveOutpostCreation, deriveOutpostRename } from "./outpostActions.ts";
 import { isVisibleQuestOf, questsFrom } from "./questVisibility.ts";
+import { readSettingsInRealm } from "./realmCompanions.ts";
 import { readRitualEdit } from "./ritualEdits.ts";
 import type { ScopedAction } from "./ritualScope.ts";
 import { mayCallThreadTool, readThreadKind } from "./threadKind.ts";
@@ -159,7 +160,8 @@ const deriveRitualCreation = Effect.fnUntraced(function* (args: ArgumentsOf<"cre
   const checked = yield* readRitualPreflight(callerId, args);
   if (checked._tag === "Refused") return null;
   const { originMissionId, outpost, outpostId, title } = checked;
-  const { companion, fallbacks } = ritualStartOf(yield* readSettings, args);
+  const realmId = yield* readRitualRealm(callerId, checked);
+  const { companion, fallbacks } = ritualStartOf(yield* readSettingsInRealm(realmId), args);
   return {
     details: { companion, fallbacks, instruction: args.instruction, schedule: args.schedule },
     named: { operation: "CreateRitual", targets: [title], value: null },
@@ -167,7 +169,7 @@ const deriveRitualCreation = Effect.fnUntraced(function* (args: ArgumentsOf<"cre
     // A Ritual runs unattended, so the owner always sees its instruction, schedule, outpost, and Companion before it
     // exists: naming the title in a message authorizes none of them (audit SA-01, SA-05).
     shouldAsk: true,
-    state: { companion, fallbacks, originMissionId, outpost, outpostId, title },
+    state: { companion, fallbacks, originMissionId, outpost, outpostId, realmId, title },
     summary: `Create the Ritual "${title}", ${JSON.stringify(args.schedule)}, ${placeOf(outpost)}, on ${companion.harness} ${companion.model}${fallbackNoteOf(fallbacks, args.tier ?? null)}.`,
   } satisfies Found;
 });

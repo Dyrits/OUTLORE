@@ -1,8 +1,8 @@
 import type { HarnessName, Question } from "@outlore/contracts";
 import { StyleSheet, Text, View } from "react-native";
 import { clockOf, harnessLabels, stampOf } from "../foundation/formatting";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { ProviderMark } from "../ui/providerMarks";
 import { type BubbleOption, bubblesOf, type ChoiceBubble } from "./choiceBubbles";
 
@@ -24,13 +24,14 @@ const footOf = (bubble: ChoiceBubble, question: Question) =>
     .join(" · ");
 
 function OptionChip({ option }: { option: BubbleOption }) {
+  const styles = useStyles();
   return (
     <View
       accessibilityLabel={option.label}
       accessibilityState={{ selected: option.isChosen }}
       style={[styles.answer, local.wrapped, option.isChosen ? styles.answerPrimary : local.unchosen]}
     >
-      <Text style={styles.answerText}>{option.label}</Text>
+      <Text style={[styles.answerText, option.isChosen && styles.answerTextPrimary]}>{option.label}</Text>
     </View>
   );
 }
@@ -45,6 +46,8 @@ function ChoiceBubbleView({
   harness: HarnessName;
   question: Question;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const chosen = bubble.options.filter((option) => option.isChosen && option.description !== "");
   return (
     <View style={[styles.messageRow, styles.messageRowAgent]}>
@@ -68,7 +71,7 @@ function ChoiceBubbleView({
               key={text}
               style={[styles.answer, local.wrapped, styles.answerPrimary]}
             >
-              <Text style={styles.answerText}>{text}</Text>
+              <Text style={[styles.answerText, styles.answerTextPrimary]}>{text}</Text>
             </View>
           ))}
         </View>

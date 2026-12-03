@@ -1,10 +1,10 @@
 import type { ThreadId, WorkspaceChoice } from "@outlore/contracts";
 import { type ReactNode, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { samePath } from "../foundation/paths";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { isHovered } from "../ui/pointer";
 import { FolderPicker } from "./folderPicker";
 import { type NewOutpost, NewOutpostModal } from "./newOutpostModal";
@@ -29,6 +29,8 @@ export function OutpostChooser({
   /** The chosen folder, or null for the quest's scratch folder. */
   value: string | null;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const [isPicking, setIsPicking] = useState(false);
   // The folder being named in the menu that opens when one is chosen; null while the menu is closed.
   const [editing, setEditing] = useState<NewOutpost | null>(null);
@@ -75,6 +77,7 @@ export function OutpostChooser({
 
 /** One choice in the outpost row: a pill that turns to parchment when chosen. */
 function Chip({ children, isSelected, onPress }: { children: ReactNode; isSelected: boolean; onPress: () => void }) {
+  const local = useLocalStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -106,6 +109,7 @@ export function MissingFolderNotice({
   path: string;
   threadId: ThreadId;
 }) {
+  const styles = useStyles();
   const [retryError, setRetryError] = useState<string | null>(null);
   const retry = () =>
     client.request({ _tag: "RetryThread", threadId }).then(
@@ -126,7 +130,7 @@ export function MissingFolderNotice({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   chip: {
     alignItems: "center",
     backgroundColor: colors.control,
@@ -146,4 +150,4 @@ const local = StyleSheet.create({
   chipText: { color: colors.onGround, fontFamily: fonts.sans, fontSize: fontSizes.base },
   chipTextSelected: { color: colors.text, fontWeight: "700" },
   label: { color: colors.onGround, fontFamily: fonts.sans, fontSize: fontSizes.md, marginRight: 4, opacity: 0.8 },
-});
+}));

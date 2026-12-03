@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { styles } from "../foundation/styles";
-import { colors, outline, radii } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { makeThemedStyles, outlineOf, radii } from "../foundation/theme";
 
 /** An outpost decision above the page, with bounded scrolling and no dismiss while a save is pending. */
 export function OutpostDialog({
@@ -15,6 +15,8 @@ export function OutpostDialog({
   onCancel: () => void;
   title: string;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const cancel = () => {
     if (!isBusy) onCancel();
   };
@@ -35,21 +37,24 @@ export function OutpostDialog({
   );
 }
 
-const local = StyleSheet.create({
-  backdrop: {
-    alignItems: "center",
-    backgroundColor: "rgba(5,10,18,0.7)",
-    flex: 1,
-    justifyContent: "center",
-    padding: 20,
-  },
-  content: { gap: 18, padding: 24 },
-  dialog: {
-    ...outline,
-    backgroundColor: colors.page,
-    borderRadius: radii.xl,
-    maxHeight: "90%",
-    maxWidth: 640,
-    width: "100%",
-  },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = outlineOf(colors);
+  return {
+    backdrop: {
+      alignItems: "center",
+      backgroundColor: "rgba(5,10,18,0.7)",
+      flex: 1,
+      justifyContent: "center",
+      padding: 20,
+    },
+    content: { gap: 18, padding: 24 },
+    dialog: {
+      ...outline,
+      backgroundColor: colors.page,
+      borderRadius: radii.xl,
+      maxHeight: "90%",
+      maxWidth: 640,
+      width: "100%",
+    },
+  };
 });

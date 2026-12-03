@@ -1,7 +1,8 @@
-import type { MissionList, MissionState, WorkspaceId } from "@outlore/contracts";
+import type { MissionList, MissionState, RealmId, WorkspaceId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { listViewSummaries } from "./missionSummaries.ts";
+import { shownOutpostPinOf } from "./pins.ts";
 
 // The dashboard's list of missions: filters, search, and order (mission-tracking, Dashboard).
 
@@ -40,9 +41,11 @@ export const listMissions = Effect.fnUntraced(function* (filters: MissionFilters
     id: WorkspaceId;
     name: string;
     path: string | null;
+    pinnedAt: number | null;
+    realmId: RealmId;
     archivedAt: number | null;
-  }>`SELECT id, name, path, archived_at AS archivedAt FROM workspaces
-    ORDER BY COALESCE(position, 1000000), name COLLATE NOCASE`;
+  }>`SELECT id, name, path, ${shownOutpostPinOf(sql)} AS pinnedAt, realm_id AS realmId, archived_at AS archivedAt
+    FROM workspaces w ORDER BY COALESCE(position, 1000000), name COLLATE NOCASE`;
   // Every outpost shows on the board, even with no quest yet; the Archived view lists only the outposts it has quests in.
   const workspaces = known.filter((workspace) =>
     filters.isArchived ? ids.has(workspace.id) : workspace.archivedAt === null,
@@ -58,6 +61,6 @@ export const listMissions = Effect.fnUntraced(function* (filters: MissionFilters
   const first = missions.filter((mission) => statesNeedingOwner.includes(mission.state));
   return {
     missions: [...first, ...missions.filter((mission) => !statesNeedingOwner.includes(mission.state))],
-    workspaces: workspaces.map(({ id, name, path }) => ({ id, name, path })),
+    workspaces: workspaces.map(({ id, name, path, pinnedAt, realmId }) => ({ id, name, path, pinnedAt, realmId })),
   } satisfies MissionList;
 });

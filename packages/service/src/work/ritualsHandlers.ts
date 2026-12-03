@@ -1,8 +1,18 @@
+import type { CreateRitual } from "@outlore/contracts";
 import { Effect } from "effect";
 import type { HandlerDependencies, OwnerHandlers } from "./requestContext.ts";
 import { validateScope } from "./ritualScope.ts";
 import { createRitual, deleteRitual, listRituals, readRitual, updateRitual } from "./ritualStore.ts";
 import { runRitual } from "./rituals.ts";
+import { findFolderOutpost } from "./workspaces.ts";
+
+/** The Realm a request for a new Ritual names, or null when it names none or its folder is already an Outpost, whose own Realm applies. */
+const readNamedRealm = Effect.fnUntraced(function* (create: typeof CreateRitual.Type) {
+  if (create.realmId === undefined) return null;
+  const isOutpostFolder = create.workspacePath !== null && (yield* findFolderOutpost(create.workspacePath)) !== null;
+  return isOutpostFolder ? null : create.realmId;
+});
+
 /** Requests for rituals share the service request context. */
 export const ritualsHandlers = ({ commands }: Pick<HandlerDependencies, "commands">) =>
   ({
@@ -11,7 +21,7 @@ export const ritualsHandlers = ({ commands }: Pick<HandlerDependencies, "command
         commands.once(
           create.requestId,
           create._tag,
-          Effect.flatMap(validateScope(create.scope ?? []), (scope) =>
+          Effect.flatMap(Effect.all([validateScope(create.scope ?? []), readNamedRealm(create)]), ([scope, realmId]) =>
             createRitual({
               fallbacks: create.fallbacks,
               instruction: create.instruction,
@@ -19,6 +29,7 @@ export const ritualsHandlers = ({ commands }: Pick<HandlerDependencies, "command
               originMissionId: create.originMissionId ?? null,
               outpost: create.outpost ?? null,
               primary: create.primary,
+              realmId,
               schedule: create.schedule,
               scope,
               title: create.title,
@@ -29,7 +40,7 @@ export const ritualsHandlers = ({ commands }: Pick<HandlerDependencies, "command
       ),
     // The deletion erases the Ritual's whole tree and posts its own follow-ups; no outer wrap, or it would nest.
     DeleteRitual: (given) => deleteRitual(given.ritualId),
-    ListRituals: () => listRituals,
+    ListRituals: (given) => listRituals(given.realmId ?? null),
     ReadRitual: (read) => readRitual(read.missionId),
     RunRitual: (given) => commands.run(runRitual(given.ritualId)),
     UpdateRitual: (update) =>

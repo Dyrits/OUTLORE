@@ -4,7 +4,7 @@ import { Text } from "react-native";
 import { canInstallCard, connectorStateLabels, isInstalledCard, remoteOAuthNote } from "../connectors";
 import type { ServiceClient } from "../foundation/client";
 import { useIsRemoteHost } from "../foundation/hostContext";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { Button } from "../ui/button";
 import { ToggleRow } from "../ui/toggleRow";
 import { AppsBlock, InstallBlock, PanelBlock, ToolsBlock, useAttempt } from "./connectorPanelBlocks";
@@ -27,6 +27,7 @@ export function ConnectorPanel({
   onChanged: () => void;
   onOpenVault: () => void;
 }) {
+  const styles = useStyles();
   const isRemote = useIsRemoteHost();
   const { attempt, cancel, isBusy, error } = useAttempt(onChanged);
   const [isSigningIn, setSigningIn] = useState(false);

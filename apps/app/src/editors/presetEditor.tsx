@@ -1,7 +1,7 @@
 import type { HarnessList, Tier } from "@outlore/contracts";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { colors, fontSizes, fonts, outline, radii } from "../foundation/theme";
+import { Text, View } from "react-native";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, radii } from "../foundation/theme";
 import { PresetChainEditor } from "./presetChainEditor";
 import { ownValue } from "./presetDrafts";
 import { PresetManagement } from "./presetManagement";
@@ -10,6 +10,7 @@ import { type Preset, presetChangeOf } from "./presets";
 
 /** The header row of a companion editor card: its name at the left and optional actions at the right. */
 export function DetailsHeader({ action, title }: { action?: ReactNode; title: string }) {
+  const local = useLocalStyles();
   return (
     <View style={local.header}>
       <Text numberOfLines={1} style={local.title}>
@@ -53,6 +54,7 @@ export function PresetEditor({
   onSaveAs?: (name: string, stack: Tier) => Promise<unknown>;
   stack: Tier;
 }) {
+  const local = useLocalStyles();
   return (
     <View style={local.card}>
       <DetailsHeader
@@ -144,24 +146,27 @@ export function ThreadPresetCard({
   );
 }
 
-const local = StyleSheet.create({
-  card: {
-    ...outline,
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    gap: 12,
-    padding: 16,
-  },
-  header: {
-    alignItems: "center",
-    borderBottomWidth: 1,
-    borderColor: colors.border,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    justifyContent: "space-between",
-    minHeight: 34,
-    paddingBottom: 12,
-  },
-  title: { color: colors.text, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "700" },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = outlineOf(colors);
+  return {
+    card: {
+      ...outline,
+      backgroundColor: colors.surface,
+      borderRadius: radii.lg,
+      gap: 12,
+      padding: 16,
+    },
+    header: {
+      alignItems: "center",
+      borderBottomWidth: 1,
+      borderColor: colors.border,
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+      justifyContent: "space-between",
+      minHeight: 34,
+      paddingBottom: 12,
+    },
+    title: { color: colors.text, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "700" },
+  };
 });

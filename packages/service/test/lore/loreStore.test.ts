@@ -36,8 +36,13 @@ const inStore = <A, E>(test: Effect.Effect<A, E, SqlClient.SqlClient>) => {
   return test.pipe(Effect.provide(storeLayer(join(directory, "store.sqlite"))));
 };
 
-const global: Placement = { scope: "Global", threadId: null, workspaceId: null };
-const workspace = (workspaceId: string): Placement => ({ scope: "Workspace", threadId: null, workspaceId });
+const global: Placement = { realmId: null, scope: "Global", threadId: null, workspaceId: null };
+const workspace = (workspaceId: string): Placement => ({
+  realmId: null,
+  scope: "Workspace",
+  threadId: null,
+  workspaceId,
+});
 
 const save = (text: string, placement: Placement = global, kind: Snapshot["kind"] = "Fact") =>
   insertLoreEntry({ kind, origin: null, placement, text, threadId: "thread-1" });
@@ -203,8 +208,18 @@ describe("keeping lore in the store", () => {
     inStore(
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
-        const own = yield* save("Thread fact.", { scope: "Thread", threadId: "thread-1", workspaceId: null });
-        const gone = yield* save("Deleted thread fact.", { scope: "Thread", threadId: "thread-1", workspaceId: null });
+        const own = yield* save("Thread fact.", {
+          realmId: null,
+          scope: "Thread",
+          threadId: "thread-1",
+          workspaceId: null,
+        });
+        const gone = yield* save("Deleted thread fact.", {
+          realmId: null,
+          scope: "Thread",
+          threadId: "thread-1",
+          workspaceId: null,
+        });
         const kept = yield* save("Global fact.");
         // Uses are counted with the using thread's workspace; with no thread stored here, they are added as such.
         for (const loreEntryId of [own, kept])

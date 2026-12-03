@@ -49,12 +49,16 @@ const groupsOf = (rows: ReadonlyArray<LoreEntryRow>) => {
 };
 
 /**
- * Widenings: workspace lore entries in two or more workspaces that say the same thing, as one global lore entry with
- * the newest text and kind. None when a global lore entry already says it.
+ * Widenings: workspace lore entries in two or more workspaces of one Realm that say the same thing, as one global
+ * lore entry with the newest text and kind. Evidence never crosses Realms (owner, 2026-12-01: crossing them is a
+ * later layer). None when a global lore entry already says it.
  */
 const widenings = (rows: ReadonlyArray<LoreEntryRow>): ReadonlyArray<Evidence> => {
   const globals = rows.filter((row) => row.scope === "Global");
-  return groupsOf(rows.filter((row) => row.scope === "Workspace"))
+  const workspaceRows = rows.filter((row) => row.scope === "Workspace");
+  const realmIds = new Set(workspaceRows.map((row) => row.holdingRealmId));
+  return [...realmIds]
+    .flatMap((realmId) => groupsOf(workspaceRows.filter((row) => row.holdingRealmId === realmId)))
     .filter((group) => new Set(group.map((row) => row.workspaceId)).size >= 2)
     .map((group) =>
       group.toSorted((first, second) => second.updatedAt - first.updatedAt || second.savedAt - first.savedAt),
@@ -164,7 +168,7 @@ export const resolveLoreProposal = Effect.fnUntraced(function* (proposalId: stri
       evidence.rows.slice(1).map((merged) => merged.id),
     );
   } else if (evidence.workspaceId !== null && row !== undefined) {
-    const placement = { scope: "Workspace", threadId: null, workspaceId: evidence.workspaceId } as const;
+    const placement = { realmId: null, scope: "Workspace", threadId: null, workspaceId: evidence.workspaceId } as const;
     yield* moveLoreEntry(row.id, placement, null, "Narrowed", owner);
   }
   return null;

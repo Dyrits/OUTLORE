@@ -1,70 +1,49 @@
 import { StyleSheet, Text, View } from "react-native";
-import {
-  canChooseColorScheme,
-  chooseColorPreference,
-  chooseTheme,
-  colorPreference,
-  theme,
-} from "../foundation/colorScheme";
-import { colorSchemePreferences } from "../foundation/colorSchemeRules";
+import { type CrestPillStyle, chooseCrestPillStyle, crestPillStyles, useCrestPillStyle } from "../crest";
 import { chooseIslands, useIslands } from "../foundation/islands";
-import {
-  type IslandCanvas,
-  islandCanvases,
-  islandGaps,
-  islandLifts,
-  islandRadii,
-  type Layout,
-  layouts,
-} from "../foundation/islandsRules";
+import { type Layout, layouts } from "../foundation/islandsRules";
 import { chooseSidebarMode, chooseSidebarSide, useSidebarPreference } from "../foundation/sidebarPreference";
 import { type SidebarMode, type SidebarSide, sidebarModes, sidebarSides } from "../foundation/sidebarPreferenceRules";
-import { styles } from "../foundation/styles";
-import { type Theme, themes } from "../foundation/themeRules";
-import { Choice, Steps } from "../ui/pickers";
-import { SettingsCard, SettingsRule } from "./settingsParts";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
+import { realmKeyOf, useRealms } from "../realms";
+import { RealmAppearanceRows, useThemeUndo } from "../realms/appearance";
+import { Choice } from "../ui/pickers";
+import { SettingsRule } from "../ui/settingsRule";
+import { IslandRows } from "./islandRows";
+import { SettingsCard } from "./settingsParts";
 
-const themeLabels = {
-  iskios: "Iskios",
-  mono: "Black & white",
-  one: "One",
-  slate: "Slate",
-} as const satisfies Record<Theme, string>;
 const layoutLabels = { flat: "Flat", islands: "Islands" } as const satisfies Record<Layout, string>;
-const colorSchemeLabels = { dark: "Dark", light: "Light", system: "System" } as const satisfies Record<
-  (typeof colorSchemePreferences)[number],
-  string
->;
 
-const canvasLabels = { cool: "Cool glow", flat: "Flat", warm: "Warm glow" } as const satisfies Record<
-  IslandCanvas,
-  string
->;
-const liftLabels = { 0: "None", 0.5: "Faint", 1: "Soft", 2: "Strong", 3: "Deep" } as const satisfies Record<
-  (typeof islandLifts)[number],
-  string
->;
-
+const crestPillLabels = { Dots: "Dots", Icons: "Icons" } as const satisfies Record<CrestPillStyle, string>;
 const sidebarModeLabels = { docked: "Docked", overlay: "Overlay" } as const satisfies Record<SidebarMode, string>;
 const sidebarSideLabels = { left: "Left", right: "Right" } as const satisfies Record<SidebarSide, string>;
 
-/** The Workshop's local theme and light/dark preferences, applied through the existing reload flow. */
+/** The Workshop's reactive theme, look, layout, and sidebar preferences, applied live with no reload (ADR 0031). */
 export function LookCard() {
+  const styles = useStyles();
+  const { look, realmTheme, setLook, setRealmTheme } = useTheme();
+  const { activeRealm, appearanceFailure } = useRealms();
+  const { canUndo, changeTheme, undo } = useThemeUndo(realmKeyOf(activeRealm), realmTheme, setRealmTheme);
   const { mode, side } = useSidebarPreference();
+  const crestPillStyle = useCrestPillStyle();
   const { layout } = useIslands();
-  if (!canChooseColorScheme) return null;
+
   return (
     <SettingsCard icon="sliders" title="Look">
-      <View style={local.row}>
-        <Text style={[styles.body, local.label]}>Theme</Text>
-        <Choice
-          accessibilityLabel="Theme"
-          label={(name) => themeLabels[name]}
-          onChange={chooseTheme}
-          options={themes}
-          value={theme}
-        />
-      </View>
+      {appearanceFailure !== null && (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {appearanceFailure}
+        </Text>
+      )}
+      <RealmAppearanceRows
+        canUndo={canUndo}
+        look={look}
+        onChangeLook={setLook}
+        onChangeTheme={changeTheme}
+        onUndo={undo}
+        theme={realmTheme}
+      />
       <SettingsRule />
       <View style={local.row}>
         <Text style={[styles.body, local.label]}>Layout · floating islands on a canvas, or one flat frame</Text>
@@ -79,13 +58,13 @@ export function LookCard() {
       {layout === "islands" && <IslandRows />}
       <SettingsRule />
       <View style={local.row}>
-        <Text style={[styles.body, local.label]}>Appearance · light, dark, or the system's</Text>
+        <Text style={[styles.body, local.label]}>Realm switcher · Crests or quiet dots</Text>
         <Choice
-          accessibilityLabel="Appearance"
-          label={(preference) => colorSchemeLabels[preference]}
-          onChange={chooseColorPreference}
-          options={colorSchemePreferences}
-          value={colorPreference}
+          accessibilityLabel="Realm switcher"
+          label={(choice) => crestPillLabels[choice]}
+          onChange={chooseCrestPillStyle}
+          options={crestPillStyles}
+          value={crestPillStyle}
         />
       </View>
       <SettingsRule />
@@ -118,70 +97,7 @@ export function LookCard() {
   );
 }
 
-/** The Islands layout's own settings, shown at once with no reload: the canvas, the gap, the corners, and the lift. */
-function IslandRows() {
-  const islands = useIslands();
-  const steps = <T extends number>(
-    label: string,
-    options: ReadonlyArray<T>,
-    value: T,
-    name: (option: T) => string,
-    onChange: (option: T) => void,
-  ) => {
-    // The steps work in text; each is turned back into the option it names.
-    const optionOf = (text: string) => options.find((candidate) => String(candidate) === text);
-    return (
-      <>
-        <SettingsRule />
-        <View style={local.row}>
-          <Text style={[styles.body, local.label]}>{label}</Text>
-          <View style={local.steps}>
-            <Steps
-              accessibilityLabel={label}
-              label={(text) => {
-                const option = optionOf(text);
-                return option === undefined ? text : name(option);
-              }}
-              onChange={(text) => {
-                const option = optionOf(text);
-                if (option !== undefined) onChange(option);
-              }}
-              options={options.map(String)}
-              value={String(value)}
-            />
-          </View>
-        </View>
-      </>
-    );
-  };
-  return (
-    <>
-      <SettingsRule />
-      <View style={local.row}>
-        <Text style={[styles.body, local.label]}>Canvas · behind the islands</Text>
-        <Choice
-          accessibilityLabel="Canvas"
-          label={(canvas) => canvasLabels[canvas]}
-          onChange={(canvas) => chooseIslands({ canvas })}
-          options={islandCanvases}
-          value={islands.canvas}
-        />
-      </View>
-      {steps("Gap · between the islands", islandGaps, islands.gap, String, (gap) => chooseIslands({ gap }))}
-      {steps("Radius · of their corners", islandRadii, islands.radius, String, (radius) => chooseIslands({ radius }))}
-      {steps(
-        "Lift · the islands' shadow",
-        islandLifts,
-        islands.lift,
-        (lift) => liftLabels[lift],
-        (lift) => chooseIslands({ lift }),
-      )}
-    </>
-  );
-}
-
 const local = StyleSheet.create({
   label: { flex: 1 },
   row: { alignItems: "center", flexDirection: "row", gap: 12, justifyContent: "space-between" },
-  steps: { width: 280 },
 });

@@ -1,8 +1,8 @@
 import type { PairingCode } from "@outlore/contracts";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { pairingQrOf } from "./pairingQr";
 import { codeLifeOf, pairingHelp, pairingSecrecyNotice } from "./remoteAccess";
@@ -16,6 +16,8 @@ const qrWidth = 220;
  * with a Copy button each, and the pairing code on its own, as the fallback, with its own Copy button.
  */
 export function PairingBlock({ now, pairing }: { now: number; pairing: PairingCode }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const { copied: copiedKey, copy } = useCopiedText();
   const qr = pairingQrOf(pairing.webLink);
   const pixels = qr.size * Math.max(3, Math.floor(qrWidth / qr.size));
@@ -70,6 +72,7 @@ function LinkRow({
   onCopy: () => void;
   text: string;
 }) {
+  const local = useLocalStyles();
   return (
     <View style={local.linkRow}>
       <View style={local.linkText}>
@@ -83,7 +86,7 @@ function LinkRow({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   box: {
     backgroundColor: colors.page,
     borderColor: colors.edge,
@@ -103,4 +106,4 @@ const local = StyleSheet.create({
   linkRow: { alignItems: "center", flexDirection: "row", gap: 12, justifyContent: "space-between" },
   linkText: { flex: 1, gap: 2 },
   qr: { alignSelf: "flex-start", borderRadius: radii.md, overflow: "hidden" },
-});
+}));

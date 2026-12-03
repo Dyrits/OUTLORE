@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { allMissions } from "../foundation/queries";
-import { colors, fontSizes, fonts, outline, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, radii } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { outpostLabelOf } from "../outposts/outpostLabels";
 import { MoveQuestModal } from "./moveQuestModal";
@@ -24,6 +24,7 @@ export function QuestOutpost({
   /** Draws the row that opens the list, given what pressing it runs; the panel supplies its own row. */
   renderRow: (onPress: () => void) => ReactNode;
 }) {
+  const local = useLocalStyles();
   const { data } = useServiceQuery(client, allMissions);
   const [isChoosing, setIsChoosing] = useState(false);
   const [pending, setPending] = useState<{ confirmation: MoveConfirmation; destination: Destination } | null>(null);
@@ -83,32 +84,35 @@ export function QuestOutpost({
   );
 }
 
-const local = StyleSheet.create({
-  backdrop: {
-    alignItems: "center",
-    backgroundColor: "rgba(5,10,18,0.7)",
-    flex: 1,
-    justifyContent: "center",
-    padding: 20,
-  },
-  empty: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  menu: {
-    ...outline,
-    backgroundColor: colors.page,
-    borderRadius: radii.xl,
-    gap: 8,
-    maxWidth: 420,
-    padding: 20,
-    width: "100%",
-  },
-  option: {
-    ...outline,
-    backgroundColor: colors.canvas,
-    borderRadius: radii.sm,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-  },
-  optionText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
-  pressed: { backgroundColor: colors.controlHover },
-  title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "700" },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = outlineOf(colors);
+  return {
+    backdrop: {
+      alignItems: "center",
+      backgroundColor: "rgba(5,10,18,0.7)",
+      flex: 1,
+      justifyContent: "center",
+      padding: 20,
+    },
+    empty: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },
+    menu: {
+      ...outline,
+      backgroundColor: colors.page,
+      borderRadius: radii.xl,
+      gap: 8,
+      maxWidth: 420,
+      padding: 20,
+      width: "100%",
+    },
+    option: {
+      ...outline,
+      backgroundColor: colors.canvas,
+      borderRadius: radii.sm,
+      paddingHorizontal: 12,
+      paddingVertical: 9,
+    },
+    optionText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
+    pressed: { backgroundColor: colors.controlHover },
+    title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "700" },
+  };
 });

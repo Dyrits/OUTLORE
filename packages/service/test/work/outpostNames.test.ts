@@ -47,6 +47,8 @@ describe("naming an outpost", () => {
         id: after.workspaces[0]?.id,
         name: "app",
         path: join(home, "app"),
+        pinnedAt: null,
+        realmId: "iskios",
       });
       expect(after.missions[0]).not.toHaveProperty("workspaceCrest");
     }).pipe(Effect.provide(layer));
@@ -110,7 +112,9 @@ describe("outposts with no folder", () => {
       yield* call({ _tag: "CreateOutpost", name: "Game Design", path: null });
       const [outpost] = yield* outposts();
       yield* call({ _tag: "RenameOutpost", name: "Level Design", workspaceId: outpost?.id as never });
-      expect(yield* outposts()).toEqual([{ id: outpost?.id, name: "level-design", path: null }]);
+      expect(yield* outposts()).toEqual([
+        { id: outpost?.id, name: "level-design", path: null, pinnedAt: null, realmId: "iskios" },
+      ]);
     }).pipe(Effect.provide(layer));
   });
 

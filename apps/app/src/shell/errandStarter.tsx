@@ -4,8 +4,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { PaneTabs } from "../conversation/paneTabs";
 import { OpenThreadForm } from "../conversation/threadTree";
 import type { ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { ChipIcon } from "../ui/chips";
 import { Menu } from "../ui/pickers";
 
@@ -23,6 +23,8 @@ export const ErrandStarter = memo(function ErrandStarter({
   onOpened: (threadId: ThreadId) => void;
   parent: ThreadView | null;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const [tab, setTab] = useState<"Missives" | "Companions">("Missives");
   return (
     <View style={local.pane}>

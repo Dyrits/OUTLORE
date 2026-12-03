@@ -1,4 +1,11 @@
-import { type EffortChoice, MissionId, type ModelChoice, type StartChoices, ThreadId } from "@outlore/contracts";
+import {
+  type EffortChoice,
+  MissionId,
+  type ModelChoice,
+  type RealmId,
+  type StartChoices,
+  ThreadId,
+} from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, isReached, newId, readGlobalBudget, readSettings, saveStartChoices } from "../core/index.ts";
@@ -8,9 +15,17 @@ import { budgetRefusalOf } from "./budgetScopes.ts";
 import { insertJournal } from "./journal.ts";
 import { insertMessage } from "./messaging.ts";
 import { requireActiveOutpost } from "./outpostAccess.ts";
+import { resolvePlacementRealm } from "./questPlacement.ts";
+import { readRealmRunner } from "./realmCompanions.ts";
 import { readOutpostPermissionMode } from "./threadPermissionMode.ts";
 import { newQuestTitle } from "./titles.ts";
 import { attachWorkspace } from "./workspaces.ts";
+
+/** Where a started quest goes and whose Companion starts it, beyond its folder: the Realm of a quest with no Outpost, and whether the Realm's default Companion takes over. */
+export type StartPlacement = {
+  readonly realmId: RealmId | null;
+  readonly shouldUseRealmCompanion: boolean;
+};
 
 /**
  * Records the mission, its top thread in the chosen workspace or none, and the first message.
@@ -24,6 +39,7 @@ export const insertMission = Effect.fnUntraced(function* (
   outpost: { name: string } | null = null,
   attachmentIds: ReadonlyArray<string> = [],
   outpostId?: string | null,
+  placement: StartPlacement = { realmId: null, shouldUseRealmCompanion: false },
 ) {
   const started = yield* insertQuest(
     {
@@ -31,8 +47,10 @@ export const insertMission = Effect.fnUntraced(function* (
       firstMessage: text,
       outpost,
       ...(outpostId === undefined ? {} : { outpostId }),
+      realmId: placement.realmId,
       shouldInheritOutpostPermissions: true,
       shouldRememberChoices,
+      shouldUseRealmCompanion: placement.shouldUseRealmCompanion,
       title: newQuestTitle,
     },
     choice,
@@ -64,8 +82,12 @@ export const insertQuest = Effect.fnUntraced(function* (
     readonly isChannel?: boolean;
     readonly isTitleByOwner?: boolean;
     readonly outpost: { name: string } | null;
+    /** The Realm of a quest with no Outpost, or whose folder becomes a new Outpost; null is the default Realm. */
+    readonly realmId: RealmId | null;
     readonly shouldInheritOutpostPermissions?: boolean;
     readonly shouldRememberChoices: boolean;
+    /** Whether the Realm's default Companion starts the quest: true only for a quest the owner started without choosing a Companion. */
+    readonly shouldUseRealmCompanion: boolean;
     readonly title: string;
   },
   choice: RunnerChoice & { readonly effort: EffortChoice; readonly model: ModelChoice },
@@ -78,19 +100,30 @@ export const insertQuest = Effect.fnUntraced(function* (
   if (quest.isChannel !== true && isReached(global.limits, global.spent))
     return yield* invalid("The global budget is reached. Raise it in the Workshop to start a mission.");
   const settings = yield* readSettings;
-  const runner = yield* checkAccount(
-    runnerOf({ accountId: null, effort: choice.effort, harness: settings.defaultHarness, model: choice.model }, choice),
+  const requested = runnerOf(
+    { accountId: null, effort: choice.effort, harness: settings.defaultHarness, model: choice.model },
+    choice,
   );
-  const { accountId, effort, harness, model } = runner;
-  // A reached account budget refuses a quest started on that account (budget-control, Reaching a limit).
-  const accountBudgetRefusal = yield* budgetRefusalOf(null, { accountId, harness }, "Account");
-  if (quest.isChannel !== true && accountBudgetRefusal !== null) return yield* invalid(accountBudgetRefusal);
+  const { accountId, effort, harness, model } = requested;
   const outpostId = quest.outpostId ?? null;
   if (outpostId !== null) {
     yield* requireActiveOutpost(outpostId);
   }
   const workspaceId =
-    outpostId !== null ? outpostId : workspacePath === null ? null : yield* attachWorkspace(workspacePath, outpost);
+    outpostId !== null
+      ? outpostId
+      : workspacePath === null
+        ? null
+        : yield* attachWorkspace(workspacePath, outpost, quest.realmId);
+  const realmId = yield* resolvePlacementRealm(workspaceId, quest.realmId);
+  const realmCompanion = quest.shouldUseRealmCompanion ? yield* readRealmRunner(realmId) : null;
+  // The request's account must exist only when its Companion starts the quest: the Realm's default replaces it unused.
+  if (realmCompanion === null) yield* checkAccount(requested);
+  const currentRunner = { accountId, backups: settings.backups, effort, harness, model };
+  const startRunner = realmCompanion ?? currentRunner;
+  // A reached account budget refuses a quest started on that account (budget-control, Reaching a limit).
+  const accountBudgetRefusal = yield* budgetRefusalOf(null, startRunner, "Account");
+  if (quest.isChannel !== true && accountBudgetRefusal !== null) return yield* invalid(accountBudgetRefusal);
   const permissionMode =
     quest.shouldInheritOutpostPermissions === true && workspaceId !== null
       ? yield* readOutpostPermissionMode(workspaceId)
@@ -98,11 +131,11 @@ export const insertQuest = Effect.fnUntraced(function* (
   const now = yield* Clock.currentTimeMillis;
   const missionId = yield* newId;
   const threadId = yield* newId;
-  yield* sql`INSERT INTO missions (id, top_thread_id, title, created_at, last_activity_at, is_title_by_user)
-      VALUES (${missionId}, ${threadId}, ${quest.title}, ${now}, ${now}, ${quest.isTitleByOwner === true ? 1 : 0})`;
-  // The Charter's backup Companions are the new thread's own from the start (thread-panel, Backup companions).
+  yield* sql`INSERT INTO missions (id, top_thread_id, title, created_at, last_activity_at, is_title_by_user, realm_id)
+      VALUES (${missionId}, ${threadId}, ${quest.title}, ${now}, ${now}, ${quest.isTitleByOwner === true ? 1 : 0}, ${realmId})`;
+  // The Charter's backup Companions (or the Realm's default Companion stack) are the new thread's own from the start.
   yield* sql`INSERT INTO threads (id, mission_id, state, harness, account_id, model, effort, workspace_id, title, backups, permission_mode)
-      VALUES (${threadId}, ${missionId}, 'Resting', ${harness}, ${accountId}, ${model}, ${effort}, ${workspaceId}, ${quest.title}, ${JSON.stringify(settings.backups)}, ${permissionMode})`;
+      VALUES (${threadId}, ${missionId}, 'Resting', ${startRunner.harness}, ${startRunner.accountId}, ${startRunner.model}, ${startRunner.effort}, ${workspaceId}, ${quest.title}, ${JSON.stringify(startRunner.backups)}, ${permissionMode})`;
   const opening =
     quest.firstMessage === null
       ? null
@@ -116,8 +149,15 @@ export const insertQuest = Effect.fnUntraced(function* (
         });
   yield* insertJournal(missionId);
   yield* applyDefaultBudget(missionId, settings.defaultMissionBudget);
-  // A mission opened from an off-topic suggestion is not the owner's own start, so the prefill stays.
-  if (shouldRememberChoices)
+  // A mission opened from an off-topic suggestion is not the owner's own start, so the prefill stays; nor is a request the
+  // Realm's default replaced remembered when it names an account that does not exist.
+  const isRemembered =
+    shouldRememberChoices &&
+    (yield* checkAccount(requested).pipe(
+      Effect.as(true),
+      Effect.catchTag("ServiceFailure", () => Effect.succeed(false)),
+    ));
+  if (isRemembered)
     yield* saveStartChoices({
       accountId: accountId as StartChoices["accountId"],
       effort,

@@ -38,7 +38,10 @@ export const ensureGuildmaster = Effect.fnUntraced(function* (channelId?: string
       isTitleByOwner: true,
       outpost: null,
       outpostId,
+      realmId: null,
       shouldRememberChoices: false,
+      // Chronicler runs on its own cheap Companion, never on a Realm's default.
+      shouldUseRealmCompanion: false,
       title: guildmasterTitle,
     },
     {

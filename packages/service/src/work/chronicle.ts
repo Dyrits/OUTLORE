@@ -1,4 +1,4 @@
-import type { ChronicleItem } from "@outlore/contracts";
+import type { ChronicleItem, RealmId } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { changed, unchanged } from "./followUps.ts";
@@ -20,8 +20,8 @@ export const isUnreadAtOf = (sql: SqlClient.SqlClient, eventAt: string, readAt: 
     ? sql`(${sql.literal(eventAt)} > ${readAt})`
     : sql.literal(`(${eventAt} > COALESCE(${readAt}, 0))`);
 
-/** The timestamp used for a Failed thread's Chronicle entry and unread check. */
-const failedActivityAtOf = (thread = "t", mission = "m") =>
+/** When thread `t` last did anything the owner could see: its newest message, or else its quest's last activity; as SQL text. */
+export const lastThreadActivityAtOf = (thread = "t", mission = "m") =>
   `COALESCE((SELECT MAX(sent_at) FROM messages WHERE thread_id = ${thread}.id), ${mission}.last_activity_at)`;
 
 /** An errand `t` the owner can open in a quest `m` still going: what asks for the owner is never in an ended quest. */
@@ -35,27 +35,29 @@ const openQuestsErrandOf = (sql: SqlClient.SqlClient) =>
  * counting its messages, and a waiting or failed conversation appears once, whatever its age, so a standing request
  * can never duplicate itself. Reading a conversation (thread_reads) is what turns its markers read.
  */
-export const readChronicle = Effect.gen(function* () {
+export const readChronicle = Effect.fnUntraced(function* (realmId: RealmId | null = null) {
   const sql = yield* SqlClient.SqlClient;
+  // Every item names its Realm, so the feed is narrowed once, before the cut to 150; SQLite pushes the test into each branch of the items, where it reads the Realm's rows by their index (a parameter that may be null would not).
+  const realmFilter = realmId === null ? sql`` : sql`WHERE items.realm_id = ${realmId}`;
   const rows = yield* sql<ChronicleRow>`
     WITH items AS (
       SELECT 'outpost:' || id AS id, 'OutpostOpened' AS kind, name AS title, created_at AS at, 1 AS count, 0 AS isUnread,
-        NULL AS messageId, NULL AS missionId, NULL AS threadId, id AS outpostId FROM workspaces WHERE archived_at IS NULL
+        NULL AS messageId, NULL AS missionId, NULL AS threadId, id AS outpostId, realm_id FROM workspaces WHERE archived_at IS NULL
       UNION ALL
-      SELECT 'quest:' || m.id, 'QuestOpened', m.title, m.created_at, 1, 0, NULL, m.id, NULL, top.workspace_id
+      SELECT 'quest:' || m.id, 'QuestOpened', m.title, m.created_at, 1, 0, NULL, m.id, NULL, top.workspace_id, m.realm_id
         FROM ${questsFrom(sql)} WHERE ${isVisibleQuestOf(sql)}
       UNION ALL
       SELECT 'end:' || m.id, CASE WHEN ${isQuestStandingOf(sql, ["done"])} THEN 'Finished' ELSE 'Archived' END, m.title,
-        COALESCE(m.done_at, m.last_activity_at), 1, 0, NULL, m.id, NULL, NULL
+        COALESCE(m.done_at, m.last_activity_at), 1, 0, NULL, m.id, NULL, NULL, m.realm_id
         FROM ${questsFrom(sql)} WHERE ${isVisibleQuestOf(sql, endedStandings)}
       UNION ALL
-      SELECT 'move:' || x.id, 'Moved', m.title, x.at, 1, 0, NULL, x.mission_id, NULL, x.to_workspace_id
+      SELECT 'move:' || x.id, 'Moved', m.title, x.at, 1, 0, NULL, x.mission_id, NULL, x.to_workspace_id, m.realm_id
         FROM quest_moves x JOIN missions m ON m.id = x.mission_id
       UNION ALL
       SELECT 'replies:' || t.id, 'Replies', t.title, MAX(ms.sent_at), COUNT(*), 1,
         (SELECT id FROM messages newest WHERE newest.thread_id = t.id AND newest.sender_kind IN ('agent', 'thread')
            AND ${isUnreadAtOf(sql, "newest.sent_at", "r.read_at")} ORDER BY newest.sent_at DESC, newest.sequence DESC LIMIT 1),
-        m.id, t.id, t.workspace_id
+        m.id, t.id, t.workspace_id, m.realm_id
         FROM threads t
           JOIN missions m ON m.id = t.mission_id
           LEFT JOIN thread_reads r ON r.thread_id = t.id
@@ -65,7 +67,7 @@ export const readChronicle = Effect.gen(function* () {
         GROUP BY t.id
       UNION ALL
       SELECT 'waiting:' || t.id, 'Waiting', t.title, MAX(q.asked_at), 1,
-        ${isUnreadAtOf(sql, "MAX(q.asked_at)", "MAX(r.read_at)")}, NULL, m.id, t.id, t.workspace_id
+        ${isUnreadAtOf(sql, "MAX(q.asked_at)", "MAX(r.read_at)")}, NULL, m.id, t.id, t.workspace_id, m.realm_id
         FROM threads t
           JOIN missions m ON m.id = t.mission_id
           JOIN questions q ON q.thread_id = t.id AND q.outcome IS NULL
@@ -74,16 +76,17 @@ export const readChronicle = Effect.gen(function* () {
         GROUP BY t.id
       UNION ALL
       SELECT 'failed:' || t.id, 'Failed', t.title,
-        ${sql.literal(failedActivityAtOf())}, 1,
-        ${isUnreadAtOf(sql, failedActivityAtOf(), "MAX(r.read_at)")},
-        NULL, m.id, t.id, t.workspace_id
+        ${sql.literal(lastThreadActivityAtOf())}, 1,
+        ${isUnreadAtOf(sql, lastThreadActivityAtOf(), "MAX(r.read_at)")},
+        NULL, m.id, t.id, t.workspace_id, m.realm_id
         FROM threads t
           JOIN missions m ON m.id = t.mission_id
           LEFT JOIN thread_reads r ON r.thread_id = t.id
         WHERE t.state = 'Failed' AND ${openQuestsErrandOf(sql)}
         GROUP BY t.id
     )
-    SELECT items.*, CASE
+    SELECT items.id, items.kind, items.title, items.at, items.count, items.isUnread, items.messageId, items.missionId,
+      items.threadId, items.outpostId, CASE
       WHEN items.kind = 'OutpostOpened' THEN 'Outpost'
       WHEN items.threadId IS NULL OR items.threadId = m.top_thread_id THEN 'Quest'
       ELSE 'Errand' END AS source,
@@ -91,6 +94,7 @@ export const readChronicle = Effect.gen(function* () {
       (SELECT q.id FROM questions q WHERE q.thread_id = items.threadId AND q.outcome IS NULL
         ORDER BY q.asked_at DESC, q.id ASC LIMIT 1) ELSE NULL END AS questionId
     FROM items LEFT JOIN missions m ON m.id = items.missionId
+    ${realmFilter}
     ORDER BY items.at DESC, items.id LIMIT 150`;
   return rows.map((row): ChronicleItem => ({ ...row, isUnread: row.isUnread === 1 }));
 });
@@ -115,7 +119,7 @@ export const markThreadRead = Effect.fnUntraced(function* (threadId: string) {
       UNION ALL
       SELECT 1 FROM threads t JOIN missions m ON m.id = t.mission_id
         WHERE t.id = ${threadId} AND t.state = 'Failed'
-          AND ${isUnreadAtOf(sql, failedActivityAtOf(), previousReadAt)}
+          AND ${isUnreadAtOf(sql, lastThreadActivityAtOf(), previousReadAt)}
     ) AS hasUnread`;
   if (row === undefined) yield* sql`INSERT INTO thread_reads (thread_id, read_at) VALUES (${threadId}, ${now})`;
   else yield* sql`UPDATE thread_reads SET read_at = ${now} WHERE thread_id = ${threadId}`;

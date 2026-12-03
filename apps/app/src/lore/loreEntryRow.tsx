@@ -4,7 +4,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { timeOf } from "../foundation/formatting";
 import { loreFadingLabelOf, loreOriginLabelOf, scopeNameOf } from "../foundation/loreLabels";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 
 /** One lore entry in the panel, with Edit, Pin or Unpin, Restore when it faded, Delete, and its History. */
 export function LoreEntryRow({
@@ -16,6 +16,7 @@ export function LoreEntryRow({
   loreEntry: LoreEntry;
   onHistory: () => void;
 }) {
+  const styles = useStyles();
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const origin = loreOriginLabelOf(loreEntry.origin);

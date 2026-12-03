@@ -1,13 +1,15 @@
 import { Text, View } from "react-native";
 import { holderLineOf, leftBehindOf, storingRefusalOf, vaultStateLabels, vaultStateNoteOf } from "../connectors";
 import type { ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { SettingsRule } from "../ui/settingsRule";
 import { SecretField } from "./secretField";
-import { SettingsCard, SettingsRule } from "./settingsParts";
+import { SettingsCard } from "./settingsParts";
 
 /** The Vault's state and protection, and the secrets no connector panel holds. It only returns their metadata. */
 export function VaultCard({ client }: { client: ServiceClient }) {
+  const styles = useStyles();
   const vault = useServiceQuery(client, { _tag: "ReadVault" });
   const connectors = useServiceQuery(client, { _tag: "ListConnectors" });
   const view = vault.data;

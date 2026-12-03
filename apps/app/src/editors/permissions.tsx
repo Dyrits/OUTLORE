@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { allMissions } from "../foundation/queries";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Choice } from "../ui/pickers";
 import { questionOriginOf } from "../ui/questionOrigin";
@@ -26,6 +26,7 @@ const scopeOf = (permission: StandingPermission) =>
  * section, where the default permission mode is chosen.
  */
 export function PermissionsScreen({ client, onBack }: { client: ServiceClient; onBack: () => void }) {
+  const styles = useStyles();
   const [missionFilter, setMissionFilter] = useState<MissionId | null>(null);
   const { data: view, error } = useServiceQuery(client, { _tag: "ReadPermissions", missionId: missionFilter });
   const { data: list } = useServiceQuery(client, allMissions);

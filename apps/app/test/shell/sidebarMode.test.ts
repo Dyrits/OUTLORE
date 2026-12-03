@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { dragCarriesQuest } from "../../src/shell/questDragTypes";
 import {
   hotZoneWidth,
+  isDismissingPress,
   isOutsideOverlay,
   overlayDelays,
   overlayWishOf,
@@ -9,8 +9,8 @@ import {
 } from "../../src/shell/sidebarMode";
 
 const base = {
-  isDragging: false,
   isOpen: false,
+  isOverContent: false,
   isResizing: false,
   panelWidth: 300,
   side: "left",
@@ -61,16 +61,7 @@ describe("when the pointer asks the open overlay sidebar to close", () => {
   });
 });
 
-describe("the overlay sidebar while something is dragged", () => {
-  it("stays open while a quest is dragged, wherever the pointer is", () => {
-    expect(overlayWishOf({ ...base, isDragging: true, isOpen: true, x: 900 })).toBe("stay");
-    expect(overlayWishOf({ ...base, isDragging: true, isOpen: true, x: null })).toBe("stay");
-  });
-
-  it("opens when a quest is dragged to the edge", () => {
-    expect(overlayWishOf({ ...base, isDragging: true, x: 2 })).toBe("open");
-  });
-
+describe("the overlay sidebar while its edge is dragged", () => {
   it("stays open while its edge is dragged to resize it", () => {
     expect(overlayWishOf({ ...base, isOpen: true, isResizing: true, x: 900 })).toBe("stay");
   });
@@ -95,17 +86,6 @@ describe("the overlay sidebar's delays", () => {
   });
 });
 
-describe("a drag that carries a quest", () => {
-  it("is recognized by the quest's drag type", () => {
-    expect(dragCarriesQuest(["application/x-outlore-quest"])).toBe(true);
-  });
-
-  it("is not an outpost's or a file's drag", () => {
-    expect(dragCarriesQuest(["application/x-outlore-outpost"])).toBe(false);
-    expect(dragCarriesQuest(["Files"])).toBe(false);
-  });
-});
-
 describe("where the sidebar stands", () => {
   it("floats until it is pinned, and then takes its place in the frame", () => {
     expect(sidebarPlacementOf({ isPinned: false, mode: "overlay" })).toBe("floating");
@@ -115,5 +95,18 @@ describe("where the sidebar stands", () => {
   it("is docked in the docked mode, pinned or not", () => {
     expect(sidebarPlacementOf({ isPinned: false, mode: "docked" })).toBe("docked");
     expect(sidebarPlacementOf({ isPinned: true, mode: "docked" })).toBe("docked");
+  });
+});
+
+describe("pointing at what the overlay sidebar draws beside itself", () => {
+  const onFlyout = { ...base, isOpen: true, isOverContent: true, x: 420 } as const;
+
+  it("keeps the sidebar open over a flyout past its width", () => {
+    expect(overlayWishOf(onFlyout)).toBe("stay");
+  });
+
+  it("leaves the sidebar open on a press there, and puts it away on a press elsewhere past it", () => {
+    expect(isDismissingPress(onFlyout)).toBe(false);
+    expect(isDismissingPress({ ...onFlyout, isOverContent: false })).toBe(true);
   });
 });

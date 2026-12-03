@@ -1,28 +1,65 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import type { MissionId, ThreadId } from "@outlore/contracts";
+import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { HostMenuContext } from "../foundation/hostContext";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { CrestSwitcher, CrestView } from "../crest";
+import type { ServiceClient } from "../foundation/client";
+import { useTheme } from "../foundation/theme";
+import { useRealmCreation } from "../realmManagement";
+import { SettingsIcon } from "../ui/settingsIcons";
+import { PhoneOutpostRow } from "./phoneOutpostRow";
+import { borderlandsName } from "./phoneSelection";
 import { menuPlaces, type Place } from "./placeCatalog";
+import type { OutpostListing } from "./questTree";
+import {
+  ActivitySection,
+  openActivityRow,
+  orderOutpostLine,
+  outpostLineItemsOf,
+  PinnedSection,
+  pinnedQuestsOf,
+  pinPanesOf,
+  realmUnreachableNoteOf,
+} from "./realmSidebar";
+import { useSideMenuStyles } from "./sideMenuStyles";
+import { useRealmSidebarData } from "./useRealmSidebarData";
 
 const widest = 320;
 
 /** The places of the Keep, which the side menu groups apart from the others. */
 const keepPlaces: ReadonlyArray<Place> = ["Lore", "Archived"];
 
+/** Props for the narrow window's side menu. */
+export type SideMenuProps = {
+  readonly client: ServiceClient;
+  readonly isOpen: boolean;
+  readonly onClose: () => void;
+  readonly onOpen: (place: Place) => void;
+  /** Opens an Outpost's channel, or the Borderlands' with null. */
+  readonly onOpenChannel: (listing: OutpostListing | null) => void;
+  readonly onOpenMission: (missionId: MissionId) => void;
+  /** Opens the phone's Quick open sheet. */
+  readonly onOpenQuickOpen: () => void;
+  readonly onOpenThread: (missionId: MissionId, threadId: ThreadId) => void;
+};
+
 /**
- * The narrow window's side menu (CHG-0773): it slides in from the left over the screen, over a scrim that closes it,
- * and holds the hosts to choose from (the computer and every paired host, with a way to pair another) and the places
- * the bar leaves out: the Keep (Lore, Archive), Reserves and Settings.
+ * The narrow window's side menu (realm-workspaces): it slides in from the left over the screen, over a scrim that
+ * closes it, and holds what the Realm's sidebar holds on the desktop: the search that opens Quick open, Needs you and
+ * Running, the Pins, the Outposts, and at its foot the pill of Crests with the Workshop. Hosts are managed in the
+ * Workshop and no longer listed here.
  */
 export function SideMenu({
+  client,
   isOpen,
   onClose,
   onOpen,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  onOpen: (place: Place) => void;
-}) {
+  onOpenChannel,
+  onOpenMission,
+  onOpenQuickOpen,
+  onOpenThread,
+}: SideMenuProps) {
+  const local = useSideMenuStyles();
+  const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const panelWidth = Math.min(widest, Math.round(width * 0.82));
   const slide = useRef(new Animated.Value(isOpen ? 1 : 0)).current;
@@ -38,7 +75,22 @@ export function SideMenu({
       if (finished && !isOpen) setMounted(false);
     });
   }, [isOpen, slide]);
-  const hostMenu = useContext(HostMenuContext);
+  const { open: openRealmCreation } = useRealmCreation();
+  const {
+    activeRealm,
+    activity,
+    chronicleAttentionCount,
+    failure,
+    isUnreachable,
+    missions,
+    outposts,
+    pinOutpost,
+    realms,
+    switchRealm,
+    unpinQuest,
+  } = useRealmSidebarData(client, isOpen);
+  const outpostRows = orderOutpostLine(outpostLineItemsOf(outposts, missions)).all;
+  const pinnedQuests = pinnedQuestsOf(missions);
   if (!isMounted) return null;
   const renderPlaces = (isWanted: (place: Place) => boolean) =>
     menuPlaces
@@ -48,13 +100,19 @@ export function SideMenu({
           accessibilityLabel={`${entry.label}. ${entry.note}`}
           accessibilityRole="button"
           key={entry.place}
-          onPress={() => onOpen(entry.place)}
+          onPress={() => {
+            onClose();
+            onOpen(entry.place);
+          }}
           style={({ pressed }) => [local.row, pressed && local.rowPressed]}
         >
           <Text style={local.rowText}>{entry.label}</Text>
           <Text style={local.note}>{entry.note}</Text>
         </Pressable>
       ));
+  const questCountOf = (outpostId: string | null) =>
+    missions.filter((mission) => mission.workspaceId === outpostId).length;
+  const countNoteOf = (count: number) => (count === 1 ? "1 quest" : `${count} quests`);
   return (
     <View pointerEvents="box-none" style={local.layer}>
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: slide }]}>
@@ -76,128 +134,112 @@ export function SideMenu({
         ]}
       >
         <ScrollView contentContainerStyle={local.scrollContent} showsVerticalScrollIndicator={false}>
-          {hostMenu !== null && (
-            <>
-              <Text style={local.heading}>Hosts</Text>
-              {hostMenu.hasLocalComputer && (
-                <HostRow
-                  isActive={hostMenu.activeId === null}
-                  label={hostMenu.computerName}
-                  note="This computer"
-                  onPress={() => {
-                    onClose();
-                    hostMenu.onChoose(null);
-                  }}
-                />
-              )}
-              {hostMenu.hosts.map((host) => (
-                <HostRow
-                  isActive={host.id === hostMenu.activeId}
-                  key={host.id}
-                  label={host.name}
-                  note="Paired host"
-                  onPress={() => {
-                    onClose();
-                    hostMenu.onChoose(host.id);
-                  }}
-                />
-              ))}
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  onClose();
-                  hostMenu.onAdd();
-                }}
-                style={({ pressed }) => [local.row, pressed && local.rowPressed]}
-              >
-                <Text style={local.rowText}>＋ Add a host</Text>
-              </Pressable>
-            </>
+          <View style={local.header}>
+            <CrestView crest={activeRealm.crest} isDimmed={isUnreachable} size={20} />
+            <View style={local.headerText}>
+              <Text numberOfLines={1} style={local.realmName}>
+                {activeRealm.name}
+              </Text>
+              <Text numberOfLines={1} style={local.note}>
+                {isUnreachable ? `${activeRealm.hostName} · unreachable` : activeRealm.hostName}
+              </Text>
+            </View>
+            <SettingsIcon name="scroll" size={16} tint={colors.onGround} />
+            {chronicleAttentionCount > 0 && (
+              <Text accessibilityLabel={`${chronicleAttentionCount} unread in the Chronicle`} style={local.attention}>
+                {chronicleAttentionCount}
+              </Text>
+            )}
+          </View>
+          {isUnreachable && (
+            <Text accessibilityRole="alert" style={local.unreachable}>
+              {realmUnreachableNoteOf(activeRealm.hostName)}
+            </Text>
           )}
+          <Pressable
+            accessibilityLabel="Search"
+            accessibilityRole="button"
+            onPress={() => {
+              onClose();
+              onOpenQuickOpen();
+            }}
+            style={({ pressed }) => [local.searchRow, pressed && local.rowPressed]}
+          >
+            <Text style={local.searchLabel}>Search…</Text>
+          </Pressable>
+          <ActivitySection
+            activity={activity}
+            onOpenRow={(row) => {
+              onClose();
+              openActivityRow(row, { onOpenMission, onOpenThread });
+            }}
+          />
+          <PinnedSection
+            isTouch
+            missions={pinnedQuests}
+            onOpenMission={(missionId) => {
+              onClose();
+              onOpenMission(missionId);
+            }}
+            onUnpin={unpinQuest}
+            panes={pinPanesOf(client, activeRealm.hostId)}
+            selectedMissionId={null}
+          />
+          <Text style={local.heading}>Outposts</Text>
+          <Pressable
+            accessibilityLabel={`${borderlandsName}. ${countNoteOf(questCountOf(null))}`}
+            accessibilityRole="button"
+            onPress={() => {
+              onClose();
+              onOpenChannel(null);
+            }}
+            style={({ pressed }) => [local.row, pressed && local.rowPressed]}
+          >
+            <Text style={local.rowText}>{borderlandsName}</Text>
+            <Text style={local.note}>{countNoteOf(questCountOf(null))}</Text>
+          </Pressable>
+          {outpostRows.map((outpost) => (
+            <PhoneOutpostRow
+              key={outpost.id}
+              note={countNoteOf(questCountOf(outpost.id))}
+              onOpen={() => {
+                onClose();
+                onOpenChannel({ id: outpost.id, name: outpost.name });
+              }}
+              onTogglePin={() => pinOutpost(outpost.id, outpost.pinnedAt === null)}
+              outpost={outpost}
+            />
+          ))}
           <Text style={local.heading}>The Keep</Text>
           {renderPlaces((place) => keepPlaces.includes(place))}
           <Text style={local.heading}>More</Text>
           {renderPlaces((place) => !keepPlaces.includes(place))}
         </ScrollView>
+        <View style={local.crestFooter}>
+          {failure !== null && <Text style={local.failure}>{failure}</Text>}
+          <View style={local.footerRow}>
+            <CrestSwitcher
+              activeRealm={activeRealm}
+              onAddRealm={openRealmCreation}
+              onSettle={onClose}
+              realms={realms}
+              switchRealm={switchRealm}
+            />
+            <Pressable
+              accessibilityLabel="Workshop"
+              accessibilityRole="button"
+              onPress={() => {
+                onClose();
+                onOpen("Settings");
+              }}
+              style={({ pressed }) => [local.workshopButton, pressed && local.rowPressed]}
+            >
+              <SettingsIcon name="gear" size={15} tint={colors.onGround} />
+              <Text style={local.workshopLabel}>Workshop</Text>
+            </Pressable>
+          </View>
+        </View>
       </Animated.View>
     </View>
   );
 }
-
-function HostRow({
-  isActive,
-  label,
-  note,
-  onPress,
-}: {
-  isActive: boolean;
-  label: string;
-  note: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: isActive }}
-      onPress={onPress}
-      style={({ pressed }) => [local.row, isActive && local.rowActive, pressed && local.rowPressed]}
-    >
-      <View style={[local.dot, isActive && local.dotActive]} />
-      <View style={local.hostText}>
-        <Text numberOfLines={1} style={local.rowText}>
-          {label}
-        </Text>
-        <Text style={local.note}>{note}</Text>
-      </View>
-    </Pressable>
-  );
-}
-
-const local = StyleSheet.create({
-  dot: { backgroundColor: colors.borderStrong, borderRadius: radii.pill, height: 9, width: 9 },
-  dotActive: { backgroundColor: colors.success },
-  heading: {
-    color: colors.textMuted,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.xs,
-    fontWeight: "600",
-    letterSpacing: 0.8,
-    marginBottom: 4,
-    marginTop: 18,
-    paddingHorizontal: 8,
-    textTransform: "uppercase",
-  },
-  hostText: { flex: 1 },
-  layer: { bottom: 0, left: 0, position: "absolute", right: 0, top: 0, zIndex: 30 },
-  note: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  panel: {
-    backgroundColor: colors.page,
-    borderBottomRightRadius: 26,
-    borderColor: colors.edge,
-    borderRightWidth: 1,
-    borderTopRightRadius: 26,
-    bottom: 0,
-    elevation: 16,
-    left: 0,
-    position: "absolute",
-    shadowColor: colors.shadow,
-    shadowOffset: { height: 0, width: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 30,
-    top: 0,
-  },
-  row: {
-    alignItems: "center",
-    borderRadius: radii.xl,
-    flexDirection: "row",
-    gap: 10,
-    justifyContent: "space-between",
-    minHeight: 44,
-    paddingHorizontal: 10,
-  },
-  rowActive: { backgroundColor: colors.accentSoft },
-  rowPressed: { backgroundColor: colors.controlHover },
-  rowText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
-  scrim: { backgroundColor: "rgba(15,18,26,0.38)", bottom: 0, left: 0, position: "absolute", right: 0, top: 0 },
-  scrollContent: { paddingBottom: 24, paddingHorizontal: 14, paddingTop: 28 },
-});

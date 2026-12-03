@@ -1,4 +1,4 @@
-import type { LoreChange, LoreScope, LoreStateFilter, LoreView } from "@outlore/contracts";
+import type { LoreChange, LoreScope, LoreStateFilter, LoreView, RealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { toolRefusal, toolText, wordsOf } from "../core/index.ts";
@@ -13,11 +13,11 @@ import {
   scopeLabelOf,
   selectLoreEntries,
 } from "./lore.ts";
-import type { ToolScope } from "./loreChanges.ts";
 import { readGauge } from "./loreContext.ts";
 import { readFading, stateOfLoreEntry } from "./loreFading.ts";
 import { listDeletedLore } from "./loreHistoryViews.ts";
 import { listLoreProposals } from "./loreProposals.ts";
+import { scopeInfo, type ToolScope } from "./loreScopes.ts";
 import { countUses } from "./loreStoreMaintenance.ts";
 
 // Stored and wire names keep `intel` so existing data and agents still work: table and column names (`intels`, `intel_id`, ...) and thread tool names (`save_intel`, ...).
@@ -33,23 +33,27 @@ const rareWordWeight = 3;
 const selectChanges = (sql: SqlClient.SqlClient) => sql`
   SELECT c.id, c.thread_id AS threadId, t.title AS threadTitle, c.kind, c.status, c.intel_id AS loreEntryId, c.scope,
     c.text, c.previous_text AS previousText, c.at, c.resolved_at AS resolvedAt, s.title AS scopeThreadTitle,
-    m.title AS missionTitle, (m.top_thread_id = c.scope_thread_id) AS isTopThread, w.name AS workspaceName
+    m.title AS missionTitle, (m.top_thread_id = c.scope_thread_id) AS isTopThread, w.name AS workspaceName,
+    r.name AS realmName
   FROM intel_changes c JOIN threads t ON t.id = c.thread_id LEFT JOIN threads s ON s.id = c.scope_thread_id
-  LEFT JOIN missions m ON m.id = s.mission_id LEFT JOIN workspaces w ON w.id = c.scope_workspace_id`;
+  LEFT JOIN missions m ON m.id = s.mission_id LEFT JOIN workspaces w ON w.id = c.scope_workspace_id
+  LEFT JOIN realms r ON r.id = c.scope_realm_id`;
 
 type ChangeRow = Omit<LoreChange, "scopeLabel"> & {
   scopeThreadTitle: string | null;
   missionTitle: string | null;
   /** SQLite's 0/1, or null when no thread is joined. */
   isTopThread: number | null;
+  realmName: string | null;
   workspaceName: string | null;
 };
 
-const changeOf = ({ scopeThreadTitle, missionTitle, isTopThread, workspaceName, ...row }: ChangeRow) => ({
+const changeOf = ({ scopeThreadTitle, missionTitle, isTopThread, realmName, workspaceName, ...row }: ChangeRow) => ({
   ...row,
   scopeLabel: scopeLabelOf({
     isTopThread: isTopThread === 1,
     missionTitle,
+    realmName,
     scope: row.scope,
     threadTitle: scopeThreadTitle,
     workspaceName,
@@ -72,13 +76,14 @@ export const listThreadLoreChanges = Effect.fnUntraced(function* (threadId: stri
 
 /**
  * The lore panel: one thread's scope or all lore, filtered by scope and state, and every change awaiting
- * approval.
+ * approval. A Realm keeps only the lore it holds and the global lore; an Outpost keeps only its own lore.
  */
 export const readLoreView = Effect.fnUntraced(function* (
   scope: LoreScope | null,
   state: LoreStateFilter | null,
   threadId: string | null,
-  workspaceId: string | null = null,
+  workspaceId: string | null,
+  realmId: RealmId | null,
 ) {
   const sql = yield* SqlClient.SqlClient;
   const fading = yield* readFading;
@@ -89,7 +94,7 @@ export const readLoreView = Effect.fnUntraced(function* (
       : chain === null
         ? (yield* sql<LoreEntrySqlRow>`${selectLoreEntries(sql)} ORDER BY i.saved_at DESC`).map(loreEntryRowOf)
         : yield* listInScope(chain);
-  const deleted = state === "Deleted" ? yield* listDeletedLore(chain, workspaceId) : [];
+  const deleted = state === "Deleted" ? yield* listDeletedLore(chain, realmId, workspaceId) : [];
   const isOfState = (row: LoreEntryRow) =>
     state === null || (state === "Pinned" ? row.isPinned === 1 : stateOfLoreEntry(row, fading) === state);
   return {
@@ -101,6 +106,7 @@ export const readLoreView = Effect.fnUntraced(function* (
         (row) =>
           (scope === null || row.scope === scope) &&
           (workspaceId === null || (row.scope === "Workspace" && row.workspaceId === workspaceId)) &&
+          (realmId === null || row.scope === "Global" || row.holdingRealmId === realmId) &&
           isOfState(row),
       )
       .map((row) => loreEntryOf(row, fading)),
@@ -109,12 +115,7 @@ export const readLoreView = Effect.fnUntraced(function* (
 });
 
 const isOfToolScope = (row: LoreEntryRow, scope: ToolScope) =>
-  ({
-    global: row.scope === "Global",
-    mission: row.scope === "Thread" && row.isTopThread,
-    thread: row.scope === "Thread" && !row.isTopThread,
-    workspace: row.scope === "Workspace",
-  })[scope];
+  scopeInfo[row.scope].toolScope(row.isTopThread) === scope;
 
 /** Ranks lore entries by the query's words they share, a rare word counting more; ties keep the scope order. */
 const rankByWords = (rows: ReadonlyArray<LoreEntryRow>, query: string) => {
@@ -157,6 +158,15 @@ export const relyOnLore = Effect.fnUntraced(function* (threadId: string, ids: Re
   return toolText(`Counted ${counted.length === 1 ? "1 use" : `${counted.length} uses`}.${missedNote}`);
 });
 
+/** All lore, narrowest scope first and the newest first within one scope: Chronicler's read order. */
+const listAllByWidth = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = (yield* sql<LoreEntrySqlRow>`${selectLoreEntries(sql)} ORDER BY i.saved_at DESC`).map(loreEntryRowOf);
+  const widthOf = (row: LoreEntryRow) => scopeInfo[row.scope].width(row.isTopThread);
+  // Stable sort: within one scope the newest stays first.
+  return rows.toSorted((first, second) => widthOf(first) - widthOf(second));
+});
+
 /**
  * `search_intel`: the active and dormant lore in the thread's scope read by identifier or matching the
  * query's words, best match first. Each lore entry returned counts as a use, so it fades slower and a dormant one
@@ -170,13 +180,8 @@ export const searchLoreText = Effect.fnUntraced(function* (
   scope: ToolScope | null,
   isChronicler = false,
 ) {
-  const sql = yield* SqlClient.SqlClient;
   const fading = yield* readFading;
-  const available = isChronicler
-    ? (yield* sql<LoreEntrySqlRow>`${selectLoreEntries(sql)}
-          ORDER BY CASE WHEN i.scope = 'Global' THEN 3 WHEN i.scope = 'Workspace' THEN 2
-            WHEN m.top_thread_id = i.thread_id THEN 1 ELSE 0 END, i.saved_at DESC`).map(loreEntryRowOf)
-    : yield* listInScope(yield* readScopeChain(threadId));
+  const available = isChronicler ? yield* listAllByWidth : yield* listInScope(yield* readScopeChain(threadId));
   const rows = available.filter(
     (row) => stateOfLoreEntry(row, fading) !== "Archived" && (scope === null || isOfToolScope(row, scope)),
   );

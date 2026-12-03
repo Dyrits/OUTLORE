@@ -1,14 +1,15 @@
-import { memo, type ReactNode, useContext } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import type { RealmCrest } from "@outlore/contracts";
+import { memo, type ReactNode } from "react";
+import { Pressable, Text, View } from "react-native";
 import { headerIconTarget } from "../conversation/mobileHeader";
-import { HostMenuContext } from "../foundation/hostContext";
+import { CrestView } from "../crest";
 import { useIslandFrame } from "../foundation/islands";
 import type { PhoneHeader } from "../foundation/shellContext";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 import { HeaderSeparator, QuestPanelButton } from "../ui/questHeaderButtons";
 import { UpdateNotice } from "../updates";
-import { HostMenu } from "./hostMenu";
 import { PhoneIcon } from "./phoneIcons";
+import { useTopBarStyles } from "./topBarStyles";
 
 // The window's top bar: the host menu, the spending, the quest panel's icon, and the column that
 // holds the quest panel.
@@ -33,6 +34,7 @@ export const questColumnWidth = 360;
 
 /** The icon of a window with its left panel: the rail's collapse and expand button. */
 export function PanelIcon({ side = "left" }: { side?: "left" | "right" }) {
+  const local = useTopBarStyles();
   return (
     <View style={[local.panelIcon, side === "right" && local.panelIconRight]}>
       <View style={side === "left" ? local.panelIconLeft : local.panelIconEnd} />
@@ -52,7 +54,7 @@ export const TopBar = memo(function TopBar({
   /** The button that pins or unpins the overlay sidebar, on the side the sidebar belongs to; none when it is docked. */
   sidebar?: { isPinned: boolean; onToggle: () => void; side: "left" | "right" };
 }) {
-  const hostMenu = useContext(HostMenuContext);
+  const local = useTopBarStyles();
   const islands = useIslandFrame();
   // On the Islands canvas, the canvas's own color would hide the pressed state.
   const isOnCanvas = islands !== null;
@@ -80,11 +82,6 @@ export const TopBar = memo(function TopBar({
       ]}
     >
       {sidebar?.side === "left" && sidebarButton}
-      {hostMenu !== null && (
-        <View style={noDragRegion}>
-          <HostMenu {...hostMenu} />
-        </View>
-      )}
       <View style={local.spacer} />
       <View style={noDragRegion}>
         <UpdateNotice />
@@ -107,23 +104,32 @@ export const TopBar = memo(function TopBar({
 /**
  * The narrow window's top bar (CHG-0773): the side menu's button at its start, then the name of the screen or, in a
  * conversation, the title it handed over, and at its end the actions the desktop's pane header carries (new quest or
- * errand, mark as done, archive) and the quest panel's sword.
+ * errand, mark as done, archive) and the quest panel's sword. The current Realm's Crest (realm-workspaces) stands
+ * beside the title, dimmed when its host cannot be reached.
  */
 export function NarrowTopBar({
   details,
   header,
   isMenuOpen,
+  isRealmUnreachable = false,
   onMenu,
+  realmCrest = null,
   title,
 }: {
   details: DetailsToggle | null;
   /** The conversation's own title and actions, which it hands over while it is on show. */
   header: PhoneHeader | null;
   isMenuOpen: boolean;
+  /** Whether the current Realm's host cannot be reached, which dims its Crest. */
+  isRealmUnreachable?: boolean;
   onMenu: () => void;
+  /** The current Realm's Crest, or null while no Realm card is known. */
+  realmCrest?: RealmCrest | null;
   /** What the bar names where the screen has no header of its own. */
   title: string | null;
 }) {
+  const { colors } = useTheme();
+  const local = useTopBarStyles();
   return (
     <View style={[local.topBar, local.narrowBar]}>
       <Pressable
@@ -136,6 +142,7 @@ export function NarrowTopBar({
         <PhoneIcon color={colors.onGround} name="menu" size={20} />
       </Pressable>
       <View style={local.narrowTitleBox}>
+        {realmCrest !== null && <CrestView crest={realmCrest} isDimmed={isRealmUnreachable} size={16} />}
         {header !== null ? (
           header.title
         ) : (
@@ -185,6 +192,7 @@ export function QuestColumn({
   /** The column's width on a wide window. */
   width: number;
 }) {
+  const local = useTopBarStyles();
   const islands = useIslandFrame();
   if (isWide)
     return (
@@ -215,47 +223,3 @@ export function QuestColumn({
     </View>
   );
 }
-
-const local = StyleSheet.create({
-  crumbCurrent: { color: colors.onGround },
-  crumbPinned: { paddingLeft: 6 },
-  crumbText: { fontFamily: fonts.sans, fontSize: fontSizes.lg },
-  narrowActions: { alignItems: "center", flexDirection: "row" },
-  narrowBar: { height: 52 },
-  narrowIcon: { alignItems: "center", borderRadius: radii.pill, height: 38, justifyContent: "center", width: 38 },
-  narrowTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "600" },
-  narrowTitleBox: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8, minWidth: 0 },
-  panelIcon: {
-    borderColor: colors.onGround,
-    borderRadius: 3,
-    borderWidth: 1.5,
-    flexDirection: "row",
-    height: 13,
-    overflow: "hidden",
-    width: 16,
-  },
-  panelIconEnd: { borderColor: colors.onGround, borderLeftWidth: 1.5, marginLeft: "auto", width: 5 },
-  panelIconLeft: { borderColor: colors.onGround, borderRightWidth: 1.5, width: 5 },
-  panelIconRight: { justifyContent: "flex-end" },
-  questBody: { backgroundColor: colors.page, flex: 1 },
-  questClose: { color: colors.highlight, fontSize: fontSizes.base, paddingHorizontal: 4 },
-  questColumn: { borderColor: colors.edge, borderLeftWidth: 1 },
-  questColumnIsland: { borderLeftWidth: 0 },
-  questColumnNarrow: { flex: 1 },
-  spacer: { flex: 1 },
-  topBar: {
-    alignItems: "center",
-    backgroundColor: colors.sidebar,
-    borderBottomColor: colors.edge,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    height: 40,
-    paddingHorizontal: 10,
-  },
-  topBarIsland: { backgroundColor: "transparent", borderBottomWidth: 0 },
-  topBarTitle: { paddingLeft: 82 },
-  topIcon: { alignItems: "center", borderRadius: radii.sm, height: 28, justifyContent: "center", width: 28 },
-  topIconActive: { backgroundColor: colors.ground },
-  topIconOnCanvas: { backgroundColor: colors.controlActive },
-});

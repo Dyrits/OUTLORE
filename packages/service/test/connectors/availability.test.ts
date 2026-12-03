@@ -1,3 +1,4 @@
+import { defaultRealmId, RealmId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
 import {
   type ConnectorChoices,
@@ -17,12 +18,23 @@ const standing = (changes: Partial<Standing> = {}): Standing => ({
   isRemoving: false,
   ...changes,
 });
+/** The default Realm's Borderlands' choice, outposts' and quests'; no Realm has a choice. */
 const choices = (
   borderlands: SwitchChoice | null,
   outposts: Array<[string, SwitchChoice]> = [],
   quests: Array<[string, SwitchChoice]> = [],
-): ConnectorChoices => ({ borderlands, outposts: new Map(outposts), quests: new Map(quests) });
-const quest = (outpostId: string | null, missionId = "q1"): Subject => ({ _tag: "Quest", missionId, outpostId });
+): ConnectorChoices => ({
+  borderlands: new Map(borderlands === null ? [] : [[defaultRealmId, borderlands]]),
+  outposts: new Map(outposts),
+  quests: new Map(quests),
+  realms: new Map(),
+});
+const quest = (outpostId: string | null, missionId = "q1", realmId: RealmId = defaultRealmId): Subject => ({
+  _tag: "Quest",
+  missionId,
+  outpostId,
+  realmId,
+});
 
 describe("whether a connector is usable by a subject", () => {
   it("is usable by default once installed and connected, by every kind of subject", () => {
@@ -69,6 +81,22 @@ describe("whether a connector is usable by a subject", () => {
     const borderlandsOff = standing({ choices: choices("Off") });
     expect(isUsableBy(borderlandsOff, quest("r1"))).toBe(true);
     expect(isUsableBy(borderlandsOff, quest(null))).toBe(false);
+  });
+
+  it("keeps one Realm's Borderlands' choice from reaching a quest of another Realm", () => {
+    const elsewhere = RealmId.make("elsewhere");
+    const given = standing({ choices: { ...choices("Off"), realms: new Map([[elsewhere, "On"]]) } });
+    expect(isUsableBy(given, quest(null, "q1", elsewhere))).toBe(true);
+    expect(isUsableBy(given, quest(null))).toBe(false);
+  });
+
+  it("takes a Realm's Off for a quest whose outpost and Borderlands chose nothing, and an outpost's On over it", () => {
+    const given = standing({
+      choices: { ...choices(null, [["r2", "On"]]), realms: new Map([[defaultRealmId, "Off"]]) },
+    });
+    expect(isUsableBy(given, quest("r1"))).toBe(false);
+    expect(isUsableBy(given, quest(null))).toBe(false);
+    expect(isUsableBy(given, quest("r2"))).toBe(true);
   });
 
   it("lets Chronicler follow the global switch alone, whatever the Borderlands, an outpost or a quest chose", () => {

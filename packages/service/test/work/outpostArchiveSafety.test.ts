@@ -1,6 +1,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { defaultRealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { afterEach } from "vitest";
 import { seedLegacyErrand } from "../fixtures/legacyErrands.ts";
@@ -116,7 +117,12 @@ describe("confirming an outpost archive safely", () => {
         const outposts = yield* call({ _tag: "ListArchivedOutposts" });
         const saved = outposts[0];
         if (saved === undefined) return yield* Effect.die("Archive did not survive restart");
-        expect(saved.outpost).toEqual(original.outpost);
+        expect(saved.outpost).toEqual({
+          id: original.outpost.id,
+          name: original.outpost.name,
+          path: original.outpost.path,
+          realmId: defaultRealmId,
+        });
         expect((yield* read(original.quest.missionId)).messages).toHaveLength(2);
         yield* call({
           _tag: "RestoreOutpost",

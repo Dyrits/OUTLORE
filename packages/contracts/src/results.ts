@@ -9,12 +9,13 @@ import { connectorResults } from "./connectorRequests.ts";
 import { DictationStatus, Transcript } from "./dictation.ts";
 import { EffortChoice, HarnessList } from "./harnesses.ts";
 import { HostUpdate } from "./hostUpdate.ts";
-import { MessageId, MissionId, ThreadId } from "./ids.ts";
+import { LoreEntryId, MessageId, MissionId, ThreadId } from "./ids.ts";
 import { JournalView } from "./journal.ts";
 import { LoreHistory, LoreView } from "./lore.ts";
 import { Mentionable } from "./mentions.ts";
 import { outpostResults, QuestPlacement } from "./outpostRequests.ts";
 import { PermissionsView, Question } from "./questions.ts";
+import { realmResults } from "./realmRequests.ts";
 import {
   EndingPreview,
   GuildHallRecap,
@@ -54,6 +55,7 @@ export type OpenThreadResult = typeof OpenThreadResult.Type;
 /** The result schema of each request, used by both sides to encode and decode. */
 export const Results = {
   ...outpostResults,
+  ...realmResults,
   ...connectorResults,
   ...threadAnchorResults,
   ...vaultResults,
@@ -153,6 +155,7 @@ export const Results = {
   RetryThread: Schema.Null,
   RewriteBriefing: JournalView,
   RunRitual: Schema.Null,
+  SaveIntel: LoreEntryId,
   SearchFolders: Schema.Array(Folder),
   SendMessage: SendMessageResult,
   SetAccountBudget: Schema.Null,

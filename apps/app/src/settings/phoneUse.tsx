@@ -1,5 +1,5 @@
 import { Text } from "react-native";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { phoneGroupOrder, phoneGroupTexts, phoneUseNotice } from "../phone/phoneGroupTexts";
 import { usePhoneGroups } from "../phone/usePhoneGroups";
 import { ToggleRow } from "../ui/toggleRow";
@@ -10,6 +10,7 @@ import { SettingsCard } from "./settingsParts";
  * the phone and changeable only here (phone-control). Only the phone app shows it; a browser or the desktop never does.
  */
 export function PhoneUseCard() {
+  const styles = useStyles();
   const { groups, set } = usePhoneGroups();
   return (
     <SettingsCard icon="shield" title="Let threads use this phone">

@@ -32,7 +32,17 @@ describe("the installer's build configuration", () => {
       expect(existsSync(join(desktop, source)), source).toBe(true);
     const webNotices = readFileSync(join(desktop, "../app/public/third-party-notices.txt"), "utf8");
     expect(webNotices).toContain(readFileSync(join(desktop, "../../packages/channel/NOTICE"), "utf8"));
-    expect(webNotices).toContain(readFileSync(join(desktop, "assets/one.LICENSE"), "utf8"));
+    for (const notice of [
+      "one.LICENSE",
+      "catppuccin.LICENSE",
+      "rose-pine.LICENSE",
+      "rose-pine-palette.LICENSE",
+      "flexoki.LICENSE",
+      "tokyo-night.LICENSE",
+      "tokyonight-nvim.LICENSE",
+    ]) {
+      expect(webNotices, notice).toContain(readFileSync(join(desktop, "assets", notice), "utf8"));
+    }
   });
 
   it("registers the outlore scheme for pairing links, and the main process registers the same one", () => {
@@ -45,7 +55,7 @@ describe("the installer's build configuration", () => {
     const config = configuration.join("\n");
     expect(config).toContain("from: ../../packages/service/src/harness/acpMcpBridge.mjs");
     expect(config).toContain("to: acpMcpBridge.mjs");
-    expect(readFileSync(join(desktop, "src/main.ts"), "utf8")).toContain("OUTLORE_ACP_MCP_BRIDGE");
+    expect(readFileSync(join(desktop, "src/serviceStart.ts"), "utf8")).toContain("OUTLORE_ACP_MCP_BRIDGE");
   });
 
   it("turns off, after packing, the Electron fuses the app does not need", async () => {
@@ -73,8 +83,8 @@ describe("the installer's build configuration", () => {
 
   it("needs none of the disabled fuses on any start path", () => {
     // RunAsNode: the service is an Electron utility process, not the binary started as Node.
-    expect(readFileSync(join(desktop, "src/main.ts"), "utf8")).toContain("utilityProcess.fork");
-    for (const source of ["src/main.ts", "src/preload.ts"]) {
+    expect(readFileSync(join(desktop, "src/serviceStart.ts"), "utf8")).toContain("utilityProcess.fork");
+    for (const source of ["src/main.ts", "src/preload.ts", "src/serviceStart.ts"]) {
       const text = readFileSync(join(desktop, source), "utf8");
       expect(text).not.toContain("ELECTRON_RUN_AS_NODE");
       expect(text).not.toContain("NODE_OPTIONS");

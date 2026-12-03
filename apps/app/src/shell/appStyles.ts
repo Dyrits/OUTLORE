@@ -1,9 +1,8 @@
-import { StyleSheet } from "react-native";
 import { statusBarInset } from "../foundation/native/statusBarInset";
-import { colors, fontSizes, fonts } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 
-/** The app's connection screen and remote-host banner around the window frame. */
-export const appStyles = StyleSheet.create({
+/** Reactive hook returning the app's connection screen and remote-host banner styles around the window frame. */
+export const useAppStyles = makeThemedStyles((colors) => ({
   backButton: { marginTop: 16 },
   backText: { color: colors.highlight, fontSize: fontSizes.md, textDecorationLine: "underline" },
   banner: {
@@ -27,6 +26,8 @@ export const appStyles = StyleSheet.create({
     paddingTop: statusBarInset,
   },
   connecting: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.base },
+  connectingDetail: { color: colors.textDim, fontFamily: fonts.sans, fontSize: fontSizes.sm, marginTop: 6 },
+  crestPillSlot: { marginTop: 20 },
   root: { flex: 1 },
   // The outermost view: below the phone's status bar, in the top bar's colour so the bar reads as one band.
   screen: {
@@ -34,4 +35,4 @@ export const appStyles = StyleSheet.create({
     flex: 1,
     paddingTop: statusBarInset,
   },
-});
+}));

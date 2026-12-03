@@ -5,7 +5,7 @@ import { BudgetStopCard } from "../editors/budgets";
 import { newRequestId, type ServiceClient } from "../foundation/client";
 import { effortLabel, harnessLabels, modelLabelOf } from "../foundation/formatting";
 import { countedOf } from "../foundation/labels";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useEnding } from "../foundation/useEnding";
 import { missingFolderOf } from "../outposts/missingFolder";
 import { MissingFolderNotice } from "../outposts/workspaces";
@@ -65,6 +65,7 @@ export function ThreadPane({
   detail: MissionDetail;
   onSelect: (threadId: ThreadId) => void;
 }) {
+  const styles = useStyles();
   const { thread } = detail;
   const missingFolder = thread.blocker === "MissingWorkspace" ? missingFolderOf(thread) : null;
   const target = useContext(ChronicleTargetContext);
@@ -200,6 +201,7 @@ export function ThreadPane({
                   canRunCommands={canTakeTurns}
                   client={client}
                   conversation={conversation}
+                  missionId={detail.mission.id}
                   onOpenMission={onOpenMission}
                   onSelectThread={onSelect}
                   thread={thread}

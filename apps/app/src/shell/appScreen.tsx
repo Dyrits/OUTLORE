@@ -18,8 +18,8 @@ import { HomeScreen } from "./homeScreen";
 import type { QuestOrigin } from "./location";
 import { NarrowAppScreen } from "./narrowAppScreen";
 import { PaneHost } from "./paneHost";
+import type { Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
-import type { Place } from "./sidebar";
 
 import type { windowViewOf } from "./windowView";
 
@@ -32,6 +32,8 @@ export interface Navigation {
   /** Closes the Ritual form covering the conversation area, going back to what showed beneath it. */
   closeRitualForm: () => void;
   goTo: (place: Place) => void;
+  /** Told that the panes have taken the request to open a thread into a new split. */
+  handlePaneSplit: () => void;
   openChannel: (listing: OutpostListing | null) => void;
   /** Opens a quest; the origin says where its Back returns in a narrow window. */
   openMission: (id: MissionId, origin?: QuestOrigin) => void;
@@ -39,6 +41,10 @@ export interface Navigation {
   openParent: (quest: { workspaceId: string | null; workspaceName: string | null }) => void;
   /** Opens a quest's errand; the origin says where its Back returns in a narrow window. */
   openThread: (missionId: MissionId, threadId: ThreadId, origin?: QuestOrigin) => void;
+  /** Opens a quest's errand into a new split beside the pane in use. */
+  openThreadInSplit: (missionId: MissionId, threadId: ThreadId) => void;
+  /** Brings back the pane the open quest closed last. */
+  reopenClosedPane: () => void;
   selectMission: (id: MissionId | null) => void;
   selectThread: (id: ThreadId | null) => void;
   setErrandStarter: (isOpen: boolean) => void;
@@ -187,17 +193,21 @@ function AppScreenContent({
               client={client}
               errandsRequest={quest?.errandsRequest ?? null}
               isChannelOpen={isChannelOpen.current || quest === null}
-              isParked={isParked}
+              // The Ritual form hides the panes too, and a reply nobody can see must stay unread.
+              isParked={isParked || view.ritualForm !== null}
               listedChannel={listedChannel}
               missionId={quest?.openMission ?? null}
               onChannelOpen={setChannelOpen}
               onOpenErrand={navigation.openThread}
               onOpenMission={navigation.openMission}
               onOpenThread={navigation.selectThread}
+              onSplitHandled={navigation.handlePaneSplit}
               openCount={quest?.openCount ?? 0}
               openThread={quest?.openThread ?? null}
+              pendingPaneSplit={view.pendingPaneSplit}
               questsRequest={quest === null ? (channel?.questsRequest ?? null) : null}
               questTabMemory={questTab}
+              reopenPaneCount={view.reopenPaneCount}
               tabMemory={channelTab}
             />
           </CompanionDockActions.Provider>

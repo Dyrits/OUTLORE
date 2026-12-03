@@ -5,6 +5,7 @@ import { type ToolAnswer, toolRefusal, toolText } from "../core/index.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { consumeReceipt, notAuthorizedText } from "./guildmasterProvenance.ts";
 import { checkOutpostCreation, checkOutpostRename } from "./outpostChecks.ts";
+import { readThreadRealm } from "./questPlacement.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 import { createOutpost, renameOutpost } from "./workspaces.ts";
 
@@ -30,7 +31,8 @@ export const createOutpostByGuildmaster = Effect.fnUntraced(
         const before = yield* countOutposts;
         // The outpost rules decide last which folder is the outpost's: a folder that already has an outpost keeps it,
         // whatever name is given, and nothing is made then.
-        yield* createOutpost(folder, name, checked.hasDuplicateName);
+        // The outpost joins the Realm Chronicler is speaking in: its channel's outpost's, else the default Realm.
+        yield* createOutpost(folder, name, checked.hasDuplicateName, yield* readThreadRealm(callerId));
         if ((yield* countOutposts) === before)
           return refused(`Not done: the folder ${folder} already belongs to an outpost. Rename that outpost instead.`);
         return done(

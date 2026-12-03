@@ -1,9 +1,10 @@
 import {
   type MissionId,
   MissionSummary,
+  type RealmId,
   RitualCard,
   type RitualId,
-  ThreadId,
+  type ThreadId,
   WorkspaceChoice,
   type WorkspaceId,
 } from "@outlore/contracts";
@@ -20,8 +21,6 @@ import {
   runIsUnderwayOf,
   takesTurnsIn,
 } from "../../src/rituals/ritualRow";
-import { channelId } from "../../src/shell/paneIds";
-import { paneNotchesOf } from "../../src/shell/paneNotches";
 import { placementsOf } from "../../src/shell/questTree";
 
 // A Ritual among the outpost's quests (CHG-0616): the lists ask for the outpost's Rituals, place them with the quests of
@@ -87,32 +86,6 @@ describe("the outpost's lists asking for its Rituals", () => {
 });
 
 describe("a Ritual's row among the quests", () => {
-  it("keeps Rituals and other outposts out of the Quests notch status", () => {
-    const folded = quest("Morning digest", ritualCard());
-    const threadId = ThreadId.make("top");
-    const edges = paneNotchesOf({
-      channel: { id: null, name: "Borderlands" },
-      missionId: folded.id,
-      missions: [
-        { ...folded, state: "Failed" },
-        { ...quest("Other outpost", null, "other" as WorkspaceId), state: "Attention" },
-        quest("Ordinary quest"),
-      ],
-      openList: () => {},
-      revealPane: () => {},
-      slots: [
-        { content: { id: channelId, kind: "channel" }, depth: 0, id: channelId, kind: "pane", width: 400 },
-        { content: { id: threadId, kind: "quest" }, depth: 1, id: threadId, kind: "strip", reason: "folded", width: 0 },
-      ],
-      startErrand: () => {},
-      startQuest: () => {},
-      threads: [],
-    });
-    expect(edges(0).right).toMatchObject([
-      { isNew: true, kind: "quest", title: "New quest" },
-      { kind: "list", state: "Resting", title: "Quests" },
-    ]);
-  });
   it("marks a run underway from the run state its record carries", () => {
     expect(runIsUnderwayOf(ritualCard({ lastRunState: "Underway" }))).toBe(true);
     expect(runIsUnderwayOf(ritualCard({ lastRunState: "Done" }))).toBe(false);
@@ -154,6 +127,7 @@ describe("scheduling a Ritual from a quest", () => {
       instruction: "Digest.",
       originMissionId: "quest" as MissionId,
       primary: runner,
+      realmId: null,
       requestId: "req" as never,
       schedule: { _tag: "Daily", time: "07:00" },
       scope: [],
@@ -173,6 +147,7 @@ describe("scheduling a Ritual from a quest", () => {
       instruction: "Digest.",
       originMissionId: null,
       primary: runner,
+      realmId: null,
       requestId: "req" as never,
       schedule: { _tag: "Daily", time: "07:00" },
       scope: [],
@@ -181,5 +156,20 @@ describe("scheduling a Ritual from a quest", () => {
     });
     expect(request).not.toHaveProperty("originMissionId");
     expect(request.workspacePath).toBe("/outpost/workspace");
+  });
+  it("names the Realm in view, and names none while no card of the host is known", () => {
+    const form = {
+      fallbacks: [],
+      instruction: "Digest.",
+      originMissionId: null,
+      primary: runner,
+      requestId: "req" as never,
+      schedule: { _tag: "Daily", time: "07:00" },
+      scope: [],
+      title: "Morning digest",
+      workspacePath: null,
+    } as const;
+    expect(createRequestOf({ ...form, realmId: "lab" as RealmId })).toMatchObject({ realmId: "lab" });
+    expect(createRequestOf({ ...form, realmId: null })).not.toHaveProperty("realmId");
   });
 });

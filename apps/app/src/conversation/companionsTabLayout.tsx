@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { View } from "react-native";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { ConversationRunner } from "./conversationRunner";
 
 /** The selection state and opener of a conversation's Companions tab. */
@@ -17,6 +17,7 @@ export function CompanionsTabLayout({
   composer: (accessory: ReactNode) => ReactNode;
   feed: ReactNode;
 }) {
+  const styles = useStyles();
   const isSelected = companions?.isSelected === true;
   const accessory = <ConversationRunner {...runner} isTabOpen={isSelected} onOpenTab={companions?.onOpen} />;
 

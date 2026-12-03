@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { StateBadge } from "../ui/stateMarks";
 import { barBottom } from "./phoneBar";
 import type { PhoneChoice, PhoneCreation } from "./phoneChoices";
@@ -33,6 +33,7 @@ export function PhoneChooser({
   onClose: () => void;
   title: string;
 }) {
+  const local = useLocalStyles();
   const { height } = useWindowDimensions();
   const appear = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -105,7 +106,7 @@ export function PhoneChooser({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   empty: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md, padding: 12 },
   failure: {
     color: colors.dangerText,
@@ -163,4 +164,4 @@ const local = StyleSheet.create({
     marginBottom: 8,
     paddingHorizontal: 4,
   },
-});
+}));

@@ -1,6 +1,6 @@
 import { Pressable, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { colors } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 
 /** The archive action for a quest or outpost, with the bin icon when the action deletes empty work. */
 export function ArchiveButton({
@@ -16,6 +16,7 @@ export function ArchiveButton({
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityLabel={label}

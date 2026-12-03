@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useActiveHost } from "../foundation/hostContext";
-import { colors, fontSizes, fonts, outline, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { parentLabelOf } from "./folderPickerLabels";
 
@@ -26,6 +26,8 @@ export function FolderPicker({
   /** Called with the chosen folder's path. */
   onChoose: (path: string) => void;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   const host = useActiveHost();
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<ReadonlyArray<Folder>>([]);
@@ -186,6 +188,7 @@ function Row({
   onOpen: (path: string) => void;
   onUse: (path: string) => void;
 }) {
+  const local = useLocalStyles();
   return (
     <View style={local.row}>
       <Pressable accessibilityRole="button" onPress={() => onOpen(folder.path)} style={local.flex}>
@@ -207,45 +210,48 @@ function Row({
   );
 }
 
-const local = StyleSheet.create({
-  backdrop: {
-    alignItems: "center",
-    backgroundColor: "rgba(5,10,18,0.7)",
-    flex: 1,
-    justifyContent: "center",
-    padding: 20,
-  },
-  browseHeader: { alignItems: "center", flexDirection: "row", gap: 10, marginTop: 12 },
-  error: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  flex: { flex: 1 },
-  footer: { flexDirection: "row", gap: 10, justifyContent: "flex-end" },
-  heading: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: 12, marginBottom: 4 },
-  input: {
-    ...outline,
-    backgroundColor: colors.canvas,
-    borderRadius: radii.sm,
-    color: colors.text,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.base,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  link: { color: colors.accent, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
-  list: { maxHeight: 320 },
-  menu: {
-    ...outline,
-    backgroundColor: colors.page,
-    borderRadius: radii.xl,
-    gap: 12,
-    maxWidth: 560,
-    padding: 20,
-    width: "100%",
-  },
-  muted: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.base },
-  newFolder: { alignItems: "center", flexDirection: "row", gap: 10 },
-  path: { color: colors.textMuted, fontFamily: fonts.mono, fontSize: fontSizes.sm },
-  row: { alignItems: "center", flexDirection: "row", gap: 10, paddingVertical: 6 },
-  rowName: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base },
-  rowPath: { color: colors.textMuted, fontFamily: fonts.mono, fontSize: fontSizes.sm },
-  title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.xl, fontWeight: "700" },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = outlineOf(colors);
+  return {
+    backdrop: {
+      alignItems: "center",
+      backgroundColor: "rgba(5,10,18,0.7)",
+      flex: 1,
+      justifyContent: "center",
+      padding: 20,
+    },
+    browseHeader: { alignItems: "center", flexDirection: "row", gap: 10, marginTop: 12 },
+    error: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.md },
+    flex: { flex: 1 },
+    footer: { flexDirection: "row", gap: 10, justifyContent: "flex-end" },
+    heading: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: 12, marginBottom: 4 },
+    input: {
+      ...outline,
+      backgroundColor: colors.canvas,
+      borderRadius: radii.sm,
+      color: colors.text,
+      fontFamily: fonts.sans,
+      fontSize: fontSizes.base,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+    },
+    link: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
+    list: { maxHeight: 320 },
+    menu: {
+      ...outline,
+      backgroundColor: colors.page,
+      borderRadius: radii.xl,
+      gap: 12,
+      maxWidth: 560,
+      padding: 20,
+      width: "100%",
+    },
+    muted: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.base },
+    newFolder: { alignItems: "center", flexDirection: "row", gap: 10 },
+    path: { color: colors.textMuted, fontFamily: fonts.mono, fontSize: fontSizes.sm },
+    row: { alignItems: "center", flexDirection: "row", gap: 10, paddingVertical: 6 },
+    rowName: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base },
+    rowPath: { color: colors.textMuted, fontFamily: fonts.mono, fontSize: fontSizes.sm },
+    title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.xl, fontWeight: "700" },
+  };
 });

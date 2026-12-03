@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { WorkspaceId } from "./ids.ts";
+import { RealmId, WorkspaceId } from "./ids.ts";
 
 // Workspaces and the folder browser (workspace-attachment).
 
@@ -35,5 +35,9 @@ export const WorkspaceChoice = Schema.Struct({
   name: Schema.String,
   /** The outpost's folder, or null for an outpost tied to no folder. */
   path: Schema.NullOr(Schema.String),
+  /** When the owner pinned this Outpost on the host, or null when unpinned. */
+  pinnedAt: Schema.optionalKey(Schema.NullOr(Schema.Number)),
+  /** The Realm this Outpost belongs to. */
+  realmId: Schema.optionalKey(RealmId),
 });
 export type WorkspaceChoice = typeof WorkspaceChoice.Type;

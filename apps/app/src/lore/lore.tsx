@@ -1,37 +1,28 @@
-import type { LoreEntryId, LoreGauge, LoreScope, LoreStateFilter, ThreadId, WorkspaceId } from "@outlore/contracts";
+import { type LoreEntryId, LoreScope, type LoreStateFilter, type ThreadId, type WorkspaceId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
-import { loreGaugeLabelOf } from "../foundation/loreLabels";
 import { useHasSidebar, useHasTopBar } from "../foundation/shellContext";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { useRealmSelection, useRealms } from "../realms";
 import { Choice } from "../ui/pickers";
 import { LoreChangeCard, LoreProposalCard } from "./loreChanges";
 import { LoreEntryRow } from "./loreEntryRow";
 import { DeletedLoreEntryRow, LoreHistoryScreen } from "./loreHistory";
+import { loreListRequestOf } from "./loreRequests";
+import { NewLoreForm } from "./newLoreForm";
 
 // The changes are drawn in their own file; they are re-exported so the conversation keeps importing them from here.
 export { LoreChangeCard, LoreChangeLine } from "./loreChanges";
 
 // Stored and wire names keep `intel` so existing data and agents still work: request tags (`"ListIntel"`, ...).
 
-// Scoped lore (scoped-intel): the thread's lore icon, its changes in the conversation, and the lore panel.
+// Scoped lore (scoped-intel): its changes in the conversation, and the lore panel.
 
-/** The thread's lore icon: its count and share of the context window, red past the warning share. */
-export function LoreIcon({ gauge, onPress }: { gauge: LoreGauge; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityHint={`${gauge.tokens} tokens of a ${gauge.windowTokens}-token context window; opens the lore panel`}
-      onPress={onPress}
-    >
-      <Text style={[styles.link, gauge.isOverWarning && styles.error]}>{loreGaugeLabelOf(gauge)}</Text>
-    </Pressable>
-  );
-}
-
-const scopes = [null, "Thread", "Workspace", "Global"] as const satisfies ReadonlyArray<LoreScope | null>;
+// The scope filter lists the scopes in the contract's order, narrowest first.
+const scopes = [null, ...LoreScope.literals];
 const states = [
   null,
   "Active",
@@ -40,10 +31,12 @@ const states = [
   "Pinned",
   "Deleted",
 ] as const satisfies ReadonlyArray<LoreStateFilter | null>;
-const scopeNames = { Global: "Global", Thread: "Quest and errands", Workspace: "Outpost" } as const satisfies Record<
-  LoreScope,
-  string
->;
+const scopeNames = {
+  Global: "Global",
+  Realm: "Realm",
+  Thread: "Quest and errands",
+  Workspace: "Outpost",
+} as const satisfies Record<LoreScope, string>;
 
 /**
  * The lore panel: the changes awaiting approval, then each lore entry with its scope, saver, and time, filtered by
@@ -63,13 +56,18 @@ export function LoreScreen({
   /** Only the lore of this outpost's own scope, as for the outpost panel's lore. */
   workspaceId?: WorkspaceId | null;
 }) {
+  const styles = useStyles();
   const hasSidebar = useHasSidebar();
   const hasTopBar = useHasTopBar();
   const barClearance = useBarClearance();
   const [scope, setScope] = useState<LoreScope | null>(null);
   const [state, setState] = useState<LoreStateFilter | null>(null);
-  const [historyOf, setHistoryOf] = useState<LoreEntryId | null>(null);
-  const { data, error } = useServiceQuery(client, { _tag: "ListIntel", scope, state, threadId, workspaceId });
+  const { activeRealm, activeRealmId, isActiveRealmListed } = useRealms();
+  const [historyOf, setHistoryOf] = useRealmSelection<LoreEntryId>();
+  const { data, error } = useServiceQuery(
+    client,
+    loreListRequestOf({ realmId: activeRealmId, scope, state, threadId, workspaceId }),
+  );
   if (historyOf !== null) {
     return <LoreHistoryScreen client={client} loreEntryId={historyOf} onBack={() => setHistoryOf(null)} />;
   }
@@ -134,6 +132,10 @@ export function LoreScreen({
               value={state}
             />
           </View>
+          {/* The page of all lore is where the owner writes lore at the active Realm's scope. */}
+          {threadId === null && workspaceId === null && isActiveRealmListed && (
+            <NewLoreForm client={client} realmId={activeRealmId} realmName={activeRealm.name} />
+          )}
           {data.loreEntries.length === 0 && data.deleted.length === 0 && (
             <Text style={styles.muted}>{state === "Deleted" ? "No deleted lore." : "No lore here yet."}</Text>
           )}

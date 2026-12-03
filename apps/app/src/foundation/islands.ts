@@ -1,8 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
-import { colorScheme } from "./colorScheme";
-import { canvasOf, type Islands, islandShadowOf, islandsOf, shadedByIslandsOf } from "./islandsRules";
-import { colors } from "./theme";
+import { canvasOf, type GapBackground, gapBackgroundOf, type Islands, islandShadowOf, islandsOf } from "./islandsRules";
+import { useTheme } from "./theme";
 
 // The owner's layout and Islands settings, kept in the browser's storage and shown at once with no reload: the Workshop's
 // Look card sets them and the window's frame reads them. A platform without storage keeps the defaults.
@@ -38,7 +37,12 @@ export function chooseIslands(change: Partial<Islands>): void {
 }
 
 /** The owner's layout and Islands settings; the component draws again when one is chosen. */
-export const useIslands = (): Islands => useSyncExternalStore(subscribe, () => current);
+export const useIslands = (): Islands =>
+  useSyncExternalStore(
+    subscribe,
+    () => current,
+    () => current,
+  );
 
 /** How the frame draws its islands now; null when the layout is flat, which draws the frame as it always was. */
 export type IslandFrame = {
@@ -47,6 +51,10 @@ export type IslandFrame = {
   readonly canvas: string;
   /** The canvas with its glow, for the page behind the app. */
   readonly background: string;
+  /** The opaque canvas fallback layer painted below any Custom backdrop. */
+  readonly base: string;
+  /** The translucent canvas glow layer painted above a Custom backdrop, or null for a flat canvas. */
+  readonly glow: string | null;
   /** The style of one island: its panel color, hairline, corners, and shadow. */
   readonly island: IslandStyle;
   /**
@@ -54,16 +62,6 @@ export type IslandFrame = {
    * with `neighbours` islands beside it (two where it straddles the gap, one on a pane's outer edge).
    */
   readonly gapOf: (neighbours: number) => GapBackground;
-};
-
-/**
- * A background drawn as the page behind the app draws its own: the same image, fixed to the window so it lines up
- * with it wherever the view stands.
- */
-export type GapBackground = {
-  readonly backgroundAttachment: "fixed";
-  readonly backgroundColor: string;
-  readonly backgroundImage: string;
 };
 
 type IslandStyle = {
@@ -82,33 +80,26 @@ type IslandStyle = {
  */
 export function useIslandFrame(): IslandFrame | null {
   const islands = useIslands();
+  const theme = useTheme();
+  const { colors, scheme } = theme;
   if (islands.layout !== "islands" || Platform.OS !== "web") return null;
-  const { background, color } = canvasOf(islands.canvas, colors, colorScheme);
+  const { background, base, color, glow } = canvasOf(islands.canvas, colors, scheme);
   const island: IslandStyle = {
     backgroundColor: colors.page,
     borderColor: colors.edge,
     borderRadius: islands.radius,
     borderWidth: 1,
-    boxShadow: islandShadowOf(islands.lift, colorScheme, colors.text),
+    boxShadow: islandShadowOf(islands.lift, scheme, colors.text),
     overflow: "hidden",
   };
-  const gapOf = (neighbours: number): GapBackground => {
-    const shaded = canvasOf(islands.canvas, colors, colorScheme, (plain) =>
-      shadedByIslandsOf(plain, {
-        gap: islands.gap,
-        ink: colors.text,
-        lift: islands.lift,
-        neighbours,
-        scheme: colorScheme,
-      }),
-    );
-    return { backgroundAttachment: "fixed", backgroundColor: shaded.color, backgroundImage: shaded.background };
-  };
+  const gapOf = (neighbours: number): GapBackground => gapBackgroundOf(islands, theme, neighbours);
   return {
     background,
+    base,
     canvas: color,
     gap: islands.gap,
     gapOf,
+    glow,
     island,
   };
 }

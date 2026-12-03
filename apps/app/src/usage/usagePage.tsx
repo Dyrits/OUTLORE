@@ -1,9 +1,9 @@
 import type { UsageDimension, UsageFilter, UsagePeriod } from "@outlore/contracts";
 import { type ReactNode, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Choice } from "../ui/pickers";
 import { BreakdownTable, BreakdownTabs, RecordsTable } from "./usageBreakdown";
@@ -30,6 +30,7 @@ const metrics: ReadonlyArray<UsageMetric> = ["Cost", "Tokens"];
  */
 /** The report's body: scrolling on a page of its own, plain where a Workshop section already scrolls. */
 function Body({ children, isEmbedded }: { children: ReactNode; isEmbedded: boolean }) {
+  const local = useLocalStyles();
   const barClearance = useBarClearance();
   return isEmbedded ? (
     <View style={local.content}>{children}</View>
@@ -40,6 +41,7 @@ function Body({ children, isEmbedded }: { children: ReactNode; isEmbedded: boole
 
 /** Displays spending, token usage, and plan allowances across a chosen period and filters. */
 export function UsageScreen({ client, isEmbedded = false }: { client: ServiceClient; isEmbedded?: boolean }) {
+  const local = useLocalStyles();
   const [period, setPeriod] = useState<UsagePeriod>({ _tag: "Days", days: 30 });
   const [isCustom, setIsCustom] = useState(false);
   const [range, setRange] = useState({ from: "", to: "" });
@@ -149,7 +151,7 @@ export function UsageScreen({ client, isEmbedded = false }: { client: ServiceCli
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   caption: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },
   chart: { flex: 2, gap: 8, minWidth: 320 },
   chartTitle: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
@@ -163,4 +165,4 @@ const local = StyleSheet.create({
   page: { backgroundColor: colors.page, flex: 1 },
   summary: { flex: 1, gap: 20, minWidth: 300 },
   top: { columnGap: 32, flexDirection: "row", flexWrap: "wrap", rowGap: 24 },
-});
+}));

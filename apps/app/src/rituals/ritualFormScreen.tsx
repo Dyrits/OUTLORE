@@ -1,11 +1,11 @@
 import type { MissionId, Ritual } from "@outlore/contracts";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { RitualForm } from "./ritualForm";
 import type { RitualFormTarget } from "./ritualFormNavigation";
-import { ritualStyles } from "./ritualStyles";
+import { useRitualStyles } from "./ritualStyles";
 
 /**
  * The Ritual form as the conversation area's own screen (CHG-0643): it stands over the panes, conversation, or screen
@@ -64,6 +64,8 @@ function RitualFormBody({
   /** Where a new Ritual begins, or null for the edit's own saved outpost. */
   target: { kind: "create"; originMissionId: MissionId | null; outpostPath: string | null } | null;
 }) {
+  const styles = useStyles();
+  const ritualStyles = useRitualStyles();
   return (
     <ScrollView contentContainerStyle={ritualStyles.content} style={ritualStyles.page}>
       <View style={styles.header}>

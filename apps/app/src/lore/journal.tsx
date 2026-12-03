@@ -4,11 +4,12 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { messageOf, newRequestId, type ServiceClient } from "../foundation/client";
 import { timeOf } from "../foundation/formatting";
 import { briefingSizeOf, journalAuthorOf } from "../foundation/labels";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 
 /** The briefing, read or being rewritten by the owner, with its size against the limit. */
 function Briefing({ client, journal }: { client: ServiceClient; journal: JournalView }) {
+  const styles = useStyles();
   // The draft keeps the version it started from, so a rewrite in the meantime is refused, not overwritten.
   const [draft, setDraft] = useState<{ basedOn: number; briefing: string; entry: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,6 +84,7 @@ function Briefing({ client, journal }: { client: ServiceClient; journal: Journal
 
 /** The box where the owner adds a change log entry. */
 function NewEntry({ client, missionId }: { client: ServiceClient; missionId: MissionId }) {
+  const styles = useStyles();
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const add = () => {
@@ -127,6 +129,7 @@ export function JournalScreen({
   onBack: () => void;
   title: string;
 }) {
+  const styles = useStyles();
   const { data: journal, error } = useServiceQuery(client, { _tag: "ReadJournal", missionId });
   return (
     <View style={styles.screen}>

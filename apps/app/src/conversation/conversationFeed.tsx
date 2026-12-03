@@ -2,8 +2,8 @@ import type { MissionDetail } from "@outlore/contracts";
 import { useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { makeThemedStyles } from "../foundation/theme";
 import { EntryView } from "./conversationEntries";
 import { ConversationFooter } from "./conversationFooter";
 import { ConversationSearchBar } from "./conversationSearchBar";
@@ -12,7 +12,7 @@ import type { useThreadConversation } from "./useThreadConversation";
 
 type Navigation = Pick<
   Parameters<typeof EntryView>[0],
-  "canOpenAside" | "channel" | "onOpenMission" | "onSelectThread"
+  "canOpenAside" | "channel" | "missionId" | "onOpenMission" | "onSelectThread"
 >;
 type Thread = MissionDetail["thread"];
 type Conversation = ReturnType<typeof useThreadConversation>;
@@ -33,6 +33,8 @@ export function ConversationFeed({
   thread: Thread;
   workspacePath: string | null;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const footer = <ConversationFooter draft={conversation.draft} thread={thread} />;
   const hasPendingMessages = conversation.entries.some((entry) => entry._tag === "LiveFooter");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -84,9 +86,9 @@ export function ConversationFeed({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   selected: { borderColor: colors.accentText, borderRadius: 6, borderWidth: 2 },
-});
+}));
 
 /** Explains a turn failure and offers Retry when the thread can take a turn. */
 export function ConversationFailure({
@@ -100,6 +102,7 @@ export function ConversationFailure({
   linkStyle?: Parameters<typeof Text>[0]["style"];
   thread: Thread;
 }) {
+  const styles = useStyles();
   if (thread.failure == null) return null;
   const isLink = linkStyle !== undefined;
   return (

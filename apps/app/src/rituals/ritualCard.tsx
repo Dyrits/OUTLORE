@@ -4,19 +4,20 @@ import { Pressable, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { harnessLabels, modelLabelOf } from "../foundation/formatting";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import type { Palette } from "../foundation/palettes";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { Toggle } from "../ui/controls";
 import { nextRunLabelOf, runStateLabels, scheduleLabelOf } from "./ritualLabels";
 import { deleteRitualConfirm, deleteRitualLoss, deleteRitualQuestion } from "./ritualRow";
-import { ritualStyles } from "./ritualStyles";
+import { type RitualStyles, useRitualStyles } from "./ritualStyles";
 
-const runStateColors = {
+const runStateColorsOf = (colors: Palette): Record<RitualRunState, string> => ({
   Done: colors.successText,
   Failed: colors.dangerText,
   Interrupted: colors.textMuted,
   Underway: colors.underwayText,
-} as const satisfies Record<RitualRunState, string>;
+});
 
 /** Why a Ritual of an archived outpost stays off and cannot run. */
 export const outpostArchivedNotice = "Outpost archived: restore it to switch this Ritual on.";
@@ -51,6 +52,9 @@ export function RunNowButton({
   onError?: (message: string | null) => void;
   ritualId: RitualId;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const ritualStyles = useRitualStyles();
   const [error, setError] = useState<string | null>(null);
   const [isStarting, setStarting] = useState(false);
   const reportError = onError ?? setError;
@@ -110,6 +114,8 @@ export function DeleteRitualButton({
   ritualId: RitualId;
   title: string;
 }) {
+  const styles = useStyles();
+  const ritualStyles = useRitualStyles();
   const [isConfirming, setIsConfirming] = useState(false);
   if (!isConfirming) {
     return (
@@ -164,15 +170,18 @@ export const companionLineOf = (ritual: Pick<Ritual, "fallbacks" | "primary">) =
   ].join(" · ");
 
 /** The label of a Ritual's last run, or null when none has run. */
-export const lastRunLabelOf = (lastRunState: RitualRunState | null) =>
+export const lastRunLabelOf = (lastRunState: RitualRunState | null, colors: Palette, ritualStyles: RitualStyles) =>
   lastRunState === null ? null : (
     <Text style={ritualStyles.fact}>
-      Last run: <Text style={{ color: runStateColors[lastRunState] }}>{runStateLabels[lastRunState]}</Text>
+      Last run: <Text style={{ color: runStateColorsOf(colors)[lastRunState] }}>{runStateLabels[lastRunState]}</Text>
     </Text>
   );
 
 /** How a Ritual's schedule, next run and last run read together as a line. */
-export const scheduleLineOf = (ritual: Pick<Ritual, "isOn" | "lastRunState" | "nextRunAt" | "schedule">) => (
+export const scheduleLineOf = (
+  ritual: Pick<Ritual, "isOn" | "lastRunState" | "nextRunAt" | "schedule">,
+  ritualStyles: RitualStyles,
+) => (
   <>
     <Text style={ritualStyles.cardSchedule}>Ritual · {scheduleLabelOf(ritual.schedule)}</Text>
     <Text style={ritualStyles.fact}>
@@ -195,6 +204,8 @@ export function RitualSwitch({
   onError: (message: string | null) => void;
   ritual: Ritual;
 }) {
+  const styles = useStyles();
+  const ritualStyles = useRitualStyles();
   return (
     <View style={ritualStyles.switch}>
       <Toggle

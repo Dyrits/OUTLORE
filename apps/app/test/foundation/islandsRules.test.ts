@@ -148,7 +148,7 @@ describe.each(themes.flatMap((theme) => (["dark", "light"] as const).map((scheme
 
 describe("canvasOf with a shade", () => {
   it("shades the plain color and the glow alike, as the gap between islands shows them", () => {
-    const palette = palettes.slate.light;
+    const palette = palettes.one.light;
     const shade = (color: string) =>
       shadedByIslandsOf(color, { gap: 10, ink: palette.text, lift: 3, neighbours: 2, scheme: "light" });
     const plain = canvasOf("cool", palette, "light");

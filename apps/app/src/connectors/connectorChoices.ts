@@ -20,7 +20,8 @@ export type ChoiceView = {
 const originNotes = {
   Borderlands: "Inherited from the Borderlands",
   Outpost: "Inherited from the outpost",
-} as const;
+  Realm: "Inherited from the Realm",
+} satisfies Record<NonNullable<ConnectorChoiceCard["inheritedFrom"]>, string>;
 
 /** The note on a switch that follows the level above. */
 const inheritedNoteOf = (inheritedFrom: ConnectorChoiceCard["inheritedFrom"]) =>

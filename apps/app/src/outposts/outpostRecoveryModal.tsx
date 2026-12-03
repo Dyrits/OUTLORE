@@ -1,10 +1,10 @@
 import type { OutpostAppearance, OutpostArchivePreview } from "@outlore/contracts";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { allMissions } from "../foundation/queries";
-import { styles } from "../foundation/styles";
-import { colors, outline, radii } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { makeThemedStyles, outlineOf, radii } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { OutpostDialog } from "../ui/outpostDialog";
 import { hasOutpostNameCollision } from "./outpostLabels";
@@ -25,6 +25,8 @@ export function OutpostRecoveryModal({
   onRecovered: () => void;
   proposed: OutpostAppearance | null;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const [preview, setPreview] = useState(initial);
   const [flow, setFlow] = useState(() => initialRecoveryFlowOf(proposed !== null));
   const { step, picks } = flow;
@@ -172,9 +174,12 @@ export function OutpostRecoveryModal({
   );
 }
 
-const local = StyleSheet.create({
-  column: { flex: 1, gap: 12, minWidth: 0 },
-  columns: { flexDirection: "row", gap: 16 },
-  option: { ...outline, alignItems: "center", borderRadius: radii.md, gap: 8, minHeight: 88, padding: 12 },
-  selected: { backgroundColor: colors.controlActive, borderColor: colors.accent },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = outlineOf(colors);
+  return {
+    column: { flex: 1, gap: 12, minWidth: 0 },
+    columns: { flexDirection: "row", gap: 16 },
+    option: { ...outline, alignItems: "center", borderRadius: radii.md, gap: 8, minHeight: 88, padding: 12 },
+    selected: { backgroundColor: colors.controlActive, borderColor: colors.accentText },
+  };
 });

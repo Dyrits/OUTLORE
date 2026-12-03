@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useActiveHost } from "../foundation/hostContext";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
-import { SettingsCard, SettingsRule } from "./settingsParts";
+import { SettingsRule } from "../ui/settingsRule";
+import { SettingsCard } from "./settingsParts";
 
 /**
  * The folders open to Outlore (device-pairing, CHG-0253): the host's browsable roots, where the folder picker searches
@@ -15,6 +16,9 @@ import { SettingsCard, SettingsRule } from "./settingsParts";
  * cannot widen its own reach.
  */
 export function BrowsableRootsCard({ client }: { client: ServiceClient }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   const host = useActiveHost();
   const isOnHost = host.hostId === null;
   const { data: roots, error: readError } = useServiceQuery(client, {
@@ -84,7 +88,7 @@ export function BrowsableRootsCard({ client }: { client: ServiceClient }) {
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   input: {
     backgroundColor: colors.page,
     borderColor: colors.edge,
@@ -98,4 +102,4 @@ const local = StyleSheet.create({
   },
   root: { alignItems: "center", flexDirection: "row", gap: 12, justifyContent: "space-between" },
   rootPath: { flex: 1 },
-});
+}));

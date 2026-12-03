@@ -2,11 +2,11 @@ import type { Message, MessageId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { messageOf } from "../foundation/client";
-import { styles as shared } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { ChevronIcon, QueueIcon } from "../ui/composerIcons";
 import { QueuedMessageRow } from "./queuedMessageRow";
-import { queuedMessageStyles as local } from "./queuedMessageStyles";
+import { useQueuedMessageStyles } from "./queuedMessageStyles";
 import { clearableMessageIdsOf, traySummaryOf } from "./queuedMessages";
 
 /**
@@ -30,6 +30,9 @@ export function QueuedMessageTray({
   onSteer: (messageId: MessageId) => Promise<unknown>;
   onUnsteer: (messageId: MessageId) => Promise<unknown>;
 }) {
+  const shared = useStyles();
+  const { colors } = useTheme();
+  const local = useQueuedMessageStyles();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const [trayError, setTrayError] = useState<string | null>(null);

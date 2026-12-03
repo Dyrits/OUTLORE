@@ -2,7 +2,7 @@ import type { MissionDetail } from "@outlore/contracts";
 import { useState } from "react";
 import { View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { LoreScreen } from "../lore/lore";
 import { StartingContextWarning } from "./startingContextWarning";
@@ -22,6 +22,7 @@ export function UnstartedErrandWarning({
   client: ServiceClient;
   thread: MissionDetail["thread"];
 }) {
+  const styles = useStyles();
   const [isTrimming, setIsTrimming] = useState(false);
   const { data: context } = useServiceQuery(client, {
     _tag: "PreviewStartingContext",

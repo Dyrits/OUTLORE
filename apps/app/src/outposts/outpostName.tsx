@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { Pressable, type StyleProp, Text, TextInput, type TextStyle, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { allMissions } from "../foundation/queries";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { Button } from "../ui/button";
 import { OutpostDialog } from "../ui/outpostDialog";
 import { hasOutpostNameCollision } from "./outpostLabels";
@@ -18,6 +18,7 @@ export function OutpostName({
   outpost: WorkspaceChoice;
   textStyle: StyleProp<TextStyle>;
 }) {
+  const styles = useStyles();
   const [draft, setDraft] = useState<string | null>(null);
   const editing = useRef<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);

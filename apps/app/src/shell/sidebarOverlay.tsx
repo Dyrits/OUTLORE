@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { useIslandFrame } from "../foundation/islands";
 import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
-import { colors } from "../foundation/theme";
+import { makeThemedStyles } from "../foundation/theme";
+import { overlayPanelId } from "./sidebarMode";
 
 // The panel is moved off the window with a transform, not unmounted: the sidebar keeps its folds and its open dialogs
 // (a new outpost, a confirmation of a move) when the pointer leaves, and a dialog is not closed under the owner's hand.
@@ -24,6 +25,7 @@ export function SidebarOverlay({
   side: SidebarSide;
   width: number;
 }) {
+  const local = useLocalStyles();
   // In the Islands theme the sidebar is an island of its own, standing off the window's edges by the gap.
   const islands = useIslandFrame();
   const gap = islands?.gap ?? 0;
@@ -31,6 +33,7 @@ export function SidebarOverlay({
   return (
     <View
       accessibilityElementsHidden={!isOpen}
+      nativeID={overlayPanelId}
       style={[
         local.panel,
         side === "left" ? local.left : local.right,
@@ -46,7 +49,7 @@ export function SidebarOverlay({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   island: { backgroundColor: "transparent", borderLeftWidth: 0, borderRightWidth: 0 },
   left: { borderRightWidth: 1, left: 0 },
   panel: {
@@ -62,4 +65,4 @@ const local = StyleSheet.create({
   },
   raised: { boxShadow: "0 0 24px rgba(0, 0, 0, 0.28)" },
   right: { borderLeftWidth: 1, right: 0 },
-});
+}));

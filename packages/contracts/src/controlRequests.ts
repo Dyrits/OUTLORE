@@ -2,7 +2,16 @@ import { Schema } from "effect";
 import { BudgetLimits } from "./budgets.ts";
 import { BackupCompanions, ModelChoice } from "./companions.ts";
 import { EffortChoice, HarnessName } from "./harnesses.ts";
-import { AccountId, BudgetStopId, MissionId, PermissionId, QuestionId, SuggestionId, WorkspaceId } from "./ids.ts";
+import {
+  AccountId,
+  BudgetStopId,
+  MissionId,
+  PermissionId,
+  QuestionId,
+  RealmId,
+  SuggestionId,
+  WorkspaceId,
+} from "./ids.ts";
 import { ChoiceAnswers } from "./questions.ts";
 import { UsageFilter, UsagePeriod } from "./usage.ts";
 
@@ -12,8 +21,10 @@ export const ReadHostUpdate = Schema.TaggedStruct("ReadHostUpdate", {});
 export const UpdateHost = Schema.TaggedStruct("UpdateHost", {});
 /** Tells the host to install the update now, stopping the turns still running (CHG-0664): `UpdateHost` that does not wait. A request of its own, not a flag on `UpdateHost`, so that a host from before it answers with a failure instead of ignoring the flag and waiting. Nothing is forced without it; the answer is where updating stands. */
 export const ForceUpdateHost = Schema.TaggedStruct("ForceUpdateHost", {});
-/** Where the Chronicler's conversation is; the service makes it on first use. */
-export const ReadChronicle = Schema.TaggedStruct("ReadChronicle", {});
+/** Reads the Chronicle feed, optionally narrowed to one Realm's quests and Outposts. */
+export const ReadChronicle = Schema.TaggedStruct("ReadChronicle", {
+  realmId: Schema.optionalKey(Schema.NullOr(RealmId)),
+});
 /** Reads the Chronicler's conversation for an outpost channel, or the Borderlands when absent or null. */
 export const ReadGuildmaster = Schema.TaggedStruct("ReadGuildmaster", {
   channelId: Schema.optional(Schema.NullOr(WorkspaceId)),

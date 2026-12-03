@@ -1,11 +1,11 @@
 import { Schema } from "effect";
-import { MissionId, WorkspaceId } from "./ids.ts";
+import { MissionId, RealmId, WorkspaceId } from "./ids.ts";
 
 // Connectors (connectors specification): what the owner reads of them and the requests that install, switch and remove
 // them. All are the owner's: no thread tool reaches them, and a secret never crosses them (the Vault's own requests
 // come with the Vault).
 
-/** The owner's explicit choice of a connector for an outpost, the Borderlands or a quest; no choice means Inherit. */
+/** The owner's explicit choice of a connector for a Realm, a Realm's Borderlands, an outpost or a quest; no choice means Inherit. */
 export const ConnectorChoice = Schema.Literals(["On", "Off"]);
 export type ConnectorChoice = typeof ConnectorChoice.Type;
 
@@ -47,8 +47,6 @@ export type ConnectorState = typeof ConnectorState.Type;
 export const ConnectorCard = Schema.Struct({
   /** The apps of Apple apps; empty for a connector that has none. */
   apps: Schema.Array(ConnectorAppCard),
-  /** The Borderlands' choice, or null for Inherit. */
-  borderlandsChoice: Schema.NullOr(ConnectorChoice),
   description: Schema.String,
   id: Schema.String,
   /** The server the connector reaches when it can be the owner's own (a self-hosted GitLab): the default and the one in use. */
@@ -90,22 +88,18 @@ export const InstallConnector = Schema.TaggedStruct("InstallConnector", {
  */
 export const RemoveConnector = Schema.TaggedStruct("RemoveConnector", { connectorId: Schema.String });
 
-/** What a connector's switch belongs to. */
-export const ConnectorSwitchLevel = Schema.Union([
-  Schema.TaggedStruct("Global", {}),
-  Schema.TaggedStruct("Borderlands", {}),
-  Schema.TaggedStruct("Outpost", { outpostId: WorkspaceId }),
-  Schema.TaggedStruct("Quest", { missionId: MissionId }),
-]);
-export type ConnectorSwitchLevel = typeof ConnectorSwitchLevel.Type;
-
-/** Where a panel reads the choices: the Borderlands, an outpost or a quest (an errand follows its quest). */
+/** Where a panel reads the choices and where an explicit choice is kept: a Realm, a Realm's Borderlands, an outpost or a quest (an errand follows its quest). */
 export const ConnectorChoiceLevel = Schema.Union([
-  Schema.TaggedStruct("Borderlands", {}),
+  Schema.TaggedStruct("Realm", { realmId: RealmId }),
+  Schema.TaggedStruct("Borderlands", { realmId: RealmId }),
   Schema.TaggedStruct("Outpost", { outpostId: WorkspaceId }),
   Schema.TaggedStruct("Quest", { missionId: MissionId }),
 ]);
 export type ConnectorChoiceLevel = typeof ConnectorChoiceLevel.Type;
+
+/** What a connector's switch belongs to: the global switch, or a level that holds a choice. */
+export const ConnectorSwitchLevel = Schema.Union([Schema.TaggedStruct("Global", {}), ...ConnectorChoiceLevel.members]);
+export type ConnectorSwitchLevel = typeof ConnectorSwitchLevel.Type;
 
 /** An installed connector's choice at one level, as the outpost's and the quest's panels show it. */
 export const ConnectorChoiceCard = Schema.Struct({
@@ -115,7 +109,7 @@ export const ConnectorChoiceCard = Schema.Struct({
   /** What Inherit gives at this level, ignoring the global switch: the placement's choice, else On. */
   inherited: ConnectorChoice,
   /** Where an inherited choice comes from when one is stored there, or null when nothing is stored above and it is On. */
-  inheritedFrom: Schema.NullOr(Schema.Literals(["Borderlands", "Outpost"])),
+  inheritedFrom: Schema.NullOr(Schema.Literals(["Borderlands", "Outpost", "Realm"])),
   /** The global switch: off, the connector is unavailable everywhere whatever the level says. */
   isEnabled: Schema.Boolean,
   name: Schema.String,

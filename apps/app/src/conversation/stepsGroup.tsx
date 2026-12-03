@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { spanOf } from "../foundation/formatting";
 import { countedOf } from "../foundation/labels";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { QuestionLine } from "../ui/questions";
 import { CallStep } from "./callStep";
 import type { Step } from "./entries";
@@ -21,6 +21,7 @@ export function StepsGroup({
   steps: ReadonlyArray<Step>;
   threadId: ThreadId;
 }) {
+  const styles = useStyles();
   const [isOpen, setIsOpen] = useState(false);
   return (
     <View>

@@ -1,11 +1,11 @@
 import type { HarnessList, Settings, SettingsChange, Tier, TierName } from "@outlore/contracts";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useHarnesses } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
 import { effortLabel, harnessLabels, modelLabelOf } from "../foundation/formatting";
 import { countedOf } from "../foundation/labels";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 import { Row } from "../quests/questPanel";
 import { CompanionTable } from "./companionTable";
 import { AddPreset } from "./presetActions";
@@ -34,6 +34,8 @@ function PresetRow({
   settings: Settings;
   tier: Tier | null;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const { data: harnesses } = useHarnesses(client);
   const defaults = {
     accountId: null,
@@ -112,6 +114,7 @@ export function PresetsCard({
   onSave: (change: SettingsChange) => void;
   settings: Settings;
 }) {
+  const local = useLocalStyles();
   const { data: harnesses } = useHarnesses(client);
   return (
     <SettingsCard icon="layers" summary="Saved Companions and their backups" title="Presets">
@@ -168,8 +171,8 @@ export function PresetsCard({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   tier: { gap: 8, paddingVertical: 6 },
   tierHead: { alignItems: "center", flexDirection: "row", gap: 12 },
   tierName: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "700" },
-});
+}));

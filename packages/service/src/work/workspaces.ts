@@ -1,25 +1,31 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { outpostSlugOf, type Workspace, type WorkspaceId } from "@outlore/contracts";
+import { outpostSlugOf, type RealmId, type Workspace, WorkspaceId } from "@outlore/contracts";
 import { Clock, Context, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, newId, realFolderOf } from "../core/index.ts";
 import { readMissionIdOf } from "./lifecycle.ts";
 import { requireActiveOutpost } from "./outpostAccess.ts";
+import { requireFolderInRealm } from "./outpostFolderRealm.ts";
 import { validateOutpostName } from "./outpostNames.ts";
 import { type OwnCopy, readOwnCopy } from "./ownCopies.ts";
+import { resolvePlacementRealm } from "./questPlacement.ts";
 
 /**
  * Makes an outpost with the given name: from a folder, where an existing outpost for the folder is left as it is,
- * or tied to no folder (a null path), refused for a blank name.
+ * or tied to no folder (a null path), refused for a blank name. It joins the given Realm, or the default one with null.
  */
 export const createOutpost = Effect.fnUntraced(function* (
   path: string | null,
   name: string,
-  shouldAllowDuplicateName = false,
+  shouldAllowDuplicateName: boolean,
+  realmId: RealmId | null,
 ) {
   const sql = yield* SqlClient.SqlClient;
+  const targetRealmId = yield* resolvePlacementRealm(null, realmId);
   const folder = path === null ? null : yield* requireFolder(path);
+  // A folder's Outpost is only ever reused in its own Realm, however the caller wants the answer.
+  if (folder !== null && realmId !== null) yield* requireFolderInRealm(folder, realmId);
   const [existing] =
     folder === null ? [] : yield* sql<{ id: string }>`SELECT id FROM workspaces WHERE path = ${folder}`;
   const trimmed = yield* validateOutpostName(
@@ -27,11 +33,11 @@ export const createOutpost = Effect.fnUntraced(function* (
     existing?.id ?? null,
     shouldAllowDuplicateName,
   );
-  if (folder !== null) return yield* attachWorkspace(folder, { name: trimmed }).pipe(Effect.as(null));
+  if (folder !== null) return yield* attachWorkspace(folder, { name: trimmed }, targetRealmId).pipe(Effect.as(null));
   const now = yield* Clock.currentTimeMillis;
   const id = yield* newId;
-  yield* sql`INSERT INTO workspaces (id, name, path, created_at)
-        VALUES (${id}, ${trimmed}, NULL, ${now})`;
+  yield* sql`INSERT INTO workspaces (id, name, path, created_at, realm_id)
+        VALUES (${id}, ${trimmed}, NULL, ${now}, ${targetRealmId})`;
   return null;
 });
 
@@ -76,25 +82,39 @@ const requireFolder = Effect.fnUntraced(function* (path: string) {
   return real;
 });
 
+/** The outpost already made for a folder, its links resolved as when a folder is chosen; null for a folder with none. */
+export const findFolderOutpost = Effect.fnUntraced(function* (path: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const folder = yield* realFolderOf(path);
+  if (folder === null) return null;
+  const [existing] = yield* sql<{ id: WorkspaceId }>`SELECT id FROM workspaces WHERE path = ${folder}`;
+  return existing?.id ?? null;
+});
+
 /**
  * The workspace for a chosen folder: the existing one for that folder, or a new one,
  * since a folder becomes a workspace the first time it is chosen. Callers run it in a transaction.
  */
-export const attachWorkspace = Effect.fnUntraced(function* (path: string, outpost: { name: string } | null = null) {
+export const attachWorkspace = Effect.fnUntraced(function* (
+  path: string,
+  outpost: { name: string } | null,
+  realmId: RealmId | null,
+) {
   const sql = yield* SqlClient.SqlClient;
   // Any folder the owner chose in the system's folder dialog (CHG-0035).
   const folder = yield* requireFolder(path);
-  const [existing] = yield* sql<{ id: string }>`SELECT id FROM workspaces WHERE path = ${folder}`;
-  if (existing !== undefined) {
-    yield* requireActiveOutpost(existing.id);
-    return existing.id;
+  const existing = yield* findFolderOutpost(folder);
+  if (existing !== null) {
+    yield* requireActiveOutpost(existing);
+    return existing;
   }
+  const targetRealmId = yield* resolvePlacementRealm(null, realmId);
   const id = yield* newId;
   const now = yield* Clock.currentTimeMillis;
   const name = outpostSlugOf(outpost?.name ?? "") || outpostSlugOf(basename(folder) || folder) || "outpost";
-  yield* sql`INSERT INTO workspaces (id, name, path, created_at)
-      VALUES (${id}, ${name}, ${folder}, ${now})`;
-  return id;
+  yield* sql`INSERT INTO workspaces (id, name, path, created_at, realm_id)
+      VALUES (${id}, ${name}, ${folder}, ${now}, ${targetRealmId})`;
+  return WorkspaceId.make(id);
 });
 
 /**

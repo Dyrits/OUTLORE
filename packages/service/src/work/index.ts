@@ -26,6 +26,7 @@ export { planLimitsLayer } from "./planLimits.ts";
 export { priceRefreshLayer } from "./priceRefresh.ts";
 export { questsHandlers } from "./questsHandlers.ts";
 export { folderOfRequest } from "./reachedFolders.ts";
+export { realmHandlers } from "./realmHandlers.ts";
 export { remoteHandlers } from "./remoteHandlers.ts";
 export { admitRequestSource } from "./requestAuthority.ts";
 export type { OwnerHandlers, RequestServices } from "./requestContext.ts";

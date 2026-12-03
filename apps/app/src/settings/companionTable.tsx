@@ -1,9 +1,9 @@
 import type { HarnessList } from "@outlore/contracts";
 import { type ReactNode, useEffect } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { type Runner, RunnerPickers } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
-import { colors, radii } from "../foundation/theme";
+import { makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { RowChevron } from "../ui/rowIcons";
 import { WorkshopCompanions } from "./workshopCompanions";
 import { useWorkshopSession } from "./workshopDraft";
@@ -11,6 +11,8 @@ import { useWorkshopTabs, type WorkshopFocus } from "./workshopTabs";
 
 /** The chevron column's button: marked while the tab shows this table's Companion, and it closes the tab then. */
 function Chevron({ focus, isOpen, onPress }: { focus: WorkshopFocus; isOpen: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   const tabs = useWorkshopTabs();
   const { report, unregister } = tabs;
   useEffect(() => () => unregister(focus), [focus, unregister]);
@@ -72,6 +74,7 @@ export function CompanionTable({
   /** The Companion the tab's button stands for. */
   runner: Runner;
 }) {
+  const local = useLocalStyles();
   const tabs = useWorkshopTabs();
   return (
     <View style={local.table}>
@@ -95,7 +98,7 @@ export function CompanionTable({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   change: { alignItems: "center", flexGrow: 1, justifyContent: "center" },
   changeActive: { backgroundColor: colors.controlActive },
   // The button is a second column of the table, as tall as its rows.
@@ -110,4 +113,4 @@ const local = StyleSheet.create({
   },
   // The chevron points back at the page while the tab is open.
   turned: { transform: [{ rotate: "180deg" }] },
-});
+}));

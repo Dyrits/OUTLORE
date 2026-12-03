@@ -1,6 +1,11 @@
-import { controlStyles } from "./controlStyles";
-import { messageStyles } from "./messageStyles";
-import { treeStyles } from "./treeStyles";
+import { controlStylesOf } from "./controlStyles";
+import { messageStylesOf } from "./messageStyles";
+import { makeThemedStyles } from "./theme";
+import { treeStylesOf } from "./treeStyles";
 
-/** The styles every screen shares, in the Sketchbook look: ink outlines, hand-cut corners, flat lifts. */
-export const styles = { ...controlStyles, ...messageStyles, ...treeStyles };
+/** Reactive hook returning the shared styles every screen uses, updated in place when the Realm theme changes. */
+export const useStyles = makeThemedStyles((colors) => ({
+  ...controlStylesOf(colors),
+  ...messageStylesOf(colors),
+  ...treeStylesOf(colors),
+}));

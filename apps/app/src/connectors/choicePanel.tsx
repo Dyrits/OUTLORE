@@ -2,7 +2,7 @@ import type { ConnectorChoiceLevel } from "@outlore/contracts";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
 import { Toggle } from "../ui/controls";
@@ -18,6 +18,7 @@ export function ConnectorChoicePanel({
   hasHeading?: boolean;
   level: ConnectorChoiceLevel;
 }) {
+  const styles = useStyles();
   const { data, error } = useServiceQuery(client, { _tag: "ReadConnectorChoices", level });
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isBusy, setBusy] = useState(false);

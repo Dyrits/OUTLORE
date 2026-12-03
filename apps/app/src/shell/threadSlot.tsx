@@ -1,74 +1,73 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
 import { memo, useCallback, useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { PaneThread } from "../conversation/paneThread";
 import type { QuestTabMemory } from "../conversation/questTabMemory";
 import type { ServiceClient } from "../foundation/client";
-import { colors } from "../foundation/theme";
-import { ExpandPaneButton, FoldPaneButton } from "../ui/questHeaderButtons";
-import { channelId, type PaneId } from "./paneIds";
+import { makeThemedStyles } from "../foundation/theme";
+import { channelId } from "./arrangement";
+import { PaneChrome, type PaneControls } from "./paneChrome";
+import type { PaneActions } from "./useStableActions";
 
 /**
- * One thread's island in the pane row: every prop is a value or a callback that keeps its identity,
- * so the pane renders again only when its own conversation or its own layout changes, never for a neighbor's.
+ * One thread's pane among the quest's panes: every prop is a value or a callback that keeps its identity,
+ * so the pane renders again only when its own conversation or its own controls change, never for a neighbor's.
  */
 export const ThreadSlot = memo(function ThreadSlot({
+  actions,
+  canSplitDown,
+  canSplitRight,
   client,
-  expandPane,
-  fold,
+  hasClosedPanes,
   hasMultiplePanes,
   isFocused,
   isQuest,
   listRequest,
   missionId,
-  onOpenList,
+  movableEdges,
   onOpenMission,
-  questId,
-  revealThread,
-  setFocused,
-  startErrand,
+  pinLabel,
+  questPaneId,
   tabMemory,
   threadId,
-}: {
+}: Omit<PaneControls, "hasQuest"> & {
+  actions: PaneActions;
   client: ServiceClient;
-  expandPane: (id: ThreadId) => void;
-  fold: (id: ThreadId) => void;
-  hasMultiplePanes: boolean;
   isFocused: boolean;
   isQuest: boolean;
   listRequest: object | undefined;
   missionId: MissionId;
-  /** Opens a pane's list tab: the channel's Quests, or a quest's Errands; the same as the notches beside the panes. */
-  onOpenList: (id: PaneId) => void;
   onOpenMission: (missionId: MissionId) => void;
-  /** The quest's own thread, which an errand pane's New errand icon starts an errand under. */
-  questId: ThreadId | null;
-  revealThread: (threadId: ThreadId) => void;
-  setFocused: (id: ThreadId) => void;
-  startErrand: (questId: ThreadId) => void;
-  /** The tab the last quest's pane showed, given to a quest's pane only: an errand's tabs are its own. */
+  /** The quest's own pane, whose Errands tab an errand's title leads to. */
+  questPaneId: string;
+  /** The tab the last quest's pane showed, used by a quest's pane only: an errand's tabs are its own. */
   tabMemory: QuestTabMemory;
   threadId: ThreadId;
 }) {
+  const local = useLocalStyles();
   const chrome = useMemo(
-    () =>
-      hasMultiplePanes ? (
-        <>
-          <ExpandPaneButton onPress={() => expandPane(threadId)} />
-          <FoldPaneButton label={isQuest ? "Fold the quest" : "Fold the errand"} onPress={() => fold(threadId)} />
-        </>
-      ) : null,
-    [expandPane, fold, hasMultiplePanes, isQuest, threadId],
+    () => (
+      <PaneChrome
+        actions={actions}
+        canSplitDown={canSplitDown}
+        canSplitRight={canSplitRight}
+        hasClosedPanes={hasClosedPanes}
+        hasMultiplePanes={hasMultiplePanes}
+        hasQuest
+        movableEdges={movableEdges}
+        paneId={threadId}
+        paneKind={isQuest ? "quest" : "errand"}
+        pinLabel={pinLabel}
+      />
+    ),
+    [actions, canSplitDown, canSplitRight, hasClosedPanes, hasMultiplePanes, isQuest, movableEdges, pinLabel, threadId],
   );
-  const onNewErrand = useMemo(
-    () => (!isQuest && questId !== null ? () => startErrand(questId) : void 0),
-    [isQuest, questId, startErrand],
-  );
+  const onStartErrand = useCallback(() => actions.startErrand(threadId), [actions, threadId]);
+  const onOpenThread = useCallback((opened: ThreadId) => actions.openThread(threadId, opened), [actions, threadId]);
   // The title leads to the parent's tab: a quest's Quests tab in the channel, an errand's Errands tab in its quest.
-  const parentId: PaneId | null = isQuest ? channelId : questId;
-  const onShowParent = useMemo(() => (parentId === null ? void 0 : () => onOpenList(parentId)), [onOpenList, parentId]);
-  const onStartErrand = useCallback(() => startErrand(threadId), [startErrand, threadId]);
-  const onPointerDown = useCallback(() => setFocused(threadId), [setFocused, threadId]);
+  const parentPaneId = isQuest ? channelId : questPaneId;
+  const onShowParent = useCallback(() => actions.openList(parentPaneId), [actions, parentPaneId]);
+  const onPointerDown = useCallback(() => actions.focus(threadId), [actions, threadId]);
   return (
     <View onPointerDown={onPointerDown} style={[local.content, isFocused && hasMultiplePanes && local.focused]}>
       <PaneThread
@@ -76,10 +75,10 @@ export const ThreadSlot = memo(function ThreadSlot({
         client={client}
         listRequest={listRequest}
         missionId={missionId}
-        onNewErrand={onNewErrand}
+        onNewErrand={isQuest ? void 0 : onStartErrand}
         onOpenMission={onOpenMission}
-        onOpenThread={revealThread}
-        {...(onShowParent === undefined ? {} : { onShowParent })}
+        onOpenThread={onOpenThread}
+        onShowParent={onShowParent}
         onStartErrand={onStartErrand}
         tabMemory={isQuest ? tabMemory : void 0}
         threadId={threadId}
@@ -88,7 +87,7 @@ export const ThreadSlot = memo(function ThreadSlot({
   );
 });
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   content: { flex: 1 },
   focused: { backgroundColor: colors.page },
-});
+}));

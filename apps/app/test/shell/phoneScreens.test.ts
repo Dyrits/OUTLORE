@@ -1,4 +1,4 @@
-import type { HostId, MissionId, ThreadId } from "@outlore/contracts";
+import type { MissionId, ThreadId, WorkspaceId } from "@outlore/contracts";
 import type { OpenTransport } from "@outlore/controller";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -6,10 +6,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { selectedThreadOf } from "../../src/conversation/conversation";
 import { ErrandEndingButtons } from "../../src/conversation/errandHeaderActions";
 import { ServiceClient } from "../../src/foundation/client";
-import { HostMenuContext, type HostMenuProps } from "../../src/foundation/hostContext";
 import { chronicleLabelOf, PhoneBar } from "../../src/shell/phoneBar";
 import type { PhoneChoice } from "../../src/shell/phoneChoices";
 import { PhoneChooser } from "../../src/shell/phoneChooser";
+import { PhoneOutpostRow } from "../../src/shell/phoneOutpostRow";
 import { emptySelection } from "../../src/shell/phoneSelection";
 import { SideMenu } from "../../src/shell/sideMenu";
 
@@ -28,7 +28,6 @@ vi.mock("react-native-svg", () => ({
 
 const questId = "quest" as MissionId;
 const errandId = "errand" as ThreadId;
-const studioHostId = "studio" as HostId;
 const noop = () => {};
 const creation = { name: "New outpost", note: "Name a folder or a repository" };
 
@@ -186,39 +185,69 @@ describe("rendering the phone's sheet", () => {
 });
 
 describe("rendering the side menu", () => {
-  it("lists the hosts, a way to add one, and the places the bar leaves out", () => {
-    const hostMenu: HostMenuProps = {
-      activeId: null,
-      computerName: "This Mac",
-      hasLocalComputer: true,
-      hosts: [{ id: studioHostId, lastSeenAt: null, name: "Studio Mac", pairedAt: 0 }],
-      onAdd: noop,
-      onChoose: noop,
-    };
-    const markup = renderToStaticMarkup(
-      createElement(
-        HostMenuContext.Provider,
-        { value: hostMenu },
-        createElement(SideMenu, { isOpen: true, onClose: noop, onOpen: noop }),
-      ),
+  const menuOf = (isOpen: boolean) =>
+    renderToStaticMarkup(
+      createElement(SideMenu, {
+        client: fakeClient,
+        isOpen,
+        onClose: noop,
+        onOpen: noop,
+        onOpenChannel: noop,
+        onOpenMission: noop,
+        onOpenQuickOpen: noop,
+        onOpenThread: noop,
+      }),
     );
+
+  it("holds the Realm's header and search, its Outposts, the places and the Workshop, and no host list", () => {
+    const markup = menuOf(true);
     for (const text of [
-      "Hosts",
-      "This Mac",
-      "Studio Mac",
-      "Add a host",
+      "Iskios",
+      "This computer",
+      "Search",
+      "Outposts",
+      "Borderlands",
       "The Keep",
       "Lore",
       "Archive",
       "Reserves",
       "Settings",
+      "Workshop",
     ])
       expect(markup).toContain(text);
-    // The menu body scrolls so bottom rows stay reachable on short viewports or with many hosts.
+    // Hosts are managed in the Workshop, so the menu no longer lists them or offers to add one.
+    expect(markup).not.toContain("Hosts");
+    expect(markup).not.toContain("Add a host");
+    // The menu body scrolls so bottom rows stay reachable on short viewports or with many outposts.
     expect(markup).toContain("overflowY");
   });
 
   it("draws nothing while it is shut", () => {
-    expect(renderToStaticMarkup(createElement(SideMenu, { isOpen: false, onClose: noop, onOpen: noop }))).toBe("");
+    expect(menuOf(false)).toBe("");
+  });
+});
+
+describe("rendering an Outpost row of the side menu", () => {
+  const rowOf = (pinnedAt: number | null) =>
+    renderToStaticMarkup(
+      createElement(PhoneOutpostRow, {
+        note: "2 quests",
+        onOpen: noop,
+        onTogglePin: noop,
+        outpost: { id: "outpost-1" as WorkspaceId, name: "Atlas", pinnedAt },
+      }),
+    );
+
+  it("offers to pin an Outpost that is not pinned", () => {
+    const markup = rowOf(null);
+    expect(markup).toContain("Atlas. 2 quests");
+    expect(markup).toContain('aria-label="Pin Atlas"');
+    expect(markup).not.toContain("Pinned");
+  });
+
+  it("marks a pinned Outpost and offers to unpin it", () => {
+    const markup = rowOf(5);
+    expect(markup).toContain("Atlas · Pinned");
+    expect(markup).toContain('aria-label="Unpin Atlas"');
   });
 });

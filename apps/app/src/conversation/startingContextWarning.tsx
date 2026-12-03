@@ -2,7 +2,7 @@ import type { ModelChoice, StartingContext } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
 import { modelLabelOf } from "../foundation/formatting";
 import { startingContextPartsOf, startingContextWarningOf } from "../foundation/labels";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 
 /**
  * The warning that a starting context takes more than a quarter of the model's window (thread-tree, Opening a thread):
@@ -18,6 +18,7 @@ export function StartingContextWarning({
   onChooseModel: (model: ModelChoice) => void;
   onTrim: () => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.failure}>
       <Text style={styles.error}>{startingContextWarningOf(context)}</Text>

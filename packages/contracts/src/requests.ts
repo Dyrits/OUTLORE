@@ -40,6 +40,7 @@ import {
   ResolveLoreChange,
   ResolveLoreProposal,
   RestoreLoreEntry,
+  SaveLoreEntry,
   UndoLoreChange,
 } from "./loreRequests.ts";
 import { outpostRequests } from "./outpostRequests.ts";
@@ -56,6 +57,7 @@ import {
   SearchFolders,
 } from "./pickerRequests.ts";
 import { questRequests } from "./questRequests.ts";
+import { realmRequests } from "./realmRequests.ts";
 import {
   AddHost,
   CreatePairingCode,
@@ -104,11 +106,13 @@ export const Request = Schema.Union([
   DeleteLoreEntry,
   PinLoreEntry,
   RestoreLoreEntry,
+  SaveLoreEntry,
   ResolveLoreChange,
   ResolveLoreProposal,
   ReadLoreHistory,
   UndoLoreChange,
   ...outpostRequests,
+  ...realmRequests,
   ...connectorRequests,
   ...threadAnchorRequests,
   ...vaultRequests,

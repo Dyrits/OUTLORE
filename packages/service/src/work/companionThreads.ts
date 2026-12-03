@@ -48,9 +48,11 @@ export const ensureCompanionThread = Effect.fnUntraced(function* (parentThreadId
     ownCopy: string | null;
     ownCopyBranch: string | null;
     permissionMode: string | null;
+    realmId: string;
     workspaceId: string | null;
   }>`SELECT workspace_id AS workspaceId, permission_mode AS permissionMode, own_copy AS ownCopy,
-        own_copy_branch AS ownCopyBranch FROM threads WHERE id = ${parentThreadId} AND ${isNotBeingDeletedOf(sql, "threads")}`;
+        own_copy_branch AS ownCopyBranch, (SELECT realm_id FROM missions WHERE id = threads.mission_id) AS realmId
+      FROM threads WHERE id = ${parentThreadId} AND ${isNotBeingDeletedOf(sql, "threads")}`;
   if (parent === undefined) return yield* notFound("No such thread.");
   const accountKey = key.accountId ?? "-";
   const accountLabel = yield* accountLabelOfCompanion(key.harness, key.accountId);
@@ -68,8 +70,9 @@ export const ensureCompanionThread = Effect.fnUntraced(function* (parentThreadId
   const missionId = yield* newId;
   const threadId = yield* newId;
   const title = titleOf(key, accountLabel);
-  yield* sql`INSERT INTO missions (id, top_thread_id, title, created_at, last_activity_at, is_title_by_user, is_companion)
-      VALUES (${missionId}, ${threadId}, ${title}, ${now}, ${now}, 1, 1)`;
+  // The hidden quest is in the Realm of the conversation it answers in, so erasing the Realm erases it too.
+  yield* sql`INSERT INTO missions (id, top_thread_id, title, created_at, last_activity_at, is_title_by_user, is_companion, realm_id)
+      VALUES (${missionId}, ${threadId}, ${title}, ${now}, ${now}, 1, 1, ${parent.realmId})`;
   // No backups: a Companion that cannot answer says so in the conversation, and the owner chooses another.
   yield* sql`INSERT INTO threads (id, mission_id, state, harness, account_id, model, effort, workspace_id, title, backups,
         permission_mode, own_copy, own_copy_branch)

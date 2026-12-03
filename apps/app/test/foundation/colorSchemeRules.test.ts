@@ -24,4 +24,11 @@ describe("schemeOf", () => {
     expect(schemeOf("light", "dark")).toBe("light");
     expect(schemeOf("dark", "light")).toBe("dark");
   });
+
+  it("resolves a contract RealmLook against the system look", () => {
+    expect(schemeOf("System", "light")).toBe("light");
+    expect(schemeOf("System", "dark")).toBe("dark");
+    expect(schemeOf("Light", "dark")).toBe("light");
+    expect(schemeOf("Dark", "light")).toBe("dark");
+  });
 });

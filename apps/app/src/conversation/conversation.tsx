@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { useHasSidebar, useHasTopBar, useQuestPanel } from "../foundation/shellContext";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { MobileHeader } from "./mobileHeader";
 import { PaneThread } from "./paneThread";
@@ -47,6 +47,7 @@ export function Conversation({
   /** Opens another mission, such as where an off-topic request went. */
   onOpenMission: (missionId: MissionId) => void;
 }) {
+  const styles = useStyles();
   const { width } = useWindowDimensions();
   const isCompact = width < 820;
   // On a narrow window the errands list is folded to one line until it is wanted, so the conversation keeps the room.

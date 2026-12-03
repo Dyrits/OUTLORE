@@ -6,6 +6,7 @@ import { allMissions } from "../foundation/queries";
 import { stateLabels } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { scheduleLabelOf } from "../rituals/ritualLabels";
+import { ConversationDragSource } from "../ui/conversationDrag";
 import { CompactReplyBar } from "./compactReplyBar";
 import { ReplyCard } from "./replyCard";
 
@@ -24,17 +25,25 @@ export const OpenPanes = createContext<ReadonlySet<ThreadId>>(new Set());
 export function ReplyLine({
   actions,
   isCompact = false,
+  missionId,
   onOpen,
   thread,
 }: {
   actions?: ReactNode;
   isCompact?: boolean;
+  /** The quest the errand belongs to, which a drag of its line names. */
+  missionId: MissionId;
   onOpen: (threadId: ThreadId) => void;
   thread: ThreadSummary;
 }) {
   const isOpen = useContext(OpenPanes).has(thread.id);
+  const dragged = (line: ReactNode) => (
+    <ConversationDragSource missionId={missionId} threadId={thread.id}>
+      {line}
+    </ConversationDragSource>
+  );
   if (isCompact && actions === undefined) {
-    return (
+    return dragged(
       <CompactReplyBar
         activityAt={thread.lastActivityAt}
         isOpen={isOpen}
@@ -45,10 +54,10 @@ export function ReplyLine({
         state={thread.shownState}
         title={thread.title}
         waitingCount={thread.waitingCount}
-      />
+      />,
     );
   }
-  return (
+  return dragged(
     <ReplyCard
       actions={actions}
       isOpen={isOpen}
@@ -59,7 +68,7 @@ export function ReplyLine({
       sample={thread.lastExchange}
       state={thread.shownState}
       title={thread.title}
-    />
+    />,
   );
 }
 
@@ -83,17 +92,19 @@ export function QuestCard({
 }) {
   const isOpen = useContext(OpenPanes).has(quest.topThreadId);
   return (
-    <ReplyCard
-      actions={actions}
-      isOpen={isOpen}
-      label={`${label}: ${quest.title}`}
-      meta={`${quest.state === "Resting" ? " · your turn" : ""} · ${agoOf(quest.lastActivityAt, Date.now())}`}
-      onPress={onOpen}
-      origin={origin}
-      sample={quest.lastExchange}
-      state={quest.state}
-      title={quest.title}
-    />
+    <ConversationDragSource missionId={quest.id} threadId={quest.topThreadId}>
+      <ReplyCard
+        actions={actions}
+        isOpen={isOpen}
+        label={`${label}: ${quest.title}`}
+        meta={`${quest.state === "Resting" ? " · your turn" : ""} · ${agoOf(quest.lastActivityAt, Date.now())}`}
+        onPress={onOpen}
+        origin={origin}
+        sample={quest.lastExchange}
+        state={quest.state}
+        title={quest.title}
+      />
+    </ConversationDragSource>
   );
 }
 
@@ -150,7 +161,7 @@ export function QuestReplyLine({
   const quest = data?.missions.find((mission) => mission.id === missionId) ?? null;
   const openPanes = useContext(OpenPanes);
   if (isCompact) {
-    return (
+    const bar = (
       <CompactReplyBar
         activityAt={quest?.lastActivityAt ?? null}
         isOpen={quest !== null && openPanes.has(quest.topThreadId)}
@@ -161,6 +172,14 @@ export function QuestReplyLine({
         state={quest?.state}
         title={quest?.title ?? title}
       />
+    );
+    // A quest the list no longer holds has no thread to drag.
+    return quest === null ? (
+      bar
+    ) : (
+      <ConversationDragSource missionId={missionId} threadId={quest.topThreadId}>
+        {bar}
+      </ConversationDragSource>
     );
   }
   if (quest !== null) return <QuestCard label={label} onOpen={() => onOpen(missionId)} origin={label} quest={quest} />;

@@ -1,11 +1,11 @@
 import type { RitualSchedule } from "@outlore/contracts";
 import type { ReactNode } from "react";
 import { Text, TextInput, View } from "react-native";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { Menu } from "../ui/pickers";
 import { isTimeValid, scheduleKindLabels, scheduleKinds, scheduleOfKind, weekdayLabelOf } from "./ritualLabels";
-import { ritualStyles } from "./ritualStyles";
+import { useRitualStyles } from "./ritualStyles";
 
 const weekdays = ["0", "1", "2", "3", "4", "5", "6"] as const;
 
@@ -13,6 +13,7 @@ const monthDays = Array.from({ length: 28 }, (_, index) => String(index + 1));
 
 /** A word in a row of fields, such as the "at" between a day and a time. */
 export function Word({ text }: { text: string }) {
+  const ritualStyles = useRitualStyles();
   return <Text style={ritualStyles.word}>{text}</Text>;
 }
 
@@ -24,6 +25,9 @@ export function ScheduleRow({
   onChange: (schedule: RitualSchedule) => void;
   value: RitualSchedule;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const ritualStyles = useRitualStyles();
   return (
     <View style={ritualStyles.sentence}>
       <Menu
@@ -89,6 +93,7 @@ export function ScheduleRow({
 
 /** One labelled part of the form, under a small gilt rule. */
 export function Part({ children, name }: { children: ReactNode; name: string }) {
+  const ritualStyles = useRitualStyles();
   return (
     <View style={ritualStyles.part}>
       <Text style={ritualStyles.partName}>{name}</Text>

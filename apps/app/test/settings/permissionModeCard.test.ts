@@ -33,9 +33,20 @@ const propsOf = <T>(tree: ReactNode, matches: (props: Record<string, unknown>) =
   return found.props as T;
 };
 
+const renderCardTree = (props: Parameters<typeof PermissionModeCard>[0]): ReactNode => {
+  let tree: ReactNode = null;
+  renderToStaticMarkup(
+    createElement(() => {
+      tree = PermissionModeCard(props);
+      return null;
+    }),
+  );
+  return tree;
+};
+
 describe("the Permissions card of the Companions section", () => {
   it("offers the four permission modes, in the order of the composer's pickers", () => {
-    const tree = PermissionModeCard({ mode: "Auto", onChange: noop, onOpenStanding: noop });
+    const tree = renderCardTree({ mode: "Auto", onChange: noop, onOpenStanding: noop });
     const { label, options, value } = propsOf<{
       label: (mode: string) => string;
       options: string[];
@@ -58,7 +69,7 @@ describe("the Permissions card of the Companions section", () => {
 
   it("changes the default mode when another mode is chosen", () => {
     const chosen: string[] = [];
-    const tree = PermissionModeCard({ mode: "Auto", onChange: (mode) => chosen.push(mode), onOpenStanding: noop });
+    const tree = renderCardTree({ mode: "Auto", onChange: (mode) => chosen.push(mode), onOpenStanding: noop });
     propsOf<{ onChange: (mode: string) => void }>(tree, (props) => props.options === permissionModeOptions).onChange(
       "AutoAcceptEdits",
     );
@@ -67,7 +78,7 @@ describe("the Permissions card of the Companions section", () => {
 
   it("opens the standing permissions and the answer history from a row of its own", () => {
     let opened = 0;
-    const tree = PermissionModeCard({ mode: "Auto", onChange: noop, onOpenStanding: () => opened++ });
+    const tree = renderCardTree({ mode: "Auto", onChange: noop, onOpenStanding: () => opened++ });
     propsOf<{ onPress: () => void }>(
       tree,
       (props) => props.accessibilityLabel === "Standing permissions and history",

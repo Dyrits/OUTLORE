@@ -7,11 +7,19 @@ import { companionLabelOf, harnessLabels } from "../foundation/formatting";
 import { outpostMarkOf } from "../foundation/outpostMark";
 import { usePageNavigation } from "../foundation/pageNavigation";
 import { allMissions } from "../foundation/queries";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import {
+  borderlandsStartRefusalOf,
+  creationRealmIdOf,
+  realmPlacementOf,
+  useOpenInStartingRealm,
+  useRealms,
+  useStartEmptyQuest,
+} from "../realms";
 import { Composer } from "../ui/controls";
 import { ChannelHeader, ChroniclerHeader, OutpostNote } from "./chroniclerHeader";
-import { chroniclerStyles as local } from "./chroniclerStyles";
+import { useChroniclerStyles } from "./chroniclerStyles";
 import { type CompanionsTab, CompanionsTabLayout } from "./companionsTabLayout";
 import { ConversationFailure, ConversationFeed } from "./conversationFeed";
 import { QueuedMessageTray } from "./queuedMessageTray";
@@ -47,6 +55,11 @@ export function ChroniclerChat({
   tabs?: ReactNode;
   viewing: Viewing;
 }) {
+  const styles = useStyles();
+  const local = useChroniclerStyles();
+  const realms = useRealms();
+  const startEmptyQuest = useStartEmptyQuest(client);
+  const openInStartingRealm = useOpenInStartingRealm();
   const { data: known } = useServiceQuery(client, allMissions);
   const outposts = known?.workspaces ?? [];
   // An outpost tied to no folder has a null path too, so no path chosen matches none of them (CHG-0161).
@@ -106,20 +119,24 @@ export function ChroniclerChat({
       onOpenMission(existing.missionId);
       return;
     }
-    void act(
-      client
-        .request({
-          _tag: "ReplyToMessage",
-          accountId: thread.accountId,
-          effort: thread.effort,
-          harness: thread.harness,
-          messageId: message.id,
-          model: thread.model,
-          ...(outpost === null ? {} : { outpostPath: outpost.path }),
-          requestId: newRequestId(),
-        })
-        .then((started) => onOpenMission(started.missionId)),
-    );
+    // A Reply with no Outpost opens a Borderlands quest, which waits as any other does for the Realm to be known.
+    const refusal = outpost === null ? borderlandsStartRefusalOf(realms) : null;
+    if (refusal !== null) realms.rereadRealms();
+    const creation =
+      refusal !== null
+        ? Promise.reject(new Error(refusal))
+        : client.request({
+            _tag: "ReplyToMessage",
+            accountId: thread.accountId,
+            effort: thread.effort,
+            harness: thread.harness,
+            messageId: message.id,
+            model: thread.model,
+            ...(outpost === null ? {} : { outpostPath: outpost.path }),
+            ...realmPlacementOf(creationRealmIdOf(realms)),
+            requestId: newRequestId(),
+          });
+    void act(openInStartingRealm(creation, (started) => onOpenMission(started.missionId)));
   };
   const { canResume, canStop } = thread.actions;
   const mark =
@@ -141,11 +158,8 @@ export function ChroniclerChat({
           onBack={onBack}
           onNewQuest={() => {
             if (channel === undefined) return;
-            void act(
-              client
-                .request({ _tag: "StartEmptyQuest", outpostId: channel.id, requestId: newRequestId() })
-                .then((started) => onOpenMission(started.missionId)),
-            );
+            const creation = startEmptyQuest(channel.id);
+            void act(openInStartingRealm(creation, (started) => onOpenMission(started.missionId)));
           }}
           onResume={() => void act(client.request({ _tag: "ResumeThread", threadId: thread.id }))}
         />
@@ -209,6 +223,7 @@ export function ChroniclerChat({
                   channel={channel}
                   client={client}
                   conversation={conversation}
+                  missionId={detail.mission.id}
                   onOpenMission={onOpenMission}
                   onSelectThread={() => {}}
                   thread={thread}

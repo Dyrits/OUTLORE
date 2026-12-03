@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { useIsRemoteHost } from "../foundation/hostContext";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { InlineTerminal } from "./inlineTerminal";
 import type { TerminalPanelHandle } from "./terminalPanelTypes";
@@ -11,6 +11,7 @@ import { messageWithTerminal } from "./terminalSnapshot";
 
 /** Attaches the owner's shell transcript to messages from either kind of conversation. */
 export function useTerminal(client: ServiceClient, id: string, cwd: string | null) {
+  const styles = useStyles();
   const [hasTerminal, setHasTerminal] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [isReady, setIsReady] = useState(false);

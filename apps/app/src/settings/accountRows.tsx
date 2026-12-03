@@ -3,14 +3,14 @@ import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { harnessLabels } from "../foundation/formatting";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { InlineTerminal } from "../terminal/inlineTerminal";
 import { ActionMenu } from "../ui/actionMenu";
 import { Button } from "../ui/button";
 import { RowIcon } from "../ui/rowIcons";
 import { ReplaceKey } from "./keyAccountForm";
-import { providerStyles } from "./providerStyles";
+import { useProviderStyles } from "./providerStyles";
 
 /** What a sign-in state says on an account's badge. */
 const signInLabels = {
@@ -21,6 +21,7 @@ const signInLabels = {
 
 /** A small pill: a dot and a word, green when the thing is fine and quiet otherwise. */
 export function StatusPill({ isGood, label }: { isGood: boolean; label: string }) {
+  const providerStyles = useProviderStyles();
   return (
     <View style={[providerStyles.pill, isGood && providerStyles.pillGood]}>
       <View style={[providerStyles.pillDot, isGood && providerStyles.pillDotGood]} />
@@ -43,6 +44,9 @@ export function AccountRow({
   onChanged: (list: HarnessList) => void;
   onError: (message: string | null) => void;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const providerStyles = useProviderStyles();
   // "Browser" while a sign-in without a terminal waits for the owner in the browser; "Terminal" while an interactive sign-in runs inside Outlore's inline terminal.
   const [signingIn, setSigningIn] = useState<
     | null
@@ -207,6 +211,8 @@ export function AddAccount({
   onChanged: (list: HarnessList) => void;
   onError: (message: string | null) => void;
 }) {
+  const styles = useStyles();
+  const providerStyles = useProviderStyles();
   // The new account's name while adding; null when not.
   const [label, setLabel] = useState<string | null>(null);
   if (label === null) {

@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { MissionId, RitualId, WorkspaceId } from "./ids.ts";
+import { MissionId, RealmId, RitualId, WorkspaceId } from "./ids.ts";
 import { NameText } from "./texts.ts";
 import { WorkspaceChoice } from "./workspaces.ts";
 
@@ -53,6 +53,8 @@ export const CreateOutpost = Schema.TaggedStruct("CreateOutpost", {
   ...OutpostAppearance.fields,
   allowDuplicateName: Schema.optional(Schema.Boolean),
   path: Schema.NullOr(Schema.String),
+  /** The Realm this Outpost belongs to; absent uses the host's default active Realm. */
+  realmId: Schema.optionalKey(RealmId),
   shouldAnswerOutcome: Schema.optional(Schema.Boolean),
 });
 /** Creates a repository under a chosen parent and attaches it to an outpost. */
@@ -60,6 +62,8 @@ export const CreateRepositoryOutpost = Schema.TaggedStruct("CreateRepositoryOutp
   allowDuplicateName: Schema.Boolean,
   name: NameText,
   parent: Schema.String,
+  /** The Realm this Outpost belongs to; absent uses the host's default active Realm. */
+  realmId: Schema.optionalKey(RealmId),
   source: Schema.Union([
     Schema.TaggedStruct("Project", {}),
     Schema.TaggedStruct("GitUrl", { url: Schema.String }),
@@ -73,8 +77,9 @@ export const RenameOutpost = Schema.TaggedStruct("RenameOutpost", {
   workspaceId: WorkspaceId,
 });
 /**
- * Puts the listed outposts in this order in the sidebar (the owner drags one past another). Outposts left out keep their
- * place after those listed; an archived or unknown outpost is refused.
+ * Puts the listed outposts in this order in the sidebar. The Realm sidebar no longer sends it (it orders pinned Outposts
+ * first, then the most recent), but an earlier paired app still does when the owner drags one past another, so the host
+ * keeps answering it. Outposts left out keep their place after those listed; an archived or unknown outpost is refused.
  */
 export const ReorderOutposts = Schema.TaggedStruct("ReorderOutposts", { workspaceIds: Schema.Array(WorkspaceId) });
 /** Previews the quests, lore and working threads covered by an outpost archive. */
@@ -104,7 +109,8 @@ export const RestoreOutpost = Schema.TaggedStruct("RestoreOutpost", {
 /**
  * What one outpost creation came to (CHG-0317): made (or the folder's active outpost, left as it is); the folder's archived
  * outpost, offered for recovery and never made a second time; or a name another active outpost carries, made only once
- * the owner confirms it with `allowDuplicateName`.
+ * the owner confirms it with `allowDuplicateName`. A folder whose outpost is in another Realm than asked is refused
+ * (CHG-0910).
  */
 export const OutpostCreation = Schema.Union([
   Schema.TaggedStruct("Created", {}),

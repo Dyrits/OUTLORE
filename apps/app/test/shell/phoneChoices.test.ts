@@ -13,7 +13,7 @@ import { placementsOf } from "../../src/shell/questTree";
 
 const emptyUsage = { cacheCreation: 0, cacheRead: 0, input: 0, output: 0 };
 
-const mission = (id: string, workspaceId: string | null, title: string, threadCount: number) =>
+const mission = (id: string, workspaceId: string | null, title: string, threadCount: number, lastActivityAt = 0) =>
   Schema.decodeUnknownSync(MissionSummary)({
     budget: { limits: { cost: null, tokens: null }, spent: { cost: 0, tokens: 0 } },
     consumption: {
@@ -28,7 +28,7 @@ const mission = (id: string, workspaceId: string | null, title: string, threadCo
     id,
     isEmpty: false,
     isTitleByUser: false,
-    lastActivityAt: 0,
+    lastActivityAt,
     lastExchange: { owner: null, reply: null },
     model: "default",
     prompt: null,
@@ -42,7 +42,8 @@ const mission = (id: string, workspaceId: string | null, title: string, threadCo
     workspaceId,
     workspaceName: null,
   });
-const workspace = (id: string, name: string) => Schema.decodeUnknownSync(WorkspaceChoice)({ id, name, path: null });
+const workspace = (id: string, name: string, pinnedAt: number | null = null) =>
+  Schema.decodeUnknownSync(WorkspaceChoice)({ id, name, path: null, pinnedAt });
 const thread = (id: string, parentId: string | null, lastActivityAt = 0) =>
   Schema.decodeUnknownSync(ThreadSummary)({
     depth: parentId === null ? 0 : 1,
@@ -92,6 +93,20 @@ describe("listing outposts in the sheet", () => {
         (row) => row.isSelected,
       ),
     ).toEqual([false, false, true]);
+  });
+
+  it("lists the pinned outposts first, then the most recently active, as the sidebar's line orders them", () => {
+    const placed = placementsOf(
+      [mission("a", "quiet", "Alpha", 1, 2), mission("b", "busy", "Beta", 2, 8)],
+      [workspace("busy", "Busy"), workspace("pinned", "Pinned", 40), workspace("quiet", "Quiet")],
+    );
+    const rows = outpostChoicesOf(placed, emptySelection);
+    expect(rows.map((row) => [row.name, row.note])).toEqual([
+      ["Pinned", "Pinned · 0 quests"],
+      ["Busy", "1 quest"],
+      ["Quiet", "1 quest"],
+      ["Borderlands", "Quests with no outpost · 0 quests"],
+    ]);
   });
 });
 

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, fontSizes, fonts, outline, radii, round } from "../foundation/theme";
+import { Pressable, Text, View } from "react-native";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round, useTheme } from "../foundation/theme";
 import { SettingsIcon, type SettingsIconName } from "../ui/settingsIcons";
+import { SettingsRule } from "../ui/settingsRule";
 import { type SettingsSectionId, settingsSections } from "./settingsSections";
 
 /**
@@ -25,6 +26,8 @@ export function SettingsCard({
   /** A control at the card's right end, level with the title. */
   trailing?: ReactNode;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   const head = (
     <View style={local.head}>
       <View style={local.headLeft}>
@@ -52,9 +55,6 @@ export function SettingsCard({
   );
 }
 
-/** A thin gold rule between the blocks of one card. */
-export const SettingsRule = () => <View style={local.rule} />;
-
 /**
  * The menu beside the Charter's page: one entry per section, the one in view marked. On a window with room it is a
  * column on a parchment card; on a narrow one, a row to scroll sideways.
@@ -68,6 +68,8 @@ export function SettingsMenu({
   isCompact: boolean;
   onChoose: (id: SettingsSectionId) => void;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   const entries = settingsSections.map((section) => {
     const isActive = section.id === active;
     return (
@@ -89,7 +91,7 @@ export function SettingsMenu({
   return (
     <View style={local.menu}>
       <Text style={local.menuTitle}>Workshop</Text>
-      <View style={local.rule} />
+      <SettingsRule />
       {entries}
     </View>
   );
@@ -105,6 +107,8 @@ export function SettingsHeading({
   line?: string;
   title?: string;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   return (
     <View style={local.heading}>
       <View style={local.tab}>
@@ -120,75 +124,77 @@ export function SettingsHeading({
   );
 }
 
-const local = StyleSheet.create({
-  body: { gap: 12, paddingBottom: 16, paddingHorizontal: 18 },
-  card: { ...outline, ...round, backgroundColor: colors.canvas },
-  chevron: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: 22 },
-  chip: {
-    alignItems: "center",
-    backgroundColor: colors.controlActive,
-    borderRadius: radii.md,
-    height: 38,
-    justifyContent: "center",
-    width: 38,
-  },
-  entry: {
-    alignItems: "center",
-    borderColor: "transparent",
-    borderRadius: 3,
-    borderWidth: 1.5,
-    flexDirection: "row",
-    gap: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-  },
-  entryActive: { backgroundColor: colors.controlActive, borderColor: colors.edge },
-  entryPressed: { backgroundColor: colors.controlHover },
-  entryText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
-  entryTextActive: { color: colors.text, fontWeight: "700" },
-  head: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 12, padding: 14 },
-  heading: { alignItems: "center", flexDirection: "row", gap: 16 },
-  headingLine: { color: colors.onGround, fontFamily: fonts.sans, fontSize: fontSizes.base, fontStyle: "italic" },
-  headingText: { flex: 1, gap: 2 },
-  headingTitle: {
-    color: colors.onGround,
-    fontFamily: fonts.sans,
-    fontSize: 28,
-    fontWeight: "700",
-  },
-  headLeft: { alignItems: "center", flexDirection: "row", flexGrow: 1, flexShrink: 1, gap: 12 },
-  menu: { ...outline, ...round, backgroundColor: colors.canvas, gap: 4, padding: 12, width: 210 },
-  menuRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  menuTitle: {
-    color: colors.text,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.lg,
-    fontWeight: "700",
-    paddingHorizontal: 6,
-    paddingVertical: 4,
-  },
-  rule: { backgroundColor: colors.edge, height: 1, opacity: 0.6 },
-  summary: {
-    color: colors.textSecondary,
-    flexShrink: 1,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.base,
-    fontStyle: "italic",
-  },
-  tab: {
-    alignItems: "center",
-    backgroundColor: colors.controlActive,
-    borderRadius: radii.lg,
-    height: 56,
-    justifyContent: "center",
-    width: 56,
-  },
-  title: {
-    color: colors.text,
-    flexShrink: 1,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.base,
-    fontWeight: "700",
-  },
-  trailing: { alignItems: "center", flexDirection: "row", flexShrink: 1, flexWrap: "wrap", gap: 16 },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = outlineOf(colors);
+  return {
+    body: { gap: 12, paddingBottom: 16, paddingHorizontal: 18 },
+    card: { ...outline, ...round, backgroundColor: colors.canvas },
+    chevron: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: 22 },
+    chip: {
+      alignItems: "center",
+      backgroundColor: colors.controlActive,
+      borderRadius: radii.md,
+      height: 38,
+      justifyContent: "center",
+      width: 38,
+    },
+    entry: {
+      alignItems: "center",
+      borderColor: "transparent",
+      borderRadius: 3,
+      borderWidth: 1.5,
+      flexDirection: "row",
+      gap: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 9,
+    },
+    entryActive: { backgroundColor: colors.controlActive, borderColor: colors.edge },
+    entryPressed: { backgroundColor: colors.controlHover },
+    entryText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
+    entryTextActive: { color: colors.text, fontWeight: "700" },
+    head: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 12, padding: 14 },
+    heading: { alignItems: "center", flexDirection: "row", gap: 16 },
+    headingLine: { color: colors.onGround, fontFamily: fonts.sans, fontSize: fontSizes.base, fontStyle: "italic" },
+    headingText: { flex: 1, gap: 2 },
+    headingTitle: {
+      color: colors.onGround,
+      fontFamily: fonts.sans,
+      fontSize: 28,
+      fontWeight: "700",
+    },
+    headLeft: { alignItems: "center", flexDirection: "row", flexGrow: 1, flexShrink: 1, gap: 12 },
+    menu: { ...outline, ...round, backgroundColor: colors.canvas, gap: 4, padding: 12, width: 210 },
+    menuRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+    menuTitle: {
+      color: colors.text,
+      fontFamily: fonts.sans,
+      fontSize: fontSizes.lg,
+      fontWeight: "700",
+      paddingHorizontal: 6,
+      paddingVertical: 4,
+    },
+    summary: {
+      color: colors.textSecondary,
+      flexShrink: 1,
+      fontFamily: fonts.sans,
+      fontSize: fontSizes.base,
+      fontStyle: "italic",
+    },
+    tab: {
+      alignItems: "center",
+      backgroundColor: colors.controlActive,
+      borderRadius: radii.lg,
+      height: 56,
+      justifyContent: "center",
+      width: 56,
+    },
+    title: {
+      color: colors.text,
+      flexShrink: 1,
+      fontFamily: fonts.sans,
+      fontSize: fontSizes.base,
+      fontWeight: "700",
+    },
+    trailing: { alignItems: "center", flexDirection: "row", flexShrink: 1, flexWrap: "wrap", gap: 16 },
+  };
 });

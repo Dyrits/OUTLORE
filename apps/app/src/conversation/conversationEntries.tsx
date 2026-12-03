@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { MessageImages } from "../attachments/attachmentViews";
 import type { ServiceClient } from "../foundation/client";
 import { clockOf, replyWriterOf, stampOf } from "../foundation/formatting";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { LoreChangeCard, LoreChangeLine } from "../lore/lore";
 import { ChipText } from "../ui/chips";
 import { QuestionCard, QuestionLine } from "../ui/questions";
@@ -39,6 +39,7 @@ function ThreadRootView({
   skills: ReadonlyArray<Skill>;
   workspacePath: string | null;
 }) {
+  const styles = useStyles();
   const sender =
     root.sender === "user" ? "You" : root.sender === "agent" ? replyWriterOf(root, harness).label : senderLabelOf(root);
   return (
@@ -71,6 +72,7 @@ export function EntryView({
   client,
   entry,
   harness,
+  missionId,
   onOpenMission,
   onRunCommand = null,
   onSelectThread,
@@ -86,11 +88,14 @@ export function EntryView({
   /** The skills and workspace the owner's messages are read against, to draw what they named as chips. */
   skills: ReadonlyArray<Skill>;
   workspacePath: string | null;
+  /** The quest whose conversation this is, which its errands' reply lines name when dragged. */
+  missionId: MissionId;
   onOpenMission: (missionId: MissionId) => void;
   /** Runs a fenced shell command in the conversation's inline terminal, or null when unavailable. */
   onRunCommand?: CommandRunner | null;
   onSelectThread: (threadId: ThreadId) => void;
 }) {
+  const styles = useStyles();
   if (entry._tag === "LiveFooter") return null;
   if (entry._tag === "Root")
     return (
@@ -104,7 +109,8 @@ export function EntryView({
         workspacePath={workspacePath}
       />
     );
-  if (entry._tag === "ThreadOpened") return <ReplyLine isCompact onOpen={onSelectThread} thread={entry.thread} />;
+  if (entry._tag === "ThreadOpened")
+    return <ReplyLine isCompact missionId={missionId} onOpen={onSelectThread} thread={entry.thread} />;
   if (entry._tag === "Steps")
     return <StepsGroup client={client} seconds={entry.seconds} steps={entry.steps} threadId={entry.threadId} />;
   if (entry._tag === "QuestLink")
@@ -164,6 +170,7 @@ export function EntryView({
       harness={harness}
       key={parts.key}
       message={message}
+      missionId={missionId}
       onOpenMission={onOpenMission}
       onRunCommand={onRunCommand}
       onSelectThread={onSelectThread}

@@ -1,6 +1,6 @@
 import { type HarnessName, harnessNames, type UsageDay } from "@outlore/contracts";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { Pressable, Text, View } from "react-native";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { handCursor, tooltipOf } from "../ui/pointer";
 import { harnessColorOf } from "./usageColors";
 import { axisTextOf, metricNames, metricValueOf, type UsageMetric } from "./usageFormat";
@@ -32,6 +32,8 @@ export function UsageChart({
   onSelectDay: (day: string) => void;
   selectedDay: string | null;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   const bars = days.map((day) => {
     const segments = stackOrder.flatMap((harness) => {
       const entry = day.byHarness.find((candidate) => candidate.harness === harness);
@@ -79,7 +81,7 @@ export function UsageChart({
                     <View
                       key={String(segment.harness)}
                       style={{
-                        backgroundColor: harnessColorOf(segment.harness),
+                        backgroundColor: harnessColorOf(segment.harness, colors),
                         height: Math.max(2, (segment.value / scale.top) * plotHeight),
                       }}
                     />
@@ -105,7 +107,7 @@ export function UsageChart({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   axis: { height: plotHeight, width: axisWidth },
   axisText: {
     color: colors.textMuted,
@@ -143,4 +145,4 @@ const local = StyleSheet.create({
   plot: { flex: 1, height: plotHeight },
   plotRow: { flexDirection: "row" },
   stack: { maxWidth: 24, width: "70%" },
-});
+}));

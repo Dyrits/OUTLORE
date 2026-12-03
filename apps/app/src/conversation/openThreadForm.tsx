@@ -7,7 +7,7 @@ import { sendPresetEdit } from "../editors/presetSession";
 import { presetsOf } from "../editors/presets";
 import { type Runner, RunnerPickers, useHarnesses } from "../editors/runners";
 import { newRequestId, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useSkills } from "../foundation/useSkills";
 import { LoreScreen } from "../lore/lore";
@@ -33,6 +33,7 @@ export function OpenThreadForm({
   onOpened: (threadId: ThreadId) => void;
   parent: ThreadView;
 }) {
+  const styles = useStyles();
   const { data: harnesses } = useHarnesses(client);
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   const { data: parentPanel } = useServiceQuery(client, { _tag: "ReadThreadPanel", threadId: parent.id });

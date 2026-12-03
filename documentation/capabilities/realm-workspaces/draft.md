@@ -1,8 +1,8 @@
 # Realm workspaces: draft
 
 Open items only, from a brainstorm with the owner (2026-12-01).
-Nothing here is built, and nothing is a specification yet.
-The owner agreed the direction below but asked for no implementation now: one more Pre-Alpha release ships first, and this work becomes the next release, the Alpha.
+The agreed parts became the [specifications](specifications.md), which CHG-0870 to CHG-0906 built; this file keeps the open items and proposals only.
+The owner agreed the direction below on 2026-12-01; one more Pre-Alpha release shipped first, and this work is the Alpha.
 Mockups: [sidebar options, round one](../../art-direction/2026-12-01-realm-sidebar-options.html) and [ten more proposals, round two](../../art-direction/2026-12-01-realm-sidebar-options-2.html), made after the owner found round one's big pin tiles too large, and [round three, proposals 8 and 10 combined](../../art-direction/2026-12-01-realm-sidebar-options-3.html).
 Related: [mission-tracking](../mission-tracking/specifications.md), [conversation-panes](../conversation-panes/specifications.md), [device-pairing](../device-pairing/specifications.md), [ADR 0015](../../architecture-decision-record/0015-realms-tied-or-not-and-one-borderlands.md), [Crest inspiration](../../inspirations.md#crest-crestbrowsercom-source).
 
@@ -18,7 +18,7 @@ The agreed behavior is in the [specifications](specifications.md) (CHG-0863 to C
 
 1. **Rename in code first**, then the new Realm ([0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md)); `workspaces` keeps its name.
 2. **Alpha version**: `0.3.0-Alpha` (the owner's proposal, to confirm at the release).
-3. **Order of work**: one big iteration for the whole Alpha, specified and engineered now, built after the next Pre-Alpha.
+3. **Order of work**: one big iteration for the whole Alpha, specified and engineered on 2026-12-01 and built in batches after the Pre-Alpha release (CHG-0870 to CHG-0906).
 4. **Sidebar mockups**: [round one](../../art-direction/2026-12-01-realm-sidebar-options.html), [round two](../../art-direction/2026-12-01-realm-sidebar-options-2.html) and [round three](../../art-direction/2026-12-01-realm-sidebar-options-3.html); they still say "Layouts" for what is now an Arrangement.
 
 ## Open decisions

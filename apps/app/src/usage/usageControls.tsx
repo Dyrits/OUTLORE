@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { colors, fontSizes, fonts, outline, round } from "../foundation/theme";
+import { Pressable, Text, TextInput, View } from "react-native";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, round, useTheme } from "../foundation/theme";
 import { noFocusRing } from "../ui/pointer";
 import { type ChosenFilter, filterTextOf } from "./usageLabels";
 import { periodOfRange } from "./usageScale";
@@ -15,6 +15,7 @@ export function FilterChips({
   onClear: (filter: ChosenFilter) => void;
   onClearAll: () => void;
 }) {
+  const local = useLocalStyles();
   if (filters.length === 0) return null;
   return (
     <View accessibilityLabel="Active filters" style={local.chips}>
@@ -46,6 +47,8 @@ export function RangeFields({
   onChange: (from: string, to: string) => void;
   to: string;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   const isValid = periodOfRange(from, to) !== null;
   return (
     <View style={local.range}>
@@ -73,6 +76,7 @@ export function RangeFields({
 
 /** What the estimates are and are not, folded under the page. */
 export function Estimates() {
+  const local = useLocalStyles();
   const [isOpen, setIsOpen] = useState(false);
   return (
     <View style={{ gap: 6 }}>
@@ -104,26 +108,29 @@ export function Estimates() {
   );
 }
 
-const local = StyleSheet.create({
-  caption: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  chip: { ...round, ...outline, backgroundColor: colors.accentSoft, paddingHorizontal: 10, paddingVertical: 5 },
-  chipPlain: { paddingHorizontal: 6, paddingVertical: 5 },
-  chips: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chipText: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  dateField: {
-    ...round,
-    ...outline,
-    backgroundColor: colors.canvas,
-    color: colors.text,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.base,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    width: 128,
-    ...noFocusRing,
-  },
-  dateFieldInvalid: { borderColor: colors.danger },
-  invalid: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  link: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  range: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = outlineOf(colors);
+  return {
+    caption: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },
+    chip: { ...round, ...outline, backgroundColor: colors.accentSoft, paddingHorizontal: 10, paddingVertical: 5 },
+    chipPlain: { paddingHorizontal: 6, paddingVertical: 5 },
+    chips: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    chipText: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.md },
+    dateField: {
+      ...round,
+      ...outline,
+      backgroundColor: colors.canvas,
+      color: colors.text,
+      fontFamily: fonts.sans,
+      fontSize: fontSizes.base,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      width: 128,
+      ...noFocusRing,
+    },
+    dateFieldInvalid: { borderColor: colors.danger },
+    invalid: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.md },
+    link: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.md },
+    range: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  };
 });

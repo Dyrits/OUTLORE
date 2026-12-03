@@ -1,101 +1,119 @@
-import type { MissionId, ThreadId } from "@outlore/contracts";
-import { useEffect, useMemo, useReducer, useRef } from "react";
-import { Pressable, Text, View } from "react-native";
+import type { HostId } from "@outlore/contracts";
+import { type Dispatch, useEffect, useMemo, useReducer } from "react";
+import { View } from "react-native";
 import { startAndroidUpdates } from "./src/foundation/androidUpdates/platform";
 import { ArchiveNavigation } from "./src/foundation/archiveNavigation";
-import { applyAppearance, rememberPlace, resumedPlace } from "./src/foundation/colorScheme";
-import { ActiveHostContext, HostMenuContext } from "./src/foundation/hostContext";
+import { ActiveHostContext, HostMenuContext, type HostMenuProps } from "./src/foundation/hostContext";
 import { useKeyboardHeight } from "./src/foundation/keyboardHeight";
 import { PageNavigation } from "./src/foundation/pageNavigation";
-import { colors } from "./src/foundation/theme";
 import { useHostConnection } from "./src/foundation/useHostConnection";
 import { useRightPanel } from "./src/foundation/useRightPanel";
-import type { RitualFormTarget } from "./src/rituals/ritualFormNavigation";
+import { CreateRealmModal, creationHostsOf, RealmCreationProvider, useRealmCreation } from "./src/realmManagement";
+import { localHostKey, RealmProvider, RealmThemeBridge, removeHostRealmCards } from "./src/realms";
 import { RitualFormNavigation } from "./src/rituals/ritualFormNavigation";
-import type { SettingsSectionId } from "./src/settings/settingsSections";
 import { AddHostModal } from "./src/shell/addHostModal";
 import { AppScreen } from "./src/shell/appScreen";
 import { AppStatusBar } from "./src/shell/appStatusBar";
-import { appStyles as styles } from "./src/shell/appStyles";
-import { initialLocation, navigate, panelScopeOf, type QuestOrigin } from "./src/shell/location";
-import { detailsModeOf } from "./src/shell/navigation";
+import { useAppStyles } from "./src/shell/appStyles";
+import { ConnectingScreen } from "./src/shell/connectingScreen";
+import { HostBanner } from "./src/shell/hostBanner";
+import { initialLocation, navigate, panelScopeOf } from "./src/shell/location";
 import { useAttentionNotice } from "./src/shell/notifications";
-import type { OutpostListing } from "./src/shell/questTree";
 import { Shell } from "./src/shell/shell";
-import type { Place } from "./src/shell/sidebar";
+import { useAppNavigation } from "./src/shell/useAppNavigation";
+import { useRealmLocations } from "./src/shell/useRealmLocations";
 import { useWorkshopMenu } from "./src/shell/useWorkshopMenu";
 import { useWorkshopTrip } from "./src/shell/useWorkshopTrip";
-import { windowViewOf } from "./src/shell/windowView";
-import { HostUpdateOffer, UpdateNotice } from "./src/updates";
 
+/** Root application mounting one Realm-fed ThemeProvider above pairing, connecting, and shell screens. */
 export function App() {
+  const connection = useHostConnection();
+  const [location, dispatch] = useReducer(navigate, null, initialLocation);
+
+  const hostMenu = useMemo<HostMenuProps>(
+    () => ({
+      activeId: connection.hostId,
+      computerName: connection.computerName,
+      hasLocalComputer: !connection.isBrowser,
+      hosts: connection.hosts,
+      isActiveReachable: connection.status.failure === null,
+      onAdd: () => connection.setIsAddingHost(true),
+      onChoose: (next: string | null) => {
+        // Another computer's quests are not this one's: nothing open stays open.
+        dispatch({ type: "host" });
+        connection.setFailure(null);
+        connection.setHostId(next);
+      },
+      onRemove: async (targetHostId: HostId) => {
+        const hasLeftHost = await connection.removeHost(targetHostId);
+        removeHostRealmCards(targetHostId);
+        if (hasLeftHost) {
+          dispatch({ type: "host" });
+          connection.setFailure(null);
+        }
+      },
+    }),
+    [connection],
+  );
+
+  const knownHostKeys = useMemo<ReadonlySet<string> | null>(() => {
+    if (!connection.hasLoadedHosts) return null;
+    const keys = new Set<string>(connection.hosts.map((host) => host.id));
+    if (!connection.isBrowser) keys.add(localHostKey);
+    return keys;
+  }, [connection.hasLoadedHosts, connection.hosts, connection.isBrowser]);
+
+  return (
+    <RealmProvider
+      client={connection.client}
+      hostId={connection.hostId}
+      hostName={connection.activeHost.name}
+      isReachable={connection.status.failure === null}
+      knownHostKeys={knownHostKeys}
+      onChooseHost={hostMenu.onChoose}
+      readChosenHostId={connection.readHostId}
+    >
+      <RealmThemeBridge>
+        <RealmCreationProvider>
+          <AppWindow connection={connection} dispatch={dispatch} hostMenu={hostMenu} location={location} />
+        </RealmCreationProvider>
+      </RealmThemeBridge>
+    </RealmProvider>
+  );
+}
+
+type AppWindowProps = {
+  readonly connection: ReturnType<typeof useHostConnection>;
+  readonly dispatch: Dispatch<Parameters<typeof navigate>[1]>;
+  readonly hostMenu: HostMenuProps;
+  readonly location: ReturnType<typeof initialLocation>;
+};
+
+function AppWindow({ connection, dispatch, hostMenu, location }: AppWindowProps) {
+  const styles = useAppStyles();
+  const realmCreation = useRealmCreation();
   const {
-    isBrowser,
-    pair,
-    hostId,
-    setHostId,
-    hosts,
+    activeHost,
+    client,
     computerName,
     deviceNoun,
+    hostId,
+    hosts,
     isAddingHost,
-    setIsAddingHost,
+    isBrowser,
     offer,
-    client,
-    setFailure,
-    activeHost,
-    status,
-    retry,
     openUpdateLink,
-  } = useHostConnection();
-  const [location, dispatch] = useReducer(navigate, resumedPlace, initialLocation);
-  const { openMission, openThread, selectedMission, place } = location;
+    pair,
+    retry,
+    setIsAddingHost,
+    status,
+  } = connection;
+  useRealmLocations(location, dispatch, hostId);
+  const { openMission, openThread, place } = location;
   const rightPanel = useRightPanel(hostId, panelScopeOf(location));
-  // The navigation reaches the panels, which skip rendering while their props are the same: it keeps one identity for
-  // good, reading what changes (the open quest, the details panel) from refs, so one panel's change never renders another.
-  const openMissionRef = useRef(openMission);
-  openMissionRef.current = openMission;
-  const rightPanelRef = useRef(rightPanel);
-  rightPanelRef.current = rightPanel;
-  const { navigation, sidebar } = useMemo(() => {
-    const openMissionFromAnywhere = (id: MissionId, origin?: QuestOrigin) =>
-      dispatch(origin === undefined ? { id, type: "quest" } : { id, origin, type: "quest" });
-    const openSideQuest = (missionId: MissionId, id: ThreadId, origin?: QuestOrigin) =>
-      dispatch(origin === undefined ? { id, missionId, type: "thread" } : { id, missionId, origin, type: "thread" });
-    const goTo = (place: Place) => dispatch({ place, type: "place" });
-    const openChannel = (listing: OutpostListing | null) => dispatch({ listing, type: "channel" });
-    return {
-      navigation: {
-        backFromQuest: () => dispatch({ type: "backFromQuest" }),
-        closeRitualForm: () => dispatch({ target: null, type: "ritualForm" }),
-        goTo,
-        openChannel,
-        openMission: openMissionFromAnywhere,
-        openParent: (quest: { workspaceId: string | null; workspaceName: string | null }) =>
-          dispatch({ quest, type: "parent" }),
-        openThread: openSideQuest,
-        selectMission: (id: MissionId | null) => {
-          dispatch({ id, type: "select" });
-          rightPanelRef.current.show(id === null ? null : { tab: "quest" });
-        },
-        selectThread: (id: ThreadId | null) => {
-          if (openMissionRef.current !== null) dispatch({ id, missionId: openMissionRef.current, type: "thread" });
-        },
-        setErrandStarter: (isOpen: boolean) => dispatch({ isOpen, type: "errandStarter" }),
-        setPermissions: (isOpen: boolean) => dispatch({ isOpen, type: "permissions" }),
-        setSettingsSection: (section: SettingsSectionId) => dispatch({ section, type: "section" }),
-        showDetails: (isOpen: boolean) => rightPanelRef.current.show(isOpen ? { tab: "quest" } : null),
-      },
-      sidebar: {
-        onOpenChannel: openChannel,
-        onOpenChronicle: () => goTo("Chronicle"),
-        onOpenErrands: (id: MissionId) => dispatch({ id, shouldShowErrands: true, type: "quest" }),
-        onOpenMission: openMissionFromAnywhere,
-        onOpenQuestsTab: (listing: OutpostListing | null) =>
-          dispatch({ listing, shouldShowQuests: true, type: "channel" }),
-        onOpenThread: openSideQuest,
-      },
-    };
-  }, []);
+  const { archiveNavigation, details, navigation, pageNavigation, ritualFormNavigation, sidebar, view } =
+    useAppNavigation(location, dispatch, rightPanel);
+
   const onWorkshop = useWorkshopTrip({
     dispatch,
     isWorkshopOpen: place === "Settings" && openMission === null,
@@ -104,29 +122,9 @@ export function App() {
   useWorkshopMenu(place === "Settings" && openMission === null, onWorkshop);
   useAttentionNotice(client);
   const keyboardHeight = useKeyboardHeight();
-
-  useEffect(() => rememberPlace(place), [place]);
   useEffect(startAndroidUpdates, []);
-  // The browser's own chrome, the page behind the app, and the Dock's icon follow the theme and look in use.
-  useEffect(() => applyAppearance(colors.ground), []);
-  const hostMenu = useMemo(
-    () => ({
-      activeId: hostId,
-      computerName,
-      hasLocalComputer: !isBrowser,
-      hosts,
-      onAdd: () => setIsAddingHost(true),
-      onChoose: (next: string | null) => {
-        // Another computer's quests are not this one's: nothing open stays open.
-        dispatch({ type: "host" });
-        setFailure(null);
-        setHostId(next);
-      },
-    }),
-    [computerName, hostId, hosts, isBrowser, setFailure, setHostId, setIsAddingHost],
-  );
-  // Add a host, opened from the host menu or by a pairing link. It also shows over the screen that waits for a host, so a
-  // link that opens the app while its host is unreachable is not lost.
+
+  // Add a host, opened from the host menu or by a pairing link, also over the screen that waits for a host.
   const addHostDialog = isAddingHost ? (
     <AddHostModal
       computerName={computerName}
@@ -143,41 +141,22 @@ export function App() {
       }
     />
   ) : null;
-  const archiveNavigation = useMemo(
-    () => ({
-      outpost: () => dispatch({ place: "Home", type: "place" }),
-      quest: (quest: { workspaceId: string | null; workspaceName: string | null }) =>
-        dispatch({ quest, type: "parent" }),
-    }),
-    [],
-  );
-  const pageNavigation = useMemo(
-    () => ({
-      isChroniclerBudgetOpen: location.isChroniclerBudgetOpen,
-      onChroniclerBudget: (isOpen: boolean) => dispatch({ isOpen, type: "chroniclerBudget" }),
-      onPage: (page: typeof location.page) => dispatch({ page, type: "page" }),
-      page: location.page,
-    }),
-    [location.isChroniclerBudgetOpen, location.page],
-  );
-  const ritualFormNavigation = useMemo(
-    () => ({ open: (target: RitualFormTarget) => dispatch({ target, type: "ritualForm" }) }),
-    [],
-  );
-  const detailsMode = detailsModeOf({ openMission, selectedMission });
-  const isDetailsOpen = rightPanel.content?.tab === "quest";
-  const details = useMemo(
-    () =>
-      detailsMode === "toggle"
-        ? {
-            isOpen: isDetailsOpen,
-            onToggle: () =>
-              rightPanelRef.current.show(rightPanelRef.current.content?.tab === "quest" ? null : { tab: "quest" }),
-          }
-        : null,
-    [detailsMode, isDetailsOpen],
-  );
-  const view = useMemo(() => windowViewOf(location), [location]);
+
+  // Creating a Realm stands above every screen, so a host switch to its chosen host keeps it open until it is created.
+  // It steps aside while a host is being added and comes back with its draft.
+  const createRealmDialog =
+    realmCreation.isCreating && !isAddingHost ? (
+      <CreateRealmModal
+        client={client}
+        connectionFailure={status.failure}
+        hostId={hostId}
+        hosts={creationHostsOf({ computerName, hasLocalComputer: !isBrowser, hosts })}
+        onAddHost={() => setIsAddingHost(true)}
+        onCancel={realmCreation.close}
+        onChooseHost={hostMenu.onChoose}
+      />
+    ) : null;
+
   // A browser with no host has nothing to show: it pairs first.
   if (status.kind === "pairing" || (status.canPair && isAddingHost)) {
     return (
@@ -203,105 +182,66 @@ export function App() {
   }
   if (status.kind === "connecting" || client === null) {
     return (
-      <View style={styles.center}>
-        <AppStatusBar />
-        <Text style={styles.connecting}>{status.message}</Text>
-        <UpdateNotice hasReleaseMismatch={status.hasReleaseMismatch} />
-        {status.hasReleaseMismatch && <HostUpdateOffer key={hostId} onUpdated={retry} openLink={openUpdateLink} />}
-        {status.canRetry && (
-          <Pressable accessibilityRole="button" onPress={retry} style={styles.backButton}>
-            <Text style={styles.backText}>Retry</Text>
-          </Pressable>
-        )}
-        {status.canPair && (
-          <Pressable accessibilityRole="button" onPress={() => setIsAddingHost(true)} style={styles.backButton}>
-            <Text style={styles.backText}>Pair again</Text>
-          </Pressable>
-        )}
-        {hosts
-          .filter((host) => host.id !== hostId)
-          .map((host) => (
-            <Pressable
-              accessibilityRole="button"
-              key={host.id}
-              onPress={() => hostMenu.onChoose(host.id)}
-              style={styles.backButton}
-            >
-              <Text style={styles.backText}>Connect to {host.name}</Text>
-            </Pressable>
-          ))}
-        {status.canUseComputer && (
-          <Pressable accessibilityRole="button" onPress={() => hostMenu.onChoose(null)} style={styles.backButton}>
-            <Text style={styles.backText}>Back to this computer</Text>
-          </Pressable>
-        )}
-        {addHostDialog}
-      </View>
+      <>
+        <ConnectingScreen
+          addHostDialog={addHostDialog}
+          hostId={hostId}
+          hosts={hosts}
+          onChooseHost={hostMenu.onChoose}
+          onOpenAddHost={() => setIsAddingHost(true)}
+          onRetry={retry}
+          openUpdateLink={openUpdateLink}
+          status={status}
+        />
+        {createRealmDialog}
+      </>
     );
   }
-  const shell = (
-    <Shell
-      client={client}
-      details={details}
-      dispatch={dispatch}
-      isWorkshopOpen={place === "Settings" && location.openMission === null}
-      location={location}
-      onOpenChannel={sidebar.onOpenChannel}
-      onOpenChronicle={sidebar.onOpenChronicle}
-      onOpenErrands={sidebar.onOpenErrands}
-      onOpenMission={sidebar.onOpenMission}
-      onOpenQuestsTab={sidebar.onOpenQuestsTab}
-      onOpenThread={sidebar.onOpenThread}
-      onWorkshop={onWorkshop}
-      openMission={openMission}
-      openThread={openThread}
-      rightPanel={rightPanel}
-    >
-      <AppScreen client={client} navigation={navigation} view={view} />
-    </Shell>
-  );
   return (
     <ActiveHostContext.Provider value={activeHost}>
       <HostMenuContext.Provider value={hostMenu}>
         <View style={[styles.screen, { paddingBottom: keyboardHeight }]}>
           <AppStatusBar />
-          {status.failure !== null && (
-            <View accessibilityRole="alert" style={styles.banner}>
-              <Text numberOfLines={2} style={styles.bannerText}>
-                {activeHost.name}: {status.failure}
-                {status.isRetrying ? " Trying again…" : ""}
-              </Text>
-              {status.hasReleaseMismatch && <UpdateNotice hasReleaseMismatch />}
-              {status.hasReleaseMismatch && (
-                <HostUpdateOffer key={hostId} onUpdated={retry} openLink={openUpdateLink} />
-              )}
-              {status.canRetry && (
-                <Pressable accessibilityRole="button" onPress={retry}>
-                  <Text style={styles.bannerLink}>Retry</Text>
-                </Pressable>
-              )}
-              {isBrowser ? (
-                status.canPair && (
-                  <Pressable accessibilityRole="button" onPress={() => setIsAddingHost(true)}>
-                    <Text style={styles.bannerLink}>Pair again</Text>
-                  </Pressable>
-                )
-              ) : (
-                <Pressable accessibilityRole="button" onPress={() => hostMenu.onChoose(null)}>
-                  <Text style={styles.bannerLink}>Use this computer</Text>
-                </Pressable>
-              )}
-            </View>
-          )}
+          <HostBanner
+            hostId={hostId}
+            hostName={activeHost.name}
+            isBrowser={isBrowser}
+            onOpenAddHost={() => setIsAddingHost(true)}
+            onRetry={retry}
+            onUseComputer={() => hostMenu.onChoose(null)}
+            openUpdateLink={openUpdateLink}
+            status={status}
+          />
           <ArchiveNavigation.Provider value={archiveNavigation}>
             <PageNavigation.Provider value={pageNavigation}>
               <RitualFormNavigation.Provider value={ritualFormNavigation}>
-                <View style={styles.root}>{shell}</View>
+                <View style={styles.root}>
+                  <Shell
+                    client={client}
+                    details={details}
+                    dispatch={dispatch}
+                    isWorkshopOpen={place === "Settings" && location.openMission === null}
+                    location={location}
+                    onOpenArchive={sidebar.onOpenArchive}
+                    onOpenChannel={sidebar.onOpenChannel}
+                    onOpenChronicle={sidebar.onOpenChronicle}
+                    onOpenLore={sidebar.onOpenLore}
+                    onOpenMission={sidebar.onOpenMission}
+                    onOpenThread={sidebar.onOpenThread}
+                    onWorkshop={onWorkshop}
+                    openMission={openMission}
+                    openThread={openThread}
+                    rightPanel={rightPanel}
+                  >
+                    <AppScreen client={client} navigation={navigation} view={view} />
+                  </Shell>
+                </View>
               </RitualFormNavigation.Provider>
             </PageNavigation.Provider>
           </ArchiveNavigation.Provider>
         </View>
         {addHostDialog}
+        {createRealmDialog}
       </HostMenuContext.Provider>
     </ActiveHostContext.Provider>
   );

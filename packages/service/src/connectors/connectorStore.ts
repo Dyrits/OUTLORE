@@ -1,4 +1,5 @@
-import { Effect, Option, Schema } from "effect";
+import type { ConnectorChoiceLevel, MissionId, RealmId, WorkspaceId } from "@outlore/contracts";
+import { Effect, Match, Option, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { capabilities } from "../policy/index.ts";
 import type { ConnectorChoices, Subject, SwitchChoice } from "./availability.ts";
@@ -119,47 +120,68 @@ export const deleteConnector = Effect.fnUntraced(function* (connectorId: string)
   yield* sql`DELETE FROM connectors WHERE id = ${connectorId}`;
 });
 
+type ChoiceRow = {
+  readonly choice: SwitchChoice;
+  readonly kind: string;
+  readonly missionId: MissionId | null;
+  readonly realmId: RealmId | null;
+  readonly workspaceId: WorkspaceId | null;
+};
+
+/** The level a stored row belongs to, or null for a row whose kind is unknown or whose key column is empty. */
+const levelOfRow = (row: ChoiceRow): ConnectorChoiceLevel | null => {
+  if ((row.kind === "Realm" || row.kind === "Borderlands") && row.realmId !== null)
+    return { _tag: row.kind, realmId: row.realmId };
+  if (row.kind === "Outpost" && row.workspaceId !== null) return { _tag: "Outpost", outpostId: row.workspaceId };
+  if (row.kind === "Quest" && row.missionId !== null) return { _tag: "Quest", missionId: row.missionId };
+  return null;
+};
+
 /** The explicit choices of a connector. */
 export const readChoices = Effect.fnUntraced(function* (connectorId: string) {
   const sql = yield* SqlClient.SqlClient;
-  const rows = yield* sql<{
-    choice: SwitchChoice;
-    kind: string;
-    missionId: string | null;
-    workspaceId: string | null;
-  }>`SELECT kind, workspace_id AS workspaceId, mission_id AS missionId, choice
+  const rows =
+    yield* sql<ChoiceRow>`SELECT kind, realm_id AS realmId, workspace_id AS workspaceId, mission_id AS missionId, choice
     FROM connector_choices WHERE connector_id = ${connectorId}`;
-  const quests = new Map<string, SwitchChoice>();
+  const borderlands = new Map<RealmId, SwitchChoice>();
   const outposts = new Map<string, SwitchChoice>();
-  let borderlands: SwitchChoice | null = null;
+  const quests = new Map<string, SwitchChoice>();
+  const realms = new Map<RealmId, SwitchChoice>();
   for (const row of rows) {
-    if (row.kind === "Borderlands") borderlands = row.choice;
-    else if (row.kind === "Outpost" && row.workspaceId !== null) outposts.set(row.workspaceId, row.choice);
-    else if (row.kind === "Quest" && row.missionId !== null) quests.set(row.missionId, row.choice);
+    const level = levelOfRow(row);
+    if (level === null) continue;
+    Match.valueTags(level, {
+      Borderlands: ({ realmId }) => borderlands.set(realmId, row.choice),
+      Outpost: ({ outpostId }) => outposts.set(outpostId, row.choice),
+      Quest: ({ missionId }) => quests.set(missionId, row.choice),
+      Realm: ({ realmId }) => realms.set(realmId, row.choice),
+    });
   }
-  return { borderlands, outposts, quests } satisfies ConnectorChoices;
+  return { borderlands, outposts, quests, realms } satisfies ConnectorChoices;
 });
 
-/** Where an explicit choice is kept. */
-export type ChoiceLevel =
-  | { readonly _tag: "Borderlands" }
-  | { readonly _tag: "Outpost"; readonly outpostId: string }
-  | { readonly _tag: "Quest"; readonly missionId: string };
+/** The columns a level's choice is keyed by: a Realm and a Realm's Borderlands by Realm, an outpost by outpost, a quest by quest. */
+const columnsOf = (level: ConnectorChoiceLevel) =>
+  Match.valueTags(level, {
+    Borderlands: ({ realmId }) => ({ missionId: null, outpostId: null, realmId }),
+    Outpost: ({ outpostId }) => ({ missionId: null, outpostId, realmId: null }),
+    Quest: ({ missionId }) => ({ missionId, outpostId: null, realmId: null }),
+    Realm: ({ realmId }) => ({ missionId: null, outpostId: null, realmId }),
+  });
 
 /** Writes an explicit choice at a level, or removes it (Reset, back to Inherit) with null. */
 export const writeChoice = Effect.fnUntraced(function* (
   connectorId: string,
-  level: ChoiceLevel,
+  level: ConnectorChoiceLevel,
   choice: SwitchChoice | null,
 ) {
   const sql = yield* SqlClient.SqlClient;
-  const outpostId = level._tag === "Outpost" ? level.outpostId : null;
-  const missionId = level._tag === "Quest" ? level.missionId : null;
+  const { missionId, outpostId, realmId } = columnsOf(level);
   yield* sql`DELETE FROM connector_choices WHERE connector_id = ${connectorId} AND kind = ${level._tag}
-    AND workspace_id IS ${outpostId} AND mission_id IS ${missionId}`;
+    AND realm_id IS ${realmId} AND workspace_id IS ${outpostId} AND mission_id IS ${missionId}`;
   if (choice !== null)
-    yield* sql`INSERT INTO connector_choices (connector_id, kind, workspace_id, mission_id, choice)
-      VALUES (${connectorId}, ${level._tag}, ${outpostId}, ${missionId}, ${choice})`;
+    yield* sql`INSERT INTO connector_choices (connector_id, kind, realm_id, workspace_id, mission_id, choice)
+      VALUES (${connectorId}, ${level._tag}, ${realmId}, ${outpostId}, ${missionId}, ${choice})`;
 });
 
 /** The tools of a connector switched off, by exact name. */
@@ -190,30 +212,34 @@ export const hasQuest = Effect.fnUntraced(function* (missionId: string) {
   return row !== undefined;
 });
 
+/** Whether an active Realm with this id exists. */
+export const hasRealm = Effect.fnUntraced(function* (realmId: RealmId) {
+  const sql = yield* SqlClient.SqlClient;
+  const [row] = yield* sql<{ id: string }>`SELECT id FROM realms WHERE id = ${realmId} AND archived_at IS NULL`;
+  return row !== undefined;
+});
+
 /**
- * Who a thread asks as, read at the time of asking so a quest's move needs no migration: Chronicler's, or its quest with its top thread's outpost.
+ * Who a thread asks as, read at the time of asking so a quest's move needs no migration: Chronicler's, or its quest with its Realm and top thread's outpost.
  * Null when the thread does not exist.
  */
 export const readSubject = Effect.fnUntraced(function* (threadId: string) {
   const sql = yield* SqlClient.SqlClient;
-  const [row] = yield* sql<{ isGuildmaster: number; missionId: string; outpostId: string | null }>`
-    SELECT m.id AS missionId, m.is_guildmaster AS isGuildmaster, top.workspace_id AS outpostId
+  const [row] = yield* sql<{ isGuildmaster: number; missionId: string; outpostId: string | null; realmId: RealmId }>`
+    SELECT m.id AS missionId, m.is_guildmaster AS isGuildmaster, m.realm_id AS realmId, top.workspace_id AS outpostId
     FROM threads t JOIN missions m ON m.id = t.mission_id JOIN threads top ON top.id = m.top_thread_id
     WHERE t.id = ${threadId}`;
   if (row === undefined) return null;
   return row.isGuildmaster === 1
     ? ({ _tag: "Chronicler" } satisfies Subject)
-    : ({ _tag: "Quest", missionId: row.missionId, outpostId: row.outpostId } satisfies Subject);
+    : ({ _tag: "Quest", missionId: row.missionId, outpostId: row.outpostId, realmId: row.realmId } satisfies Subject);
 });
 
-/**
- * Where a quest stands now: its top thread's outpost (null for the Borderlands) and whether it is Chronicler's, read at the time of asking so a quest's move needs no migration.
- * Null when the quest does not exist.
- */
-export const readPlacement = Effect.fnUntraced(function* (missionId: string) {
+/** Whether a quest is Chronicler's; false too when the quest does not exist. */
+export const isChroniclerQuest = Effect.fnUntraced(function* (missionId: string) {
   const sql = yield* SqlClient.SqlClient;
-  const [row] = yield* sql<{ isGuildmaster: number; outpostId: string | null }>`
-    SELECT m.is_guildmaster AS isGuildmaster, top.workspace_id AS outpostId
-    FROM missions m JOIN threads top ON top.id = m.top_thread_id WHERE m.id = ${missionId}`;
-  return row === undefined ? null : { isChronicler: row.isGuildmaster === 1, outpostId: row.outpostId };
+  const [row] = yield* sql<{
+    isGuildmaster: number;
+  }>`SELECT is_guildmaster AS isGuildmaster FROM missions WHERE id = ${missionId}`;
+  return row?.isGuildmaster === 1;
 });

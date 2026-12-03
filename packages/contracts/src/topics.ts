@@ -22,6 +22,7 @@ export const queryTopics = {
   BrowseFolders: ["work"],
   FindArchivedOutpost: ["work"],
   ListArchivedOutposts: ["work"],
+  ListArchivedRealms: ["work"],
   ListCompanions: [],
   ListConnectors: [],
   ListHarnesses: [],
@@ -31,6 +32,7 @@ export const queryTopics = {
   ListMissions: ["work"],
   ListModelEfforts: [],
   ListOpenQuestions: ["work"],
+  ListRealms: ["work"],
   ListRituals: ["work"],
   ListSkills: ["work"],
   ListWorkspaceEntries: ["work"],
@@ -50,6 +52,7 @@ export const queryTopics = {
   ReadMission: ["work"],
   ReadPermissions: ["work"],
   ReadPriceStatus: [],
+  ReadRealmActivity: ["work"],
   ReadRemoteAccess: [],
   ReadRitual: ["work"],
   ReadSettings: [],
@@ -59,6 +62,7 @@ export const queryTopics = {
   ReadThreadTree: ["work"],
   ReadUsage: ["spend", "work"],
   ReadVault: [],
+  SearchErrands: ["work"],
   SearchFolders: ["work"],
 } as const satisfies Partial<Record<RequestTag, ReadonlyArray<Topic>>>;
 

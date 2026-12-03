@@ -1,5 +1,6 @@
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
 import { describe, expect, it } from "@effect/vitest";
+import { defaultRealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { migrations } from "../../src/core/store.ts";
@@ -160,7 +161,7 @@ describe("removing a connector", () => {
             _tag: "SetConnectorSwitch",
             choice: "Off",
             connectorId: "calendar",
-            level: { _tag: "Borderlands" },
+            level: { _tag: "Borderlands", realmId: defaultRealmId },
           });
           // A permission whose pattern only reads like the connector's id, as `_` would in a LIKE, must survive.
           const sql = yield* SqlClient.SqlClient;

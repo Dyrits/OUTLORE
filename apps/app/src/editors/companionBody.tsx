@@ -1,9 +1,9 @@
 import type { AccountId, EffortChoice, HarnessList, HarnessName, ModelChoice } from "@outlore/contracts";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { effortName, harnessLabels, modelLabelOf } from "../foundation/formatting";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, outline, radii, round } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round, useTheme } from "../foundation/theme";
 import { EffortBar } from "../ui/effortBar";
 import { modelsMatching } from "../ui/modelSearch";
 import { ProviderMark } from "../ui/providerMarks";
@@ -29,6 +29,9 @@ export type CompanionBodyProps = {
  * field, the models of the chosen tab, and the effort as a line of stops. Two Claude subscriptions are two tabs.
  */
 export function CompanionBody(props: CompanionBodyProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const local = useLocalStyles();
   const { accountId, harness, harnesses, model } = props;
   const tabs = tabsOf(harnesses, props.isAccountShown, { accountId, harness });
   const [browsed, setBrowsed] = useState<{ accountId: AccountId | null; harness: HarnessName }>({ accountId, harness });
@@ -145,45 +148,48 @@ export function CompanionBody(props: CompanionBodyProps) {
   );
 }
 
-const local = StyleSheet.create({
-  dimmed: { opacity: 0.45 },
-  empty: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md, padding: 10 },
-  footer: { borderColor: colors.border, borderTopWidth: 1, gap: 4, paddingTop: 8 },
-  footerName: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
-  inner: { gap: 8 },
-  itemHovered: { backgroundColor: colors.controlHover },
-  // The whole list shows, and a long one (OpenCode's) scrolls inside its own height.
-  list: { flexGrow: 0, maxHeight: 320 },
-  search: {
-    ...outline,
-    ...round,
-    backgroundColor: colors.control,
-    color: colors.text,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.md,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  tab: { alignItems: "center", borderRadius: radii.md, height: 30, justifyContent: "center", width: 30 },
-  tabActive: { backgroundColor: colors.controlActive },
-  tabDot: {
-    backgroundColor: colors.accent,
-    borderRadius: 3,
-    bottom: 3,
-    height: 6,
-    position: "absolute",
-    right: 3,
-    width: 6,
-  },
-  // A harness with several accounts names each beside its mark.
-  tabLabel: {
-    color: colors.textSecondary,
-    flexShrink: 1,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.xs,
-    fontWeight: "600",
-  },
-  tabLabelled: { flexDirection: "row", gap: 5, maxWidth: 130, paddingHorizontal: 7, width: "auto" },
-  tabs: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 4 },
-  tabsName: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
+const useLocalStyles = makeThemedStyles((colors) => {
+  const outline = outlineOf(colors);
+  return {
+    dimmed: { opacity: 0.45 },
+    empty: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md, padding: 10 },
+    footer: { borderColor: colors.border, borderTopWidth: 1, gap: 4, paddingTop: 8 },
+    footerName: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
+    inner: { gap: 8 },
+    itemHovered: { backgroundColor: colors.controlHover },
+    // The whole list shows, and a long one (OpenCode's) scrolls inside its own height.
+    list: { flexGrow: 0, maxHeight: 320 },
+    search: {
+      ...outline,
+      ...round,
+      backgroundColor: colors.control,
+      color: colors.text,
+      fontFamily: fonts.sans,
+      fontSize: fontSizes.md,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+    },
+    tab: { alignItems: "center", borderRadius: radii.md, height: 30, justifyContent: "center", width: 30 },
+    tabActive: { backgroundColor: colors.controlActive },
+    tabDot: {
+      backgroundColor: colors.accent,
+      borderRadius: 3,
+      bottom: 3,
+      height: 6,
+      position: "absolute",
+      right: 3,
+      width: 6,
+    },
+    // A harness with several accounts names each beside its mark.
+    tabLabel: {
+      color: colors.textSecondary,
+      flexShrink: 1,
+      fontFamily: fonts.sans,
+      fontSize: fontSizes.xs,
+      fontWeight: "600",
+    },
+    tabLabelled: { flexDirection: "row", gap: 5, maxWidth: 130, paddingHorizontal: 7, width: "auto" },
+    tabs: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 4 },
+    tabsName: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
+  };
 });

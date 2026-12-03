@@ -1,9 +1,9 @@
 import { type BackupCompanion, type HarnessList, maxBackups } from "@outlore/contracts";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { runnerSummaryOf } from "../foundation/formatting";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { Fold, useOpenFold } from "../ui/fold";
 import { SortableItem } from "../ui/sortable";
 import { chainLabelOf } from "./presetChain";
@@ -50,6 +50,9 @@ export function BackupsEditor({
   isFolded?: boolean;
   onChange: (backups: ReadonlyArray<BackupCompanion>) => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const local = useLocalStyles();
   const reorder = (from: number, to: number) => {
     const next = [...backups];
     const [moved] = next.splice(from, 1);
@@ -193,7 +196,7 @@ export function BackupsEditor({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   add: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "500" },
   card: {
     backgroundColor: colors.surface,
@@ -212,4 +215,4 @@ const local = StyleSheet.create({
   pickers: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 10 },
   pickersNamed: { alignItems: "stretch", flexDirection: "column", gap: 6 },
   remove: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "500" },
-});
+}));

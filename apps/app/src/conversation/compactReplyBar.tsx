@@ -1,11 +1,11 @@
 import type { MissionState, ThreadState } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
 import { agoOf } from "../foundation/formatting";
-import { colors, stateLabels, stateTones } from "../foundation/theme";
+import { stateLabels, useTheme } from "../foundation/theme";
 import { ChipIcon } from "../ui/chips";
 import { isHovered } from "../ui/pointer";
 import { replyCountLabelOf, shortenedTitleOf } from "./replyLineLabels";
-import { local } from "./replyLineStyles";
+import { useReplyLineStyles } from "./replyLineStyles";
 
 /**
  * Compact one-line reply bar shown directly under an anchor message in the conversation feed: state dot, reply count,
@@ -33,6 +33,8 @@ export function CompactReplyBar({
   title: string;
   waitingCount?: number;
 }) {
+  const { colors, stateTones } = useTheme();
+  const local = useReplyLineStyles();
   const tone = state === undefined ? null : stateTones[state];
   const countLabel = replyCountLabelOf(replyCount, state);
   const badge = waitingCount > 0 ? `${waitingCount} waiting` : state === "Attention" ? stateLabels.Attention : null;

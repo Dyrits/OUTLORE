@@ -1,11 +1,10 @@
-import { StyleSheet } from "react-native";
-import { colors, radii } from "../foundation/theme";
+import { makeThemedStyles, radii } from "../foundation/theme";
 
 /** The size of the round handle on the rail's edge that collapses and expands it. */
 export const handleSize = 26;
 
-/** The frame's styles: the window below the top bar, the handles on the columns' edges, and the content's panel. */
-export const shellStyles = StyleSheet.create({
+/** Reactive hook returning the frame's styles: the window below the top bar, edge handles, and content panel. */
+export const useShellStyles = makeThemedStyles((colors) => ({
   // The window below the top bar: the frame, then the quest panel and Chronicler's column, which the quest panel's handle
   // straddles; the handle is centered on this body.
   body: { flex: 1, flexDirection: "row" },
@@ -58,4 +57,4 @@ export const shellStyles = StyleSheet.create({
   // The content when it holds the panes: they are the islands, so the panel is nothing and the shadows are not cut.
   panelOfIslands: { backgroundColor: "transparent", overflow: "visible" },
   window: { backgroundColor: colors.ground, flex: 1 },
-});
+}));

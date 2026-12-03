@@ -1,24 +1,35 @@
-import type { MissionId, MissionSummary, ThreadId, ThreadSummary, WorkspaceChoice } from "@outlore/contracts";
+import type {
+  MissionId,
+  MissionState,
+  MissionSummary,
+  ThreadId,
+  ThreadState,
+  ThreadSummary,
+  WorkspaceChoice,
+} from "@outlore/contracts";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { Emblem } from "../foundation/emblems";
 import { harnessLabels, modelLabelOf } from "../foundation/formatting";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, radii, stateLabels, stateTones } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii, stateLabels, useTheme } from "../foundation/theme";
 import { useEnding } from "../foundation/useEnding";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { EndingConfirmation } from "../quests/missionActions";
 import { DeleteRitualButton, outpostArchivedNotice } from "../rituals/ritualCard";
 import { nextRunLabelOf, scheduleLabelOf } from "../rituals/ritualLabels";
 import { isOutpostArchivedOf } from "../rituals/ritualRow";
+import { DeleteIcon } from "../ui/archiveButton";
+import { ConversationDragSource } from "../ui/conversationDrag";
+import { ArchiveIcon } from "../ui/questIcons";
 import { agoOf } from "./questRecency";
 import { questListRowsOf } from "./questTree";
-import { ArchiveIcon, DeleteIcon } from "./railActions";
 
 /** The shared compact quest and errand row, indented beneath its parent. */
 function QuestLine({
   depth,
+  drag,
   harness,
   isArchived = false,
   isOpen,
@@ -32,6 +43,8 @@ function QuestLine({
   title,
 }: {
   depth: number;
+  /** The conversation the row is picked up as, to drop it on a pane's edge. */
+  drag: { missionId: MissionId; threadId: ThreadId };
   harness: MissionSummary["harness"];
   /** Whether the quest is archived, which the line says in place of an archive button. */
   isArchived?: boolean;
@@ -43,62 +56,66 @@ function QuestLine({
   onArchive: { isBusy: boolean; isEmpty: boolean; label: string; press: () => void } | null;
   onOpen: () => void;
   onToggle: (() => void) | null;
-  state: keyof typeof stateTones;
+  state: ThreadState | MissionState;
   title: string;
 }) {
+  const { colors, stateTones } = useTheme();
+  const local = useLocalStyles();
   const tone = stateTones[state];
   return (
-    <Pressable
-      accessibilityLabel={title}
-      accessibilityRole="button"
-      onPress={onOpen}
-      style={(pressed: { pressed: boolean; hovered?: boolean }) => [
-        local.line,
-        { paddingLeft: 4 + depth * 18 },
-        (pressed.pressed || pressed.hovered) && local.lineHovered,
-      ]}
-    >
-      {onToggle === null ? (
-        <View style={local.fold} />
-      ) : (
-        <Pressable
-          accessibilityLabel={`${isOpen ? "Collapse" : "Expand"} ${title}`}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: isOpen }}
-          hitSlop={6}
-          onPress={(event) => {
-            event.stopPropagation();
-            onToggle();
-          }}
-          style={local.fold}
-        >
-          <Text style={[local.foldMark, isOpen && local.foldMarkOpen]}>›</Text>
-        </Pressable>
-      )}
-      <View accessibilityLabel={stateLabels[state]} style={[local.dot, { backgroundColor: tone.color }]} />
-      <Text numberOfLines={1} style={local.title}>
-        {title}
-      </Text>
-      <Text numberOfLines={1} style={local.meta}>
-        {isArchived && "Archived · "}
-        {harnessLabels[harness]} · {modelLabelOf(model)} · {agoOf(lastActivityAt, now)}
-      </Text>
-      {onArchive !== null && !isArchived && (
-        <Pressable
-          accessibilityLabel={onArchive.label}
-          accessibilityRole="button"
-          disabled={onArchive.isBusy}
-          hitSlop={6}
-          onPress={(event) => {
-            event.stopPropagation();
-            onArchive.press();
-          }}
-          style={local.archive}
-        >
-          {onArchive.isEmpty ? <DeleteIcon color={colors.textMuted} /> : <ArchiveIcon color={colors.textMuted} />}
-        </Pressable>
-      )}
-    </Pressable>
+    <ConversationDragSource missionId={drag.missionId} threadId={drag.threadId}>
+      <Pressable
+        accessibilityLabel={title}
+        accessibilityRole="button"
+        onPress={onOpen}
+        style={(pressed: { pressed: boolean; hovered?: boolean }) => [
+          local.line,
+          { paddingLeft: 4 + depth * 18 },
+          (pressed.pressed || pressed.hovered) && local.lineHovered,
+        ]}
+      >
+        {onToggle === null ? (
+          <View style={local.fold} />
+        ) : (
+          <Pressable
+            accessibilityLabel={`${isOpen ? "Collapse" : "Expand"} ${title}`}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isOpen }}
+            hitSlop={6}
+            onPress={(event) => {
+              event.stopPropagation();
+              onToggle();
+            }}
+            style={local.fold}
+          >
+            <Text style={[local.foldMark, isOpen && local.foldMarkOpen]}>›</Text>
+          </Pressable>
+        )}
+        <View accessibilityLabel={stateLabels[state]} style={[local.dot, { backgroundColor: tone.color }]} />
+        <Text numberOfLines={1} style={local.title}>
+          {title}
+        </Text>
+        <Text numberOfLines={1} style={local.meta}>
+          {isArchived && "Archived · "}
+          {harnessLabels[harness]} · {modelLabelOf(model)} · {agoOf(lastActivityAt, now)}
+        </Text>
+        {onArchive !== null && !isArchived && (
+          <Pressable
+            accessibilityLabel={onArchive.label}
+            accessibilityRole="button"
+            disabled={onArchive.isBusy}
+            hitSlop={6}
+            onPress={(event) => {
+              event.stopPropagation();
+              onArchive.press();
+            }}
+            style={local.archive}
+          >
+            {onArchive.isEmpty ? <DeleteIcon color={colors.textMuted} /> : <ArchiveIcon color={colors.textMuted} />}
+          </Pressable>
+        )}
+      </Pressable>
+    </ConversationDragSource>
   );
 }
 
@@ -131,6 +148,9 @@ function RitualLine({
   /** The Ritual's read tree, null until it loads; the runs show beneath the Ritual once it has. */
   threads: ReadonlyArray<ThreadSummary> | null;
 }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const local = useLocalStyles();
   const ritual = mission.ritual;
   const [error, setError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -189,6 +209,7 @@ function RitualLine({
             : [
                 <QuestLine
                   depth={depth}
+                  drag={{ missionId: mission.id, threadId: thread.id }}
                   harness={thread.harness}
                   isOpen={!collapsed.has(id)}
                   key={id}
@@ -234,6 +255,7 @@ export function QuestTreeLines({
   outposts?: ReadonlyArray<WorkspaceChoice>;
   shouldShowAgentThreads: boolean;
 }) {
+  const local = useLocalStyles();
   const ritual = mission.ritual;
   const { data, error } = useServiceQuery(client, { _tag: "ReadThreadTree", missionId: mission.id });
   // An archive from the list leaves the open view alone, as from the sidebar.
@@ -259,6 +281,7 @@ export function QuestTreeLines({
       {questListRowsOf(mission, threads, collapsed, shouldShowAgentThreads).map((row) => (
         <QuestLine
           depth={row.depth}
+          drag={{ missionId: mission.id, threadId: row.thread?.id ?? mission.topThreadId }}
           harness={row.thread?.harness ?? mission.harness}
           isArchived={isArchived}
           isOpen={!collapsed.has(row.id)}
@@ -289,7 +312,7 @@ export function QuestTreeLines({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   archive: { alignItems: "center", height: 18, justifyContent: "center", width: 18 },
   dot: { borderRadius: radii.pill, height: 8, width: 8 },
   error: { color: colors.dangerText },
@@ -315,4 +338,4 @@ const local = StyleSheet.create({
   ritualTitleRow: { alignItems: "center", flexDirection: "row", gap: 6 },
   ritualUnderway: { backgroundColor: colors.underwayText, borderRadius: radii.pill, height: 6, width: 6 },
   title: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.base },
-});
+}));

@@ -21,10 +21,10 @@ export type EntryRecord = {
 /** Stores a lore entry's state, creating or overwriting it. */
 export const writeSnapshot = Effect.fnUntraced(function* (state: Snapshot) {
   const sql = yield* SqlClient.SqlClient;
-  yield* sql`INSERT OR REPLACE INTO intels (id, scope, kind, thread_id, workspace_id, text, saved_by_thread_id,
+  yield* sql`INSERT OR REPLACE INTO intels (id, scope, kind, thread_id, workspace_id, realm_id, text, saved_by_thread_id,
       saved_by_title, saved_at, updated_at, last_used_at, uses, is_pinned, origin_kind, origin_entry, origin_from,
       origin_excerpt)
-    VALUES (${state.id}, ${state.scope}, ${state.kind}, ${state.threadId}, ${state.workspaceId}, ${state.text},
+    VALUES (${state.id}, ${state.scope}, ${state.kind}, ${state.threadId}, ${state.workspaceId}, ${state.realmId}, ${state.text},
       ${state.savedByThreadId}, ${state.savedByTitle}, ${state.savedAt}, ${state.updatedAt}, ${state.lastUsedAt},
       ${state.uses}, ${state.isPinned}, ${state.originKind}, ${state.originEntry}, ${state.originFrom},
       ${state.originExcerpt})`;

@@ -1,5 +1,6 @@
 import {
   MissionId,
+  type RealmId,
   type Ritual,
   type RitualCompanion,
   RitualCompanion as RitualCompanionSchema,
@@ -58,7 +59,12 @@ export type RitualRow = {
  * run errand stands. The `runThreadId` condition matches the Ritual whose run errand the thread is.
  */
 export const readRows = Effect.fnUntraced(function* (
-  condition: "all" | { readonly id: string } | { readonly missionId: string } | { readonly runThreadId: string },
+  condition:
+    | "all"
+    | { readonly id: string }
+    | { readonly missionId: string }
+    | { readonly realmId: string }
+    | { readonly runThreadId: string },
 ) {
   const sql = yield* SqlClient.SqlClient;
   const where =
@@ -68,7 +74,9 @@ export const readRows = Effect.fnUntraced(function* (
         ? sql`r.id = ${condition.id}`
         : "missionId" in condition
           ? sql`r.mission_id = ${condition.missionId}`
-          : sql`r.mission_id = (SELECT mission_id FROM threads WHERE id = ${condition.runThreadId})
+          : "realmId" in condition
+            ? sql`m.realm_id = ${condition.realmId}`
+            : sql`r.mission_id = (SELECT mission_id FROM threads WHERE id = ${condition.runThreadId})
               AND m.top_thread_id = (SELECT parent_id FROM threads WHERE id = ${condition.runThreadId})`;
   return yield* sql<RitualRow>`
       SELECT r.id, r.mission_id AS missionId, m.top_thread_id AS threadId, m.title,
@@ -109,9 +117,9 @@ export const readRitual = Effect.fnUntraced(function* (missionId: string) {
   return row === undefined ? null : ritualOf(row);
 });
 
-/** Every Ritual, the latest first. */
-export const listRituals = Effect.gen(function* () {
-  const rows = yield* readRows("all");
+/** Every Ritual, the latest first, or only those of one Realm's Outposts and Borderlands when a Realm is named. */
+export const listRituals = Effect.fnUntraced(function* (realmId: RealmId | null) {
+  const rows = yield* readRows(realmId === null ? "all" : { realmId });
   return rows.toSorted((current, next) => next.createdAt - current.createdAt).map(ritualOf);
 });
 
@@ -122,14 +130,14 @@ const renameMission = Effect.fnUntraced(function* (missionId: string, threadId: 
   yield* sql`UPDATE threads SET title = ${title} WHERE id = ${threadId}`;
 });
 
-/** The outpost and folder a Ritual made from a quest works in: the quest's own, wherever the quest is. */
-const originOutpostOf = Effect.fnUntraced(function* (originMissionId: string) {
+/** The outpost and folder a Ritual made from a quest works in, and the Realm it is in: the quest's own, wherever the quest is. */
+const originOf = Effect.fnUntraced(function* (originMissionId: string) {
   const sql = yield* SqlClient.SqlClient;
-  const [origin] = yield* sql<{ outpostId: string | null }>`
-      SELECT t.workspace_id AS outpostId FROM missions m JOIN threads t ON t.id = m.top_thread_id
+  const [origin] = yield* sql<{ outpostId: string | null; realmId: RealmId }>`
+      SELECT t.workspace_id AS outpostId, m.realm_id AS realmId FROM missions m JOIN threads t ON t.id = m.top_thread_id
       WHERE m.id = ${originMissionId} AND ${isNotBeingDeletedOf(sql)}`;
   if (origin === undefined) return yield* notFound("No such quest.");
-  return origin.outpostId;
+  return origin;
 });
 
 /**
@@ -147,12 +155,14 @@ export const createRitual = Effect.fnUntraced(function* (input: {
   readonly outpost: { name: string } | null;
   /** The outpost conversation that made the Ritual, when it has no origin quest. */
   readonly outpostId?: string | null;
+  /** The Realm of a Ritual with no origin quest and no Outpost; null uses the default Realm. */
+  readonly realmId?: RealmId | null;
   readonly schedule: RitualSchedule;
   readonly title: string;
   readonly workspacePath: string | null;
 }) {
   const sql = yield* SqlClient.SqlClient;
-  const origin = input.originMissionId === null ? null : { outpostId: yield* originOutpostOf(input.originMissionId) };
+  const origin = input.originMissionId === null ? null : yield* originOf(input.originMissionId);
   const quest = yield* insertQuest(
     {
       firstMessage: null,
@@ -160,7 +170,10 @@ export const createRitual = Effect.fnUntraced(function* (input: {
       // An origin quest names the outpost; folder and outpost names matter only when there is none.
       outpost: origin === null ? input.outpost : null,
       outpostId: origin === null ? (input.outpostId ?? null) : origin.outpostId,
+      realmId: origin === null ? (input.realmId ?? null) : origin.realmId,
       shouldRememberChoices: false,
+      // A Ritual runs on the Companion it was made with, never on a Realm's default.
+      shouldUseRealmCompanion: false,
       title: input.title,
     },
     input.primary,

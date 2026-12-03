@@ -1,24 +1,28 @@
 import type { HarnessName, PlanLimitWindow } from "@outlore/contracts";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { planLimitTextOf } from "../foundation/labels";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import type { Palette } from "../foundation/palettes";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { ProviderMark } from "../ui/providerMarks";
 import { type DotLevel, planUsageOf, type RowLevel, type UsageRow } from "./planUsage";
 
 const logoSize = 26;
-const dotColors: Record<DotLevel | RowLevel, string> = {
+const dotColorsOf = (colors: Palette): Record<DotLevel | RowLevel, string> => ({
   neutral: colors.textMuted,
   normal: colors.success,
   reached: colors.danger,
   unstarted: colors.textMuted,
   warning: colors.warning,
-};
+});
 
 /** A status dot; a limit that has not started is hollow, a provider's dot with no known limit is grey. */
 function Dot({ level, style }: { level: DotLevel | RowLevel; style?: object }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
+  const dotColors = dotColorsOf(colors);
   const isHollow = level === "unstarted";
   return (
     <View
@@ -33,6 +37,9 @@ function Dot({ level, style }: { level: DotLevel | RowLevel; style?: object }) {
 
 /** One limit in the hover card: its name, what is left and when it starts over, and a bar of what is left. */
 function LimitBar({ row }: { row: UsageRow }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
+  const dotColors = dotColorsOf(colors);
   return (
     <View style={local.window}>
       <View style={local.windowText}>
@@ -57,6 +64,7 @@ function UsageCard({
   name: string;
   windows: readonly PlanLimitWindow[];
 }) {
+  const local = useLocalStyles();
   const { groups } = planUsageOf(windows, Date.now());
   return (
     <View pointerEvents="none" style={local.card}>
@@ -86,6 +94,7 @@ const accessibilityTextOf = (name: string, windows: readonly PlanLimitWindow[]) 
  * An account whose harness reports none shows nothing here (its Charter row says "Limits not reported"), and nothing is shown before a reading arrives.
  */
 export function PlanUsageDots({ client }: { client: ServiceClient }) {
+  const local = useLocalStyles();
   const { data: budgets } = useServiceQuery(client, { _tag: "ReadAccountBudgets" });
   const [shown, setShown] = useState<string | null>(null);
   const reported =
@@ -130,7 +139,7 @@ export function PlanUsageDots({ client }: { client: ServiceClient }) {
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   badge: {
     borderColor: colors.ground,
     borderWidth: 2,
@@ -194,4 +203,4 @@ const local = StyleSheet.create({
     textAlign: "right",
   },
   windowText: { alignItems: "baseline", flexDirection: "row", gap: 8 },
-});
+}));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import type { ConnectorChoiceLevel } from "@outlore/contracts";
+import { type ConnectorChoiceLevel, defaultRealmId } from "@outlore/contracts";
 import { Effect, Fiber } from "effect";
 import type { BackendTool, ConnectorBackend } from "../../src/connectors/backend.ts";
 import { Connectors } from "../../src/connectors/index.ts";
@@ -83,7 +83,7 @@ describe("a connector whose tool listing fails with the class Failed", () => {
             state: "NeedsConnecting",
           };
           expect(yield* cardOf()).toMatchObject(expected);
-          for (const level of [{ _tag: "Borderlands" } as const, outpost, quest])
+          for (const level of [{ _tag: "Borderlands", realmId: defaultRealmId } as const, outpost, quest])
             expect(yield* choiceAt(level), level._tag).toMatchObject({ state: "NeedsConnecting" });
           expect(JSON.stringify(done)).not.toContain("UPSTREAM");
 
@@ -91,7 +91,7 @@ describe("a connector whose tool listing fails with the class Failed", () => {
           yield* send(started.threadId, "Again");
           yield* untilReplies(started.missionId, 2);
           expect(yield* cardOf()).toMatchObject({ needs: null, state: "Ready" });
-          for (const level of [{ _tag: "Borderlands" } as const, outpost, quest])
+          for (const level of [{ _tag: "Borderlands", realmId: defaultRealmId } as const, outpost, quest])
             expect(yield* choiceAt(level), level._tag).toMatchObject({ state: "Ready" });
         }),
       );
@@ -111,7 +111,9 @@ describe("a connector whose tool listing fails with the class Failed", () => {
         yield* send(started.threadId, "Again");
         yield* untilReplies(started.missionId, 2);
         expect(yield* cardOf()).toMatchObject({ state: "NeedsConnecting" });
-        expect(yield* choiceAt({ _tag: "Borderlands" })).toMatchObject({ state: "NeedsConnecting" });
+        expect(yield* choiceAt({ _tag: "Borderlands", realmId: defaultRealmId })).toMatchObject({
+          state: "NeedsConnecting",
+        });
 
         state.failure = null;
         yield* send(started.threadId, "Once more");

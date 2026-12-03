@@ -1,8 +1,9 @@
 import { useRef } from "react";
-import { colors } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 
 /** The file button of the message box: opens the browser's file chooser for images; the chosen files go through the same step as a paste. */
 export function AttachButton({ onFiles }: { onFiles: (files: ReadonlyArray<File>) => void }) {
+  const { colors } = useTheme();
   const input = useRef<HTMLInputElement>(null);
   return (
     <>

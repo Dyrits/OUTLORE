@@ -1,20 +1,25 @@
 import type { SettingsChange } from "@outlore/contracts";
-import { type ReactNode, useRef, useState } from "react";
-import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from "react-native";
+import { type ReactNode, useContext, useRef, useState } from "react";
+import { Pressable, ScrollView, type ScrollViewInstance, Text, View } from "react-native";
 import { BudgetEditor } from "../editors/budgets";
 import { useHarnesses } from "../editors/runners";
 import { isMobileApp } from "../foundation/browser/page";
 import { messageOf, type ServiceClient } from "../foundation/client";
+import { HostMenuContext } from "../foundation/hostContext";
 import { useHasSidebar, useHasTopBar } from "../foundation/shellContext";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { localHostKey } from "../realms";
+import { SettingsRule } from "../ui/settingsRule";
 import { ToggleRow } from "../ui/toggleRow";
 import { UsageScreen } from "../usage";
 import { BrowsableRootsCard } from "./browsableRootsCard";
 import { ComputerNameCard } from "./computerNameCard";
 import { ConnectorsSection } from "./connectorsSection";
 import { DefaultCompanionCard } from "./defaultCompanionCard";
+import { hostEntriesOf } from "./hostEntries";
+import { HostsCard } from "./hostsCard";
 import { LimitsSection } from "./limitsSection";
 import { LookCard } from "./lookCard";
 import { NumberField, NumberSetting } from "./numberSetting";
@@ -22,8 +27,9 @@ import { PermissionsSetting } from "./permissionsSetting";
 import { PhoneUseCard } from "./phoneUse";
 import { PresetsCard } from "./presetsCard";
 import { ProvidersSection } from "./providers";
+import { RealmSettingsSection } from "./realmSettingsSection";
 import { RemoteAccessCard } from "./remoteAccessCard";
-import { SettingsCard, SettingsHeading, SettingsMenu, SettingsRule } from "./settingsParts";
+import { SettingsCard, SettingsHeading, SettingsMenu } from "./settingsParts";
 import type { SettingsSectionId } from "./settingsSections";
 import { UpdatesCard } from "./updatesCard";
 import { WorkshopTabsProvider } from "./workshopTabs";
@@ -32,6 +38,7 @@ import { WorkshopTabsProvider } from "./workshopTabs";
 
 /** One section of the page: its cards, drawn only while the menu has it chosen. */
 function Section({ active, children, id }: { active: SettingsSectionId; children: ReactNode; id: SettingsSectionId }) {
+  const local = useLocalStyles();
   return id === active ? <View style={local.section}>{children}</View> : null;
 }
 
@@ -49,9 +56,12 @@ export function SettingsScreen({
   onSection: (section: SettingsSectionId) => void;
   onPermissions: () => void;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const hasSidebar = useHasSidebar();
   // With a top bar, the sidebar or the narrow window's menu leads away; the page keeps no Back link.
   const hasTopBar = useHasTopBar();
+  const hostMenu = useContext(HostMenuContext);
   const { data: settings, error } = useServiceQuery(client, { _tag: "ReadSettings" });
   const [saveError, setSaveError] = useState<string | null>(null);
   const harnesses = useHarnesses(client);
@@ -68,6 +78,31 @@ export function SettingsScreen({
     scroll.current?.scrollTo({ animated: false, y: 0 });
   };
   const menu = <SettingsMenu active={active} isCompact={!hasSidebar} onChoose={choose} />;
+  const removePairedHost = hostMenu?.onRemove;
+  const hostsCard =
+    hostMenu === null ? null : (
+      <HostsCard
+        activeHostId={hostMenu.activeId ?? localHostKey}
+        hosts={hostEntriesOf(hostMenu)}
+        onAddHost={hostMenu.onAdd}
+        onChooseHost={(chosen) => {
+          if (chosen === localHostKey) {
+            hostMenu.onChoose(null);
+            return;
+          }
+          const target = hostMenu.hosts.find((host) => host.id === chosen);
+          if (target !== undefined) hostMenu.onChoose(target.id);
+        }}
+        {...(removePairedHost === undefined
+          ? {}
+          : {
+              onRemoveHost: (chosen: string) => {
+                const target = hostMenu.hosts.find((host) => host.id === chosen);
+                return target === undefined ? Promise.resolve() : removePairedHost(target.id);
+              },
+            })}
+      />
+    );
   return (
     <View style={[local.page, hasSidebar && local.pageWide]}>
       {hasSidebar && <View style={local.menuColumn}>{menu}</View>}
@@ -81,6 +116,12 @@ export function SettingsScreen({
         {!hasSidebar && menu}
         {error !== null && <Text style={local.error}>{error}</Text>}
         {saveError !== null && <Text style={local.error}>{saveError}</Text>}
+        {/* The hosts come from the host menu, not ReadSettings, so they stay reachable when that read fails. */}
+        {!settings && hostsCard !== null && (
+          <Section active={active} id="remote">
+            {hostsCard}
+          </Section>
+        )}
         {settings && (
           <>
             <Section active={active} id="defaults">
@@ -137,6 +178,9 @@ export function SettingsScreen({
                 onRefresh={harnesses.refresh}
               />
             </Section>
+            <Section active={active} id="realms">
+              <RealmSettingsSection client={client} />
+            </Section>
             <Section active={active} id="companions">
               <WorkshopTabsProvider>
                 <DefaultCompanionCard client={client} harnesses={harnesses.data} onSave={save} settings={settings} />
@@ -154,6 +198,7 @@ export function SettingsScreen({
               <ConnectorsSection client={client} onSave={save} settings={settings} />
             </Section>
             <Section active={active} id="remote">
+              {hostsCard}
               <RemoteAccessCard client={client} />
               <BrowsableRootsCard client={client} />
             </Section>
@@ -195,7 +240,7 @@ export function SettingsScreen({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   back: { color: colors.highlight },
   content: { gap: 18, paddingHorizontal: 28, paddingVertical: 20 },
   error: { color: colors.highlight, fontFamily: fonts.sans, fontSize: fontSizes.md },
@@ -203,4 +248,4 @@ const local = StyleSheet.create({
   page: { backgroundColor: colors.page, flex: 1 },
   pageWide: { flexDirection: "row" },
   section: { gap: 14 },
-});
+}));

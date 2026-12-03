@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Text } from "react-native";
 import { removalWarning } from "../connectors";
 import type { ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { Button } from "../ui/button";
 import { type Attempt, PanelBlock } from "./connectorPanelBlocks";
 
@@ -19,6 +19,7 @@ export function RemoveBlock({
   card: ConnectorCard;
   client: ServiceClient;
 }) {
+  const styles = useStyles();
   const [isRemoving, setRemoving] = useState(false);
   return (
     <PanelBlock title="Danger zone">

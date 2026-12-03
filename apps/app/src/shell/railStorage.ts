@@ -72,20 +72,3 @@ export const readRailWidth = (): number => {
 
 /** Remembers the rail width where the platform allows; a refusal only loses the memory. */
 export const rememberRailWidth = (width: number) => keep(widthKey, String(width));
-
-/** The key under which the browser remembers the share of each pane of the chain, by depth. */
-// The second key: with the Chronicle as the first slot, the depths of the shares moved by one.
-const paneWeightsKey = "outlore:pane-weights-2";
-
-/** Reads the remembered shares of the panes; none stored, bad data or no storage gives equal shares. */
-export const readPaneWeights = (): Array<number> => {
-  try {
-    const stored: unknown = JSON.parse(readStored(paneWeightsKey) ?? "[]");
-    return Array.isArray(stored) ? stored.map((weight) => (typeof weight === "number" && weight > 0 ? weight : 0)) : [];
-  } catch {
-    return [];
-  }
-};
-
-/** Remembers the shares of the panes where the platform allows; a refusal only loses the memory. */
-export const rememberPaneWeights = (weights: ReadonlyArray<number>) => keep(paneWeightsKey, JSON.stringify(weights));

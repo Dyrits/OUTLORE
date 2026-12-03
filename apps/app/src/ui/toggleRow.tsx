@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { Toggle } from "./controls";
 
 /** An on and off switch with its words. */
@@ -14,6 +14,7 @@ export function ToggleRow({
   onChange: (value: boolean) => void;
   value: boolean;
 }) {
+  const styles = useStyles();
   return (
     <View style={toggleStyles.row}>
       <Toggle isDisabled={isDisabled} label={label} onValueChange={onChange} value={value} />

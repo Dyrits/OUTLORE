@@ -3,8 +3,9 @@ import type { ComponentProps, ReactElement } from "react";
 import { Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { effortName, harnessLabels, modelLabelOf } from "../foundation/formatting";
-import { styles } from "../foundation/styles";
-import { Choice, Menu, Steps } from "../ui/pickers";
+import { useStyles } from "../foundation/styles";
+import { Choice, Menu } from "../ui/pickers";
+import { Steps } from "../ui/steps";
 import { harnessNames, harnessOfAccount } from "./accountModels";
 import { CompanionBody } from "./companionBody";
 import { CompanionPanel, CompanionPicker } from "./companionPicker";
@@ -71,6 +72,7 @@ export function RunnerPickers({
   trigger?: ComponentProps<typeof CompanionPicker>["trigger"];
   value: Runner;
 }) {
+  const styles = useStyles();
   const harnessInfo = harnesses?.harnesses.find((candidate) => candidate.name === value.harness);
   // The harness as the chosen account sees it: its models are that account's own.
   const harness = harnessOfAccount(harnessInfo, value.accountId);

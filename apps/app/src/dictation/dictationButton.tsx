@@ -1,6 +1,6 @@
-import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
+import { ActivityIndicator, Pressable } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
-import { colors } from "../foundation/theme";
+import { makeThemedStyles, useTheme } from "../foundation/theme";
 import type { DictationPhase } from "./dictation";
 
 /** The microphone: a capsule on a stand, in the given ink. */
@@ -24,6 +24,7 @@ function Microphone({ color }: { color: string }) {
 
 /** The cancel mark: a small cross in dim ink. */
 function CancelCross() {
+  const { colors } = useTheme();
   return (
     <Svg
       fill="none"
@@ -60,6 +61,8 @@ export function DictationButton({
   onPress: () => void;
   phase: DictationPhase;
 }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   const isBusy = phase === "Checking" || phase === "Transcribing";
   return (
     <>
@@ -91,8 +94,8 @@ export function DictationButton({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   cancel: { alignItems: "center", height: 24, justifyContent: "center", width: 20 },
   listening: { backgroundColor: colors.accentSoft },
   microphone: { alignItems: "center", borderRadius: 10, height: 32, justifyContent: "center", width: 32 },
-});
+}));

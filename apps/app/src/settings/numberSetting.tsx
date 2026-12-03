@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { Button } from "../ui/button";
 
 /** A labelled whole-number setting, as one row of a card that holds several. */
 export function NumberSetting(props: Parameters<typeof NumberField>[0]) {
+  const styles = useStyles();
   return (
     <View style={local.settingRow}>
       <Text style={[styles.body, styles.flex, local.settingLabel]}>{props.label}</Text>
@@ -27,6 +28,7 @@ export function NumberField({
   onSave: (value: number) => void;
   onInvalid: (message: string) => void;
 }) {
+  const styles = useStyles();
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <View style={styles.inlineRow}>

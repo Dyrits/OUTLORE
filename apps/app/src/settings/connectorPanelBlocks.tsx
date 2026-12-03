@@ -1,6 +1,6 @@
 import type { ConnectorCard } from "@outlore/contracts";
 import { type ReactNode, useRef, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import {
   applePermissionLabelOf,
   appsAfterToggle,
@@ -11,11 +11,11 @@ import {
   toolGroupsOf,
 } from "../connectors";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts, radii } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
+import { SettingsRule } from "../ui/settingsRule";
 import { ToggleRow } from "../ui/toggleRow";
-import { SettingsRule } from "./settingsParts";
 
 /** Runs one request for a panel: the panel is busy meanwhile, shows the refusal in its own words, and can cancel a wait. */
 export function useAttempt(onChanged: () => void) {
@@ -56,6 +56,7 @@ export type Attempt = ReturnType<typeof useAttempt>["attempt"];
 
 /** One titled block of a connector's panel, set off by a gold rule. */
 export function PanelBlock({ children, title }: { children: ReactNode; title: string }) {
+  const local = useLocalStyles();
   return (
     <View style={local.block}>
       <SettingsRule />
@@ -79,6 +80,9 @@ export function InstallBlock({
   client: ServiceClient;
   isRemote: boolean;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const local = useLocalStyles();
   const [isInstalling, setInstalling] = useState(false);
   const [apps, setApps] = useState(() => chosenAppsOf(card));
   const [address, setAddress] = useState(() => card.instance?.defaultUrl ?? "");
@@ -154,6 +158,8 @@ export function AppsBlock({
   client: ServiceClient;
   isRemote: boolean;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   return (
     <PanelBlock title="Apps">
       {card.apps.map((app) => (
@@ -203,6 +209,8 @@ export function ToolsBlock({
   card: ConnectorCard;
   client: ServiceClient;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const groups = toolGroupsOf(card);
   return (
     <PanelBlock title="Tools">
@@ -234,7 +242,7 @@ export function ToolsBlock({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   block: { gap: 10 },
   blockTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "700" },
   input: {
@@ -249,4 +257,4 @@ const local = StyleSheet.create({
   },
   stack: { gap: 8 },
   tight: { gap: 3 },
-});
+}));

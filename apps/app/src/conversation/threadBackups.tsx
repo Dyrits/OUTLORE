@@ -1,11 +1,11 @@
 import type { BackupCompanion, ThreadId } from "@outlore/contracts";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { BackupsEditor } from "../editors/backupsEditor";
 import { useHarnesses } from "../editors/runners";
 import { useOwnBackups } from "../editors/useOwnBackups";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { colors, fontSizes, fonts } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 
 /**
@@ -14,6 +14,7 @@ import { useServiceQuery } from "../foundation/useServiceQuery";
  * once.
  */
 export function ThreadBackups({ client, threadId }: { client: ServiceClient; threadId: ThreadId }) {
+  const local = useLocalStyles();
   const { data: panel } = useServiceQuery(client, { _tag: "ReadThreadPanel", threadId });
   const { data: harnesses } = useHarnesses(client);
   const { backups, discard, edit } = useOwnBackups(panel?.backups ?? []);
@@ -39,9 +40,9 @@ export function ThreadBackups({ client, threadId }: { client: ServiceClient; thr
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   backups: { gap: 8, paddingTop: 8 },
   error: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   note: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   title: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
-});
+}));

@@ -4,8 +4,8 @@ import "@xterm/xterm/css/xterm.css";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { messageOf } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { colors, fonts } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fonts, useTheme } from "../foundation/theme";
 import type { TerminalPanelProps } from "./terminalPanelTypes";
 import { nextTerminalRunActionOf, shouldAutoRestartTerminalOf, terminalKeyOf } from "./terminalScope";
 import { terminalTextOf } from "./terminalSnapshot";
@@ -23,6 +23,10 @@ export function TerminalPanel({
   onExit,
   onReady,
 }: TerminalPanelProps) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const colorsRef = useRef(colors);
+  colorsRef.current = colors;
   const container = useRef<HTMLDivElement>(null);
   const surface = useRef<Terminal | null>(null);
   const folder = useRef("");
@@ -114,7 +118,7 @@ export function TerminalPanel({
       fontFamily: fonts.mono,
       fontSize: 13,
       scrollback: 3000,
-      theme: terminalThemeOf(),
+      theme: terminalThemeOf(colorsRef.current),
     });
     surface.current = terminal;
     const fit = new FitAddon();
@@ -230,6 +234,10 @@ export function TerminalPanel({
       terminal.dispose();
     };
   }, [id, cwd, generation, client, scope]);
+  // Recolor the live terminal surface in place whenever the active Realm palette changes.
+  useEffect(() => {
+    if (surface.current !== null) surface.current.options.theme = terminalThemeOf(colors);
+  }, [colors]);
   return (
     <View style={{ backgroundColor: colors.accentSoft, borderRadius: 8, gap: 4, padding: 8 }}>
       {!isRunning && !shouldHideExitBar && (

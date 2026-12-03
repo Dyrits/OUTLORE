@@ -1,8 +1,8 @@
 import { Pressable, Text, View } from "react-native";
 import { type Runner, RunnerPickers, useHarnesses } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { ritualStyles } from "./ritualStyles";
+import { useStyles } from "../foundation/styles";
+import { useRitualStyles } from "./ritualStyles";
 import { Part, Word } from "./scheduleRow";
 
 export function RitualCompanionFields({
@@ -18,6 +18,8 @@ export function RitualCompanionFields({
   onPrimary: (primary: Runner) => void;
   primary: Runner;
 }) {
+  const styles = useStyles();
+  const ritualStyles = useRitualStyles();
   const { data: harnesses } = useHarnesses(client);
   const addFallback = () => {
     // The first harness other than the primary's, on its first listed model.

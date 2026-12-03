@@ -2,11 +2,11 @@ import type { RemoteAccessView } from "@outlore/contracts";
 import { useState } from "react";
 import { Linking, Text, TextInput, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { colors } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { cloudflareTokensUrl, ownRelayNoticeOf, relayLineOf, webAppLineOf } from "./remoteAccess";
-import { remoteAccessStyles } from "./remoteAccessStyles";
+import { useRemoteAccessStyles } from "./remoteAccessStyles";
 
 /**
  * Which relay this host uses. The shared relay needs nothing; the owner may deploy one to their own Cloudflare account
@@ -21,6 +21,9 @@ export function RelayChoice({
   deviceCount: number;
   view: RemoteAccessView;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const remoteAccessStyles = useRemoteAccessStyles();
   const [isOpen, setIsOpen] = useState(false);
   const [token, setToken] = useState("");
   const [isWorking, setIsWorking] = useState(false);

@@ -2,9 +2,10 @@ import type { MissionEnding, MissionSummary } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, type StyleProp, Text, TextInput, type TextStyle, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
+import { useStyles } from "../foundation/styles";
 import { useEnding } from "../foundation/useEnding";
 import { Button } from "../ui/button";
+import { pinActionOf } from "./pinAction";
 
 const endingLabels = { Archived: "Archive", Fulfilled: "Mark as done" } as const satisfies Record<
   MissionEnding,
@@ -13,6 +14,7 @@ const endingLabels = { Archived: "Archive", Fulfilled: "Mark as done" } as const
 
 /** The existing ending confirmation, shared with the conversation's archive action. */
 export function EndingConfirmation({ ending }: { ending: ReturnType<typeof useEnding> }) {
+  const styles = useStyles();
   if (ending.pending === null) return null;
   return (
     <View style={styles.failure}>
@@ -42,8 +44,10 @@ export function MissionEndingActions({
   /** In a card: opens the quest itself, as the first of its links, when a press on the card only selects it. */
   onOpen?: () => void;
 }) {
+  const styles = useStyles();
   const ending = useEnding(client, mission);
   const reopen = () => ending.run(() => client.request({ _tag: "ReopenMission", missionId: mission.id }));
+  const pin = pinActionOf(mission);
   const actions =
     mission.state === "Archived"
       ? [{ isPrimary: true, label: "Reopen", onPress: reopen }]
@@ -56,6 +60,9 @@ export function MissionEndingActions({
             label: endingLabels.Archived,
             onPress: () => ending.start("Archived"),
           },
+          ...(pin === null
+            ? []
+            : [{ isPrimary: false, label: pin.label, onPress: () => ending.run(() => client.request(pin.request)) }]),
         ];
   return (
     <View style={isButtons && { gap: 8 }}>
@@ -85,13 +92,15 @@ export function MissionEndingActions({
 export function MissionTitle({
   client,
   mission,
-  textStyle = styles.heading,
+  textStyle,
 }: {
   client: ServiceClient;
   mission: MissionSummary;
   /** How the title reads at rest; the header's heading unless a panel wants it smaller. */
   textStyle?: StyleProp<TextStyle>;
 }) {
+  const styles = useStyles();
+  const resolvedTextStyle = textStyle ?? styles.heading;
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const save = () => {
@@ -107,7 +116,7 @@ export function MissionTitle({
   if (draft === null) {
     return (
       <Pressable accessibilityLabel="Rename the quest" onPress={() => setDraft(mission.title)} style={styles.flex}>
-        <Text numberOfLines={2} style={textStyle}>
+        <Text numberOfLines={2} style={resolvedTextStyle}>
           {mission.title}
         </Text>
       </Pressable>

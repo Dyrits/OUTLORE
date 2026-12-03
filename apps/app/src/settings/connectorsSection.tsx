@@ -1,14 +1,13 @@
 import type { Settings, SettingsChange } from "@outlore/contracts";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ConnectorChoicePanel } from "../connectors";
+import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { styles } from "../foundation/styles";
-import { colors, fontSizes, fonts } from "../foundation/theme";
+import { useStyles } from "../foundation/styles";
+import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { BorderlandsConnectorsCard } from "./borderlandsConnectorsCard";
 import { CodeModeCard } from "./codeModeCard";
 import { ConnectorPanel } from "./connectorPanel";
-import { SettingsCard } from "./settingsParts";
 import { VaultCard } from "./vaultCard";
 
 /** The tabs that are not a connector. */
@@ -27,6 +26,8 @@ export function ConnectorsSection({
   onSave: (change: SettingsChange) => void;
   settings: Settings;
 }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
   const { data, error, refresh } = useServiceQuery(client, { _tag: "ListConnectors" });
   const [chosen, setChosen] = useState<string | null>(null);
   const tabs = [
@@ -67,9 +68,7 @@ export function ConnectorsSection({
       {active === "vault" && <VaultCard client={client} />}
       {active === "borderlands" && (
         <>
-          <SettingsCard icon="layers" summary="Which connectors a quest starts with" title="The Borderlands">
-            <ConnectorChoicePanel client={client} level={{ _tag: "Borderlands" }} />
-          </SettingsCard>
+          <BorderlandsConnectorsCard client={client} />
           <CodeModeCard onSave={onSave} settings={settings} />
         </>
       )}
@@ -78,7 +77,7 @@ export function ConnectorsSection({
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = makeThemedStyles((colors) => ({
   section: { gap: 14 },
   tab: {
     borderColor: "transparent",
@@ -91,4 +90,4 @@ const local = StyleSheet.create({
   tabs: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   tabText: { color: colors.onGround, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
   tabTextActive: { color: colors.text, fontWeight: "700" },
-});
+}));
