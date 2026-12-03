@@ -5,6 +5,7 @@ import { canDropOnEdgeOf, type PaneTreeHandle } from "./arrangement";
 import { closedPanes } from "./arrangement/closedPanes";
 import { type PaneActions, useStableActions } from "./paneActions";
 import { channelId, starterId } from "./paneIds";
+import { isDroppablePaneOf, paneMoveTargetOf } from "./paneMoves";
 import type { PaneRequest } from "./paneRequests";
 import { isRememberedPane, type usePaneOpening } from "./usePaneOpening";
 
@@ -84,9 +85,15 @@ export function usePaneCommands({
     },
     move: (draggedPaneId, targetPaneId, edge) => {
       if (draggedPaneId === targetPaneId) return;
-      if (canDropOnEdgeOf(tree.arrangement, draggedPaneId, targetPaneId, edge))
+      if (!isDroppablePaneOf(draggedPaneId, paneIds, allowedPaneIds))
+        notify("That pane is not one of this quest's: open its quest to place it");
+      else if (canDropOnEdgeOf(tree.arrangement, draggedPaneId, targetPaneId, edge))
         tree.dropOnEdge(draggedPaneId, targetPaneId, edge);
       else notify("No room to put the pane there: at most 4 columns and 2 rows");
+    },
+    moveToward: (paneId, edge) => {
+      const targetPaneId = paneMoveTargetOf(tree.arrangement, tree.slots, paneId, edge);
+      if (targetPaneId !== null) tree.dropOnEdge(paneId, targetPaneId, edge);
     },
     openChannelQuest: (id) => {
       if (id === missionId && topThreadId !== null) showPane(topThreadId);

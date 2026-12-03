@@ -21,11 +21,12 @@ import {
   shownThreadIdsOf,
 } from "./paneHostRules";
 import { channelId, starterId } from "./paneIds";
-import { notchesWithChannelOf, paneControlsOf } from "./paneMarks";
+import { notchesWithChannelOf, paneControlsOf, rowEndPaneIdsOf } from "./paneMarks";
 import { PaneNotice, usePaneNotice } from "./paneNotice";
 import { PaneButton } from "./paneStrip";
 import { QuestPane } from "./questPanes";
 import { noDragRegion } from "./topBar";
+import { useListRequest } from "./useListRequest";
 import { usePaneAsks } from "./usePaneAsks";
 import { usePaneCommands } from "./usePaneCommands";
 import { usePaneOpening } from "./usePaneOpening";
@@ -103,7 +104,8 @@ export const PaneHost = memo(function PaneHost({
     tree,
   });
   const { focused, paneIds, showPane } = opening;
-  const [listRequest, setListRequest] = useState<{ id: string } | null>(null);
+  const isMeasured = bounds.width > 0;
+  const { listRequest, openList } = useListRequest(isMeasured ? tree.slots.map((slot) => slot.paneId) : []);
   const ask = usePaneRequests({
     allowedPaneIds: detail === null ? null : quest.allowedPaneIds,
     onSplitHandled,
@@ -122,7 +124,7 @@ export const PaneHost = memo(function PaneHost({
     onOpenMission,
     onSelectThread: onOpenThread,
     opening,
-    openList: (paneId) => setListRequest({ id: paneId }),
+    openList,
     openThread,
     scope,
     topThreadId,
@@ -148,7 +150,8 @@ export const PaneHost = memo(function PaneHost({
     [topThreadId, tree.slots],
   );
   // A conversation shown in a pane is read (CHG-0569), again after each change; parked panes are out of sight, so wait.
-  useShownThreadsRead(client, shownThreadIds, !isParked, detail);
+  // Until the quest's thread list arrives, a saved pane may hold an errand the quest no longer shows.
+  useShownThreadsRead(client, shownThreadIds, !isParked && detail !== null, detail);
 
   const hasMultiplePanes = paneIds.length > 1;
   const pinLabel = mission === null ? null : (pinActionOf(mission)?.label ?? null);
@@ -161,14 +164,15 @@ export const PaneHost = memo(function PaneHost({
       hasMultiplePanes,
       hasQuest: missionId !== null,
       pinLabel,
+      slots: tree.slots,
     });
   const notches = notchesWithChannelOf(tree.notches, {
     firstShownPaneId: tree.slots[0]?.paneId,
     isChannelAway: missionId !== null && !hasChannel,
   });
-  const lastShown = tree.slots.at(-1)?.paneId;
+  const rowEnds = rowEndPaneIdsOf(tree.slots);
   const controlsBesidePane = (paneId: string) =>
-    paneId !== lastShown
+    !rowEnds.has(paneId)
       ? []
       : childControlsOf(
           paneKindOf(paneId, info.topThreadId),
@@ -181,7 +185,6 @@ export const PaneHost = memo(function PaneHost({
         );
   // The Islands layout floats each pane with the layout's gap around it, flush with the edges of the content.
   const inset = islands === null ? 0 : islands.gap / 2;
-  const isMeasured = bounds.width > 0;
   return (
     <OpenPanes.Provider value={shownThreadIds}>
       {hasMultiplePanes && (
@@ -214,7 +217,6 @@ export const PaneHost = memo(function PaneHost({
                 actions={actions}
                 client={client}
                 controlsOf={controlsOf}
-                errandsRequest={errandsRequest}
                 focusedPaneId={isParked ? null : focused}
                 listRequest={listRequest}
                 missionId={missionId}

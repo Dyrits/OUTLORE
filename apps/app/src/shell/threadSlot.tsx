@@ -24,6 +24,7 @@ export const ThreadSlot = memo(function ThreadSlot({
   isQuest,
   listRequest,
   missionId,
+  movableEdges,
   onOpenMission,
   pinLabel,
   questPaneId,
@@ -53,12 +54,13 @@ export const ThreadSlot = memo(function ThreadSlot({
         hasClosedPanes={hasClosedPanes}
         hasMultiplePanes={hasMultiplePanes}
         hasQuest
+        movableEdges={movableEdges}
         paneId={threadId}
         paneKind={isQuest ? "quest" : "errand"}
         pinLabel={pinLabel}
       />
     ),
-    [actions, canSplitDown, canSplitRight, hasClosedPanes, hasMultiplePanes, isQuest, pinLabel, threadId],
+    [actions, canSplitDown, canSplitRight, hasClosedPanes, hasMultiplePanes, isQuest, movableEdges, pinLabel, threadId],
   );
   const onStartErrand = useCallback(() => actions.startErrand(threadId), [actions, threadId]);
   const onOpenThread = useCallback((opened: ThreadId) => actions.openThread(threadId, opened), [actions, threadId]);
