@@ -41,6 +41,7 @@ export function useHostConnection() {
     },
     [pairedHosts],
   );
+  const readHostId = useCallback(() => selectedHostRef.current, []);
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => {
     setFailure(null);
@@ -241,6 +242,7 @@ export function useHostConnection() {
     offerPairing,
     openUpdateLink,
     pair,
+    readHostId,
     removeHost,
     retry,
     setFailure,

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ComponentRef, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { useTheme } from "../../foundation/theme";
 import { handCursor, isHovered, noFocusRing } from "../../ui/pointer";
@@ -39,6 +39,7 @@ export function OutpostLine({
   const styles = useOutpostLineStyles();
   const [isOverflowOpen, setIsOverflowOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const overflowChip = useRef<ComponentRef<typeof View>>(null);
   const { all, overflowCount, visible } = orderOutpostLine(outposts);
   const filteredOutposts = filterOutposts(all, query);
   const choose = (target: FlyoutTarget) => {
@@ -87,6 +88,7 @@ export function OutpostLine({
             accessibilityLabel={`Show ${overflowCount} more outposts`}
             accessibilityRole="button"
             onPress={() => setIsOverflowOpen((open) => !open)}
+            ref={overflowChip}
             style={(state) => [
               styles.control,
               styles.chip,
@@ -137,7 +139,11 @@ export function OutpostLine({
                 accessibilityLabel={outpost.name}
                 accessibilityRole="button"
                 key={outpost.id}
-                onPress={() => choose({ id: outpost.id, kind: "outpost" })}
+                onPress={() => {
+                  // This row leaves with the list, so the chip that opened the list is where the flyout hands focus back.
+                  overflowChip.current?.focus();
+                  choose({ id: outpost.id, kind: "outpost" });
+                }}
                 style={(state) => [styles.item, handCursor, isHovered(state) && styles.hovered]}
               >
                 {outpost.pinnedAt !== null ? <View style={styles.pinDot} /> : null}
