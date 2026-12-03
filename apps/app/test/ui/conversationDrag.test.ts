@@ -12,9 +12,8 @@ describe("what a dragged conversation carries", () => {
     expect(conversationOfPayload(payload)).toEqual({ missionId: "quest-1", threadId: "thread-9" });
   });
 
-  it("gives back no quest for a conversation picked up where the open quest is the only one it can belong to", () => {
-    const payload = conversationPayloadOf({ missionId: null, threadId: "thread-9" });
-    expect(conversationOfPayload(payload)).toEqual({ missionId: null, threadId: "thread-9" });
+  it("reads nothing from a payload that names no quest, since it could belong to any window's quest", () => {
+    expect(conversationOfPayload("\nthread-9")).toBeNull();
   });
 
   it("reads nothing from an empty or a thread-less payload", () => {

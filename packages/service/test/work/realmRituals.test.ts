@@ -70,6 +70,26 @@ describe("making a Ritual in the Realm in view", () => {
     }).pipe(Effect.provide(layer));
   });
 
+  it.live("puts a Ritual whose folder is already an Outpost in that Outpost's Realm, whatever Realm is named", () => {
+    const { home, layer } = setUp();
+    return Effect.gen(function* () {
+      const pro = yield* makeRealm("Pro");
+      yield* call({ _tag: "CreateOutpost", name: "work", path: join(home, "app"), realmId: pro.id });
+      yield* call({ ...request(defaultRealmId), workspacePath: join(home, "app") });
+      expect((yield* call({ _tag: "ListRituals", realmId: pro.id })).map((ritual) => ritual.title)).toEqual(["Digest"]);
+      expect(yield* call({ _tag: "ListRituals", realmId: defaultRealmId })).toEqual([]);
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.live("puts a Ritual whose folder becomes a new Outpost in the Realm named", () => {
+    const { home, layer } = setUp();
+    return Effect.gen(function* () {
+      const pro = yield* makeRealm("Pro");
+      yield* call({ ...request(pro.id), workspacePath: join(home, "app") });
+      expect((yield* call({ _tag: "ListRituals", realmId: pro.id })).map((ritual) => ritual.title)).toEqual(["Digest"]);
+    }).pipe(Effect.provide(layer));
+  });
+
   it.live("keeps the default Realm for a request from an older client that names none", () => {
     const { layer } = setUp();
     return Effect.gen(function* () {

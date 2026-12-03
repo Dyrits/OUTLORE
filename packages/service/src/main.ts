@@ -4,7 +4,14 @@ import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 import { defaultStunServers } from "@outlore/channel";
 import { Cause, Config, Effect, Exit, Layer, Predicate, Record } from "effect";
-import { Harness, modelsDevSourceLayer, noPriceSourceLayer, sandboxProblem, vaultFolderOf } from "./core/index.ts";
+import {
+  errorMessageOf,
+  Harness,
+  modelsDevSourceLayer,
+  noPriceSourceLayer,
+  sandboxProblem,
+  vaultFolderOf,
+} from "./core/index.ts";
 import {
   commandEnvVarOf,
   defaultCommandOf,
@@ -128,5 +135,8 @@ const program = Effect.gen(function* () {
 Effect.runFork(program).addObserver((exit) => {
   // The cause in full, so a startup failure says why in the desktop app's log.
   console.error("Outlore service stopped", Exit.isFailure(exit) ? Cause.pretty(exit.cause) : exit);
+  // The desktop app shows these words when the service never listened, such as for a store it refuses (storeProtection.ts); an installed app's log is not within the owner's reach.
+  if (Exit.isFailure(exit))
+    parentPort?.postMessage({ message: errorMessageOf(Cause.squash(exit.cause)), type: "failed" });
   process.exit(1);
 });

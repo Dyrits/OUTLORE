@@ -12,7 +12,7 @@ import type { useThreadConversation } from "./useThreadConversation";
 
 type Navigation = Pick<
   Parameters<typeof EntryView>[0],
-  "canOpenAside" | "channel" | "onOpenMission" | "onSelectThread"
+  "canOpenAside" | "channel" | "missionId" | "onOpenMission" | "onSelectThread"
 >;
 type Thread = MissionDetail["thread"];
 type Conversation = ReturnType<typeof useThreadConversation>;

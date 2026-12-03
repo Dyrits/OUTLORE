@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { app, type BrowserWindow, utilityProcess } from "electron";
 import { appVersionOf } from "./appVersion.ts";
+import { waitForServicePort } from "./servicePort.ts";
 import { answerServiceUpdates, type ServiceUpdates } from "./serviceUpdates.ts";
 import { whisperExecutable } from "./whisper.ts";
 
@@ -40,13 +41,8 @@ export const startService = ({ dataDirectory, here, token, updates }: ServiceSta
   app.on("will-quit", () => service.kill());
   // A paired device may ask this host to update; the service cannot reach the updater, so it asks here.
   const answerUpdates = answerServiceUpdates(updates, (message) => service.postMessage(message));
-  return new Promise<string>((resolve, reject) => {
-    service.once("exit", (code) => reject(new Error(`The service exited with code ${code}`)));
-    service.on("message", (message: { type?: string; port?: number }) => {
-      answerUpdates(message);
-      if (message.type === "ready") resolve(`ws://127.0.0.1:${message.port}/?token=${token}`);
-    });
-  });
+  service.on("message", answerUpdates);
+  return waitForServicePort(service).then((port) => `ws://127.0.0.1:${port}/?token=${token}`);
 };
 
 /** Loads the app's screens into the window, waiting for a dev server that may still be starting; resolves false when it never answers. */

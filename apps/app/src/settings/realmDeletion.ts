@@ -1,4 +1,5 @@
 import type { RealmDeletePreview } from "@outlore/contracts";
+import { RequestFailed } from "../foundation/client";
 import { isEmptyRealmPreview } from "./realmSettingsRules";
 
 /**
@@ -12,4 +13,23 @@ export const startRealmDeletion = async (host: {
   if (!isEmptyRealmPreview(preview)) return preview;
   await host.remove(preview);
   return null;
+};
+
+/**
+ * Deletes a Realm naming the counts the owner confirmed (realm-workspaces, Realms) and answers null; when it holds something else by now, deletes nothing and answers the fresh counts to review with the host's refusal.
+ */
+export const confirmRealmDeletion = async (
+  host: {
+    readonly preview: () => Promise<RealmDeletePreview>;
+    readonly remove: (counts: RealmDeletePreview) => Promise<unknown>;
+  },
+  confirmed: RealmDeletePreview,
+): Promise<{ readonly counts: RealmDeletePreview; readonly notice: string } | null> => {
+  try {
+    await host.remove(confirmed);
+    return null;
+  } catch (reason) {
+    if (!(reason instanceof RequestFailed) || reason.error.kind !== "StaleVersion") throw reason;
+    return { counts: await host.preview(), notice: reason.message };
+  }
 };

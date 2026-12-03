@@ -4,8 +4,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { Button } from "../ui/button";
-import { startRealmDeletion } from "./realmDeletion";
-import { realmDeleteWarningOf } from "./realmSettingsRules";
+import { confirmRealmDeletion, startRealmDeletion } from "./realmDeletion";
+import { realmDeleteConfirmLabelOf, realmDeleteWarningOf } from "./realmSettingsRules";
 import { SettingsCard } from "./settingsParts";
 
 /** Deletes a Realm: an empty one at once, one that holds anything after its exact counts are confirmed, the last never. */
@@ -26,7 +26,10 @@ export function RealmDeleteCard({
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setBusy] = useState(false);
   // The delete names the counts the owner saw, so a Realm that gained content since is left alone.
-  const remove = (counts: RealmDeletePreview) => client.request({ _tag: "DeleteRealm", counts, realmId: realm.id });
+  const host = {
+    preview: () => client.request({ _tag: "PreviewRealmDelete", realmId: realm.id }),
+    remove: (counts: RealmDeletePreview) => client.request({ _tag: "DeleteRealm", counts, realmId: realm.id }),
+  };
   const run = (work: () => Promise<RealmDeletePreview | null>) => {
     setBusy(true);
     setError(null);
@@ -40,11 +43,14 @@ export function RealmDeleteCard({
       )
       .finally(() => setBusy(false));
   };
-  const start = () =>
-    run(() =>
-      startRealmDeletion({ preview: () => client.request({ _tag: "PreviewRealmDelete", realmId: realm.id }), remove }),
-    );
-  const confirm = (confirmed: RealmDeletePreview) => run(() => remove(confirmed).then(() => null));
+  const start = () => run(() => startRealmDeletion(host));
+  const confirm = (confirmed: RealmDeletePreview) =>
+    run(async () => {
+      const refused = await confirmRealmDeletion(host, confirmed);
+      if (refused === null) return null;
+      setError(refused.notice);
+      return refused.counts;
+    });
   return (
     <SettingsCard
       icon="hourglass"
@@ -67,8 +73,16 @@ export function RealmDeleteCard({
         <View style={local.confirmation}>
           <Text style={styles.body}>{realmDeleteWarningOf(preview, realm.name)}</Text>
           <View style={local.actions}>
-            <Button isDisabled={isBusy} label="Delete and archive" onPress={() => confirm(preview)} />
-            <Button isDisabled={isBusy} isPrimary={false} label="Cancel" onPress={() => setPreview(null)} />
+            <Button isDisabled={isBusy} label={realmDeleteConfirmLabelOf(preview)} onPress={() => confirm(preview)} />
+            <Button
+              isDisabled={isBusy}
+              isPrimary={false}
+              label="Cancel"
+              onPress={() => {
+                setError(null);
+                setPreview(null);
+              }}
+            />
           </View>
         </View>
       )}
