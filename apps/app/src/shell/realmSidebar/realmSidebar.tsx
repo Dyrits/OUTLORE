@@ -11,6 +11,7 @@ import type {
 import { type ElementRef, type ReactNode, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, type StyleProp, Text, View, type ViewStyle } from "react-native";
 import { CrestView } from "../../crest";
+import type { SidebarSide } from "../../foundation/sidebarPreferenceRules";
 import { useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { SettingsIcon } from "../../ui/settingsIcons";
@@ -71,6 +72,8 @@ export type RealmSidebarProps = {
   readonly selectedMissionId?: MissionId | null;
   readonly selectedOutpostId?: WorkspaceId | null;
   readonly selectedThreadId?: ThreadId | null;
+  /** The window edge the sidebar stands at, away from which its flyouts open. */
+  readonly side?: SidebarSide;
   /** The style that frames the sidebar, such as an island's. */
   readonly frameStyle?: StyleProp<ViewStyle>;
   /** The usage ring in the header, which opens the host's usage details. */
@@ -111,6 +114,7 @@ export function RealmSidebar({
   selectedMissionId = null,
   selectedOutpostId = null,
   selectedThreadId = null,
+  side = "left",
   usageSlot = null,
 }: RealmSidebarProps) {
   const { colors } = useTheme();
@@ -251,6 +255,7 @@ export function RealmSidebar({
           missions={missions}
           onClose={() => setFlyout(null)}
           onOpenMission={onOpenMission}
+          side={side}
           target={flyout}
           title={flyoutTitleOf(flyout, outpostItems)}
         />

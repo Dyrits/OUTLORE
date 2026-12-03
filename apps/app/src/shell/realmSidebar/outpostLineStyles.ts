@@ -53,6 +53,8 @@ export const useOutpostLineStyles = makeThemedStyles((colors) => ({
     top: 8,
     width: 300,
   },
+  // Beside a sidebar at the right edge, the flyout opens leftward, over the panes, instead of past the window.
+  flyoutAtRight: { left: "auto", marginLeft: 0, marginRight: 8, right: "100%" },
   heading: {
     color: colors.textMuted,
     fontFamily: fonts.sans,

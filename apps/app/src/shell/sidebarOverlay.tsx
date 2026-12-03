@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { useIslandFrame } from "../foundation/islands";
 import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
 import { makeThemedStyles } from "../foundation/theme";
+import { overlayPanelId } from "./sidebarMode";
 
 // The panel is moved off the window with a transform, not unmounted: the sidebar keeps its folds and its open dialogs
 // (a new outpost, a confirmation of a move) when the pointer leaves, and a dialog is not closed under the owner's hand.
@@ -32,6 +33,7 @@ export function SidebarOverlay({
   return (
     <View
       accessibilityElementsHidden={!isOpen}
+      nativeID={overlayPanelId}
       style={[
         local.panel,
         side === "left" ? local.left : local.right,

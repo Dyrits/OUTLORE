@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   hotZoneWidth,
+  isDismissingPress,
   isOutsideOverlay,
   overlayDelays,
   overlayWishOf,
@@ -9,6 +10,7 @@ import {
 
 const base = {
   isOpen: false,
+  isOverContent: false,
   isResizing: false,
   panelWidth: 300,
   side: "left",
@@ -93,5 +95,18 @@ describe("where the sidebar stands", () => {
   it("is docked in the docked mode, pinned or not", () => {
     expect(sidebarPlacementOf({ isPinned: false, mode: "docked" })).toBe("docked");
     expect(sidebarPlacementOf({ isPinned: true, mode: "docked" })).toBe("docked");
+  });
+});
+
+describe("pointing at what the overlay sidebar draws beside itself", () => {
+  const onFlyout = { ...base, isOpen: true, isOverContent: true, x: 420 } as const;
+
+  it("keeps the sidebar open over a flyout past its width", () => {
+    expect(overlayWishOf(onFlyout)).toBe("stay");
+  });
+
+  it("leaves the sidebar open on a press there, and puts it away on a press elsewhere past it", () => {
+    expect(isDismissingPress(onFlyout)).toBe(false);
+    expect(isDismissingPress({ ...onFlyout, isOverContent: false })).toBe(true);
   });
 });

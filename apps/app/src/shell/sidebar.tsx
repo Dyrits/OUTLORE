@@ -4,6 +4,7 @@ import { type DimensionValue, View } from "react-native";
 import { CrestSwitcher } from "../crest";
 import type { ServiceClient } from "../foundation/client";
 import { useIslandFrame } from "../foundation/islands";
+import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
 import { useRealmCreation } from "../realmManagement";
 import { realmKeyOf, useOpenInStartingRealm, useRealms, useStartEmptyQuest } from "../realms";
@@ -29,6 +30,8 @@ export type SidebarProps = {
   /** Opens an errand of a quest. */
   onOpenThread: (missionId: MissionId, threadId: ThreadId) => void;
   hasLeftDivider?: boolean;
+  /** The window edge the sidebar stands at, away from which its flyouts open; the left one while none is given. */
+  side?: SidebarSide;
   /** Whether the Workshop (Settings) is the screen shown, which its button shows. */
   isWorkshopOpen: boolean;
   /** Opens the Workshop, or from it goes back to where the owner was before. */
@@ -85,6 +88,7 @@ function SidebarOfRealm({
   onWorkshop,
   openMission,
   openThread,
+  side = "left",
   width,
 }: SidebarProps) {
   const rail = useRailStyles();
@@ -113,7 +117,8 @@ function SidebarOfRealm({
     tryRequest(openInStartingRealm(creation, (started) => onOpenMission(started.missionId)));
   };
   return (
-    <View style={{ width }}>
+    // Above the panes drawn after it, so a flyout shows over them; the handle and the resizer on its edge stay above.
+    <View style={{ width, zIndex: 1 }}>
       <RealmSidebar
         activity={activity}
         bottomSlot={
@@ -161,6 +166,7 @@ function SidebarOfRealm({
         realmName={activeRealm.name}
         selectedMissionId={openMission}
         selectedThreadId={openThread}
+        side={side}
         usageSlot={<SidebarUsage client={client} />}
       />
       {isCreating && (

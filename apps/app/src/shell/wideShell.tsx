@@ -126,10 +126,12 @@ export function WideShell({
   const isPaneRow = hasPanes && ritualForm === null;
   const panelStyle =
     islands === null ? hasLeftRail && local.panelDivider : isPaneRow ? local.panelOfIslands : islands.island;
-  const sidebar = <Sidebar {...sidebarProps} hasLeftDivider={hasRightRail} width={railWidth} />;
+  const sidebar = (
+    <Sidebar {...sidebarProps} hasLeftDivider={hasRightRail} side={hasRightRail ? "right" : "left"} width={railWidth} />
+  );
   const floatingSidebar = (
     <SidebarOverlay isOpen={overlay.isOpen} side={side} width={railWidth}>
-      <Sidebar {...overlayProps} width={railWidth} />
+      <Sidebar {...overlayProps} side={side} width={railWidth} />
       <EdgeResizer
         label="Resize the sidebar"
         leastWidth={minRailWidth}

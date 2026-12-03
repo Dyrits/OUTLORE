@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
-import { isOutsideOverlay, overlayDelays, overlayWishOf } from "./sidebarMode";
+import { isDismissingPress, isOutsideOverlay, overlayDelays, overlayPanelId, overlayWishOf } from "./sidebarMode";
+
+/** Whether an event's target is the panel or inside it, which a flyout drawn beside the panel is. */
+const isPanelContent = (target: EventTarget | null) =>
+  target instanceof Element && target.closest(`#${overlayPanelId}`) !== null;
 
 /** What the frame needs of the overlay sidebar: whether it shows, how to put it away, and the resize flag. */
 export type SidebarOverlay = {
@@ -58,22 +62,24 @@ export function useSidebarOverlay(input: {
     if (!isEnabled) set(false);
     if (!isEnabled || typeof document === "undefined") return;
     /** Applies what the pointer asks, after its delay; a pointer that goes back before the delay cancels it. */
-    const follow = (x: number | null) => {
+    const follow = (x: number | null, isOverContent: boolean) => {
       const geometry = { ...latest.current, x };
-      const wish = overlayWishOf({ ...geometry, ...state.current });
-      if (state.current.isOpen && x !== null && !isOutsideOverlay({ ...geometry, x })) state.current.hasEntered = true;
+      const wish = overlayWishOf({ ...geometry, ...state.current, isOverContent });
+      if (state.current.isOpen && x !== null && (isOverContent || !isOutsideOverlay({ ...geometry, x })))
+        state.current.hasEntered = true;
       if (wish === "stay") return clear();
       // A panel opened by hand waits for the pointer to visit it before it can close by leaving.
       if (wish === "close" && !state.current.hasEntered) return;
       schedule(wish === "open", wish === "open" ? overlayDelays.open : overlayDelays.close);
     };
     const onMove = (event: PointerEvent) => {
-      if (event.pointerType === "mouse") follow(event.clientX);
+      if (event.pointerType === "mouse") follow(event.clientX, isPanelContent(event.target));
     };
-    const onLeave = () => follow(null);
+    const onLeave = () => follow(null, false);
     const onDown = (event: PointerEvent) => {
       const geometry = { ...latest.current, x: event.clientX };
-      if (state.current.isOpen && isOutsideOverlay(geometry)) set(false);
+      if (state.current.isOpen && isDismissingPress({ ...geometry, isOverContent: isPanelContent(event.target) }))
+        set(false);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape" && state.current.isOpen) set(false);

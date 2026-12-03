@@ -102,10 +102,13 @@ export const useRealmSidebarStyles = makeThemedStyles((colors) => ({
   realmName: { color: colors.text, fontFamily: fonts.sans, fontSize: 15, fontWeight: "700" },
   root: { flex: 1, zIndex: 10 },
   search: {
+    alignItems: "center",
     backgroundColor: colors.control,
     borderColor: colors.edge,
     borderRadius: radii.xl,
     borderWidth: 1,
+    flexDirection: "row",
+    gap: 8,
     justifyContent: "space-between",
     marginHorizontal: 10,
     marginTop: 6,

@@ -6,6 +6,9 @@ import type { SidebarMode, SidebarSide } from "../foundation/sidebarPreferenceRu
 /** How far from the window's edge the pointer opens the sidebar, in pixels. */
 export const hotZoneWidth = 6;
 
+/** The DOM id of the overlay sidebar's panel, whose contents count as the panel wherever they are drawn. */
+export const overlayPanelId = "outlore-sidebar-overlay";
+
 /**
  * How long the pointer waits before the overlay opens or closes, in milliseconds. Opening waits longer so that a stray
  * pointer crossing the edge does not trigger it; closing is quicker, with a short grace for a pointer that slips out.
@@ -26,14 +29,21 @@ const distanceFromEdge = ({ side, windowWidth, x }: Geometry & { x: number }) =>
 export const isOutsideOverlay = (geometry: Geometry & { x: number }): boolean =>
   distanceFromEdge(geometry) > geometry.panelWidth;
 
+/** Whether a press dismisses the open panel: one past it that falls on nothing the panel draws beside itself. */
+export const isDismissingPress = (input: Geometry & { isOverContent: boolean; x: number }): boolean =>
+  !input.isOverContent && isOutsideOverlay(input);
+
 /**
  * What the pointer asks of the overlay. Shut, it opens at the edge. Open, it closes when the pointer goes past the
- * panel or out of the window, except while the panel's own edge is dragged, which keeps it open: the resizer is in it.
+ * panel or out of the window, except over something the panel draws beside itself, such as a flyout, and while the
+ * panel's own edge is dragged, which keeps it open: the resizer is in it.
  */
-export const overlayWishOf = (input: Geometry & { isOpen: boolean; isResizing: boolean }): OverlayWish => {
+export const overlayWishOf = (
+  input: Geometry & { isOpen: boolean; isOverContent: boolean; isResizing: boolean },
+): OverlayWish => {
   const { x } = input;
   if (input.isOpen) {
-    if (input.isResizing) return "stay";
+    if (input.isResizing || input.isOverContent) return "stay";
     if (x === null) return "close";
     return isOutsideOverlay({ ...input, x }) ? "close" : "stay";
   }

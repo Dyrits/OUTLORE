@@ -1,5 +1,6 @@
 import type { MissionId, MissionSummary } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
+import type { SidebarSide } from "../../foundation/sidebarPreferenceRules";
 import { stateLabels } from "../../foundation/theme";
 import { ConversationDragSource } from "../../ui/conversationDrag";
 import { handCursor, isHovered } from "../../ui/pointer";
@@ -20,6 +21,8 @@ export type OutpostFlyoutProps = {
   readonly onOpenMission: (missionId: MissionId) => void;
   readonly onSeeAll?: (() => void) | undefined;
   readonly onTogglePin?: (() => void) | undefined;
+  /** The window edge the sidebar stands at, away from which the flyout opens. */
+  readonly side?: SidebarSide;
   readonly target: FlyoutTarget;
   readonly title: string;
 };
@@ -35,6 +38,7 @@ export function OutpostFlyout({
   onOpenMission,
   onSeeAll,
   onTogglePin,
+  side = "left",
   target,
   title,
 }: OutpostFlyoutProps) {
@@ -62,7 +66,11 @@ export function OutpostFlyout({
     { isPrimary: false, label: seeAllLabel ?? "See all", onPress: seeAllLabel === null ? undefined : onSeeAll },
   ].flatMap((action) => (action.onPress === undefined ? [] : [{ ...action, onPress: action.onPress }]));
   return (
-    <View accessibilityLabel={`${title} flyout`} ref={frameRef} style={styles.flyout}>
+    <View
+      accessibilityLabel={`${title} flyout`}
+      ref={frameRef}
+      style={[styles.flyout, side === "right" && styles.flyoutAtRight]}
+    >
       <View style={styles.panelHeader}>
         <Text numberOfLines={1} style={styles.panelTitle}>
           {title}
