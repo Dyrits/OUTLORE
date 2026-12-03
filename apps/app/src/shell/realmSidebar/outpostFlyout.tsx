@@ -7,6 +7,7 @@ import { StateIndicator } from "../../ui/stateMarks";
 import { useEscapeKey } from "./escapeKey";
 import { type FlyoutTarget, flyoutMissionsOf, seeAllLabelOf } from "./flyoutRules";
 import { useOutpostLineStyles } from "./outpostLineStyles";
+import { useFocusReturn } from "./useFocusReturn";
 
 /** The flyout's place and quests, and the actions it offers, each left out when it is not given. */
 export type OutpostFlyoutProps = {
@@ -38,12 +39,17 @@ export function OutpostFlyout({
   title,
 }: OutpostFlyoutProps) {
   const styles = useOutpostLineStyles();
-  useEscapeKey(true, onClose);
+  const { frameRef, returnFocus } = useFocusReturn(target.kind === "outpost" ? target.id : target.kind);
+  const close = () => {
+    returnFocus();
+    onClose();
+  };
+  useEscapeKey(true, close);
   const { items, total } = flyoutMissionsOf(missions, target);
   const seeAllLabel = seeAllLabelOf(total, items.length);
   const done = (action: () => void) => () => {
     action();
-    onClose();
+    close();
   };
   const actions = [
     { isPrimary: true, label: "New quest", onPress: onNewQuest },
@@ -56,7 +62,7 @@ export function OutpostFlyout({
     { isPrimary: false, label: seeAllLabel ?? "See all", onPress: seeAllLabel === null ? undefined : onSeeAll },
   ].flatMap((action) => (action.onPress === undefined ? [] : [{ ...action, onPress: action.onPress }]));
   return (
-    <View accessibilityLabel={`${title} flyout`} style={styles.flyout}>
+    <View accessibilityLabel={`${title} flyout`} ref={frameRef} style={styles.flyout}>
       <View style={styles.panelHeader}>
         <Text numberOfLines={1} style={styles.panelTitle}>
           {title}
@@ -72,12 +78,7 @@ export function OutpostFlyout({
             <Text style={styles.muted}>{isPinned ? "Unpin" : "Pin"}</Text>
           </Pressable>
         )}
-        <Pressable
-          accessibilityLabel={`Close ${title}`}
-          accessibilityRole="button"
-          onPress={onClose}
-          style={handCursor}
-        >
+        <Pressable accessibilityLabel={`Close ${title}`} accessibilityRole="button" onPress={close} style={handCursor}>
           <Text style={styles.muted}>Close</Text>
         </Pressable>
       </View>

@@ -115,8 +115,10 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
   };
 
   const markActiveRealm = (): (() => boolean) => {
+    const { hostId } = snapshot.activeRealm;
     const marked = realmKeyOf(snapshot.activeRealm);
-    return () => realmKeyOf(snapshot.activeRealm) === marked;
+    const isHostChosen = () => !connection.readChosenHostId || hostKeyOf(connection.readChosenHostId()) === hostId;
+    return () => realmKeyOf(snapshot.activeRealm) === marked && isHostChosen();
   };
 
   const updateActiveTheme = (theme: RealmTheme) => updateAppearance({ theme });

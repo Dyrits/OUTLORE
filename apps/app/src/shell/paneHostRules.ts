@@ -5,6 +5,7 @@ import { type Arrangement, canDropOnEdgeOf, type DropEdge, type OpenResult, pane
 import { childStatusOf } from "./childNotches";
 import { inOutpostOf } from "./outpostRoster";
 import { channelId, starterId } from "./paneIds";
+import { type PaneMoveItem, paneMoveItemsOf } from "./paneMoves";
 import { childPartsOf } from "./paneNotches";
 import type { NotchPart } from "./paneStrip";
 
@@ -15,6 +16,7 @@ export type PaneKind = "channel" | "starter" | "quest" | "errand";
 export type PaneMenuItem =
   | { readonly action: "split-down"; readonly label: "Split down" }
   | { readonly action: "split-right"; readonly label: "Split right" }
+  | PaneMoveItem
   | { readonly action: "reopen-closed"; readonly label: "Reopen last closed pane" }
   | { readonly action: "pin"; readonly label: "Pin" }
   | { readonly action: "unpin"; readonly label: "Unpin" }
@@ -83,21 +85,26 @@ export const paneMenuItemsOf = ({
   canSplitDown,
   canSplitRight,
   hasClosedPanes,
+  movableEdges,
   paneKind,
   pinLabel,
 }: {
   canSplitDown: boolean;
   canSplitRight: boolean;
   hasClosedPanes: boolean;
+  /** The sides the pane can move toward. */
+  movableEdges: ReadonlyArray<DropEdge>;
   paneKind: PaneKind;
   /** The label of the quest's Pin action, or null when the pane's menu leaves the quest's Pin out. */
   pinLabel: "Pin" | "Unpin" | null;
 }): ReadonlyArray<PaneMenuItem> => {
   const close: PaneMenuItem = { action: "close", label: "Close pane" };
-  if (paneKind === "channel" || paneKind === "starter") return [close];
+  const moves = paneMoveItemsOf(movableEdges);
+  if (paneKind === "channel" || paneKind === "starter") return [...moves, close];
   const items: Array<PaneMenuItem> = [];
   if (canSplitRight) items.push({ action: "split-right", label: "Split right" });
   if (canSplitDown) items.push({ action: "split-down", label: "Split down" });
+  items.push(...moves);
   if (hasClosedPanes) items.push({ action: "reopen-closed", label: "Reopen last closed pane" });
   if (pinLabel === "Pin") items.push({ action: "pin", label: pinLabel });
   if (pinLabel === "Unpin") items.push({ action: "unpin", label: pinLabel });
@@ -157,7 +164,10 @@ export const replacedNoticeOf = (
     ? null
     : `Opened ${titleOf(openedPaneId)} in place of ${titleOf(result.replacedPaneId)}, the least recently used pane`;
 
-/** The edge of a pane a dropped conversation lands on: the side its point stands nearest. */
+/**
+ * The edge of a pane a drop lands on: the side its point stands nearest as a share of the pane's size, so each edge takes
+ * a quarter of the pane whatever its shape.
+ */
 export const dropEdgeOf = (
   x: number,
   y: number,

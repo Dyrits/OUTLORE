@@ -139,6 +139,8 @@ export function DesktopQuickOpen({
   }, [dispatch, isVisible, onOpen, platform]);
 
   const close = () => {
+    // A refusal that was seen goes with the window, or it would greet the next opening, in whatever Realm.
+    setFailure(null);
     setIsChoosingOutpost(false);
     onClose();
   };
@@ -160,11 +162,15 @@ export function DesktopQuickOpen({
 
   const startQuest = (outpostId: string | null) => {
     const creation = client.request(emptyQuestRequest(outpostId === null ? null : WorkspaceId.make(outpostId)));
-    openInStartingRealm(creation, (started) => onOpenMission(started.missionId)).catch((reason) => {
-      // The window is already away; the refusal is shown where the action was chosen.
-      setFailure(messageOf(reason));
-      onOpen();
-    });
+    void openInStartingRealm(
+      creation,
+      (started) => onOpenMission(started.missionId),
+      (reason) => {
+        // The window is already away; the refusal is shown where the action was chosen.
+        setFailure(messageOf(reason));
+        onOpen();
+      },
+    );
   };
 
   const run = (entry: QuickOpenEntry, command: QuickOpenCommand) => {

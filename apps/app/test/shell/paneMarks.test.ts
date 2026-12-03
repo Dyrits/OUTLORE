@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { leafOf, openPane } from "../../src/shell/arrangement";
+import { layoutOf, leafOf, openPane, splitDown } from "../../src/shell/arrangement";
 import { channelId } from "../../src/shell/paneIds";
-import { notchesWithChannelOf, paneControlsOf } from "../../src/shell/paneMarks";
+import { notchesWithChannelOf, paneControlsOf, rowEndPaneIdsOf } from "../../src/shell/paneMarks";
 
-const shared = { hasClosedPanes: false, hasMultiplePanes: false, hasQuest: true, pinLabel: "Pin" as const };
+const shared = { hasClosedPanes: false, hasMultiplePanes: false, hasQuest: true, pinLabel: "Pin" as const, slots: [] };
 
 describe("offering a split in a pane's header", () => {
   it("offers both while the tree has room", () => {
@@ -39,5 +39,25 @@ describe("keeping the channel one press away", () => {
   it("adds nothing while the channel is in the tree or no pane is shown", () => {
     expect(notchesWithChannelOf(folded, { firstShownPaneId: "quest", isChannelAway: false })).toBe(folded);
     expect(notchesWithChannelOf(folded, { firstShownPaneId: undefined, isChannelAway: true })).toBe(folded);
+  });
+});
+
+describe("placing the controls that open a pane's children", () => {
+  const endsOf = (tree: Parameters<typeof layoutOf>[0]) => [
+    ...rowEndPaneIdsOf(layoutOf(tree, [], { height: 800, width: 4001 }).slots),
+  ];
+
+  it("takes the last pane of a row", () => {
+    expect(endsOf(openPane(leafOf("quest"), "quest", "errand"))).toEqual(["errand"]);
+  });
+
+  it("takes the pane that ends each row", () => {
+    expect(endsOf(splitDown(leafOf("quest"), "quest", "errand"))).toEqual(["quest", "errand"]);
+    const threeColumns = openPane(openPane(leafOf("channel"), "channel", "quest"), "quest", "errand");
+    expect(endsOf(splitDown(threeColumns, "errand", "below"))).toEqual(["errand", "below"]);
+  });
+
+  it("takes none while no pane is shown", () => {
+    expect([...rowEndPaneIdsOf([])]).toEqual([]);
   });
 });

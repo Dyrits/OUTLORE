@@ -4,7 +4,13 @@ import { messageOf, type ServiceClient } from "../foundation/client";
 import { useEmptyQuestRequest, useOpenInStartingRealm } from "../realms";
 
 /** Starts an empty quest in an Outpost, or in the active Realm's Borderlands, one request at a time. */
-export function useStartQuest(client: ServiceClient, outpostId: WorkspaceId | null, onOpen: (id: MissionId) => void) {
+export function useStartQuest(
+  client: ServiceClient,
+  outpostId: WorkspaceId | null,
+  onOpen: (id: MissionId) => void,
+  /** Hears of a refused start, for a caller whose place to show the refusal is closed by then. */
+  onRefused: (() => void) | null = null,
+) {
   const emptyQuestRequest = useEmptyQuestRequest();
   const openInStartingRealm = useOpenInStartingRealm();
   const pending = useRef(false);
@@ -19,10 +25,11 @@ export function useStartQuest(client: ServiceClient, outpostId: WorkspaceId | nu
       await openInStartingRealm(client.request(emptyQuestRequest(outpostId)), (quest) => onOpen(quest.missionId));
     } catch (reason) {
       setFailure(messageOf(reason));
+      onRefused?.();
     } finally {
       pending.current = false;
       setStarting(false);
     }
   };
-  return { failure, isStarting, start };
+  return { dismissFailure: () => setFailure(null), failure, isStarting, start };
 }

@@ -25,6 +25,7 @@ import type { QuickOpenEntry } from "./quickOpen/quickOpenRules";
  */
 export function PhoneQuickOpen({
   client,
+  failure,
   isOpen,
   onClose,
   onOpenChannel,
@@ -37,6 +38,8 @@ export function PhoneQuickOpen({
   openMissionId,
 }: {
   client: ServiceClient;
+  /** Why the last quest start was refused, shown in the sheet; null shows nothing. */
+  failure: string | null;
   isOpen: boolean;
   onClose: () => void;
   /** Opens an Outpost's channel, whose Quests tab starts a quest in it. */
@@ -106,6 +109,7 @@ export function PhoneQuickOpen({
     <QuickOpenModal
       canReopenPane={reopenableQuestIdOf(recentQuestIds, openMissionId) !== null}
       currentRealmId={activeRealmId}
+      failure={failure}
       isNarrow
       isVisible={isOpen}
       onClose={onClose}

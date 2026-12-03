@@ -53,14 +53,25 @@ const dataFolderRefusal = dataFolderRefusalOf({
   appData: realPathOf(app.getPath("appData")),
   dataDirectory: serviceFolder === undefined ? void 0 : realPathOf(serviceFolder),
 });
-if (instance.profileFolder !== null && dataFolderRefusal === null) app.setPath("userData", instance.profileFolder);
+// The profile counts as well, even with the data elsewhere: it would share the installed app's storage and single-instance lock.
+const profileFolder = serviceDataFolderOf({ dataDirectory: void 0, instance, userData: app.getPath("userData") });
+const profileRefusal =
+  profileFolder === undefined
+    ? null
+    : dataFolderRefusalOf({ appData: realPathOf(app.getPath("appData")), dataDirectory: realPathOf(profileFolder) });
+const launchRefusal =
+  dataFolderRefusal ??
+  (profileRefusal !== null
+    ? `${profileFolder} is the installed Outlore's own profile folder, and a run from source or under test would share its storage and its single-instance lock; give the run a profile of its own.`
+    : null);
+if (instance.profileFolder !== null && launchRefusal === null) app.setPath("userData", instance.profileFolder);
 // A scheme with a stable origin keeps the installed app's local storage from one launch to the next.
 protocol.registerSchemesAsPrivileged([
   { privileges: { secure: true, standard: true, stream: true, supportFetchAPI: true }, scheme: appScheme },
 ]);
 // One instance per profile: a second launch on the owner's data would run two services on one database.
-const isFirstInstance = dataFolderRefusal === null && app.requestSingleInstanceLock();
-if (!isFirstInstance && dataFolderRefusal === null) app.quit();
+const isFirstInstance = launchRefusal === null && app.requestSingleInstanceLock();
+if (!isFirstInstance && launchRefusal === null) app.quit();
 // A stop signal quits through the usual path, so will-quit stops the service too (dev.ts relaunches with it).
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => app.quit());
 
@@ -174,7 +185,7 @@ if (isFirstInstance) {
 app
   .whenReady()
   .then(() => {
-    if (dataFolderRefusal !== null) quitWith(dataFolderRefusal);
+    if (launchRefusal !== null) quitWith(launchRefusal);
   })
   .then(() => formerDataMoved)
   .then(async () => {

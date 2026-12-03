@@ -28,6 +28,7 @@ const mountAsks = (initial: Partial<Asks>) => {
     focus: ignore,
     fold: ignore,
     move: ignore,
+    moveToward: ignore,
     openChannelQuest: ignore,
     openChannelThread: ignore,
     openList: (paneId) => heard.push(`list ${paneId}`),
