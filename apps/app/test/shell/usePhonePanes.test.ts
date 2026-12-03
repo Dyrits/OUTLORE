@@ -1,8 +1,15 @@
 import { MissionId, ThreadId, ThreadSummary } from "@outlore/contracts";
 import { Schema } from "effect";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createMemoryArrangementStorage, leafOf, openPane, saveArrangement } from "../../src/shell/arrangement";
+import {
+  createMemoryArrangementStorage,
+  leafOf,
+  loadArrangement,
+  openPane,
+  saveArrangement,
+} from "../../src/shell/arrangement";
 import type { Location, NavigationEvent } from "../../src/shell/location";
+import { channelId } from "../../src/shell/paneIds";
 import { type PhoneQuestDetail, usePhonePanes } from "../../src/shell/usePhonePanes";
 import { connectFakeHost, makeRealm } from "../fixtures/fakeRealmHost";
 import { mountRealmWindow } from "../fixtures/mountedRealmWindow";
@@ -61,7 +68,8 @@ const mountPanes = async () => {
   cleanups.push(mounted.unmount, () => host.client.close());
   const openQuest = (id: string) =>
     mounted.perform((view) => view.dispatch({ id: null, missionId: MissionId.make(id), type: "thread" }));
-  return { mounted, openQuest };
+  const savedPanesOf = (id: string) => loadArrangement("studio", id);
+  return { mounted, openQuest, savedPanesOf };
 };
 
 describe("showing the panes sheet of the quest on show", () => {
@@ -78,5 +86,38 @@ describe("showing the panes sheet of the quest on show", () => {
     await openQuest("single");
     expect(mounted.viewOf().extra.isSheetOpen).toBe(false);
     expect(mounted.viewOf().extra.sheetTitle).toBeNull();
+  });
+});
+
+describe("keeping the record behind the pane the phone shows", () => {
+  it("shows the quest with no thread chosen when its own row is picked", async () => {
+    const { mounted, openQuest } = await mountPanes();
+    await openQuest("split");
+    await mounted.perform((view) => view.extra.openPane("top-split"));
+    expect(mounted.viewOf().location.openThread).toBeNull();
+    expect(mounted.viewOf().extra.isSheetOpen).toBe(false);
+  });
+
+  it("records the errand opened after a saved split lost a deleted one", async () => {
+    const { mounted, openQuest, savedPanesOf } = await mountPanes();
+    saveArrangement("studio", "split", {
+      arrangement: openPane(leafOf("top-split"), "top-split", "deleted"),
+      folded: [],
+      recency: ["deleted", "top-split"],
+    });
+    await openQuest("split");
+    await mounted.perform((view) =>
+      view.dispatch({ id: ThreadId.make("errand"), missionId: MissionId.make("split"), type: "thread" }),
+    );
+    expect(savedPanesOf("split")?.arrangement).toEqual(leafOf("errand"));
+  });
+
+  it("restores the pane left beside the channel without writing the quest's own pane over it", async () => {
+    const { openQuest, savedPanesOf } = await mountPanes();
+    const arrangement = openPane(leafOf(channelId), channelId, "errand");
+    saveArrangement("studio", "split", { arrangement, folded: ["errand"], recency: [channelId, "errand"] });
+    await openQuest("split");
+    expect(savedPanesOf("split")?.arrangement).toEqual(arrangement);
+    expect(savedPanesOf("split")?.folded).toEqual(["errand"]);
   });
 });

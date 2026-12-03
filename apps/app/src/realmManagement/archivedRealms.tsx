@@ -14,12 +14,19 @@ import { isErasureConfirmedFor, matchingArchivedRealmsOf } from "./archivedRealm
 export function ArchivedRealms({ client, search }: { client: ServiceClient; search: string }) {
   const styles = useStyles();
   const local = useLocalStyles();
-  const { data, error } = useServiceQuery(client, { _tag: "ListArchivedRealms" });
+  const { data, error, refresh } = useServiceQuery(client, { _tag: "ListArchivedRealms" });
   const shown = data === null ? null : matchingArchivedRealmsOf(data, search);
   return (
     <View style={local.block}>
       <Text style={styles.title}>Realms</Text>
-      {error !== null && <Text style={styles.error}>{error}</Text>}
+      {error !== null && (
+        <>
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+          <Button isPrimary={false} label="Try again" onPress={refresh} />
+        </>
+      )}
       {data === null && error === null && <Text style={styles.muted}>Reading the archived Realms…</Text>}
       {data?.length === 0 && <Text style={styles.muted}>No archived Realms.</Text>}
       {data !== null && data.length > 0 && shown?.length === 0 && (

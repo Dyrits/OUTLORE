@@ -52,6 +52,18 @@ describe("visiting a folder from a Realm", () => {
     }).pipe(Effect.provide(layer));
   });
 
+  it.live("refuses the same folder from another Realm when no outcome is asked for", () => {
+    const { home, layer } = setUp();
+    return Effect.gen(function* () {
+      const pro = yield* makeRealm("Pro");
+      const path = join(home, "app");
+      yield* visit(path, defaultRealmId);
+      const failure = yield* Effect.flip(call({ _tag: "CreateOutpost", name: "app", path, realmId: pro.id }));
+      expect(failure.message).toContain('the Outpost "app" of the Realm "Iskios"');
+      yield* call({ _tag: "CreateOutpost", name: "app", path });
+    }).pipe(Effect.provide(layer));
+  });
+
   it.live("answers as before in the Realm that holds the folder's Outpost", () => {
     const { home, layer } = setUp();
     return Effect.gen(function* () {
