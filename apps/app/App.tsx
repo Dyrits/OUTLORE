@@ -70,6 +70,7 @@ export function App() {
       isReachable={connection.status.failure === null}
       knownHostKeys={knownHostKeys}
       onChooseHost={hostMenu.onChoose}
+      readChosenHostId={connection.readHostId}
     >
       <RealmThemeBridge>
         <AppWindow connection={connection} dispatch={dispatch} hostMenu={hostMenu} location={location} />
