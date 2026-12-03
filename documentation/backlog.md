@@ -1,5 +1,8 @@
 # Backlog
 
+- **Themes with their own style, and the Crest set filtered** (owner, 2026-12-03, CHG-0933; [draft](capabilities/realm-workspaces/draft.md)).
+  Deferred by the owner as a lot of work: themes that differ in style and not only color (a sketchboard look, for one), then controlled variations; and removing the Crests of the 500 that are not kept. Keep components styleable by theme meanwhile.
+
 - **Realm workspaces: Realms on top, Outposts inside, Crests and splits** (owner, 2026-12-01; [draft](capabilities/realm-workspaces/draft.md), [sidebar mockups](art-direction/2026-12-01-realm-sidebar-options.html)).
   Built in the 0.3.0-Experimental batches (CHG-0870 to CHG-0906); what is left is the owner's live checks on desktop, web and Android. Specified and designed in CHG-0863 to CHG-0865 ([specifications](capabilities/realm-workspaces/specifications.md), [blueprint](capabilities/realm-workspaces/blueprint.md)); build in the blueprint's order, after settling its Open list.
 

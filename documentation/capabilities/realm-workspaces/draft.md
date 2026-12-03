@@ -23,10 +23,32 @@ The agreed behavior is in the [specifications](specifications.md) (CHG-0863 to C
 
 ## Open decisions
 
-None for the owner. The decisions left are technical and are the blueprint's Open list.
+The [specification challenge](../../research/realm-ui-spec-challenge-2026-12-04.md)'s questions for the owner are settled (CHG-0947, CHG-0948); its remaining findings are for the design.
+The items below were agreed and are kept here until the revision is designed.
+
+- **Three columns, agreed 2026-12-04 (CHG-0941)**: the channel, a quest panel and an errand panel, as in the specification; the two-column proposal (Q47, Q50) is dropped. Errands are read-only. Every subagent and background command stays visible if wanted.
+- **Running indicator, agreed 2026-12-04 (CHG-0941)**: shown as reply lines under the message, as today, with background commands grouped in one line such as "3 automatic replies" that opens each read-only (a command with what it runs and its output where the harness gives it); the quest does not read as resting while anything runs. The owner also noted that the way a command is run from a message today is good and is kept.
+- **Read-only errands**: agreed 2026-12-04 (CHG-0940): no message box, Stop kept, an errand's questions answered by its quest, and only what the owner alone can answer (approval, budget, a failure with no backup) shown, in the quest and the channel.
+- **Adding a quest or a Ritual by hand**: agreed 2026-12-04 (CHG-0940): a "New quest" button at the head of the quest list and a "New Ritual" button at the head of the Rituals list, and "New quest" in Quick open. Errands are still made by asking.
+- **The Outpost carries the requests, agreed 2026-12-04 (CHG-0942)**: approvals, questions, holds and failures show in the Outpost conversation and in the quest, one answer settling both, word for word; a quest's last message shows in the Outpost conversation (next item).
+- **A quest's message to its Outpost, agreed 2026-12-04 (CHG-0944)**: the last message of each finished quest turn reaches the Outpost by itself, as a normal message from the AI with a small header naming the quest (mirror of the creation line, as in Claude Projects), switchable off per quest; it always answers the message that opened the quest, and a reply to a follow-up says which message it answers; it does not wake the Outpost's Companion, since it already reads as the AI's answer. Today's "Also send to <parent>" echoes the owner's message and is a different feature.
+- **The Chronicle, agreed 2026-12-04 (CHG-0943)**: replaced on desktop and web by an Inbox listing what needs the owner across the Outposts; the phone keeps the Chronicle.
+- **Expanding a panel, agreed 2026-12-04 (CHG-0942)**: it fills the window, as in 0.2.15-Pre-Alpha; the window management stays mostly as in Pre-Alpha.
+- **Mockup**: [sidebar and panels](../../art-direction/2026-12-04-sidebar-and-panels.html), the wide window only; it predates the last agreements, and the specification wins where they differ.
+- **Status view defaults, agreed 2026-12-04 (CHG-0945)**: every status shows except Archived, Fulfilled is folded, groups with nothing in them are not listed; each status can be shown or hidden.
+- **Outpost rows, agreed 2026-12-04 (CHG-0942, CHG-0943)**: pinning, drag to reorder, and an arrow unfolding quests and errands as in Pre-Alpha, from which a quest is dragged to another Outpost.
+- **Existing Realms' Crests, agreed 2026-12-04 (CHG-0943)**: none is carried over; the owner will purge the existing Realms, so no migration of a Crest is built.
+
+## Later
+
+- Themes that differ in style as well as color (a sketchboard look, for one), and controlled variations of a theme.
+- Filtering the set of 500 Crests down.
 
 ## Technical notes
 
+- Work with no errand (2026-12-04, from code): native subagents are disabled in the adapters; Claude Code reports its pending background tasks (`background_tasks_changed`, each with an id, a type and a description in the test stand-in), and Outlore uses only their count, to keep the process alive ([probe](../../verification/2026-11-20-background-wake-turns.md)). Other harnesses are not probed.
+- The owner asks (2026-12-03) that components take their style, not only their colors, from the theme, so that distinct styles can be added later.
+- The Crest set (`gild-500-crests`, 2026-11-10) holds 500 SVG files (about 1.9 MB) with PNG exports and a manifest of name, family, symbol, shape, metal and color; it carries no license or credit file and is taken as the owner's own.
 - **The open-panes state today** (checked in code, 2026-12-01): the pane row is a chain (`paneChain.ts`, `maxPanes = 3`), the navigation state lives in memory only (`Location` reducer, no URL), only pane widths are stored (one global array by depth under `outlore:pane-weights-2`), and folds, focus and the open errand are lost on restart. A per-quest tree needs a new device-side store; the phone flow (`narrowAppScreen.tsx`) does not use the chain.
 
 ## Terms in the glossary

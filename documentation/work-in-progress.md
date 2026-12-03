@@ -1,10 +1,16 @@
 # Work in progress
 
-## Live development server (0.3.1-Experimental) · 2026-12-03 · built and proved with a hidden window; the owner's window check is pending
+## Realm interface revision (0.3.1-Pre-Alpha) · 2026-12-04 · Agreed; being designed; only the development server is built
+
+CHG-0931 and CHG-0933 to CHG-0949: the sidebar, three columns, the Outpost as main conversation, a theme gallery and the owner's Crest set are agreed in the [realm-workspaces specifications](capabilities/realm-workspaces/specifications.md) and challenged ([report](research/realm-ui-spec-challenge-2026-12-04.md)).
+The next release is 0.3.1-Pre-Alpha, with the accepted update fixes; there is no 0.2.16.
+Next: the blueprint, then batches in this order: three columns, sidebar, Outpost as main conversation, themes and Crests, attention from other hosts; the update fixes are built beside them.
+
+## Live development server (0.3.1-Pre-Alpha) · 2026-12-03 · built and proved with a hidden window; the owner's window check is pending
 
 CHG-0932 on branch `iterate/dev-hot-reload`, not pushed: `bun run dev` now reloads the interface as files are saved, and Outlore Dev keeps its one database ([proof](verification/2026-12-03-dev-hot-reload.md)).
 Next, for the owner in a window: run `bun run dev` from this checkout (first from a terminal inside the installed Outlore), see a changed sentence appear without a restart, close the window and check the terminal returns to its prompt.
-The development database was last used in November, so the first run upgrades it.
+The owner's first run failed on a development database left by unfinished November work; it was set aside on 2026-12-04, so the next run starts with a new one.
 
 ## Realm workspaces (0.3.0-Experimental) · 2026-12-02 · Modules built, reviewed, and stack-synced; the sidebar, Quick open, Realm management, split panes and the phone layout are wired (Batches 6 to 10; starting revision `8a53245a`)
 

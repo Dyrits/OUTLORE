@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Outlore: the proposed window (sidebar and panels)</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, sans-serif; background: #e9eaec; color: #1f2328; }
+body[data-look="dark"] { background: #16171a; color: #e6e8eb; }
+.page { padding: 20px 24px 60px; }
+h1 { margin: 0 0 4px; font-size: 23px; letter-spacing: -.03em; }
+h2 { font-size: 16px; margin: 20px 0 6px; }
+.lead { margin: 0; max-width: 90ch; opacity: .75; }
+.toolbar { display: flex; gap: 8px; align-items: center; margin: 10px 0 12px; }
+.toolbar button { border: 1px solid #b9bec5; background: #fff; border-radius: 7px; padding: 4px 11px; font: inherit; cursor: pointer; color: #1f2328; }
+.toolbar button[aria-pressed="true"] { background: #1f2328; color: #fff; }
+body[data-look="dark"] .toolbar button { background: #24262b; color: #e6e8eb; border-color: #3a3d44; }
+body[data-look="dark"] .toolbar button[aria-pressed="true"] { background: #e6e8eb; color: #16171a; }
+.notes { max-width: 90ch; }
+.notes li { margin: 3px 0; }
+
+/* The window. Tokens derive from the Realm's hue, as in sidebar proposal 10. */
+.win {
+  --h: 155; --s: 18; --S: calc(var(--s) * 1%);
+  --bg: hsl(var(--h) var(--S) 95%); --panel: hsl(var(--h) var(--S) 91%); --sel: hsl(var(--h) calc(var(--s) * 1.4%) 85%);
+  --line: hsl(var(--h) var(--S) 83%); --ink: hsl(var(--h) calc(var(--s) * .8%) 19%); --mut: hsl(var(--h) calc(var(--s) * .5%) 38%);
+  --acc: hsl(var(--h) 55% 30%); --card: #fff; --canvas: hsl(var(--h) var(--S) 86%); --bub: hsl(var(--h) var(--S) 94%);
+  display: flex; gap: 8px; padding: 8px; width: 1440px; height: 720px; position: relative;
+  background: var(--canvas); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; font-size: 13.5px;
+}
+body[data-look="dark"] .win {
+  --bg: hsl(var(--h) var(--S) 11%); --panel: hsl(var(--h) var(--S) 15%); --sel: hsl(var(--h) calc(var(--s) * 1.3%) 22%);
+  --line: hsl(var(--h) var(--S) 23%); --ink: hsl(var(--h) calc(var(--s) * .6%) 90%); --mut: hsl(var(--h) calc(var(--s) * .5%) 66%);
+  --acc: hsl(var(--h) 62% 68%); --card: hsl(var(--h) var(--S) 13%); --canvas: hsl(var(--h) var(--S) 6%); --bub: hsl(var(--h) var(--S) 18%);
+}
+.win button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; text-align: start; padding: 0; }
+.win input, .win select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; min-width: 0; }
+.win button:focus-visible, .win input:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+
+.sb { width: 266px; flex: none; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; min-height: 0; position: relative; }
+.sb-top { padding: 10px 8px 4px; display: flex; flex-direction: column; gap: 6px; }
+.hd { display: flex; align-items: baseline; gap: 8px; padding: 2px 6px; }
+.hd .nm { font-weight: 700; font-size: 15px; }
+.hd .hs { color: var(--mut); font-size: 11.5px; }
+.win .search { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--panel); color: var(--mut); width: 100%; }
+.search kbd { margin-left: auto; font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
+.win .row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; min-height: 30px; width: 100%; min-width: 0; }
+.win .row:hover { background: var(--panel); }
+.win .row.cur { background: var(--sel); font-weight: 650; }
+.row .ct { margin-left: auto; color: var(--mut); font-size: 11.5px; white-space: nowrap; }
+.t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.win .switch { display: grid; grid-template-columns: 1fr 1fr; background: var(--panel); border-radius: 10px; padding: 3px; gap: 3px; }
+.win .switch button { text-align: center; border-radius: 8px; padding: 4px; color: var(--mut); }
+.win .switch button[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 650; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.sb .scroll { padding: 2px 8px 8px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: #8b9097; }
+.dot.Failed { background: #d03c32; } .dot.Attention { background: #e07b12; } .dot.Underway { background: #2f7fe0; }
+.dot.Waiting { background: #8b5cd6; } .dot.Resting { background: #d6b012; } .dot.Fulfilled { background: #2e9a55; }
+.dot.none { background: transparent; border: 1.5px solid var(--mut); }
+.orow { display: flex; align-items: center; border-radius: 8px; }
+.orow:hover { background: var(--panel); }
+.orow.cur { background: var(--sel); font-weight: 650; }
+.win .orow .row { background: none; }
+.orow .pin { font-size: 10px; margin-left: auto; opacity: .8; }
+.win .orow .hov { display: none; width: 24px; height: 24px; border-radius: 6px; text-align: center; margin-right: 3px; flex: none; color: var(--mut); }
+.win .orow:hover .hov, .win .orow:focus-within .hov { display: block; }
+.win .orow .hov:hover { background: var(--bg); color: var(--ink); }
+.mut, .win .mut { color: var(--mut); }
+
+.win .grp { display: flex; align-items: center; gap: 6px; width: 100%; padding: 9px 8px 3px; color: var(--mut); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.grp .chev { width: 10px; font-size: 9px; }
+.win .srow { display: flex; flex-direction: column; align-items: stretch; width: 100%; padding: 5px 8px 5px 24px; border-radius: 8px; line-height: 1.3; min-width: 0; }
+.win .srow:hover { background: var(--panel); }
+.srow small { color: var(--mut); font-size: 11.5px; }
+.win .srow.cur { background: var(--sel); }
+.viewbar { display: flex; justify-content: space-between; align-items: center; padding: 0 12px; font-size: 11.5px; color: var(--mut); }
+.win .mini { border: 1px solid var(--line); border-radius: 7px; padding: 2px 8px; font-size: 12px; white-space: nowrap; }
+.win .mini:hover { background: var(--sel); }
+
+.usage { padding: 8px 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.meter { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; align-items: center; font-size: 11.5px; color: var(--mut); }
+.track { height: 5px; border-radius: 9px; background: var(--sel); overflow: hidden; display: block; }
+.track i { display: block; height: 100%; background: var(--acc); }
+.provs { display: flex; gap: 10px; align-items: center; }
+.win .prov { width: 24px; height: 24px; border-radius: 7px; background: var(--panel); text-align: center; font-weight: 700; font-size: 11.5px; position: relative; }
+.prov .dot { position: absolute; right: -3px; bottom: -2px; border: 1.5px solid var(--bg); width: 10px; height: 10px; }
+.prov .tip { display: none; position: absolute; left: -4px; bottom: 32px; width: 220px; z-index: 20; text-align: left; font-weight: 400; cursor: default; }
+.prov.p1 .tip { left: -38px; } .prov.p2 .tip { left: -72px; }
+.prov:hover .tip, .prov:focus .tip { display: block; }
+.pop { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.25); padding: 8px 10px; }
+.tip span.l { display: grid; grid-template-columns: 52px 1fr 34px; gap: 6px; align-items: center; font-size: 11.5px; margin-top: 5px; }
+
+.bar { display: flex; align-items: center; gap: 4px; padding: 8px; border-top: 1px solid var(--line); background: var(--panel); border-radius: 0 0 13px 13px; }
+.win .ic { min-width: 28px; height: 28px; border-radius: 8px; display: inline-grid; place-items: center; color: var(--mut); font-size: 16px; flex: none; position: relative; text-align: center; }
+.win .ic:hover, .win .ic[aria-pressed="true"] { background: var(--sel); color: var(--ink); }
+.crests { flex: 1; display: flex; justify-content: center; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
+.win .crest { width: 34px; height: 34px; position: relative; opacity: .85; border-radius: 9px; display: grid; place-items: center; }
+.crest svg { width: 100%; height: 100%; display: block; }
+.win .crest:hover { opacity: 1; }
+.win .crest.cur { opacity: 1; background: var(--sel); box-shadow: 0 0 0 1.5px var(--acc); }
+.win .crest.off { filter: grayscale(.85); opacity: .5; }
+.crest.off::after { content: ''; position: absolute; top: 1px; right: 1px; width: 7px; height: 7px; border-radius: 50%; background: #c0392b; }
+.menu { position: absolute; z-index: 30; display: flex; flex-direction: column; min-width: 190px; }
+.menu label { display: flex; gap: 8px; align-items: center; padding: 3px 4px; cursor: pointer; font-weight: 400; }
+.menu label .ct { margin-left: auto; color: var(--mut); font-size: 11.5px; }
+
+.main { flex: 1; min-width: 0; display: flex; gap: 8px; }
+.col { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 14px; position: relative; }
+.col.channel { flex: 1.1 1 0; } .col.quest { flex: 1 1 0; } .col.errand { flex: .9 1 0; }
+.chd { display: flex; align-items: center; gap: 6px; padding: 8px 8px 6px 12px; min-height: 46px; }
+.chd .ttl { font-weight: 700; font-size: 14.5px; }
+.chd .sp { flex: 1; }
+.col.wider { flex: 2.4 1 0 !important; }
+.win .back { border: 1px solid var(--line); border-radius: 8px; padding: 3px 9px; font-size: 12.5px; white-space: nowrap; max-width: 190px; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.win .back:hover { background: var(--sel); }
+.win .byhand { display: block; margin-top: 3px; font-size: 11.5px; color: var(--mut); text-decoration: underline; }
+.win .byhand { opacity: 0; }
+.win .msg:hover .byhand, .win .byhand:focus-visible { opacity: 1; }
+@media (hover: none) { .win .byhand { opacity: 1; } }
+.running { margin: 0 10px; border: 1px solid var(--line); border-radius: 10px; flex: none; max-height: 150px; overflow-y: auto; }
+.win .running > button { display: flex; gap: 8px; align-items: center; width: 100%; padding: 6px 10px; font-size: 12.5px; }
+.win .running > button:hover { background: var(--panel); }
+.running .ct { margin-left: auto; color: var(--mut); font-size: 11.5px; white-space: nowrap; }
+.readonly { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 14px 14px; border-top: 1px solid var(--line); color: var(--mut); font-size: 12.5px; }
+pre { margin: 0; padding: 10px 12px; background: var(--bub); border-radius: 10px; font: 12px/1.6 ui-monospace, monospace; white-space: pre-wrap; }
+.fwd { font-size: 11.5px; color: var(--acc); font-weight: 650; margin-top: 3px; }
+.tabs { display: flex; gap: 2px; padding: 0 8px; border-bottom: 1px solid var(--line); flex: none; }
+.win .tabs button { padding: 5px 8px 7px; color: var(--mut); border-bottom: 2px solid transparent; font-size: 12.5px; }
+.win .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--acc); font-weight: 650; }
+.feed { padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+.feed > * { flex: none; }
+.msg .who { font-size: 11.5px; color: var(--mut); font-weight: 650; }
+.msg .body { margin-top: 2px; }
+.msg.me .body { background: var(--bub); border-radius: 10px; padding: 7px 10px; display: inline-block; }
+.win .reply { display: flex; gap: 7px; align-items: center; margin-top: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 9px; max-width: 100%; font-size: 12.5px; }
+.win .reply:hover { background: var(--panel); }
+.win .reply.cur { border-color: var(--acc); background: var(--sel); }
+.ask { border: 1.5px solid #e07b12; border-radius: 10px; padding: 9px 11px; display: flex; flex-direction: column; gap: 8px; }
+.win .btn { border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; background: var(--panel); }
+.win .btn.pri { background: var(--acc); border-color: var(--acc); color: var(--card); }
+.composer { display: flex; gap: 6px; padding: 8px 10px 10px; }
+.composer input { flex: 1; }
+.pbar { display: flex; gap: 6px; padding: 2px 10px 4px; position: relative; }
+.pbar input { flex: 1; }
+.list { padding: 0 6px 10px; }
+.win .qrow { display: block; width: 100%; padding: 7px 10px 7px 24px; border-radius: 9px; min-width: 0; }
+.win .qrow:hover { background: var(--panel); }
+.qrow .l1 { display: flex; gap: 8px; align-items: baseline; }
+.qrow .l1 .t { font-weight: 600; flex: 1; }
+.qrow .age { font-size: 11.5px; color: var(--mut); white-space: nowrap; }
+.qrow .news { display: block; font-size: 12px; color: var(--mut); }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.badge { position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%; background: #e07b12; border: 1.5px solid var(--card); }
+.win .done[aria-pressed="true"] { background: #2e9a55; color: #fff; }
+.empty { padding: 18px 14px; color: var(--mut); }
+.veil { position: absolute; inset: 0; background: rgba(0,0,0,.28); z-index: 40; display: flex; justify-content: center; align-items: flex-start; padding-top: 90px; border-radius: 16px; }
+.dialog { width: 520px; max-height: 560px; display: flex; flex-direction: column; gap: 8px; }
+.pick { display: flex; gap: 6px; flex-wrap: wrap; }
+.win .pick .crest { width: 48px; height: 48px; }
+.toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--ink); color: var(--card); padding: 7px 14px; border-radius: 99px; z-index: 50; font-size: 12.5px; white-space: nowrap; }
+</style>
+</head>
+<body data-look="light">
+<div class="page">
+  <h1>The proposed window: sidebar and panels</h1>
+  <p class="lead">A clickable mockup of the wide desktop window, 2026-12-04. Nothing here is built, and all names and messages are invented. Reloading the page starts over.</p>
+  <div class="toolbar">
+    <span>Layout</span>
+    <button type="button" data-cols="2" aria-pressed="true">2 columns</button>
+    <button type="button" data-cols="3" aria-pressed="false">3 columns</button>
+    <span style="width:18px"></span>
+    <span>Look</span>
+    <button type="button" data-look-set="light" aria-pressed="true">Light</button>
+    <button type="button" data-look-set="dark" aria-pressed="false">Dark</button>
+  </div>
+  <div id="stage"><div class="win" id="win"></div></div>
+  <div class="notes">
+    <h2>What to try</h2>
+    <ul>
+      <li>Compare <b>2 columns</b> and <b>3 columns</b> with the buttons at the top.</li>
+      <li><b>2 columns:</b> the one panel lists the quests; open one; <b>⑂</b> (with an orange dot when an errand needs you) swaps its conversation for its errands; open an errand. The <b>‹</b> buttons go back.</li>
+      <li><b>3 columns:</b> errands open in their own panel beside the quest. Close it to see the dot on <b>⑂</b>.</li>
+      <li>Open “Check the installers”, press Allow or Deny, and the dot goes away.</li>
+      <li>In the Garden planner conversation, press the last line, <b>Forwarded to Seed calendar redesign</b>: inside the quest the message is marked “Forwarded from Garden planner”. Hover a message in the Outpost conversation to see <b>Reply</b>, which starts a quest by hand.</li>
+      <li>Open <b>Spring release</b>: the line above its message box says what is running. Press it, then open the errand or the command; both are read-only.</li>
+      <li>Switch the sidebar to <b>Status</b> and use its <b>Filter</b>. Hover the letters A, O, M. Change Realm with the Crests (the third cannot be reached). Open <b>Travel notes</b> to see an empty panel.</li>
+    </ul>
+    <h2>Agreed, shown here to try</h2>
+    <p class="lead">No Quests tab on the Outpost. Panel details: search and filter, status groups with counts that fold, the rows, back, mark Fulfilled, “…” menu, expand and close; no Context tab. Errands are read-only (Stop while one runs); you follow up in the quest. A quest shows what is running for it. Adding a quest by hand stays. Reply shows on hover (always on touch screens). The Borderlands sits below a divider. No new-errand or new-Ritual buttons: you ask the conversation, or press Reply on a message in the Outpost conversation. New Outpost and New Realm stay. The conversation can forward a message to the quest it matches.</p>
+    <h2>Still yours to decide</h2>
+    <ul>
+      <li><b>An errand’s approval request</b> also shows as a card in its quest and in the Outpost conversation.</li>
+      <li><b>Where “+ New quest” sits</b>: at the head of the quest list.</li>
+      <li><b>2 or 3 columns.</b> Errands stay a level of work either way.</li>
+      <li><b>Expanding a panel</b> widens it and keeps the Outpost visible, narrower. In 3 columns it hides the other panel.</li>
+      <li><b>Status defaults</b>: every status shown except Archived, Fulfilled folded, empty groups not listed. Each list keeps its own choice.</li>
+      <li><b>Outpost rows</b>: pin appears on hover. Dragging to reorder is not mocked.</li>
+    </ul>
+    <p class="lead">Only sketched, so do not judge them here: the Chronicle, search, Lore, Archive, the Workshop, New Realm, the other tabs and the themes. Typed messages get no answer. Only the wide desktop window is mocked.</p>
+  </div>
+</div>
+<script>
+const CRESTS = [{"name": "Verdant Grove", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"44 44 424 424\" aria-hidden=\"true\"><defs><linearGradient id=\"enamel\" x1=\"0\" y1=\"0\" x2=\"0.92\" y2=\"1\"><stop offset=\"0\" stop-color=\"#629887\"/><stop offset=\".35\" stop-color=\"#267059\"/><stop offset=\".85\" stop-color=\"#113228\"/><stop offset=\"1\" stop-color=\"#1e5947\"/><\/linearGradient><linearGradient id=\"metal\" x1=\".04\" y1=\".06\" x2=\".95\" y2=\".9\"><stop offset=\"0\" stop-color=\"#111318\"/><stop offset=\".12\" stop-color=\"#596273\"/><stop offset=\".30\" stop-color=\"#2b3240\"/><stop offset=\".50\" stop-color=\"#9aa3b4\"/><stop offset=\".73\" stop-color=\"#3d4654\"/><stop offset=\"1\" stop-color=\"#0d1117\"/><\/linearGradient><linearGradient id=\"iconmetal\" x1=\"0\" y1=\"0\" x2=\".9\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff8df\"/><stop offset=\".28\" stop-color=\"#f0d58a\"/><stop offset=\".7\" stop-color=\"#6f532a\"/><stop offset=\"1\" stop-color=\"#fff2c2\"/><\/linearGradient><filter id=\"outer\" x=\"-35%\" y=\"-35%\" width=\"170%\" height=\"170%\"><feGaussianBlur stdDeviation=\"8\"/><\/filter><clipPath id=\"clip\"><polygon points=\"256.0,58.0 427.5,157.0 427.5,355.0 256.0,454.0 84.5,355.0 84.5,157.0\"/><\/clipPath><pattern id=\"engrave\" width=\"13\" height=\"13\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(35)\"><path d=\"M0 0 V13\" stroke=\"white\" stroke-opacity=\".028\" stroke-width=\"1.2\"/><\/pattern><\/defs><g opacity=\".44\"><polygon points=\"256.0,58.0 427.5,157.0 427.5,355.0 256.0,454.0 84.5,355.0 84.5,157.0\" transform=\"translate(0 9)\" fill=\"#050608\" filter=\"url(#outer)\"/><\/g><g id=\"frame\"><polygon points=\"256.0,58.0 427.5,157.0 427.5,355.0 256.0,454.0 84.5,355.0 84.5,157.0\" fill=\"url(#metal)\" stroke=\"#4f341f\" stroke-width=\"5\"/><g transform=\"translate(256 256) scale(0.9) translate(-256 -256)\"><polygon points=\"256.0,58.0 427.5,157.0 427.5,355.0 256.0,454.0 84.5,355.0 84.5,157.0\" fill=\"url(#enamel)\" stroke=\"#231815\" stroke-width=\"4\"/><polygon points=\"256.0,58.0 427.5,157.0 427.5,355.0 256.0,454.0 84.5,355.0 84.5,157.0\" fill=\"url(#engrave)\" opacity=\".65\"/><\/g><g transform=\"translate(256 256) scale(0.9) translate(-256 -256)\"><polygon points=\"256.0,58.0 427.5,157.0 427.5,355.0 256.0,454.0 84.5,355.0 84.5,157.0\" fill=\"none\" stroke=\"#fff0be\" stroke-opacity=\".7\" stroke-width=\"3\"/><\/g><g transform=\"translate(256 256) scale(0.9) translate(-256 -256)\"><polygon points=\"256.0,58.0 427.5,157.0 427.5,355.0 256.0,454.0 84.5,355.0 84.5,157.0\" fill=\"none\" stroke=\"#d3a85f\" stroke-opacity=\".35\" stroke-width=\"1.8\" transform=\"translate(256 256) scale(.94) translate(-256 -256)\"/><\/g><ellipse cx=\"194\" cy=\"170\" rx=\"160\" ry=\"186\" fill=\"#71a293\" opacity=\".14\" clip-path=\"url(#clip)\"/><\/g><g id=\"symbol\" transform=\"translate(256 256)\"><g transform=\"translate(0 8)\" opacity=\"0.22\"><g><circle cx=\"0\" cy=\"-44\" r=\"76\" fill=\"#120d08\"/><circle cx=\"-54\" cy=\"-4\" r=\"54\" fill=\"#120d08\"/><circle cx=\"58\" cy=\"-2\" r=\"48\" fill=\"#120d08\"/><rect x=\"-18\" y=\"36\" width=\"36\" height=\"98\" rx=\"10\" fill=\"#120d08\"/><\/g><\/g><g><circle cx=\"0\" cy=\"-44\" r=\"76\" fill=\"url(#iconmetal)\"/><circle cx=\"-54\" cy=\"-4\" r=\"54\" fill=\"url(#iconmetal)\"/><circle cx=\"58\" cy=\"-2\" r=\"48\" fill=\"url(#iconmetal)\"/><rect x=\"-18\" y=\"36\" width=\"36\" height=\"98\" rx=\"10\" fill=\"url(#iconmetal)\"/><\/g><\/g><\/svg>"}, {"name": "Northern Star", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"44 44 424 424\" aria-hidden=\"true\"><defs><linearGradient id=\"enamel\" x1=\"0\" y1=\"0\" x2=\"0.92\" y2=\"1\"><stop offset=\"0\" stop-color=\"#707e90\"/><stop offset=\".35\" stop-color=\"#394c65\"/><stop offset=\".85\" stop-color=\"#19222d\"/><stop offset=\"1\" stop-color=\"#2d3c50\"/><\/linearGradient><linearGradient id=\"metal\" x1=\".04\" y1=\".06\" x2=\".95\" y2=\".9\"><stop offset=\"0\" stop-color=\"#6e401e\"/><stop offset=\".12\" stop-color=\"#e6c878\"/><stop offset=\".30\" stop-color=\"#7d6333\"/><stop offset=\".50\" stop-color=\"#fff1c5\"/><stop offset=\".73\" stop-color=\"#7d6333\"/><stop offset=\"1\" stop-color=\"#6e401e\"/><\/linearGradient><linearGradient id=\"iconmetal\" x1=\"0\" y1=\"0\" x2=\".9\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff8df\"/><stop offset=\".28\" stop-color=\"#f0d58a\"/><stop offset=\".7\" stop-color=\"#6f532a\"/><stop offset=\"1\" stop-color=\"#fff2c2\"/><\/linearGradient><filter id=\"outer\" x=\"-35%\" y=\"-35%\" width=\"170%\" height=\"170%\"><feGaussianBlur stdDeviation=\"8\"/><\/filter><clipPath id=\"clip\"><rect x=\"72\" y=\"72\" width=\"368\" height=\"368\"/><\/clipPath><pattern id=\"engrave\" width=\"13\" height=\"13\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(35)\"><path d=\"M0 0 V13\" stroke=\"white\" stroke-opacity=\".028\" stroke-width=\"1.2\"/><\/pattern><\/defs><g opacity=\".44\"><rect x=\"72\" y=\"72\" width=\"368\" height=\"368\" transform=\"translate(0 9)\" fill=\"#050608\" filter=\"url(#outer)\"/><\/g><g id=\"frame\"><rect x=\"72\" y=\"72\" width=\"368\" height=\"368\" fill=\"url(#metal)\" stroke=\"#4f341f\" stroke-width=\"5\"/><g transform=\"translate(256 256) scale(0.91) translate(-256 -256)\"><rect x=\"72\" y=\"72\" width=\"368\" height=\"368\" fill=\"url(#enamel)\" stroke=\"#231815\" stroke-width=\"4\"/><rect x=\"72\" y=\"72\" width=\"368\" height=\"368\" fill=\"url(#engrave)\" opacity=\".65\"/><\/g><g transform=\"translate(256 256) scale(0.91) translate(-256 -256)\"><rect x=\"72\" y=\"72\" width=\"368\" height=\"368\" fill=\"none\" stroke=\"#fff0be\" stroke-opacity=\".7\" stroke-width=\"3\"/><\/g><g transform=\"translate(256 256) scale(0.91) translate(-256 -256)\"><rect x=\"72\" y=\"72\" width=\"368\" height=\"368\" fill=\"none\" stroke=\"#d3a85f\" stroke-opacity=\".35\" stroke-width=\"1.8\" transform=\"translate(256 256) scale(.94) translate(-256 -256)\"/><\/g><ellipse cx=\"194\" cy=\"170\" rx=\"160\" ry=\"186\" fill=\"#7e8a9a\" opacity=\".14\" clip-path=\"url(#clip)\"/><\/g><g id=\"symbol\" transform=\"translate(256 256)\"><g transform=\"translate(0 8)\" opacity=\"0.22\"><polygon points=\"256.0,136.0 285.4,215.5 370.1,218.9 303.6,271.5 326.5,353.1 256.0,306.0 185.5,353.1 208.4,271.5 141.9,218.9 226.6,215.5\" fill=\"#120d08\" transform=\"translate(-256 -256)\"/><\/g><polygon points=\"256.0,136.0 285.4,215.5 370.1,218.9 303.6,271.5 326.5,353.1 256.0,306.0 185.5,353.1 208.4,271.5 141.9,218.9 226.6,215.5\" fill=\"url(#iconmetal)\" transform=\"translate(-256 -256)\"/><\/g><\/svg>"}, {"name": "Ember Dragon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"44 44 424 424\" aria-hidden=\"true\"><defs><linearGradient id=\"enamel\" x1=\"0\" y1=\"0\" x2=\"0.92\" y2=\"1\"><stop offset=\"0\" stop-color=\"#b8646c\"/><stop offset=\".35\" stop-color=\"#9d2933\"/><stop offset=\".85\" stop-color=\"#461216\"/><stop offset=\"1\" stop-color=\"#7d2028\"/><\/linearGradient><linearGradient id=\"metal\" x1=\".04\" y1=\".06\" x2=\".95\" y2=\".9\"><stop offset=\"0\" stop-color=\"#5f6368\"/><stop offset=\".12\" stop-color=\"#e5e7eb\"/><stop offset=\".30\" stop-color=\"#8d97a6\"/><stop offset=\".50\" stop-color=\"#fafcff\"/><stop offset=\".73\" stop-color=\"#7c8592\"/><stop offset=\"1\" stop-color=\"#5a5f66\"/><\/linearGradient><linearGradient id=\"iconmetal\" x1=\"0\" y1=\"0\" x2=\".9\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff8df\"/><stop offset=\".28\" stop-color=\"#f0d58a\"/><stop offset=\".7\" stop-color=\"#6f532a\"/><stop offset=\"1\" stop-color=\"#fff2c2\"/><\/linearGradient><filter id=\"outer\" x=\"-35%\" y=\"-35%\" width=\"170%\" height=\"170%\"><feGaussianBlur stdDeviation=\"8\"/><\/filter><clipPath id=\"clip\"><path d=\"M256 56 C356 56 428 128 428 238 Q428 378 256 456 Q84 378 84 238 C84 128 156 56 256 56Z\"/><\/clipPath><pattern id=\"engrave\" width=\"13\" height=\"13\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(35)\"><path d=\"M0 0 V13\" stroke=\"white\" stroke-opacity=\".028\" stroke-width=\"1.2\"/><\/pattern><\/defs><g opacity=\".44\"><path d=\"M256 56 C356 56 428 128 428 238 Q428 378 256 456 Q84 378 84 238 C84 128 156 56 256 56Z\" transform=\"translate(0 9)\" fill=\"#050608\" filter=\"url(#outer)\"/><\/g><g id=\"frame\"><path d=\"M256 56 C356 56 428 128 428 238 Q428 378 256 456 Q84 378 84 238 C84 128 156 56 256 56Z\" fill=\"url(#metal)\" stroke=\"#4f341f\" stroke-width=\"5\"/><g transform=\"translate(256 256) scale(0.91) translate(-256 -256)\"><path d=\"M256 56 C356 56 428 128 428 238 Q428 378 256 456 Q84 378 84 238 C84 128 156 56 256 56Z\" fill=\"url(#enamel)\" stroke=\"#231815\" stroke-width=\"4\"/><path d=\"M256 56 C356 56 428 128 428 238 Q428 378 256 456 Q84 378 84 238 C84 128 156 56 256 56Z\" fill=\"url(#engrave)\" opacity=\".65\"/><\/g><g transform=\"translate(256 256) scale(0.91) translate(-256 -256)\"><path d=\"M256 56 C356 56 428 128 428 238 Q428 378 256 456 Q84 378 84 238 C84 128 156 56 256 56Z\" fill=\"none\" stroke=\"#fff0be\" stroke-opacity=\".7\" stroke-width=\"3\"/><\/g><g transform=\"translate(256 256) scale(0.91) translate(-256 -256)\"><path d=\"M256 56 C356 56 428 128 428 238 Q428 378 256 456 Q84 378 84 238 C84 128 156 56 256 56Z\" fill=\"none\" stroke=\"#d3a85f\" stroke-opacity=\".35\" stroke-width=\"1.8\" transform=\"translate(256 256) scale(.94) translate(-256 -256)\"/><\/g><ellipse cx=\"194\" cy=\"170\" rx=\"160\" ry=\"186\" fill=\"#bf737a\" opacity=\".14\" clip-path=\"url(#clip)\"/><\/g><g id=\"symbol\" transform=\"translate(256 256)\"><g transform=\"translate(0 8)\" opacity=\"0.22\"><g><path d=\"M8 -126 C66 -86 72 -34 38 8 C90 22 100 106 10 144 C-70 134 -108 54 -76 -6 C-52 -48 -26 -78 8 -126Z\" fill=\"#120d08\"/><path d=\"M2 -48 C32 -24 30 16 6 36 C34 50 34 92 -2 106 C-34 98 -42 62 -26 34 C-16 16 -8 -4 2 -48Z\" fill=\"#120d08\" opacity=\".55\"/><\/g><\/g><g><path d=\"M8 -126 C66 -86 72 -34 38 8 C90 22 100 106 10 144 C-70 134 -108 54 -76 -6 C-52 -48 -26 -78 8 -126Z\" fill=\"url(#iconmetal)\"/><path d=\"M2 -48 C32 -24 30 16 6 36 C34 50 34 92 -2 106 C-34 98 -42 62 -26 34 C-16 16 -8 -4 2 -48Z\" fill=\"url(#enamel)\" opacity=\".55\"/><\/g><\/g><\/svg>"}, {"name": "Moonwatch", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"44 44 424 424\" aria-hidden=\"true\"><defs><linearGradient id=\"enamel\" x1=\"0\" y1=\"0\" x2=\"0.92\" y2=\"1\"><stop offset=\"0\" stop-color=\"#6f7da5\"/><stop offset=\".35\" stop-color=\"#384b82\"/><stop offset=\".85\" stop-color=\"#19213a\"/><stop offset=\"1\" stop-color=\"#2c3c68\"/><\/linearGradient><linearGradient id=\"metal\" x1=\".04\" y1=\".06\" x2=\".95\" y2=\".9\"><stop offset=\"0\" stop-color=\"#6e401e\"/><stop offset=\".12\" stop-color=\"#e6c878\"/><stop offset=\".30\" stop-color=\"#7d6333\"/><stop offset=\".50\" stop-color=\"#fff1c5\"/><stop offset=\".73\" stop-color=\"#7d6333\"/><stop offset=\"1\" stop-color=\"#6e401e\"/><\/linearGradient><linearGradient id=\"iconmetal\" x1=\"0\" y1=\"0\" x2=\".9\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff8df\"/><stop offset=\".28\" stop-color=\"#f0d58a\"/><stop offset=\".7\" stop-color=\"#6f532a\"/><stop offset=\"1\" stop-color=\"#fff2c2\"/><\/linearGradient><filter id=\"outer\" x=\"-35%\" y=\"-35%\" width=\"170%\" height=\"170%\"><feGaussianBlur stdDeviation=\"8\"/><\/filter><clipPath id=\"clip\"><circle cx=\"256\" cy=\"256\" r=\"196\"/><\/clipPath><pattern id=\"engrave\" width=\"13\" height=\"13\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(35)\"><path d=\"M0 0 V13\" stroke=\"white\" stroke-opacity=\".028\" stroke-width=\"1.2\"/><\/pattern><\/defs><g opacity=\".44\"><circle cx=\"256\" cy=\"256\" r=\"196\" transform=\"translate(0 9)\" fill=\"#050608\" filter=\"url(#outer)\"/><\/g><g id=\"frame\"><circle cx=\"256\" cy=\"256\" r=\"196\" fill=\"url(#metal)\" stroke=\"#4f341f\" stroke-width=\"5\"/><g transform=\"translate(256 256) scale(0.9) translate(-256 -256)\"><circle cx=\"256\" cy=\"256\" r=\"196\" fill=\"url(#enamel)\" stroke=\"#231815\" stroke-width=\"4\"/><circle cx=\"256\" cy=\"256\" r=\"196\" fill=\"url(#engrave)\" opacity=\".65\"/><\/g><g transform=\"translate(256 256) scale(0.9) translate(-256 -256)\"><circle cx=\"256\" cy=\"256\" r=\"196\" fill=\"none\" stroke=\"#fff0be\" stroke-opacity=\".7\" stroke-width=\"3\"/><\/g><g transform=\"translate(256 256) scale(0.9) translate(-256 -256)\"><circle cx=\"256\" cy=\"256\" r=\"196\" fill=\"none\" stroke=\"#d3a85f\" stroke-opacity=\".35\" stroke-width=\"1.8\" transform=\"translate(256 256) scale(.94) translate(-256 -256)\"/><\/g><ellipse cx=\"194\" cy=\"170\" rx=\"160\" ry=\"186\" fill=\"#7d8aad\" opacity=\".14\" clip-path=\"url(#clip)\"/><\/g><g id=\"symbol\" transform=\"translate(256 256)\"><g transform=\"translate(0 8)\" opacity=\"0.22\"><g><circle cx=\"-10\" cy=\"0\" r=\"110\" fill=\"#120d08\"/><circle cx=\"35\" cy=\"-8\" r=\"100\" fill=\"#120d08\"/><\/g><\/g><g><circle cx=\"-10\" cy=\"0\" r=\"110\" fill=\"url(#iconmetal)\"/><circle cx=\"35\" cy=\"-8\" r=\"100\" fill=\"url(#enamel)\"/><\/g><\/g><\/svg>"}, {"name": "Sapphire Tide", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"44 44 424 424\" aria-hidden=\"true\"><defs><linearGradient id=\"enamel\" x1=\"0\" y1=\"0\" x2=\"0.92\" y2=\"1\"><stop offset=\"0\" stop-color=\"#60959e\"/><stop offset=\".35\" stop-color=\"#236c79\"/><stop offset=\".85\" stop-color=\"#0f3036\"/><stop offset=\"1\" stop-color=\"#1c5660\"/><\/linearGradient><linearGradient id=\"metal\" x1=\".04\" y1=\".06\" x2=\".95\" y2=\".9\"><stop offset=\"0\" stop-color=\"#6e401e\"/><stop offset=\".12\" stop-color=\"#e6c878\"/><stop offset=\".30\" stop-color=\"#7d6333\"/><stop offset=\".50\" stop-color=\"#fff1c5\"/><stop offset=\".73\" stop-color=\"#7d6333\"/><stop offset=\"1\" stop-color=\"#6e401e\"/><\/linearGradient><linearGradient id=\"iconmetal\" x1=\"0\" y1=\"0\" x2=\".9\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff8df\"/><stop offset=\".28\" stop-color=\"#f0d58a\"/><stop offset=\".7\" stop-color=\"#6f532a\"/><stop offset=\"1\" stop-color=\"#fff2c2\"/><\/linearGradient><filter id=\"outer\" x=\"-35%\" y=\"-35%\" width=\"170%\" height=\"170%\"><feGaussianBlur stdDeviation=\"8\"/><\/filter><clipPath id=\"clip\"><path d=\"M256 52 C340 86 406 156 408 248 C410 338 342 412 256 460 C170 412 102 338 104 248 C106 156 172 86 256 52Z\"/><\/clipPath><pattern id=\"engrave\" width=\"13\" height=\"13\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(35)\"><path d=\"M0 0 V13\" stroke=\"white\" stroke-opacity=\".028\" stroke-width=\"1.2\"/><\/pattern><\/defs><g opacity=\".44\"><path d=\"M256 52 C340 86 406 156 408 248 C410 338 342 412 256 460 C170 412 102 338 104 248 C106 156 172 86 256 52Z\" transform=\"translate(0 9)\" fill=\"#050608\" filter=\"url(#outer)\"/><\/g><g id=\"frame\"><path d=\"M256 52 C340 86 406 156 408 248 C410 338 342 412 256 460 C170 412 102 338 104 248 C106 156 172 86 256 52Z\" fill=\"url(#metal)\" stroke=\"#4f341f\" stroke-width=\"5\"/><g transform=\"translate(256 256) scale(0.9) translate(-256 -256)\"><path d=\"M256 52 C340 86 406 156 408 248 C410 338 342 412 256 460 C170 412 102 338 104 248 C106 156 172 86 256 52Z\" fill=\"url(#enamel)\" stroke=\"#231815\" stroke-width=\"4\"/><path d=\"M256 52 C340 86 406 156 408 248 C410 338 342 412 256 460 C170 412 102 338 104 248 C106 156 172 86 256 52Z\" fill=\"url(#engrave)\" opacity=\".65\"/><\/g><g transform=\"translate(256 256) scale(0.9) translate(-256 -256)\"><path d=\"M256 52 C340 86 406 156 408 248 C410 338 342 412 256 460 C170 412 102 338 104 248 C106 156 172 86 256 52Z\" fill=\"none\" stroke=\"#fff0be\" stroke-opacity=\".7\" stroke-width=\"3\"/><\/g><g transform=\"translate(256 256) scale(0.9) translate(-256 -256)\"><path d=\"M256 52 C340 86 406 156 408 248 C410 338 342 412 256 460 C170 412 102 338 104 248 C106 156 172 86 256 52Z\" fill=\"none\" stroke=\"#d3a85f\" stroke-opacity=\".35\" stroke-width=\"1.8\" transform=\"translate(256 256) scale(.94) translate(-256 -256)\"/><\/g><ellipse cx=\"194\" cy=\"170\" rx=\"160\" ry=\"186\" fill=\"#709fa7\" opacity=\".14\" clip-path=\"url(#clip)\"/><\/g><g id=\"symbol\" transform=\"translate(256 256)\"><g transform=\"translate(0 8)\" opacity=\"0.22\"><g><path d=\"M-132 40 C-92 4 -54 4 -18 40 C20 78 56 78 92 40 C108 24 120 20 132 16 L132 76 C104 84 78 92 52 112 C6 148 -34 148 -80 112 C-102 94 -118 88 -132 86Z\" fill=\"#120d08\"/><\/g><\/g><g><path d=\"M-132 40 C-92 4 -54 4 -18 40 C20 78 56 78 92 40 C108 24 120 20 132 16 L132 76 C104 84 78 92 52 112 C6 148 -34 148 -80 112 C-102 94 -118 88 -132 86Z\" fill=\"url(#iconmetal)\"/><\/g><\/g><\/svg>"}, {"name": "Wayfinder", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"44 44 424 424\" aria-hidden=\"true\"><defs><linearGradient id=\"enamel\" x1=\"0\" y1=\"0\" x2=\"0.92\" y2=\"1\"><stop offset=\"0\" stop-color=\"#64798e\"/><stop offset=\".35\" stop-color=\"#284663\"/><stop offset=\".85\" stop-color=\"#121f2c\"/><stop offset=\"1\" stop-color=\"#20384f\"/><\/linearGradient><linearGradient id=\"metal\" x1=\".04\" y1=\".06\" x2=\".95\" y2=\".9\"><stop offset=\"0\" stop-color=\"#111318\"/><stop offset=\".12\" stop-color=\"#596273\"/><stop offset=\".30\" stop-color=\"#2b3240\"/><stop offset=\".50\" stop-color=\"#9aa3b4\"/><stop offset=\".73\" stop-color=\"#3d4654\"/><stop offset=\"1\" stop-color=\"#0d1117\"/><\/linearGradient><linearGradient id=\"iconmetal\" x1=\"0\" y1=\"0\" x2=\".9\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff8df\"/><stop offset=\".28\" stop-color=\"#f0d58a\"/><stop offset=\".7\" stop-color=\"#6f532a\"/><stop offset=\"1\" stop-color=\"#fff2c2\"/><\/linearGradient><filter id=\"outer\" x=\"-35%\" y=\"-35%\" width=\"170%\" height=\"170%\"><feGaussianBlur stdDeviation=\"8\"/><\/filter><clipPath id=\"clip\"><path d=\"M128 88 H384 C410 88 432 110 432 136 V250 C432 376 343 424 256 460 C169 424 80 376 80 250 V136 C80 110 102 88 128 88Z\"/><\/clipPath><pattern id=\"engrave\" width=\"13\" height=\"13\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(35)\"><path d=\"M0 0 V13\" stroke=\"white\" stroke-opacity=\".028\" stroke-width=\"1.2\"/><\/pattern><\/defs><g opacity=\".44\"><path d=\"M128 88 H384 C410 88 432 110 432 136 V250 C432 376 343 424 256 460 C169 424 80 376 80 250 V136 C80 110 102 88 128 88Z\" transform=\"translate(0 9)\" fill=\"#050608\" filter=\"url(#outer)\"/><\/g><g id=\"frame\"><path d=\"M128 88 H384 C410 88 432 110 432 136 V250 C432 376 343 424 256 460 C169 424 80 376 80 250 V136 C80 110 102 88 128 88Z\" fill=\"url(#metal)\" stroke=\"#4f341f\" stroke-width=\"5\"/><g transform=\"translate(256 256) scale(0.9) translate(-256 -256)\"><path d=\"M128 88 H384 C410 88 432 110 432 136 V250 C432 376 343 424 256 460 C169 424 80 376 80 250 V136 C80 110 102 88 128 88Z\" fill=\"url(#enamel)\" stroke=\"#231815\" stroke-width=\"4\"/><path d=\"M128 88 H384 C410 88 432 110 432 136 V250 C432 376 343 424 256 460 C169 424 80 376 80 250 V136 C80 110 102 88 128 88Z\" fill=\"url(#engrave)\" opacity=\".65\"/><\/g><g transform=\"translate(256 256) scale(0.9) translate(-256 -256)\"><path d=\"M128 88 H384 C410 88 432 110 432 136 V250 C432 376 343 424 256 460 C169 424 80 376 80 250 V136 C80 110 102 88 128 88Z\" fill=\"none\" stroke=\"#fff0be\" stroke-opacity=\".7\" stroke-width=\"3\"/><\/g><g transform=\"translate(256 256) scale(0.9) translate(-256 -256)\"><path d=\"M128 88 H384 C410 88 432 110 432 136 V250 C432 376 343 424 256 460 C169 424 80 376 80 250 V136 C80 110 102 88 128 88Z\" fill=\"none\" stroke=\"#d3a85f\" stroke-opacity=\".35\" stroke-width=\"1.8\" transform=\"translate(256 256) scale(.94) translate(-256 -256)\"/><\/g><ellipse cx=\"194\" cy=\"170\" rx=\"160\" ry=\"186\" fill=\"#738699\" opacity=\".14\" clip-path=\"url(#clip)\"/><\/g><g id=\"symbol\" transform=\"translate(256 256)\"><g transform=\"translate(0 8)\" opacity=\"0.22\"><g><polygon points=\"0,-126 32,-32 126,0 32,32 0,126 -32,32 -126,0 -32,-32\" fill=\"#120d08\"/><circle cx=\"0\" cy=\"0\" r=\"20\" fill=\"#120d08\"/><\/g><\/g><g><polygon points=\"0,-126 32,-32 126,0 32,32 0,126 -32,32 -126,0 -32,-32\" fill=\"url(#iconmetal)\"/><circle cx=\"0\" cy=\"0\" r=\"20\" fill=\"url(#enamel)\"/><\/g><\/g><\/svg>"}, {"name": "Raven Guard", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"44 44 424 424\" aria-hidden=\"true\"><defs><linearGradient id=\"enamel\" x1=\"0\" y1=\"0\" x2=\"0.92\" y2=\"1\"><stop offset=\"0\" stop-color=\"#6c677f\"/><stop offset=\".35\" stop-color=\"#332d4e\"/><stop offset=\".85\" stop-color=\"#161423\"/><stop offset=\"1\" stop-color=\"#28243e\"/><\/linearGradient><linearGradient id=\"metal\" x1=\".04\" y1=\".06\" x2=\".95\" y2=\".9\"><stop offset=\"0\" stop-color=\"#5c6670\"/><stop offset=\".12\" stop-color=\"#d9e1e8\"/><stop offset=\".30\" stop-color=\"#7f8b98\"/><stop offset=\".50\" stop-color=\"#ffffff\"/><stop offset=\".73\" stop-color=\"#8b96a3\"/><stop offset=\"1\" stop-color=\"#5d6770\"/><\/linearGradient><linearGradient id=\"iconmetal\" x1=\"0\" y1=\"0\" x2=\".9\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff8df\"/><stop offset=\".28\" stop-color=\"#f0d58a\"/><stop offset=\".7\" stop-color=\"#6f532a\"/><stop offset=\"1\" stop-color=\"#fff2c2\"/><\/linearGradient><filter id=\"outer\" x=\"-35%\" y=\"-35%\" width=\"170%\" height=\"170%\"><feGaussianBlur stdDeviation=\"8\"/><\/filter><clipPath id=\"clip\"><rect x=\"72\" y=\"72\" width=\"368\" height=\"368\" rx=\"52\" ry=\"52\"/><\/clipPath><pattern id=\"engrave\" width=\"13\" height=\"13\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(35)\"><path d=\"M0 0 V13\" stroke=\"white\" stroke-opacity=\".028\" stroke-width=\"1.2\"/><\/pattern><\/defs><g opacity=\".44\"><rect x=\"72\" y=\"72\" width=\"368\" height=\"368\" rx=\"52\" ry=\"52\" transform=\"translate(0 9)\" fill=\"#050608\" filter=\"url(#outer)\"/><\/g><g id=\"frame\"><rect x=\"72\" y=\"72\" width=\"368\" height=\"368\" rx=\"52\" ry=\"52\" fill=\"url(#metal)\" stroke=\"#4f341f\" stroke-width=\"5\"/><g transform=\"translate(256 256) scale(0.91) translate(-256 -256)\"><rect x=\"72\" y=\"72\" width=\"368\" height=\"368\" rx=\"52\" ry=\"52\" fill=\"url(#enamel)\" stroke=\"#231815\" stroke-width=\"4\"/><rect x=\"72\" y=\"72\" width=\"368\" height=\"368\" rx=\"52\" ry=\"52\" fill=\"url(#engrave)\" opacity=\".65\"/><\/g><g transform=\"translate(256 256) scale(0.91) translate(-256 -256)\"><rect x=\"72\" y=\"72\" width=\"368\" height=\"368\" rx=\"52\" ry=\"52\" fill=\"none\" stroke=\"#fff0be\" stroke-opacity=\".7\" stroke-width=\"3\"/><\/g><g transform=\"translate(256 256) scale(0.91) translate(-256 -256)\"><rect x=\"72\" y=\"72\" width=\"368\" height=\"368\" rx=\"52\" ry=\"52\" fill=\"none\" stroke=\"#d3a85f\" stroke-opacity=\".35\" stroke-width=\"1.8\" transform=\"translate(256 256) scale(.94) translate(-256 -256)\"/><\/g><ellipse cx=\"194\" cy=\"170\" rx=\"160\" ry=\"186\" fill=\"#7a768b\" opacity=\".14\" clip-path=\"url(#clip)\"/><\/g><g id=\"symbol\" transform=\"translate(256 256)\"><g transform=\"translate(0 8)\" opacity=\"0.22\"><g><path d=\"M0 -120 C86 -96 118 -18 98 42 C72 118 -12 130 -70 70 C-122 18 -115 -69 0 -120Z\" fill=\"#120d08\"/><path d=\"M-62 62 C-20 24 14 -12 70 -78\" fill=\"none\" stroke=\"#6f532a\" stroke-width=\"16\" stroke-linecap=\"round\" opacity=\".65\"/><\/g><\/g><g><path d=\"M0 -120 C86 -96 118 -18 98 42 C72 118 -12 130 -70 70 C-122 18 -115 -69 0 -120Z\" fill=\"url(#iconmetal)\"/><path d=\"M-62 62 C-20 24 14 -12 70 -78\" fill=\"none\" stroke=\"#6f532a\" stroke-width=\"16\" stroke-linecap=\"round\" opacity=\".65\"/><\/g><\/g><\/svg>"}, {"name": "Dawnspire", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"44 44 424 424\" aria-hidden=\"true\"><defs><linearGradient id=\"enamel\" x1=\"0\" y1=\"0\" x2=\"0.92\" y2=\"1\"><stop offset=\"0\" stop-color=\"#c38172\"/><stop offset=\".35\" stop-color=\"#ac513c\"/><stop offset=\".85\" stop-color=\"#4d241b\"/><stop offset=\"1\" stop-color=\"#894030\"/><\/linearGradient><linearGradient id=\"metal\" x1=\".04\" y1=\".06\" x2=\".95\" y2=\".9\"><stop offset=\"0\" stop-color=\"#5f6368\"/><stop offset=\".12\" stop-color=\"#e5e7eb\"/><stop offset=\".30\" stop-color=\"#8d97a6\"/><stop offset=\".50\" stop-color=\"#fafcff\"/><stop offset=\".73\" stop-color=\"#7c8592\"/><stop offset=\"1\" stop-color=\"#5a5f66\"/><\/linearGradient><linearGradient id=\"iconmetal\" x1=\"0\" y1=\"0\" x2=\".9\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff8df\"/><stop offset=\".28\" stop-color=\"#f0d58a\"/><stop offset=\".7\" stop-color=\"#6f532a\"/><stop offset=\"1\" stop-color=\"#fff2c2\"/><\/linearGradient><filter id=\"outer\" x=\"-35%\" y=\"-35%\" width=\"170%\" height=\"170%\"><feGaussianBlur stdDeviation=\"8\"/><\/filter><clipPath id=\"clip\"><path d=\"M256 54 C309 54 332 103 332 144 C372 144 458 167 458 256 C458 345 372 368 332 368 C332 409 309 458 256 458 C203 458 180 409 180 368 C140 368 54 345 54 256 C54 167 140 144 180 144 C180 103 203 54 256 54Z\"/><\/clipPath><pattern id=\"engrave\" width=\"13\" height=\"13\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(35)\"><path d=\"M0 0 V13\" stroke=\"white\" stroke-opacity=\".028\" stroke-width=\"1.2\"/><\/pattern><\/defs><g opacity=\".44\"><path d=\"M256 54 C309 54 332 103 332 144 C372 144 458 167 458 256 C458 345 372 368 332 368 C332 409 309 458 256 458 C203 458 180 409 180 368 C140 368 54 345 54 256 C54 167 140 144 180 144 C180 103 203 54 256 54Z\" transform=\"translate(0 9)\" fill=\"#050608\" filter=\"url(#outer)\"/><\/g><g id=\"frame\"><path d=\"M256 54 C309 54 332 103 332 144 C372 144 458 167 458 256 C458 345 372 368 332 368 C332 409 309 458 256 458 C203 458 180 409 180 368 C140 368 54 345 54 256 C54 167 140 144 180 144 C180 103 203 54 256 54Z\" fill=\"url(#metal)\" stroke=\"#4f341f\" stroke-width=\"5\"/><g transform=\"translate(256 256) scale(0.87) translate(-256 -256)\"><path d=\"M256 54 C309 54 332 103 332 144 C372 144 458 167 458 256 C458 345 372 368 332 368 C332 409 309 458 256 458 C203 458 180 409 180 368 C140 368 54 345 54 256 C54 167 140 144 180 144 C180 103 203 54 256 54Z\" fill=\"url(#enamel)\" stroke=\"#231815\" stroke-width=\"4\"/><path d=\"M256 54 C309 54 332 103 332 144 C372 144 458 167 458 256 C458 345 372 368 332 368 C332 409 309 458 256 458 C203 458 180 409 180 368 C140 368 54 345 54 256 C54 167 140 144 180 144 C180 103 203 54 256 54Z\" fill=\"url(#engrave)\" opacity=\".65\"/><\/g><g transform=\"translate(256 256) scale(0.87) translate(-256 -256)\"><path d=\"M256 54 C309 54 332 103 332 144 C372 144 458 167 458 256 C458 345 372 368 332 368 C332 409 309 458 256 458 C203 458 180 409 180 368 C140 368 54 345 54 256 C54 167 140 144 180 144 C180 103 203 54 256 54Z\" fill=\"none\" stroke=\"#fff0be\" stroke-opacity=\".7\" stroke-width=\"3\"/><\/g><g transform=\"translate(256 256) scale(0.87) translate(-256 -256)\"><path d=\"M256 54 C309 54 332 103 332 144 C372 144 458 167 458 256 C458 345 372 368 332 368 C332 409 309 458 256 458 C203 458 180 409 180 368 C140 368 54 345 54 256 C54 167 140 144 180 144 C180 103 203 54 256 54Z\" fill=\"none\" stroke=\"#d3a85f\" stroke-opacity=\".35\" stroke-width=\"1.8\" transform=\"translate(256 256) scale(.94) translate(-256 -256)\"/><\/g><ellipse cx=\"194\" cy=\"170\" rx=\"160\" ry=\"186\" fill=\"#c98d80\" opacity=\".14\" clip-path=\"url(#clip)\"/><\/g><g id=\"symbol\" transform=\"translate(256 256)\"><g transform=\"translate(0 8)\" opacity=\"0.22\"><g><polygon points=\"140.0,0.0 105.8,21.5 105.8,-21.5\" fill=\"#120d08\"/><polygon points=\"99.0,99.0 59.7,90.0 90.0,59.7\" fill=\"#120d08\"/><polygon points=\"0.0,140.0 -21.5,105.8 21.5,105.8\" fill=\"#120d08\"/><polygon points=\"-99.0,99.0 -90.0,59.7 -59.7,90.0\" fill=\"#120d08\"/><polygon points=\"-140.0,0.0 -105.8,-21.5 -105.8,21.5\" fill=\"#120d08\"/><polygon points=\"-99.0,-99.0 -59.7,-90.0 -90.0,-59.7\" fill=\"#120d08\"/><polygon points=\"-0.0,-140.0 21.5,-105.8 -21.5,-105.8\" fill=\"#120d08\"/><polygon points=\"99.0,-99.0 90.0,-59.7 59.7,-90.0\" fill=\"#120d08\"/><circle cx=\"0\" cy=\"0\" r=\"82\" fill=\"#120d08\"/><circle cx=\"0\" cy=\"0\" r=\"36\" fill=\"#120d08\" opacity=\".55\"/><\/g><\/g><g><polygon points=\"140.0,0.0 105.8,21.5 105.8,-21.5\" fill=\"url(#iconmetal)\"/><polygon points=\"99.0,99.0 59.7,90.0 90.0,59.7\" fill=\"url(#iconmetal)\"/><polygon points=\"0.0,140.0 -21.5,105.8 21.5,105.8\" fill=\"url(#iconmetal)\"/><polygon points=\"-99.0,99.0 -90.0,59.7 -59.7,90.0\" fill=\"url(#iconmetal)\"/><polygon points=\"-140.0,0.0 -105.8,-21.5 -105.8,21.5\" fill=\"url(#iconmetal)\"/><polygon points=\"-99.0,-99.0 -59.7,-90.0 -90.0,-59.7\" fill=\"url(#iconmetal)\"/><polygon points=\"-0.0,-140.0 21.5,-105.8 -21.5,-105.8\" fill=\"url(#iconmetal)\"/><polygon points=\"99.0,-99.0 90.0,-59.7 59.7,-90.0\" fill=\"url(#iconmetal)\"/><circle cx=\"0\" cy=\"0\" r=\"82\" fill=\"url(#iconmetal)\"/><circle cx=\"0\" cy=\"0\" r=\"36\" fill=\"url(#enamel)\" opacity=\".55\"/><\/g><\/g><\/svg>"}];
+const ORDER = ['Failed', 'Attention', 'Resting', 'Underway', 'Waiting', 'Stopped', 'Fresh', 'Fulfilled', 'Archived'];
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+let seq = 0;
+const uid = (p) => p + (++seq);
+
+/* ---------- invented data ---------- */
+const me = (text, link) => ({ who: 'You', me: 1, text, link });
+const bot = (who, text, link) => ({ who, text, link });
+function E(title, status, age, news, msgs) { return { id: uid('e'), title, own: status, age, news, msgs: msgs || [me(title + ', please.'), bot('Companion', news)] }; }
+function Q(title, status, age, news, errands = []) {
+  const q = { id: uid('q'), title, own: status, age, news, errands };
+  q.msgs = status === 'Fresh' ? [] : [me('Can you take care of this: ' + title.toLowerCase() + '?'), bot('Companion', news)];
+  errands.forEach((e) => q.msgs.push(bot('Companion', 'I sent an errand for this part.', e.id)));
+  return q;
+}
+function O(name, quests, extra = {}) {
+  const o = Object.assign({ id: uid('o'), name, quests, pinned: false }, extra);
+  o.msgs = [bot('Chronicler', 'This is the conversation of ' + (o.border ? 'the Borderlands' : name) + '. Ask for anything; quests unfold from it.')];
+  quests.filter((q) => !q.archived).slice(0, 4).reverse().forEach((q) => { o.msgs.push(me(q.title + ', when you can.', q.id)); });
+  return o;
+}
+const REALMS = [
+  { id: 'personal', name: 'Personal', host: 'MacBook Air', online: true, h: 155, s: 18, crest: 0, spend: [2.1, 10, 38, 120], outposts: [
+    O('Garden planner', [
+      Q('Spring release', 'Resting', 3, 'Release notes are drafted; waiting for your read.', [
+        E('Check the installers', 'Attention', 4, 'Needs your permission to upload a test build.', [me('Check that both installers open.'), bot('Companion', 'Both build. To test the download I need to upload one to the test server.')]),
+        E('Write the release notes', 'Resting', 12, 'First draft is ready, 14 lines.'),
+        E('Run the full test pass', 'Underway', 1, 'Running test 212 of 340.'),
+        E('Collect screenshots', 'Fulfilled', 190, 'Six screenshots saved.'),
+        E('Update the help page', 'Fulfilled', 300, 'Help page updated.')]),
+      Q('Seed calendar redesign', 'Resting', 22, 'Waiting on two errands before the next step.', [
+        E('Draw three month layouts', 'Underway', 2, 'Second layout in progress.'),
+        E('List frost dates by region', 'Underway', 6, 'Reading the third source.')]),
+      Q('Export to PDF', 'Underway', 1, 'Fixing page breaks in long plans.', [E('Compare two PDF libraries', 'Resting', 40, 'The smaller one is enough.')]),
+      Q('Login sometimes fails', 'Failed', 65, 'The harness stopped: connection lost.'),
+      Q('Dark mode for charts', 'Resting', 140, 'Colors chosen; ready for your look.'),
+      Q('Old data import', 'Stopped', 1500, 'Stopped by you before the import.'),
+      Q('Ideas for autumn', 'Fresh', 2000, 'Nothing sent yet.'),
+      Q('Fix the watering reminder', 'Fulfilled', 2900, 'Reminder now fires once.'),
+      Q('Rename the beds screen', 'Fulfilled', 5800, 'Renamed and checked.'),
+      Object.assign(Q('First prototype', 'Fulfilled', 30000, 'Kept for reference.'), { archived: true })
+    ], { pinned: true }),
+    O('Recipe box', [
+      Q('Scale servings correctly', 'Attention', 9, 'Question for you: round eggs up or down?'),
+      Q('Search by ingredient', 'Resting', 480, 'Works for single words.')], { pinned: true }),
+    O('Home server', [Q('Nightly backups', 'Fulfilled', 4300, 'Last seven runs succeeded.'), Q('Replace the old disk', 'Fulfilled', 9000, 'Done and verified.')]),
+    O('Travel notes', []),
+    O('Borderlands', [Q('Compare phone plans', 'Resting', 55, 'Two plans are worth it; table inside.'), Q('Plan a weekend trip', 'Fresh', 700, 'Nothing sent yet.')], { border: true })
+  ] },
+  { id: 'studio', name: 'Studio', host: 'Studio PC', online: true, h: 255, s: 22, crest: 1, spend: [7.4, 20, 161, 300], outposts: [
+    O('Shop checkout', [
+      Q('Refund webhook', 'Underway', 2, 'Replaying the failed events.', [E('Read the payment logs', 'Attention', 5, 'Asks to read the production log.')]),
+      Q('Gift cards', 'Resting', 75, 'Plan ready for review.')], { pinned: true }),
+    O('Client site', [Q('Slow home page', 'Resting', 33, 'Images were the cause.')]),
+    O('Borderlands', [Q('Quarterly review notes', 'Fulfilled', 8000, 'Sent to you.')], { border: true })] },
+  { id: 'lab', name: 'Lab', host: 'Attic server', online: false, h: 28, s: 26, crest: 2, spend: [0, 5, 0, 50], outposts: [O('Borderlands', [], { border: true })] }
+];
+
+/* ---------- state ---------- */
+const S = {
+  cols: 2, expanded: null, runOpen: false, realm: 'personal', view: 'outposts', errandsOpen: true, page: null, menu: null, dialog: null, toast: '', pick: 3,
+  current: {}, mem: {}, drafts: {},
+  hidden: { side: { Archived: true }, quest: { Archived: true }, errand: { Archived: true } },
+  folded: { side: { Fulfilled: true }, quest: { Fulfilled: true }, errand: { Fulfilled: true } },
+  find: { quest: '', errand: '' }
+};
+const realm = () => REALMS.find((r) => r.id === S.realm);
+const outpost = () => realm().outposts.find((o) => o.id === S.current[S.realm]) || realm().outposts[0];
+/* What each Outpost remembers: its panels, quest, errand and tabs. */
+const mem = (o = outpost()) => S.mem[o.id] || (S.mem[o.id] = { panel: true, quest: null, errand: null, level: 'quest', tab: { channel: 'Missives', quest: 'Missives', errand: 'Missives' } });
+const findQuest = (id) => { for (const r of REALMS) for (const o of r.outposts) for (const q of o.quests) if (q.id === id) return { r, o, q }; return null; };
+const findErrand = (id) => { for (const r of REALMS) for (const o of r.outposts) for (const q of o.quests) for (const e of q.errands) if (e.id === id) return { r, o, q, e }; return null; };
+const thread = (id) => (findQuest(id) || {}).q || (findErrand(id) || {}).e || REALMS.flatMap((r) => r.outposts).find((o) => o.id === id);
+
+/* ---------- statuses ---------- */
+function qStatus(q) {
+  if (q.archived) return 'Archived';
+  const kids = q.errands.filter((e) => !e.archived && e.own !== 'Fulfilled').map((e) => e.own);
+  const all = [q.own, ...kids];
+  if (all.includes('Failed')) return 'Failed';
+  if (all.includes('Attention')) return 'Attention';
+  if ((q.own === 'Resting' || q.own === 'Waiting') && kids.some((s) => s === 'Underway' || s === 'Waiting')) return 'Waiting';
+  if (q.own === 'Stopped' && kids.includes('Resting')) return 'Resting';
+  return q.own;
+}
+const eStatus = (e) => e.archived ? 'Archived' : e.own;
+function oStatus(o) {
+  const l = o.quests.filter((q) => !q.archived).map(qStatus);
+  for (const s of ['Failed', 'Attention', 'Underway', 'Waiting', 'Resting']) if (l.includes(s)) return s;
+  return l.length && l.every((s) => s === 'Fulfilled') ? 'Fulfilled' : 'none';
+}
+const needs = (s) => s === 'Attention' || s === 'Failed';
+const errandsNeed = (q) => q.errands.some((e) => needs(eStatus(e)));
+function waitingList() {
+  const out = [];
+  realm().outposts.forEach((o) => o.quests.filter((q) => !q.archived).forEach((q) => {
+    if (needs(q.own)) out.push({ o, t: q, kind: 'quest' });
+    q.errands.filter((e) => needs(eStatus(e))).forEach((e) => out.push({ o, t: e, kind: 'errand' }));
+  }));
+  return out;
+}
+const age = (m) => m < 1 ? 'now' : m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' d';
+
+/* ---------- pieces ---------- */
+let copy = 0;
+/* Every drawn copy of a Crest gets its own gradient and filter ids. */
+function crest(i) {
+  const n = '-c' + (++copy);
+  return CRESTS[i].svg.replace(/\bid="([^"]+)"/g, (m, id) => `id="${id}${n}"`).replace(/url\(#([^)]+)\)/g, (m, id) => `url(#${id}${n})`);
+}
+const btn = (a, label, attrs = '', cls = 'ic') => `<button type="button" class="${cls}" data-a="${a}" ${attrs}>${label}</button>`;
+const named = (a, glyph, name, extra = '', cls = 'ic') => btn(a, glyph, `title="${name}" aria-label="${name}" ${extra}`, cls);
+
+function groups(scope, items, row) {
+  const html = ORDER.filter((s) => !S.hidden[scope][s]).map((s) => {
+    const l = items.filter((x) => x.status === s).sort((a, b) => a.age - b.age);
+    if (!l.length) return '';
+    const shut = !!S.folded[scope][s];
+    return `<button type="button" class="grp" data-a="fold" data-scope="${scope}" data-s="${s}" aria-expanded="${!shut}"><span class="chev">${shut ? '▸' : '▾'}</span>${s} · ${l.length}</button>${shut ? '' : l.map(row).join('')}`;
+  }).join('');
+  const hidden = items.filter((x) => S.hidden[scope][x.status] && x.status !== 'Archived').length;
+  const none = !items.length && scope === 'quest' ? 'No quest yet. Ask the Outpost\u2019s conversation, or press + New quest.' : !items.length && scope === 'errand' ? 'No errand yet. Ask in the quest\u2019s conversation.' : 'Nothing to show.';
+  return (html || `<div class="empty">${none}</div>`) + (hidden ? `<div class="empty">${hidden} hidden by the filter.</div>` : '');
+}
+const filterMenu = (scope, items, style) => S.menu !== 'filter-' + scope ? '' : `<div class="menu pop" style="${style}"><b>Show statuses</b>${ORDER.filter((s) => !(scope === 'errand' && s === 'Fresh')).map((s) => `<label><input type="checkbox" data-filter="${scope}" data-s="${s}" ${S.hidden[scope][s] ? '' : 'checked'}> ${s}<span class="ct">${items.filter((x) => x.status === s).length}</span></label>`).join('')}</div>`;
+
+function realmItems() {
+  const items = [];
+  realm().outposts.forEach((o) => o.quests.forEach((q) => {
+    items.push({ status: qStatus(q), age: q.age, title: q.title, sub: o.name, a: 'quest', id: q.id });
+    q.errands.forEach((e) => items.push({ status: q.archived ? 'Archived' : eStatus(e), age: e.age, title: e.title, sub: o.name + ' › ' + q.title, a: 'errand', id: e.id }));
+  }));
+  return items;
+}
+function sidebar() {
+  const r = realm(), cur = outpost(), n = r.online ? waitingList().length : 0;
+  let body, bar = '';
+  if (!r.online) body = `<div class="empty">${esc(r.host)} is unreachable, so nothing from this Realm is shown.<br><br>${btn('retry', 'Retry', '', 'btn')}</div>`;
+  else if (S.view === 'outposts') {
+    const row = (o) => `<div class="orow${o === cur && !S.page ? ' cur' : ''}"><button type="button" class="row" data-a="outpost" data-id="${o.id}"><span class="dot ${oStatus(o)}" title="${oStatus(o) === 'none' ? 'Nothing going on' : oStatus(o)}"></span><span class="t">${o.border ? '◌ ' : ''}${esc(o.name)}</span>${o.pinned ? '<span class="pin" title="Pinned">📌</span>' : ''}</button>${o.border ? '' : named('pin', o.pinned ? '⊘' : '⚲', (o.pinned ? 'Unpin ' : 'Pin ') + esc(o.name), `data-id="${o.id}"`, 'hov')}</div>`;
+    body = r.outposts.filter((o) => !o.border).sort((a, b) => b.pinned - a.pinned).map(row).join('') +
+      (S.menu === 'newOutpost' ? '<form data-form="outpost" style="display:flex;gap:6px;padding:4px"><input name="name" placeholder="Outpost name" aria-label="Outpost name" style="flex:1" autocomplete="off"><button class="btn">Add</button></form>' : btn('menu', '+ New Outpost', 'data-m="newOutpost"', 'row mut')) +
+      '<div style="border-top:1px solid var(--line);margin:8px 6px 6px"></div>' + r.outposts.filter((o) => o.border).map(row).join('');
+  } else {
+    const m = mem(), items = realmItems();
+    bar = `<div class="viewbar"><span>Quests and errands</span>${btn('menu', 'Filter ▾', 'data-m="filter-side"', 'mini')}</div>${filterMenu('side', items, 'right:8px;top:160px')}`;
+    body = groups('side', items, (x) => `<button type="button" class="srow${!S.page && m.panel && (m.quest === x.id || (errandShown() && m.errand === x.id)) ? ' cur' : ''}" data-a="${x.a}" data-id="${x.id}"><span class="t">${x.a === 'errand' ? '↳ ' : ''}${esc(x.title)}</span><small class="t">${esc(x.sub)}</small></button>`);
+  }
+  const [d, dm, mo, mm] = r.spend;
+  const meter = (label, v, max) => `<div class="meter"><span>${label}</span><span class="track"><i style="width:${v / max * 100}%"></i></span><span>$${v} / $${max}</span></div>`;
+  const lim = (l, v) => `<span class="l"><span>${l}</span><span class="track"><i style="width:${v}%"></i></span><span>${v}%</span></span>`;
+  const prov = (i, letter, name, st, word, a, b) => `<button type="button" class="prov p${i}" aria-label="${name}: ${word}">${letter}<span class="dot ${st}"></span><span class="tip pop"><b>${name}</b><br><span class="mut">${word}</span>${lim('5 hours', a)}${lim('Week', b)}</span></button>`;
+  return `<div class="sb">
+    <div class="sb-top"><div class="hd"><span class="nm">${esc(r.name)}</span><span class="hs">${esc(r.host)}${r.online ? '' : ' · unreachable'}</span></div>
+    <button type="button" class="search" data-a="quick">⌕ Search<kbd>⌘K</kbd></button>
+    ${btn('page', `✺ <span>Chronicle</span><span class="ct">${n ? n + ' waiting' : ''}</span>`, 'data-p="chronicle"', 'row' + (S.page === 'chronicle' ? ' cur' : ''))}
+    <div class="switch">${btn('view', 'Outposts', `data-v="outposts" aria-pressed="${S.view === 'outposts'}"`, '')}${btn('view', 'Status', `data-v="status" aria-pressed="${S.view === 'status'}"`, '')}</div></div>
+    ${bar}<div class="scroll" data-keep="side-${S.view}">${body}</div>
+    <div class="usage">${meter('Today', d, dm)}${meter('Month', mo, mm)}<div class="provs">${prov(0, 'A', 'Anthropic', 'Fulfilled', 'Working normally', 42, 18)}${prov(1, 'O', 'OpenAI', 'Fulfilled', 'Working normally', 12, 55)}${prov(2, 'M', 'Mistral', 'Attention', 'Partly degraded', 80, 63)}</div></div>
+    <div class="bar">${named('menu', '⚙', 'Workshop', 'data-m="gear"')}<div class="crests">${REALMS.map((x) => `<button type="button" class="crest${x.id === S.realm ? ' cur' : ''}${x.online ? '' : ' off'}" data-a="realm" data-id="${x.id}" title="${esc(x.name)} · ${esc(x.host)}${x.online ? '' : ' (unreachable)'}" aria-label="${esc(x.name)}">${crest(x.crest)}</button>`).join('')}</div>${named('dialog', '+', 'New Realm')}</div>
+    ${S.menu === 'gear' ? `<div class="menu pop" style="left:8px;bottom:52px">${btn('page', 'Workshop', 'data-p="workshop"', 'row')}${btn('page', 'Lore', 'data-p="lore"', 'row')}${btn('page', 'Archive', 'data-p="archive"', 'row')}</div>` : ''}
+  </div>`;
+}
+
+const tabs = (col, list) => `<div class="tabs" role="tablist">${list.map((t) => btn('tab', t, `role="tab" data-col="${col}" data-t="${t}" aria-selected="${mem().tab[col] === t}"`, '')).join('')}</div>`;
+const errandShown = () => S.cols === 3 ? S.errandsOpen : mem().level === 'errands';
+function reply(id, forwarded) {
+  const m = mem(), asQuest = findQuest(id);
+  const t = asQuest ? asQuest.q : findErrand(id).e;
+  const st = asQuest ? qStatus(t) : eStatus(t);
+  const cur = asQuest ? m.panel && m.quest === id : m.panel && errandShown() && m.errand === id;
+  return btn(asQuest ? 'quest' : 'errand', `<span class="dot ${st}"></span><span class="t">${forwarded ? 'Forwarded to ' : asQuest ? '' : 'Errand: '}${esc(t.title)}</span><span class="mut" style="white-space:nowrap">${st} ›</span>`, `data-id="${id}"`, 'reply' + (cur ? ' cur' : ''));
+}
+/* An errand's request also shows in its quest and in the Outpost's conversation (a proposal). */
+function errandRequests(t) {
+  const list = t.errands ? t.errands : t.quests ? t.quests.filter((q) => !q.archived).flatMap((q) => q.errands) : [];
+  return list.filter((e) => !e.archived && e.own === 'Attention').map((e) => `<div class="ask"><b>Needs you · errand “${esc(e.title)}” <span class="mut">(proposal)</span></b><span>${esc(e.news)}</span><span style="display:flex;gap:6px">${btn('answer', 'Allow', `data-id="${e.id}" data-v="Allowed"`, 'btn pri')}${btn('answer', 'Deny', `data-id="${e.id}" data-v="Denied"`, 'btn')}${btn('errand', 'Open the errand', `data-id="${e.id}"`, 'btn')}</span></div>`).join('');
+}
+function runningLine(q) {
+  const es = q.errands.filter((e) => !e.archived && e.own === 'Underway'), cs = q.commands || [];
+  if (!es.length && !cs.length) return '';
+  const count = (n, word) => n ? n + ' ' + word + (n > 1 ? 's' : '') : '';
+  const label = [count(es.length, 'errand'), count(cs.length, 'background command')].filter(Boolean).join(' · ');
+  const longest = Math.max(...es.map((e) => e.age), ...cs.map((c) => c.age));
+  const rows = S.runOpen ? es.map((e) => btn('errand', `<span class="dot Underway"></span><span class="t">Errand: ${esc(e.title)}</span><span class="ct">${age(e.age)} ›</span>`, `data-id="${e.id}"`, '')).join('') + cs.map((c) => btn('command', `<span>❯</span><span class="t">Command: ${esc(c.title)}</span><span class="ct">${age(c.age)} ›</span>`, `data-id="${c.id}"`, '')).join('') : '';
+  return `<div class="running">${btn('running', `<span class="dot Underway"></span><span class="t">${label} running · ${age(longest)}</span><span class="ct">${S.runOpen ? '▾' : '▸'}</span>`, `aria-expanded="${!!S.runOpen}"`, '')}${rows}</div>`;
+}
+function commandPanel() {
+  const m = mem(), q = findQuest(m.quest).q, c = q.commands.find((x) => x.id === m.cmd);
+  return `<section class="col errand" aria-label="Background command"><div class="chd" style="padding-left:8px">${S.cols === 2 ? btn('back-command', '‹ ' + esc(q.title), 'title="Back to the quest"', 'back') : named('back-command', '←', 'Back')}<span class="ttl t">${esc(c.title)}</span><span class="sp"></span>${named(S.cols === 2 ? 'close-quest' : 'back-command', '✕', 'Close')}</div><div class="scroll feed"><div><div class="mut">Runs</div><pre>${esc(c.run)}</pre></div><div><div class="mut">Running for</div>${age(c.age)}</div><div><div class="mut">Output so far</div><pre>${esc(c.output)}</pre></div></div><div class="readonly"><span>Read-only. Follow up in the quest.</span></div></section>`;
+}
+function conversation(t, place) {
+  const canReply = !!t.quests;
+  const isErrand = !t.quests && !t.errands;
+  const ask = t.own === 'Attention' ? `<div class="ask"><b>Needs you</b><span>${esc(t.news)}</span><span style="display:flex;gap:6px">${btn('answer', 'Allow', `data-id="${t.id}" data-v="Allowed"`, 'btn pri')}${btn('answer', 'Deny', `data-id="${t.id}" data-v="Denied"`, 'btn')}</span></div>` : t.own === 'Failed' ? `<div class="ask" style="border-color:#d03c32"><b>Failed</b><span>${esc(t.news)}</span><span>${btn('answer', 'Retry', `data-id="${t.id}" data-v="Retry"`, 'btn')}</span></div>` : '';
+  return `<div class="scroll feed" data-keep="${t.id}" data-bottom>${t.msgs.length ? '' : '<div class="mut">Nothing sent yet. Write below to start.</div>'}${t.msgs.map((x, i) => `<div class="msg${x.me ? ' me' : ''}"><div class="who">${x.who}</div><div class="body">${esc(x.text)}</div>${x.from ? `<div class="fwd">↪ Forwarded from ${esc(x.from)}</div>` : ''}${x.link ? reply(x.link, x.fwd) : canReply ? btn('byhand', 'Reply', `data-id="${t.id}" data-i="${i}"`, 'byhand') : ''}</div>`).join('')}${ask}${errandRequests(t)}</div>
+  ${isErrand ? `<div class="readonly"><span>Errands are read-only. Follow up in the quest.</span>${t.own === 'Underway' ? btn('stop', 'Stop', `data-id="${t.id}"`, 'btn') : ''}</div>` : `${t.errands ? runningLine(t) : ''}
+  <form class="composer" data-form="send" data-id="${t.id}"><input name="text" data-draft="${t.id}" value="${esc(S.drafts[t.id] || '')}" placeholder="Message ${place}…" aria-label="Message ${place}" autocomplete="off"><button class="btn">Send</button></form>`}`;
+}
+const stub = (title, text) => `<div class="scroll feed"><div class="card"><b>${title}</b><div class="mut">${text}</div></div></div>`;
+const companions = () => stub('Companions', 'Model and effort for this conversation. Unchanged.');
+const qrow = (id, title, news, a, kind) => `<button type="button" class="qrow" data-a="${kind}" data-id="${id}"><span class="l1"><span class="t">${esc(title)}</span><span class="age">${age(a)}</span></span><span class="news t">${esc(news)}</span></button>`;
+
+function channel() {
+  const o = outpost(), m = mem(), name = o.border ? 'Borderlands' : o.name;
+  const t = m.tab.channel;
+  let body;
+  if (t === 'Missives') body = conversation(o, esc(name));
+  else if (t === 'History') body = `<div class="scroll list">${o.quests.filter((q) => !q.archived).sort((a, b) => a.age - b.age).map((q) => qrow(q.id, q.title, q.news, q.age, 'quest')).join('') || '<div class="empty">No quest yet.</div>'}</div>`;
+  else if (t === 'Outpost') body = stub(esc(name), 'Folder, shared lore and settings of this Outpost.');
+  else if (t === 'Rituals') body = stub('Rituals', 'Weekly check of ' + esc(name) + ', Mondays at 09:00.');
+  else body = companions();
+  const n = o.quests.filter((q) => !q.archived).length;
+  return `<section class="col channel" aria-label="Outpost conversation"><div class="chd"><span class="dot ${oStatus(o)}"></span><span class="ttl t">${o.border ? '◌ ' : ''}${esc(name)}</span><span class="sp"></span>${named('panel', `◫ Quests ${n}`, m.panel ? 'Hide the quest panel' : 'Show the quest panel', `aria-pressed="${m.panel}" style="font-size:12.5px;padding:0 8px;white-space:nowrap"`)}</div>${tabs('channel', o.border ? ['Missives', 'Rituals', 'History', 'Companions'] : ['Missives', 'Outpost', 'Rituals', 'History', 'Companions'])}${body}</section>`;
+}
+const panelItems = (kind) => (kind === 'quest' ? outpost().quests : findQuest(mem().quest).q.errands).map((x) => ({ x, age: x.age, status: kind === 'quest' ? qStatus(x) : eStatus(x) }));
+function panelList(kind) {
+  const f = S.find[kind].trim().toLowerCase();
+  return groups(kind, panelItems(kind).filter((i) => !f || i.x.title.toLowerCase().includes(f)), (i) => qrow(i.x.id, i.x.title, i.x.news, i.age, kind));
+}
+const expandButton = (kind) => named('expand', S.expanded === kind ? '⤡' : '⤢', (S.expanded === kind ? 'Restore the ' : 'Expand the ') + kind + ' panel', `data-k="${kind}" aria-pressed="${S.expanded === kind}"`);
+const search = (kind) => `<div class="pbar"><input data-find="${kind}" value="${esc(S.find[kind])}" placeholder="Search ${kind}s" aria-label="Search ${kind}s" autocomplete="off">${named('menu', '⧩', `Filter ${kind} statuses`, `data-m="filter-${kind}"`)}${filterMenu(kind, panelItems(kind), 'right:10px;top:38px')}</div><div class="scroll list" data-keep="list-${kind}" data-list="${kind}">${panelList(kind)}</div>`;
+
+function errandButton(q) {
+  const on = errandShown(), dot = !on && errandsNeed(q);
+  return named('errands', '⑂' + (dot ? '<span class="badge"></span>' : ''), (on ? 'Hide the errand panel' : 'Show the errand panel') + (dot ? ' (an errand needs you)' : ''), `aria-pressed="${on}"`);
+}
+const backButton = (kind) => S.cols === 2 ? btn('back-' + kind, '‹ ' + (kind === 'quest' ? 'Quests' : 'Errands'), '', 'back') : named('back-' + kind, '←', 'Back to the ' + kind + 's');
+const closeButton = (kind) => S.cols === 2 ? named('close-quest', '✕', 'Close the panel') : named('close-' + kind, '✕', 'Close the ' + kind + ' panel');
+function itemHeader(kind, t, q) {
+  const done = t.own === 'Fulfilled';
+  return `<div class="chd" style="padding-left:6px">${backButton(kind, q)}<span class="ttl t" title="${esc(t.title)}">${esc(t.title)}</span><span class="sp"></span>${named('done', '✓', done ? 'Fulfilled. Press to reopen' : 'Mark Fulfilled', `data-id="${t.id}" aria-pressed="${done}"`, 'ic done')}${named('menu', '…', 'More', `data-m="more-${kind}"`)}${kind === 'quest' ? errandButton(q) : ''}${expandButton(kind)}${closeButton(kind)}
+  ${S.menu === 'more-' + kind ? `<div class="menu pop" style="right:8px;top:40px">${btn('stop', 'Stop the current turn', `data-id="${t.id}"`, 'row')}${btn('archive', 'Archive', `data-id="${t.id}"`, 'row')}</div>` : ''}</div>`;
+}
+function questPanel() {
+  const m = mem();
+  if (!m.quest) return `<section class="col quest" aria-label="Quest panel"><div class="chd"><span class="ttl">Quests</span><span class="sp"></span>${btn('newQuest', '+ New quest', `data-id="${outpost().id}"`, 'mini')}${expandButton('quest')}${named('close-quest', '✕', 'Close the quest panel')}</div>${search('quest')}</section>`;
+  const q = findQuest(m.quest).q, t = m.tab.quest;
+  const body = t === 'Missives' ? conversation(q, 'this quest') : t === 'Quest' ? stub('Quest details', 'Status: ' + qStatus(q) + '. Journal, budget and folder, as today.') : companions();
+  return `<section class="col quest" aria-label="Quest panel">${itemHeader('quest', q, q)}${tabs('quest', ['Missives', 'Quest', 'Companions'])}${body}</section>`;
+}
+function errandPanel() {
+  const m = mem(), q = findQuest(m.quest).q;
+  if (!m.errand) return `<section class="col errand" aria-label="Errand panel"><div class="chd"${S.cols === 2 ? ' style="padding-left:8px"' : ''}>${S.cols === 2 ? btn('back-level', '‹ ' + esc(q.title), 'title="Back to the quest"', 'back') : ''}<span class="ttl">Errands</span>${S.cols === 3 ? `<span class="mut t" style="font-size:12px">of ${esc(q.title)}</span>` : ''}<span class="sp"></span>${expandButton('errand')}${closeButton('errand')}</div>${search('errand')}</section>`;
+  const e = findErrand(m.errand).e, t = m.tab.errand;
+  const body = t === 'Missives' ? conversation(e, 'this errand') : t === 'Errand' ? stub('Errand details', 'Status: ' + eStatus(e) + '. Sent by ' + esc(q.title) + '.') : companions();
+  return `<section class="col errand" aria-label="Errand panel">${itemHeader('errand', e, q)}${tabs('errand', ['Missives', 'Errand', 'Companions'])}${body}</section>`;
+}
+function columns() {
+  const m = mem(), wide = (html) => html.replace('<section class="col ', '<section class="col wider ');
+  if (!m.panel) return channel();
+  if (S.cols === 2) {
+    const one = m.quest && m.cmd ? commandPanel() : m.quest && m.level === 'errands' ? errandPanel() : questPanel();
+    return channel() + (S.expanded ? wide(one) : one);
+  }
+  if (m.quest && m.cmd) return channel() + questPanel() + commandPanel();
+  const errands = !!m.quest && S.errandsOpen;
+  if (S.expanded === 'errand' && errands) return channel() + wide(errandPanel());
+  if (S.expanded === 'quest') return channel() + wide(questPanel());
+  return channel() + questPanel() + (errands ? errandPanel() : '');
+}
+function page() {
+  const wrap = (title, inner) => `<section class="col channel" aria-label="${title}"><div class="chd"><span class="ttl">${title}</span><span class="sp"></span>${named('closePage', '✕', 'Close')}</div><div class="scroll list">${inner}</div></section>`;
+  if (S.page === 'chronicle') return wrap('Chronicle', waitingList().map((w) => qrow(w.t.id, w.t.title, w.t.news + ' · ' + w.o.name, w.t.age, w.kind)).join('') || '<div class="empty">Nothing waits.</div>');
+  if (S.page === 'archive') {
+    const l = realm().outposts.flatMap((o) => o.quests.flatMap((q) => [q, ...q.errands]).filter((x) => x.archived).map((x) => `<div class="row"><span class="t">${esc(x.title)} <span class="mut">· ${esc(o.name)}</span></span><span class="ct">${btn('restore', 'Restore', `data-id="${x.id}"`, 'mini')}</span></div>`));
+    return wrap('Archive', l.join('') || '<div class="empty">Nothing archived.</div>');
+  }
+  if (S.page === 'lore') return wrap('Lore', '<div class="empty">The lore of this Realm. Only sketched here.</div>');
+  return wrap('Workshop', '<div class="empty">Profile, hosts, Realms, look and settings. Only sketched here.</div>');
+}
+function quickResults(text) {
+  const f = text.trim().toLowerCase();
+  const all = realm().outposts.map((o) => ({ title: o.name, sub: 'Outpost', a: 'outpost', id: o.id })).concat(realmItems().filter((x) => x.status !== 'Archived').map((x) => ({ title: x.title, sub: x.sub + ' · ' + x.status, a: x.a, id: x.id })));
+  return all.filter((x) => !f || x.title.toLowerCase().includes(f)).slice(0, 9).map((x) => btn(x.a, `<span class="t">${esc(x.title)}</span><span class="ct">${esc(x.sub)}</span>`, `data-id="${x.id}"`, 'row')).join('') || '<div class="empty">No match.</div>';
+}
+function dialog() {
+  if (S.dialog === 'quick') return `<div class="veil" data-a="shut"><div class="dialog pop" role="dialog" aria-label="Search"><form data-form="quick"><input id="quick" placeholder="Quests, errands and Outposts of ${esc(realm().name)}" aria-label="Quick search" style="width:100%" autocomplete="off"></form><div class="scroll" id="results">${quickResults('')}</div></div></div>`;
+  if (S.dialog === 'realm') return `<div class="veil" data-a="shut"><form class="dialog pop" role="dialog" aria-label="New Realm" data-form="realm"><b>New Realm</b><input name="name" placeholder="Name" aria-label="Realm name" autocomplete="off"><select name="host" aria-label="Host"><option>MacBook Air</option><option>Studio PC</option></select><span class="mut">Crest</span><div class="pick">${CRESTS.map((c, i) => `<button type="button" class="crest${S.pick === i ? ' cur' : ''}" data-a="pick" data-i="${i}" title="${esc(c.name)}" aria-label="${esc(c.name)}">${crest(i)}</button>`).join('')}</div><span style="display:flex;gap:6px;justify-content:flex-end">${btn('closeDialog', 'Cancel', '', 'btn')}<button class="btn pri">Create</button></span></form></div>`;
+  return '';
+}
+
+/* ---------- drawing ---------- */
+const win = $('#win');
+function fit() { win.style.zoom = Math.min(1, $('#stage').clientWidth / 1440); }
+function render() {
+  const keep = {};
+  win.querySelectorAll('[data-keep]').forEach((el) => { keep[el.dataset.keep] = { top: el.scrollTop, end: el.scrollHeight - el.scrollTop - el.clientHeight < 4 }; });
+  const r = realm();
+  win.style.setProperty('--h', r.h); win.style.setProperty('--s', r.s);
+  const main = !r.online ? `<section class="col channel"><div class="empty"><b>${esc(r.host)} is unreachable.</b><br>The ${esc(r.name)} Realm lives there, so nothing else is shown in its place.<br><br>${btn('retry', 'Retry', '', 'btn')}</div></section>` : S.page ? page() : columns();
+  win.innerHTML = sidebar() + `<div class="main">${main}</div>` + dialog() + (S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : '');
+  win.querySelectorAll('[data-keep]').forEach((el) => { const k = keep[el.dataset.keep]; if (el.hasAttribute('data-bottom') && (!k || k.end)) el.scrollTop = el.scrollHeight; else if (k) el.scrollTop = k.top; });
+  fit();
+}
+let toastTimer;
+function toast(text) { S.toast = text; clearTimeout(toastTimer); toastTimer = setTimeout(() => { S.toast = ''; const el = $('.toast'); if (el) el.remove(); }, 2200); }
+
+/* ---------- actions ---------- */
+function goOutpost(o) { S.expanded = null; S.current[S.realm] = o.id; S.page = null; S.find = { quest: '', errand: '' }; }
+function chooseQuest(id) {
+  const hit = findQuest(id); S.realm = hit.r.id; goOutpost(hit.o);
+  const m = mem();
+  if (m.quest !== id) { m.errand = null; m.tab.quest = 'Missives'; }
+  m.quest = id; m.panel = true; m.level = 'quest'; m.cmd = null;
+}
+function chooseErrand(id) {
+  const hit = findErrand(id); S.realm = hit.r.id; goOutpost(hit.o);
+  const m = mem();
+  if (m.quest !== hit.q.id) m.tab.quest = 'Missives';
+  Object.assign(m, { quest: hit.q.id, errand: id, panel: true, level: 'errands', cmd: null }); m.tab.errand = 'Missives'; S.errandsOpen = true;
+}
+const ACT = {
+  outpost: (d) => goOutpost(realm().outposts.find((o) => o.id === d.id)),
+  quest: (d) => chooseQuest(d.id),
+  errand: (d) => chooseErrand(d.id),
+  realm: (d) => { S.expanded = null; S.realm = d.id; S.page = null; S.find = { quest: '', errand: '' }; },
+  retry: () => toast('Still unreachable.'),
+  view: (d) => { S.view = d.v; },
+  fold: (d) => { S.folded[d.scope][d.s] = !S.folded[d.scope][d.s]; },
+  menu: (d, was) => { S.menu = was === d.m ? null : d.m; },
+  page: (d) => { if (realm().online) S.page = d.p; },
+  closePage: () => { S.page = null; },
+  quick: () => { S.dialog = 'quick'; },
+  dialog: () => { S.dialog = 'realm'; S.pick = 3; },
+  closeDialog: () => { S.dialog = null; },
+  pick: (d) => { S.pick = +d.i; win.querySelectorAll('.pick .crest').forEach((b) => b.classList.toggle('cur', b.dataset.i === d.i)); return false; },
+  pin: (d) => { const o = realm().outposts.find((x) => x.id === d.id); o.pinned = !o.pinned; },
+  newQuest: (d) => { const q = Q('New quest', 'Fresh', 0, 'Nothing sent yet.'); realm().outposts.find((o) => o.id === d.id).quests.unshift(q); chooseQuest(q.id); },
+  running: () => { S.runOpen = !S.runOpen; },
+  command: (d) => { mem().cmd = d.id; S.expanded = null; },
+  'back-command': () => { mem().cmd = null; },
+  byhand: (d) => {
+    const from = thread(d.id), x = from.msgs[+d.i];
+    const q = Q('New quest', 'Fresh', 0, 'Nothing sent yet.'); from.quests.unshift(q); x.link = q.id; chooseQuest(q.id);
+  },
+  panel: () => { const m = mem(); m.panel = !m.panel; },
+  errands: () => { mem().cmd = null; if (S.cols === 3) S.errandsOpen = !S.errandsOpen; else Object.assign(mem(), { level: 'errands', errand: null }); S.expanded = null; },
+  'back-level': () => { mem().level = 'quest'; },
+  expand: (d) => { S.expanded = S.expanded === d.k ? null : d.k; },
+  'back-quest': () => { const m = mem(); m.quest = null; m.errand = null; m.cmd = null; m.level = 'quest'; },
+  'back-errand': () => { mem().errand = null; },
+  'close-quest': () => { mem().panel = false; S.expanded = null; },
+  'close-errand': () => { S.errandsOpen = false; S.expanded = null; },
+  tab: (d) => { mem().tab[d.col] = d.t; },
+  done: (d) => { const t = thread(d.id); t.own = t.own === 'Fulfilled' ? 'Resting' : 'Fulfilled'; toast(t.own === 'Fulfilled' ? 'Marked Fulfilled.' : 'Reopened.'); },
+  stop: (d) => { const t = thread(d.id); if (t.own === 'Underway') { t.own = 'Resting'; toast('Turn stopped.'); } else toast('No turn is running.'); },
+  archive: (d) => { thread(d.id).archived = true; const m = mem(); if (m.quest === d.id) { m.quest = null; m.errand = null; m.level = 'quest'; } if (m.errand === d.id) m.errand = null; toast('Archived. Find it under the gear, Archive.'); },
+  restore: (d) => { delete thread(d.id).archived; },
+  answer: (d) => { const t = thread(d.id); t.own = d.v === 'Retry' ? 'Underway' : 'Resting'; t.news = d.v === 'Retry' ? 'Trying again.' : d.v + '. Carrying on.'; t.age = 0; t.msgs.push(bot('Companion', t.news)); }
+};
+win.addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-a]');
+  if (!el || (el.dataset.a === 'shut' && ev.target !== el)) { if (S.menu && !ev.target.closest('.menu, form[data-form="outpost"]')) { S.menu = null; render(); } return; }
+  const a = el.dataset.a, was = S.menu;
+  if (a === 'shut') { S.dialog = null; render(); return; }
+  if (a !== 'menu' && a !== 'pick') S.menu = null;
+  if (['quest', 'errand', 'outpost'].includes(a)) S.dialog = null;
+  if (ACT[a](el.dataset, was) === false) return;
+  render();
+  if (a === 'quick') $('#quick').focus();
+  if (a === 'menu' && S.menu === 'newOutpost') $('[data-form="outpost"] input').focus();
+});
+win.addEventListener('input', (ev) => {
+  const t = ev.target;
+  if (t.dataset.draft) S.drafts[t.dataset.draft] = t.value;
+  if (t.dataset.find) { S.find[t.dataset.find] = t.value; $(`[data-list="${t.dataset.find}"]`).innerHTML = panelList(t.dataset.find); }
+  if (t.id === 'quick') $('#results').innerHTML = quickResults(t.value);
+});
+win.addEventListener('change', (ev) => {
+  const t = ev.target;
+  if (t.dataset.filter) { S.hidden[t.dataset.filter][t.dataset.s] = !t.checked; render(); }
+});
+win.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const f = ev.target, kind = f.dataset.form;
+  if (kind === 'send') {
+    const t = thread(f.dataset.id), text = f.elements.text.value.trim(); if (!text) return;
+    t.msgs.push(me(text)); delete S.drafts[t.id];
+    if (t.own) { if (t.title === 'New quest' || t.title === 'New errand') t.title = text.slice(0, 40); t.own = 'Underway'; t.news = 'Working on: ' + text; t.age = 0; }
+    render(); const i = $(`[data-draft="${t.id}"]`); if (i) i.focus(); return;
+  }
+  if (kind === 'quick') { const first = $('#results [data-a]'); if (first) first.click(); return; }
+  const name = f.elements.name.value.trim(); if (!name) { f.elements.name.focus(); return; }
+  if (kind === 'outpost') { const o = O(name, []); const l = realm().outposts; l.splice(l.length - 1, 0, o); S.menu = null; goOutpost(o); }
+  if (kind === 'realm') {
+    if (REALMS.some((r) => r.name.toLowerCase() === name.toLowerCase())) { toast('A Realm already has this name.'); const el = document.createElement('div'); el.className = 'toast'; el.textContent = S.toast; win.append(el); return; }
+    const r = { id: uid('r'), name, host: f.elements.host.value, online: true, h: (S.pick * 47 + 200) % 360, s: 20, crest: S.pick, spend: [0, 10, 0, 120], outposts: [O('Borderlands', [], { border: true })] };
+    REALMS.push(r); S.realm = r.id; S.dialog = null; S.page = null;
+  }
+  render();
+});
+document.addEventListener('keydown', (ev) => {
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); S.dialog = 'quick'; S.menu = null; render(); $('#quick').focus(); }
+  if (ev.key === 'Escape' && (S.dialog || S.menu)) { S.dialog = null; S.menu = null; render(); }
+});
+document.querySelectorAll('[data-cols]').forEach((b) => { b.onclick = () => { S.cols = +b.dataset.cols; S.expanded = null; S.menu = null; document.querySelectorAll('[data-cols]').forEach((x) => x.setAttribute('aria-pressed', x === b)); render(); }; });
+document.querySelectorAll('[data-look-set]').forEach((b) => { b.onclick = () => { document.body.dataset.look = b.dataset.lookSet; document.querySelectorAll('[data-look-set]').forEach((x) => x.setAttribute('aria-pressed', x === b)); }; });
+window.addEventListener('resize', fit);
+
+/* ---------- starting picture ---------- */
+const first = REALMS[0].outposts[0];
+S.current.personal = first.id;
+{
+  const w = first.quests[0], run = w.errands.find((e) => e.title === 'Run the full test pass');
+  run.age = 9;
+  w.commands = [{ id: uid('c'), title: 'Full test run', age: 12, run: 'npm run test -- --all', output: 'garden-core      ✓ 118 passed\ncalendar         ✓  64 passed\nexport-to-pdf    ✓  30 passed\nsync             … running 212 of 340' }];
+  w.msgs.push(bot('Companion', 'I am waiting for the test run to finish.'));
+}
+{
+  const q = first.quests[1], text = 'Add a frost warning to the seed calendar too.';
+  first.msgs.push(Object.assign(me(text, q.id), { fwd: 1 }));
+  q.msgs.push(Object.assign(me(text), { from: first.name }), bot('Companion', 'Added the frost warning to the plan.'));
+}
+mem(first).quest = first.quests[0].id;
+render();
+</script>
+</body>
+</html>

@@ -233,15 +233,15 @@ _Avoid_: Domain, project, folder
 _Why_: Domain is too abstract and clashes with web and DDD domains; an Outpost is a place held inside a Realm.
 
 **Crest**:
-A Realm's emblem: a shield colored from the Realm's hue and carrying a symbol, shown in the row of Crests at the bottom of the sidebar to switch Realm.
+A Realm's emblem, picked from the owner's set of heraldic crests and keeping its own colors, shown in the row of Crests at the bottom of the sidebar to switch Realm (CHG-0933; 0.3.0-Experimental draws a shield from the Realm's hue). Crest Browser, the product, is always named in full.
 _Avoid_: Badge, avatar, icon
 
 **Arrangement**:
-The panes a quest has open and how they are split (up to 4 columns and 2 rows), remembered for each quest on each device and restored when the quest is opened.
+Withdrawn on 2026-12-03 (CHG-0933), still in 0.3.0-Experimental. The panes a quest has open and how they are split (up to 4 columns and 2 rows), remembered for each quest on each device and restored when the quest is opened.
 _Avoid_: Layout (taken by Islands and Flat), saved view, workspace
 
 **Pin**:
-A shortcut in the sidebar to an Outpost or to a quest's Arrangement. Unpinning removes only the shortcut, never the quest or its remembered Arrangement.
+The mark that keeps an Outpost first in the sidebar's list. Unpinning never removes the Outpost. Quests are no longer pinned (CHG-0933).
 _Avoid_: Favorite, bookmark
 
 **Quick open**:
