@@ -70,7 +70,11 @@ function RealmWindow<Extra>({ first, onView, storage, useExtra }: WindowProps<Ex
 }
 
 /** Mounts a window with real effects around a hook, over fake hosts, and gives the test what each commit holds. */
-export async function mountRealmWindow<Extra>(first: WindowHost, useExtra: WindowProps<Extra>["useExtra"]) {
+export async function mountRealmWindow<Extra>(
+  first: WindowHost,
+  useExtra: WindowProps<Extra>["useExtra"],
+  storage: CardStorage = createMemoryCardStorage(),
+) {
   const root = createStandInRoot();
   const views: Array<WindowView<Extra>> = [];
   const watchers: Array<(view: WindowView<Extra>) => void> = [];
@@ -98,7 +102,7 @@ export async function mountRealmWindow<Extra>(first: WindowHost, useExtra: Windo
     if (card === undefined) throw new Error(`Expected a card for the Realm ${realmId}`);
     view.realms.switchRealm(card);
   };
-  root.render(createElement(RealmWindow<Extra>, { first, onView, storage: createMemoryCardStorage(), useExtra }));
+  root.render(createElement(RealmWindow<Extra>, { first, onView, storage, useExtra }));
   await perform();
   return {
     perform,

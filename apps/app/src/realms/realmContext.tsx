@@ -12,6 +12,7 @@ const defaultRealmContextValue: RealmContextValue = {
   appearanceFailure: null,
   hasActiveRealmCard: false,
   isActiveRealmListed: false,
+  isActiveRealmStandIn: false,
   isUnreachable: false,
   markActiveRealm: () => () => true,
   realms: [defaultRealmCard],

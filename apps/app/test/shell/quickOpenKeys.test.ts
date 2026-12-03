@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isQuickOpenRowTarget, quickOpenKeyActionOf } from "../../src/shell/quickOpen/quickOpenKeys";
+import { indexOnHoverOf, isQuickOpenRowTarget, quickOpenKeyActionOf } from "../../src/shell/quickOpen/quickOpenKeys";
 
 const enter = { ctrlKey: false, isComposing: false, key: "Enter", metaKey: false };
 
@@ -25,5 +25,21 @@ describe("telling whether keyboard navigation starts on a result row", () => {
     expect(isQuickOpenRowTarget({}, list)).toBe(false);
     expect(isQuickOpenRowTarget(list, list)).toBe(false);
     expect(isQuickOpenRowTarget(row, null)).toBe(false);
+  });
+});
+
+describe("hovering a result row in Quick open", () => {
+  const row = {};
+  const searchInput = {};
+  const list = { contains: (node: unknown) => node === row };
+  const hover = (focused: unknown) => indexOnHoverOf({ current: 1, focused, hovered: 3, list });
+
+  it("moves the highlight to the hovered row while the search field holds the focus", () => {
+    expect(hover(searchInput)).toBe(3);
+    expect(hover(null)).toBe(3);
+  });
+
+  it("leaves the highlight on the focused row, which Enter opens", () => {
+    expect(hover(row)).toBe(1);
   });
 });

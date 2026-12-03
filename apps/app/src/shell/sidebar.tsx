@@ -6,7 +6,7 @@ import type { ServiceClient } from "../foundation/client";
 import { useIslandFrame } from "../foundation/islands";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
 import { useRealmCreation } from "../realmManagement";
-import { realmKeyOf, useEmptyQuestRequest, useOpenInStartingRealm, useRealms } from "../realms";
+import { realmKeyOf, useOpenInStartingRealm, useRealms, useStartEmptyQuest } from "../realms";
 import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
 import type { OutpostListing } from "./questTree";
 import { useRailStyles } from "./railStyles";
@@ -104,12 +104,12 @@ function SidebarOfRealm({
     tryRequest,
     unpinQuest,
   } = useRealmSidebarData(client, true);
-  const emptyQuestRequest = useEmptyQuestRequest();
+  const startEmptyQuest = useStartEmptyQuest(client);
   const openInStartingRealm = useOpenInStartingRealm();
   const { open: openRitualForm } = useRitualFormNavigation();
   const [isCreating, setIsCreating] = useState(false);
   const startQuest = (outpostId: WorkspaceId | null) => {
-    const creation = client.request(emptyQuestRequest(outpostId));
+    const creation = startEmptyQuest(outpostId);
     tryRequest(openInStartingRealm(creation, (started) => onOpenMission(started.missionId)));
   };
   return (

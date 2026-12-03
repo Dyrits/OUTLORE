@@ -1,7 +1,7 @@
 import { type ElementRef, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTheme } from "../../foundation/theme";
-import { clampQuickOpenIndex } from "./quickOpenKeys";
+import { clampQuickOpenIndex, indexOnHoverOf } from "./quickOpenKeys";
 import { QuickOpenRow } from "./quickOpenRow";
 import {
   groupQuickOpenEntries,
@@ -213,7 +213,12 @@ export function QuickOpenModal({
                           activeRow.current = instance;
                         }}
                         onFocus={() => setActiveIndex(rowIndex)}
-                        onHoverIn={() => setActiveIndex(rowIndex)}
+                        onHoverIn={() => {
+                          const focused = typeof document === "undefined" ? null : document.activeElement;
+                          setActiveIndex((current) =>
+                            indexOnHoverOf({ current, focused, hovered: rowIndex, list: results.current }),
+                          );
+                        }}
                         onPress={() => onSelect(entry)}
                         platform={platform}
                       />

@@ -30,6 +30,20 @@ const isContainer = (value: unknown): value is Container =>
 export const isQuickOpenRowTarget = (target: unknown, list: unknown): boolean =>
   target !== list && isContainer(list) && list.contains(target);
 
+/** The row the highlight takes as one is hovered: the hovered one, unless a result row holds the keyboard focus, whose row Enter opens and the highlight therefore stays on. */
+export const indexOnHoverOf = ({
+  current,
+  focused,
+  hovered,
+  list,
+}: {
+  readonly current: number;
+  /** The control that holds the focus, or null where there is no page to ask. */
+  readonly focused: unknown;
+  readonly hovered: number;
+  readonly list: unknown;
+}): number => (isQuickOpenRowTarget(focused, list) ? current : hovered);
+
 /** The action of a key pressed in Quick open, or null when left to the focused control (including Enter on buttons). */
 export function quickOpenKeyActionOf(
   key: {

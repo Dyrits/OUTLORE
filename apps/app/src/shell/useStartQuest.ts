@@ -1,7 +1,7 @@
 import type { MissionId, WorkspaceId } from "@outlore/contracts";
 import { useRef, useState } from "react";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { useEmptyQuestRequest, useOpenInStartingRealm } from "../realms";
+import { useOpenInStartingRealm, useStartEmptyQuest } from "../realms";
 
 /** Starts an empty quest in an Outpost, or in the active Realm's Borderlands, one request at a time. */
 export function useStartQuest(
@@ -11,7 +11,7 @@ export function useStartQuest(
   /** Hears of a refused start, for a caller whose place to show the refusal is closed by then. */
   onRefused: (() => void) | null = null,
 ) {
-  const emptyQuestRequest = useEmptyQuestRequest();
+  const startEmptyQuest = useStartEmptyQuest(client);
   const openInStartingRealm = useOpenInStartingRealm();
   const pending = useRef(false);
   const [isStarting, setStarting] = useState(false);
@@ -22,7 +22,7 @@ export function useStartQuest(
     setStarting(true);
     setFailure(null);
     try {
-      await openInStartingRealm(client.request(emptyQuestRequest(outpostId)), (quest) => onOpen(quest.missionId));
+      await openInStartingRealm(startEmptyQuest(outpostId), (quest) => onOpen(quest.missionId));
     } catch (reason) {
       setFailure(messageOf(reason));
       onRefused?.();

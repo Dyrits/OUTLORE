@@ -1,5 +1,7 @@
-import type { MissionId } from "@outlore/contracts";
+import { type MissionId, RealmId } from "@outlore/contracts";
 import { afterEach, describe, expect, it } from "vitest";
+import { saveActiveRealmForHost } from "../../src/realms/activeRealms";
+import { createMemoryCardStorage } from "../../src/realms/realmCards";
 import { useStartQuest } from "../../src/shell/useStartQuest";
 import { connectFakeHost, makeRealm } from "../fixtures/fakeRealmHost";
 import { mountRealmWindow } from "../fixtures/mountedRealmWindow";
@@ -10,14 +12,21 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-const mountStartQuest = async () => {
-  const host = await connectFakeHost("studio", [
-    makeRealm({ id: "iskios", name: "Iskios" }),
-    makeRealm({ id: "forge", name: "Forge", position: 1 }),
-  ]);
+const mountStartQuest = async (options: { readonly rememberedRealm?: string } = {}) => {
+  const storage = createMemoryCardStorage();
+  const { rememberedRealm } = options;
+  if (rememberedRealm !== undefined) saveActiveRealmForHost("studio", RealmId.make(rememberedRealm), storage, {});
+  // A window with a remembered Realm hears the host's Realms only when the test releases them.
+  const host = await connectFakeHost(
+    "studio",
+    [makeRealm({ id: "iskios", name: "Iskios" }), makeRealm({ id: "forge", name: "Forge", position: 1 })],
+    { shouldDeferList: rememberedRealm !== undefined },
+  );
   const opened: MissionId[] = [];
-  const mounted = await mountRealmWindow({ client: host.client, hostId: "studio" }, () =>
-    useStartQuest(host.client, null, (missionId) => opened.push(missionId)),
+  const mounted = await mountRealmWindow(
+    { client: host.client, hostId: "studio" },
+    () => useStartQuest(host.client, null, (missionId) => opened.push(missionId)),
+    storage,
   );
   cleanups.push(mounted.unmount, () => host.client.close());
   const start = () => mounted.perform((view) => void view.extra.start());
@@ -25,7 +34,11 @@ const mountStartQuest = async () => {
     mounted.perform(() => {
       for (const release of host.deferredStarts) release();
     });
-  return { answer, mounted, opened, start };
+  const list = () =>
+    mounted.perform(() => {
+      for (const release of host.deferredLists) release();
+    });
+  return { answer, host, list, mounted, opened, start };
 };
 
 describe("opening a quest once the host has started it", () => {
@@ -79,5 +92,20 @@ describe("reporting a start the host refuses", () => {
 
     await mounted.perform((view) => view.extra.dismissFailure());
     expect(mounted.viewOf().extra.failure).toBeNull();
+  });
+});
+
+describe("starting a Borderlands quest before the host has listed its Realms", () => {
+  it("sends nothing while the Realm in view stands in for the remembered one, and starts there once listed", async () => {
+    const { host, list, mounted, start } = await mountStartQuest({ rememberedRealm: "forge" });
+    const starts = () => host.requests.filter((request) => request._tag === "StartEmptyQuest");
+    await start();
+    expect(starts()).toEqual([]);
+    expect(mounted.viewOf().extra.failure).toBe(
+      "This host's Realms are still loading. Start the quest again in a moment.",
+    );
+    await list();
+    await start();
+    expect(starts()).toMatchObject([{ realmId: "forge" }]);
   });
 });

@@ -4,7 +4,7 @@ import { Platform } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { listedMissions } from "../foundation/queries";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { useEmptyQuestRequest, useOpenInStartingRealm, useRealms } from "../realms";
+import { useOpenInStartingRealm, useRealms, useStartEmptyQuest } from "../realms";
 import { closedPaneScopeOf, closedPanes, leafOf, listRecentQuestIds, markArrangementOpened } from "./arrangement";
 import { runDesktopQuickOpen } from "./desktopQuickOpenRunners";
 import type { Location, NavigationEvent } from "./location";
@@ -68,7 +68,7 @@ export function DesktopQuickOpen({
 }: DesktopQuickOpenProps) {
   const { activeRealm, activeRealmId, realms, switchRealm } = useRealms();
   const hostKey = activeRealm.hostId;
-  const emptyQuestRequest = useEmptyQuestRequest();
+  const startEmptyQuest = useStartEmptyQuest(client);
   const openInStartingRealm = useOpenInStartingRealm();
   const { data } = useServiceQuery(client, isVisible ? listedMissions : null);
   const [query, setQuery] = useState("");
@@ -149,7 +149,7 @@ export function DesktopQuickOpen({
   };
 
   const startQuest = (outpostId: string | null) => {
-    const creation = client.request(emptyQuestRequest(outpostId === null ? null : WorkspaceId.make(outpostId)));
+    const creation = startEmptyQuest(outpostId === null ? null : WorkspaceId.make(outpostId));
     void openInStartingRealm(
       creation,
       (started) => onOpenMission(started.missionId),

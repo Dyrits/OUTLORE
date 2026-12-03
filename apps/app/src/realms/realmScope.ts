@@ -41,6 +41,12 @@ export const creationRealmIdOf = (
 export const realmPlacementOf = (realmId: RealmId | null): { readonly realmId?: RealmId } =>
   realmId === null ? {} : { realmId };
 
+/**
+ * Why a Borderlands quest cannot start in the Realm in view, or null while it can: a Realm that only stands in for the remembered one would receive a quest meant for another.
+ */
+export const borderlandsStartRefusalOf = (realms: Pick<RealmContextValue, "isActiveRealmStandIn">): string | null =>
+  realms.isActiveRealmStandIn ? "This host's Realms are still loading. Start the quest again in a moment." : null;
+
 /** The request that starts an empty quest: a Borderlands quest names its Realm, and an Outpost's own Realm is its quests'. */
 export const emptyQuestRequestOf = ({
   outpostId,

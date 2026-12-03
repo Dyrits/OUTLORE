@@ -14,6 +14,8 @@ export type RealmContextValue = {
   readonly hasActiveRealmCard: boolean;
   /** Whether the connected host has listed the active Realm; until then it may stand in for the one remembered. */
   readonly isActiveRealmListed: boolean;
+  /** Whether the Realm in view stands in for a remembered one this device holds no card of, until the host lists its Realms. */
+  readonly isActiveRealmStandIn: boolean;
   readonly isUnreachable: boolean;
   /** Notes the Realm in view and returns a check of whether it is in view, on the chosen host, when asked later. */
   readonly markActiveRealm: () => () => boolean;
@@ -174,6 +176,7 @@ export function realmSnapshotOf(input: {
       input.appearanceFailure?.realmKey === realmKeyOf(activeRealm) ? input.appearanceFailure.message : null,
     hasActiveRealmCard: matchedCard !== null,
     isActiveRealmListed: input.liveRealms?.some((realm) => realm.id === activeRealm.id) ?? false,
+    isActiveRealmStandIn: rememberedId !== null && rememberedCard === null && input.liveRealms === null,
     isUnreachable: !connection.isReachable || !activeRealm.isReachable,
     markActiveRealm: input.markActiveRealm,
     realms,

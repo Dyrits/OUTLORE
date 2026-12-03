@@ -10,11 +10,12 @@ import { allMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import {
+  borderlandsStartRefusalOf,
   creationRealmIdOf,
   realmPlacementOf,
-  useEmptyQuestRequest,
   useOpenInStartingRealm,
   useRealms,
+  useStartEmptyQuest,
 } from "../realms";
 import { Composer } from "../ui/controls";
 import { ChannelHeader, ChroniclerHeader, OutpostNote } from "./chroniclerHeader";
@@ -57,7 +58,7 @@ export function ChroniclerChat({
   const styles = useStyles();
   const local = useChroniclerStyles();
   const realms = useRealms();
-  const emptyQuestRequest = useEmptyQuestRequest();
+  const startEmptyQuest = useStartEmptyQuest(client);
   const openInStartingRealm = useOpenInStartingRealm();
   const { data: known } = useServiceQuery(client, allMissions);
   const outposts = known?.workspaces ?? [];
@@ -118,17 +119,22 @@ export function ChroniclerChat({
       onOpenMission(existing.missionId);
       return;
     }
-    const creation = client.request({
-      _tag: "ReplyToMessage",
-      accountId: thread.accountId,
-      effort: thread.effort,
-      harness: thread.harness,
-      messageId: message.id,
-      model: thread.model,
-      ...(outpost === null ? {} : { outpostPath: outpost.path }),
-      ...realmPlacementOf(creationRealmIdOf(realms)),
-      requestId: newRequestId(),
-    });
+    // A Reply with no Outpost opens a Borderlands quest, which waits as any other does for the Realm to be known.
+    const refusal = outpost === null ? borderlandsStartRefusalOf(realms) : null;
+    const creation =
+      refusal !== null
+        ? Promise.reject(new Error(refusal))
+        : client.request({
+            _tag: "ReplyToMessage",
+            accountId: thread.accountId,
+            effort: thread.effort,
+            harness: thread.harness,
+            messageId: message.id,
+            model: thread.model,
+            ...(outpost === null ? {} : { outpostPath: outpost.path }),
+            ...realmPlacementOf(creationRealmIdOf(realms)),
+            requestId: newRequestId(),
+          });
     void act(openInStartingRealm(creation, (started) => onOpenMission(started.missionId)));
   };
   const { canResume, canStop } = thread.actions;
@@ -151,7 +157,7 @@ export function ChroniclerChat({
           onBack={onBack}
           onNewQuest={() => {
             if (channel === undefined) return;
-            const creation = client.request(emptyQuestRequest(channel.id));
+            const creation = startEmptyQuest(channel.id);
             void act(openInStartingRealm(creation, (started) => onOpenMission(started.missionId)));
           }}
           onResume={() => void act(client.request({ _tag: "ResumeThread", threadId: thread.id }))}
