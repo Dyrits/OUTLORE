@@ -45,6 +45,7 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
   let knownHosts: ReadonlySet<string> = new Set();
   let subscribedClient: ServiceClient | null = null;
   let unsubscribeClient: (() => void) | null = null;
+  let refreshListing: (() => void) | null = null;
   let fetchGeneration = 0;
   let isStarted = false;
   const appearances = createAppearanceTracker();
@@ -121,6 +122,7 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
     return () => realmKeyOf(snapshot.activeRealm) === marked && isHostChosen();
   };
 
+  const rereadRealms = () => refreshListing?.();
   const updateActiveTheme = (theme: RealmTheme) => updateAppearance({ theme });
   const updateActiveLook = (look: RealmLook) => updateAppearance({ look });
 
@@ -133,6 +135,7 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
       failedHosts,
       liveRealms: currentLiveRealms(),
       markActiveRealm,
+      rereadRealms,
       switchRealm,
       updateActiveLook,
       updateActiveTheme,
@@ -150,6 +153,7 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
     if (bound === subscribedClient) return;
     unsubscribeClient?.();
     unsubscribeClient = null;
+    refreshListing = null;
     subscribedClient = bound;
     fetchGeneration += 1;
     if (bound === null) return;
@@ -184,6 +188,7 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
       );
     };
     unsubscribeClient = bound.subscribe(refresh, "ListRealms");
+    refreshListing = refresh;
     refresh();
   };
 
@@ -216,6 +221,7 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
       isStarted = false;
       unsubscribeClient?.();
       unsubscribeClient = null;
+      refreshListing = null;
       subscribedClient = null;
       fetchGeneration += 1;
       listeners.clear();

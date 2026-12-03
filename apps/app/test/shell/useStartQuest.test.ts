@@ -137,4 +137,26 @@ describe("starting a Borderlands quest before the host has listed its Realms", (
     await start();
     expect(starts()).toMatchObject([{ realmId: "forge" }]);
   });
+
+  it("reads the Realms again at a refusal, so a retry succeeds after the first read failed", async () => {
+    const storage = createMemoryCardStorage();
+    saveActiveRealmForHost("studio", RealmId.make("forge"), storage, {});
+    const host = await connectFakeHost(
+      "studio",
+      [makeRealm({ id: "iskios", name: "Iskios" }), makeRealm({ id: "forge", name: "Forge", position: 1 })],
+      { refusedListCount: 1 },
+    );
+    const mounted = await mountRealmWindow(
+      { client: host.client, hostId: "studio" },
+      () => useStartQuest(host.client, null, () => {}),
+      storage,
+    );
+    cleanups.push(mounted.unmount, () => host.client.close());
+    const start = () => mounted.perform((view) => void view.extra.start());
+
+    await start();
+    expect(host.requests.filter((request) => request._tag === "StartEmptyQuest")).toEqual([]);
+    await start();
+    expect(host.requests.filter((request) => request._tag === "StartEmptyQuest")).toMatchObject([{ realmId: "forge" }]);
+  });
 });

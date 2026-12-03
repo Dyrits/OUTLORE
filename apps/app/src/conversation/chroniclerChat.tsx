@@ -121,6 +121,7 @@ export function ChroniclerChat({
     }
     // A Reply with no Outpost opens a Borderlands quest, which waits as any other does for the Realm to be known.
     const refusal = outpost === null ? borderlandsStartRefusalOf(realms) : null;
+    if (refusal !== null) realms.rereadRealms();
     const creation =
       refusal !== null
         ? Promise.reject(new Error(refusal))

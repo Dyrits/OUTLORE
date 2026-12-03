@@ -6,12 +6,16 @@ import { borderlandsStartRefusalOf, creationRealmIdOf, emptyQuestRequestOf } fro
 
 /** Starts an empty quest on the host; a Borderlands quest goes to the Realm given, else the active one, and is refused while that one only stands in. */
 export function useStartEmptyQuest(client: ServiceClient) {
-  const { activeRealmId, hasActiveRealmCard, isActiveRealmStandIn } = useRealms();
+  const { activeRealmId, hasActiveRealmCard, isActiveRealmStandIn, rereadRealms } = useRealms();
   return useCallback(
     (outpostId: WorkspaceId | null, realmId?: RealmId | undefined) => {
       const refusal =
         outpostId === null && realmId === undefined ? borderlandsStartRefusalOf({ isActiveRealmStandIn }) : null;
-      if (refusal !== null) return Promise.reject(new Error(refusal));
+      if (refusal !== null) {
+        // The first read may have been refused, so the retry the owner is asked for has to be able to find the Realms.
+        rereadRealms();
+        return Promise.reject(new Error(refusal));
+      }
       return client.request(
         emptyQuestRequestOf({
           outpostId,
@@ -20,6 +24,6 @@ export function useStartEmptyQuest(client: ServiceClient) {
         }),
       );
     },
-    [activeRealmId, client, hasActiveRealmCard, isActiveRealmStandIn],
+    [activeRealmId, client, hasActiveRealmCard, isActiveRealmStandIn, rereadRealms],
   );
 }

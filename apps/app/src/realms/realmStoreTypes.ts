@@ -20,6 +20,8 @@ export type RealmContextValue = {
   /** Notes the Realm in view and returns a check of whether it is in view, on the chosen host, when asked later. */
   readonly markActiveRealm: () => () => boolean;
   readonly realms: ReadonlyArray<RealmCard>;
+  /** Asks the connected host for its Realms again, for a read it refused, which nothing else repeats. */
+  readonly rereadRealms: () => void;
   readonly switchRealm: (card: RealmCard) => void;
   readonly updateActiveLook: (look: RealmLook) => void;
   readonly updateActiveTheme: (theme: RealmTheme) => void;
@@ -145,6 +147,7 @@ export function realmSnapshotOf(input: {
   readonly failedHosts: ReadonlySet<string>;
   readonly liveRealms: ReadonlyArray<Realm> | null;
   readonly markActiveRealm: () => () => boolean;
+  readonly rereadRealms: () => void;
   readonly switchRealm: (card: RealmCard) => void;
   readonly updateActiveLook: (look: RealmLook) => void;
   readonly updateActiveTheme: (theme: RealmTheme) => void;
@@ -180,6 +183,7 @@ export function realmSnapshotOf(input: {
     isUnreachable: !connection.isReachable || !activeRealm.isReachable,
     markActiveRealm: input.markActiveRealm,
     realms,
+    rereadRealms: input.rereadRealms,
     switchRealm: input.switchRealm,
     updateActiveLook: input.updateActiveLook,
     updateActiveTheme: input.updateActiveTheme,

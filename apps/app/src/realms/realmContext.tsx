@@ -16,6 +16,7 @@ const defaultRealmContextValue: RealmContextValue = {
   isUnreachable: false,
   markActiveRealm: () => () => true,
   realms: [defaultRealmCard],
+  rereadRealms: () => {},
   switchRealm: () => {},
   updateActiveLook: () => {},
   updateActiveTheme: () => {},

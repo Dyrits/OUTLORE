@@ -40,6 +40,8 @@ export async function connectFakeHost(
   hostId: string | null,
   initialRealms: ReadonlyArray<Realm>,
   options: {
+    /** How many of the first ListRealms requests the host refuses. */
+    readonly refusedListCount?: number;
     readonly shouldDeferList?: boolean;
     /** Holds a refused start with the deferred answers, so a test chooses when the refusal arrives. */
     readonly shouldDeferRefusal?: boolean;
@@ -72,6 +74,11 @@ export async function connectFakeHost(
         const frame = JSON.parse(raw) as { readonly id: string; readonly request: Request };
         requests.push(frame.request);
         if (frame.request._tag === "ListRealms") {
+          if (requests.filter((request) => request._tag === "ListRealms").length <= (options.refusedListCount ?? 0)) {
+            const error = { kind: "ExecutionFailure", message: "The Realms could not be read" };
+            queueMicrotask(() => handlers?.onText(JSON.stringify({ _tag: "Failure", error, id: frame.id })));
+            return;
+          }
           // A deferred answer carries the Realms as they were when the request arrived.
           const listed = realms;
           const answer = () => handlers?.onText(JSON.stringify({ _tag: "Success", id: frame.id, value: listed }));
