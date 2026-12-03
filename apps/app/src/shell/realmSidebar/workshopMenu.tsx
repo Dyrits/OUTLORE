@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import { type ComponentRef, type RefObject, useEffect, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
 import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
@@ -48,6 +48,11 @@ export function WorkshopMenu({ onClose, onOpenArchive, onOpenLore, onOpenWorksho
   const { colors } = useTheme();
   const local = useWorkshopMenuStyles();
   useEscapeDismissal(onClose, trigger);
+  // A menu takes the focus as it opens, so the keys that opened it go on to choose from it.
+  const firstEntry = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    firstEntry.current?.focus();
+  }, []);
   const done = (action: () => void) => () => {
     action();
     onClose();
@@ -59,12 +64,13 @@ export function WorkshopMenu({ onClose, onOpenArchive, onOpenLore, onOpenWorksho
   ];
   return (
     <View accessibilityLabel="Workshop menu" accessibilityRole="menu" style={local.panel}>
-      {entries.map((entry) => (
+      {entries.map((entry, index) => (
         <Pressable
           accessibilityLabel={entry.label}
           accessibilityRole="menuitem"
           key={entry.label}
           onPress={done(entry.onPress)}
+          ref={index === 0 ? firstEntry : null}
           style={(state) => [local.item, handCursor, isHovered(state) && { backgroundColor: colors.controlHover }]}
         >
           <Text numberOfLines={1} style={local.itemText}>
