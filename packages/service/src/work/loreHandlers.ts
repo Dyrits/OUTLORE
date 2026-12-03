@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import {
   deleteLoreEntryByOwner,
   editLoreEntryByOwner,
@@ -10,9 +11,10 @@ import {
   saveLoreEntryByOwner,
   undoLoreChange,
 } from "../lore/index.ts";
+import { changed } from "./followUps.ts";
 import type { HandlerDependencies, OwnerHandlers } from "./requestContext.ts";
 /** Requests for lore share the service request context. */
-export const loreHandlers = ({ change }: Pick<HandlerDependencies, "change">) =>
+export const loreHandlers = ({ change, commands }: Pick<HandlerDependencies, "change" | "commands">) =>
   ({
     DeleteIntel: (given) => change(deleteLoreEntryByOwner(given.loreEntryId)),
     EditIntel: (given) => change(editLoreEntryByOwner(given.loreEntryId, given.text)),
@@ -23,7 +25,15 @@ export const loreHandlers = ({ change }: Pick<HandlerDependencies, "change">) =>
     ResolveIntelChange: (given) => change(resolveLoreChange(given.changeId, given.isApproved)),
     ResolveIntelProposal: (given) => change(resolveLoreProposal(given.proposalId, given.isApproved)),
     RestoreIntel: (given) => change(restoreLoreEntryByOwner(given.loreEntryId)),
-    SaveIntel: (given) => change(saveLoreEntryByOwner(given.realmId, given.kind, given.text)),
+    // Once per request: the owner trying again after a lost answer gets the entry already saved, not a second one.
+    SaveIntel: (given) =>
+      commands.run(
+        commands.once(
+          given.requestId,
+          given._tag,
+          Effect.map(saveLoreEntryByOwner(given.realmId, given.kind, given.text), (id) => changed(id)),
+        ),
+      ),
     UndoIntelChange: (given) => change(undoLoreChange(given.entryId)),
   }) satisfies OwnerHandlers<
     | "DeleteIntel"

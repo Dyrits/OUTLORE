@@ -2,7 +2,7 @@ import { ThreadSummary } from "@outlore/contracts";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import { type Arrangement, leafOf, type SavedArrangement } from "../../src/shell/arrangement";
-import { openPane } from "../../src/shell/arrangement/arrangement";
+import { openPane, replacePane } from "../../src/shell/arrangement/arrangement";
 import { channelId } from "../../src/shell/arrangement/paneIds";
 import { chosenPaneSavedOf, paneMemoryOf, paneRowsOf, shownPaneSavedOf } from "../../src/shell/phonePanesRules";
 
@@ -84,12 +84,27 @@ describe("keeping the record behind the one pane the phone shows", () => {
   });
 
   it("does not count the desktop's channel pane as a split when recording the shown pane", () => {
-    expect(shownPaneSavedOf(savedOf([channelId, "root"]), "errand-1")).toEqual({
-      arrangement: leafOf("errand-1"),
-      folded: [],
-      recency: ["errand-1"],
-    });
+    expect(shownPaneSavedOf(savedOf([channelId, "root"]), "errand-1")).not.toBeNull();
     expect(shownPaneSavedOf(savedOf([channelId, "root", "errand-1"]), "errand-1")).toBeNull();
+  });
+
+  it("changes only the quest's pane beside the desktop's channel, keeping the split and the channel's fold", () => {
+    const saved = { ...savedOf([channelId, "root"], ["root", channelId]), folded: [channelId] };
+    expect(shownPaneSavedOf(saved, "errand-1")).toEqual({
+      arrangement: replacePane(saved.arrangement, "root", "errand-1"),
+      folded: [channelId],
+      recency: [channelId, "errand-1"],
+    });
+    expect(shownPaneSavedOf(saved, "root")).toEqual({
+      arrangement: saved.arrangement,
+      folded: [channelId],
+      recency: [channelId, "root"],
+    });
+  });
+
+  it("unfolds the pane it shows beside the desktop's channel", () => {
+    const saved = { ...savedOf([channelId, "root"]), folded: ["root"] };
+    expect(shownPaneSavedOf(saved, "errand-1")?.folded).toEqual([]);
   });
 
   it("opens the quest as the location says when only the channel pane sits beside its own pane", () => {

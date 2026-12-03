@@ -1,4 +1,4 @@
-export { type Arrangement, type DropEdge, leafOf, paneIdsOf, pruneArrangement } from "./arrangement";
+export { type Arrangement, type DropEdge, leafOf, paneIdsOf, pruneArrangement, replacePane } from "./arrangement";
 export { type LayoutBounds, layoutOf, type PaneSlot, type SplitDivider } from "./arrangementLayout";
 export type { FoldedNotches } from "./arrangementNotches";
 export type { OpenResult } from "./arrangementOpening";

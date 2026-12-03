@@ -3,6 +3,7 @@ import { ActionMenu } from "../ui/actionMenu";
 import { ExpandPaneButton, FoldPaneButton } from "../ui/questHeaderButtons";
 import { PaneDragHandle } from "./paneDrag";
 import { type PaneKind, type PaneMenuItem, paneMenuItemsOf } from "./paneHostRules";
+import { listedEdgesOf } from "./paneMoves";
 import type { PaneActions } from "./useStableActions";
 
 const foldLabels = {
@@ -20,12 +21,18 @@ export type PaneControls = {
   readonly hasMultiplePanes: boolean;
   /** Whether a quest is open: the channel on its own has no panes to arrange. */
   readonly hasQuest: boolean;
+  /** The sides the pane can move toward, as `movableEdgesOf` joins them. */
+  readonly movableEdges: string;
   readonly pinLabel: "Pin" | "Unpin" | null;
 };
 
 const runnerOf = (actions: PaneActions, paneId: string) =>
   ({
     close: () => actions.close(paneId),
+    "move-down": () => actions.moveToward(paneId, "bottom"),
+    "move-left": () => actions.moveToward(paneId, "left"),
+    "move-right": () => actions.moveToward(paneId, "right"),
+    "move-up": () => actions.moveToward(paneId, "top"),
     pin: actions.togglePin,
     "reopen-closed": actions.reopenClosed,
     "split-down": () => actions.split(paneId, "bottom"),
@@ -41,13 +48,21 @@ export const PaneChrome = memo(function PaneChrome({
   hasClosedPanes,
   hasMultiplePanes,
   hasQuest,
+  movableEdges,
   paneId,
   paneKind,
   pinLabel,
 }: PaneControls & { actions: PaneActions; paneId: string; paneKind: PaneKind }) {
   // The channel alone has nothing to close: folding it is how it leaves a quest's panes.
   const hasMenu = hasQuest && (hasMultiplePanes || paneKind !== "channel");
-  const items = paneMenuItemsOf({ canSplitDown, canSplitRight, hasClosedPanes, paneKind, pinLabel });
+  const items = paneMenuItemsOf({
+    canSplitDown,
+    canSplitRight,
+    hasClosedPanes,
+    movableEdges: listedEdgesOf(movableEdges),
+    paneKind,
+    pinLabel,
+  });
   const runners = runnerOf(actions, paneId);
   return (
     <>

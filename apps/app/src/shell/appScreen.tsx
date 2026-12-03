@@ -193,7 +193,8 @@ function AppScreenContent({
               client={client}
               errandsRequest={quest?.errandsRequest ?? null}
               isChannelOpen={isChannelOpen.current || quest === null}
-              isParked={isParked}
+              // The Ritual form hides the panes too, and a reply nobody can see must stay unread.
+              isParked={isParked || view.ritualForm !== null}
               listedChannel={listedChannel}
               missionId={quest?.openMission ?? null}
               onChannelOpen={setChannelOpen}

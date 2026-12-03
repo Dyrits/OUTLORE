@@ -36,6 +36,7 @@ export type RealmProviderProps =
       readonly isReachable: boolean;
       readonly knownHostKeys?: ReadonlySet<string> | null;
       readonly onChooseHost: (hostId: string | null) => void;
+      readonly readChosenHostId?: () => string | null;
       readonly storage?: CardStorage;
       readonly store?: undefined;
     };
@@ -55,6 +56,7 @@ export function RealmProvider(props: RealmProviderProps) {
           isReachable: props.isReachable,
           knownHostKeys: props.knownHostKeys ?? null,
           onChooseHost: props.onChooseHost,
+          readChosenHostId: props.readChosenHostId ?? null,
         },
         props.storage ?? deviceCardStorage,
       );
@@ -75,6 +77,7 @@ export function RealmProvider(props: RealmProviderProps) {
   const isReachable = props.store === undefined ? props.isReachable : true;
   const knownHostKeys = props.store === undefined ? (props.knownHostKeys ?? null) : null;
   const onChooseHost = props.store === undefined ? props.onChooseHost : null;
+  const readChosenHostId = props.store === undefined ? (props.readChosenHostId ?? null) : null;
 
   useEffect(() => {
     if (externalStore !== undefined || onChooseHost === null) return;
@@ -85,8 +88,19 @@ export function RealmProvider(props: RealmProviderProps) {
       isReachable,
       knownHostKeys,
       onChooseHost,
+      readChosenHostId,
     });
-  }, [activeStore, client, externalStore, hostId, hostName, isReachable, knownHostKeys, onChooseHost]);
+  }, [
+    activeStore,
+    client,
+    externalStore,
+    hostId,
+    hostName,
+    isReachable,
+    knownHostKeys,
+    onChooseHost,
+    readChosenHostId,
+  ]);
 
   const value = useSyncExternalStore(activeStore.subscribe, activeStore.getSnapshot, activeStore.getSnapshot);
   return <RealmContext.Provider value={value}>{props.children}</RealmContext.Provider>;

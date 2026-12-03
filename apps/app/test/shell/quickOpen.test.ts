@@ -15,7 +15,7 @@ import {
   nextQuickOpenIndex,
   quickOpenKeyActionOf,
 } from "../../src/shell/quickOpen/quickOpenKeys";
-import { groupQuickOpenEntries, rankQuickOpen } from "../../src/shell/quickOpen/quickOpenRules";
+import { groupQuickOpenEntries, offeredActionOf, rankQuickOpen } from "../../src/shell/quickOpen/quickOpenRules";
 
 const sampleQuests: readonly QuickOpenQuestItem[] = [
   {
@@ -81,6 +81,26 @@ const sampleOtherHostRealms: readonly QuickOpenOtherHostRealm[] = [
 ];
 
 const noop = () => {};
+
+describe("finding the action of a chord", () => {
+  const input = {
+    currentRealmId: "realm-personal",
+    otherHostRealms: sampleOtherHostRealms,
+    outposts: sampleOutposts,
+    quests: sampleQuests,
+    recentQuestIds: [],
+  };
+
+  it("finds the action while the query hides its row", () => {
+    const query = "atlas";
+    expect(rankQuickOpen({ ...input, query }).some((entry) => entry.id === "new-quest")).toBe(false);
+    expect(offeredActionOf({ ...input, query }, "new-quest")).toMatchObject({ _tag: "Action", actionId: "new-quest" });
+  });
+
+  it("finds nothing for a shortcut that runs no offered action", () => {
+    expect(offeredActionOf({ ...input, query: "" }, "quick-open")).toBeNull();
+  });
+});
 
 describe("ranking Quick open entries", () => {
   it("lists recent quests first and then the agreed actions when the query is empty", () => {

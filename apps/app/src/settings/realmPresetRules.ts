@@ -29,15 +29,41 @@ export const withTierStackOf = (presets: CompanionPresets | null, tier: TierName
   return { custom, tierNames: held.tierNames };
 };
 
-/** The presets with a tier back on the Workshop's Companion; a preset another tier still uses stays. */
+/** The first name from a tier's own that no preset carries and no other tier is called. */
+const freeNameOf = (presets: CompanionPresets, tier: TierName, users: ReadonlyArray<TierName>) => {
+  const labels = tierNames.filter(({ name }) => !users.includes(name)).map(({ name }) => tierLabelOf(presets, name));
+  const taken = new Set([...presets.custom.map((preset) => preset.name), ...labels].map(nameKeyOf));
+  let name: string = tier;
+  for (let suffix = 2; taken.has(nameKeyOf(name)); suffix += 1) name = `${tier} ${suffix}`;
+  return name;
+};
+
+/** The presets with none left under a tier's own name, which that tier would resolve: one other tiers use is renamed for them. */
+const withOwnNameFreedOf = (presets: CompanionPresets, tier: TierName): CompanionPresets => {
+  const isUnderOwnName = (name: string) => nameKeyOf(name) === nameKeyOf(tier);
+  const resolved = presets.custom.find((preset) => isUnderOwnName(preset.name));
+  if (resolved === undefined) return presets;
+  const users = tierNames
+    .map(({ name }) => name)
+    .filter((other) => other !== tier && isNamedFor(resolved.name, presets, other));
+  const [firstUser] = users;
+  const name = firstUser === undefined ? null : freeNameOf(presets, firstUser, users);
+  return {
+    custom: presets.custom.flatMap((preset) => {
+      if (!isUnderOwnName(preset.name)) return [preset];
+      return preset === resolved && name !== null ? [{ name, stack: preset.stack }] : [];
+    }),
+    tierNames: { ...presets.tierNames, ...Object.fromEntries(users.map((user) => [user, name])) },
+  };
+};
+
+/** The presets with a tier back on the Workshop's Companion; a preset another tier still uses stays, renamed if need be. */
 export const withoutTierStackOf = (presets: CompanionPresets | null, tier: TierName): CompanionPresets => {
   const held = presets ?? noPresets;
   const { [tier]: _left, ...keptNames } = held.tierNames;
   const remaining = { custom: held.custom, tierNames: keptNames };
   const isUsedElsewhere = (name: string) =>
     tierNames.some(({ name: other }) => other !== tier && isNamedFor(name, remaining, other));
-  return {
-    custom: held.custom.filter((preset) => !isNamedFor(preset.name, held, tier) || isUsedElsewhere(preset.name)),
-    tierNames: keptNames,
-  };
+  const custom = held.custom.filter((preset) => !isNamedFor(preset.name, held, tier) || isUsedElsewhere(preset.name));
+  return withOwnNameFreedOf({ custom, tierNames: keptNames }, tier);
 };

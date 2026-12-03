@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { Button } from "../ui/button";
-import { confirmRealmDeletion, startRealmDeletion } from "./realmDeletion";
+import { confirmRealmDeletion, type RealmDeletionReview, startRealmDeletion } from "./realmDeletion";
 import { realmDeleteConfirmLabelOf, realmDeleteWarningOf } from "./realmSettingsRules";
 import { SettingsCard } from "./settingsParts";
 
@@ -30,27 +30,22 @@ export function RealmDeleteCard({
     preview: () => client.request({ _tag: "PreviewRealmDelete", realmId: realm.id }),
     remove: (counts: RealmDeletePreview) => client.request({ _tag: "DeleteRealm", counts, realmId: realm.id }),
   };
-  const run = (work: () => Promise<RealmDeletePreview | null>) => {
+  const run = (work: () => Promise<RealmDeletionReview | null>) => {
     setBusy(true);
     setError(null);
     work()
       .then(
-        (awaiting) => {
-          setPreview(awaiting);
-          if (awaiting === null) onDeleted();
+        (review) => {
+          setPreview(review?.counts ?? null);
+          setError(review?.notice ?? null);
+          if (review === null) onDeleted();
         },
         (reason) => setError(messageOf(reason)),
       )
       .finally(() => setBusy(false));
   };
   const start = () => run(() => startRealmDeletion(host));
-  const confirm = (confirmed: RealmDeletePreview) =>
-    run(async () => {
-      const refused = await confirmRealmDeletion(host, confirmed);
-      if (refused === null) return null;
-      setError(refused.notice);
-      return refused.counts;
-    });
+  const confirm = (confirmed: RealmDeletePreview) => run(() => confirmRealmDeletion(host, confirmed));
   return (
     <SettingsCard
       icon="hourglass"

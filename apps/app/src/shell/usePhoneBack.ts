@@ -10,6 +10,8 @@ import type { DetailsToggle } from "./topBar";
 export type PhoneBackState = {
   /** The chooser the bar holds open, if any. */
   readonly chooser: ChoiceKind | null;
+  /** Puts Quick open's sheet away, with the refusal it shows. */
+  readonly closeQuickOpen: () => void;
   /** Puts the pane sheet away. */
   readonly closeSheet: () => void;
   readonly details: DetailsToggle | null;
@@ -21,7 +23,6 @@ export type PhoneBackState = {
   readonly location: Location;
   readonly selection: PhoneSelection;
   readonly setChooser: (chooser: ChoiceKind | null) => void;
-  readonly setQuickOpen: (isOpen: boolean) => void;
   readonly showsDetails: boolean;
 };
 
@@ -45,7 +46,7 @@ export function usePhoneBack(state: PhoneBackState) {
       if (back === null) return false;
       if (back.type === "closeChooser") current.setChooser(null);
       else if (back.type === "closeSheet") {
-        if (current.isQuickOpen) current.setQuickOpen(false);
+        if (current.isQuickOpen) current.closeQuickOpen();
         else current.closeSheet();
       } else if (back.type === "closeDetails") current.details?.onToggle();
       else current.dispatch(back);

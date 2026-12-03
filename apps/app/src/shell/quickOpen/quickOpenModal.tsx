@@ -7,6 +7,7 @@ import {
   groupQuickOpenEntries,
   type QuickOpenEntry,
   type QuickOpenErrandItem,
+  type QuickOpenInput,
   type QuickOpenOtherHostRealm,
   type QuickOpenOutpostItem,
   type QuickOpenQuestItem,
@@ -14,6 +15,7 @@ import {
 } from "./quickOpenRules";
 import { quickOpenSplitLabelOf, shortcutPlatformOf } from "./quickOpenShortcuts";
 import { useQuickOpenStyles } from "./quickOpenStyles";
+import { useChooserEntry } from "./useChooserEntry";
 import { useQuickOpenFocus } from "./useQuickOpenFocus";
 import { useQuickOpenKeys } from "./useQuickOpenKeys";
 
@@ -66,19 +68,18 @@ export function QuickOpenModal({
   const [activeIndex, setActiveIndex] = useState(0);
   const platform = useMemo(shortcutPlatformOf, []);
 
-  const entries = useMemo(
-    () =>
-      rankQuickOpen({
-        canReopenPane,
-        currentRealmId,
-        ...(errands !== undefined ? { errands } : {}),
-        ...(isChoosingOutpost ? { isChoosingOutpost: true } : {}),
-        otherHostRealms,
-        outposts,
-        query,
-        quests,
-        recentQuestIds,
-      }),
+  const input = useMemo<QuickOpenInput>(
+    () => ({
+      canReopenPane,
+      currentRealmId,
+      ...(errands !== undefined ? { errands } : {}),
+      ...(isChoosingOutpost ? { isChoosingOutpost: true } : {}),
+      otherHostRealms,
+      outposts,
+      query,
+      quests,
+      recentQuestIds,
+    }),
     [
       canReopenPane,
       currentRealmId,
@@ -91,6 +92,7 @@ export function QuickOpenModal({
       recentQuestIds,
     ],
   );
+  const entries = useMemo(() => rankQuickOpen(input), [input]);
   const groups = useMemo(() => groupQuickOpenEntries(entries), [entries]);
   const indexById = useMemo(() => new Map(entries.map((entry, index) => [entry.id, index] as const)), [entries]);
   const boundedIndex = clampQuickOpenIndex(activeIndex, entries.length);
@@ -115,6 +117,7 @@ export function QuickOpenModal({
   const { isKeyboardMove, isRowFocusMove, panel, results, searchInput } = useQuickOpenKeys({
     boundedIndex,
     entries,
+    input,
     isChoosingOutpost,
     isVisible,
     onClose,
@@ -124,6 +127,13 @@ export function QuickOpenModal({
     setActiveIndex,
   });
   useQuickOpenFocus({ activeRow, boundedIndex, isKeyboardMove, isRowFocusMove, isVisible, searchInput });
+  // The chooser starts with an empty field, or the words that found its action would filter the Outposts away.
+  // The focus goes back to the field because the action row that may hold it leaves the list.
+  useChooserEntry(isChoosingOutpost, () => {
+    setQuery("");
+    onQueryChange?.("");
+    searchInput.current?.focus();
+  });
 
   if (!isVisible) return null;
 

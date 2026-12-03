@@ -71,4 +71,37 @@ describe("returning a tier to the Workshop's Companion", () => {
       tierNames: { Heavy: "Scrappy" },
     });
   });
+
+  it("takes a preset another tier shares out of the reset tier's reach when it bears that tier's own name", () => {
+    const presets = { custom: [{ name: "Light", stack }], tierNames: { Balanced: "Light", Heavy: "light" } };
+    const next = withoutTierStackOf(presets, "Light");
+    expect(tierStackOf(next, "Light")).toBeNull();
+    expect(tierStackOf(next, "Balanced")).toEqual(stack);
+    expect(tierStackOf(next, "Heavy")).toEqual(stack);
+  });
+
+  it("renames a shared preset to a name no other preset or tier holds", () => {
+    const presets = {
+      custom: [
+        { name: "Light", stack },
+        { name: "Balanced", stack: other },
+      ],
+      tierNames: { Balanced: "Light", Heavy: "Balanced 2" },
+    };
+    const next = withoutTierStackOf(presets, "Light");
+    expect(tierStackOf(next, "Balanced")).toEqual(stack);
+    expect(tierStackOf(next, "Heavy")).toBeNull();
+    expect(next.custom.map((preset) => preset.name)).toEqual(["Balanced 3", "Balanced"]);
+  });
+
+  it("does not bring back an unused preset bearing the tier's own name", () => {
+    const presets = {
+      custom: [
+        { name: "Scrappy", stack },
+        { name: "Light", stack: other },
+      ],
+      tierNames: { Light: "Scrappy" },
+    };
+    expect(withoutTierStackOf(presets, "Light")).toEqual({ custom: [], tierNames: {} });
+  });
 });

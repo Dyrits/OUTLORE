@@ -1,14 +1,19 @@
+import type { RefObject } from "react";
 import { Pressable, Text, View } from "react-native";
 import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
-import { useEscapeKey } from "./useEscapeKey";
+import { useEscapeDismissal } from "./useEscapeKey";
 
 /** Props for the menu the dock's gear opens: the Workshop itself, then Lore and the Archive (D1). */
 export type WorkshopMenuProps = {
   readonly onClose: () => void;
-  readonly onOpenArchive: () => void;
-  readonly onOpenLore: () => void;
+  /** Opens the Archive; its entry is left out while it is not given. */
+  readonly onOpenArchive?: (() => void) | undefined;
+  /** Opens Lore; its entry is left out while it is not given. */
+  readonly onOpenLore?: (() => void) | undefined;
   readonly onOpenWorkshop: () => void;
+  /** The control that opened the menu, which takes the focus back when Escape closes it. */
+  readonly trigger: RefObject<{ readonly focus: () => void } | null>;
 };
 
 const useWorkshopMenuStyles = makeThemedStyles((colors) => ({
@@ -33,26 +38,27 @@ const useWorkshopMenuStyles = makeThemedStyles((colors) => ({
     position: "absolute",
     right: 10,
     width: 220,
-    zIndex: 6,
+    // Above the header, whose usage popover may reach down this far.
+    zIndex: 7,
   },
 }));
 
 /** The menu above the floating dock: the Workshop's own entry first, then Lore and the Archive, closed by Escape. */
-export function WorkshopMenu({ onClose, onOpenArchive, onOpenLore, onOpenWorkshop }: WorkshopMenuProps) {
+export function WorkshopMenu({ onClose, onOpenArchive, onOpenLore, onOpenWorkshop, trigger }: WorkshopMenuProps) {
   const { colors } = useTheme();
   const local = useWorkshopMenuStyles();
-  useEscapeKey(true, onClose);
+  useEscapeDismissal(onClose, trigger);
   const done = (action: () => void) => () => {
     action();
     onClose();
   };
   const entries = [
     { label: "Workshop", onPress: onOpenWorkshop },
-    { label: "Lore", onPress: onOpenLore },
-    { label: "Archive", onPress: onOpenArchive },
+    ...(onOpenLore === undefined ? [] : [{ label: "Lore", onPress: onOpenLore }]),
+    ...(onOpenArchive === undefined ? [] : [{ label: "Archive", onPress: onOpenArchive }]),
   ];
   return (
-    <View accessibilityLabel="Workshop menu" style={local.panel}>
+    <View accessibilityLabel="Workshop menu" accessibilityRole="menu" style={local.panel}>
       {entries.map((entry) => (
         <Pressable
           accessibilityLabel={entry.label}

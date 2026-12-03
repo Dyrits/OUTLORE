@@ -109,7 +109,8 @@ export const RestoreOutpost = Schema.TaggedStruct("RestoreOutpost", {
 /**
  * What one outpost creation came to (CHG-0317): made (or the folder's active outpost, left as it is); the folder's archived
  * outpost, offered for recovery and never made a second time; or a name another active outpost carries, made only once
- * the owner confirms it with `allowDuplicateName`.
+ * the owner confirms it with `allowDuplicateName`. A folder whose outpost is in another Realm than asked is refused
+ * (CHG-0910).
  */
 export const OutpostCreation = Schema.Union([
   Schema.TaggedStruct("Created", {}),

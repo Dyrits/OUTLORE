@@ -1,14 +1,23 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Text, TextInput, View } from "react-native";
 import { CrestEditor } from "../crest";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { makeThemedStyles, useTheme } from "../foundation/theme";
 import { cardOfRealm, hostIdFromKey, hostKeyOf, realmNameLimit, realmNameProblemOf, useRealms } from "../realms";
 import { RealmAppearanceRows, useThemeUndo } from "../realms/appearance";
 import { Button } from "../ui/button";
 import { OutpostDialog } from "../ui/outpostDialog";
-import { type HeldCreation, holdCreation, readHeldCreation, resetHeldCreation } from "./heldCreation";
+import {
+  clearCreationFailure,
+  type HeldCreation,
+  holdCreation,
+  readCreationAttempt,
+  readHeldCreation,
+  resetHeldCreation,
+  sendCreation,
+  subscribeCreationAttempt,
+} from "./heldCreation";
 import { type CreationHost, createRealmRequestOf, type RealmCreationDraft } from "./realmCreationRules";
 
 /** Props for the Create Realm dialog. */
@@ -41,8 +50,12 @@ export function CreateRealmModal({
   const { colors } = useTheme();
   const { switchRealm } = useRealms();
   const [creation, setCreation] = useState<HeldCreation>(readHeldCreation);
-  const [error, setError] = useState<string | null>(null);
-  const [isBusy, setBusy] = useState(false);
+  // Held with the draft: the dialog remounts as the window moves between screens, while its send is still on its way.
+  const { failure: error, isSending: isBusy } = useSyncExternalStore(
+    subscribeCreationAttempt,
+    readCreationAttempt,
+    readCreationAttempt,
+  );
   const { draft } = creation;
   const activeKey = hostKeyOf(hostId);
   const hostKey = creation.hostKey ?? activeKey;
@@ -50,30 +63,27 @@ export function CreateRealmModal({
     holdCreation(next);
     setCreation(next);
   };
-  const keepDraft = (change: Partial<RealmCreationDraft>) => keep({ ...creation, draft: { ...draft, ...change } });
+  // A send carries the draft as it was, so nothing changes under it.
+  const keepDraft = (change: Partial<RealmCreationDraft>) => {
+    if (!isBusy) keep({ ...creation, draft: { ...draft, ...change } });
+  };
   const themeUndo = useThemeUndo("draft", draft.theme, (theme) => keepDraft({ theme }));
   const nameProblem = realmNameProblemOf(draft.name);
   const chosenHostName = hosts.find((host) => host.key === hostKey)?.name ?? "the host";
   const isChosenHostLive = client !== null && hostKeyOf(client.hostId) === hostKey;
   const chooseHost = (nextKey: string) => {
     keep({ draft, hostKey: nextKey });
-    setError(null);
+    clearCreationFailure();
     if (nextKey !== activeKey) onChooseHost(hostIdFromKey(nextKey));
   };
-  const create = async () => {
+  const create = () => {
     if (nameProblem !== null || client === null || !isChosenHostLive) return;
-    setBusy(true);
-    setError(null);
-    try {
+    void sendCreation(async () => {
       const realm = await client.request(createRealmRequestOf(draft));
       switchRealm(cardOfRealm(realm, hostKey, chosenHostName, true));
       resetHeldCreation();
       onCancel();
-    } catch (reason) {
-      setError(messageOf(reason));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
   return (
     <OutpostDialog isBusy={isBusy} onCancel={onCancel} title="Create a Realm">
@@ -86,7 +96,7 @@ export function CreateRealmModal({
           maxLength={realmNameLimit}
           onChangeText={(name) => {
             keepDraft({ name });
-            setError(null);
+            clearCreationFailure();
           }}
           placeholder="Name the Realm"
           placeholderTextColor={colors.placeholder}
@@ -140,9 +150,7 @@ export function CreateRealmModal({
       <Button
         isDisabled={isBusy || nameProblem !== null || !isChosenHostLive}
         label={!isChosenHostLive ? `Waiting for ${chosenHostName}…` : isBusy ? "Creating…" : "Create the Realm"}
-        onPress={() => {
-          void create();
-        }}
+        onPress={create}
       />
     </OutpostDialog>
   );

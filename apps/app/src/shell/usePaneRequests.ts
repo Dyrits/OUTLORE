@@ -45,6 +45,11 @@ export function usePaneRequests({
     const next = { missionId, openCount, openThread, splitThread };
     const request = paneRequestAfter(previousRef.current, next);
     previousRef.current = next;
+    // An opening still waiting for another quest's thread is dropped, so that quest comes back as it was left.
+    if (pendingRef.current !== null && pendingRef.current.missionId !== missionId) {
+      pendingRef.current = null;
+      setPending(null);
+    }
     if (splitThread !== null) splitHandledRef.current();
     if (request === null) return;
     const held = pendingRef.current;

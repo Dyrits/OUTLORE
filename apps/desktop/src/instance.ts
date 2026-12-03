@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
 /** What kind of instance this is: the installed app the owner works in, or a development or checking run. */
@@ -50,6 +51,20 @@ export const serviceDataFolderOf = ({
   return instance.profileFolder ?? userData;
 };
 
+/** A path with its links resolved, or as written while nothing is there. */
+const realPathOf = (path: string) => {
+  try {
+    return realpathSync(path);
+  } catch {
+    return path;
+  }
+};
+
+const isInFolder = (folder: string, path: string) => {
+  const inner = relative(folder, path);
+  return inner !== ".." && !inner.startsWith(`..${sep}`) && !isAbsolute(inner);
+};
+
 /**
  * Why a data folder may not be used, or null. The installed app's folder is the owner's real store: a development or checking run that opens it migrates it past the installed release, which then cannot read it (2026-12-02, migrations 84 and 85).
  * Names compare without case, as on the default macOS and Windows volumes; refusing too much is harmless, refusing too little is not.
@@ -57,7 +72,12 @@ export const serviceDataFolderOf = ({
 export const dataFolderRefusalOf = ({ appData, dataDirectory }: Pick<InstanceInput, "appData" | "dataDirectory">) => {
   if (dataDirectory === undefined || dataDirectory === "") return null;
   const releaseFolder = resolve(appData, "Outlore");
-  const path = relative(releaseFolder.toLowerCase(), resolve(dataDirectory).toLowerCase());
-  if (path === ".." || path.startsWith(`..${sep}`) || isAbsolute(path)) return null;
+  // Both folders count as written and with their links resolved: the installed folder may itself be a link to the store.
+  const releaseFolders = [releaseFolder, realPathOf(releaseFolder), resolve(realPathOf(appData), "Outlore")];
+  const dataFolders = [resolve(dataDirectory), realPathOf(resolve(dataDirectory))];
+  const isInstalled = releaseFolders.some((release) =>
+    dataFolders.some((folder) => isInFolder(release.toLowerCase(), folder.toLowerCase())),
+  );
+  if (!isInstalled) return null;
   return `${releaseFolder} holds the installed Outlore's data, and a run from source or under test would migrate it past the installed app. Copy the folder (cp -R) and point OUTLORE_DATA_DIR at the copy.`;
 };

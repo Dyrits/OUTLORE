@@ -13,6 +13,8 @@ export type PaneActions = {
   readonly fold: (paneId: string) => void;
   /** Moves a dragged pane to an edge of another. */
   readonly move: (draggedPaneId: string, targetPaneId: string, edge: DropEdge) => void;
+  /** Moves a pane toward one side from its menu, past or onto the pane there. */
+  readonly moveToward: (paneId: string, edge: DropEdge) => void;
   /** Opens a quest from the channel pane: the open one's pane comes back, any other quest takes the window. */
   readonly openChannelQuest: (missionId: MissionId) => void;
   /** Opens an errand from the channel pane's History tab, whichever quest holds it. */
@@ -41,6 +43,7 @@ export function useStableActions(actions: PaneActions): PaneActions {
       focus: (paneId) => latest.current.focus(paneId),
       fold: (paneId) => latest.current.fold(paneId),
       move: (draggedPaneId, targetPaneId, edge) => latest.current.move(draggedPaneId, targetPaneId, edge),
+      moveToward: (paneId, edge) => latest.current.moveToward(paneId, edge),
       openChannelQuest: (missionId) => latest.current.openChannelQuest(missionId),
       openChannelThread: (missionId, threadId) => latest.current.openChannelThread(missionId, threadId),
       openList: (paneId) => latest.current.openList(paneId),

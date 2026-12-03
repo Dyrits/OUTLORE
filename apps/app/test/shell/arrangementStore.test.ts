@@ -280,4 +280,16 @@ describe("persisting quest arrangements per host and quest", () => {
     );
     expect(loadArrangement("host-local", "quest-1", null, storage)).toBeNull();
   });
+
+  it("decodes one stored text once for every reader, and again after a change", () => {
+    const storage = createMemoryArrangementStorage();
+    const panes = { arrangement: leafOf("quest"), folded: [], recency: ["quest"] };
+    saveArrangement("host-local", "quest", panes, storage, 100);
+
+    const first = loadArrangement("host-local", "quest", null, storage);
+    expect(loadArrangement("host-local", "quest", null, storage)).toBe(first);
+
+    saveArrangement("host-local", "quest", panes, storage, 200);
+    expect(loadArrangement("host-local", "quest", null, storage)?.updatedAt).toBe(200);
+  });
 });

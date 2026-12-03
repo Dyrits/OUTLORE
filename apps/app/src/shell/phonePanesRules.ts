@@ -1,5 +1,5 @@
 import type { ThreadSummary } from "@outlore/contracts";
-import { type ArrangedPanes, channelId, leafOf, paneIdsOf, type SavedArrangement } from "./arrangement";
+import { type ArrangedPanes, channelId, leafOf, paneIdsOf, replacePane, type SavedArrangement } from "./arrangement";
 
 // The phone's single-pane flow (realm-workspaces): one pane shows at a time, so a quest's saved Arrangement opens as
 // the pane it was left on, and a tree with several panes opens as a sheet that lists them.
@@ -27,10 +27,25 @@ export const paneMemoryOf = (saved: SavedArrangement | null, rootPaneId: string)
   return { kind: "sheet", panes };
 };
 
-/** The single-pane record the phone keeps for the pane it shows, or null when a saved split must not be collapsed. */
+// The desktop's channel stands beside the quest's one pane, so only that pane changes and the split stays as saved.
+const swappedPaneSavedOf = (saved: SavedArrangement, replacedId: string, paneId: string): ArrangedPanes => {
+  const isOtherPane = (candidate: string) => candidate !== replacedId && candidate !== paneId;
+  return {
+    arrangement: replacePane(saved.arrangement, replacedId, paneId),
+    folded: saved.folded.filter(isOtherPane),
+    recency: [...saved.recency.filter(isOtherPane), paneId],
+  };
+};
+
+/** The record the phone keeps for the pane it shows, or null when a saved split of the quest's panes must not be collapsed. */
 export const shownPaneSavedOf = (saved: SavedArrangement | null, paneId: string): ArrangedPanes | null => {
-  if (saved !== null && questPanesOf(saved).length > 1) return null;
-  return { arrangement: leafOf(paneId), folded: [], recency: [paneId] };
+  const single: ArrangedPanes = { arrangement: leafOf(paneId), folded: [], recency: [paneId] };
+  if (saved === null) return single;
+  const questPanes = questPanesOf(saved);
+  if (questPanes.length > 1) return null;
+  const solePane = questPanes[0] ?? null;
+  if (solePane === null || paneIdsOf(saved.arrangement).length === 1) return single;
+  return swappedPaneSavedOf(saved, solePane, paneId);
 };
 
 /** The record after the owner chooses a pane in the sheet: the tree and folds stay, and the chosen pane becomes the most recently used, which the oldest-first recency list ends with. */

@@ -54,3 +54,30 @@ describe("opening a quest once the host has started it", () => {
     expect(opened).toEqual(["quest-1"]);
   });
 });
+
+describe("reporting a start the host refuses", () => {
+  it("tells the caller, and keeps the refusal until it is dismissed", async () => {
+    const host = await connectFakeHost("studio", [makeRealm({ id: "iskios", name: "Iskios" })], {
+      shouldRejectStart: true,
+    });
+    let refusals = 0;
+    const mounted = await mountRealmWindow({ client: host.client, hostId: "studio" }, () =>
+      useStartQuest(
+        host.client,
+        null,
+        () => {},
+        () => {
+          refusals += 1;
+        },
+      ),
+    );
+    cleanups.push(mounted.unmount, () => host.client.close());
+
+    await mounted.perform((view) => void view.extra.start());
+    expect(refusals).toBe(1);
+    expect(mounted.viewOf().extra.failure).toContain("No room for a quest");
+
+    await mounted.perform((view) => view.extra.dismissFailure());
+    expect(mounted.viewOf().extra.failure).toBeNull();
+  });
+});

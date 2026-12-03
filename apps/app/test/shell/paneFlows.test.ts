@@ -169,6 +169,14 @@ describe("opening errands into the panes", () => {
     expect(host.panes().shown).toEqual(["quest-top", "errand-a"]);
   });
 
+  it("drops an errand still awaited when the owner leaves its quest", () => {
+    const host = mountHost(windowOf({ errands: [] }));
+    press(() => host.panes().actions.openThread("quest-top", ThreadId.make("errand-new")));
+    host.render(windowOf({ errands: [], openCount: 2, questId: "other" }));
+    host.render(windowOf({ errands: ["errand-new"], openCount: 3 }));
+    expect(host.panes().shown).toEqual(["quest-top"]);
+  });
+
   it("tells the owner which pane a full quest gave up", () => {
     const errands = Array.from({ length: 8 }, (_unused, index) => `errand-${index}`);
     const host = mountHost(windowOf({ errands }));
@@ -205,5 +213,42 @@ describe("splitting, closing and reopening from the pane menu", () => {
     press(() => host.panes().actions.close("quest-top"));
     expect(host.panes().shown).toEqual([channelId]);
     expect(host.saved()).toBeNull();
+  });
+});
+
+describe("moving panes by a drag or from the pane menu", () => {
+  it("refuses a dragged pane the quest does not have, and saves none of it", () => {
+    const host = mountHost(windowOf());
+    press(() => host.panes().actions.openThread("quest-top", ThreadId.make("errand-a")));
+    press(() => host.panes().actions.move("other-errand", "quest-top", "right"));
+    expect(host.panes().shown).toEqual(["quest-top", "errand-a"]);
+    expect(host.saved()).toEqual(["quest-top", "errand-a"]);
+    expect(host.panes().notices).toEqual(["That pane is not one of this quest's: open its quest to place it"]);
+  });
+
+  it("refuses an errand the thread list has not named yet", () => {
+    const host = mountHost(windowOf({ errands: null }));
+    press(() => host.panes().actions.move("errand-a", "quest-top", "right"));
+    expect(host.panes().shown).toEqual(["quest-top"]);
+  });
+
+  it("opens a dragged errand of the quest that has no pane yet", () => {
+    const host = mountHost(windowOf());
+    press(() => host.panes().actions.move("errand-b", "quest-top", "right"));
+    expect(host.saved()).toEqual(["quest-top", "errand-b"]);
+  });
+
+  it("moves a pane past its neighbor and saves the new order", () => {
+    const host = mountHost(windowOf());
+    press(() => host.panes().actions.openThread("quest-top", ThreadId.make("errand-a")));
+    press(() => host.panes().actions.moveToward("errand-a", "left"));
+    expect(host.saved()).toEqual(["errand-a", "quest-top"]);
+  });
+
+  it("leaves the panes as they are for a side with nowhere to move", () => {
+    const host = mountHost(windowOf());
+    press(() => host.panes().actions.openThread("quest-top", ThreadId.make("errand-a")));
+    press(() => host.panes().actions.moveToward("quest-top", "left"));
+    expect(host.saved()).toEqual(["quest-top", "errand-a"]);
   });
 });

@@ -3,6 +3,7 @@ import { messageOf, type ServiceClient } from "../foundation/client";
 import { pinActionOf } from "../quests/pinAction";
 import { canDropOnEdgeOf, channelId, closedPanes, type PaneTreeHandle, starterId } from "./arrangement";
 import { droppedConversationOf } from "./paneHostRules";
+import { isDroppablePaneOf, paneMoveTargetOf } from "./paneMoves";
 import type { PaneRequest } from "./paneRequests";
 import { isRememberedPane, type usePaneOpening } from "./usePaneOpening";
 import { type PaneActions, useStableActions } from "./useStableActions";
@@ -99,9 +100,15 @@ export function usePaneCommands({
     },
     move: (draggedPaneId, targetPaneId, edge) => {
       if (draggedPaneId === targetPaneId) return;
-      if (canDropOnEdgeOf(tree.arrangement, draggedPaneId, targetPaneId, edge))
+      if (!isDroppablePaneOf(draggedPaneId, paneIds, allowedPaneIds))
+        notify("That pane is not one of this quest's: open its quest to place it");
+      else if (canDropOnEdgeOf(tree.arrangement, draggedPaneId, targetPaneId, edge))
         tree.dropOnEdge(draggedPaneId, targetPaneId, edge);
       else notify(noRoomNotice);
+    },
+    moveToward: (paneId, edge) => {
+      const targetPaneId = paneMoveTargetOf(tree.arrangement, tree.slots, paneId, edge);
+      if (targetPaneId !== null) tree.dropOnEdge(paneId, targetPaneId, edge);
     },
     openChannelQuest: (id) => {
       if (id === missionId && topThreadId !== null) showPane(topThreadId);

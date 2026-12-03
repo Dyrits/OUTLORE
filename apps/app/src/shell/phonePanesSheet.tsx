@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { StateBadge } from "../ui/stateMarks";
 import { barBottom } from "./phoneBar";
@@ -12,6 +12,7 @@ const sheetGap = 10;
 /**
  * The sheet listing a quest's panes (realm-workspaces): a split never draws on a phone, so a quest whose Arrangement
  * holds several panes opens this sheet, and choosing a pane shows that one pane.
+ * It is a modal dialog, which on web holds the focus while open, closes on Escape, and then gives the focus back.
  */
 export function PhonePanesSheet({
   onClose,
@@ -35,11 +36,21 @@ export function PhonePanesSheet({
       useNativeDriver: false,
     }).start();
   }, [appear]);
+  const name = `${questTitle} panes`;
   return (
-    <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+    <Modal
+      animationType="none"
+      aria-label={name}
+      navigationBarTranslucent
+      onRequestClose={onClose}
+      statusBarTranslucent
+      transparent
+      visible
+    >
       <Pressable accessibilityLabel="Close" accessibilityRole="button" onPress={onClose} style={local.scrim} />
       <Animated.View
-        accessibilityLabel={`${questTitle} panes`}
+        accessibilityLabel={name}
+        accessibilityViewIsModal
         style={[
           local.sheet,
           {
@@ -50,7 +61,7 @@ export function PhonePanesSheet({
         ]}
       >
         <View style={local.grab} />
-        <Text style={local.title}>{`${questTitle} · ${rows.length} panes`}</Text>
+        <Text accessibilityRole="header" style={local.title}>{`${questTitle} · ${rows.length} panes`}</Text>
         <ScrollView>
           {rows.map((row) => (
             <Pressable
@@ -72,7 +83,7 @@ export function PhonePanesSheet({
           ))}
         </ScrollView>
       </Animated.View>
-    </View>
+    </Modal>
   );
 }
 

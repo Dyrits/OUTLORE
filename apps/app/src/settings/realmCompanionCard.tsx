@@ -3,12 +3,13 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BackupsEditor } from "../editors/backupsEditor";
 import { type Runner, RunnerPickers, useHarnesses } from "../editors/runners";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
 import { SettingsRule } from "../ui/settingsRule";
 import { SettingsCard } from "./settingsParts";
+import { useSentValue } from "./useSentValue";
 
 /** The stack the Set-a-Companion flow starts from: the Workshop's default, as a Realm with none of its own starts. */
 const workshopRunnerOf = (settings: Settings): Runner => ({
@@ -23,16 +24,18 @@ export function RealmCompanionCard({ client, realm }: { client: ServiceClient; r
   const styles = useStyles();
   const { data: harnesses } = useHarnesses(client);
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
-  const [error, setError] = useState<string | null>(null);
   const [isSetting, setSetting] = useState(false);
   const [draft, setDraft] = useState<{ backups: ReadonlyArray<BackupCompanion>; runner: Runner } | null>(null);
-  const current = realm.defaultCompanion;
-  const save = (defaultCompanion: Tier | null) => {
-    setError(null);
-    client
-      .request({ _tag: "UpdateRealm", defaultCompanion, realmId: realm.id })
-      .catch((reason) => setError(messageOf(reason)));
-  };
+  const {
+    error,
+    latest,
+    save,
+    value: current,
+  } = useSentValue(realm.defaultCompanion, (defaultCompanion: Tier | null) =>
+    client.request({ _tag: "UpdateRealm", defaultCompanion, realmId: realm.id }),
+  );
+  // Each edit sends the whole Companion, so its base is the latest sent, read when the edit is made.
+  const latestOf = (drawn: Tier) => latest() ?? drawn;
   // The stack the pickers show: the saved one, the owner's draft, or the Workshop default the Set flow seeds from.
   const shown = current ?? draft?.runner ?? (settings === null ? null : workshopRunnerOf(settings));
   return (
@@ -73,7 +76,7 @@ export function RealmCompanionCard({ client, realm }: { client: ServiceClient; r
             onChange={(runner) =>
               current === null
                 ? setDraft({ backups: draft?.backups ?? [], runner })
-                : save({ ...runner, backups: current.backups })
+                : save({ ...runner, backups: latestOf(current).backups })
             }
             value={shown}
           />
@@ -82,7 +85,7 @@ export function RealmCompanionCard({ client, realm }: { client: ServiceClient; r
             harnesses={harnesses}
             isCompact={false}
             onChange={(backups) =>
-              current === null ? setDraft({ backups, runner: shown }) : save({ ...current, backups })
+              current === null ? setDraft({ backups, runner: shown }) : save({ ...latestOf(current), backups })
             }
           />
           {current === null ? (

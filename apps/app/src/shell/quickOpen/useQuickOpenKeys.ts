@@ -9,7 +9,7 @@ import {
   quickOpenKeyActionOf,
   trappedFocusIndex,
 } from "./quickOpenKeys";
-import type { QuickOpenEntry } from "./quickOpenRules";
+import { offeredActionOf, type QuickOpenEntry, type QuickOpenInput } from "./quickOpenRules";
 import { quickOpenShortcutOf, type shortcutPlatformOf } from "./quickOpenShortcuts";
 
 const focusableSelector = 'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])';
@@ -20,6 +20,8 @@ export type QuickOpenKeysInput = {
   readonly boundedIndex: number;
   /** The entries the window lists, which the keys move over. */
   readonly entries: ReadonlyArray<QuickOpenEntry>;
+  /** What the window ranks its rows from, which also says what an action's chord offers whatever the field holds. */
+  readonly input: QuickOpenInput;
   /** Whether the list is the Outposts to start a quest in, whose chooser ignores chords. */
   readonly isChoosingOutpost: boolean;
   readonly isVisible: boolean;
@@ -51,6 +53,7 @@ export type QuickOpenKeys = {
 export function useQuickOpenKeys({
   boundedIndex,
   entries,
+  input,
   isChoosingOutpost,
   isVisible,
   onClose,
@@ -111,15 +114,24 @@ export function useQuickOpenKeys({
       // An action's chord runs the action at once while the window is open, unless an Outpost is being chosen.
       const shortcut = quickOpenShortcutOf(event, platform);
       if (shortcut === null || shortcut === "quick-open" || isChoosingOutpost) return;
-      const chosen = entries.find((entry) => entry._tag === "Action" && entry.actionId === shortcut) as
-        | Extract<QuickOpenEntry, { readonly _tag: "Action" }>
-        | undefined;
-      if (chosen === undefined) return;
+      const chosen = offeredActionOf(input, shortcut);
+      if (chosen === null) return;
       event.preventDefault();
       onSelect(chosen);
     };
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [boundedIndex, entries, isChoosingOutpost, isVisible, onClose, onOpenInSplit, onSelect, platform, setActiveIndex]);
+  }, [
+    boundedIndex,
+    entries,
+    input,
+    isChoosingOutpost,
+    isVisible,
+    onClose,
+    onOpenInSplit,
+    onSelect,
+    platform,
+    setActiveIndex,
+  ]);
   return { isKeyboardMove, isRowFocusMove, panel, results, searchInput };
 }

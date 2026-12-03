@@ -5,6 +5,7 @@ import type { PhoneOutpost } from "../../src/shell/phoneSelection";
 import {
   barBottomGap,
   barClearanceOf,
+  barCoversOf,
   barHeight,
   chronicleEvent,
   phoneBackOf,
@@ -187,5 +188,33 @@ describe("pressing the phone's Back", () => {
   it("returns a place of the side menu to the Chronicle", () => {
     const lore = navigate(start, { place: "Lore", type: "place" });
     expect(press(lore).place).toBe("Chronicle");
+  });
+});
+
+describe("uncovering the phone's bar", () => {
+  const open = navigate(start, { id: null, missionId: quest, type: "thread" });
+
+  it("asks for nothing while nothing covers the bar", () => {
+    expect(barCoversOf(open, false)).toEqual([]);
+  });
+
+  it("closes the New errand starter and the quest panel, so a chooser can show above the bar", () => {
+    const starting = navigate(open, { isOpen: true, type: "errandStarter" });
+    expect(barCoversOf(starting, true)).toEqual([{ isOpen: false, type: "errandStarter" }, { type: "closeDetails" }]);
+  });
+
+  it("closes a Ritual form and the quest panel still open beneath it", () => {
+    const form = navigate(open, {
+      target: { kind: "create", originMissionId: quest, outpostPath: null },
+      type: "ritualForm",
+    });
+    expect(barCoversOf(form, true)).toEqual([{ target: null, type: "ritualForm" }, { type: "closeDetails" }]);
+  });
+
+  it("leaves the quest and the screen as they were, which keeps the chooser open", () => {
+    const starting = navigate(open, { isOpen: true, type: "errandStarter" });
+    const uncovered = navigate(starting, { isOpen: false, type: "errandStarter" });
+    expect(phoneShellOf(uncovered, false).hasBar).toBe(true);
+    expect(uncovered.openMission).toBe(quest);
   });
 });

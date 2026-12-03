@@ -1,7 +1,29 @@
-import { describe, expect, it } from "vitest";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
 import { dataFolderRefusalOf, instanceOf, serviceDataFolderOf } from "../src/instance.ts";
 
 const appData = "/Users/owner/Library/Application Support";
+
+const folders: string[] = [];
+
+afterEach(() => {
+  for (const folder of folders.splice(0)) rmSync(folder, { force: true, recursive: true });
+});
+
+/** An application-data folder whose installed folder is a link to a store kept elsewhere, and a copy of that store. */
+const linkedInstall = () => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), "outlore-instance-")));
+  folders.push(base);
+  const linkedAppData = join(base, "appData");
+  const store = join(base, "store");
+  const copy = join(base, "copy");
+  for (const folder of [linkedAppData, store, join(store, "profile"), copy]) mkdirSync(folder);
+  // A junction needs no privilege on Windows, and the type is ignored elsewhere.
+  symlinkSync(store, join(linkedAppData, "Outlore"), "junction");
+  return { appData: linkedAppData, copy, store };
+};
 
 describe("instanceOf", () => {
   it("makes the installed app the one Outlore, on the default profile and data folder", () => {
@@ -44,7 +66,7 @@ describe("dataFolderRefusalOf", () => {
 
   it("refuses the installed app's data folder to a run that is not the installed app", () => {
     // The 2026-12-02 incident: `bun run dev` with OUTLORE_DATA_DIR on the release folder migrated it past the installed release.
-    expect(dataFolderRefusalOf({ appData, dataDirectory: releaseFolder })).toContain(releaseFolder);
+    expect(dataFolderRefusalOf({ appData, dataDirectory: releaseFolder })).toContain(resolve(appData, "Outlore"));
   });
 
   it("recognises the folder written another way", () => {
@@ -57,6 +79,19 @@ describe("dataFolderRefusalOf", () => {
     for (const dataDirectory of [`${releaseFolder}/profile`, `${releaseFolder}/..hidden`]) {
       expect(dataFolderRefusalOf({ appData, dataDirectory }), dataDirectory).not.toBeNull();
     }
+  });
+
+  it("refuses the folder an installed folder that is a link leads to, and everything inside it", () => {
+    const linked = linkedInstall();
+    for (const dataDirectory of [
+      join(linked.appData, "Outlore"),
+      linked.store,
+      join(linked.store, "profile"),
+      join(linked.store, "new"),
+    ]) {
+      expect(dataFolderRefusalOf({ appData: linked.appData, dataDirectory }), dataDirectory).not.toBeNull();
+    }
+    expect(dataFolderRefusalOf({ appData: linked.appData, dataDirectory: linked.copy })).toBeNull();
   });
 
   it("lets a run with another data folder, or none, go on", () => {
@@ -94,5 +129,28 @@ describe("serviceDataFolderOf", () => {
     expect(
       serviceDataFolderOf({ dataDirectory: undefined, instance: { name: "Outlore", profileFolder: null }, userData }),
     ).toBeUndefined();
+  });
+});
+
+describe("guarding a launch", () => {
+  const installed = `${appData}/Outlore`;
+  const switched = { name: "Outlore Dev", profileFolder: null };
+  const refusalOf = (folder: string | undefined) =>
+    folder === undefined ? null : dataFolderRefusalOf({ appData, dataDirectory: folder });
+
+  it("refuses a source run whose profile is the installed folder, even with its data elsewhere", () => {
+    // The gap left after CHG-0903: --user-data-dir on the installed folder with OUTLORE_DATA_DIR on a copy.
+    const service = serviceDataFolderOf({ dataDirectory: "/tmp/check", instance: switched, userData: installed });
+    const profile = serviceDataFolderOf({ dataDirectory: undefined, instance: switched, userData: installed });
+    expect(refusalOf(service)).toBeNull();
+    expect(refusalOf(profile)).not.toBeNull();
+  });
+
+  it("lets a development run with its own folders, and the installed app, go on", () => {
+    const development = instanceOf({ appData, dataDirectory: undefined, hasProfileSwitch: false, isPackaged: false });
+    const release = instanceOf({ appData, dataDirectory: undefined, hasProfileSwitch: false, isPackaged: true });
+    for (const instance of [development, release]) {
+      expect(refusalOf(serviceDataFolderOf({ dataDirectory: undefined, instance, userData: installed }))).toBeNull();
+    }
   });
 });

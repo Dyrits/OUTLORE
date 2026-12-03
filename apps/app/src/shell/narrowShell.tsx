@@ -21,7 +21,7 @@ import { PhoneQuickOpen } from "./phoneQuickOpen";
 import { recentQuestIdsOf, reopenableQuestIdOf } from "./phoneQuickOpenRules";
 import { followRealm, type PhoneBarMemory } from "./phoneRealm";
 import { emptySelection, heldChoiceOf } from "./phoneSelection";
-import { barClearanceOf, chronicleEvent, phoneShellOf } from "./phoneShell";
+import { barClearanceOf, barCoversOf, chronicleEvent, phoneShellOf } from "./phoneShell";
 import { SideMenu } from "./sideMenu";
 import { type DetailsToggle, NarrowTopBar } from "./topBar";
 import { usePendingRealmQuest } from "./usePendingRealmQuest";
@@ -97,7 +97,25 @@ export function NarrowShell({
   const openInRealm = usePendingRealmQuest(activeRealmId, location, (missionId) =>
     dispatch({ id: null, missionId, type: "thread" }),
   );
-  const quickOpenQuest = useStartQuest(client, null, (missionId) => dispatch({ id: null, missionId, type: "thread" }));
+  // Quick open is away by the time the host answers a quest start, so it comes back to show a refusal.
+  const quickOpenQuest = useStartQuest(
+    client,
+    null,
+    (missionId) => dispatch({ id: null, missionId, type: "thread" }),
+    () => setQuickOpen(true),
+  );
+  const closeQuickOpen = () => {
+    setQuickOpen(false);
+    quickOpenQuest.dismissFailure();
+  };
+  // The Outposts chooser stands above the bar, so whatever hides the bar is closed first.
+  const openOutpostChooser = () => {
+    for (const cover of barCoversOf(location, details?.isOpen === true)) {
+      if (cover.type === "closeDetails") details?.onToggle();
+      else dispatch(cover);
+    }
+    setChooser("outpost");
+  };
   // The phone's form of reopening the last closed pane is the quest this device opened most recently.
   const reopenRecentQuest = () => {
     const recents = recentQuestIdsOf(listRecentQuestIds(activeRealm.hostId), listed?.missions ?? [], activeRealmId);
@@ -107,6 +125,7 @@ export function NarrowShell({
   // The phone's Back goes to the screen before, and leaves the app only from the Chronicle.
   usePhoneBack({
     chooser,
+    closeQuickOpen,
     closeSheet: panes.closeSheet,
     details,
     dispatch,
@@ -115,7 +134,6 @@ export function NarrowShell({
     location,
     selection,
     setChooser,
-    setQuickOpen,
     showsDetails,
   });
   return (
@@ -202,11 +220,12 @@ export function NarrowShell({
           />
           <PhoneQuickOpen
             client={client}
+            failure={quickOpenQuest.failure}
             isOpen={isQuickOpen}
-            onClose={() => setQuickOpen(false)}
+            onClose={closeQuickOpen}
             onOpenChannel={(listing) => dispatch({ listing, type: "channel" })}
             onOpenMission={(missionId) => dispatch({ id: null, missionId, type: "thread" })}
-            onOpenOutpostChooser={() => setChooser(shell.hasBar ? "outpost" : null)}
+            onOpenOutpostChooser={openOutpostChooser}
             onOpenQuestInRealm={openInRealm}
             onPlace={(next) => dispatch({ place: next, type: "place" })}
             onReopenRecent={reopenRecentQuest}
