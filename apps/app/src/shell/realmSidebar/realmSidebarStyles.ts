@@ -7,14 +7,16 @@ import { fontSizes, fonts, makeThemedStyles, radii } from "../../foundation/them
 export const useRealmSidebarStyles = makeThemedStyles((colors) => ({
   body: { flex: 1 },
   bodyContent: { gap: 10, paddingBottom: 12, paddingTop: 4 },
+  // Laid out by the dock, above its pill, whose height follows the Crests; it covers the list, so it has a ground.
   bottomNotice: {
+    backgroundColor: colors.sidebar,
+    borderRadius: radii.sm,
     color: colors.dangerText,
     fontFamily: fonts.sans,
     fontSize: fontSizes.xs,
-    left: 12,
-    paddingBottom: 2,
-    position: "absolute",
-    right: 12,
+    marginHorizontal: 12,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     textAlign: "center",
   },
   chronicleTag: {
@@ -33,6 +35,7 @@ export const useRealmSidebarStyles = makeThemedStyles((colors) => ({
   dock: {
     alignItems: "center",
     bottom: 12,
+    gap: 4,
     left: 0,
     pointerEvents: "box-none",
     position: "absolute",
@@ -53,7 +56,9 @@ export const useRealmSidebarStyles = makeThemedStyles((colors) => ({
     paddingVertical: 6,
   },
   dockSpace: { height: 64 },
-  header: { alignItems: "center", flexDirection: "row", gap: 8, paddingHorizontal: 12, paddingTop: 10 },
+  // Raised over the search row, the body and the dock, because the usage popover hangs below the header and cannot
+  // leave its stacking context; the Workshop's menu stays above it.
+  header: { alignItems: "center", flexDirection: "row", gap: 8, paddingHorizontal: 12, paddingTop: 10, zIndex: 6 },
   headerIdentity: { flex: 1, gap: 1, minWidth: 0 },
   heading: {
     color: colors.textMuted,

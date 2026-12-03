@@ -380,12 +380,42 @@ describe("rendering the Realm sidebar", () => {
       createElement(
         ThemeProvider,
         null,
-        createElement(WorkshopMenu, { onClose: noop, onOpenArchive: noop, onOpenLore: noop, onOpenWorkshop: noop }),
+        createElement(WorkshopMenu, {
+          onClose: noop,
+          onOpenArchive: noop,
+          onOpenLore: noop,
+          onOpenWorkshop: noop,
+          trigger: { current: null },
+        }),
       ),
     );
     for (const expected of ['aria-label="Workshop"', 'aria-label="Lore"', 'aria-label="Archive"']) {
       expect(markup).toContain(expected);
     }
+  });
+
+  it("keeps the Workshop on its menu when Lore and the Archive cannot be opened", () => {
+    const markup = renderToStaticMarkup(
+      createElement(
+        ThemeProvider,
+        null,
+        createElement(WorkshopMenu, { onClose: noop, onOpenWorkshop: noop, trigger: { current: null } }),
+      ),
+    );
+    expect(markup).toContain('aria-label="Workshop"');
+    expect(markup).not.toContain('aria-label="Lore"');
+    expect(markup).not.toContain('aria-label="Archive"');
+  });
+
+  it("holds the Workshop's items in a menu", () => {
+    const markup = renderToStaticMarkup(
+      createElement(
+        ThemeProvider,
+        null,
+        createElement(WorkshopMenu, { onClose: noop, onOpenWorkshop: noop, trigger: { current: null } }),
+      ),
+    );
+    expect(markup).toMatch(/aria-label="Workshop menu"[^>]*role="menu"|role="menu"[^>]*aria-label="Workshop menu"/);
   });
 
   it("shows the usage ring once", () => {
