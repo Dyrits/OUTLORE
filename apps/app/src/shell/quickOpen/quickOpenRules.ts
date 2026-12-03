@@ -163,6 +163,12 @@ export function rankQuickOpen(input: QuickOpenInput): readonly QuickOpenEntry[] 
   ];
 }
 
+/** The row of the action a shortcut names among all that Quick open offers, whatever the field holds, or null when it offers none. */
+export function offeredActionOf(input: QuickOpenInput, shortcut: string): QuickOpenEntry | null {
+  const offered = rankQuickOpen({ ...input, isChoosingOutpost: false, query: "" });
+  return offered.find((entry) => entry._tag === "Action" && entry.actionId === shortcut) ?? null;
+}
+
 /** Groups a ranked list of Quick open entries into contiguous sections preserving order. */
 export function groupQuickOpenEntries(entries: readonly QuickOpenEntry[]): readonly QuickOpenGroup[] {
   const groups: { entries: QuickOpenEntry[]; label: string; section: QuickOpenSection }[] = [];
