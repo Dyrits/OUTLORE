@@ -8,19 +8,24 @@ import { makeThemedStyles, outlineOf, radii, useTheme } from "../foundation/them
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { realmNameLimit } from "../realms";
 import { Button } from "../ui/button";
+import { isErasureConfirmedFor, matchingArchivedRealmsOf } from "./archivedRealmRules";
 
-/** The Archive's Realms: the host's archived Realms, each restorable whole or erasable for good (realm-workspaces). */
-export function ArchivedRealms({ client }: { client: ServiceClient }) {
+/** The Archive's Realms: the host's archived Realms the search matches, each restorable whole or erasable for good. */
+export function ArchivedRealms({ client, search }: { client: ServiceClient; search: string }) {
   const styles = useStyles();
   const local = useLocalStyles();
   const { data, error } = useServiceQuery(client, { _tag: "ListArchivedRealms" });
+  const shown = data === null ? null : matchingArchivedRealmsOf(data, search);
   return (
     <View style={local.block}>
       <Text style={styles.title}>Realms</Text>
       {error !== null && <Text style={styles.error}>{error}</Text>}
       {data === null && error === null && <Text style={styles.muted}>Reading the archived Realms…</Text>}
       {data?.length === 0 && <Text style={styles.muted}>No archived Realms.</Text>}
-      {data?.map((realm) => (
+      {data !== null && data.length > 0 && shown?.length === 0 && (
+        <Text style={styles.muted}>No archived Realm matches the search.</Text>
+      )}
+      {shown?.map((realm) => (
         <ArchivedRealmRow client={client} key={realm.id} realm={realm} />
       ))}
     </View>
@@ -35,7 +40,8 @@ function ArchivedRealmRow({ client, realm }: { client: ServiceClient; realm: Rea
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setBusy] = useState(false);
   const [rename, setRename] = useState<string | null>(null);
-  const [isErasing, setErasing] = useState(false);
+  // The archive the owner was asked to erase, by when it was made, or null while not asked.
+  const [askedArchivedAt, setAskedArchivedAt] = useState<number | null>(null);
   const run = (request: Promise<unknown>) => {
     setBusy(true);
     setError(null);
@@ -43,7 +49,7 @@ function ArchivedRealmRow({ client, realm }: { client: ServiceClient; realm: Rea
       () => {
         setBusy(false);
         setRename(null);
-        setErasing(false);
+        setAskedArchivedAt(null);
       },
       (reason) => {
         setError(messageOf(reason));
@@ -57,14 +63,7 @@ function ArchivedRealmRow({ client, realm }: { client: ServiceClient; realm: Rea
         ? client.request({ _tag: "RestoreRealm", realmId: realm.id })
         : client.request({ _tag: "RestoreRealm", name: name.trim(), realmId: realm.id }),
     );
-  const erase = () =>
-    run(
-      client.request({
-        _tag: "EraseRealm",
-        archivedAt: realm.archivedAt ?? 0,
-        realmId: realm.id,
-      }),
-    );
+  const erase = (archivedAt: number) => run(client.request({ _tag: "EraseRealm", archivedAt, realmId: realm.id }));
   return (
     <View style={local.realm}>
       <View style={local.head}>
@@ -96,19 +95,29 @@ function ArchivedRealmRow({ client, realm }: { client: ServiceClient; realm: Rea
           />
         </View>
       )}
-      {isErasing ? (
+      {askedArchivedAt !== null && isErasureConfirmedFor(askedArchivedAt, realm.archivedAt) ? (
         <View style={local.eraseBox}>
           <Text style={styles.body}>
             Erase {realm.name} and everything archived with it, for good? Its Outposts, quests and lore cannot be
             brought back after this.
           </Text>
           <View style={local.actions}>
-            <Button isDisabled={isBusy} label="Erase for good" onPress={erase} />
-            <Button isDisabled={isBusy} isPrimary={false} label="Keep it archived" onPress={() => setErasing(false)} />
+            <Button isDisabled={isBusy} label="Erase for good" onPress={() => erase(askedArchivedAt)} />
+            <Button
+              isDisabled={isBusy}
+              isPrimary={false}
+              label="Keep it archived"
+              onPress={() => setAskedArchivedAt(null)}
+            />
           </View>
         </View>
       ) : (
-        <Button isDisabled={isBusy} isPrimary={false} label="Erase for good…" onPress={() => setErasing(true)} />
+        <Button
+          isDisabled={isBusy}
+          isPrimary={false}
+          label="Erase for good…"
+          onPress={() => setAskedArchivedAt(realm.archivedAt)}
+        />
       )}
       {error !== null && (
         <Text accessibilityRole="alert" style={styles.error}>

@@ -58,9 +58,10 @@ describe("replying to Chronicler from a Realm", () => {
     return Effect.gen(function* () {
       const pro = yield* makeRealm("Pro");
       const folder = join(home, "app");
-      yield* call({ _tag: "CreateOutpost", name: "work", path: folder, realmId: defaultRealmId });
+      const work = yield* makeRealm("Work");
+      yield* call({ _tag: "CreateOutpost", name: "work", path: folder, realmId: work.id });
       const quest = yield* replyFrom(yield* messageToChronicler, pro.id, folder);
-      expect(yield* realmOfQuest(quest.missionId)).toBe(defaultRealmId);
+      expect(yield* realmOfQuest(quest.missionId)).toBe(work.id);
     }).pipe(Effect.provide(layer));
   });
 });

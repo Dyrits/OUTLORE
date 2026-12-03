@@ -1,11 +1,12 @@
-import { LoreKind, type RealmId } from "@outlore/contracts";
-import { useState } from "react";
+import { LoreKind, type RealmId, type Request } from "@outlore/contracts";
+import { useRef, useState } from "react";
 import { Text, TextInput, View } from "react-native";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import { messageOf, newRequestId, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { Choice } from "../ui/pickers";
+import { loreSaveRequestOf } from "./loreRequests";
 
 const kindLabels = {
   Decision: "Decision",
@@ -34,13 +35,18 @@ export function NewLoreForm({
   const [kind, setKind] = useState<LoreKind>("Fact");
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setBusy] = useState(false);
+  // Each Realm's save the host has not confirmed, kept so that trying again repeats it.
+  const unanswered = useRef(new Map<RealmId, Extract<Request, { readonly _tag: "SaveIntel" }>>());
   const save = () => {
+    const request = loreSaveRequestOf(unanswered.current.get(realmId) ?? null, { kind, realmId, text }, newRequestId);
+    unanswered.current.set(realmId, request);
     setBusy(true);
     setError(null);
     client
-      .request({ _tag: "SaveIntel", kind, realmId, text })
+      .request(request)
       .then(
         () => {
+          unanswered.current.delete(realmId);
           keepText("");
           setError(null);
         },

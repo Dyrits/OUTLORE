@@ -97,10 +97,10 @@ export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpe
           </>
         )}
         {/* Archived Realms belong to the host, not one Realm, so the Archive lists every one of them. */}
-        <ArchivedRealms client={client} />
+        <ArchivedRealms client={client} search={search} />
         {data !== null && outposts.data !== null && shown.length === 0 && data.missions.length === 0 && (
           <Text style={styles.muted}>
-            {search.trim() === "" ? "No archived outposts or quests." : "No matches. Try another search."}
+            {search.trim() === "" ? "No archived outposts or quests." : "No matching outposts or quests."}
           </Text>
         )}
       </ScrollView>
