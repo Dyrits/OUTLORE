@@ -5,6 +5,7 @@ import { useStyles } from "../foundation/styles";
 import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round, useTheme } from "../foundation/theme";
 import { FoldChevron } from "./foldChevron";
 import { type MenuPlacement, menuPlacementOf } from "./menuPlacement";
+import { radioGroupKeysOf, radioTabStopOf } from "./radioKeys";
 
 /** Past this many options, a choice is a drop-down field rather than a segmented control. */
 const segmentedLimit = 3;
@@ -43,16 +44,23 @@ export function Choice<T extends string | null>({
     );
   }
   return (
-    <View accessibilityLabel={accessibilityLabel} accessibilityRole="radiogroup" style={local.segmented}>
+    <View
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="radiogroup"
+      style={local.segmented}
+      {...radioGroupKeysOf(options, onChange)}
+    >
       {options.map((option, index) => {
         const isSelected = option === value;
         return (
           <Pressable
             accessibilityRole="radio"
             accessibilityState={{ checked: isSelected }}
+            aria-checked={isSelected}
             key={String(option)}
             onPress={() => onChange(option)}
             style={[local.segment, index > 0 && local.segmentDivided, isSelected && local.segmentSelected]}
+            {...radioTabStopOf(index, options.indexOf(value))}
           >
             <Text numberOfLines={1} style={[local.segmentText, isSelected && local.segmentTextSelected]}>
               {label(option)}
