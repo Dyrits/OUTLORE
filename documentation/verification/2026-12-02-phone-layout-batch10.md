@@ -24,8 +24,9 @@ Recorded on 2026-12-02 in `.worktrees/realms-b10`:
 
 ## Reproduce
 
+From the repository root of a checkout of this branch:
+
 ```bash
-cd .worktrees/realms-b10
 bunx biome check apps/app/src apps/app/test
 (cd apps/app && bunx tsc --noEmit)
 bun run test apps/app

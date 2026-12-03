@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { SqliteMigrator } from "@effect/sql-sqlite-node";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { errorMessageOf } from "./errors.ts";
 
@@ -10,6 +10,9 @@ import { errorMessageOf } from "./errors.ts";
 
 /** How many back-ups stay beside the store: the one just made, and those of the latest schema versions. */
 const keptBackupCount = 3;
+
+/** How old a part-written copy is before it counts as left by a process that was stopped, and not as one being written. */
+const abandonedAfterMs = 24 * 60 * 60 * 1000;
 
 /** The table the migrator records every applied migration in. */
 const migrationsTable = "effect_sql_migrations";
@@ -42,6 +45,23 @@ const pruneBackups = (filename: string, made: string) =>
     }
   });
 
+/** Removes the part-written copies stopped processes left, which no back-up's pruning counts. */
+const removeAbandonedCopies = (folder: string, now: number) =>
+  Effect.sync(() => {
+    for (const name of readdirSync(folder).filter((candidate) => candidate.endsWith(".partial"))) {
+      const path = join(folder, name);
+      const written = statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? now;
+      if (now - written > abandonedAfterMs) rmSync(path, { force: true });
+    }
+  });
+
+/** The refusal of a store a newer release has migrated, naming both numbers. */
+const newerStoreRefusalOf = (applied: number, newest: number) =>
+  new SqliteMigrator.MigrationError({
+    kind: "BadState",
+    message: `This data folder was last opened by a newer Outlore: its store is at migration ${applied}, and this release knows up to migration ${newest}. Update Outlore, or open a copy of an older store. Nothing was changed.`,
+  });
+
 /** The latest migration the migrator's table records, null for none; an attached database's name goes before the table's. */
 const latestMigrationOf = Effect.fnUntraced(function* (table: string) {
   const sql = yield* SqlClient.SqlClient;
@@ -60,7 +80,7 @@ const latestMigrationOfCopy = Effect.fnUntraced(function* (copy: string) {
 
 /**
  * Copies the store, WAL included, to a back-up named by the schema version the copy holds, replacing an earlier back-up of that version only once the new copy is whole.
- * Another process may have migrated the store since its version was read, so a copy that already holds the newest version is discarded and never takes the place of one made before.
+ * Another process may have migrated the store since its version was read: a copy that already holds the newest version is discarded and never takes the place of one made before, and a newer one is refused.
  */
 export const backUpStore = Effect.fnUntraced(function* (filename: string, newest: number) {
   const sql = yield* SqlClient.SqlClient;
@@ -68,11 +88,13 @@ export const backUpStore = Effect.fnUntraced(function* (filename: string, newest
   // A name of its own, so another process backing the same store up neither removes this copy nor publishes it half written.
   const partial = join(folder, `${basename(filename, ".sqlite")}-${randomUUID()}.partial`);
   yield* Effect.sync(() => mkdirSync(folder, { recursive: true }));
+  yield* removeAbandonedCopies(folder, yield* Clock.currentTimeMillis);
   yield* Effect.gen(function* () {
     // VACUUM INTO writes a consistent copy of the whole database, whatever the journal holds.
     yield* sql`VACUUM INTO ${partial}`;
     const version = yield* latestMigrationOfCopy(partial);
-    if (version === null || version >= newest) return;
+    if (version !== null && version > newest) return yield* newerStoreRefusalOf(version, newest);
+    if (version === null || version === newest) return;
     const target = backupPathOf(filename, version);
     yield* Effect.sync(() => renameSync(partial, target));
     yield* pruneBackups(filename, target);
@@ -92,12 +114,7 @@ export const protectStore = Effect.fn("protectStore")(function* (filename: strin
   const applied = yield* latestMigrationOf(migrationsTable);
   if (applied === null) return;
   const newest = Math.max(...knownKeys.map(numberOfMigration));
-  if (applied > newest) {
-    return yield* new SqliteMigrator.MigrationError({
-      kind: "BadState",
-      message: `This data folder was last opened by a newer Outlore: its store is at migration ${applied}, and this release knows up to migration ${newest}. Update Outlore, or open a copy of an older store. Nothing was changed.`,
-    });
-  }
+  if (applied > newest) return yield* newerStoreRefusalOf(applied, newest);
   if (applied < newest) {
     const failed = (reason: unknown) =>
       Effect.fail(
@@ -106,6 +123,13 @@ export const protectStore = Effect.fn("protectStore")(function* (filename: strin
           message: `The store could not be backed up before migrating it (${errorMessageOf(reason)}), so it was not migrated.`,
         }),
       );
-    yield* backUpStore(filename, newest).pipe(Effect.catch(failed), Effect.catchDefect(failed));
+    yield* backUpStore(filename, newest).pipe(
+      Effect.catch((reason) =>
+        reason instanceof SqliteMigrator.MigrationError && reason.kind === "BadState"
+          ? Effect.fail(reason)
+          : failed(reason),
+      ),
+      Effect.catchDefect(failed),
+    );
   }
 });

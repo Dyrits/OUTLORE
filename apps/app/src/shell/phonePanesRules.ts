@@ -27,6 +27,13 @@ export const paneMemoryOf = (saved: SavedArrangement | null, rootPaneId: string)
   return { kind: "sheet", panes };
 };
 
+/** The record after the owner chooses a pane in the sheet: the tree and folds stay, and the chosen pane becomes the most recently used, which the oldest-first recency list ends with. */
+export const chosenPaneSavedOf = (saved: SavedArrangement, paneId: string): ArrangedPanes => ({
+  arrangement: saved.arrangement,
+  folded: saved.folded,
+  recency: [...saved.recency.filter((candidate) => candidate !== paneId), paneId],
+});
+
 // The desktop's channel stands beside the quest's one pane, so only that pane changes and the split stays as saved.
 const swappedPaneSavedOf = (saved: SavedArrangement, replacedId: string, paneId: string): ArrangedPanes => {
   const isOtherPane = (candidate: string) => candidate !== replacedId && candidate !== paneId;
@@ -45,15 +52,10 @@ export const shownPaneSavedOf = (saved: SavedArrangement | null, paneId: string)
   if (questPanes.length > 1) return null;
   const solePane = questPanes[0] ?? null;
   if (solePane === null || paneIdsOf(saved.arrangement).length === 1) return single;
+  // The pane already beside the channel keeps its place and its fold.
+  if (solePane === paneId) return chosenPaneSavedOf(saved, paneId);
   return swappedPaneSavedOf(saved, solePane, paneId);
 };
-
-/** The record after the owner chooses a pane in the sheet: the tree and folds stay, and the chosen pane becomes the most recently used, which the oldest-first recency list ends with. */
-export const chosenPaneSavedOf = (saved: SavedArrangement, paneId: string): ArrangedPanes => ({
-  arrangement: saved.arrangement,
-  folded: saved.folded,
-  recency: [...saved.recency.filter((candidate) => candidate !== paneId), paneId],
-});
 
 /** One row of the sheet listing a quest's panes: the pane it opens, its name, its note, and its state. */
 export type PhonePaneRow = {

@@ -93,6 +93,35 @@ describe("reporting a start the host refuses", () => {
     await mounted.perform((view) => view.extra.dismissFailure());
     expect(mounted.viewOf().extra.failure).toBeNull();
   });
+
+  it("says nothing once another Realm is in view", async () => {
+    const host = await connectFakeHost(
+      "studio",
+      [makeRealm({ id: "iskios", name: "Iskios" }), makeRealm({ id: "forge", name: "Forge", position: 1 })],
+      { shouldDeferRefusal: true, shouldRejectStart: true },
+    );
+    let refusals = 0;
+    const mounted = await mountRealmWindow({ client: host.client, hostId: "studio" }, () =>
+      useStartQuest(
+        host.client,
+        null,
+        () => {},
+        () => {
+          refusals += 1;
+        },
+      ),
+    );
+    cleanups.push(mounted.unmount, () => host.client.close());
+
+    await mounted.perform((view) => void view.extra.start());
+    await mounted.perform(() => mounted.switchTo("forge"));
+    await mounted.perform(() => {
+      for (const release of host.deferredStarts) release();
+    });
+    expect(refusals).toBe(0);
+    expect(mounted.viewOf().extra.failure).toBeNull();
+    expect(mounted.viewOf().extra.isStarting).toBe(false);
+  });
 });
 
 describe("starting a Borderlands quest before the host has listed its Realms", () => {

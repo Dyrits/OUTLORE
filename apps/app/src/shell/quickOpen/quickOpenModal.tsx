@@ -4,6 +4,7 @@ import { useTheme } from "../../foundation/theme";
 import { clampQuickOpenIndex, indexOnHoverOf } from "./quickOpenKeys";
 import { QuickOpenRow } from "./quickOpenRow";
 import {
+  emptyResultsTextOf,
   groupQuickOpenEntries,
   type QuickOpenEntry,
   type QuickOpenErrandItem,
@@ -192,11 +193,7 @@ export function QuickOpenModal({
         <ScrollView keyboardShouldPersistTaps="handled" style={local.list}>
           <View ref={results}>
             {groups.length === 0 ? (
-              <Text style={local.empty}>
-                {isChoosingOutpost
-                  ? "This Realm has no Outposts."
-                  : "No matching quests, errands, Outposts, Realms, or actions."}
-              </Text>
+              <Text style={local.empty}>{emptyResultsTextOf(input)}</Text>
             ) : (
               groups.map((group) => (
                 <View key={group.section} style={local.section}>

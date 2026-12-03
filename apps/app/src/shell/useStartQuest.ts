@@ -22,10 +22,15 @@ export function useStartQuest(
     setStarting(true);
     setFailure(null);
     try {
-      await openInStartingRealm(startEmptyQuest(outpostId), (quest) => onOpen(quest.missionId));
-    } catch (reason) {
-      setFailure(messageOf(reason));
-      onRefused?.();
+      await openInStartingRealm(
+        startEmptyQuest(outpostId),
+        (quest) => onOpen(quest.missionId),
+        // A refusal belongs to the Realm it was asked in, and another Realm chosen meanwhile keeps what it shows.
+        (reason) => {
+          setFailure(messageOf(reason));
+          onRefused?.();
+        },
+      );
     } finally {
       pending.current = false;
       setStarting(false);

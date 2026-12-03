@@ -33,7 +33,7 @@ Date: 2026-12-02. Starting revision: `27ceba3a` (`worktree/realms-redesign-batch
 bunx biome check packages apps
 bun run typecheck
 bun run test apps/app packages/contracts packages/service/test/lore packages/service/test/work/realmRituals.test.ts packages/service/test/work/chroniclerReplyRealm.test.ts packages/service/test/work/replies.test.ts
-(cd apps/app && bunx expo export --platform web --output-dir "$TMPDIR/web")
+(cd apps/app && bunx expo export --platform web --output-dir "${TMPDIR:-/tmp}/outlore-web")
 ```
 
 ## Not run

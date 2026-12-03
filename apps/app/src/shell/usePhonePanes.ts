@@ -1,6 +1,6 @@
 import { type MissionId, ThreadId, type ThreadSummary } from "@outlore/contracts";
 import { type Dispatch, useEffect, useRef, useState } from "react";
-import { leafOf, loadArrangement, markArrangementOpened, saveArrangement } from "./arrangement";
+import { channelId, leafOf, loadArrangement, markArrangementOpened, saveArrangement } from "./arrangement";
 import type { Location, NavigationEvent } from "./location";
 import { chosenPaneSavedOf, type PhonePaneRow, paneMemoryOf, paneRowsOf, shownPaneSavedOf } from "./phonePanesRules";
 
@@ -73,8 +73,11 @@ export function usePhonePanes({
     const memory = paneMemoryOf(saved, rootPaneId);
     setSheet(memory.kind === "sheet" ? { missionId: openMission, panes: memory.panes } : null);
     // The quest opens as it was left; a thread the owner already chose keeps its place.
-    if (memory.kind === "restore" && openThread === null)
+    if (memory.kind === "restore" && openThread === null) {
+      // The quest's own pane only stands in until the restored one lands, so it is never recorded over it.
+      recordedRef.current = `${openMission}:${rootPaneId}`;
       dispatch({ id: ThreadId.make(memory.paneId), missionId: openMission, type: "thread" });
+    }
   }, [detail, dispatch, hostKey, openCount, openMission, openThread]);
 
   useEffect(() => {
@@ -82,18 +85,26 @@ export function usePhonePanes({
     const paneId = openThread ?? detail.mission.topThreadId;
     const recorded = `${openMission}:${paneId}`;
     if (recordedRef.current === recorded) return;
-    const record = shownPaneSavedOf(loadArrangement(hostKey, openMission, null), paneId);
+    // A saved pane the quest no longer lists would stand as a split nothing may collapse; the desktop's channel stays.
+    const listedPaneIds = new Set([
+      channelId,
+      detail.mission.topThreadId,
+      ...detail.threads.map((thread) => thread.id),
+    ]);
+    const record = shownPaneSavedOf(loadArrangement(hostKey, openMission, listedPaneIds), paneId);
     if (record === null) return;
     recordedRef.current = recorded;
     saveArrangement(hostKey, openMission, record);
   }, [detail, hostKey, openMission, openThread]);
 
   const openPane = (paneId: string) => {
-    if (shownSheet === null || openMission === null) return;
+    if (shownSheet === null || openMission === null || detail === null) return;
     const saved = loadArrangement(hostKey, openMission, null);
     if (saved !== null) saveArrangement(hostKey, openMission, chosenPaneSavedOf(saved, paneId));
     setSheet(null);
-    dispatch({ id: ThreadId.make(paneId), missionId: openMission, type: "thread" });
+    // The quest's own pane is the quest with no thread chosen, which keeps the Quests tab lit and one Back to leave.
+    const id = paneId === detail.mission.topThreadId ? null : ThreadId.make(paneId);
+    dispatch({ id, missionId: openMission, type: "thread" });
   };
 
   return {
