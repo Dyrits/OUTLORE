@@ -23,6 +23,10 @@ export function CrestEditor({
   onChange: (crest: RealmCrest) => void;
 }) {
   const styles = useStyles();
+  // The emblem and hue choices have no disabled state of their own, so a disabled editor ignores what they report.
+  const change = (next: RealmCrest) => {
+    if (!isDisabled) onChange(next);
+  };
   return (
     <View style={local.editor}>
       <View style={local.row}>
@@ -33,7 +37,7 @@ export function CrestEditor({
             <Choice
               accessibilityLabel="Crest emblem"
               label={emblemLabelOf}
-              onChange={(emblem) => onChange({ emblem, hue: crest.hue })}
+              onChange={(emblem) => change({ emblem, hue: crest.hue })}
               options={emblemOptions}
               value={crest.emblem}
             />
@@ -43,7 +47,7 @@ export function CrestEditor({
             <Choice
               accessibilityLabel={`Crest hue, ${crest.hue}°`}
               label={(hue: string) => `${hue}°`}
-              onChange={(hue) => onChange({ emblem: crest.emblem, hue: Number(hue) })}
+              onChange={(hue) => change({ emblem: crest.emblem, hue: Number(hue) })}
               options={hueOptions}
               value={String(crest.hue)}
             />
@@ -54,7 +58,7 @@ export function CrestEditor({
         isDisabled={isDisabled}
         isPrimary={false}
         label="Shuffle the Crest"
-        onPress={() => onChange(shuffleCrest())}
+        onPress={() => change(shuffleCrest())}
       />
     </View>
   );

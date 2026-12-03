@@ -115,10 +115,28 @@ describe("offering the pane menu's items", () => {
       canSplitDown: true,
       canSplitRight: true,
       hasClosedPanes: true,
+      movableEdges: [],
       paneKind: "quest",
       pinLabel: "Pin",
       ...partial,
     }).map((item) => item.action);
+
+  it("offers a move for each side the pane can move toward, on every kind of pane", () => {
+    expect(offered({ movableEdges: ["left", "bottom"] })).toEqual([
+      "split-right",
+      "split-down",
+      "move-left",
+      "move-down",
+      "reopen-closed",
+      "pin",
+      "close",
+    ]);
+    expect(offered({ movableEdges: ["right", "top"], paneKind: "channel" })).toEqual([
+      "move-right",
+      "move-up",
+      "close",
+    ]);
+  });
 
   it("offers the splits, the reopened pane, the quest's Pin and Close, in order", () => {
     expect(offered({})).toEqual(["split-right", "split-down", "reopen-closed", "pin", "close"]);

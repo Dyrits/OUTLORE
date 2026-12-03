@@ -8,7 +8,7 @@ import type {
   WorkspaceChoice,
   WorkspaceId,
 } from "@outlore/contracts";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ElementRef, type ReactNode, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, type StyleProp, Text, View, type ViewStyle } from "react-native";
 import { CrestView } from "../../crest/crestView";
 import { useTheme } from "../../foundation/theme";
@@ -116,6 +116,7 @@ export function RealmSidebar({
   const outpostItems = outpostLineItemsOf(outposts, missions);
   const [flyout, setFlyout] = useState<FlyoutTarget | null>(null);
   const [isWorkshopMenuOpen, setIsWorkshopMenuOpen] = useState(false);
+  const gear = useRef<ElementRef<typeof View>>(null);
   const platform = useMemo(shortcutPlatformOf, []);
   const chooseFlyout = (target: FlyoutTarget) => {
     setIsWorkshopMenuOpen(false);
@@ -202,12 +203,12 @@ export function RealmSidebar({
           <View style={styles.dockSpace} />
         </ScrollView>
 
-        {notice !== null && (
-          <Text accessibilityRole="alert" style={styles.bottomNotice}>
-            {notice}
-          </Text>
-        )}
         <View style={styles.dock}>
+          {notice !== null && (
+            <Text accessibilityRole="alert" style={styles.bottomNotice}>
+              {notice}
+            </Text>
+          )}
           <View style={styles.dockPill}>
             <Pressable
               accessibilityLabel="Workshop and its menu"
@@ -217,6 +218,7 @@ export function RealmSidebar({
                 setFlyout(null);
                 setIsWorkshopMenuOpen((open) => !open);
               }}
+              ref={gear}
               style={(state) => [
                 styles.dockGear,
                 handCursor,
@@ -229,12 +231,13 @@ export function RealmSidebar({
             {bottomSlot}
           </View>
         </View>
-        {isWorkshopMenuOpen && onOpenLore !== undefined && onOpenArchive !== undefined ? (
+        {isWorkshopMenuOpen ? (
           <WorkshopMenu
             onClose={() => setIsWorkshopMenuOpen(false)}
             onOpenArchive={onOpenArchive}
             onOpenLore={onOpenLore}
             onOpenWorkshop={onOpenWorkshop}
+            trigger={gear}
           />
         ) : null}
       </View>

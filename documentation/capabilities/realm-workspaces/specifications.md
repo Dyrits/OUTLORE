@@ -88,6 +88,9 @@ From top to bottom:
 - The Outpost's channel stands beside a quest's panes: folding or closing it takes it out of the splits, so it uses no column, and its notch on the first pane's edge brings it back to the left of every row.
 - A channel on screen stays open when a quest is opened, while a column is free for it.
 - Every pane's menu closes it, and a quest's or errand's menu also splits it right or down, pins or unpins the quest, and reopens the quest's last closed pane.
+- A pane among others also moves from its menu, without a pointer: **Move left**, **Move right**, **Move up** and **Move down**, each offered where it fits, put it on that edge of the nearest pane on that side, or with none there, on that edge of a pane across the other way, which stacks or unstacks the two (CHG-0913).
+- A dragged pane that the open quest does not have, as from another window, is refused with a notice (CHG-0913).
+- A channel or quest pane that ends a row carries the controls that start and list its quests or errands at its right edge (CHG-0913).
 - A split from the menu opens the new-errand pane, which is never saved; the errand it starts or the one picked there takes its place.
 - **Reopen the last closed pane** brings back, newest first, up to ten panes each quest closed or replaced since the app started.
 

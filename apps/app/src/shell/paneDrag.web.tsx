@@ -28,7 +28,7 @@ const halves = {
 export function PaneDragHandle({ label, paneId }: PaneDragHandleProps) {
   const { colors } = useTheme();
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: a drag has no semantic element; the pane menu splits for the keyboard.
+    // biome-ignore lint/a11y/noStaticElementInteractions: a drag has no semantic element; the pane menu moves the pane for the keyboard.
     <span
       draggable
       onDragStart={(event) => {

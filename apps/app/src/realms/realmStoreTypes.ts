@@ -15,7 +15,7 @@ export type RealmContextValue = {
   /** Whether the connected host has listed the active Realm; until then it may stand in for the one remembered. */
   readonly isActiveRealmListed: boolean;
   readonly isUnreachable: boolean;
-  /** Notes the Realm in view and returns a check of whether it is the one in view when asked later, however long after. */
+  /** Notes the Realm in view and returns a check of whether it is in view, on the chosen host, when asked later. */
   readonly markActiveRealm: () => () => boolean;
   readonly realms: ReadonlyArray<RealmCard>;
   readonly switchRealm: (card: RealmCard) => void;
@@ -31,6 +31,8 @@ export type RealmStoreConnection = {
   readonly isReachable: boolean;
   readonly knownHostKeys: ReadonlySet<string> | null;
   readonly onChooseHost: (hostId: string | null) => void;
+  /** Reads the host the owner has chosen, which the facts above follow only once the window has rendered the choice. */
+  readonly readChosenHostId?: (() => string | null) | null;
 };
 
 /** One host's current Realm list paired with its host key. */

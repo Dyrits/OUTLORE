@@ -50,3 +50,33 @@ describe("switching to a Realm of another host", () => {
     hostB.client.close();
   });
 });
+
+describe("marking the Realm in view for a request on its way", () => {
+  it("stops counting it as in view once another host is chosen, before the window has rendered that choice", async () => {
+    const host = await connectFakeHost("host-a", [makeRealm({ id: "iskios", name: "Iskios" })]);
+    let chosenHost: string | null = "host-a";
+    const store = createRealmStore(
+      {
+        client: host.client,
+        hostId: "host-a",
+        hostName: "Studio Mac",
+        isReachable: true,
+        knownHostKeys: new Set(["host-a", "host-b"]),
+        onChooseHost: () => {},
+        readChosenHostId: () => chosenHost,
+      },
+      createMemoryCardStorage(),
+    );
+    store.start();
+    await flush();
+    const isStartingRealmInView = store.getSnapshot().markActiveRealm();
+
+    // The window has not handed the store the new connection yet, as between a choice and the effect that follows its render.
+    chosenHost = "host-b";
+    expect(isStartingRealmInView()).toBe(false);
+    chosenHost = "host-a";
+    expect(isStartingRealmInView()).toBe(true);
+    store.dispose();
+    host.client.close();
+  });
+});

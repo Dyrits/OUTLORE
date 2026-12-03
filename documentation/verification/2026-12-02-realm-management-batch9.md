@@ -20,6 +20,13 @@ Date: 2026-12-02. Starting revision: `27ceba3a` (`worktree/realms-redesign-batch
 - **C5 (typecheck and bundle only)**: `apps/app` `tsc --noEmit` and `expo export --platform web` pass; no test mounts the new screens.
 - **C6 (not run)**: needs the owner's eyes.
 
+## After the PR #23 review (CHG-0912, 2026-12-03)
+
+- **C1 (extended, proven)**: a repeated `SaveIntel` under one `requestId` saves one entry (`ownerRealmLore.test.ts`).
+- **C3 (strengthened, proven)**: the chosen Outpost of the Reply test now lies outside the default Realm.
+- **C4 (extended, proven)**: `bun run test apps/app/test/settings/realmPresetRules.test.ts apps/app/test/settings/useRealmPresetSave.test.ts apps/app/test/settings/useSentValue.test.ts apps/app/test/settings/realmAppearanceCard.test.ts apps/app/test/realmManagement apps/app/test/lore/loreRequests.test.ts`; the Archive's search now filters the archived Realms.
+- **C5 and C6**: unchanged, the web bundle export was not run again.
+
 ## Reproduce
 
 ```bash
@@ -35,4 +42,4 @@ Live Electron window, browser and Android device. To check by eye: the Create Re
 
 ## Not offered
 
-Naming a tier differently in a Realm and Realm presets beyond the three tiers (the service resolves neither into work), searching the archived Realms from the Archive's search field, and dragging Crests in the pill itself.
+Naming a tier differently in a Realm and Realm presets beyond the three tiers (the service resolves neither into work), and dragging Crests in the pill itself.

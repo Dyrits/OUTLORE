@@ -1,9 +1,8 @@
 import type { Realm, Settings, Tier, TierName } from "@outlore/contracts";
-import { useState } from "react";
 import { Text, View } from "react-native";
 import { BackupsEditor } from "../editors/backupsEditor";
 import { type Runner, RunnerPickers, useHarnesses } from "../editors/runners";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
@@ -11,6 +10,7 @@ import { Button } from "../ui/button";
 import { tierStackOf, withoutTierStackOf, withTierStackOf } from "./realmPresetRules";
 import { SettingsCard } from "./settingsParts";
 import { tierNames } from "./tierNames";
+import { useRealmPresetSave } from "./useRealmPresetSave";
 
 /** The stack a tier's own Companion starts from: the Workshop's for that tier, else the Workshop's default. */
 const seededStackOf = (settings: Settings, tier: TierName): Tier =>
@@ -28,11 +28,7 @@ export function RealmPresetsCard({ client, realm }: { client: ServiceClient; rea
   const local = useLocalStyles();
   const { data: harnesses } = useHarnesses(client);
   const { data: settings, error: settingsError } = useServiceQuery(client, { _tag: "ReadSettings" });
-  const [error, setError] = useState<string | null>(null);
-  const save = (presets: NonNullable<Realm["presets"]>) => {
-    setError(null);
-    client.request({ _tag: "UpdateRealm", presets, realmId: realm.id }).catch((reason) => setError(messageOf(reason)));
-  };
+  const { error, presets, save } = useRealmPresetSave(client, realm);
   return (
     <SettingsCard
       icon="layers"
@@ -47,7 +43,9 @@ export function RealmPresetsCard({ client, realm }: { client: ServiceClient; rea
       )}
       {tierNames.map(({ hint, name: tier }) => {
         const stack = tierStackOf(realm.presets, tier);
-        const change = (next: Tier) => save(withTierStackOf(realm.presets, tier, next));
+        // The base of an edit is the latest presets sent, read when the edit is made, not when it was drawn.
+        const change = (next: Tier) => save(withTierStackOf(presets(), tier, next));
+        const latestStackOf = (shown: Tier) => tierStackOf(presets(), tier) ?? shown;
         return (
           <View key={tier} style={local.tier}>
             <Text style={local.tierName}>{realm.presets?.tierNames[tier] ?? tier}</Text>
@@ -71,19 +69,19 @@ export function RealmPresetsCard({ client, realm }: { client: ServiceClient; rea
                   harnesses={harnesses}
                   isAccountShown={false}
                   isCompact={false}
-                  onChange={(runner: Runner) => change({ ...runner, backups: stack.backups })}
+                  onChange={(runner: Runner) => change({ ...runner, backups: latestStackOf(stack).backups })}
                   value={stack}
                 />
                 <BackupsEditor
                   backups={stack.backups}
                   harnesses={harnesses}
                   isCompact={false}
-                  onChange={(backups) => change({ ...stack, backups })}
+                  onChange={(backups) => change({ ...latestStackOf(stack), backups })}
                 />
                 <Button
                   isPrimary={false}
                   label="Use the Workshop's"
-                  onPress={() => save(withoutTierStackOf(realm.presets, tier))}
+                  onPress={() => save(withoutTierStackOf(presets(), tier))}
                 />
               </>
             )}

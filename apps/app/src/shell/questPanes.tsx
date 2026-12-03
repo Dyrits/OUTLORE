@@ -19,7 +19,6 @@ export type QuestPaneProps = {
   readonly actions: PaneActions;
   readonly client: ServiceClient;
   readonly controlsOf: (paneId: string) => PaneControls;
-  readonly errandsRequest: object | null;
   readonly focusedPaneId: string | null;
   readonly listRequest: ListRequest;
   readonly missionId: MissionId | null;
@@ -38,7 +37,6 @@ export function QuestPane({ paneId, ...props }: QuestPaneProps & { paneId: strin
   if (missionId === null || quest.topThreadId === null) return null;
   const isQuest = paneId === quest.topThreadId;
   const { hasQuest: _, ...controls } = props.controlsOf(paneId);
-  const asked = props.listRequest?.id === paneId ? props.listRequest : void 0;
   return (
     <ThreadSlot
       {...controls}
@@ -46,7 +44,7 @@ export function QuestPane({ paneId, ...props }: QuestPaneProps & { paneId: strin
       client={props.client}
       isFocused={paneId === props.focusedPaneId}
       isQuest={isQuest}
-      listRequest={asked ?? (isQuest ? (props.errandsRequest ?? void 0) : void 0)}
+      listRequest={props.listRequest?.id === paneId ? props.listRequest : void 0}
       missionId={missionId}
       onOpenMission={props.onOpenMission}
       questPaneId={quest.topThreadId}
@@ -58,7 +56,7 @@ export function QuestPane({ paneId, ...props }: QuestPaneProps & { paneId: strin
 
 function ChannelSlot(props: QuestPaneProps) {
   const { actions, quest } = props;
-  const { canSplitDown, canSplitRight, hasClosedPanes, hasMultiplePanes, hasQuest, pinLabel } =
+  const { canSplitDown, canSplitRight, hasClosedPanes, hasMultiplePanes, hasQuest, movableEdges, pinLabel } =
     props.controlsOf(channelId);
   const chrome = useMemo(
     () => (
@@ -69,12 +67,13 @@ function ChannelSlot(props: QuestPaneProps) {
         hasClosedPanes={hasClosedPanes}
         hasMultiplePanes={hasMultiplePanes}
         hasQuest={hasQuest}
+        movableEdges={movableEdges}
         paneId={channelId}
         paneKind="channel"
         pinLabel={pinLabel}
       />
     ),
-    [actions, canSplitDown, canSplitRight, hasClosedPanes, hasMultiplePanes, hasQuest, pinLabel],
+    [actions, canSplitDown, canSplitRight, hasClosedPanes, hasMultiplePanes, hasQuest, movableEdges, pinLabel],
   );
   return (
     <View onPointerDown={() => actions.focus(channelId)} style={local.fill}>
@@ -96,7 +95,7 @@ function ChannelSlot(props: QuestPaneProps) {
 function StarterSlot(props: QuestPaneProps) {
   const { actions, quest } = props;
   const errands = useMemo(() => listedErrandsOf(quest.threads), [quest.threads]);
-  const { hasMultiplePanes } = props.controlsOf(starterId);
+  const { hasMultiplePanes, movableEdges } = props.controlsOf(starterId);
   const chrome = useMemo(
     () => (
       <PaneChrome
@@ -106,12 +105,13 @@ function StarterSlot(props: QuestPaneProps) {
         hasClosedPanes={false}
         hasMultiplePanes={hasMultiplePanes}
         hasQuest
+        movableEdges={movableEdges}
         paneId={starterId}
         paneKind="starter"
         pinLabel={null}
       />
     ),
-    [actions, hasMultiplePanes],
+    [actions, hasMultiplePanes, movableEdges],
   );
   return (
     <View onPointerDown={() => actions.focus(starterId)} style={local.fill}>
