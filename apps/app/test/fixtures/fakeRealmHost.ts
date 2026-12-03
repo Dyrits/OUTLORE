@@ -41,6 +41,8 @@ export async function connectFakeHost(
   initialRealms: ReadonlyArray<Realm>,
   options: {
     readonly shouldDeferList?: boolean;
+    /** Holds a refused start with the deferred answers, so a test chooses when the refusal arrives. */
+    readonly shouldDeferRefusal?: boolean;
     readonly shouldDeferUpdate?: boolean;
     readonly shouldRejectStart?: boolean;
     readonly shouldRejectUpdate?: boolean;
@@ -80,7 +82,9 @@ export async function connectFakeHost(
         if (frame.request._tag === "StartEmptyQuest") {
           if (options.shouldRejectStart === true) {
             const error = { kind: "ExecutionFailure", message: "No room for a quest" };
-            queueMicrotask(() => handlers?.onText(JSON.stringify({ _tag: "Failure", error, id: frame.id })));
+            const refuse = () => handlers?.onText(JSON.stringify({ _tag: "Failure", error, id: frame.id }));
+            if (options.shouldDeferRefusal === true) deferredStarts.push(refuse);
+            else queueMicrotask(refuse);
             return;
           }
           const missionId = `quest-${deferredStarts.length + 1}`;
