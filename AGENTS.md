@@ -62,8 +62,6 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
-- To resume Realm workspaces after all 5 batches (`CHG-0870`–`CHG-0874`: PR #13 Batch 1, PR #15 Batch 2, PR #17 Batch 3, PR #18 Batch 4, and Batch 5 Arrangements + 4×2 split panes committed at `e1504831` on `worktree/realms-redesign-batch5`, proofs recorded; CodeRabbit feedback on PR #15 and live desktop/Android visual check remain), read the [current handoff](.agents/handoffs/2026-12-02-0900-arrangements-splits-batch5.md). Handoffs are shared and committed.
+- To resume the Realm interface revision for 0.3.1-Experimental (live dev server and update fixes merged, design and 59 proposed tasks committed; the push to `main` waits on the owner's two publication answers; no task approved), read the [current handoff](.agents/handoffs/2026-12-04-0805-realm-interface-revision.md). Handoffs are shared and committed.
 
 - To resume the phone connectivity resilience fixes (`fix/phone-connectivity`, commit `0a026e8b` rebased onto `origin/main` at `5efbc482`: pong-verified keep-alive, 10s WebSocket open timeout, `ServiceClient.wake()` on foreground/online, and faster ICE failure detection; Biome, 7-workspace typecheck, and 1,958 affected tests pass; PR merge and live Android phone handoff check remain), read the [current handoff](.agents/handoffs/2026-12-02-0742-phone-connectivity-resilience.md). Handoffs are shared and committed.
-
-- To resume Realm workspaces Batch 1 and start Batch 2 (`CHG-0863` to `CHG-0868` on `worktree/realms-redesign`: Batch 1 `realm` → `Outpost` rename + migration `0084` committed at `8c4e0619`, reviewed, verified, and proof recorded; Batch 2 Realm record, `Iskios` migration, Realm scopes, `questPlacement`, and `realmActivity` are next), read the [current handoff](.agents/handoffs/2026-12-01-1925-outpost-rename-batch1.md). Handoffs are shared and committed.
