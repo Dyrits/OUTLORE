@@ -8,6 +8,7 @@ import { useStyles } from "../foundation/styles";
 import { useEnding } from "../foundation/useEnding";
 import { EndingConfirmation } from "../quests/missionActions";
 import { useChannelListing } from "../realms";
+import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
 import { ArchiveButton } from "../ui/archiveButton";
 import { DoneButton } from "../ui/questHeaderButtons";
 import { inOutpostOf } from "./outpostRoster";
@@ -36,11 +37,20 @@ export function ChannelQuests({
   const styles = useStyles();
   const { data, error } = useChannelListing(client, listedMissions, outpostId);
   const { failure, isStarting, start } = useStartQuest(client, outpostId, onOpen);
+  const { open: openRitualForm } = useRitualFormNavigation();
   const showRituals = show === "Rituals";
   const missions = latestFirstOf(inOutpostOf(data?.missions ?? [], outpostId, showRituals ? "Ritual" : "Quest"));
+  // The Outpost's folder, which the Ritual form offers; null in the Borderlands, where no Outpost is named.
+  const outpostPath = data?.workspaces.find((workspace) => workspace.id === outpostId)?.path ?? null;
   return (
     <ScrollView contentContainerStyle={[local.list, isTouch && local.touchList]} style={local.page}>
       {!showRituals && <NewReplyCard isDisabled={isStarting} label="New quest" onPress={() => void start()} />}
+      {showRituals && !isTouch && (
+        <NewReplyCard
+          label="New Ritual"
+          onPress={() => openRitualForm({ kind: "create", originMissionId: null, outpostPath })}
+        />
+      )}
       {failure !== null && (
         <Text accessibilityRole="alert" style={styles.error}>
           {failure}
