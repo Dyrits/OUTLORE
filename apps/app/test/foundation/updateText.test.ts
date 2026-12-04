@@ -60,6 +60,16 @@ describe("saying where an update stands", () => {
     expect(statusTextOf(ready)).toBe("Outlore 0.1.2 is downloaded and ready to install.");
   });
 
+  it("says beside a waiting update what became of the look for a newer one", () => {
+    const ready = { _tag: "Ready", notes: "", pageUrl: "", version: "0.1.2" } as const;
+    expect(statusTextOf(stateOf({ ...ready, newerFailure: "Could not reach github.com." }))).toBe(
+      "Outlore 0.1.2 is downloaded and ready to install. The last look for a newer release failed: Could not reach github.com.",
+    );
+    expect(statusTextOf(stateOf({ ...ready, newerNote: "A newer release waits." }))).toBe(
+      "Outlore 0.1.2 is downloaded and ready to install. A newer release waits.",
+    );
+  });
+
   it("gives the reason an installed-app-only feature is unavailable", () => {
     expect(statusTextOf(stateOf({ _tag: "Unsupported", reason: "Updates apply to the installed app." }))).toBe(
       "Updates apply to the installed app.",
@@ -68,16 +78,16 @@ describe("saying where an update stands", () => {
 });
 
 describe("offering Check now", () => {
-  it("is available when checking is on and nothing is under way", () => {
+  it("is available when checking is on and nothing is under way, an update waiting included", () => {
+    expect(canCheckNow(stateOf({ _tag: "Ready", notes: "", pageUrl: "", version: "1" }))).toBe(true);
     expect(canCheckNow(stateOf({ _tag: "Idle", note: null }))).toBe(true);
     expect(canCheckNow(stateOf({ _tag: "Failed", message: "x", pageUrl: null }))).toBe(true);
   });
 
-  it("is not available while checking is off, working, waiting, or unsupported", () => {
+  it("is not available while checking is off, working, or unsupported", () => {
     expect(canCheckNow(stateOf({ _tag: "Idle", note: null }, { isEnabled: false }))).toBe(false);
     expect(canCheckNow(stateOf({ _tag: "Checking" }))).toBe(false);
     expect(canCheckNow(stateOf({ _tag: "Downloading", percent: 1, version: "1" }))).toBe(false);
-    expect(canCheckNow(stateOf({ _tag: "Ready", notes: "", pageUrl: "", version: "1" }))).toBe(false);
     expect(canCheckNow(stateOf({ _tag: "Unsupported", reason: "x" }))).toBe(false);
   });
 });

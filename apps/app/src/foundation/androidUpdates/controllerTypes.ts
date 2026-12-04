@@ -1,4 +1,5 @@
-import type { AppUpdateSettings } from "@outlore/contracts";
+import type { AppUpdateSettings, FoundRelease } from "@outlore/contracts";
+import type { UpdateStatus } from "../updateState";
 
 /** How often a running app looks for a new release, as on the desktop. */
 export const checkIntervalMilliseconds = 6 * 60 * 60 * 1000;
@@ -40,4 +41,11 @@ export type AndroidUpdateOptions = {
   /** Runs `run` every `milliseconds` until the returned function is called. */
   readonly repeat: (run: () => void, milliseconds: number) => () => void;
   readonly settings: { readonly read: () => AppUpdateSettings; readonly write: (settings: AppUpdateSettings) => void };
+};
+
+/** A release downloaded and waiting, as it stood when a look for a newer one began. */
+export type WaitingUpdate = {
+  readonly installsBefore: number;
+  readonly release: FoundRelease;
+  readonly status: Extract<UpdateStatus, { _tag: "Ready" }>;
 };

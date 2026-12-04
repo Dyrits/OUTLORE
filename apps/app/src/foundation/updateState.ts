@@ -13,7 +13,18 @@ export type UpdateStatus =
       readonly version: string;
     }
   | { readonly _tag: "Downloading"; readonly percent: number; readonly version: string }
-  | { readonly _tag: "Ready"; readonly notes: string; readonly pageUrl: string; readonly version: string }
+  /**
+   * A release downloaded and waiting. The app goes on looking: `newerFailure` says why the last look for a newer one
+   * failed, and `newerNote` why a newer one it found is not downloaded yet; both are absent otherwise.
+   */
+  | {
+      readonly _tag: "Ready";
+      readonly newerFailure?: string;
+      readonly newerNote?: string;
+      readonly notes: string;
+      readonly pageUrl: string;
+      readonly version: string;
+    }
   | { readonly _tag: "Failed"; readonly message: string; readonly pageUrl: string | null };
 
 /** The installed version, the owner's switch, the last check, and the status of an update. */

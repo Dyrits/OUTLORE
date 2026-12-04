@@ -35,17 +35,26 @@ const harness = (
     isMetered?: boolean;
     isStoreInstall?: boolean;
     listings?: unknown;
+    now?: number;
     settings?: AppUpdateSettings;
     sums?: string;
     version?: string;
   } = {},
 ) => {
   const requests: { headers: HeadersInit | undefined; url: string }[] = [];
+  /** What GitHub and Android answer, which a test changes between two looks. */
+  const world = {
+    downloadFailure: null as Error | null,
+    hash: options.downloadedHash ?? hash,
+    listings: options.listings ?? [release("0.1.9-Prototype")],
+    now: options.now ?? 1_000,
+    sums: options.sums ?? `${hash}  ${apk("0.1.9-Prototype")}\n`,
+  };
   const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     requests.push({ headers: init?.headers, url });
-    if (url.endsWith("-sums")) return new Response(options.sums ?? `${hash}  ${apk("0.1.9-Prototype")}\n`);
-    return new Response(JSON.stringify(options.listings ?? [release("0.1.9-Prototype")]));
+    if (url.endsWith("-sums")) return new Response(world.sums);
+    return new Response(JSON.stringify(world.listings));
   });
   const saved = { current: options.settings ?? { isEnabled: true, lastCheckedAt: null } };
   const calls: string[] = [];
@@ -56,8 +65,9 @@ const harness = (
     discard: async (fileName) => void calls.push(`discard ${fileName}`),
     download: async (request, onProgress) => {
       calls.push(`download ${request.fileName}`);
+      if (world.downloadFailure !== null) throw world.downloadFailure;
       onProgress(50);
-      return options.downloadedHash ?? hash;
+      return world.hash;
     },
     install: async (fileName) => {
       calls.push(`install ${fileName}`);
@@ -72,7 +82,7 @@ const harness = (
     fetch: fetchFn,
     installer,
     isDevelopment: options.isDevelopment ?? false,
-    now: () => 1_000,
+    now: () => world.now,
     releasesUrl: "https://example.test/releases",
     repeat: (run, milliseconds) => {
       repeats.push({ milliseconds, run });
@@ -85,7 +95,7 @@ const harness = (
       },
     },
   });
-  return { calls, controller, fetchFn, network, repeats, requests, saved };
+  return { calls, controller, fetchFn, network, repeats, requests, saved, world };
 };
 
 const statusOf = ({ controller }: Harness) => controller.state().status;
@@ -269,5 +279,112 @@ describe("the phone's app updates", () => {
   it("refuses to download when nothing was offered", async () => {
     const fakes = harness();
     await expect(fakes.controller.download()).rejects.toThrow("nothing to download");
+  });
+});
+
+const halfAnHour = 30 * 60 * 1000;
+
+/** A phone with 0.1.9 downloaded and waiting, and 0.1.10 published since. */
+const withNewerPublished = async (options: Parameters<typeof harness>[0] = {}) => {
+  const fakes = harness(options);
+  await fakes.controller.check();
+  fakes.calls.length = 0;
+  fakes.world.listings = [release("0.1.10-Prototype"), release("0.1.9-Prototype")];
+  fakes.world.sums = `${hash}  ${apk("0.1.10-Prototype")}\n`;
+  return fakes;
+};
+
+describe("the phone's app looking again", () => {
+  it("looks on return to the app half an hour after the last look, and not before", async () => {
+    const fakes = harness({ listings: [] });
+    await fakes.controller.check();
+    fakes.world.now += halfAnHour - 1;
+    fakes.controller.checkIfDue();
+    expect(fakes.requests).toHaveLength(1);
+    fakes.world.now += 1;
+    fakes.controller.checkIfDue();
+    await fakes.controller.check();
+    expect(fakes.requests).toHaveLength(2);
+  });
+
+  it("replaces a downloaded update with a newer release and installs that one", async () => {
+    const fakes = await withNewerPublished();
+    await fakes.controller.check();
+    expect(statusOf(fakes)).toMatchObject({ _tag: "Ready", version: "0.1.10-Prototype" });
+    await fakes.controller.install();
+    expect(fakes.calls).toEqual([`download ${apk("0.1.10-Prototype")}`, `install ${apk("0.1.10-Prototype")}`]);
+  });
+
+  it("keeps a downloaded update, without downloading it again, when nothing newer is listed", async () => {
+    for (const listings of [[release("0.1.9-Prototype")], []]) {
+      const fakes = await withNewerPublished();
+      fakes.world.listings = listings;
+      await fakes.controller.check();
+      expect(statusOf(fakes)).toMatchObject({ _tag: "Ready", version: "0.1.9-Prototype" });
+      expect(fakes.calls).toEqual([]);
+    }
+  });
+
+  it("keeps it, saying why, when GitHub cannot be reached", async () => {
+    const fakes = await withNewerPublished();
+    fakes.fetchFn.mockRejectedValueOnce(new Error("offline"));
+    await fakes.controller.check();
+    expect(statusOf(fakes)).toMatchObject({
+      _tag: "Ready",
+      newerFailure: expect.stringContaining("offline"),
+      version: "0.1.9-Prototype",
+    });
+    await fakes.controller.check();
+    expect(statusOf(fakes)).toMatchObject({ _tag: "Ready", version: "0.1.10-Prototype" });
+    expect(statusOf(fakes)).not.toHaveProperty("newerFailure");
+  });
+
+  it("keeps it when the newer release's checksums name other files, as a renamed release's do", async () => {
+    const fakes = await withNewerPublished();
+    fakes.world.sums = `${hash}  ${apk("0.1.10-Alpha")}\n`;
+    await fakes.controller.check();
+    expect(statusOf(fakes)).toMatchObject({
+      _tag: "Ready",
+      newerFailure: `The checksums of release 0.1.10-Prototype list no ${apk("0.1.10-Prototype")}.`,
+      version: "0.1.9-Prototype",
+    });
+    await fakes.controller.install();
+    expect(fakes.calls).toEqual([`discard ${apk("0.1.10-Prototype")}`, `install ${apk("0.1.9-Prototype")}`]);
+  });
+
+  it("keeps it on mobile data, saying the newer one downloads on Wi-Fi", async () => {
+    const fakes = await withNewerPublished();
+    fakes.network.isMetered = true;
+    await fakes.controller.check();
+    expect(statusOf(fakes)).toMatchObject({
+      _tag: "Ready",
+      newerNote: expect.stringContaining("0.1.10-Prototype"),
+      version: "0.1.9-Prototype",
+    });
+    expect(fakes.calls).toEqual([]);
+  });
+
+  it("keeps it when Android refuses the newer download before touching the earlier one", async () => {
+    const fakes = await withNewerPublished();
+    fakes.world.downloadFailure = Object.assign(new Error("Connect to a network."), { code: "OFFLINE" });
+    await fakes.controller.check();
+    expect(statusOf(fakes)).toMatchObject({ _tag: "Ready", version: "0.1.9-Prototype" });
+  });
+
+  it("shows the failure alone once the newer download has replaced the earlier file and failed", async () => {
+    const fakes = await withNewerPublished();
+    fakes.world.hash = "b".repeat(128);
+    await fakes.controller.check();
+    expect(statusOf(fakes)).toMatchObject({ _tag: "Failed", message: expect.stringContaining("does not match") });
+    await expect(fakes.controller.install()).rejects.toThrow("no update ready");
+  });
+
+  it("starts no replacement under an install asked for during the look", async () => {
+    const fakes = await withNewerPublished();
+    const look = fakes.controller.check();
+    await fakes.controller.install();
+    await look;
+    expect(fakes.calls).toEqual([`install ${apk("0.1.9-Prototype")}`]);
+    expect(statusOf(fakes)).toMatchObject({ _tag: "Ready", version: "0.1.9-Prototype" });
   });
 });

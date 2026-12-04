@@ -1,3 +1,4 @@
+import { isReturnCheckDue } from "../../../../packages/contracts/src/appUpdateSettings.ts";
 import type { UpdateState, UpdateStatus } from "../../../app/src/foundation/updateState.ts";
 import { releasesPageUrl } from "./network.ts";
 import { readUpdateSettings, writeUpdateSettings } from "./store.ts";
@@ -22,7 +23,8 @@ export type UpdateControllerOptions = {
 
 /**
  * Owns what the app knows about updates: whether checking is on, when it last checked, and where an update stands.
- * It checks at start and every six hours, never installs until asked, and reports every change to its listeners.
+ * It checks at start, every six hours, and when the owner returns after half an hour, goes on looking while an update
+ * waits so a newer one replaces it, never installs until asked, and reports every change to its listeners.
  */
 export class UpdateController {
   private readonly listeners = new Set<(state: UpdateState) => void>();
@@ -30,8 +32,11 @@ export class UpdateController {
   private status: UpdateStatus;
   private stopRepeating: (() => void) | null = null;
   private running: Promise<void> | null = null;
+  /** Until a check ends, a return counts from here, so the report of a failed swap is not replaced at once. */
+  private readonly quietSince: number | null;
 
   constructor(private readonly options: UpdateControllerOptions) {
+    this.quietSince = options.earlierFailure === null ? null : options.now();
     this.settings = readUpdateSettings(options.settingsFile);
     this.status =
       options.updater === null
@@ -64,18 +69,30 @@ export class UpdateController {
     if (this.options.earlierFailure === null) void this.check();
   }
 
+  /** Looks again when the owner returns to the app and the last look ended half an hour ago or more. */
+  checkIfDue() {
+    // No schedule runs while checking is off, before the start, or where the app cannot update.
+    if (this.stopRepeating === null) return;
+    const looked = Math.max(this.settings.lastCheckedAt ?? 0, this.quietSince ?? 0);
+    if (isReturnCheckDue(looked === 0 ? null : looked, this.options.now())) void this.check();
+  }
+
   /**
-   * Looks for a newer release now. Does nothing, and asks no one, while checking is off or an update waits; a forced
-   * check (the owner asked to update the host) looks even while checking is off.
+   * Looks for a newer release now, also while an update waits, so a newer one replaces it. Does nothing, and asks no
+   * one, while checking is off; a forced check (the owner asked to update the host) looks even then. Asked while a
+   * check runs, it answers when that one ends.
    */
   check(options: { readonly isForced?: boolean } = {}): Promise<UpdateState> {
     const { updater } = this.options;
-    const isIdle = this.status._tag === "Idle" || this.status._tag === "Failed";
     const isAllowed = this.settings.isEnabled || options.isForced === true;
-    if (updater === null || !isAllowed || !isIdle) return Promise.resolve(this.state());
-    this.running ??= this.run(updater).finally(() => {
-      this.running = null;
-    });
+    if (updater === null || !isAllowed) return Promise.resolve(this.state());
+    if (this.running === null) {
+      if (this.status._tag !== "Idle" && this.status._tag !== "Failed" && this.status._tag !== "Ready")
+        return Promise.resolve(this.state());
+      this.running = this.run(updater).finally(() => {
+        this.running = null;
+      });
+    }
     return this.running.then(() => this.state());
   }
 
@@ -108,16 +125,29 @@ export class UpdateController {
   }
 
   private async run(updater: Updater) {
-    this.status = { _tag: "Checking" };
-    this.publish();
+    // An update that waits stays ready to install while a newer one is looked for.
+    const waiting = this.status._tag === "Ready" ? this.status : null;
+    if (waiting === null) {
+      this.status = { _tag: "Checking" };
+      this.publish();
+    }
+    /** The update that can still be installed after this look, or null. */
+    const stillWaiting = () => (waiting === null ? null : updater.waiting());
     try {
       const result = await updater.check((percent, version) => {
+        if (version === waiting?.version) return;
         this.status = { _tag: "Downloading", percent, version };
         this.publish();
       });
-      this.status = result._tag === "Ready" ? { _tag: "Ready", ...result.update } : { _tag: "Idle", note: result.note };
+      const kept = result._tag === "Ready" ? result.update : stillWaiting();
+      if (kept !== null) this.status = { _tag: "Ready", ...kept };
+      else this.status = { _tag: "Idle", note: result._tag === "Nothing" ? result.note : null };
     } catch (reason) {
-      this.status = failureOf(reason, null);
+      const kept = stillWaiting();
+      this.status =
+        kept === null
+          ? failureOf(reason, waiting?.pageUrl ?? null)
+          : { _tag: "Ready", ...kept, newerFailure: messageOf(reason) };
     }
     this.settings = { ...this.settings, lastCheckedAt: this.options.now() };
     writeUpdateSettings(this.options.settingsFile, this.settings);
@@ -130,9 +160,11 @@ export class UpdateController {
   }
 }
 
+const messageOf = (reason: unknown) => (reason instanceof Error ? reason.message : String(reason));
+
 /** A failure as the Updates section shows it: the message, and the page to download by hand when there is one. */
 const failureOf = (reason: unknown, fallbackPage: string | null): UpdateStatus => ({
   _tag: "Failed",
-  message: reason instanceof Error ? reason.message : String(reason),
+  message: messageOf(reason),
   pageUrl: reason instanceof UpdateFailure ? (reason.pageUrl ?? fallbackPage) : fallbackPage,
 });

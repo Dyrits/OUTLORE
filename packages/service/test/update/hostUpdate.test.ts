@@ -73,6 +73,28 @@ const endTurn = (turnId: string) =>
   });
 
 describe("updating the host from a paired device", () => {
+  it.effect("looks for a newer release than the one already waiting, and installs what that look ends with", () =>
+    Effect.gen(function* () {
+      const fake = fakeUpdater(
+        { _tag: "Ready", version: "0.1.10-Prototype" },
+        { _tag: "Ready", version: "0.1.11-Prototype" },
+      );
+      yield* Effect.gen(function* () {
+        yield* startRunningTurn("turn-a");
+        // Nothing is announced as waiting or installing while the host is still looking.
+        expect(yield* ask("UpdateHost")).toMatchObject({ status: { _tag: "Checking" } });
+        yield* advance(4);
+        expect(fake.calls.checks).toBe(1);
+        expect(yield* ask("ReadHostUpdate")).toMatchObject({
+          status: { _tag: "WaitingForTurns", version: "0.1.11-Prototype" },
+        });
+        yield* endTurn("turn-a");
+        yield* advance(3);
+        expect(fake.calls.installs).toBe(1);
+      }).pipe(Effect.provide(host(fake.layer)));
+    }),
+  );
+
   it.effect("reports the host's release and that the host cannot update when it has no updater", () =>
     Effect.gen(function* () {
       const fake = fakeUpdater(
@@ -145,7 +167,8 @@ describe("updating the host from a paired device", () => {
         yield* ask("UpdateHost");
         yield* advance(6);
         expect(fake.calls.installs).toBe(1);
-        expect(fake.calls.checks).toBe(0);
+        // The one look made for the waiting download; asking again adds none.
+        expect(fake.calls.checks).toBe(1);
       }).pipe(Effect.provide(host(fake.layer)));
     }),
   );
@@ -256,7 +279,8 @@ describe("forcing the update over running turns", () => {
         yield* ask("UpdateHost");
         yield* advance(6);
         expect(fake.calls.installs).toBe(1);
-        expect(fake.calls.checks).toBe(0);
+        // The one look made for the waiting download; asking again adds none.
+        expect(fake.calls.checks).toBe(1);
       }).pipe(Effect.provide(host(fake.layer)));
     }),
   );

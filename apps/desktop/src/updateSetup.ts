@@ -7,6 +7,7 @@ import { UpdateController } from "./updates/controller.ts";
 import { createLibraryUpdater } from "./updates/libraryUpdater.ts";
 import { createMacUpdater } from "./updates/macUpdater.ts";
 import { defaultReleasesUrl, releasesPageUrl } from "./updates/network.ts";
+import { checkOnReturn } from "./updates/returnChecks.ts";
 import type { Updater } from "./updates/updater.ts";
 import type { createWindowHandlers } from "./windowCalls.ts";
 
@@ -99,6 +100,7 @@ export const setUpUpdates = async (
   handleWindow("outlore:updateOpenReleasePage", (url: unknown) => {
     return shell.openExternal(isReleasePage(url) ? url : releasesPageUrl);
   });
+  checkOnReturn(window, controller);
   controller.subscribe((state: UpdateState) => {
     if (!window.isDestroyed()) window.webContents.send("outlore:updateChanged", state);
   });

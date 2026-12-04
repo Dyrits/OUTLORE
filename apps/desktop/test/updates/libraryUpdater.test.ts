@@ -72,4 +72,27 @@ describe("the Windows and Linux updater", () => {
     await updater.install();
     expect(library.installs).toEqual([[true, true]]);
   });
+
+  it("keeps its download through a look that finds it again, and drops it once a newer one starts", async () => {
+    const library = new StandIn();
+    const updater = await createLibraryUpdater("0.1.5-Prototype", library);
+    const progress: [number, string][] = [];
+    const look = () => updater.check((percent, version) => progress.push([percent, version]));
+    const first = look();
+    library.emit("update-available", { version: "0.1.6-Prototype" });
+    library.emit("update-downloaded", { version: "0.1.6-Prototype" });
+    await first;
+    const same = look();
+    library.emit("update-available", { version: "0.1.6-Prototype" });
+    library.emit("update-downloaded", { version: "0.1.6-Prototype" });
+    await same;
+    expect(progress).toEqual([]);
+    expect(updater.waiting()).toMatchObject({ version: "0.1.6-Prototype" });
+    const next = look();
+    library.emit("update-available", { version: "0.1.7-Prototype" });
+    expect(progress).toEqual([[0, "0.1.7-Prototype"]]);
+    expect(updater.waiting()).toBeNull();
+    library.emit("error", new Error("The download stopped."));
+    await expect(next).rejects.toThrow("stopped");
+  });
 });

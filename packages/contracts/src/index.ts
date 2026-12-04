@@ -97,6 +97,7 @@ export {
   listingsOf,
   parseVersion,
   plainNotesOf,
+  releasesPageUrl,
 } from "./releaseChoice.ts";
 export * from "./remote.ts";
 export { pairedOnlyRequestTags, type RequestSource, requestSourceRules, sourceRulesOf } from "./requestSources.ts";

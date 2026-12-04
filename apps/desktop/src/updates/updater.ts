@@ -18,8 +18,14 @@ export class UpdateFailure extends Error {
 
 /** How one platform finds, downloads, and installs a newer release. */
 export interface Updater {
-  /** Finds a newer release, downloads and verifies it, and reports the percent downloaded as it goes. */
+  /**
+   * Finds a newer release, downloads and verifies it, and reports the percent downloaded as it goes. With an update
+   * already waiting it looks for one newer than that: it answers the waiting one again when there is none, and
+   * reports a version other than the waiting one only when it downloads a replacement.
+   */
   check(report: (percent: number, version: string) => void): Promise<CheckResult>;
   /** Quits the app and starts the downloaded version; only called after a check returned Ready. */
   install(): Promise<void>;
+  /** The downloaded update that can still be installed, also after a later check failed; null when there is none. */
+  waiting(): ReadyUpdate | null;
 }

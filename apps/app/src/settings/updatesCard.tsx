@@ -21,7 +21,8 @@ export function UpdatesCard() {
   const local = useLocalStyles();
   const updates = useAppUpdates();
   const [error, setError] = useState<string | null>(null);
-  const [isAsking, setIsAsking] = useState(false);
+  // The release being asked about: when a newer one takes its place, the question closes.
+  const [asking, setAsking] = useState<string | null>(null);
   if (updates === null)
     return (
       <SettingsCard icon="gear" title="Updates">
@@ -48,12 +49,20 @@ export function UpdatesCard() {
     <SettingsCard icon="gear" summary={`Installed: ${state.currentVersion}`} title="Updates">
       {status._tag !== "Unsupported" && (
         <ToggleRow
-          label="Look for new releases (once at start, then every 6 hours)"
+          label="Look for new releases (at start, every 6 hours, and on return after 30 minutes)"
           onChange={(isEnabled) => act(updates.bridge.setEnabled(isEnabled))}
           value={state.isEnabled}
         />
       )}
-      <Text style={status._tag === "Failed" ? styles.error : styles.muted}>{statusTextOf(state)}</Text>
+      <Text
+        style={
+          status._tag === "Failed" || (status._tag === "Ready" && status.newerFailure !== undefined)
+            ? styles.error
+            : styles.muted
+        }
+      >
+        {statusTextOf(state)}
+      </Text>
       {status._tag !== "Unsupported" && state.isEnabled && (
         <Text style={styles.muted}>{lastCheckedTextOf(state.lastCheckedAt, Date.now())}</Text>
       )}
@@ -69,11 +78,11 @@ export function UpdatesCard() {
         {status._tag === "Ready" && (
           <Button
             label={updates.bridge.platform === "android" ? "Install update" : "Restart and update"}
-            onPress={() => setIsAsking(true)}
+            onPress={() => setAsking(status.version)}
           />
         )}
         {status._tag === "Available" && state.isEnabled && (
-          <Button label="Download anyway" onPress={() => setIsAsking(true)} />
+          <Button label="Download anyway" onPress={() => setAsking(status.version)} />
         )}
         {status._tag === "Failed" && status.pageUrl !== null && (
           <Button
@@ -89,8 +98,8 @@ export function UpdatesCard() {
           onPress={() => void act(updates.bridge.check())}
         />
       </View>
-      {isAsking && (status._tag === "Ready" || (status._tag === "Available" && state.isEnabled)) && (
-        <UpdateModal bridge={updates.bridge} onClose={() => setIsAsking(false)} update={status} />
+      {(status._tag === "Ready" || (status._tag === "Available" && state.isEnabled)) && asking === status.version && (
+        <UpdateModal bridge={updates.bridge} onClose={() => setAsking(null)} update={status} />
       )}
     </SettingsCard>
   );

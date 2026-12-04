@@ -1,10 +1,12 @@
+import { EventEmitter } from "node:events";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { UpdateState } from "../../../app/src/foundation/updateState.ts";
 import { checkIntervalMilliseconds, UpdateController } from "../../src/updates/controller.ts";
-import { type CheckResult, UpdateFailure, type Updater } from "../../src/updates/updater.ts";
+import { checkOnReturn } from "../../src/updates/returnChecks.ts";
+import { type CheckResult, type ReadyUpdate, UpdateFailure, type Updater } from "../../src/updates/updater.ts";
 
 const ready: CheckResult = {
   _tag: "Ready",
@@ -14,19 +16,24 @@ const ready: CheckResult = {
 /** A stand-in updater that answers from a script and counts what it was asked. */
 const standIn = (answers: (() => Promise<CheckResult>)[]) => {
   const calls = { checks: 0, installs: 0 };
+  /** What the updater could still install, as the test sets it. */
+  const held: { update: ReadyUpdate | null } = { update: null };
   const updater: Updater = {
     async check(report) {
       calls.checks++;
-      report(40, "0.1.2-Prototype");
+      if (held.update === null) report(40, "0.1.2-Prototype");
       const answer = answers.shift();
       if (answer === undefined) throw new Error("No answer left.");
-      return answer();
+      const result = await answer();
+      if (result._tag === "Ready") held.update = result.update;
+      return result;
     },
     async install() {
       calls.installs++;
     },
+    waiting: () => held.update,
   };
-  return { calls, updater };
+  return { calls, held, updater };
 };
 
 const controllerOf = (updater: Updater | null, options: { earlierFailure?: string; settings?: object } = {}) => {
@@ -34,10 +41,11 @@ const controllerOf = (updater: Updater | null, options: { earlierFailure?: strin
   const settingsFile = join(folder, "updates.json");
   if (options.settings !== undefined) writeFileSync(settingsFile, JSON.stringify(options.settings));
   const timers: { run: () => void; milliseconds: number; stopped: boolean }[] = [];
+  const clock = { now: 1_000 };
   const controller = new UpdateController({
     currentVersion: "0.1.1-Prototype",
     earlierFailure: options.earlierFailure ?? null,
-    now: () => 1_000,
+    now: () => clock.now,
     repeat: (run, milliseconds) => {
       const timer = { milliseconds, run, stopped: false };
       timers.push(timer);
@@ -51,7 +59,7 @@ const controllerOf = (updater: Updater | null, options: { earlierFailure?: strin
   });
   const seen: UpdateState[] = [];
   controller.subscribe((state) => seen.push(state));
-  return { controller, seen, settingsFile, timers };
+  return { clock, controller, seen, settingsFile, timers };
 };
 
 describe("checking for updates", () => {
@@ -100,14 +108,6 @@ describe("checking for updates", () => {
     const { calls, updater } = standIn([async () => ready]);
     const { controller } = controllerOf(updater);
     await Promise.all([controller.check(), controller.check()]);
-    expect(calls.checks).toBe(1);
-  });
-
-  it("does not check again while an update waits", async () => {
-    const { calls, updater } = standIn([async () => ready]);
-    const { controller } = controllerOf(updater);
-    await controller.check();
-    await controller.check();
     expect(calls.checks).toBe(1);
   });
 });
@@ -169,6 +169,7 @@ describe("installing", () => {
       install: async () => {
         throw new UpdateFailure("The update could not be prepared.", "https://example.test/r");
       },
+      waiting: () => null,
     };
     const { controller } = controllerOf(failing);
     await controller.check();
@@ -200,5 +201,125 @@ describe("after a swap that failed", () => {
     controller.start();
     expect(calls.checks).toBe(0);
     expect(controller.state().status).toMatchObject({ _tag: "Failed", message: "The installed version was kept." });
+  });
+});
+
+const halfAnHour = 30 * 60 * 1000;
+
+const newer: CheckResult = {
+  _tag: "Ready",
+  update: { notes: "Fixes", pageUrl: "https://example.test/s", version: "0.1.3-Prototype" },
+};
+const nothing = async (): Promise<CheckResult> => ({ _tag: "Nothing", note: null });
+
+describe("returning to the app", () => {
+  it("looks again when the owner focuses the window half an hour after the last look, and not before", async () => {
+    const { calls, updater } = standIn([nothing, nothing]);
+    const { clock, controller } = controllerOf(updater);
+    const window = new EventEmitter();
+    checkOnReturn(window, controller);
+    controller.start();
+    await controller.check();
+    clock.now += halfAnHour - 1;
+    window.emit("focus");
+    expect(calls.checks).toBe(1);
+    clock.now += 1;
+    window.emit("focus");
+    await controller.check();
+    expect(calls.checks).toBe(2);
+    expect(controller.state().lastCheckedAt).toBe(1_000 + halfAnHour);
+  });
+
+  it("asks no one on return while checking is off", () => {
+    const { calls, updater } = standIn([]);
+    const { clock, controller } = controllerOf(updater, { settings: { isEnabled: false } });
+    controller.start();
+    clock.now += halfAnHour;
+    controller.checkIfDue();
+    expect(calls.checks).toBe(0);
+  });
+
+  it("leaves the report of a failed swap in place for half an hour", () => {
+    const { calls, updater } = standIn([nothing]);
+    const { clock, controller } = controllerOf(updater, { earlierFailure: "The installed version was kept." });
+    controller.start();
+    controller.checkIfDue();
+    expect(calls.checks).toBe(0);
+    clock.now += halfAnHour;
+    controller.checkIfDue();
+    expect(calls.checks).toBe(1);
+  });
+});
+
+describe("looking past an update that waits", () => {
+  it("replaces it with a newer one at the next look", async () => {
+    const { held, updater } = standIn([async () => ready]);
+    const { controller, seen } = controllerOf(updater);
+    await controller.check();
+    seen.length = 0;
+    updater.check = async (report) => {
+      held.update = null;
+      report(0, "0.1.3-Prototype");
+      held.update = newer._tag === "Ready" ? newer.update : null;
+      return newer;
+    };
+    const state = await controller.check();
+    expect(seen.map((entry) => entry.status._tag)).toEqual(["Downloading", "Ready"]);
+    expect(state.status).toMatchObject({ _tag: "Ready", version: "0.1.3-Prototype" });
+  });
+
+  it("stays ready while looking, and when there is nothing newer", async () => {
+    const { calls, updater } = standIn([async () => ready, nothing]);
+    const { controller, seen } = controllerOf(updater);
+    await controller.check();
+    seen.length = 0;
+    const state = await controller.check();
+    expect(calls.checks).toBe(2);
+    expect(seen.map((entry) => entry.status._tag)).toEqual(["Ready"]);
+    expect(state.status).toEqual({ _tag: "Ready", ...(ready._tag === "Ready" ? ready.update : {}) });
+  });
+
+  it("stays ready when the look fails, saying why, and forgets that at the next good look", async () => {
+    const { updater } = standIn([
+      async () => ready,
+      async () => {
+        throw new UpdateFailure("Could not reach github.com.");
+      },
+      nothing,
+    ]);
+    const { controller } = controllerOf(updater);
+    await controller.check();
+    expect((await controller.check()).status).toMatchObject({
+      _tag: "Ready",
+      newerFailure: "Could not reach github.com.",
+      version: "0.1.2-Prototype",
+    });
+    expect((await controller.check()).status).not.toHaveProperty("newerFailure");
+    await controller.install();
+  });
+
+  it("shows the failure alone when the updater lost the earlier download to the newer one", async () => {
+    const { held, updater } = standIn([async () => ready]);
+    const { controller } = controllerOf(updater);
+    await controller.check();
+    updater.check = async (report) => {
+      held.update = null;
+      report(0, "0.1.3-Prototype");
+      throw new UpdateFailure("The download stopped.");
+    };
+    expect((await controller.check()).status).toEqual({
+      _tag: "Failed",
+      message: "The download stopped.",
+      pageUrl: "https://example.test/r",
+    });
+    await expect(controller.install()).rejects.toThrow("no update ready");
+  });
+
+  it("answers a second asker when the look under way ends", async () => {
+    const { calls, updater } = standIn([async () => ready, nothing]);
+    const { controller } = controllerOf(updater);
+    await controller.check();
+    await Promise.all([controller.check(), controller.check()]);
+    expect(calls.checks).toBe(2);
   });
 });

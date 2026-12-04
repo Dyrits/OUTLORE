@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { messageOf } from "../foundation/client";
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii } from "../foundation/theme";
 import type { AppUpdatesBridge, UpdateStatus } from "../foundation/updateState";
 import {
   androidInstallWarningOf,
@@ -9,6 +8,7 @@ import {
   installAllowanceText,
   restartWarningOf,
 } from "../foundation/updateText";
+import { useUpdateModalStyles } from "./updateModalStyles";
 
 /** An update the owner is asked about: one that is downloaded, or, on the phone's mobile data, one that waits. */
 export type UpdateQuestion = Extract<UpdateStatus, { _tag: "Available" | "Ready" }>;
@@ -27,7 +27,7 @@ export function UpdateModal({
   onClose: () => void;
   update: UpdateQuestion;
 }) {
-  const local = useLocalStyles();
+  const local = useUpdateModalStyles();
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   // On the phone Android must first be allowed, once, to install an update of this app.
@@ -100,6 +100,12 @@ export function UpdateModal({
             </>
           )}
           <Text style={local.body}>{isAskingAllowance ? installAllowanceText : content.body}</Text>
+          {update._tag === "Ready" && update.newerFailure !== undefined && (
+            <Text style={local.error}>The last look for a newer release failed: {update.newerFailure}</Text>
+          )}
+          {update._tag === "Ready" && update.newerNote !== undefined && (
+            <Text style={local.body}>{update.newerNote}</Text>
+          )}
           {error !== null && <Text style={local.error}>{error}</Text>}
           <View style={local.footer}>
             {isAskingAllowance ? (
@@ -158,43 +164,3 @@ export function UpdateModal({
     </Modal>
   );
 }
-
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
-  return {
-    backdrop: {
-      alignItems: "center",
-      backgroundColor: "rgba(5,10,18,0.7)",
-      flex: 1,
-      justifyContent: "center",
-      padding: 20,
-    },
-    body: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.base, lineHeight: 20 },
-    button: {
-      ...outline,
-      backgroundColor: colors.canvas,
-      borderRadius: radii.sm,
-      paddingHorizontal: 12,
-      paddingVertical: 7,
-    },
-    buttonText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
-    done: { backgroundColor: colors.accent, borderRadius: radii.sm, paddingHorizontal: 18, paddingVertical: 8 },
-    doneOff: { opacity: 0.4 },
-    doneText: { color: colors.onAccent, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "700" },
-    error: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.md },
-    footer: { flexDirection: "row", flexWrap: "wrap", gap: 10, justifyContent: "flex-end" },
-    heading: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "700" },
-    menu: {
-      ...outline,
-      backgroundColor: colors.page,
-      borderRadius: radii.xl,
-      gap: 12,
-      maxWidth: 520,
-      padding: 20,
-      width: "100%",
-    },
-    notes: { ...outline, backgroundColor: colors.canvas, borderRadius: radii.md, maxHeight: 240, padding: 10 },
-    notesText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, lineHeight: 19 },
-    title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.xl, fontWeight: "700" },
-  };
-});

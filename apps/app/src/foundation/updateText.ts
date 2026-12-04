@@ -17,7 +17,12 @@ export const statusTextOf = (state: UpdateState): string => {
   const { status } = state;
   if (status._tag === "Unsupported") return status.reason;
   // An update already downloaded stays ready to install whether or not looking is still on.
-  if (status._tag === "Ready") return `Outlore ${status.version} is downloaded and ready to install.`;
+  if (status._tag === "Ready") {
+    const ready = `Outlore ${status.version} is downloaded and ready to install.`;
+    if (status.newerFailure !== undefined)
+      return `${ready} The last look for a newer release failed: ${status.newerFailure}`;
+    return status.newerNote === undefined ? ready : `${ready} ${status.newerNote}`;
+  }
   if (!state.isEnabled) return "Looking for new releases is off. Outlore asks no one.";
   if (status._tag === "Checking") return "Looking for a newer release…";
   if (status._tag === "Available")
@@ -28,12 +33,15 @@ export const statusTextOf = (state: UpdateState): string => {
 };
 
 /**
- * Whether Check now does anything: checking is on and nothing is under way or ready. A release that waits for Wi-Fi is
- * looked at again.
+ * Whether Check now does anything: checking is on and nothing is under way. A release that is downloaded and waiting,
+ * or that waits for Wi-Fi, is looked past for a newer one.
  */
 export const canCheckNow = (state: UpdateState): boolean =>
   state.isEnabled &&
-  (state.status._tag === "Idle" || state.status._tag === "Failed" || state.status._tag === "Available");
+  (state.status._tag === "Idle" ||
+    state.status._tag === "Failed" ||
+    state.status._tag === "Available" ||
+    state.status._tag === "Ready");
 
 /** What the confirmation before restarting says, so the owner knows what the restart costs. */
 export const restartWarningOf = (version: string): string =>
