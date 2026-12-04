@@ -10,7 +10,7 @@ import {
   expoEnvironmentOf,
   isPortTaken,
   isServerReadyLine,
-  watchedFoldersOf,
+  readWatchedFolders,
 } from "../scripts/devSetup.ts";
 
 const appData = "/Users/owner/Library/Application Support";
@@ -155,10 +155,10 @@ describe("isPortTaken", () => {
   });
 });
 
-describe("watchedFoldersOf", () => {
+describe("readWatchedFolders", () => {
   it("watches the desktop process and every package, so none the service imports is missed", () => {
     const root = fileURLToPath(new URL("../../../", import.meta.url));
-    const watched = watchedFoldersOf(root);
+    const watched = readWatchedFolders(root);
     expect(watched).toContain(join(root, "apps", "desktop", "src"));
     for (const name of readdirSync(join(root, "packages")).filter((entry) => !entry.startsWith(".")))
       expect(watched).toContain(join(root, "packages", name, "src"));

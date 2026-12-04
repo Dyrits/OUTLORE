@@ -19,6 +19,7 @@ Read the documents that apply to the task before making changes:
 - Reversing an architectural decision: read its [decision record](documentation/architecture-decision-record/); add a record for each new hard-to-reverse choice.
 - Capability changes: read `documentation/capabilities/<capability>/specifications.md` for agreed behavior and acceptance.
 - Settling an open capability decision: read its `draft.md` under [capabilities](documentation/capabilities/).
+- Executing or planning a broken-down task: read its file, `documentation/capabilities/<capability>/tasks/NN-<slug>.md` under [capabilities](documentation/capabilities/); a task marked Proposed awaits the owner's approval and is not to be started.
 - First-slice implementation or review: read [first-slice design](documentation/first-slice-design.md) and the relevant `documentation/capabilities/<capability>/blueprint.md`; settle the listed review decisions before production code.
 - Choosing the next work: [backlog](documentation/backlog.md) for candidates and deferrals.
 - Designing a capability covered by an inspiration: [inspirations](documentation/inspirations.md) for ideas adopted and follow-up checks; date new findings.

@@ -24,7 +24,7 @@ The agreed behavior is in the [specifications](specifications.md) (CHG-0863 to C
 ## Open decisions
 
 The [specification challenge](../../research/realm-ui-spec-challenge-2026-12-04.md)'s questions for the owner are settled (CHG-0947, CHG-0948); its remaining findings are for the design.
-The items below were agreed and are kept here until the revision is designed.
+The items below were agreed; they are kept as the history of the revision, and the [specification](specifications.md) is the agreed text.
 
 - **Three columns, agreed 2026-12-04 (CHG-0941)**: the channel, a quest panel and an errand panel, as in the specification; the two-column proposal (Q47, Q50) is dropped. Errands are read-only. Every subagent and background command stays visible if wanted.
 - **Running indicator, agreed 2026-12-04 (CHG-0941)**: shown as reply lines under the message, as today, with background commands grouped in one line such as "3 automatic replies" that opens each read-only (a command with what it runs and its output where the harness gives it); the quest does not read as resting while anything runs. The owner also noted that the way a command is run from a message today is good and is kept.
@@ -53,7 +53,7 @@ The items below were agreed and are kept here until the revision is designed.
 
 ## Terms in the glossary
 
-Realm (redefined), Outpost, Crest, Arrangement, Pin and the Borderlands change are in the [glossary](../../glossary.md), marked agreed and not built until 0.3.0-Experimental.
+Realm (redefined), Outpost, Crest, Arrangement, Pin and the Borderlands change are in the [glossary](../../glossary.md), marked with the release from which they hold.
 
 ## Migration sketch
 

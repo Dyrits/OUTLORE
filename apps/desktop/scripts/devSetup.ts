@@ -7,6 +7,7 @@ import { dataFolderRefusalOf, instanceOf } from "../src/instance.ts";
 
 /** The development server's port. It is fixed: the window's local storage belongs to this address, so another port would start with the interface's settings blank. */
 export const devPort = 8081;
+/** The address the window loads in a development run. */
 export const devUrl = `http://localhost:${devPort}`;
 
 /** Where Electron keeps application data (`app.getPath("appData")`), worked out before Electron runs. */
@@ -97,7 +98,7 @@ export const expoEnvironmentOf = (environment: NodeJS.ProcessEnv): NodeJS.Proces
 /** Whether a line Expo printed says that its own server is now listening on the development port. */
 export const isServerReadyLine = (line: string) => stripVTControlCharacters(line).trim() === `Waiting on ${devUrl}`;
 
-const answersOn = (host: string, port: number) =>
+const probeAnswer = (host: string, port: number) =>
   new Promise<boolean>((settle) => {
     const socket = connect({ host, port });
     const finish = (isAnswered: boolean) => {
@@ -123,14 +124,14 @@ const isHeldOn = (host: string, port: number) =>
 
 /** Whether anything already holds the port, on a loopback or a wildcard address. */
 export const isPortTaken = async (port: number) => {
-  for (const host of ["127.0.0.1", "::1"]) if (await answersOn(host, port)) return true;
+  for (const host of ["127.0.0.1", "::1"]) if (await probeAnswer(host, port)) return true;
   // One at a time: the wildcard addresses would collide with each other.
   for (const host of ["0.0.0.0", "127.0.0.1", "::", "::1"]) if (await isHeldOn(host, port)) return true;
   return false;
 };
 
 /** The source folders whose changes rebuild and relaunch Electron: the desktop app's, and every package's, so one the service starts importing is never left unwatched. */
-export const watchedFoldersOf = (root: string) =>
+export const readWatchedFolders = (root: string) =>
   [
     join(root, "apps", "desktop", "src"),
     ...readdirSync(join(root, "packages")).map((name) => join(root, "packages", name, "src")),

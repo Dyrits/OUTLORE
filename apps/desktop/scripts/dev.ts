@@ -15,7 +15,7 @@ import {
   expoEnvironmentOf,
   isPortTaken,
   isServerReadyLine,
-  watchedFoldersOf,
+  readWatchedFolders,
 } from "./devSetup.ts";
 
 const root = join(import.meta.dir, "..", "..", "..");
@@ -52,8 +52,11 @@ let pending: ReturnType<typeof setTimeout> | undefined;
 let readyDeadline: ReturnType<typeof setTimeout> | undefined;
 const watchers: FSWatcher[] = [];
 
-const runningChildren = () =>
+const listRunningChildren = () =>
   [expo, electron].filter((child) => child !== null && child.exitCode === null && child.signalCode === null);
+const killRunning = (signal?: NodeJS.Signals) => {
+  for (const child of listRunningChildren()) child?.kill(signal);
+};
 
 /** Ends the whole run: nothing keeps watching, and a child that ignores the request is killed. */
 const stop = (exitCode = 0) => {
@@ -63,10 +66,8 @@ const stop = (exitCode = 0) => {
   clearTimeout(pending);
   clearTimeout(readyDeadline);
   for (const watcher of watchers) watcher.close();
-  for (const child of runningChildren()) child?.kill();
-  setTimeout(() => {
-    for (const child of runningChildren()) child?.kill("SIGKILL");
-  }, 10_000).unref();
+  killRunning();
+  setTimeout(() => killRunning("SIGKILL"), 10_000).unref();
 };
 
 const launchElectron = () => {
@@ -130,7 +131,7 @@ expo.on("exit", (code) => {
 });
 
 // Saves arrive in bursts, so the rebuild waits until they settle.
-for (const source of watchedFoldersOf(root))
+for (const source of readWatchedFolders(root))
   watchers.push(
     watch(source, { recursive: true }, () => {
       clearTimeout(pending);
@@ -140,6 +141,4 @@ for (const source of watchedFoldersOf(root))
 
 for (const signal of ["SIGHUP", "SIGINT", "SIGTERM"] as const) process.on(signal, () => stop());
 // Nothing outlives this process, however it ends.
-process.on("exit", () => {
-  for (const child of runningChildren()) child?.kill();
-});
+process.on("exit", () => killRunning());
