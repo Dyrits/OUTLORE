@@ -1,0 +1,219 @@
+import type { MissionState } from "@outlore/contracts";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
+import { agoOf } from "../../foundation/formatting";
+import {
+  fontSizes,
+  fonts,
+  makeThemedStyles,
+  outlineOf,
+  radii,
+  round,
+  stateLabels,
+  useTheme,
+} from "../../foundation/theme";
+import { Button } from "../../ui/button";
+import { FoldChevron } from "../../ui/foldChevron";
+import { handCursor, isHovered, tooltipOf } from "../../ui/pointer";
+import { chooseStatusChoices, type PanelListName, toggledStatusesOf, useStatusChoices } from "./statusChoices";
+import { newsOf, type PanelRow, panelEmptinessOf, statusGroupsOf, statusOrder } from "./statusGroups";
+
+/** What a panel list is given: its rows, whose choices it keeps, and what opening a row does. */
+export type PanelListProps = {
+  readonly listName: PanelListName;
+  readonly rows: ReadonlyArray<PanelRow>;
+  readonly onOpen: (id: string) => void;
+  readonly selectedId: string | null;
+  /** What the list says when it is given no row. */
+  readonly emptyText: string;
+  readonly header?: ReactNode;
+  /** Hears the shown statuses, at first and when they change, so that a caller can read Archived rows only when shown. */
+  readonly onShownChange?: (statuses: ReadonlyArray<MissionState>) => void;
+};
+
+/**
+ * Rows grouped by status under headings that count and fold, below a search field and a filter that shows or hides
+ * statuses; what is shown and folded is kept on this device for each list.
+ */
+export function PanelList({ emptyText, header, listName, onOpen, onShownChange, rows, selectedId }: PanelListProps) {
+  const { colors } = useTheme();
+  const styles = usePanelListStyles();
+  const choices = useStatusChoices(listName);
+  const [search, setSearch] = useState("");
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const hearShown = useRef(onShownChange);
+  hearShown.current = onShownChange;
+  useEffect(() => {
+    hearShown.current?.(choices.shown);
+  }, [choices.shown]);
+  const view = { foldedStatuses: choices.folded, search, shownStatuses: choices.shown };
+  const emptiness = panelEmptinessOf(rows, view);
+  const isSearching = search.trim() !== "";
+  const now = Date.now();
+  return (
+    <View style={styles.list}>
+      {header}
+      <View style={styles.bar}>
+        <TextInput
+          accessibilityLabel="Search this list"
+          onChangeText={setSearch}
+          placeholder="Search…"
+          placeholderTextColor={colors.textMuted}
+          style={styles.search}
+          value={search}
+        />
+        <Pressable
+          {...tooltipOf("Filter statuses")}
+          accessibilityLabel="Filter statuses"
+          accessibilityRole="button"
+          aria-expanded={isFilterOpen}
+          onPress={() => setIsFilterOpen(!isFilterOpen)}
+          style={(state) => [styles.filterButton, (isFilterOpen || isHovered(state)) && styles.hovered]}
+        >
+          <Svg
+            fill="none"
+            height={16}
+            stroke={colors.textSecondary}
+            strokeLinecap="round"
+            viewBox="0 0 24 24"
+            width={16}
+          >
+            <Path d="M4 6h16M7 12h10M10 18h4" strokeWidth={2} />
+          </Svg>
+        </Pressable>
+      </View>
+      {isFilterOpen && (
+        <View style={styles.filter}>
+          {statusOrder.map((status) => {
+            const isShown = choices.shown.includes(status);
+            return (
+              <Pressable
+                accessibilityLabel={`Show ${stateLabels[status]}`}
+                accessibilityRole="checkbox"
+                aria-checked={isShown}
+                key={status}
+                onPress={() =>
+                  chooseStatusChoices(listName, { ...choices, shown: toggledStatusesOf(choices.shown, status) })
+                }
+                style={(state) => [styles.option, isHovered(state) && styles.hovered]}
+              >
+                <Text style={styles.check}>{isShown ? "✓" : ""}</Text>
+                <Text style={styles.title}>{stateLabels[status]}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+      <ScrollView contentContainerStyle={styles.groups} style={styles.scroll}>
+        {emptiness === "no-rows" && <Text style={styles.empty}>{emptyText}</Text>}
+        {emptiness === "all-hidden" && (
+          <View style={styles.emptyBlock}>
+            <Text style={styles.empty}>Every status here is hidden.</Text>
+            <Button isPrimary={false} label="Open the filter" onPress={() => setIsFilterOpen(true)} />
+          </View>
+        )}
+        {emptiness === "no-match" && (
+          <View style={styles.emptyBlock}>
+            <Text style={styles.empty}>Nothing matches your search.</Text>
+            <Button isPrimary={false} label="Clear" onPress={() => setSearch("")} />
+          </View>
+        )}
+        {statusGroupsOf(rows, view).map((group) => (
+          <View key={group.status}>
+            <Pressable
+              accessibilityLabel={`${stateLabels[group.status]}, ${group.rows.length}`}
+              accessibilityRole="button"
+              aria-expanded={!group.isFolded}
+              // A search holds every group open, so a press would only change what shows after it.
+              disabled={isSearching}
+              onPress={() =>
+                chooseStatusChoices(listName, { ...choices, folded: toggledStatusesOf(choices.folded, group.status) })
+              }
+              style={(state) => [styles.heading, !isSearching && isHovered(state) && styles.hovered]}
+            >
+              <FoldChevron color={colors.textMuted} isOpen={!group.isFolded} size={14} />
+              <Text style={styles.headingText}>{stateLabels[group.status]}</Text>
+              <Text style={styles.meta}>{group.rows.length}</Text>
+            </Pressable>
+            {!group.isFolded &&
+              group.rows.map((row) => (
+                <Row isSelected={row.id === selectedId} key={row.id} now={now} onOpen={onOpen} row={row} />
+              ))}
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+function Row({
+  isSelected,
+  now,
+  onOpen,
+  row,
+}: {
+  isSelected: boolean;
+  now: number;
+  onOpen: (id: string) => void;
+  row: PanelRow;
+}) {
+  const styles = usePanelListStyles();
+  const news = newsOf(row.news);
+  const age = agoOf(row.at, now);
+  return (
+    <Pressable
+      accessibilityLabel={[row.title, row.context, news, age].filter(Boolean).join(", ")}
+      accessibilityRole="button"
+      aria-selected={isSelected}
+      onPress={() => onOpen(row.id)}
+      style={(state) => [styles.row, isHovered(state) && styles.hovered, isSelected && styles.selected]}
+    >
+      <View style={styles.line}>
+        <Text numberOfLines={1} style={[styles.title, styles.grow]}>
+          {row.title}
+        </Text>
+        <Text style={styles.meta}>{age}</Text>
+      </View>
+      {row.context !== undefined && (
+        <Text numberOfLines={1} style={styles.context}>
+          {row.context}
+        </Text>
+      )}
+      {news !== null && (
+        <Text numberOfLines={1} style={styles.meta}>
+          {news}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+const usePanelListStyles = makeThemedStyles((colors) => {
+  const text = { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md };
+  const muted = { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm };
+  const field = { ...outlineOf(colors), ...round, backgroundColor: colors.control };
+  return {
+    bar: { flexDirection: "row", gap: 6, paddingHorizontal: 8, paddingVertical: 6 },
+    check: { ...text, width: 14 },
+    context: { ...muted, color: colors.textDim, fontSize: fontSizes.xs },
+    empty: { ...muted, textAlign: "center" },
+    emptyBlock: { alignItems: "center", gap: 10 },
+    filter: { ...field, backgroundColor: colors.canvas, marginHorizontal: 8, padding: 4 },
+    filterButton: { ...field, ...handCursor, alignItems: "center", justifyContent: "center", width: 34 },
+    groups: { gap: 8, paddingBottom: 12, paddingHorizontal: 8, paddingTop: 4 },
+    grow: { flex: 1 },
+    heading: { ...handCursor, alignItems: "center", borderRadius: radii.sm, flexDirection: "row", gap: 6, padding: 4 },
+    headingText: { ...muted, fontWeight: "600", textTransform: "uppercase" },
+    hovered: { backgroundColor: colors.controlHover },
+    line: { alignItems: "center", flexDirection: "row", gap: 8 },
+    list: { flex: 1, minHeight: 0 },
+    meta: muted,
+    option: { ...handCursor, borderRadius: radii.sm, flexDirection: "row", gap: 8, padding: 6 },
+    row: { ...handCursor, borderRadius: radii.md, gap: 2, paddingHorizontal: 8, paddingVertical: 6 },
+    scroll: { flex: 1 },
+    search: { ...field, ...text, flex: 1, minWidth: 0, paddingHorizontal: 10, paddingVertical: 6 },
+    selected: { backgroundColor: colors.controlActive },
+    title: { ...text, fontWeight: "500" },
+  };
+});
