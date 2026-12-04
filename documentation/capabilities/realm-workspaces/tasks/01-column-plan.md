@@ -1,6 +1,6 @@
 # 01 · Column plan: which columns and sidebar each window width shows
 
-Status: **Proposed, awaiting the owner's approval.**
+Status: **Approved by the owner on 2026-12-04 (CHG-0954), once revised.**
 Held: to be revised so that pane notches and Fold stay (CHG-0953) before it is started.
 Batch 1 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Light**.
