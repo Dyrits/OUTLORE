@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { childStatusOf } from "../../src/shell/arrangement/childNotches";
+import { childStatusOf } from "../../src/shell/columns";
 
 describe("child notch status", () => {
   it("shows the highest urgency across all active children", () => {

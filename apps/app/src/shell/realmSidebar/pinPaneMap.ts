@@ -1,7 +1,6 @@
 import type { MissionState, ThreadState, ThreadSummary } from "@outlore/contracts";
 import {
   channelId,
-  childStatusOf,
   type LayoutBounds,
   layoutOf,
   type PaneSlot,
@@ -9,6 +8,7 @@ import {
   pruneArrangement,
   type SavedArrangement,
 } from "../arrangement";
+import { childStatusOf } from "../columns";
 
 /**
  * The small map of a Pin: a rectangle for each of the quest's saved panes in the shape the owner left, or null for a

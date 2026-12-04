@@ -1,3 +1,4 @@
+export { childStatusOf } from "./childStatus";
 export type { ColumnKind, ColumnPlan, ColumnPlanInput, FoldableColumn, PanelKind, PlannedColumn } from "./columnPlan";
 export {
   columnPlanOf,

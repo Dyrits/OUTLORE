@@ -5,12 +5,12 @@ import {
   type Arrangement,
   canDropOnEdgeOf,
   channelId,
-  childStatusOf,
   type DropEdge,
   type OpenResult,
   paneIdsOf,
   starterId,
 } from "./arrangement";
+import { childStatusOf } from "./columns";
 import { inOutpostOf } from "./outpostRoster";
 import { type PaneMoveItem, paneMoveItemsOf } from "./paneMoves";
 import { childPartsOf } from "./paneNotches";

@@ -10,7 +10,6 @@ export {
   markArrangementOpened,
   saveArrangement,
 } from "./arrangementStore";
-export { childStatusOf } from "./childNotches";
 export { closedPaneScopeOf, closedPanes } from "./closedPanes";
 export { DividerBar } from "./paneDividerBar";
 export { channelId, starterId } from "./paneIds";
