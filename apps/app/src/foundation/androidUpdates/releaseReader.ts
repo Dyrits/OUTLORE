@@ -3,6 +3,9 @@ import { messageOf } from "../client";
 import type { AndroidUpdateOptions } from "./controllerTypes";
 import { hostOf, RequestFailure } from "./releaseStatus";
 
+/** What the phone's updater reads from GitHub, and how it stops a read under way. */
+export type ReleaseReader = ReturnType<typeof createReleaseReader>;
+
 /**
  * Reads GitHub's release list and a release's checksums for the phone's updater, one request at a time, each stopped
  * after half a minute or by `abort`. The request carries the app's name and version and nothing about the owner.

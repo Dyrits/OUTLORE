@@ -2,14 +2,15 @@
 
 ## Update fixes (0.3.1-Experimental) · 2026-12-04 · Built and tested on `iterate/update-fixes`; the owner's real-device checks are pending
 
-CHG-0970 and CHG-0971: a failed update shows in the phone's top bar, the apps look again on return after half an hour, a newer release replaces a waiting one on phone and computer, and the release workflow refuses renamed, repeated or mismatched releases ([proof](verification/2026-12-04-update-fixes/README.md)). The version number is not set and no release is cut.
+CHG-0970 to CHG-0973 (the last two apply the findings of two reviews): a failed update shows in the phone's top bar, the apps look again on return after half an hour, a newer release replaces a waiting one on phone and computer, and the release workflow refuses renamed, repeated or mismatched releases ([proof](verification/2026-12-04-update-fixes/README.md)). The version number is not set and no release is cut.
 For the owner, after 0.3.1-Experimental is published and installed:
 
 1. Phone: leave the app for more than half an hour with a newer release published, come back, and see it found without pressing **Check now**.
 2. Phone: switch on airplane mode, press **Check now** in Workshop > Updates, and see **Update failed** in the top bar.
 3. Phone and computer: with an update downloaded and not installed, publish a higher release, come back after half an hour, and see the newer one offered and installable.
 4. Computer: the same return check on the packaged Mac app; then **Update host** from the phone.
-5. The first release run of the changed workflow: both **Check the tag can be released** and the publish step pass.
+5. Phone: with an update ready, press **Install update** and cancel Android's question; publish a higher release and press **Check now**; see the newer one download and install.
+6. The first release run of the changed workflow: both **Check the tag can be released** and the publish step pass.
 
 Choices taken while the owner was away, not yet confirmed: a patch of an older number can no longer be published after a higher one; on mobile data a downloaded update stays until Wi-Fi fetches the newer one; the failure notice is on the phone only, the desktop shows failures in Workshop > Updates as before.
 Known, not fixed: on Windows and Linux `electron-updater` only offers releases with the installed release's word, so an install on a `Pre-Alpha` release is not offered `0.3.1-Experimental` there.

@@ -6,6 +6,7 @@ import {
   downloadSizeOf,
   installAllowanceText,
   lastCheckedTextOf,
+  newerLookTextOf,
   restartWarningOf,
   statusTextOf,
 } from "../../src/foundation/updateText";
@@ -43,9 +44,11 @@ describe("saying where an update stands", () => {
     expect(statusTextOf(stateOf({ _tag: "Downloading", percent: 40, version: "0.1.2" }))).toBe(
       "Downloading 0.1.2: 40%.",
     );
-    expect(statusTextOf(stateOf({ _tag: "Ready", notes: "", pageUrl: "", version: "0.1.2" }))).toBe(
-      "Outlore 0.1.2 is downloaded and ready to install.",
-    );
+    expect(
+      statusTextOf(
+        stateOf({ _tag: "Ready", newerFailure: null, newerNote: null, notes: "", pageUrl: "", version: "0.1.2" }),
+      ),
+    ).toBe("Outlore 0.1.2 is downloaded and ready to install.");
     expect(statusTextOf(stateOf({ _tag: "Failed", message: "Could not reach github.com.", pageUrl: null }))).toBe(
       "Could not reach github.com.",
     );
@@ -56,18 +59,36 @@ describe("saying where an update stands", () => {
   });
 
   it("keeps saying a downloaded update is ready after looking is switched off", () => {
-    const ready = stateOf({ _tag: "Ready", notes: "", pageUrl: "", version: "0.1.2" }, { isEnabled: false });
+    const ready = stateOf(
+      { _tag: "Ready", newerFailure: null, newerNote: null, notes: "", pageUrl: "", version: "0.1.2" },
+      { isEnabled: false },
+    );
     expect(statusTextOf(ready)).toBe("Outlore 0.1.2 is downloaded and ready to install.");
   });
 
-  it("says beside a waiting update what became of the look for a newer one", () => {
-    const ready = { _tag: "Ready", notes: "", pageUrl: "", version: "0.1.2" } as const;
-    expect(statusTextOf(stateOf({ ...ready, newerFailure: "Could not reach github.com." }))).toBe(
+  const waiting = {
+    _tag: "Ready",
+    newerFailure: null,
+    newerNote: null,
+    notes: "",
+    pageUrl: "",
+    version: "0.1.2",
+  } as const;
+
+  it("says beside a waiting update why the look for a newer one failed", () => {
+    expect(statusTextOf(stateOf({ ...waiting, newerFailure: "Could not reach github.com." }))).toBe(
       "Outlore 0.1.2 is downloaded and ready to install. The last look for a newer release failed: Could not reach github.com.",
     );
-    expect(statusTextOf(stateOf({ ...ready, newerNote: "A newer release waits." }))).toBe(
+  });
+
+  it("says beside a waiting update why a newer one is not downloaded yet", () => {
+    expect(statusTextOf(stateOf({ ...waiting, newerNote: "A newer release waits." }))).toBe(
       "Outlore 0.1.2 is downloaded and ready to install. A newer release waits.",
     );
+  });
+
+  it("has nothing to say about a newer release when the last look had nothing", () => {
+    expect(newerLookTextOf(waiting)).toBeNull();
   });
 
   it("gives the reason an installed-app-only feature is unavailable", () => {
@@ -79,7 +100,11 @@ describe("saying where an update stands", () => {
 
 describe("offering Check now", () => {
   it("is available when checking is on and nothing is under way, an update waiting included", () => {
-    expect(canCheckNow(stateOf({ _tag: "Ready", notes: "", pageUrl: "", version: "1" }))).toBe(true);
+    expect(
+      canCheckNow(
+        stateOf({ _tag: "Ready", newerFailure: null, newerNote: null, notes: "", pageUrl: "", version: "1" }),
+      ),
+    ).toBe(true);
     expect(canCheckNow(stateOf({ _tag: "Idle", note: null }))).toBe(true);
     expect(canCheckNow(stateOf({ _tag: "Failed", message: "x", pageUrl: null }))).toBe(true);
   });

@@ -39,7 +39,7 @@ export const createLibraryUpdater = async (appVersion: string, supplied?: Librar
   autoUpdater.autoInstallOnAppQuit = false;
   autoUpdater.autoRunAppAfterInstall = true;
   // The download the library holds. It drops that one as soon as it starts downloading another version.
-  let held: ReadyUpdate | null = null;
+  let waitingUpdate: ReadyUpdate | null = null;
 
   return {
     check(report) {
@@ -55,20 +55,20 @@ export const createLibraryUpdater = async (appVersion: string, supplied?: Librar
         };
         autoUpdater.on("update-available", (info) => {
           version = info.version;
-          if (held === null || held.version === version) return;
-          held = null;
+          if (waitingUpdate === null || waitingUpdate.version === version) return;
+          waitingUpdate = null;
           report(0, version);
         });
         autoUpdater.on("update-not-available", () => finish(() => resolve({ _tag: "Nothing", note: null })));
         autoUpdater.on("download-progress", (progress) => report(Math.floor(progress.percent), version));
         autoUpdater.on("update-downloaded", (info) =>
           finish(() => {
-            held = {
+            waitingUpdate = {
               notes: plainNotesOf(notesTextOf(info.releaseNotes)),
               pageUrl: `${releasesPageUrl}/tag/${info.version}`,
               version: info.version,
             };
-            resolve({ _tag: "Ready", update: held });
+            resolve({ _tag: "Ready", update: waitingUpdate });
           }),
         );
         autoUpdater.on("error", (error) => finish(() => reject(new UpdateFailure(error.message, releasesPageUrl))));
@@ -86,6 +86,6 @@ export const createLibraryUpdater = async (appVersion: string, supplied?: Librar
       autoUpdater.quitAndInstall(true, true);
     },
 
-    waiting: () => held,
+    waiting: () => waitingUpdate,
   };
 };

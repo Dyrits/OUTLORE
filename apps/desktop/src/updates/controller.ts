@@ -1,8 +1,8 @@
-import { isReturnCheckDue } from "../../../../packages/contracts/src/appUpdateSettings.ts";
+import { canLookPast, isReturnCheckDue } from "../../../../packages/contracts/src/appUpdateSettings.ts";
 import type { UpdateState, UpdateStatus } from "../../../app/src/foundation/updateState.ts";
 import { releasesPageUrl } from "./network.ts";
 import { readUpdateSettings, writeUpdateSettings } from "./store.ts";
-import { UpdateFailure, type Updater } from "./updater.ts";
+import { type ReadyUpdate, UpdateFailure, type Updater } from "./updater.ts";
 
 /** How often a running app looks for a new release. */
 export const checkIntervalMilliseconds = 6 * 60 * 60 * 1000;
@@ -32,12 +32,15 @@ export class UpdateController {
   private status: UpdateStatus;
   private stopRepeating: (() => void) | null = null;
   private running: Promise<void> | null = null;
-  /** Until a check ends, a return counts from here, so the report of a failed swap is not replaced at once. */
-  private readonly quietSince: number | null;
+  /**
+   * What a return to the app counts from: the end of the last look, or the start that reports a failed swap, so that
+   * report is not replaced at once; null before any.
+   */
+  private lastLookAt: number | null;
 
   constructor(private readonly options: UpdateControllerOptions) {
-    this.quietSince = options.earlierFailure === null ? null : options.now();
     this.settings = readUpdateSettings(options.settingsFile);
+    this.lastLookAt = options.earlierFailure === null ? this.settings.lastCheckedAt : options.now();
     this.status =
       options.updater === null
         ? { _tag: "Unsupported", reason: options.unsupportedReason ?? "Updates are not available here." }
@@ -73,8 +76,7 @@ export class UpdateController {
   checkIfDue() {
     // No schedule runs while checking is off, before the start, or where the app cannot update.
     if (this.stopRepeating === null) return;
-    const looked = Math.max(this.settings.lastCheckedAt ?? 0, this.quietSince ?? 0);
-    if (isReturnCheckDue(looked === 0 ? null : looked, this.options.now())) void this.check();
+    if (isReturnCheckDue(this.lastLookAt, this.options.now())) void this.check();
   }
 
   /**
@@ -87,8 +89,7 @@ export class UpdateController {
     const isAllowed = this.settings.isEnabled || options.isForced === true;
     if (updater === null || !isAllowed) return Promise.resolve(this.state());
     if (this.running === null) {
-      if (this.status._tag !== "Idle" && this.status._tag !== "Failed" && this.status._tag !== "Ready")
-        return Promise.resolve(this.state());
+      if (!canLookPast(this.status)) return Promise.resolve(this.state());
       this.running = this.run(updater).finally(() => {
         this.running = null;
       });
@@ -140,16 +141,14 @@ export class UpdateController {
         this.publish();
       });
       const kept = result._tag === "Ready" ? result.update : stillWaiting();
-      if (kept !== null) this.status = { _tag: "Ready", ...kept };
+      if (kept !== null) this.status = readyOf(kept, null);
       else this.status = { _tag: "Idle", note: result._tag === "Nothing" ? result.note : null };
     } catch (reason) {
       const kept = stillWaiting();
-      this.status =
-        kept === null
-          ? failureOf(reason, waiting?.pageUrl ?? null)
-          : { _tag: "Ready", ...kept, newerFailure: messageOf(reason) };
+      this.status = kept === null ? failureOf(reason, waiting?.pageUrl ?? null) : readyOf(kept, messageOf(reason));
     }
-    this.settings = { ...this.settings, lastCheckedAt: this.options.now() };
+    this.lastLookAt = this.options.now();
+    this.settings = { ...this.settings, lastCheckedAt: this.lastLookAt };
     writeUpdateSettings(this.options.settingsFile, this.settings);
     this.publish();
   }
@@ -161,6 +160,14 @@ export class UpdateController {
 }
 
 const messageOf = (reason: unknown) => (reason instanceof Error ? reason.message : String(reason));
+
+/** A downloaded update as the Updates section shows it, with why the last look for a newer one failed, if it did. */
+const readyOf = (update: ReadyUpdate, newerFailure: string | null): UpdateStatus => ({
+  _tag: "Ready",
+  ...update,
+  newerFailure,
+  newerNote: null,
+});
 
 /** A failure as the Updates section shows it: the message, and the page to download by hand when there is one. */
 const failureOf = (reason: unknown, fallbackPage: string | null): UpdateStatus => ({

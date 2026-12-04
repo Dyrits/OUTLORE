@@ -6,6 +6,7 @@ import {
   androidInstallWarningOf,
   downloadSizeOf,
   installAllowanceText,
+  newerLookTextOf,
   restartWarningOf,
 } from "../foundation/updateText";
 import { useUpdateModalStyles } from "./updateModalStyles";
@@ -34,6 +35,8 @@ export function UpdateModal({
   const [isAskingAllowance, setIsAskingAllowance] = useState(false);
   const [hasOpenedSettings, setHasOpenedSettings] = useState(false);
   const { notes, version } = update;
+  const newerLook = newerLookTextOf(update);
+  const hasNewerFailure = update._tag === "Ready" && update.newerFailure !== null;
   const fail = (reason: unknown) => {
     setError(messageOf(reason));
     setIsBusy(false);
@@ -100,12 +103,7 @@ export function UpdateModal({
             </>
           )}
           <Text style={local.body}>{isAskingAllowance ? installAllowanceText : content.body}</Text>
-          {update._tag === "Ready" && update.newerFailure !== undefined && (
-            <Text style={local.error}>The last look for a newer release failed: {update.newerFailure}</Text>
-          )}
-          {update._tag === "Ready" && update.newerNote !== undefined && (
-            <Text style={local.body}>{update.newerNote}</Text>
-          )}
+          {newerLook !== null && <Text style={hasNewerFailure ? local.error : local.body}>{newerLook}</Text>}
           {error !== null && <Text style={local.error}>{error}</Text>}
           <View style={local.footer}>
             {isAskingAllowance ? (

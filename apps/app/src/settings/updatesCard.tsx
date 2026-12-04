@@ -56,7 +56,7 @@ export function UpdatesCard() {
       )}
       <Text
         style={
-          status._tag === "Failed" || (status._tag === "Ready" && status.newerFailure !== undefined)
+          status._tag === "Failed" || (status._tag === "Ready" && status.newerFailure !== null)
             ? styles.error
             : styles.muted
         }

@@ -45,6 +45,13 @@ export const compareVersions = (left: Version, right: Version) => {
   return Math.sign(left.prerelease.length - right.prerelease.length);
 };
 
+/** Whether a version's text names a newer version than another's; false when either cannot be compared. */
+export const isNewerVersion = (candidate: string, than: string) => {
+  const found = parseVersion(candidate);
+  const other = parseVersion(than);
+  return found !== null && other !== null && compareVersions(found, other) > 0;
+};
+
 /** Whether a version names a prerelease: a build with one follows prereleases, a stable build only stable releases. */
 export const isPrerelease = (version: Version) => version.prerelease.length > 0;
 

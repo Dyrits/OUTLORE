@@ -94,6 +94,7 @@ export {
   compareVersions,
   defaultReleasesUrl,
   type FoundRelease,
+  isNewerVersion,
   listingsOf,
   parseVersion,
   plainNotesOf,

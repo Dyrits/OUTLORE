@@ -15,12 +15,12 @@ export type UpdateStatus =
   | { readonly _tag: "Downloading"; readonly percent: number; readonly version: string }
   /**
    * A release downloaded and waiting. The app goes on looking: `newerFailure` says why the last look for a newer one
-   * failed, and `newerNote` why a newer one it found is not downloaded yet; both are absent otherwise.
+   * failed, and `newerNote` why a newer one it found is not downloaded yet; both are null otherwise.
    */
   | {
       readonly _tag: "Ready";
-      readonly newerFailure?: string;
-      readonly newerNote?: string;
+      readonly newerFailure: string | null;
+      readonly newerNote: string | null;
       readonly notes: string;
       readonly pageUrl: string;
       readonly version: string;

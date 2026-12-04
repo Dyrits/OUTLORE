@@ -13,7 +13,14 @@ const stateOf = (status: UpdateStatus, options: Partial<UpdateState> = {}): Upda
 
 const untouched: Dismissals = { failure: null, version: null };
 const failed = { _tag: "Failed", message: "The checksums of release 0.3.1 list no file.", pageUrl: null } as const;
-const ready = { _tag: "Ready", notes: "", pageUrl: "https://example.test/r", version: "0.3.1-Experimental" } as const;
+const ready = {
+  _tag: "Ready",
+  newerFailure: null,
+  newerNote: null,
+  notes: "",
+  pageUrl: "https://example.test/r",
+  version: "0.3.1-Experimental",
+} as const;
 
 const noticeOf = (
   state: UpdateState,
@@ -35,7 +42,7 @@ describe("choosing what the top bar shows about updates", () => {
   });
 
   it("leaves a failure to the Updates section on the desktop", () => {
-    expect(noticeOf(stateOf(failed), { platform: "desktop" })).toEqual({ failure: null, offer: null });
+    expect(noticeOf(stateOf(failed), { platform: "desktop" })).toEqual({ failure: null, mismatch: null, offer: null });
   });
 
   it("hides a failure the owner closed until another look fails", () => {
@@ -67,10 +74,21 @@ describe("choosing what the top bar shows about updates", () => {
     expect(noticeOf(stateOf(available, { isEnabled: false })).offer).toBeNull();
   });
 
-  it("offers only the phone its own update beside a host of another release, put off or not", () => {
+  it("offers the phone its own update beside a host of another release, put off or not", () => {
     const later = { ...untouched, version: ready.version };
     expect(noticeOf(stateOf(ready), { dismissed: later, hasReleaseMismatch: true }).offer).not.toBeNull();
+  });
+
+  it("offers a desktop nothing beside a host of another release", () => {
     expect(noticeOf(stateOf(ready), { hasReleaseMismatch: true, platform: "desktop" }).offer).toBeNull();
-    expect(noticeOf(stateOf(failed), { hasReleaseMismatch: true })).toEqual({ failure: null, offer: null });
+  });
+
+  it("writes the phone's failure out beside a host of another release, closed before or not", () => {
+    const dismissed = { ...untouched, failure: noticeOf(stateOf(failed)).failure?.key ?? null };
+    expect(noticeOf(stateOf(failed), { dismissed, hasReleaseMismatch: true })).toEqual({
+      failure: null,
+      mismatch: { message: failed.message, pageUrl: null },
+      offer: null,
+    });
   });
 });

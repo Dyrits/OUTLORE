@@ -13,9 +13,13 @@ export type UpdateFailureNotice = {
   readonly pageUrl: string;
 };
 
-/** What the top bar shows about the app's own updates; either part is null when there is nothing to show. */
+/** A failed update of the phone's app written out beside a host's refusal, which has room for the whole reason. */
+export type MismatchFailure = { readonly message: string; readonly pageUrl: string | null };
+
+/** What the top bar shows about the app's own updates; every part is null when there is nothing to show. */
 export type UpdateNoticeView = {
   readonly failure: UpdateFailureNotice | null;
+  readonly mismatch: MismatchFailure | null;
   readonly offer: {
     /** Why the last look for a newer release than the waiting one failed, as its own key; null when it did not. */
     readonly failureKey: string | null;
@@ -23,7 +27,7 @@ export type UpdateNoticeView = {
   } | null;
 };
 
-const nothing: UpdateNoticeView = { failure: null, offer: null };
+const nothing: UpdateNoticeView = { failure: null, mismatch: null, offer: null };
 
 const failureKeyOf = (state: UpdateState, message: string) => `${state.lastCheckedAt ?? ""} ${message}`;
 
@@ -49,18 +53,19 @@ export const updateNoticeOf = ({
   // Only the phone is offered its own update beside a host's refusal; the desktop's updates stay in its top bar.
   if (hasReleaseMismatch && !isPhone) return nothing;
   if (status._tag === "Failed") {
-    // Beside a host's refusal the reason is written out in full by the notice itself.
-    if (!isPhone || hasReleaseMismatch) return nothing;
+    if (!isPhone) return nothing;
+    // Beside a host's refusal the reason is written out in full, and stays: it is why the app cannot be updated.
+    if (hasReleaseMismatch) return { ...nothing, mismatch: { message: status.message, pageUrl: status.pageUrl } };
     const key = failureKeyOf(state, status.message);
     if (dismissed.failure === key) return nothing;
-    return { failure: { key, message: status.message, pageUrl: status.pageUrl ?? releasesPageUrl }, offer: null };
+    return { ...nothing, failure: { key, message: status.message, pageUrl: status.pageUrl ?? releasesPageUrl } };
   }
   if (status._tag !== "Ready" && (status._tag !== "Available" || !state.isEnabled)) return nothing;
   const failureKey =
-    isPhone && status._tag === "Ready" && status.newerFailure !== undefined
+    isPhone && status._tag === "Ready" && status.newerFailure !== null
       ? failureKeyOf(state, status.newerFailure)
       : null;
   const hasUnreadFailure = failureKey !== null && dismissed.failure !== failureKey;
   if (!hasReleaseMismatch && dismissed.version === status.version && !hasUnreadFailure) return nothing;
-  return { failure: null, offer: { failureKey, update: status } };
+  return { ...nothing, offer: { failureKey, update: status } };
 };

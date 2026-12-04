@@ -51,3 +51,26 @@ On the branch: Biome (`bun run check`), the typecheck of all workspaces, the ful
 ## Not proved
 
 A real Android phone (the return after half an hour, the replacement download, Android's install after one), a packaged macOS app updating from a published release, Windows and Linux at all, a real release run of the changed workflow, and a paired device updating a real host.
+
+## After the two reviews (CHG-0972, CHG-0973)
+
+Run on the same branch, starting at `552f3cc2`. No real data folder was opened, nothing was tagged, published or pushed, and GitHub was not contacted.
+
+Each fix was taken out alone while the new tests stayed, then restored:
+
+| Taken out | Failing tests |
+| --- | ---: |
+| The app naming the file Android's confirmation was opened for | 2 of 31 phone updater tests |
+| A download that fails before it is whole keeping the waiting update | 1 of 31 |
+| The Wi-Fi note when only Android's side finds the network metered | 1 of 31 |
+| Draft releases counted by the release check | 1 of 19 release check tests |
+| An unreadable release list reported on the run's page | 1 of 19 |
+
+The phone tests use a stand-in installer that deletes and keeps files by the module's rules; they do not run the module itself.
+The module (`OutloreInstallerModule.kt`) was compiled, offline and with JDK 17, as `:outlore-installer:compileReleaseKotlin` in an Android project made by `expo prebuild`; the build passed. It was not run.
+
+`publish-step.py` was run again with two more scenarios: a higher draft with no tag is refused as not raised, and an unreadable release list is refused with its reason; the earlier five end as before.
+
+Checks run: Biome (`bun run check`; 6 warnings and 1 note, all in files these changes do not touch), the typecheck of all 7 workspaces, the full suite (562 test files passed and 7 skipped; 4,819 tests passed, 80 skipped by the sandbox or as opt-in; none needed a retry), the desktop build and the web build.
+
+Not proved: the module's deletions and Android's confirmation on a phone or emulator; whether GitHub hides drafts from the read-only token of the check before the builds (taken from its documentation); the phone's notice and update question were not rendered again after their code moved.

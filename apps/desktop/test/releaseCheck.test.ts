@@ -99,9 +99,13 @@ describe("checking the draft before it is published", () => {
     return file;
   };
 
-  it("passes a draft holding exactly the files built, and refuses one holding a file left from another name", () => {
+  it("passes a draft holding exactly the files built", () => {
     const folder = releaseFolder("0.3.1-Experimental");
     expect(check("assets", "0.3.1-Experimental", folder, draft(folder)).code).toBe(0);
+  });
+
+  it("refuses a draft holding a file left from another name", () => {
+    const folder = releaseFolder("0.3.1-Experimental");
     const left = draft(folder, [{ name: "Outlore-0.3.1-Alpha-android.apk", size: 3 }]);
     const { code, output } = check("assets", "0.3.1-Experimental", folder, left);
     expect(code).toBe(1);
@@ -132,28 +136,49 @@ describe("checking the tag", () => {
     expect(refusals).toEqual([expect.stringContaining("0.4.0 already uses 0.4.0")]);
   });
 
+  it("counts a draft made on GitHub's pages, which has no tag yet", () => {
+    const releases = [{ isDraft: true, tagName: "0.4.0" }];
+    expect(tagRefusalsOf({ releases, tag: "0.3.1", tags: [...tags, "0.3.1"] })).toEqual([
+      expect.stringContaining("the draft release 0.4.0 already uses 0.4.0"),
+    ]);
+  });
+
   it("passes a raised number, resuming its own draft", () => {
     const releases = [published("0.2.15-Pre-Alpha"), { isDraft: true, tagName: "0.3.1-Experimental" }];
     expect(check("tag", "0.3.1-Experimental", ...answers(releases, [...tags, "0.3.1-Experimental"])).code).toBe(0);
   });
 
-  it("refuses a tag that is not a release number, and a list of tags that lacks the tag itself", () => {
+  it("refuses a tag that is not a release number", () => {
     expect(tagRefusalsOf({ releases: [], tag: "v0.3.1", tags: [] })).toEqual([
       expect.stringContaining("not a release number"),
     ]);
+  });
+
+  it("refuses a list of tags that lacks the tag itself", () => {
     expect(check("tag", "0.3.1", ...answers([], [])).output).toContain("does not hold 0.3.1");
+  });
+
+  it("puts an answer of GitHub it cannot read on the run's summary page", () => {
+    const [releases = "", listed = ""] = answers([], ["0.3.1"]);
+    writeFileSync(releases, "{}");
+    expect(check("tag", "0.3.1", releases, listed)).toEqual({
+      code: 1,
+      output: "::error::GitHub's release list could not be read.\n",
+    });
   });
 });
 
-describe("the release workflow", () => {
+describe("publishing a release", () => {
   const workflow = readFileSync(join(root, ".github", "workflows", "package.yml"), "utf8");
+  const jobOf = (name: string, next: string) =>
+    workflow.slice(workflow.indexOf(`\n  ${name}:`), workflow.indexOf(`\n  ${next}:`));
 
-  it("checks the tag before building, and the tag, files and draft before publishing", () => {
-    const [checkJob = "", releaseJob = ""] = [
-      workflow.slice(workflow.indexOf("\n  check:"), workflow.indexOf("\n  package:")),
-      workflow.slice(workflow.indexOf("\n  release:"), workflow.indexOf("\n  relay:")),
-    ];
-    expect(checkJob).toContain('check-release.ts tag "$RELEASE_TAG"');
+  it("checks the tag before building", () => {
+    expect(jobOf("check", "package")).toContain('check-release.ts tag "$RELEASE_TAG"');
+  });
+
+  it("checks the tag, the files and the draft before the release is public", () => {
+    const releaseJob = jobOf("release", "relay");
     const steps = [
       'check-release.ts tag "$RELEASE_TAG"',
       'check-release.ts files "$RELEASE_TAG" installers',

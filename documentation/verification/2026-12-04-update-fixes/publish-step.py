@@ -53,3 +53,5 @@ run("the renamed release's shape (contents name another stage word)", new, "0.3.
 run("already published", new, new, [pub(new)], old + [new])
 run("number not raised", "0.3.0-Zeta", "0.3.0-Zeta", [], old + ["0.3.0-Zeta"])
 run("draft holding a leftover file", new, new, [{"tagName": new, "isDraft": True}], old + [new], [{"name": "Outlore-0.3.1-Alpha-android.apk", "size": 1}])
+run("a higher draft made on GitHub's pages, with no tag", new, new, [pub("0.2.15-Pre-Alpha"), {"tagName": "0.4.0", "isDraft": True}], old + [new])
+run("an unreadable release list", new, new, [{}], old + [new])

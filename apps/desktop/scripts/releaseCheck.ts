@@ -46,8 +46,8 @@ const coreOf = (core: readonly number[]) => core.join(".");
 
 /**
  * Whether the tag may be released at all: it names a release, no published release has it, and its number is higher
- * than that of every other tag and published release. The stage word after the number never counts, since for one
- * number the words sort by the alphabet.
+ * than that of every other tag and release, drafts included: one made on GitHub's pages has no tag until it is
+ * published. The stage word after the number never counts, since for one number the words sort by the alphabet.
  */
 export const tagRefusalsOf = ({
   releases,
@@ -67,7 +67,9 @@ export const tagRefusalsOf = ({
       `Release ${tag} is already published, so nothing was uploaded or changed. A published release is never renamed, re-uploaded or published twice: raise the number, tag that, and push the new tag.`,
     ];
   const number = { ...version, prerelease: [] };
-  const taken = [...new Set([...tags, ...published])]
+  const drafts = releases.filter((release) => release.isDraft).map((release) => release.tagName);
+  // A draft of this very tag is a run to resume.
+  const taken = [...new Set([...tags, ...published, ...drafts])]
     .filter((other) => other !== tag)
     .flatMap((other) => {
       const found = parseVersion(other);
@@ -76,8 +78,9 @@ export const tagRefusalsOf = ({
     .sort((left, right) => compareVersions(right.found, left.found));
   const [highest] = taken;
   if (highest === undefined) return [];
+  const isDraftOnly = !tags.includes(highest.other) && !published.includes(highest.other);
   return [
-    `The number of ${tag} is not raised: ${highest.other} already uses ${coreOf(highest.found.core)}. Every release takes a higher number than all before it, whatever the word after it.`,
+    `The number of ${tag} is not raised: ${isDraftOnly ? "the draft release " : ""}${highest.other} already uses ${coreOf(highest.found.core)}. Every release takes a higher number than all before it, whatever the word after it.${isDraftOnly ? " If that draft is not to be published, delete it on GitHub." : ""}`,
   ];
 };
 

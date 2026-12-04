@@ -23,12 +23,17 @@ export function UpdateNotice({ hasReleaseMismatch = false }: { hasReleaseMismatc
   const [error, setError] = useState<string | null>(null);
   const state = updates?.state ?? null;
   if (updates === null || state === null) return null;
-  const { status } = state;
-  if (hasReleaseMismatch && updates.bridge.platform === "android" && status._tag === "Failed") {
-    const pageUrl = status.pageUrl;
+  const { failure, mismatch, offer } = updateNoticeOf({
+    dismissed,
+    hasReleaseMismatch,
+    platform: updates.bridge.platform,
+    state,
+  });
+  if (mismatch !== null) {
+    const { pageUrl } = mismatch;
     return (
       <>
-        <Text style={local.error}>{error ?? status.message}</Text>
+        <Text style={local.error}>{error ?? mismatch.message}</Text>
         {pageUrl !== null && (
           <Pressable
             accessibilityRole="button"
@@ -41,12 +46,6 @@ export function UpdateNotice({ hasReleaseMismatch = false }: { hasReleaseMismatc
       </>
     );
   }
-  const { failure, offer } = updateNoticeOf({
-    dismissed,
-    hasReleaseMismatch,
-    platform: updates.bridge.platform,
-    state,
-  });
   if (failure !== null)
     return (
       <>

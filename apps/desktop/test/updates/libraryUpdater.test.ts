@@ -24,6 +24,19 @@ class StandIn extends EventEmitter {
   }
 }
 
+/** The updater with 0.1.6 downloaded, over a stand-in library. */
+const holdingADownload = async () => {
+  const library = new StandIn();
+  const updater = await createLibraryUpdater("0.1.5-Prototype", library);
+  const progress: [number, string][] = [];
+  const look = () => updater.check((percent, version) => progress.push([percent, version]));
+  const first = look();
+  library.emit("update-available", { version: "0.1.6-Prototype" });
+  library.emit("update-downloaded", { version: "0.1.6-Prototype" });
+  await first;
+  return { library, look, progress, updater };
+};
+
 describe("the Windows and Linux updater", () => {
   it("names Outlore and its version, and never checks or installs just by starting", async () => {
     const library = new StandIn();
@@ -73,21 +86,18 @@ describe("the Windows and Linux updater", () => {
     expect(library.installs).toEqual([[true, true]]);
   });
 
-  it("keeps its download through a look that finds it again, and drops it once a newer one starts", async () => {
-    const library = new StandIn();
-    const updater = await createLibraryUpdater("0.1.5-Prototype", library);
-    const progress: [number, string][] = [];
-    const look = () => updater.check((percent, version) => progress.push([percent, version]));
-    const first = look();
-    library.emit("update-available", { version: "0.1.6-Prototype" });
-    library.emit("update-downloaded", { version: "0.1.6-Prototype" });
-    await first;
+  it("keeps its download through a look that finds it again", async () => {
+    const { library, look, progress, updater } = await holdingADownload();
     const same = look();
     library.emit("update-available", { version: "0.1.6-Prototype" });
     library.emit("update-downloaded", { version: "0.1.6-Prototype" });
     await same;
     expect(progress).toEqual([]);
     expect(updater.waiting()).toMatchObject({ version: "0.1.6-Prototype" });
+  });
+
+  it("drops its download once a newer one starts", async () => {
+    const { library, look, progress, updater } = await holdingADownload();
     const next = look();
     library.emit("update-available", { version: "0.1.7-Prototype" });
     expect(progress).toEqual([[0, "0.1.7-Prototype"]]);

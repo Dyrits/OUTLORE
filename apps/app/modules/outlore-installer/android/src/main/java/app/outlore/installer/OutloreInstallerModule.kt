@@ -73,8 +73,9 @@ class OutloreInstallerModule : Module() {
     }
 
     // Downloads `url` into the updates folder and returns its SHA-512 as hex. The file is kept under its final name
-    // only when the whole body arrived.
-    AsyncFunction("download") Coroutine { url: String, fileName: String, userAgent: String, allowsMetered: Boolean ->
+    // only when the whole body arrived, and only then are the other files there deleted, all but `keptFileName`: the
+    // one Android's install confirmation was last opened for, which may still be open.
+    AsyncFunction("download") Coroutine { url: String, fileName: String, userAgent: String, allowsMetered: Boolean, keptFileName: String? ->
       withContext(Dispatchers.IO) {
         val address = URL(url)
         if (address.protocol != "https") throw UpdateException("INVALID_URL", "Updates must be downloaded over HTTPS.")
@@ -86,8 +87,6 @@ class OutloreInstallerModule : Module() {
           throw UpdateException("ERR_METERED", "The network is metered.")
         }
         val target = apkFile(fileName)
-        // An earlier download, finished or not, is never trusted: the folder is emptied first.
-        updatesDirectory.listFiles()?.forEach { it.delete() }
         val partial = File(updatesDirectory, "$fileName.part")
         // Keeping the connection on this network prevents a dropped Wi-Fi connection from falling back to mobile data.
         val connection = (network.openConnection(address) as HttpURLConnection).apply {
@@ -127,6 +126,8 @@ class OutloreInstallerModule : Module() {
             throw UpdateException("DOWNLOAD_FAILED", "The download of $fileName stopped after $received of $total bytes.")
           }
           if (!partial.renameTo(target)) throw UpdateException("DOWNLOAD_FAILED", "Could not keep the downloaded $fileName.")
+          // Earlier downloads, finished or not, are of no more use.
+          updatesDirectory.listFiles()?.filter { it.name != fileName && it.name != keptFileName }?.forEach { it.delete() }
           digest.digest().joinToString("") { "%02x".format(it) }
         } catch (error: Exception) {
           partial.delete()

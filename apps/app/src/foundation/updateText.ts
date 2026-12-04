@@ -1,4 +1,5 @@
-import type { UpdateState } from "./updateState";
+import { canLookPast } from "@outlore/contracts";
+import type { UpdateState, UpdateStatus } from "./updateState";
 
 /** The words for how long ago a check ended, in the coarsest unit that is not zero. */
 export const lastCheckedTextOf = (lastCheckedAt: number | null, now: number): string => {
@@ -12,6 +13,14 @@ export const lastCheckedTextOf = (lastCheckedAt: number | null, now: number): st
   return `Last checked ${days} day${days === 1 ? "" : "s"} ago.`;
 };
 
+/** What stands beside a waiting update about the last look for a newer one; null when there is nothing to say. */
+export const newerLookTextOf = (status: UpdateStatus): string | null => {
+  if (status._tag !== "Ready") return null;
+  return status.newerFailure === null
+    ? status.newerNote
+    : `The last look for a newer release failed: ${status.newerFailure}`;
+};
+
 /** What the Updates section says about where an update stands, in one line. */
 export const statusTextOf = (state: UpdateState): string => {
   const { status } = state;
@@ -19,9 +28,8 @@ export const statusTextOf = (state: UpdateState): string => {
   // An update already downloaded stays ready to install whether or not looking is still on.
   if (status._tag === "Ready") {
     const ready = `Outlore ${status.version} is downloaded and ready to install.`;
-    if (status.newerFailure !== undefined)
-      return `${ready} The last look for a newer release failed: ${status.newerFailure}`;
-    return status.newerNote === undefined ? ready : `${ready} ${status.newerNote}`;
+    const newer = newerLookTextOf(status);
+    return newer === null ? ready : `${ready} ${newer}`;
   }
   if (!state.isEnabled) return "Looking for new releases is off. Outlore asks no one.";
   if (status._tag === "Checking") return "Looking for a newer release…";
@@ -32,16 +40,8 @@ export const statusTextOf = (state: UpdateState): string => {
   return status.note ?? "Outlore is up to date.";
 };
 
-/**
- * Whether Check now does anything: checking is on and nothing is under way. A release that is downloaded and waiting,
- * or that waits for Wi-Fi, is looked past for a newer one.
- */
-export const canCheckNow = (state: UpdateState): boolean =>
-  state.isEnabled &&
-  (state.status._tag === "Idle" ||
-    state.status._tag === "Failed" ||
-    state.status._tag === "Available" ||
-    state.status._tag === "Ready");
+/** Whether Check now does anything: checking is on and nothing is under way. */
+export const canCheckNow = (state: UpdateState): boolean => state.isEnabled && canLookPast(state.status);
 
 /** What the confirmation before restarting says, so the owner knows what the restart costs. */
 export const restartWarningOf = (version: string): string =>

@@ -51,7 +51,7 @@ export class HostUpdate extends Context.Service<
 >()("outlore/HostUpdate") {}
 
 /** Where the updater may stand for an armed update to ask it to look: a download already waiting may not be the newest. */
-const isCheckedFirst = (status: UpdaterStatus) =>
+const shouldLookBeforeInstalling = (status: UpdaterStatus) =>
   status._tag === "Idle" || status._tag === "Failed" || status._tag === "Ready";
 
 const countRunningTurns = Effect.gen(function* () {
@@ -107,7 +107,7 @@ const make = Effect.gen(function* () {
    */
   const run = Effect.gen(function* () {
     let status = yield* updater.state;
-    if (isCheckedFirst(status)) status = yield* updater.check;
+    if (shouldLookBeforeInstalling(status)) status = yield* updater.check;
     yield* Ref.update(progress, (current) => ({ ...current, isChecking: false }));
     for (;;) {
       if (status._tag === "Ready") {
@@ -140,7 +140,7 @@ const make = Effect.gen(function* () {
     yield* Ref.set(progress, {
       ...initial,
       isArmed: true,
-      isChecking: isCheckedFirst(status),
+      isChecking: shouldLookBeforeInstalling(status),
       isForced,
     });
     yield* Effect.forkIn(run, scope);

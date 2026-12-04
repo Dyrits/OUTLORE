@@ -7,6 +7,7 @@
 import { createHash } from "node:crypto";
 import { createReadStream, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+// The release job runs this without installing packages, so neither these files nor what they import may need one.
 import { isRecord } from "../../../packages/contracts/src/objects.ts";
 import { assetRefusalsOf, folderRefusalsOf, type ReleaseFile, tagRefusalsOf } from "./releaseCheck.ts";
 
@@ -61,7 +62,8 @@ const refusalsOf = async ([command, tag, first, second]: string[]): Promise<stri
   return ["Usage: check-release.ts tag|files|assets <tag> <paths…> (see the file's first lines)."];
 };
 
-const refusals = await refusalsOf(process.argv.slice(2));
+// A list or folder that cannot be read refuses the release too, with its reason on the summary page.
+const refusals = await refusalsOf(process.argv.slice(2)).catch((error: Error) => [error.message]);
 // GitHub shows a line that starts with `::error::` on the run's summary page.
 for (const refusal of refusals) console.error(`::error::${refusal}`);
 if (refusals.length > 0) process.exitCode = 1;
