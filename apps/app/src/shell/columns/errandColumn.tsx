@@ -1,0 +1,160 @@
+import { type MissionId, ThreadId } from "@outlore/contracts";
+import { useEffect } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
+import { paneGutter } from "../../conversation/paneTabs";
+import { PaneThread } from "../../conversation/paneThread";
+import type { ServiceClient } from "../../foundation/client";
+import { useStyles } from "../../foundation/styles";
+import { makeThemedStyles, radii, useTheme } from "../../foundation/theme";
+import { useServiceQuery } from "../../foundation/useServiceQuery";
+import { ClosePaneButton, ExpandPaneButton, FoldPaneButton } from "../../ui/questHeaderButtons";
+import { PanelList } from "../panelList";
+import { errandRowsOf, isErrandGone } from "./errandColumnRows";
+
+/** What the errand column is given: the open quest, the errand opened in it, and what its buttons do. */
+export type ErrandColumnProps = {
+  readonly client: ServiceClient;
+  /** The quest whose errands the column lists; null while no quest is open. */
+  readonly missionId: MissionId | null;
+  /** The errand opened in the column, or null for the list. */
+  readonly threadId: ThreadId | null;
+  readonly onOpenThread: (threadId: ThreadId) => void;
+  /** Returns to the list from an open errand. */
+  readonly onBack: () => void;
+  readonly onClose: () => void;
+  /** Folds the column toward its notch; none while the host offers no fold. */
+  readonly onFold?: (() => void) | undefined;
+  /** Expands the column to fill the room of the columns; none while the host offers no expand. */
+  readonly onExpand?: (() => void) | undefined;
+  /** Opens another quest from the open errand's details. */
+  readonly onOpenMission: (id: MissionId) => void;
+};
+
+/**
+ * The errand column: the open quest's errands and Ritual runs as a panel list, or one errand opened in place with a
+ * back arrow (realm-workspaces, task 05). No button here makes an errand: the owner asks. Built but not mounted: the
+ * host hands it Expand, Fold and Close, and decides which of them show.
+ */
+export function ErrandColumn({
+  client,
+  missionId,
+  onClose,
+  onExpand,
+  onFold,
+  onBack,
+  onOpenMission,
+  onOpenThread,
+  threadId,
+}: ErrandColumnProps) {
+  const styles = useStyles();
+  // The quest's own read carries its whole thread tree, which is where the errands come from.
+  const { data: questDetail } = useServiceQuery(
+    client,
+    missionId === null ? null : { _tag: "ReadMission", missionId, threadId: null },
+  );
+  const quest = questDetail !== null && questDetail.mission.id === missionId ? questDetail : null;
+  // The open errand's read is the pane's own; the column shares it to learn when the errand is gone.
+  const { error: openError } = useServiceQuery(
+    client,
+    missionId === null || threadId === null ? null : { _tag: "ReadMission", missionId, threadId },
+  );
+
+  useEffect(() => {
+    if (threadId !== null && isErrandGone(openError)) onBack();
+  }, [onBack, openError, threadId]);
+
+  const rows = errandRowsOf(quest?.threads ?? []);
+  const buttons = <ColumnButtons onClose={onClose} onExpand={onExpand} onFold={onFold} />;
+  if (missionId === null) {
+    return (
+      <View style={local.column}>
+        <View style={local.head}>{buttons}</View>
+        <Text style={styles.muted}>Open a quest to see its errands.</Text>
+      </View>
+    );
+  }
+  if (threadId === null) {
+    return (
+      <View style={local.column}>
+        <PanelList
+          emptyText="No errand yet. Ask the quest to start one."
+          header={<View style={local.head}>{buttons}</View>}
+          listName="errands"
+          onOpen={(id) => onOpenThread(ThreadId.make(id))}
+          rows={rows}
+          selectedId={null}
+        />
+      </View>
+    );
+  }
+  return (
+    <PaneThread
+      chrome={buttons}
+      client={client}
+      leading={<BackButton label="Back to the errand list" onPress={onBack} />}
+      missionId={missionId}
+      onOpenMission={onOpenMission}
+      onOpenThread={onOpenThread}
+      threadId={threadId}
+    />
+  );
+}
+
+/** The column's own buttons: Expand and Fold when the host offers them, then Close, whatever the column shows. */
+function ColumnButtons({
+  onClose,
+  onExpand,
+  onFold,
+}: {
+  onClose: () => void;
+  onExpand?: (() => void) | undefined;
+  onFold?: (() => void) | undefined;
+}) {
+  return (
+    <View style={local.buttons}>
+      {onExpand !== undefined && <ExpandPaneButton onPress={onExpand} />}
+      {onFold !== undefined && <FoldPaneButton label="Fold the errand" onPress={onFold} />}
+      <ClosePaneButton label="Close the errand panel" onPress={onClose} />
+    </View>
+  );
+}
+
+/** The back arrow at the head of an open errand's title, which returns to the list. */
+function BackButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  const themed = useBackStyles();
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      hitSlop={6}
+      onPress={onPress}
+      style={({ pressed }) => [themed.control, pressed && themed.controlPressed]}
+    >
+      <Svg
+        fill="none"
+        height={20}
+        stroke={colors.textSecondary}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        viewBox="0 0 24 24"
+        width={20}
+      >
+        <Path d="M15 6l-6 6 6 6" />
+      </Svg>
+    </Pressable>
+  );
+}
+
+const local = StyleSheet.create({
+  buttons: { alignItems: "center", flexDirection: "row", gap: 4 },
+  column: { flex: 1, gap: 8, paddingBottom: 14, paddingHorizontal: paneGutter, paddingTop: 12 },
+  head: { alignItems: "center", flexDirection: "row", gap: 8, justifyContent: "flex-end", paddingBottom: 8 },
+});
+
+const useBackStyles = makeThemedStyles((colors) => ({
+  control: { alignItems: "center", borderRadius: radii.sm, height: 28, justifyContent: "center", width: 28 },
+  controlPressed: { backgroundColor: colors.controlHover },
+}));
