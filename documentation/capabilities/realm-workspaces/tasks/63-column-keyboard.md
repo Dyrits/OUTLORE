@@ -20,8 +20,8 @@ Specification line numbers are those of [the specification](../specifications.md
 
 ## Read and change
 
-- Create `shell/columns/columnFocus.ts` (pure) and `apps/app/test/shell/columnFocus.test.ts`; change `columns/columnHost.tsx`, and `shell/paneStrip.tsx` only if a notch cannot receive focus from outside.
-- Read: `shell/realmSidebar/useFocusReturn.ts` and `useEscapeDismissal` in `shell/realmSidebar/useEscapeKey.ts`.
+- Create `shell/columns/columnFocus.ts` (pure) and `apps/app/test/shell/columnFocus.test.ts`; change `columns/columnHost.tsx`, `shell/panelList/panelList.tsx`, `columns/questColumn.tsx` and `columns/errandColumn.tsx` (each takes a named `focus` prop — where the focus in that column starts — set from `columnFocus`), and `shell/paneStrip.tsx` only if a notch cannot receive focus from outside.
+- Read: `shell/realmSidebar/useFocusReturn.ts`. Do not reuse `useEscapeKey` or `useEscapeDismissal` (`shell/realmSidebar/useEscapeKey.ts`): they listen in the capture phase and stop propagation, so they would swallow an Escape that a comment field, a menu or the terminal needs.
 
 ## Decisions already taken
 
@@ -29,7 +29,7 @@ Specification line numbers are those of [the specification](../specifications.md
 - A panel brought back by a button or notch receives focus.
 - After a fold or a close of column X, focus goes to the first of: X's own left notch; the list notch for X on the last shown column (`Quests` for the quest, `Errands` for the errand); the button that shows X (the channel's quest button, the top bar's errand button). Export this as `returnFocusOf(column, notches)`.
 - Going back from an open quest or errand to its list focuses the row just left.
-- Escape in a column: if one is expanded, end expand; else, in an open quest or errand, go back to its list; else nothing. A menu or dialog above handles Escape first.
+- Escape is new — 0.2.15-Pre-Alpha has no Escape handling for panes — and both of its rules await the owner (blueprint, Open); build the listener, and it does nothing until the owner answers. The listener sits on the document in the **bubble** phase, not the capture phase, and ignores an Escape that an earlier handler already took (`defaultPrevented`, or a mark it checks), an Escape typed while an input (a composer, a search field) or the terminal has focus, and any menu or dialog open above the columns. Otherwise: if a column is expanded, end expand; else, in an open quest or errand, go back to its list; else nothing.
 - Fold has no shortcut of its own.
 
 ## Do not touch
@@ -41,7 +41,7 @@ Specification line numbers are those of [the specification](../specifications.md
 - `bun run typecheck`
 - `bun run test apps/app/test/shell`
 - `bunx biome check apps/app/src/shell apps/app/test/shell`
-- Tests: `returnFocusOf` for a folded channel (its notch), a folded quest with the errand shown (its notch), a folded quest with the errand closed (`Quests`), a closed errand (`Errands`), an expanded or single-column case with neither (the button); the Escape order.
+- Tests: `returnFocusOf` for a folded channel (its notch), a folded quest with the errand shown (its notch), a folded quest with the errand closed (`Quests`), a closed errand (`Errands`), an expanded or single-column case with neither (the button); the Escape order (expand, then back to the list, then nothing); an Escape an input has (the listener does nothing), an Escape a menu took first (`defaultPrevented`: nothing), an Escape the terminal uses (nothing), and an unhandled Escape reaching the listener.
 
 On the live development app:
 

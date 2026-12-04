@@ -27,7 +27,7 @@ Specification line numbers are those of [the specification](../specifications.md
 - View switch kept per device under `outlore:sidebar-view-1`, default Outposts.
 - Crests: the existing `CrestSwitcher` (Icons or Dots), each labelled with its Realm's name; they shrink to a minimum, then scroll.
 - Lore stays on the Workshop menu; the Archive has its own bar button.
-- Sidebar least width 240 (`minRailWidth` in `shell/railStorage.ts`); every row fits it.
+- Sidebar least width 240, set in batch 1 (task 07, `minRailWidth` in `shell/railStorage.ts`); every row fits it.
 
 ## Do not touch
 

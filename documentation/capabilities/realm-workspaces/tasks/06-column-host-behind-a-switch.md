@@ -29,7 +29,7 @@ Specification line numbers are those of [the specification](../specifications.md
 
 - The columns' state is a `ColumnState` of `columns/columnState.ts` (task 60), starting at `initialColumnState`: opening a quest applies `revealedColumn("quest")`, opening an errand `revealedColumn("errand")`, a panel's close button `closedColumn`. No `onFold` or `onExpand` is passed to the columns yet (tasks 62 and 08).
 - A column that has been shown and is in the plan's `away` stays mounted, out of sight.
-- Widths and which columns show come only from `columnPlanOf` with the window width from `useWindowDimensions`; sidebar placement is left as it is (task 07), and `isSidebarShownDocked` says whether it stands docked now.
+- Widths and which columns show come only from `columnPlanOf` with the window width from `useWindowDimensions`; sidebar placement is left as it is (task 07), and `isSidebarShownDocked` says whether it stands docked now. Below 1400 px the plan answers tucked even while a sidebar stands docked; task 07 makes the window follow the plan's answer, so until then that is the one case the columns do not fit behind the switch. Do not change the sidebar's placement here.
 - The channel column is `ChannelPane` with the open quest's Outpost; it is never remounted when the quest or errand changes (give it a key from the Outpost only).
 - Opening an errand from a reply line in the quest opens the errand panel on it. Opening a quest from the channel opens it in the quest panel.
 - Only conversations in shown columns are marked read, with `useShownThreadsRead` and provided to `OpenPanes`; a parked host (Workshop or Ritual form over it) marks nothing and stays mounted.

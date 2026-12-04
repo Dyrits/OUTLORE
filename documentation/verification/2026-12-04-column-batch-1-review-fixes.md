@@ -1,0 +1,17 @@
+# Column batch 1: the five approved tasks and their review fixes
+
+Date: 2026-12-04. Starting point: `90c0cd8c` on `iterate/realm-columns` (the merge of tasks 01, 02, 03, 14 and 15). End state: the same tree plus the review fixes of CHG-0956, uncommitted until the commit that carries this record.
+The tasks' own checks ran as each was built (their errands' reports, journal entries 62 to 71); this record covers the merged tree with the review fixes applied.
+Environment: the owner's Mac (macOS), Bun 1.4.4, run outside a thread's sandbox.
+
+| # | Claim | Evidence | Can the check fail | Verdict |
+| --- | --- | --- | --- | --- |
+| 1 | The merged tree with the fixes typechecks, lints and passes the tests | `bun run typecheck` exit 0 in 7 workspaces; `bunx biome check .` exit 0 with 6 warnings and 1 note, all present before this work; `bun run test`: 573 test files passed, 4 skipped (577); 4,954 tests passed, 28 skipped | Any of the three commands exits non-zero | proven for the checks run |
+| 2 | Each new test fails with its fix or behavior taken out | Mutation checks, each reverted after it failed: removing `!hasSidebar` from `canReplyOf` (C-02, 1 test fails); returning `outpostId: null` from `newRitualButtonTargetOf` (C-04, 3); dropping the `outpostId` spread in `createRequestOf` (C-01 app, 1); passing `outpostId: null` in the service handler (C-01 service, 1); adding a `View` inside the panel list's row button (C-03, 1); keeping the earlier entry on save (T-01, 1); using the store's catching read (T-01, 1); `tripleFrom` 1171, 1156 and 1200 (T-02, 1 each) | The named test passes with the mutation in place | proven |
+| 3 | The review's premises hold | `railStorage.ts` has `minRailWidth = 284`; `useEscapeKey` listens with capture `true` and calls `stopPropagation`; 0.2.15-Pre-Alpha has no Escape handling for panes (only `useSidebarOverlay`), and `revealedPane`/`unfoldedPane` unfold a channel it is pointed at; `errandStarter.tsx` is imported by `phoneErrandStarter.tsx` and `ui/conversationDrag*` by `conversation/replyLine.tsx` and `shell/questListRows.tsx`; `ui/fold.tsx:61` and `shell/questListRows.tsx:83` set `accessibilityState`, which react-native-web does not render | Each named file read at the stated line; the 0.2.15 files read at the tag | proven |
+| 4 | The document fixes keep the specification line numbers the tasks cite valid | The lines the tasks cite (57-70, 79, 84-95, 105, 109-111, 141, 142, 171) hold the same content as before; every edit sits in the Folding section (from line 178) or after the highest cited line | A cited line's content moves | proven |
+| 5 | Links and anchors in the changed documents resolve | The wrap-up link script over the files changed since `90c0cd8c` (35 markdown files): 0 broken | It reported 4 dead anchors before the wrap-up fixed them (2026-12-04) | proven for the changed files |
+
+Unproven: everything a window or a phone would show. No live window was run (the owner's development server on 8081 was left alone); the owner's live checks from tasks 14 and 15 remain: a quest's message has Comment where it had Reply in the wide window, the channel keeps Reply, and the New Ritual button names its Outpost (one tied to no folder included) and is absent on a phone. Windows, Linux, a packaged app and a real release run were not touched.
+
+The five tasks' behaviors as built are described in the errands' reports (journal entries 62, 64, 66, 69, 70 of the quest "Rework Realm UI, live dev server"); their checks are recorded there, not rerun here, apart from the full suite of claim 1.

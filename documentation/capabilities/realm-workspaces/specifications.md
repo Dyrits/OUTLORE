@@ -177,6 +177,7 @@ Human acceptance (the owner's, on a real window and a real phone): the sidebar a
 
 Part of the agreed behavior (CHG-0953, spelled out in CHG-0955); it stands at the end of this document so that the line numbers the tasks cite stay in place.
 Window management is that of the [panes](../conversation-panes/specifications.md#panes) of 0.2.15-Pre-Alpha, applied to the three columns, on the desktop and web from 820 px.
+Two points follow the owner's agreement and not 0.2.15-Pre-Alpha: folds are remembered per Outpost and survive a restart, where 0.2.15 kept them in memory only, as the agreed rule that an Outpost reopens as left, also after a restart, says; and the channel never gives way to the window, following the width table, where 0.2.15 folded the channel first. Escape is new: 0.2.15-Pre-Alpha has no Escape handling for panes, so both of its rules below await the owner ([blueprint](blueprint.md), Open).
 
 A column is **shown**, **folded** by the owner, **given way** because the window has no room for it, or **closed** with its panel's close or hide button.
 A **notch** is a small button on the edge of a shown column.
@@ -196,6 +197,7 @@ A **notch** is a small button on the edge of a shown column.
 
 - The channel's quest-panel button and the errand panel's button read **Hide** while their column is shown, and close it; otherwise they read **Show** and bring it back as it was left, whether it was folded, closed or had given way.
 - Opening a quest, from anywhere, brings the quest panel back unfolded. Opening an errand brings the errand panel back, and the quest panel with it when that was closed; a folded quest panel stays folded.
+- Anything that points at the channel — an Inbox or Chronicle row, a quest's answer, a forwarded link to a channel message or conversation — brings the channel back unfolded, as going to a channel did in 0.2.15-Pre-Alpha. Pressing an Outpost itself reopens it as left, without unfolding a channel that was left folded while something else shows.
 - Opening or switching quests and errands never folds or unfolds the channel.
 
 ### Narrow windows
@@ -206,11 +208,12 @@ A **notch** is a small button on the edge of a shown column.
 
 ### Expand and widths
 
-- **Expand** gives one column all the room of the columns; the sidebar stays as it is. The expanded column has no Expand or Fold, and the others are notches by the rules above.
-- Pressing a notch or a panel's Show button, opening a quest or an errand, switching Outpost, or Escape ends it. Folds are as they were, and Expand is not remembered.
+- **Expand** gives one column all the room of the columns; the sidebar stays as it is. The expanded column has no Expand or Fold; of the other columns, the ones before it become its left notches and the ones after it have none — an expanded channel offers only **New quest** and **Quests**, by the last-shown rules above. Whether an expanded column carries a button that shrinks it back awaits the owner ([blueprint](blueprint.md), Open).
+- Pressing a notch or a panel's Show button, opening a quest or an errand, or switching Outpost ends it; so does Escape, which is new (0.2.15-Pre-Alpha has no Escape for panes) and awaits the owner ([blueprint](blueprint.md), Open). Folds are as they were, and Expand is not remembered.
 - Columns are resized by dragging the edge between them. **Equal widths**, shown while two or more columns are, forgets the dragged widths and leaves folds as they are.
 
 ### What is remembered, and the keyboard
 
 - Each Outpost, and the Borderlands, remembers on this device whether its channel and its quest panel are folded, whether the quest panel is closed, and which of the two panels was brought back last, also after a restart. Whether the errand panel is out is one choice for the device. Another quest opens unfolded; the channel stays as it was left.
 - Every notch and button is reached with Tab, a column's left notches before its content and its right notches after. After a fold or a close, focus moves to what brings the column back.
+- Escape, proposed and awaiting the owner, ends Expand and then goes back from an open quest or errand to its list, and never takes an Escape that an input, a menu, the terminal or an earlier handler already used.

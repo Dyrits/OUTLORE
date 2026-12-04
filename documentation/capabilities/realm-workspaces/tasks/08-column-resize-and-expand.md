@@ -29,8 +29,8 @@ Specification line numbers are those of [the specification](../specifications.md
 - Shares are weights per column kind, one list for the device under `outlore:column-shares-1`. They replace the plan's equal widths over the same total; no shown column goes below 380 px.
 - Only shown columns count. A drag stores the pixel width of each shown column and drops the others; a column with no stored weight takes the mean of the stored ones.
 - A resizer stands between each two neighbouring shown columns. `Equal widths` shows while two or more columns do and forgets the weights; folds stay.
-- Expand: while two or more columns show, pass `onExpand` to the quest and errand columns and put `ExpandPaneButton` before Fold in the channel's `chrome`. It applies `expandedColumn`. The expanded column is alone, so it has no Expand or Fold (its panel's close button stays), and the others are notches (task 62). The sidebar is not touched.
-- Expand ends by a notch, a Show button, opening a quest or errand (all `revealedColumn`), switching Outpost, or Escape (`unexpandedColumns`). It is not saved.
+- Expand: while two or more columns show, pass `onExpand` to the quest and errand columns and put `ExpandPaneButton` before Fold in the channel's `chrome`. It applies `expandedColumn`. The expanded column is alone, so it has no Expand or Fold (its panel's close button stays); of the others, the ones before it become its left notches and the ones after it have none (task 62). The sidebar is not touched.
+- Expand ends by a notch, a Show button, opening a quest or errand (all `revealedColumn`), or switching Outpost; so does Escape (`unexpandedColumns`), which is new — 0.2.15-Pre-Alpha has no Escape for panes — and awaits the owner (blueprint, Open). Expand is not saved.
 
 ## Do not touch
 

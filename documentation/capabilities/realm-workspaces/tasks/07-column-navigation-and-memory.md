@@ -9,7 +9,7 @@ Do not run at the same time as: 06, 08, 09, 62, 63; anything touching `shell/top
 
 ## Outcome
 
-With the switch on: one button at the right of the top bar opens and closes the errand panel and shows a dot when an errand needs the owner; the channel has a button for the quest panel; each Outpost reopens as left, also after a restart; opening a quest from anywhere switches to its Outpost; the sidebar tucks below 1400 px.
+With the switch on: one button at the right of the top bar opens and closes the errand panel and shows a dot when an errand needs the owner; the channel has a button for the quest panel; each Outpost reopens as left, also after a restart; opening a quest from anywhere switches to its Outpost; the sidebar tucks below 1400 px; the wide shell follows the column plan's sidebar answer while the switch is on.
 
 ## Source
 
@@ -21,8 +21,9 @@ Specification line numbers are those of [the specification](../specifications.md
 
 ## Read and change
 
-- Change `shell/columns/columnHost.tsx`, `shell/topBar.tsx` (the errand button), `shell/wideShell.tsx` (when the switch is on, force the floating placement below 1400 px: see `sidebarPlacementOf` in `shell/sidebarMode.ts`).
+- Change `shell/columns/columnHost.tsx`, `shell/topBar.tsx` (the errand button), `shell/wideShell.tsx` (when the switch is on, force the floating placement below 1400 px: see `sidebarPlacementOf` in `shell/sidebarMode.ts`), `shell/railStorage.ts` (`minRailWidth` becomes 240, moved here from task 26; `clampRailWidth` follows).
 - Pass `isSidebarShownDocked` to `columnPlanOf`: false while the owner has the sidebar hidden or as an overlay, whatever the width.
+- While the switch is on, the wide shell follows the plan's `sidebar` answer: below 1400 px the sidebar is tucked whatever the rail was; from 1400 px a docked sidebar takes the plan's returned `sidebarWidth` (the owner's width, never under 240 px at 1400 px) and the window lays the columns out with the plan's `gap`.
 - Create `shell/columns/columnMemory.ts` (pure: what to open for a place, what to save) and `apps/app/test/shell/columnMemory.test.ts`.
 - Use `shell/outpostViews.ts` (task 02); `place.hostKey` is `useRealms().activeRealm.hostId`, `realmId` its `id`.
 
@@ -33,6 +34,7 @@ Specification line numbers are those of [the specification](../specifications.md
 - Errand panel open or closed: one value for the device (`readErrandPanelOpen`). Quest panel shown, folded columns, `lastPanel`, open quest, open errand per quest, channel tab and quest tab: per Outpost. Expanded is never saved.
 - Loading an Outpost builds the `ColumnState` from its view and the device value, then applies `settledColumns`.
 - Opening a quest from anywhere first loads its Outpost's view, then applies `revealedColumn("quest")`: the channel stays folded or not as saved. Opening an errand (reply line, list, Quick open, link) applies `revealedColumn("errand")`.
+- Anything that points at the channel — an Inbox or Chronicle row, a quest's answer, a forwarded link to a channel message or conversation — applies `revealedColumn("channel")`, so the channel shows even when the Outpost was left with it folded (0.2.15-Pre-Alpha unfolded a channel it was pointed at). Pressing an Outpost itself loads its saved view as left and unfolds nothing.
 - Choosing another quest shows that quest's last errand on this device, else the errand list, and does not bring back a closed errand panel.
 - The channel is always the open quest's Outpost.
 - A quest moved to another Outpost while open: the panel returns to its list with `Moved to <name>.` and a button `Go there`.
@@ -48,7 +50,7 @@ Specification line numbers are those of [the specification](../specifications.md
 - `bun run typecheck`
 - `bun run test apps/app/test/shell`
 - `bunx biome check apps/app/src/shell apps/app/test/shell`
-- Tests: save then load from a fresh store reopens the same quest and errand, with the same folded columns and `lastPanel`; a saved state with every column folded loads with one unfolded; a vanished quest or errand is dropped; opening a quest keeps a saved channel fold; choosing another quest leaves a closed errand panel closed; each other rule above that is pure.
+- Tests: save then load from a fresh store reopens the same quest and errand, with the same folded columns and `lastPanel`; a saved state with every column folded loads with one unfolded; a vanished quest or errand is dropped; opening a quest keeps a saved channel fold; choosing another quest leaves a closed errand panel closed; a navigation that points at the channel unfolds a folded one, while pressing the Outpost keeps it; the shell's sidebar width and gap while the switch is on are the plan's; each other rule above that is pure.
 
 On the live development app:
 
