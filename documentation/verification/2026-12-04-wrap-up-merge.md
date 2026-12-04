@@ -28,3 +28,7 @@ Gaps it noted, left as they are:
 - `launcher-copy.log` was tidied by hand (throwaway paths replaced).
 - This machine runs Bun 1.4.3, below the 1.4.4 `package.json` asks for.
 - Claim 5 covers only links in changed documents; the repository holds older broken links, as many before the merge as after.
+
+## Commit ids changed before the first push
+
+After this proof and its reproduction, the unpushed commits were rewritten to remove material from a research note (CHG-0953), and the ids above were moved to the new ones. `git diff` between the old and the new tip showed no difference under `apps`, `packages`, `.github`, `.githooks`, `.agents/hooks`, `package.json` and `bun.lock`: the code proved here is unchanged.

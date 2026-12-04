@@ -20,7 +20,7 @@ Known, not fixed: on Windows and Linux `electron-updater` only offers releases w
 CHG-0931 and CHG-0933 to CHG-0951: the sidebar, three columns, the Outpost as main conversation, a theme gallery and the owner's Crest set are agreed in the [realm-workspaces specifications](capabilities/realm-workspaces/specifications.md) and challenged ([report](research/realm-ui-spec-challenge-2026-12-04.md)).
 The next release is 0.3.1-Experimental, with the accepted update fixes; there is no 0.2.16.
 The [blueprint](capabilities/realm-workspaces/blueprint.md), proposed decision records 0032 to 0035 and 59 [tasks](capabilities/realm-workspaces/tasks/) marked Proposed are written (CHG-0951); the update fixes are built and merged beside them.
-Next, for the owner: approve the task breakdown and confirm the unconfirmed choices listed in CHG-0951 and the blueprint's Open list. Batch order: three columns, sidebar, Outpost as main conversation, themes and Crests, attention from other hosts.
+Next, for the owner: approve the task breakdown and confirm the unconfirmed choices listed in CHG-0951 and the blueprint's Open list. Before batch 1 starts, its design and tasks are revised so that pane folding stays (CHG-0953). Batch order: three columns, sidebar, Outpost as main conversation, themes and Crests, attention from other hosts.
 
 ## Live development server (0.3.1-Experimental) · 2026-12-04 · built, proved with a hidden window, and run by the owner
 

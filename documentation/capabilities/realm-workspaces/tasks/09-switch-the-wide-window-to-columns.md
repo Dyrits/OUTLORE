@@ -1,6 +1,7 @@
 # 09 · Make the columns the wide window; retire the Quests and Errands tabs and the errand starter there
 
 Status: **Proposed, awaiting the owner's approval.**
+Held: to be revised so that pane notches and Fold stay (CHG-0953) before it is started.
 Batch 1 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Balanced**.
 Blocked by: Task 08.

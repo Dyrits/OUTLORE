@@ -1,9 +1,10 @@
 # 13 · Delete the split panes and their saved layouts
 
 Status: **Proposed, awaiting the owner's approval.**
+Held: to be revised so that pane notches and Fold stay (CHG-0953) before it is started.
 Batch 1 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Balanced**.
-Blocked by: Tasks 10, 11, 12. The owner's answer on removing pane notches and Fold (unconfirmed, CHG-0951): if they stay, keep `paneNotches.ts`, `paneStrip.tsx` and the notch parts of `paneChrome.tsx` and report what the columns need instead.
+Blocked by: Tasks 10, 11, 12. Pane notches and Fold stay (CHG-0953): keep `paneNotches.ts`, `paneStrip.tsx` and the notch parts of `paneChrome.tsx`.
 Do not run at the same time as: Everything under `apps/app/src/shell`; run alone.
 
 ## Outcome

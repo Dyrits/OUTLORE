@@ -81,7 +81,7 @@ From top to bottom:
 
 ### Panes and Pins
 
-- On the desktop and wide web the panes are the Outpost's channel, a quest and an errand, at most three, with the rules of [conversation-panes](../conversation-panes/specifications.md) as in 0.2.15-Pre-Alpha except as below. Free splits, split down, dragging to a pane's edge, reopening a closed pane and the pane map are removed.
+- On the desktop and wide web the panes are the Outpost's channel, a quest and an errand, at most three, with the rules of [conversation-panes](../conversation-panes/specifications.md) as in 0.2.15-Pre-Alpha except as below. Free splits, split down, dragging to a pane's edge, reopening a closed pane and the pane map are removed. Folding a pane into a notch at the window's edge stays, as in 0.2.15-Pre-Alpha (CHG-0953).
 - Each Outpost, and the Borderlands, remembers on this device what was open in it.
 - An Outpost can be pinned and reordered by dragging, and pinned Outposts come first in the list. Quests are not pinned. A quest can be moved from one Outpost to another, as it could in 0.2.15-Pre-Alpha.
 - The Outpost's channel (and the Borderlands') is the main conversation: opening or switching quests and errands does not take it away.

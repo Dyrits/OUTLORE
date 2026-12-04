@@ -1,6 +1,7 @@
 # 06 · Draw the three columns in the wide window, behind a development switch
 
 Status: **Proposed, awaiting the owner's approval.**
+Held: to be revised so that pane notches and Fold stay (CHG-0953) before it is started.
 Batch 1 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Heavy**.
 Blocked by: Tasks 01, 02, 04, 05.
