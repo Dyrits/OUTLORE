@@ -1,6 +1,6 @@
 # 16 · Verify batch 1 as a whole and record the evidence
 
-Status: **Proposed, awaiting the owner's approval.**
+Status: **Approved by the owner on 2026-12-04 (CHG-0957).**
 Revised for pane folding on 2026-12-04 (CHG-0955).
 Batch 1 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Balanced**.

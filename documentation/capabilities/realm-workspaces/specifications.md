@@ -1,6 +1,6 @@
 # Realm workspaces
 
-Revised 2026-12-03 and 04 (CHG-0931, CHG-0933 to CHG-0950), for 0.3.1-Experimental: the sidebar, the panes, the themes and the Crest below are agreed and **not yet built** (pane folding designed on 2026-12-04, CHG-0955, under [Folding and notches](#folding-and-notches)); 0.3.0-Experimental still has the splits, Pins of quests, Custom themes and drawn Crests. What is still being settled is in the [draft](draft.md).
+Revised 2026-12-03 and 04 (CHG-0931, CHG-0933 to CHG-0950), for 0.3.1-Experimental: the sidebar, the panes, the themes and the Crest below are agreed and **not yet built** (pane folding designed on 2026-12-04, CHG-0955, its open points settled in CHG-0957, under [Folding and notches](#folding-and-notches)); 0.3.0-Experimental still has the splits, Pins of quests, Custom themes and drawn Crests. What is still being settled is in the [draft](draft.md).
 Status of the first agreement: agreed 2026-12-01 (CHG-0863 to CHG-0868); host service, reactive theme, Crest, Realm sidebar, Quick open, and Arrangement modules are built and unit-tested across five batches (CHG-0870 to CHG-0889), `RealmSidebar` (docked, overlay and Islands), the Crest pill on the desktop and wide web, per-Realm lists and per-(host, Realm) locations are wired into the app (CHG-0890), as is Realm management (creating a Realm, its settings in the Workshop, deleting, restoring and erasing, and lore at the Realm scope, CHG-0893), and the sidebar carries the agreed options-3 look with Quick open mounted on the desktop and wide web (CHG-0891: one usage ring in the header, the floating dock, and the `SearchErrands` errand search), and the split panes, the saved Arrangements and the Pins' pane map are wired on the desktop and wide web (CHG-0892), and the phone layout carries the capability into the narrow shell (CHG-0894: the Realm's side menu with the Crest pill and the Workshop button, the current Realm's Crest in the top bar, the full-screen Quick open sheet, one pane at a time with a sheet listing an Arrangement's panes, and the Android Look following the system), while live desktop and Android checks remain.
 It ships in 0.3.0-Experimental; the changelog's breaking-changes entry (CHG-0907) lists what differs from the earlier releases.
 Open items and proposals are in the [draft](draft.md); the design is in [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md) and [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md).
@@ -171,13 +171,13 @@ Human acceptance (the owner's, on a real window and a real phone): the sidebar a
 - Free splits and saved layouts (removed, 2026-12-03).
 - Custom themes and a Crest builder, for now.
 - Themes that differ in style and not only in color (such as a sketchboard look): wanted later ([backlog](../../backlog.md)).
-- The design of this revision is in the [blueprint](blueprint.md) and its [tasks](tasks/); tasks 01, 02, 03, 14 and 15 are approved (CHG-0954) and the others proposed.
+- The design of this revision is in the [blueprint](blueprint.md) and its [tasks](tasks/); tasks 01, 02, 03, 14 and 15 are approved (CHG-0954), and so are the rest of batch 1, tasks 04 to 13, 16 and 60 to 63 (CHG-0957); the other batches' tasks are proposed.
 
 ## Folding and notches
 
 Part of the agreed behavior (CHG-0953, spelled out in CHG-0955); it stands at the end of this document so that the line numbers the tasks cite stay in place.
 Window management is that of the [panes](../conversation-panes/specifications.md#panes) of 0.2.15-Pre-Alpha, applied to the three columns, on the desktop and web from 820 px.
-Two points follow the owner's agreement and not 0.2.15-Pre-Alpha: folds are remembered per Outpost and survive a restart, where 0.2.15 kept them in memory only, as the agreed rule that an Outpost reopens as left, also after a restart, says; and the channel never gives way to the window, following the width table, where 0.2.15 folded the channel first. Escape is new: 0.2.15-Pre-Alpha has no Escape handling for panes, so both of its rules below await the owner ([blueprint](blueprint.md), Open).
+Two points follow the owner's agreement and not 0.2.15-Pre-Alpha: folds are remembered per Outpost and survive a restart, where 0.2.15 kept them in memory only, as the agreed rule that an Outpost reopens as left, also after a restart, says; and the channel never gives way to the window, following the width table, where 0.2.15 folded the channel first. Escape is new, since 0.2.15-Pre-Alpha has no Escape handling for panes: the owner agreed that it ends Expand and does nothing else in the columns (CHG-0957).
 
 A column is **shown**, **folded** by the owner, **given way** because the window has no room for it, or **closed** with its panel's close or hide button.
 A **notch** is a small button on the edge of a shown column.
@@ -186,10 +186,10 @@ A **notch** is a small button on the edge of a shown column.
 
 - While two or more columns are shown, the head of each (the channel, the quest panel and the errand panel, on a list or an open conversation) has **Expand** and **Fold** buttons. A folded column takes no room: the shown ones share it.
 - A folded or given-way column with a shown column after it is a notch on that column's left edge, with its icon, a state dot, and its name on hover and keyboard focus. Pressing it brings the column back.
-- The last shown column carries notches on its right edge for what hangs from it. The channel has **New quest** and **Quests**; a quest panel with an open quest or Ritual has **Errands**, and no New errand notch, since no button makes an errand. A quest panel on its list and the errand panel have none.
+- The last shown column carries notches on its right edge for what hangs from it. The channel has **New quest** and **Quests**, both kept (CHG-0957); a quest panel with an open quest or Ritual has **Errands**, and no New errand notch, since no button makes an errand. A quest panel on its list and the errand panel have none.
 - **Quests** and **Errands** open that panel on its list, whether it was folded, closed or had given way. Their dot shows the most urgent active quest of the Outpost, or errand of the quest. **New quest** starts a quest and opens it.
-- A folded column with nothing shown after it has no notch of its own: it comes back through the list notch beside it, or through its panel's button, which brings it back as it was left.
-- The errand panel is always the last column, so folding it does what closing it does: it stays out, for every quest, until the owner brings it back.
+- A folded column with nothing shown after it has no notch of its own: it comes back through the list notch beside it, or through its panel's button, which brings it back as it was left (CHG-0957).
+- The errand panel is always the last column, so folding it does what closing it does: it stays out, for every quest, until the owner brings it back. It keeps both its Fold and its close button (CHG-0957).
 - Folding the quest panel leaves the errand panel beside the channel. Closing the quest panel takes the errand panel away with it until the quest panel is back.
 - At least one column is always shown: when closing or folding would leave none, the rightmost folded column that is still on comes back. A column shown alone has no Fold, and closing the quest panel brings a folded channel back.
 
@@ -208,12 +208,12 @@ A **notch** is a small button on the edge of a shown column.
 
 ### Expand and widths
 
-- **Expand** gives one column all the room of the columns; the sidebar stays as it is. The expanded column has no Expand or Fold; of the other columns, the ones before it become its left notches and the ones after it have none — an expanded channel offers only **New quest** and **Quests**, by the last-shown rules above. Whether an expanded column carries a button that shrinks it back awaits the owner ([blueprint](blueprint.md), Open).
-- Pressing a notch or a panel's Show button, opening a quest or an errand, or switching Outpost ends it; so does Escape, which is new (0.2.15-Pre-Alpha has no Escape for panes) and awaits the owner ([blueprint](blueprint.md), Open). Folds are as they were, and Expand is not remembered.
+- **Expand** gives one column all the room of the columns; the sidebar stays as it is. The expanded column has no Expand or Fold: **Shrink** stands in their place at its head and ends the Expand, and its close button stays; of the other columns, the ones before it become its left notches and the ones after it have none — an expanded channel offers only **New quest** and **Quests**, by the last-shown rules above (CHG-0957).
+- **Shrink**, a notch or a panel's Show button, opening a quest or an errand, or switching Outpost ends it; so does Escape (CHG-0957). Folds are as they were, and Expand is not remembered.
 - Columns are resized by dragging the edge between them. **Equal widths**, shown while two or more columns are, forgets the dragged widths and leaves folds as they are.
 
 ### What is remembered, and the keyboard
 
 - Each Outpost, and the Borderlands, remembers on this device whether its channel and its quest panel are folded, whether the quest panel is closed, and which of the two panels was brought back last, also after a restart. Whether the errand panel is out is one choice for the device. Another quest opens unfolded; the channel stays as it was left.
-- Every notch and button is reached with Tab, a column's left notches before its content and its right notches after. After a fold or a close, focus moves to what brings the column back.
-- Escape, proposed and awaiting the owner, ends Expand and then goes back from an open quest or errand to its list, and never takes an Escape that an input, a menu, the terminal or an earlier handler already used.
+- Every notch and button is reached with Tab, a column's left notches before its content and its right notches after. After a fold or a close, focus moves to what brings the column back; after Shrink or Escape ends an Expand, to the Expand button of the column that was expanded.
+- Escape ends Expand and does nothing else in the columns: it does not go back from an open quest or errand to its list, which its back arrow does (CHG-0957). It never takes an Escape that an input, a menu, the terminal or an earlier handler already used.

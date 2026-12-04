@@ -1,6 +1,6 @@
 # 63 · Keyboard order and focus in the columns
 
-Status: **Proposed, awaiting the owner's approval.**
+Status: **Approved by the owner on 2026-12-04 (CHG-0957).**
 Added for pane folding on 2026-12-04 (CHG-0955).
 Batch 1 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Balanced**.
@@ -29,7 +29,7 @@ Specification line numbers are those of [the specification](../specifications.md
 - A panel brought back by a button or notch receives focus.
 - After a fold or a close of column X, focus goes to the first of: X's own left notch; the list notch for X on the last shown column (`Quests` for the quest, `Errands` for the errand); the button that shows X (the channel's quest button, the top bar's errand button). Export this as `returnFocusOf(column, notches)`.
 - Going back from an open quest or errand to its list focuses the row just left.
-- Escape is new — 0.2.15-Pre-Alpha has no Escape handling for panes — and both of its rules await the owner (blueprint, Open); build the listener, and it does nothing until the owner answers. The listener sits on the document in the **bubble** phase, not the capture phase, and ignores an Escape that an earlier handler already took (`defaultPrevented`, or a mark it checks), an Escape typed while an input (a composer, a search field) or the terminal has focus, and any menu or dialog open above the columns. Otherwise: if a column is expanded, end expand; else, in an open quest or errand, go back to its list; else nothing.
+- Escape is new — 0.2.15-Pre-Alpha has no Escape handling for panes — and the owner agreed that it only ends Expand (CHG-0957): it does not go back from an open quest or errand to its list, which the back arrow does. The listener sits on the document in the **bubble** phase, not the capture phase, and ignores an Escape that an earlier handler already took (`defaultPrevented`, or a mark it checks), an Escape typed while an input (a composer, a search field) or the terminal has focus, and any menu or dialog open above the columns. Otherwise: if a column is expanded, end expand (`unexpandedColumns`) and move focus to the Expand button of the column that was expanded; else nothing. Shrink (task 08) ends the Expand the same way and moves focus the same way.
 - Fold has no shortcut of its own.
 
 ## Do not touch
@@ -41,11 +41,11 @@ Specification line numbers are those of [the specification](../specifications.md
 - `bun run typecheck`
 - `bun run test apps/app/test/shell`
 - `bunx biome check apps/app/src/shell apps/app/test/shell`
-- Tests: `returnFocusOf` for a folded channel (its notch), a folded quest with the errand shown (its notch), a folded quest with the errand closed (`Quests`), a closed errand (`Errands`), an expanded or single-column case with neither (the button); the Escape order (expand, then back to the list, then nothing); an Escape an input has (the listener does nothing), an Escape a menu took first (`defaultPrevented`: nothing), an Escape the terminal uses (nothing), and an unhandled Escape reaching the listener.
+- Tests: `returnFocusOf` for a folded channel (its notch), a folded quest with the errand shown (its notch), a folded quest with the errand closed (`Quests`), a closed errand (`Errands`), an expanded or single-column case with neither (the button); Escape ends an Expand and leaves an open quest or errand open (it never goes back to a list); an Escape an input has (the listener does nothing), an Escape a menu took first (`defaultPrevented`: nothing), an Escape the terminal uses (nothing), and an unhandled Escape reaching the listener.
 
 On the live development app:
 
-- Switch on. With Tab, Enter and Escape only: open a quest and an errand, fold each column and bring it back, expand and leave.
+- Switch on. With Tab, Enter and Escape only: open a quest and an errand, fold each column and bring it back, expand, leave by Shrink and by Escape.
 
 ## Rules
 
