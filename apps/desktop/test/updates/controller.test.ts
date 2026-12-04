@@ -225,6 +225,8 @@ describe("returning to the app", () => {
     expect(calls.checks).toBe(1);
     clock.now += 1;
     window.emit("focus");
+    // The focus itself asks: nothing else here starts a look.
+    expect(calls.checks).toBe(2);
     await controller.check();
     expect(calls.checks).toBe(2);
     expect(controller.state().lastCheckedAt).toBe(1_000 + halfAnHour);

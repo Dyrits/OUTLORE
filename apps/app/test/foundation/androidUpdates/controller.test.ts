@@ -303,7 +303,7 @@ describe("the phone's app looking again", () => {
     expect(fakes.requests).toHaveLength(1);
     fakes.world.now += 1;
     fakes.controller.checkIfDue();
-    await fakes.controller.check();
+    // The return itself asks: nothing else here starts a look.
     expect(fakes.requests).toHaveLength(2);
   });
 

@@ -65,6 +65,8 @@
 
 ## Releases
 
+- **A published release is final, and every release raises the number**: a published release is never renamed, re-uploaded or published twice, and each release takes a higher number (`x.y.z`) than every release and version tag before it; the word after the number never counts. The release workflow refuses to publish otherwise.
+  Source: the user, 2026-12-04 (CHG-0971). Reason: renaming 0.3.0-Alpha broke every updater, and for one number the stage words sort by the alphabet, so a new word can look older.
 - **No compatibility promise before the stable release**: until the first stable release, saved data and settings are not guaranteed to carry over from one release to the next, and the README and each release's notes say so.
   Source: the user, 2026-11-13. Reason: the releases so far are prototypes, and users must not expect an upgrade to keep what they saved; compatibility is still kept where it can be (see the Stored data conventions).
 - **Updates keep the host reachable**: installing an update restarts only Outlore, never the computer, and needs no sign-in; a host kept running in the background is reachable again afterwards with nobody at it.

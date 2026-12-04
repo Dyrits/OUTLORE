@@ -223,11 +223,12 @@ Manual builds are also available from the **Artifacts** section of the [desktop 
 | Windows | x64 | `.exe` (NSIS) |
 | Linux | x64 | `.AppImage` |
 
-From 0.1.2-Prototype on, the installed app finds new releases and updates itself (earlier releases cannot): it looks at start and every 6 hours, downloads in the background, and installs only when you press **Restart and update** in the notice or in the Workshop's **Updates** section, where you can also turn checking off.
+From 0.1.2-Prototype on, the installed app finds new releases and updates itself (earlier releases cannot): it looks at start, every 6 hours, and when you come back to it after half an hour, downloads in the background (a newer release replaces one already waiting), and installs only when you press **Restart and update** in the notice or in the Workshop's **Updates** section, where you can also turn checking off.
 The macOS updater checks GitHub's public release list and identifies itself by app name and version.
 On macOS, a prerelease build can find prereleases and a stable build follows stable releases.
 On macOS Outlore replaces its own app after checking the download against the release's `SHA512SUMS.txt`; on Windows and Linux it uses `electron-updater`, which has not been run on those systems yet.
-The Android app checks the same release list and downloads the APK in the background.
+The Android app checks the same release list and downloads the APK in the background; a failed update shows in its top bar.
+On Windows and Linux, `electron-updater` offers only releases whose word after the number is the installed one's (such as `Experimental`).
 On mobile data it waits for **Download anyway**.
 It checks the download against `SHA512SUMS.txt` before offering **Install update**.
 Android then asks you to confirm and accepts the update only when it is signed with the same key as the installed app.
@@ -417,6 +418,9 @@ Pushes to `main` and pull requests targeting it run lint, typechecking, tests, a
 Push a version tag such as `0.2.14-Pre-Alpha` (no `v` prefix) to build macOS arm64 and x64, Windows x64, and Linux x64 installers and publish them on [GitHub Releases](https://github.com/Dyrits/OUTLORE/releases).
 The tag sets the packaged app version (a leading `v`, if present, is dropped); tags containing a hyphen produce prereleases.
 The release is published only after all four installers and the Android app are built and uploaded.
+**Never rename a published release, and always raise the number**: every release takes a higher `x.y.z` than every release and version tag before it, whatever the word after it (for one number the words sort by the alphabet, and renaming a release leaves files whose checksums name the old one, which no updater accepts).
+The workflow [checks this](apps/desktop/scripts/releaseCheck.ts): it refuses a published release or a number not raised before it builds, refuses installers, `SHA512SUMS.txt` or update files that do not match the tag before it uploads, and refuses a draft holding other files before it publishes; the reason is on the run's page.
+A release that must be corrected gets a higher number and a new tag. Renaming on GitHub's own pages cannot be refused by the workflow.
 Installers download directly as `.dmg`, `.exe`, and `.AppImage` files without an extra ZIP wrapper.
 The same tag builds the Android app, the one Expo app built natively (`apps/app`): an `android` job stamps the tag into the app's release, makes the `android/` project with `expo prebuild` (it is generated, not committed), builds the APK with Gradle, and attaches `Outlore-<version>-android.apk`, listed in `SHA512SUMS.txt`, to the release.
 The app has no local service: it pairs with a running host from a pairing code and keeps the pairing in the phone's secure store.
