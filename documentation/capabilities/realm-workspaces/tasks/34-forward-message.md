@@ -29,7 +29,7 @@ Specification line numbers are those of [the specification](../specifications.md
 
 - Tool `forward_message {quests: string[], message?: number}`; this task accepts exactly one id (several answer `Not forwarded: name one quest.` until task 35).
 - Source: an owner message delivered to the running turn; the latest, or the 1-based `message` among them. Never text from the tool call.
-- Target (unconfirmed default): a quest of the caller's own channel, not Fulfilled, not archived, not a Ritual, not being deleted. Else a refusal naming why.
+- Target (agreed, CHG-0954): a quest of the caller's own channel, not Fulfilled, not archived, not a Ritual, not being deleted. Else a refusal naming why.
 - Delivery: an owner message (`sender_kind 'user'`, no sender thread) in the quest's top thread, queued behind a running turn, files copied. It counts in `readOwnerTexts` and makes a quest request whose answer names the channel message.
 - Once per source message. No confirmation and no undo.
 - Table `message_forwards (source_message_id TEXT PRIMARY KEY, mission_id TEXT NOT NULL, target_message_id TEXT NOT NULL, forwarded_at INTEGER NOT NULL)`; column `suggestions.forward_message_id TEXT` (used by task 35).

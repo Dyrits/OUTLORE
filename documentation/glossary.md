@@ -127,6 +127,9 @@ From 0.3.1-Experimental (agreed, not built), the column beside an Outpost's chan
 **Errand panel**:
 From 0.3.1-Experimental (agreed, not built), the column that lists the open quest's errands or shows one of them. [Realm workspaces](capabilities/realm-workspaces/specifications.md#panes-and-pins)
 
+**Notch**:
+A small button on the edge of a pane that brings back a folded pane or column, or opens what hangs from it, such as its list of quests or errands. [Realm workspaces](capabilities/realm-workspaces/specifications.md#folding-and-notches)
+
 **Status view**:
 From 0.3.1-Experimental (agreed, not built), the sidebar view grouping a Realm's quests and errands by status, beside the Outposts view. [Realm workspaces](capabilities/realm-workspaces/specifications.md#the-sidebar-of-a-realm)
 

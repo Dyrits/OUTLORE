@@ -1,6 +1,6 @@
 # Realm workspaces blueprint
 
-Status: design of the 0.3.1-Experimental revision, drafted 2026-12-04 and **not built**, for the [specifications](specifications.md) (CHG-0931 to CHG-0950, in the [0.3.1-Experimental changelog](../../changelog/0.3.1-Experimental.md)).
+Status: design of the 0.3.1-Experimental revision, drafted 2026-12-04 and **not built**, revised the same day for pane folding (CHG-0955), for the [specifications](specifications.md) (CHG-0931 to CHG-0955, in the [0.3.1-Experimental changelog](../../changelog/0.3.1-Experimental.md)).
 It starts from the 0.3.0 code (commit `76bb8d21`), with 0.2.15-Pre-Alpha as the behavior reference for the panes.
 The Realm record, the Outpost rename, Realm lore, connector and Companion scopes, the reactive theme provider, Quick open and Realm management stay as 0.3.0-Experimental built them; the earlier text of this file describes that build and is in git.
 It lives in the host service and the app, inside the parts of the [architecture](../../architecture.md), under [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md), [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md) and the proposed [0032](../../architecture-decision-record/0032-each-realms-borderlands-has-its-own-channel.md), [0033](../../architecture-decision-record/0033-a-channel-shows-requests-as-records-and-takes-quests-words-as-the-quests.md), [0034](../../architecture-decision-record/0034-desktop-and-web-watch-every-paired-host-over-a-light-link.md) and [0035](../../architecture-decision-record/0035-crest-artwork-ships-with-the-app-and-a-realm-stores-its-number.md).
@@ -13,7 +13,7 @@ Under 820 px, and on the phone, today's narrow view stays unless a rule says oth
 
 | Batch | Content | Migration | Size |
 | --- | --- | --- | --- |
-| 1 | Three columns; splits and quest Pins removed | none | large |
+| 1 | Three columns with folding; splits and quest Pins removed | none | large |
 | 2 | Sidebar: Outposts, Status, Inbox, bottom bar; each Realm's Borderlands channel | `0086_realm_borderlands` | large |
 | 3a | Requests and quests' answers in the channel | `0087_quest_answers` | large |
 | 3b | Forwarding | `0088_forwards` | small |
@@ -23,7 +23,7 @@ Under 820 px, and on the phone, today's narrow view stays unless a rule says oth
 | 5 | Dots for other hosts | none | medium |
 
 Each batch leaves the typecheck and the tests green and a usable app under `bun run dev`.
-The batches are broken into tasks `01` to `59` in [tasks](tasks/), proposed and awaiting the owner's approval; while batch 1 is being built, the columns are reached behind a development switch until they replace the splits.
+The batches are broken into tasks `01` to `63` in [tasks](tasks/); batch 1 holds `01` to `16` and `60` to `63`. The owner approved `01`, `02`, `03`, `14` and `15` (CHG-0954); the others are proposed; while batch 1 is being built, the columns are reached behind a development switch until they replace the splits.
 Until its batch, an older part keeps working: the 0.3.0 sidebar through batch 1, writable errands until 3c, drawn Crests and Custom themes until 4.
 
 Each Realm's Borderlands channel is in batch 2, not 3: today one conversation is shared by every Realm (`ensureGuildmaster` keys it `borderlands`), so batch 2's Inbox and Borderlands row would be wrong without it.
@@ -38,16 +38,19 @@ Batch 4 depends on no other batch and may move earlier, but only by renumbering 
 
 ## Batch 1: three columns
 
-Pane notches and Fold of 0.2.15-Pre-Alpha stay (owner, 2026-12-04, CHG-0953). This batch does not design them yet: its column plan and tasks `01`, `06` to `09` and `13` are revised to carry them before any of those starts.
+Pane notches and Fold of 0.2.15-Pre-Alpha stay (owner, 2026-12-04, CHG-0953). The rules are the specification's [Folding and notches](specifications.md#folding-and-notches); the 0.2.15 code they come from is `paneChain.ts`, `paneSession.ts`, `paneNotches.ts` and `paneStrip.tsx` at the tag.
+0.3.0 kept Fold and notches inside its split tree (`shell/arrangement/`, `paneTreeHost.tsx`) and saved folds per quest; the columns replace that tree, and folds are saved per Outpost.
 
 ### Modules
 
-- **Column plan** (`apps/app/src/shell/columns/columnPlan.ts`, new, pure): the one place that holds the [width table](specifications.md#widths). Interface: `columnPlanOf({windowWidth, sidebarWidth, isSidebarShownDocked, islandGap, isQuestPanelShown, isErrandPanelOpen, lastPanel, expanded}) → {sidebar: "docked" | "tucked", sidebarWidth, gap, columns: {kind: "channel" | "quest" | "errand", width}[], isErrandOverQuest}`, with `narrowBelow = 820`, `tripleFrom = 1170`, `dockFrom = 1400` and `minColumnWidth = 380`. Invariants: no column under 380 px; the channel is always a column unless a panel is expanded; from 820 to 1170 px there are two columns, an open errand taking the quest panel's place with a way back. The Islands gap yields before a column does: the gap used is the chosen one capped by what three columns leave (at 1200 px, 15 px). So that a sidebar can stand docked beside three columns from 1400 px, its least width drops from 284 to 240 px, and there it takes 240 px and the gap 4 px, both growing back as the window widens.
-- **Outpost views** (`apps/app/src/shell/outpostViews.ts`, new): what each Outpost, and each Realm's Borderlands, had open on this device. Interface: `load(place)`, `save(place, view)`, `recentQuestIds(place)`, where `place = {hostKey, realmId, outpostId | null}` and `view = {questId, isQuestPanelShown, errandByQuest, channelTab, questTab}`. Whether the errand panel is open is one value for the device. Expanding is not remembered. A quest or errand that no longer exists is dropped on load. It replaces the Arrangement store, for Quick open's recent quests and for the phone's last shown errand too.
-- **Column host** (`apps/app/src/shell/columns/columnHost.tsx`, replacing `paneHost.tsx` and `paneTreeHost.tsx`): draws the planned columns as Islands cards or Flat panes, with resizers between them. Shares are one device-wide list by column, with **Equal widths**, as `sharesOf` and `resizedWeights` of 0.2.15's `paneChain.ts` did.
+- **Column plan** (`apps/app/src/shell/columns/columnPlan.ts`, new, pure): the one place that holds the [width table](specifications.md#widths). Interface: `columnPlanOf({windowWidth, sidebarWidth, isSidebarShownDocked, islandGap, isQuestPanelShown, isErrandPanelOpen, foldedColumns, lastPanel, expanded}) → {sidebar: "docked" | "tucked", sidebarWidth, gap, columns: {kind: "channel" | "quest" | "errand", width}[], away: kind[]}`, with `narrowBelow = 820`, `tripleFrom = 1170`, `dockFrom = 1400` and `minColumnWidth = 380`. `away` names the columns that are on but not shown (folded, given way or hidden by an expanded one), which become notches. Invariants: at least one column; no column under 380 px; the channel gives way to nothing but a fold or an expand; below 1170 px, of the quest and errand columns the one not brought back last gives way when all three are unfolded. A folded column takes no room. Expanding shows one column and leaves the sidebar as it is. The Islands gap yields before a column does: the gap used is the chosen one capped by what three columns leave (at 1200 px, 15 px). So that a sidebar can stand docked beside three columns from 1400 px, its least width drops from 284 to 240 px, and there it takes 240 px and the gap 4 px, both growing back as the window widens.
+- **Column state** (`columns/columnState.ts`, new, pure): what each gesture does to `{isQuestPanelShown, isErrandPanelOpen, foldedColumns: ("channel" | "quest")[], lastPanel, expanded}`: fold, bring back, close, expand, end expand and toggle. It replaces `paneSession.ts` of 0.2.15. The errand column is the last one, so folding it is closing it and it is never listed as folded. Invariant: at least one column that is on stays unfolded.
+- **Column notches** (`columns/columnNotches.ts`, new, pure): which notches stand on which edge of each shown column, from the plan's `columns` and `away`, as `paneNotchesOf` of 0.2.15 did, without the New errand notch. It draws with the existing `paneStrip.tsx` (the notch across the gap between two shown columns, `straddleReachOf`, comes back from the tag), `paneNotches.ts` and `notchMarks.tsx`; `childStatusOf` moves from `arrangement/` to `columns/childStatus.ts`.
+- **Outpost views** (`apps/app/src/shell/outpostViews.ts`, new): what each Outpost, and each Realm's Borderlands, had open on this device. Interface: `load(place)`, `save(place, view)`, `recentQuestIds(place)`, where `place = {hostKey, realmId, outpostId | null}` and `view = {questId, isQuestPanelShown, foldedColumns, lastPanel, errandByQuest, channelTab, questTab}`. Whether the errand panel is open is one value for the device. Expanding is not remembered. A quest or errand that no longer exists is dropped on load. It replaces the Arrangement store, for Quick open's recent quests and for the phone's last shown errand too.
+- **Column host** (`apps/app/src/shell/columns/columnHost.tsx`, replacing `paneHost.tsx` and `paneTreeHost.tsx`): draws the planned columns as Islands cards or Flat panes, with their notches and with resizers between them. A column that was shown and is away stays mounted out of sight, keeping its tab, scroll and draft; only shown conversations are marked read. Shares are one device-wide list by column, with **Equal widths**, as `sharesOf` and `resizedWeights` of 0.2.15's `paneChain.ts` did.
 - **Panel list** (`apps/app/src/shell/panelList/`, new): the list of both panels and, in batch 2, of the Status view. Interface: pure `statusGroupsOf(rows, {shownStatuses, foldedStatuses, search}) → groups` in the urgency order of [mission-tracking](../mission-tracking/specifications.md#mission-state), empty groups left out; a row is title, latest news (the first line of `lastExchange.reply`, 90 characters) and age, with no status dot. Defaults: every status but Archived, Fulfilled folded. Shown and folded statuses are kept per device for each of the three lists.
-- **Quest column** (`columns/questColumn.tsx`): the Outpost's quests as a panel list headed by **New quest**, or one quest with a back arrow, title, mark Fulfilled, menu, expand and close, keeping its Missives, Quest (or Ritual) and Companions tabs. Rituals stay on the channel's Rituals tab, headed by **New Ritual**, and open here. (`quests/questPanel.tsx` and `conversation/questPanelOf.tsx` are the older details column and keep their names; new modules say column.)
-- **Errand column** (`columns/errandColumn.tsx`): the open quest's errands and Ritual runs as a panel list, or one of them with the same header. One button at the right end of the top bar opens and closes it, and shows the quest panel with it when that is hidden; it carries a dot when an errand needs the owner, and the channel's quest-panel button carries one while the quest panel is hidden.
+- **Quest column** (`columns/questColumn.tsx`): the Outpost's quests as a panel list headed by **New quest**, or one quest with a back arrow, title, mark Fulfilled and menu, keeping its Missives, Quest (or Ritual) and Companions tabs. Both have Expand and Fold, when the host offers them, and Close. Rituals stay on the channel's Rituals tab, headed by **New Ritual**, and open here. (`quests/questPanel.tsx` and `conversation/questPanelOf.tsx` are the older details column and keep their names; new modules say column.)
+- **Errand column** (`columns/errandColumn.tsx`): the open quest's errands and Ritual runs as a panel list, or one of them with the same header. One button at the right end of the top bar opens and closes it, and shows the quest panel with it when that is closed; it carries a dot when an errand needs the owner, and the channel's quest-panel button carries one while the quest panel is not shown.
 - **Navigation** (`shell/location.ts`): the channel is always the open quest's Outpost, so opening a quest from anywhere (Quick open, sidebar, Inbox, a link) switches the channel first. `pendingPaneSplit`, `reopenPaneCount` and their events go. A wide window opens on the last Outpost's channel, a first start on the Borderlands; the home screen stays in the narrow view.
 
 ### States
@@ -59,27 +62,32 @@ Pane notches and Fold of 0.2.15-Pre-Alpha stay (owner, 2026-12-04, CHG-0953). Th
 | Open quest or errand deleted or erased | Its list. |
 | Open quest moved to another Outpost | The list, with a line naming the destination that opens it there. |
 | Errand panel open with no quest chosen | "Open a quest to see its errands." |
+| Quest column folded, errand column shown | The quest's notch on the errand column's left edge. |
+| Closing or folding would leave no column | The nearest column before it comes back. |
 | Another quest chosen | That quest's last errand on this device, or its errand list. |
 
 ### Removed
 
-`shell/arrangement/`, `paneTreeHost`, the divider and drop modules (`paneDrag*`, `paneMoves`, `paneMarks`, `paneDividerBar`), `usePaneOpening`, `usePaneCommands`, `usePaneRequests`, `usePaneAsks`, `closedPanes`, the desktop errand starter, the wide window's Quests and Errands tabs, Reply on a message of a quest (wide; Comment stays), the split and reopen shortcuts of Quick open, the Pins section and pane maps, the phone's panes sheet and quest Pins, and the `PinQuest` request with `MissionSummary.pinnedAt`.
+`shell/arrangement/`, `paneTreeHost`, the divider and drop modules (`paneDrag*`, `paneMoves`, `paneMarks`, `paneDividerBar`), the old pane header menu (`paneChrome`) and `paneHostRules`, `usePaneOpening`, `usePaneCommands`, `usePaneRequests`, `usePaneAsks`, `closedPanes`, the desktop errand starter, the wide window's Quests and Errands tabs, Reply on a message of a quest (wide; Comment stays), the split and reopen shortcuts of Quick open, the Pins section and pane maps, the phone's panes sheet and quest Pins, and the `PinQuest` request with `MissionSummary.pinnedAt`.
 `missions.pinned_at` stays in the table, unread.
+`paneStrip.tsx`, `paneNotches.ts`, `notchMarks.tsx` and the Expand and Fold buttons of `ui/questHeaderButtons.tsx` stay for the columns.
 The device deletes the Arrangement records at first start, carrying the recently opened quests into Outpost views.
 A channel's Reply shows on hover, on keyboard focus, and always on touch.
 
 ### Keyboard
 
-Tab order is sidebar, channel, quest column, errand column; an opened panel takes focus and gives it back to the row that opened it; Escape leaves expand, then goes back; each icon button names its target; groups keep `aria-expanded`.
+Tab order is sidebar, channel, quest column, errand column, and in a column its left notches, its content, its right notches; an opened panel takes focus; after a fold or a close, focus moves to what brings the column back (its notch, else the list notch, else the panel's button); going back to a list focuses the row left; Escape leaves expand, then goes back; each icon button and notch names its target; groups keep `aria-expanded`. Fold has no shortcut of its own, as in 0.2.15-Pre-Alpha.
 
 ### Proofs
 
-- `columnPlanOf` over every width from 600 to 2200 px, each Islands gap and Flat: the table's columns, none under 380 px (acceptance 14).
+- `columnPlanOf` over every width from 820 to 2200 px, each Islands gap and Flat and each fold: the table's columns, none under 380 px (acceptance 14).
+- Column state and notches, pure: each gesture, never zero columns, which notch stands where and what it does; no New errand notch.
+- A mounted window: fold, press the notch, expand and Escape keep the drafts; a fold survives a restart (acceptance 4 and 5).
 - A mounted window: switching quests keeps the channel's instance and a typed draft; switching errands keeps the quest's (acceptance 5).
 - Outpost views: save, reload from a fresh store, same open quest and errand; a vanished one is dropped (acceptance 4).
 - A search finds no `arrangement`, `splitDown`, `PinQuest` or `pendingPaneSplit`; the phone's tests pass with the sheet and Pins gone.
 - `apps/desktop/scripts/check-package.ts` looks for text the new window shows ("Borderlands" and "Outposts" in place of "Start a new quest"); a package check runs.
-- Owner: the three columns at 1200 px (the window as it opens), at 1440 px, on a wide screen and narrowed under 1170 px.
+- Owner: the three columns at 1200 px (the window as it opens), at 1440 px, on a wide screen and narrowed under 1170 px; folding, the notches and Expand.
 
 ## Batch 2: sidebar
 
@@ -159,7 +167,7 @@ Proofs: stand-in tasks appear, keep the quest Waiting, clear, and post the answe
 
 - **Theme gallery** (`apps/app/src/foundation/themes/`): one registry of ready-made themes `{name, label, palettes: {light, dark}, style}` holding the seven Classic themes and the added ones. `style` holds corner radii, outline widths and fonts, today the same for all; `makeThemedStyles` receives it and the static `radii`, `outlineOf` and `fonts` imports (87 files for `radii`) move to it, so a later theme can differ in style. A theme is chosen by pressing its preview and applies at once; each theme also names its desktop icon colors. `RealmTheme` becomes `{_tag: "Classic", name}`.
 - **Removed**: `customTokens.ts`, the Custom branch of `deriveTokens.ts`, `backdrop.ts`'s gradient and grain, `realms/appearance/` except the Look rows, theme Undo and Shuffle, the contrast and intensity controls, the drawn Crest (`crestRules.ts`, the hue and emblem editor). The OS Increased Contrast floors stay.
-- **Crest import** (`apps/app/scripts/importCrests.ts <folder>`, run by hand on the owner's set): reads `manifest.json` and `svg/` as data; rejects any element or attribute outside an allow list (no script, no outside reference); removes the blur shadow, which native SVG may not draw; prefixes every id with the Crest's number, since all 500 use the same ids; writes `crest/art/crestArt.generated.ts` (number to SVG text) and `crestIndex.generated.ts` (number, name, family, symbol, shape). The PNGs are not used. The set measured about 1.95 MB of SVG, about 100 KB compressed. Nothing is copied into the repository before the batch, and not before the owner confirms publishing it (the eight Crests embedded in the mockup of 2026-12-04 are confirmed, CHG-0953) ([0035](../../architecture-decision-record/0035-crest-artwork-ships-with-the-app-and-a-realm-stores-its-number.md)).
+- **Crest import** (`apps/app/scripts/importCrests.ts <folder>`, run by hand on the owner's set): reads `manifest.json` and `svg/` as data; rejects any element or attribute outside an allow list (no script, no outside reference); removes the blur shadow, which native SVG may not draw; prefixes every id with the Crest's number, since all 500 use the same ids; writes `crest/art/crestArt.generated.ts` (number to SVG text) and `crestIndex.generated.ts` (number, name, family, symbol, shape). The PNGs are not used. The set measured about 1.95 MB of SVG, about 100 KB compressed. Nothing is copied into the repository before the batch; the owner confirmed that the whole set may be published (CHG-0954) ([0035](../../architecture-decision-record/0035-crest-artwork-ships-with-the-app-and-a-realm-stores-its-number.md)).
 - **Crest view**: `CrestView {number, size}` draws the art, as an image data address on web (which keeps ids apart) and with `react-native-svg` on Android; an unknown number draws the Realm's initial. A thin neutral ring keeps a dark Crest visible. **Crest gallery**: a virtualized grid with a search by name, family or symbol, and Shuffle, used by Create Realm and Realm settings on every app.
 
 `0089_realm_gallery`: `realms.crest_number` with a default (Iskios's), `crest_hue` and `crest_emblem` dropped, and each Custom `theme_json` rewritten to its base. No Crest is carried over (CHG-0943). The device's Realm cards move to a new key; old ones are dropped and refilled on connection.
@@ -189,7 +197,7 @@ Proofs: two services, a request on the unselected one lights its Crest and nothi
 | 1, 7, 9 (migration, rename, archive and erase) | Built; re-run, extended in batch 2 with the Borderlands channel. |
 | 2 (switch recolors, nothing lost) | Built; a mounted window in batches 1 and 4. |
 | 3 (unreachable host) | Built; re-run in batch 5. |
-| 4, 5, 14 | Batch 1. |
+| 4, 5, 14 | Batch 1, folding included. |
 | 6, 10 | Batch 2 (themes and Crest of 10 in batch 4). |
 | 8 | Built; the channel's Realm cut in batch 2. |
 | 11 (Quick open) | Built; recents from Outpost views in batch 1, actions in batch 2. |
@@ -221,7 +229,7 @@ The specification has no numbered criterion for requests, quest answers, forward
 | F7 Inbox | Batch 2; other hosts show a dot (batch 5). |
 | F8 Contradictions | Documents' owners. |
 | F9 Widths | Table kept; gap and sidebar rules, tucked toggle: batches 1 and 2. |
-| F10, F11 States | Batch 1. |
+| F10, F11 States | Batch 1; folding in CHG-0955. |
 | F12 Pins, Crests, data | Batches 1, 2, 4. |
 | F13 Status view | Batches 1 and 2. |
 | F14 Read-only errands | 3c. |
@@ -248,19 +256,11 @@ The specification has no numbered criterion for requests, quest answers, forward
 
 ## Open
 
-The owner was away on 2026-12-04; each of these is designed on the recommended default and is **unconfirmed**.
+The choices of the 2026-12-04 design that no agreement covered were accepted by the owner (CHG-0954) and are in the specification; the removal of pane notches and Fold was the exception, reversed (CHG-0953).
 
-- Each Realm's Borderlands channel is built in batch 2 rather than batch 3.
-- Whether the 500 Crests may be published in the public repository: the design assumes they are the owner's and may be. Publishing cannot be undone, so task `46` still needs the owner's own confirmation.
-- Added themes: three, colors only, named Deep Night, Tide and Parchment, in the directions of Crest Browser's Midnight, Ocean and Linen, with values of Outlore's own; each kept or dropped by the owner from swatches.
-- A Crest's dot leaves unread messages out.
-- The phone's channel shows request cards and quest answers, and its errands' questions go to the quest, with no other change to the phone.
-- Forwarding reaches only quests of the same channel that are not ended.
-- Asides stay writable.
-- An errand's question reaches the owner when its quest cannot take it (a quest that failed, was stopped, fulfilled or archived, or a pair the chatter guard paused).
-- The quest's **Schedule as a Ritual** row stays, as one more way to make a Ritual by hand.
-- The desktop and web rules (no Quests or Errands tab, no errand button, no Reply in a quest, read-only errands) apply from 820 px; a narrower window keeps today's narrow view.
-- Off-topic suggestions and chatter pauses join the Inbox and the channel's request cards.
-- A forward that fits several quests offers at most three.
-- A light link to another host closes after the window has been hidden for 10 minutes and reopens when it shows.
-- A Realm whose Borderlands conversation holds a message counts as holding content: it is archived, not deleted at once.
+Folding (CHG-0955) takes 0.2.15-Pre-Alpha's behavior where no agreement settles a point. The owner has not been asked about these yet, and may change any of them:
+
+- The errand panel keeps both **Fold** and its close button, although on the last column they do the same.
+- The channel's right edge keeps the **New quest** notch, beside the two places for a New quest that the agreements name.
+- A folded column with nothing after it has no notch of its own: **Quests** or **Errands** beside it opens the list, not what was folded; the panel's button brings that back.
+- An expanded column has no button to shrink it (a notch or Escape ends it), and the sidebar stays as it is.

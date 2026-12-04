@@ -1,6 +1,6 @@
 # 02 · Remember on this device what each Outpost had open
 
-Status: **Approved by the owner on 2026-12-04 (CHG-0954).**
+Status: **Approved by the owner on 2026-12-04 (CHG-0954)**; two remembered values added for pane folding the same day (CHG-0955).
 Batch 1 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Light**.
 Blocked by: None
@@ -8,11 +8,12 @@ Do not run at the same time as: None (new files only).
 
 ## Outcome
 
-A tested device store saves and reloads, for each Outpost and each Realm's Borderlands, the open quest, the open errand of each quest, the panel and tab choices, plus the recently opened quests and whether the errand panel is open.
+A tested device store saves and reloads, for each Outpost and each Realm's Borderlands, the open quest, the open errand of each quest, the panel, fold and tab choices, plus the recently opened quests and whether the errand panel is open.
 
 ## Source
 
 - Specification lines 68, 85, 91, 141 (an Outpost comes back as left, also after a restart).
+- Specification, [Folding and notches](../specifications.md#folding-and-notches), What is remembered.
 - Blueprint, Batch 1, **Outpost views**.
 
 Specification line numbers are those of [the specification](../specifications.md) at commit `4d1bf6b4`; they still hold in the current file, which is the one to read.
@@ -26,7 +27,8 @@ Specification line numbers are those of [the specification](../specifications.md
 
 - Keys: `outlore:outpost-views-1` (views and recent quests, one JSON value) and `outlore:errand-panel-1` (`"1"` or `"0"`, default closed).
 - `Place = {hostKey: string; realmId: string; outpostId: string | null}` (null is the Borderlands).
-- `OutpostView = {questId: string | null; isQuestPanelShown: boolean; errandByQuest: Record<string, string>; channelTab: string | null; questTab: string | null}`; default `{questId: null, isQuestPanelShown: true, errandByQuest: {}, channelTab: null, questTab: null}`.
+- `OutpostView = {questId: string | null; isQuestPanelShown: boolean; foldedColumns: ReadonlyArray<"channel" | "quest">; lastPanel: "quest" | "errand"; errandByQuest: Record<string, string>; channelTab: string | null; questTab: string | null}`; default `{questId: null, isQuestPanelShown: true, foldedColumns: [], lastPanel: "quest", errandByQuest: {}, channelTab: null, questTab: null}`.
+- A folded errand column is a closed errand panel, so it is the device value below and never in `foldedColumns`.
 - Exports: `loadOutpostView(place, storage?)`, `saveOutpostView(place, view, storage?)`, `recordRecentQuest(hostKey, questId, storage?)`, `listRecentQuestIds(hostKey, storage?)` (newest first, no duplicates, at most 200 per host), `readErrandPanelOpen(storage?)`, `rememberErrandPanelOpen(isOpen, storage?)`, `createMemoryViewStorage()`.
 - Unreadable or foreign stored text loads as the default and is never thrown. Time is not stored: order in the list is the recency.
 - Expanding a panel is not stored.
@@ -40,7 +42,7 @@ Specification line numbers are those of [the specification](../specifications.md
 - `bun run typecheck`
 - `bun run test apps/app/test/shell/outpostViews.test.ts`
 - `bunx biome check apps/app/src/shell/outpostViews.ts apps/app/test/shell/outpostViews.test.ts`
-- Tests: round trip through a fresh read of the same memory storage; two places never see each other's view; damaged text gives the default; the recent list moves a reopened quest to the front and stops at 200.
+- Tests: round trip through a fresh read of the same memory storage, with a folded channel and `lastPanel` errand; a stored view naming another column in `foldedColumns` loads as the default; two places never see each other's view; damaged text gives the default; the recent list moves a reopened quest to the front and stops at 200.
 
 On the live development app:
 

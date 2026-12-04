@@ -23,7 +23,7 @@ Specification line numbers are those of [the specification](../specifications.md
 
 ## Decisions already taken
 
-- Unconfirmed default: three, colors only, light and dark each: `Deep Night` (blue-black, in the direction of Crest Browser's Midnight), `Tide` (teal, Ocean), `Parchment` (warm paper, Linen).
+- Agreed (CHG-0954): three, each kept or dropped by the owner from samples; colors only, light and dark each: `Deep Night` (blue-black, in the direction of Crest Browser's Midnight), `Tide` (teal, Ocean), `Parchment` (warm paper, Linen).
 - Use no color table or file copied from Crest Browser (its code is MPL) and not the name Crest: derive your own values.
 - State colors untouched.
 

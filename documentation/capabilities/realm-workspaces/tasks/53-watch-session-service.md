@@ -26,7 +26,7 @@ Specification line numbers are those of [the specification](../specifications.md
 ## Decisions already taken
 
 - Result and frame: `{realms: [{id, name, crest, theme, look, position, needsOwner}]}`.
-- `needsOwner` leaves unread messages out (unconfirmed default).
+- `needsOwner` leaves unread messages out (agreed, CHG-0954).
 - A watch session gets no `Changed`, `Draft`, terminal or phone frame, and every request but `WatchRealms` is refused on it.
 - Counts are recomputed at most once every 5 s and only while someone watches; a frame is sent only when the value differs.
 
