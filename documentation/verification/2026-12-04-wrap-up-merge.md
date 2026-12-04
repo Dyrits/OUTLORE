@@ -19,4 +19,12 @@ Overall: not fully proven, because of the unproven items above.
 
 ## Reproduction
 
-Pending.
+A fresh-context reviewer, given this file, reran it on 2026-12-04 at `42dfc554`: claims 1 to 5 matched. It also showed claim 3's script failing with its port held, claim 5's script failing on injected dead links, and the window's address answering when the stand-in started. It did not take the update fixes out again for claim 1.
+
+Gaps it noted, left as they are:
+
+- Claim 4 has no command in the table. The reviewer repeated it with `bun scripts/dev.ts` in `apps/desktop`, a stand-in Electron and an empty throwaway data folder: refused, exit 1, nothing launched.
+- `launcher-copy.sh` exits 0 even when it fails: read its printed lines, and `ended on close: yes` means nothing unless `opened: yes`.
+- `launcher-copy.log` was tidied by hand (throwaway paths replaced).
+- This machine runs Bun 1.4.3, below the 1.4.4 `package.json` asks for.
+- Claim 5 covers only links in changed documents; the repository holds older broken links, as many before the merge as after.
