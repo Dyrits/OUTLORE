@@ -5,6 +5,7 @@ import {
   type RitualScopeEntry,
   RitualScopeOperation,
   startingModel,
+  type WorkspaceId,
 } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
@@ -18,6 +19,7 @@ import { OutpostChooser } from "../outposts/workspaces";
 import { creationRealmIdOf, useRealmListing, useRealms } from "../realms";
 import { Toggle } from "../ui/controls";
 import { Menu } from "../ui/pickers";
+import { outpostSentenceOf } from "./newRitualButton";
 import { RitualCompanionFields } from "./ritualCompanionFields";
 import { createRequestOf } from "./ritualCreate";
 import { isScheduleValid, isValued, scopeOperationLabels } from "./ritualRules";
@@ -31,6 +33,7 @@ import { Part, ScheduleRow } from "./scheduleRow";
  */
 export function RitualForm({
   client,
+  initialOutpostId = null,
   initialWorkspacePath = null,
   onCancel,
   onDone,
@@ -38,6 +41,11 @@ export function RitualForm({
   ritual,
 }: {
   client: ServiceClient;
+  /**
+   * The Outpost the form was opened from, by id, when it is tied to no folder, so no path names it: the Ritual starts
+   * there until the owner chooses a folder. Null when a path or an origin quest names the place.
+   */
+  initialOutpostId?: WorkspaceId | null;
   /** The folder of the outpost a "+ Ritual" was pressed in; the form can change it. */
   initialWorkspacePath?: string | null;
   onCancel: () => void;
@@ -66,6 +74,10 @@ export function RitualForm({
   const [fallbacks, setFallbacks] = useState<ReadonlyArray<Runner>>(ritual?.fallbacks ?? []);
   const [isOn, setIsOn] = useState(ritual?.isOn ?? true);
   const [workspacePath, setWorkspacePath] = useState<string | null>(initialWorkspacePath);
+  // The Outpost named by id, kept only while no folder is chosen: choosing one in the form replaces it.
+  const [outpostId, setOutpostId] = useState<WorkspaceId | null>(
+    initialWorkspacePath === null ? initialOutpostId : null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const canSave =
@@ -94,6 +106,7 @@ export function RitualForm({
                 fallbacks,
                 instruction: instruction.trim(),
                 originMissionId,
+                outpostId,
                 primary,
                 realmId: creationRealmIdOf(realms),
                 requestId: newRequestId(),
@@ -209,9 +222,17 @@ export function RitualForm({
       />
       {ritual === null && originMissionId === null ? (
         <Part name="Outpost">
+          {outpostId !== null && (
+            // The Outpost the form was opened from is named by id, so it shows as nothing chosen below; its own
+            // listing says its name, and a folder still chosen in the form replaces it.
+            <Text style={styles.muted}>{outpostSentenceOf(outpostId, known?.workspaces ?? [])}</Text>
+          )}
           <OutpostChooser
             client={client}
-            onChange={setWorkspacePath}
+            onChange={(path) => {
+              setWorkspacePath(path);
+              setOutpostId(null);
+            }}
             outposts={known?.workspaces ?? []}
             value={workspacePath}
           />

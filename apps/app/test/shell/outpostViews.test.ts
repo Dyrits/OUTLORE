@@ -34,6 +34,28 @@ describe("the view an Outpost keeps on this device", () => {
     expect(loadOutpostView(outpostPlace, storage)).toEqual(openView);
   });
 
+  it("keeps the second of two saves of one place, with no leftover entry for the first", () => {
+    const storage = createMemoryViewStorage();
+    saveOutpostView(outpostPlace, openView, storage);
+    const reopened: OutpostView = { ...openView, channelTab: "quests", questId: "quest-2" };
+    saveOutpostView(outpostPlace, reopened, storage);
+    expect(loadOutpostView(outpostPlace, storage)).toEqual(reopened);
+    const stored = JSON.parse(storage.getItem(outpostViewsStorageKey) ?? "{}");
+    expect(stored.views).toHaveLength(1);
+  });
+
+  it("keeps two places' views and the recent quests in one record, all read back together", () => {
+    const storage = createMemoryViewStorage();
+    const secondPlace: Place = { hostKey: "local", outpostId: "outpost-2", realmId: "iskios" };
+    const secondView: OutpostView = { ...openView, isQuestPanelShown: false, questId: "quest-3" };
+    saveOutpostView(outpostPlace, openView, storage);
+    saveOutpostView(secondPlace, secondView, storage);
+    recordRecentQuest("local", "quest-9", storage);
+    expect(loadOutpostView(outpostPlace, storage)).toEqual(openView);
+    expect(loadOutpostView(secondPlace, storage)).toEqual(secondView);
+    expect(listRecentQuestIds("local", storage)).toEqual(["quest-9"]);
+  });
+
   it("opens with the default view for a place nothing was saved for", () => {
     expect(loadOutpostView(outpostPlace, createMemoryViewStorage())).toEqual({
       channelTab: null,
@@ -91,6 +113,29 @@ describe("the view an Outpost keeps on this device", () => {
     saveOutpostView({ ...outpostPlace, outpostId: "outpost-2" }, openView, refusing);
     expect(loadOutpostView(outpostPlace, storage)).toEqual(openView);
     expect(loadOutpostView({ ...outpostPlace, outpostId: "outpost-2" }, storage)).toEqual(defaultOutpostView);
+  });
+
+  it("writes nothing through the device's own store when its read is refused", () => {
+    // The default store reads with readDeviceItem, which lets a refusal through: a store that cannot say what it holds
+    // is not an empty one, so a save must not replace whatever it may hold.
+    const before = Reflect.get(globalThis, "localStorage");
+    const writes: Array<string> = [];
+    Reflect.set(globalThis, "localStorage", {
+      getItem: () => {
+        throw new Error("refused");
+      },
+      removeItem: () => {},
+      setItem: (key: string, value: string) => {
+        writes.push(`${key}=${value}`);
+      },
+    });
+    try {
+      saveOutpostView(outpostPlace, openView);
+      recordRecentQuest("local", "quest-1");
+    } finally {
+      Reflect.set(globalThis, "localStorage", before);
+    }
+    expect(writes).toEqual([]);
   });
 });
 

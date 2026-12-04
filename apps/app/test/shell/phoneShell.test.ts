@@ -64,7 +64,7 @@ describe("showing or hiding the bar", () => {
     const opened = navigate(start, { id: quest, type: "quest" });
     expect(phoneShellOf(opened, true).hasBar).toBe(false);
     const form = navigate(opened, {
-      target: { kind: "create", originMissionId: null, outpostPath: null },
+      target: { kind: "create", originMissionId: null, outpostId: null, outpostPath: null },
       type: "ritualForm",
     });
     expect(phoneShellOf(form, false).hasBar).toBe(false);
@@ -205,7 +205,7 @@ describe("uncovering the phone's bar", () => {
 
   it("closes a Ritual form and the quest panel still open beneath it", () => {
     const form = navigate(open, {
-      target: { kind: "create", originMissionId: quest, outpostPath: null },
+      target: { kind: "create", originMissionId: quest, outpostId: null, outpostPath: null },
       type: "ritualForm",
     });
     expect(barCoversOf(form, true)).toEqual([{ target: null, type: "ritualForm" }, { type: "closeDetails" }]);

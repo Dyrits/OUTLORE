@@ -126,6 +126,7 @@ describe("scheduling a Ritual from a quest", () => {
       fallbacks: [],
       instruction: "Digest.",
       originMissionId: "quest" as MissionId,
+      outpostId: null,
       primary: runner,
       realmId: null,
       requestId: "req" as never,
@@ -146,6 +147,7 @@ describe("scheduling a Ritual from a quest", () => {
       fallbacks: [],
       instruction: "Digest.",
       originMissionId: null,
+      outpostId: null,
       primary: runner,
       realmId: null,
       requestId: "req" as never,
@@ -157,11 +159,30 @@ describe("scheduling a Ritual from a quest", () => {
     expect(request).not.toHaveProperty("originMissionId");
     expect(request.workspacePath).toBe("/outpost/workspace");
   });
+  it("names an outpost tied to no folder by id, with no realm named beside it", () => {
+    const form = {
+      fallbacks: [],
+      instruction: "Digest.",
+      originMissionId: null,
+      outpostId: "study" as WorkspaceId,
+      primary: runner,
+      requestId: "req" as never,
+      schedule: { _tag: "Daily", time: "07:00" },
+      scope: [],
+      title: "Morning digest",
+      workspacePath: null,
+    } as const;
+    const request = createRequestOf({ ...form, realmId: "lab" as RealmId });
+    expect(request).toMatchObject({ _tag: "CreateRitual", outpostId: "study" });
+    expect(request).not.toHaveProperty("realmId");
+    expect(request.workspacePath).toBeNull();
+  });
   it("names the Realm in view, and names none while no card of the host is known", () => {
     const form = {
       fallbacks: [],
       instruction: "Digest.",
       originMissionId: null,
+      outpostId: null,
       primary: runner,
       requestId: "req" as never,
       schedule: { _tag: "Daily", time: "07:00" },

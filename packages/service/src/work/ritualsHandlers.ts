@@ -6,9 +6,9 @@ import { createRitual, deleteRitual, listRituals, readRitual, updateRitual } fro
 import { runRitual } from "./rituals.ts";
 import { findFolderOutpost } from "./workspaces.ts";
 
-/** The Realm a request for a new Ritual names, or null when it names none or its folder is already an Outpost, whose own Realm applies. */
+/** The Realm a request for a new Ritual names, or null when it names none, names an Outpost by id, or its folder is already an Outpost: its own Realm then applies. */
 const readNamedRealm = Effect.fnUntraced(function* (create: typeof CreateRitual.Type) {
-  if (create.realmId === undefined) return null;
+  if (create.realmId === undefined || create.outpostId !== undefined) return null;
   const isOutpostFolder = create.workspacePath !== null && (yield* findFolderOutpost(create.workspacePath)) !== null;
   return isOutpostFolder ? null : create.realmId;
 });
@@ -28,6 +28,8 @@ export const ritualsHandlers = ({ commands }: Pick<HandlerDependencies, "command
               // The origin quest, when there is one, names the outpost the Ritual lives in (rituals, Creation).
               originMissionId: create.originMissionId ?? null,
               outpost: create.outpost ?? null,
+              // The Outpost the Ritual's channel named by id, when it has no folder to name; the origin quest still wins.
+              outpostId: create.outpostId ?? null,
               primary: create.primary,
               realmId,
               schedule: create.schedule,

@@ -47,8 +47,9 @@ export type PlannedColumn = { readonly kind: ColumnKind; readonly width: number 
 
 /** Where everything goes at one window width: the sidebar, the columns shown, and the columns that are on but away. */
 export type ColumnPlan = {
-  /** The columns that show, from the left. */
+  /** The columns that are on but not shown: folded, given way, or hidden by an expanded one. */
   readonly away: ReadonlyArray<ColumnKind>;
+  /** The columns that show, from the left. */
   readonly columns: ReadonlyArray<PlannedColumn>;
   readonly gap: number;
   readonly sidebar: "docked" | "tucked";

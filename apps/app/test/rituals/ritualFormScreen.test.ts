@@ -1,4 +1,4 @@
-import { type MissionId, Ritual as RitualSchema } from "@outlore/contracts";
+import { type MissionId, Ritual as RitualSchema, type WorkspaceId } from "@outlore/contracts";
 import { Schema } from "effect";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -50,7 +50,12 @@ const screenMarkupOf = (target: Parameters<typeof RitualFormScreen>[0]["target"]
 
 describe("the Ritual form as the conversation area's own screen", () => {
   it("draws a new Ritual over the panes it covers, with a Back and the regular Companion selector", () => {
-    const markup = screenMarkupOf({ kind: "create", originMissionId: null, outpostPath: null });
+    const markup = screenMarkupOf({
+      kind: "create",
+      originMissionId: null,
+      outpostId: null,
+      outpostPath: null,
+    });
     expect(markup).toContain("← Back");
     expect(markup).toContain("New Ritual");
     expect(count(markup, 'aria-label="Search models"')).toBe(1);
@@ -60,9 +65,21 @@ describe("the Ritual form as the conversation area's own screen", () => {
     const markup = screenMarkupOf({
       kind: "create",
       originMissionId: "m_quest" as MissionId,
+      outpostId: null,
       outpostPath: null,
     });
     expect(markup).toContain("This Ritual takes the outpost of the quest it is scheduled from.");
+  });
+
+  it("says which outpost a new Ritual starts in when that outpost has no folder to choose", () => {
+    // The listing the form reads stays pending in static markup, so the sentence falls back to naming no outpost.
+    const markup = screenMarkupOf({
+      kind: "create",
+      originMissionId: null,
+      outpostId: "w_study" as WorkspaceId,
+      outpostPath: null,
+    });
+    expect(markup).toContain("This Ritual starts in the outpost it was made in.");
   });
 
   it("gives every fallback the regular selector, too", () => {

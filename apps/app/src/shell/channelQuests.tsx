@@ -8,6 +8,7 @@ import { useStyles } from "../foundation/styles";
 import { useEnding } from "../foundation/useEnding";
 import { EndingConfirmation } from "../quests/missionActions";
 import { useChannelListing } from "../realms";
+import { newRitualButtonTargetOf } from "../rituals/newRitualButton";
 import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
 import { ArchiveButton } from "../ui/archiveButton";
 import { DoneButton } from "../ui/questHeaderButtons";
@@ -40,16 +41,17 @@ export function ChannelQuests({
   const { open: openRitualForm } = useRitualFormNavigation();
   const showRituals = show === "Rituals";
   const missions = latestFirstOf(inOutpostOf(data?.missions ?? [], outpostId, showRituals ? "Ritual" : "Quest"));
-  // The Outpost's folder, which the Ritual form offers; null in the Borderlands, where no Outpost is named.
-  const outpostPath = data?.workspaces.find((workspace) => workspace.id === outpostId)?.path ?? null;
+  // What the New Ritual button opens: the Outpost the channel belongs to, named by id so one without a folder works too.
+  const ritualTarget = newRitualButtonTargetOf({
+    isTouch,
+    outpostId,
+    workspaces: data?.workspaces ?? [],
+  });
   return (
     <ScrollView contentContainerStyle={[local.list, isTouch && local.touchList]} style={local.page}>
       {!showRituals && <NewReplyCard isDisabled={isStarting} label="New quest" onPress={() => void start()} />}
-      {showRituals && !isTouch && (
-        <NewReplyCard
-          label="New Ritual"
-          onPress={() => openRitualForm({ kind: "create", originMissionId: null, outpostPath })}
-        />
+      {showRituals && ritualTarget !== null && (
+        <NewReplyCard label="New Ritual" onPress={() => openRitualForm(ritualTarget)} />
       )}
       {failure !== null && (
         <Text accessibilityRole="alert" style={styles.error}>

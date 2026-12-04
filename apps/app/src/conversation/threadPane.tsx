@@ -15,7 +15,7 @@ import { takesTurnsIn } from "../rituals/ritualRow";
 import { ChronicleTargetContext, matchesThread } from "./chronicleTarget";
 import { type CompanionsTab, CompanionsTabLayout } from "./companionsTabLayout";
 import { ConversationFailure, ConversationFeed } from "./conversationFeed";
-import { RepliesProvider } from "./replies";
+import { canReplyOf, RepliesProvider } from "./replies";
 import { terminalFolderOf } from "./terminalFolder";
 import { ChatterNotices } from "./threadActions";
 import { ThreadPaneComposer } from "./threadPaneComposer";
@@ -88,7 +88,7 @@ export function ThreadPane({
   const [ritualRunError, setRitualRunError] = useState<string | null>(null);
   // In the wide window a quest's message has no Reply: Comment points the quest at it (0.3.1 design, CHG-0954). The channel keeps its own Reply.
   const hasSidebar = useHasSidebar();
-  const canReply = thread.parentId === null && canTakeTurns && !hasSidebar;
+  const canReply = canReplyOf(thread, canTakeTurns, hasSidebar);
   const parent = detail.threads.find((candidate) => candidate.id === thread.parentId);
   const startReply = (message: { id: MessageId; text: string }) => {
     const existing = conversation.anchors.find((anchor) => anchor.messageId === message.id);

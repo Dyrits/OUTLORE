@@ -235,10 +235,19 @@ describe("rendering a panel list", () => {
 
   it("draws no status dot on its rows", () => {
     const markup = render({ rows: [rowOf("calm", "Resting", now, "Calm quest")] });
-    const row = markup.slice(markup.indexOf('aria-label="Calm quest'));
+    const label = markup.indexOf('aria-label="Calm quest');
+    const row = markup.slice(
+      markup.lastIndexOf("<button", label),
+      markup.indexOf("</button>", label) + "</button>".length,
+    );
+    // The row's whole element structure: a button holding only the title-and-age line. A status dot would be one more
+    // element — a view, a drawing or a pill — and so would fail this match; styles are class names, so only the
+    // structure can say it. The repo's test setup renders static markup and cannot press, so the search field, the
+    // filter and the Clear button are covered by the pure rules their presses call (statusGroupsOf and its neighbours).
+    expect(row).toMatch(
+      /^<button[^>]*><div[^>]*><div dir="auto"[^>]*>Calm quest<\/div><div dir="auto"[^>]*>[^<]*<\/div><\/div><\/button>$/,
+    );
     expect(row).not.toContain('aria-label="Resting"');
-    expect(row).not.toContain("<svg");
-    expect(row).not.toContain("border-radius:999px");
   });
 
   it("says the caller's words when it is given no row", () => {
