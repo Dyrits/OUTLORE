@@ -23,6 +23,8 @@ import { ThreadPane } from "./threadPane";
 export const PaneThread = memo(function PaneThread({
   chrome,
   client,
+  isErrandsTabShown = true,
+  leading,
   listRequest,
   missionId,
   onBack,
@@ -37,6 +39,10 @@ export const PaneThread = memo(function PaneThread({
   /** The fold and close buttons of the pane's header. */
   chrome: ReactNode;
   client: ServiceClient;
+  /** Whether the quest's Errands tab shows; a column that lists the errands itself leaves it out. */
+  isErrandsTabShown?: boolean;
+  /** Drawn at the head of the header's title, before it: the column's back arrow to its list. */
+  leading?: ReactNode;
   /** Each new request from the sidebar or a notch opens the quest's Errands tab. */
   listRequest?: object | undefined;
   missionId: MissionId;
@@ -57,15 +63,20 @@ export const PaneThread = memo(function PaneThread({
   const { data, error } = useServiceQuery(client, { _tag: "ReadMission", missionId, threadId });
   // A query for a newly opened thread answers after the previous one; draw only what matches.
   const detail = data !== null && data.thread.id === threadId ? data : null;
-  const [tab, setTab] = useState<PaneTabName>(() =>
-    initialQuestTabOf({ hasListRequest: listRequest !== undefined, remembered: tabMemory?.current ?? null }),
-  );
+  const [tab, setTab] = useState<PaneTabName>(() => {
+    const openedOn = initialQuestTabOf({
+      hasListRequest: listRequest !== undefined,
+      remembered: tabMemory?.current ?? null,
+    });
+    // A column that leaves the Errands tab out cannot open on it.
+    return !isErrandsTabShown && openedOn === "Errands" ? "Missives" : openedOn;
+  });
   useEffect(() => {
     if (tabMemory !== undefined) tabMemory.current = tab;
   }, [tab, tabMemory]);
   useEffect(() => {
-    if (listRequest !== undefined) setTab("Errands");
-  }, [listRequest]);
+    if (listRequest !== undefined && isErrandsTabShown) setTab("Errands");
+  }, [listRequest, isErrandsTabShown]);
   const target = useContext(ChronicleTargetContext);
   useEffect(() => {
     if (target !== null && matchesThread(target, threadId, detail?.thread.parentId === null)) setTab("Missives");
@@ -127,6 +138,7 @@ export const PaneThread = memo(function PaneThread({
             isCompact={true}
             isInPane
             key={detail.thread.id}
+            leading={leading}
             {...(onBack === undefined ? {} : { onBack })}
             onNewErrand={onNewErrand}
             onOpenBudget={() => pages.openBudget(detail.budgetStop?.scope ?? "Mission")}
@@ -138,7 +150,11 @@ export const PaneThread = memo(function PaneThread({
               <PaneTabs
                 isTouch={onBack !== undefined}
                 names={
-                  isQuest ? ["Missives", detailsName, "Errands", "Companions"] : ["Missives", "Errand", "Companions"]
+                  isQuest
+                    ? isErrandsTabShown
+                      ? ["Missives", detailsName, "Errands", "Companions"]
+                      : ["Missives", detailsName, "Companions"]
+                    : ["Missives", "Errand", "Companions"]
                 }
                 onSelect={setTab}
                 selected={isDetails ? detailsName : tab}

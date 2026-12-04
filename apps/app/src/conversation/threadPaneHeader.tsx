@@ -54,6 +54,7 @@ export function ThreadPaneHeader({
   detail,
   ending,
   isInPane,
+  leading,
   onBack,
   onNewErrand,
   onOpenDetails,
@@ -70,6 +71,8 @@ export function ThreadPaneHeader({
   detail: MissionDetail;
   ending: ReturnType<typeof useEnding>;
   isInPane: boolean;
+  /** Drawn at the head of the title, before it: a column's back arrow to its list. */
+  leading?: ReactNode;
   onBack?: () => void;
   onNewErrand?: () => void;
   onOpenDetails: () => void;
@@ -151,13 +154,16 @@ export function ThreadPaneHeader({
           }
           onBack={onBack}
           title={
-            <ThreadTitle
-              client={client}
-              detail={detail}
-              onOpenMission={onOpenMission}
-              onSelect={onSelect}
-              {...(onShowParent === undefined ? {} : { onShowParent })}
-            />
+            <>
+              {leading}
+              <ThreadTitle
+                client={client}
+                detail={detail}
+                onOpenMission={onOpenMission}
+                onSelect={onSelect}
+                {...(onShowParent === undefined ? {} : { onShowParent })}
+              />
+            </>
           }
         />
       )}
@@ -166,6 +172,7 @@ export function ThreadPaneHeader({
           {onBack === undefined && (
             <>
               <View style={styles.flex}>
+                {leading}
                 <ThreadTitle
                   client={client}
                   detail={detail}

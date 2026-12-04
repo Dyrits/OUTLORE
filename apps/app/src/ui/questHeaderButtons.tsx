@@ -173,6 +173,24 @@ export function ExpandPaneButton({ onPress }: { onPress: () => void }) {
   );
 }
 
+/** Closes the column a pane is, shown as a cross. */
+export function ClosePaneButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [local.panel, pressed && local.panelActive]}
+    >
+      <HeaderIcon color={colors.textSecondary}>
+        <Path d="M6 6l12 12M18 6L6 18" />
+      </HeaderIcon>
+    </Pressable>
+  );
+}
+
 /** Folds a pane toward its strip, shown as a bar and inward chevrons. */
 export function FoldPaneButton({ label, onPress }: { label: string; onPress: () => void }) {
   const { colors } = useTheme();

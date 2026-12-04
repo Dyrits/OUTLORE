@@ -39,6 +39,7 @@ export function ThreadPane({
   onOpenBudget,
   onOpenDetails,
   onBack,
+  leading,
   onNewErrand,
   onShowParent,
 }: {
@@ -48,6 +49,8 @@ export function ThreadPane({
   onShowParent?: () => void;
   /** In a narrow window, which has no sidebar: the header's back chevron, which opens the main menu. */
   onBack?: () => void;
+  /** Drawn at the head of the header's title, before it: a column's back arrow to its list. */
+  leading?: ReactNode;
   /** The buttons at the end of the header of a pane among several: fold and close; none in the quest's own screen. */
   chrome?: ReactNode;
   alternateBody?: ReactNode;
@@ -124,6 +127,7 @@ export function ThreadPane({
             detail={detail}
             ending={ending}
             isInPane={isInPane}
+            leading={leading}
             {...(onBack === undefined ? {} : { onBack })}
             {...(onNewErrand === undefined ? {} : { onNewErrand })}
             canTakeTurns={canTakeTurns}
