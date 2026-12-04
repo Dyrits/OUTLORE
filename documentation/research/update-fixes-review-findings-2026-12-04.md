@@ -1,8 +1,8 @@
 # Update fixes: review findings (2026-12-04)
 
-Outcome (2026-12-04): applied on `iterate/update-fixes` in commit `22413c9f` (CHG-0972, CHG-0973); M-05 and M-11 were not taken. What follows is the record as it was handed over.
+Outcome (2026-12-04): applied on `iterate/update-fixes` in commit `ae86122f` (CHG-0972, CHG-0973); M-05 and M-11 were not taken. What follows is the record as it was handed over.
 
-Branch `iterate/update-fixes`, range `4d1bf6b4..55998e63` (records CHG-0970 and CHG-0971), worktree `.worktrees/rework-realm-ui-live-dev-server-9afa0e94`.
+Branch `iterate/update-fixes`, range `4d1bf6b4..552f3cc2` (records CHG-0970 and CHG-0971), worktree `.worktrees/rework-realm-ui-live-dev-server-9afa0e94`.
 
 Two independent read-only reviews ran on 2026-12-04. The standards review (thread "Review update fixes: standards", 9588fb37-4577-4549-8f65-a1022e7a1b36) checked the code against the repository's conventions; the behavior review (thread "Review update fixes: behavior", ad872cb7-eb57-444d-bbf0-fb61489308fa) checked the changes against what the owner agreed. Neither changed anything; neither found a blocker.
 

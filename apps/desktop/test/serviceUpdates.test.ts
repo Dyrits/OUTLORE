@@ -4,7 +4,14 @@ import { answerServiceUpdates, type ServiceUpdates } from "../src/serviceUpdates
 
 // The service asks the main process about the updater of a host; the main process answers on the same identifier.
 
-const readyStatus: UpdateStatus = { _tag: "Ready", notes: "", pageUrl: "https://example.test/r", version: "0.1.10" };
+const readyStatus: UpdateStatus = {
+  _tag: "Ready",
+  newerFailure: null,
+  newerNote: null,
+  notes: "",
+  pageUrl: "https://example.test/r",
+  version: "0.1.10",
+};
 
 const standIn = (state: UpdateStatus, afterCheck: UpdateStatus = state) => {
   const calls = { checks: 0, installs: 0 };

@@ -1,0 +1,9 @@
+opened: yes
+relaunched after a package source change: yes
+ended on close: yes, exit 0
+port freed: yes
+builds: 1
+launch data=<throwaway folder> url=http://localhost:8097 CI=unset
+launch data=<throwaway folder> url=http://localhost:8097 CI=unset
+Waiting on http://localhost:8097
+Outlore Dev closed; stopping the development server.

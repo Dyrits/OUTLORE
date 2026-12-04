@@ -1,4 +1,4 @@
-import type { HostUpdate as HostUpdateView } from "@outlore/contracts";
+import type { HostUpdate as HostUpdateView, UpdaterStatus } from "@outlore/contracts";
 import { Context, Effect, Layer, Ref } from "effect";
 import { SqlClient } from "effect/sql";
 import { RemoteConfig } from "../remote/index.ts";
@@ -50,6 +50,10 @@ export class HostUpdate extends Context.Service<
   }
 >()("outlore/HostUpdate") {}
 
+/** Where the updater may stand for an armed update to ask it to look: a download already waiting may not be the newest. */
+const shouldLookBeforeInstalling = (status: UpdaterStatus) =>
+  status._tag === "Idle" || status._tag === "Failed" || status._tag === "Ready";
+
 const countRunningTurns = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const rows = yield* sql<{ total: number }>`SELECT COUNT(*) AS total FROM turns WHERE status = 'running'`;
@@ -68,7 +72,8 @@ const make = Effect.gen(function* () {
     if (current.isInstalling && status._tag !== "Failed") {
       return { release, status: { _tag: "Installing", version: current.installingVersion } } satisfies HostUpdateView;
     }
-    if (status._tag === "Idle" && current.isChecking)
+    // A download that already waits is not announced as installing while a newer one is still being looked for.
+    if ((status._tag === "Idle" || status._tag === "Ready") && current.isChecking)
       return { release, status: { _tag: "Checking" } } satisfies HostUpdateView;
     if ((status._tag === "Idle" || status._tag === "Ready") && !current.isArmed && current.failure !== null) {
       return { release, status: { _tag: "Failed", message: current.failure } } satisfies HostUpdateView;
@@ -96,10 +101,13 @@ const make = Effect.gen(function* () {
       isInstalling: false,
     }));
 
-  /** Checks if needed, then waits until the update is ready and no turn is running, and installs it. */
+  /**
+   * Looks for the newest release, also when one is already downloaded and waiting, then waits until it is ready and
+   * no turn is running, and installs it.
+   */
   const run = Effect.gen(function* () {
     let status = yield* updater.state;
-    if (status._tag === "Idle" || status._tag === "Failed") status = yield* updater.check;
+    if (shouldLookBeforeInstalling(status)) status = yield* updater.check;
     yield* Ref.update(progress, (current) => ({ ...current, isChecking: false }));
     for (;;) {
       if (status._tag === "Ready") {
@@ -132,7 +140,7 @@ const make = Effect.gen(function* () {
     yield* Ref.set(progress, {
       ...initial,
       isArmed: true,
-      isChecking: status._tag === "Idle" || status._tag === "Failed",
+      isChecking: shouldLookBeforeInstalling(status),
       isForced,
     });
     yield* Effect.forkIn(run, scope);

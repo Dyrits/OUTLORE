@@ -1,25 +1,17 @@
-import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync } from "node:fs";
-import { createServer, type Server } from "node:http";
-import { tmpdir } from "node:os";
+import { chmodSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createMacUpdater } from "../../src/updates/macUpdater.ts";
 import type { SwapPlan } from "../../src/updates/swap.ts";
+import { closeServers, disk, hashOf, installation, serve } from "../fixtures/macUpdater.ts";
 
-const servers: Server[] = [];
-afterEach(() => {
-  for (const server of servers.splice(0)) server.close();
-});
-
-const disk = Buffer.from("a disk image".repeat(1000));
-const hashOf = (content: Buffer) => createHash("sha512").update(content).digest("hex");
+afterEach(closeServers);
 
 /** A local stand-in for GitHub's release list and the files of one release. */
 const github = async (options: { sums?: string; tag?: string } = {}) => {
   const tag = options.tag ?? "0.1.2-Prototype";
   let base = "";
-  const server = createServer((request, response) => {
+  base = await serve((request, response) => {
     const send = (body: string | Buffer, type = "application/json") => {
       response.writeHead(200, { "content-length": Buffer.byteLength(body), "content-type": type });
       response.end(body);
@@ -48,17 +40,7 @@ const github = async (options: { sums?: string; tag?: string } = {}) => {
       response.end();
     }
   });
-  servers.push(server);
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const address = server.address();
-  base = `http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}`;
   return base;
-};
-
-const installation = () => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "outlore-mac-updater-")));
-  mkdirSync(join(root, "Applications", "Outlore.app"), { recursive: true });
-  return { bundle: join(root, "Applications", "Outlore.app"), folder: join(root, "updates"), root };
 };
 
 const updaterOf = async (options: { sums?: string; version?: string; tag?: string } = {}, place = installation()) => {

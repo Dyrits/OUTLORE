@@ -29,6 +29,18 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.4"
+      # Refused here, before the builds: a release already published, or a number that was not raised.
+      - name: Check the tag can be released
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          gh release list --limit 1000 --json tagName,isDraft > "$RUNNER_TEMP/releases.json"
+          gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/" --jq '.[].ref' > "$RUNNER_TEMP/tags.txt"
+          bun apps/desktop/scripts/check-release.ts tag "$RELEASE_TAG" "$RUNNER_TEMP/releases.json" "$RUNNER_TEMP/tags.txt"
       - run: bun install --frozen-lockfile
       - run: bun run check
       - run: bun run typecheck
@@ -235,6 +247,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      # The checks a release passes before it is published live in the repository.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
       - uses: actions/download-artifact@v8
         with:
           pattern: Outlore-*
@@ -252,25 +271,28 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
+          # A published release is never touched, renamed or published twice; its number is higher than all before.
+          gh release list --limit 1000 --json tagName,isDraft > "$RUNNER_TEMP/releases.json"
+          gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/" --jq '.[].ref' > "$RUNNER_TEMP/tags.txt"
+          bun apps/desktop/scripts/check-release.ts tag "$RELEASE_TAG" "$RUNNER_TEMP/releases.json" "$RUNNER_TEMP/tags.txt"
           # Publish only after every platform succeeded and every installer is present.
+          shopt -s nullglob
           files=(installers/*.dmg installers/*.exe installers/*.AppImage installers/*.apk)
-          [[ ${#files[@]} -eq 5 ]]
-          for file in "${files[@]}"; do test -s "$file"; done
           # The Windows and Linux update files, and the checksums the installed macOS app checks its download against.
           updates=(installers/latest*.yml)
-          test "${#updates[@]}" -eq 2
-          for file in "${updates[@]}"; do test -s "$file"; done
           (cd installers && sha512sum -- *.dmg *.exe *.AppImage *.apk > SHA512SUMS.txt)
-          test -s installers/SHA512SUMS.txt
+          # Names, checksums and update files all belong to this tag, or nothing is uploaded.
+          bun apps/desktop/scripts/check-release.ts files "$RELEASE_TAG" installers
           isPrerelease=false
           if [[ "$RELEASE_TAG" == *-* ]]; then isPrerelease=true; fi
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            # A failed upload can resume its draft; published releases stay immutable.
-            test "$(gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft')" = true
-          else
+          # A failed upload can resume its draft.
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release create "$RELEASE_TAG" --verify-tag --generate-notes --draft --prerelease="$isPrerelease"
           fi
           gh release upload "$RELEASE_TAG" "${files[@]}" "${updates[@]}" installers/SHA512SUMS.txt --clobber
+          # The draft holds exactly these files, and nothing an earlier run or a rename left there.
+          gh release view "$RELEASE_TAG" --json assets > "$RUNNER_TEMP/draft.json"
+          bun apps/desktop/scripts/check-release.ts assets "$RELEASE_TAG" installers "$RUNNER_TEMP/draft.json"
           gh release edit "$RELEASE_TAG" --draft=false --prerelease="$isPrerelease"
 
   relay:

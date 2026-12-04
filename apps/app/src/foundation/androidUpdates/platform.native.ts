@@ -18,7 +18,13 @@ type InstallerModule = {
   };
   canInstallPackages(): boolean;
   discard(fileName: string): Promise<void>;
-  download(url: string, fileName: string, userAgent: string, shouldAllowMetered: boolean): Promise<string>;
+  download(
+    url: string,
+    fileName: string,
+    userAgent: string,
+    shouldAllowMetered: boolean,
+    keptFileName: string | null,
+  ): Promise<string>;
   install(fileName: string): Promise<void>;
   isNetworkMetered(): boolean;
   isStoreInstall(): boolean;
@@ -31,12 +37,12 @@ const installerOf = (native: InstallerModule): AndroidInstaller => ({
   allowInstalling: () => native.openInstallSettings(),
   canInstallPackages: () => native.canInstallPackages(),
   discard: (fileName) => native.discard(fileName),
-  download: async ({ shouldAllowMetered, fileName, url, userAgent }, onProgress) => {
+  download: async ({ shouldAllowMetered, fileName, keptFileName, url, userAgent }, onProgress) => {
     const subscription = native.addListener("onDownloadProgress", (event) => {
       if (event.fileName === fileName) onProgress(event.percent);
     });
     try {
-      return await native.download(url, fileName, userAgent, shouldAllowMetered);
+      return await native.download(url, fileName, userAgent, shouldAllowMetered, keptFileName);
     } finally {
       subscription.remove();
     }

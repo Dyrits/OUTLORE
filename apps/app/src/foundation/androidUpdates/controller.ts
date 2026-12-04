@@ -1,36 +1,46 @@
-import {
-  type AppUpdateSettings,
-  checksumsOf,
-  chooseReleaseFor,
-  type FoundRelease,
-  listingsOf,
-  plainNotesOf,
-} from "@outlore/contracts";
+import type { AppUpdateSettings, FoundRelease } from "@outlore/contracts";
+import { canLookPast, isNewerVersion, isReturnCheckDue } from "@outlore/contracts";
 import { messageOf } from "../client";
 import type { UpdateState, UpdateStatus } from "../updateState";
-import { type AndroidUpdateOptions, checkIntervalMilliseconds } from "./controllerTypes";
-import { availableOf, hostOf, RequestFailure } from "./releaseStatus";
+import { type AndroidUpdateOptions, checkIntervalMilliseconds, type WaitingUpdate } from "./controllerTypes";
+import { createReleaseReader, type ReleaseReader } from "./releaseReader";
+import {
+  apkRequestOf,
+  availableOf,
+  listedHashOf,
+  meteredNoteOf,
+  type NewerLookNote,
+  noteOfFailedDownload,
+  readyAgainOf,
+  readyOf,
+  requireListedHash,
+  statusOfFailedDownload,
+} from "./releaseStatus";
 
 // The installer and option types live in their own file; they are re-exported so the controller stays the one import.
 export { type AndroidInstaller, type AndroidUpdateOptions, checkIntervalMilliseconds } from "./controllerTypes";
 
 /**
  * Owns what the phone's app knows about its updates: whether checking is on, when it last checked, and where an update
- * stands. As on the desktop it checks at start and every six hours and never installs until asked; unlike it, a
- * release found on mobile data waits for the owner before it downloads (app-updates, The Android app).
+ * stands. As on the desktop it checks at start, every six hours, and when the owner returns after half an hour, goes on
+ * looking while an update waits so a newer one replaces it, and never installs until asked; unlike it, a release found
+ * on mobile data waits for the owner before it downloads (app-updates, The Android app).
  */
 export class AndroidUpdateController {
   private readonly listeners = new Set<(state: UpdateState) => void>();
   private found: FoundRelease | null = null;
-  private requestAbort: AbortController | null = null;
-  /** Why a newer release could not be used, from the last check. */
-  private note: string | null = null;
+  /** The file Android's confirmation was last opened for: the app never learns when the owner has answered it. */
+  private handedToAndroid: string | null = null;
+  /** How often an install was asked for, so a replacement download never starts under one. */
+  private installs = 0;
+  private readonly reader: ReleaseReader;
   private running: Promise<void> | null = null;
   private settings: AppUpdateSettings;
   private status: UpdateStatus;
   private stopRepeating: (() => void) | null = null;
 
   constructor(private readonly options: AndroidUpdateOptions) {
+    this.reader = createReleaseReader(options);
     try {
       this.settings = options.settings.read();
     } catch (reason) {
@@ -68,22 +78,16 @@ export class AndroidUpdateController {
     void this.check();
   }
 
-  /** Checks on return to the foreground if the app was suspended when the next check was due. */
+  /** Looks again on return to the foreground when the last look ended half an hour ago or more. */
   checkIfDue() {
-    const lastCheck = this.settings.lastCheckedAt;
-    if (lastCheck === null || this.options.now() - lastCheck >= checkIntervalMilliseconds) void this.check();
+    if (isReturnCheckDue(this.settings.lastCheckedAt, this.options.now())) void this.check();
   }
 
-  /**
-   * Looks for a newer release now. Does nothing, and asks no one, while checking is off or an update is under way or
-   * ready. A release offered on mobile data is looked at again, so it downloads once the phone is on Wi-Fi.
-   */
+  /** Looks for a newer release now, also past one that waits. Asks no one while checking is off or an update is under way. */
   check(): Promise<UpdateState> {
-    const { _tag: tag } = this.status;
-    const canCheck = tag === "Idle" || tag === "Failed" || tag === "Available";
     if (!this.settings.isEnabled) return Promise.resolve(this.state());
     if (this.running !== null) return this.running.then(() => this.state());
-    if (!canCheck) return Promise.resolve(this.state());
+    if (!canLookPast(this.status)) return Promise.resolve(this.state());
     this.running ??= this.run().finally(() => {
       this.running = null;
     });
@@ -96,7 +100,7 @@ export class AndroidUpdateController {
     this.options.settings.write(next);
     this.settings = next;
     if (!isEnabled) {
-      this.requestAbort?.abort();
+      this.reader.abort();
       this.stopRepeating?.();
       this.stopRepeating = null;
       this.publish();
@@ -133,7 +137,9 @@ export class AndroidUpdateController {
     const ready = this.status;
     if (!this.options.installer.canInstallPackages())
       throw new Error("Android has not been told to allow Outlore to install updates yet.");
-    await this.options.installer.install(this.found.installer.name).catch((reason: unknown) => {
+    this.installs++;
+    this.handedToAndroid = this.found.installer.name;
+    await this.options.installer.install(this.handedToAndroid).catch((reason: unknown) => {
       this.status = { _tag: "Failed", message: messageOf(reason), pageUrl: ready.pageUrl };
       this.publish();
       throw reason;
@@ -141,22 +147,31 @@ export class AndroidUpdateController {
   }
 
   private async run() {
-    this.status = { _tag: "Checking" };
-    this.publish();
-    try {
+    // An update that waits stays ready to install while a newer one is looked for.
+    const waiting: WaitingUpdate | null =
+      this.status._tag === "Ready" && this.found !== null
+        ? { installsBefore: this.installs, release: this.found, status: this.status }
+        : null;
+    if (waiting === null) {
       this.found = null;
-      const found = await this.find();
-      if (found === null) {
-        this.status = { _tag: "Idle", note: this.note };
-      } else {
+      this.status = { _tag: "Checking" };
+      this.publish();
+    }
+    try {
+      const { note, release: found } = await this.reader.find();
+      if (waiting !== null) await this.replace(waiting, found);
+      else if (found === null) this.status = { _tag: "Idle", note };
+      else {
         this.found = found;
         if (!this.settings.isEnabled || this.options.installer.isNetworkMetered()) this.status = availableOf(found);
         else await this.fetchApk(found, false);
       }
     } catch (reason) {
-      this.status = this.settings.isEnabled
-        ? { _tag: "Failed", message: messageOf(reason), pageUrl: null }
-        : { _tag: "Idle", note: null };
+      if (waiting !== null) this.keep(waiting, this.noteWhileOnOf({ newerFailure: messageOf(reason) }));
+      else
+        this.status = this.settings.isEnabled
+          ? { _tag: "Failed", message: messageOf(reason), pageUrl: null }
+          : { _tag: "Idle", note: null };
     }
     this.settings = { ...this.settings, lastCheckedAt: this.options.now() };
     try {
@@ -167,83 +182,66 @@ export class AndroidUpdateController {
     this.publish();
   }
 
-  /** The newest newer release with an APK and checksums, or null with the reason in `note`. */
-  private async find(): Promise<FoundRelease | null> {
-    const { currentVersion, releasesUrl } = this.options;
-    const listings = listingsOf(
-      await this.request(releasesUrl, { Accept: "application/vnd.github+json" }, (response) => response.json()),
-    );
-    const choice = chooseReleaseFor(listings, currentVersion, (number) => `Outlore-${number}-android.apk`);
-    this.note = choice._tag === "None" ? choice.reason : null;
-    if (choice._tag === "None") return null;
-    return { ...choice.release, notes: plainNotesOf(choice.release.notes) };
+  /** Goes on from a look made while an update waits: only a newer release takes its place, and only on Wi-Fi. */
+  private async replace(waiting: WaitingUpdate, found: FoundRelease | null) {
+    if (!this.settings.isEnabled || found === null || !isNewerVersion(found.version, waiting.release.version))
+      return this.keep(waiting);
+    if (this.options.installer.isNetworkMetered()) return this.keep(waiting, meteredNoteOf(found.version));
+    await this.fetchApk(found, false, waiting);
   }
 
-  private async request<Result>(
-    url: string,
-    headers: Record<string, string>,
-    read: (response: Response) => Promise<Result>,
-  ) {
-    const abort = new AbortController();
-    this.requestAbort = abort;
-    const timeout = setTimeout(() => abort.abort(), 30_000);
-    try {
-      const response = await this.options.fetch(url, {
-        credentials: "omit",
-        headers: { ...headers, "User-Agent": `Outlore/${this.options.currentVersion}` },
-        signal: abort.signal,
-      });
-      if (!response.ok) throw new RequestFailure(`GitHub answered ${response.status} for ${hostOf(url)}.`);
-      return await read(response);
-    } catch (reason) {
-      if (reason instanceof RequestFailure) throw reason;
-      throw new RequestFailure(`Could not read ${hostOf(url)}: ${messageOf(reason)}`);
-    } finally {
-      clearTimeout(timeout);
-      this.requestAbort = null;
-    }
+  /** Leaves the waiting update ready, saying what became of the look for a newer one. */
+  private keep(waiting: WaitingUpdate, note: NewerLookNote = {}) {
+    this.found = waiting.release;
+    this.status = readyAgainOf(waiting.status, note);
   }
 
-  /** Downloads the APK and keeps it only when its hash is the one the release lists. */
-  private async fetchApk(release: FoundRelease, shouldAllowMetered: boolean) {
+  /** What a look has to say beside a waiting update; nothing once the owner has turned looking off. */
+  private noteWhileOnOf(note: NewerLookNote): NewerLookNote {
+    return this.settings.isEnabled ? note : {};
+  }
+
+  /**
+   * Downloads the APK and keeps it only when its hash is the one the release lists. As a replacement for a waiting
+   * update, it leaves that one ready unless the new file arrives whole, which is when Android's side removes it.
+   */
+  private async fetchApk(release: FoundRelease, shouldAllowMetered: boolean, waiting: WaitingUpdate | null = null) {
     const { installer } = this.options;
     const fileName = release.installer.name;
-    this.status = { _tag: "Downloading", percent: 0, version: release.version };
-    this.publish();
+    const showDownloading = (percent: number) => {
+      this.status = { _tag: "Downloading", percent, version: release.version };
+      this.publish();
+    };
+    if (waiting === null) showDownloading(0);
+    /** Whether the new file arrived whole, which removes the waiting one unless Android's confirmation was opened for it. */
+    let hasReplacedFiles = false;
     try {
-      const sums = checksumsOf(await this.request(release.sumsUrl, {}, (response) => response.text()));
+      const sums = await this.reader.checksums(release.sumsUrl);
       if (!this.settings.isEnabled) {
-        this.status = availableOf(release);
+        if (waiting === null) this.status = availableOf(release);
+        else this.keep(waiting);
         return;
       }
-      const sha512 = sums.get(fileName);
-      if (sha512 === undefined)
-        throw new RequestFailure(`The checksums of release ${release.version} list no ${fileName}.`);
-      const hash = await installer.download(
-        {
-          fileName,
-          shouldAllowMetered,
-          url: release.installer.url,
-          userAgent: `Outlore/${this.options.currentVersion}`,
-        },
-        (percent) => {
-          this.status = { _tag: "Downloading", percent, version: release.version };
-          this.publish();
-        },
-      );
-      if (hash.toLowerCase() !== sha512) {
-        throw new RequestFailure(
-          `The downloaded ${fileName} does not match the checksum of release ${release.version}, so it was deleted.`,
-        );
+      const sha512 = listedHashOf(sums, release);
+      if (waiting !== null) {
+        // Android may still be reading the waiting file: the replacement waits for the next look.
+        if (this.installs !== waiting.installsBefore) return this.keep(waiting);
+        this.found = release;
+        showDownloading(0);
       }
-      this.status = { _tag: "Ready", notes: release.notes, pageUrl: release.pageUrl, version: release.version };
+      const request = { keptFileName: this.handedToAndroid, shouldAllowMetered };
+      const hash = await installer.download(
+        apkRequestOf(release, this.options.currentVersion, request),
+        showDownloading,
+      );
+      hasReplacedFiles = true;
+      requireListedHash(hash, sha512, release);
+      this.status = readyOf(release);
     } catch (reason) {
       await installer.discard(fileName).catch(() => void 0);
-      const isMeteredError = reason instanceof Error && "code" in reason && reason.code === "ERR_METERED";
-      this.status =
-        !this.settings.isEnabled || isMeteredError
-          ? availableOf(release)
-          : { _tag: "Failed", message: messageOf(reason), pageUrl: release.pageUrl };
+      if (waiting !== null && (!hasReplacedFiles || waiting.release.installer.name === this.handedToAndroid))
+        this.keep(waiting, this.noteWhileOnOf(noteOfFailedDownload(reason, release.version)));
+      else this.status = statusOfFailedDownload(reason, release, this.settings.isEnabled);
     } finally {
       this.publish();
     }

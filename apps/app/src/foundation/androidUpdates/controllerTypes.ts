@@ -1,4 +1,5 @@
-import type { AppUpdateSettings } from "@outlore/contracts";
+import type { AppUpdateSettings, FoundRelease } from "@outlore/contracts";
+import type { UpdateStatus } from "../updateState";
 
 /** How often a running app looks for a new release, as on the desktop. */
 export const checkIntervalMilliseconds = 6 * 60 * 60 * 1000;
@@ -10,11 +11,16 @@ export type AndroidInstaller = {
   readonly canInstallPackages: () => boolean;
   /** Deletes a downloaded file. */
   readonly discard: (fileName: string) => Promise<void>;
-  /** Downloads a file into the app's private folder and returns its SHA-512 as hex, reporting how much has arrived. */
+  /**
+   * Downloads a file into the app's private folder and returns its SHA-512 as hex, reporting how much has arrived.
+   * A download that fails leaves the other files there; one that completes deletes them, all but `keptFileName`.
+   */
   readonly download: (
     request: {
       readonly shouldAllowMetered: boolean;
       readonly fileName: string;
+      /** The file Android's install confirmation was last opened for, which may still be open; null when none was. */
+      readonly keptFileName: string | null;
       readonly url: string;
       readonly userAgent: string;
     },
@@ -40,4 +46,11 @@ export type AndroidUpdateOptions = {
   /** Runs `run` every `milliseconds` until the returned function is called. */
   readonly repeat: (run: () => void, milliseconds: number) => () => void;
   readonly settings: { readonly read: () => AppUpdateSettings; readonly write: (settings: AppUpdateSettings) => void };
+};
+
+/** A release downloaded and waiting, as it stood when a look for a newer one began. */
+export type WaitingUpdate = {
+  readonly installsBefore: number;
+  readonly release: FoundRelease;
+  readonly status: Extract<UpdateStatus, { _tag: "Ready" }>;
 };

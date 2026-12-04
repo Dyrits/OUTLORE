@@ -1,76 +1,11 @@
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import type { UpdaterStatus } from "@outlore/contracts";
-import { Effect, Layer, Ref } from "effect";
-import { SqlClient } from "effect/sql";
-import { TestClock } from "effect/testing";
-import { fakeHarnessLayer, Service, serviceLayer } from "../../src/index.ts";
-import { HostUpdater } from "../../src/update/index.ts";
+import { Effect } from "effect";
+import { fakeHarnessLayer, serviceLayer } from "../../src/index.ts";
+import { advance, ask, endTurn, fakeUpdater, host, startRunningTurn } from "../fixtures/hostUpdate.ts";
 import { temporary } from "../fixtures/service.ts";
 
 // Updating a host from a paired device: the host arms an install and runs it once no turn is running (app-updates).
-
-/** A stand-in for the desktop app's updater: its status is whatever the test sets, and it counts what it was asked. */
-const fakeUpdater = (initial: UpdaterStatus, afterCheck: UpdaterStatus) => {
-  const status = Ref.makeUnsafe<UpdaterStatus>(initial);
-  const calls = { checks: 0, installs: 0 };
-  const installFailure: { message: string | null } = { message: null };
-  const layer = Layer.succeed(HostUpdater, {
-    check: Effect.gen(function* () {
-      calls.checks++;
-      yield* Ref.set(status, { _tag: "Checking" });
-      yield* Effect.sleep("3 seconds");
-      yield* Ref.set(status, afterCheck);
-      return afterCheck;
-    }),
-    install: Effect.sync(() => {
-      calls.installs++;
-      return { failure: installFailure.message };
-    }),
-    state: Ref.get(status),
-  });
-  return { calls, installFailure, layer, status };
-};
-
-const host = (updater: Layer.Layer<HostUpdater>) => {
-  const directory = temporary("outlore-host-update-");
-  return serviceLayer({
-    filename: join(directory, "store.sqlite"),
-    harness: fakeHarnessLayer("10 millis"),
-    homeFolder: directory,
-    hostUpdater: updater,
-    release: "0.1.9-Prototype",
-    scratchRoot: join(directory, "missions"),
-  });
-};
-
-const advance = (seconds: number) =>
-  Effect.gen(function* () {
-    for (let second = 0; second < seconds; second++) {
-      yield* TestClock.adjust("1 second");
-      for (let index = 0; index < 20; index++) yield* Effect.yieldNow;
-    }
-  });
-
-const ask = (tag: "ReadHostUpdate" | "UpdateHost" | "ForceUpdateHost") =>
-  Effect.gen(function* () {
-    return yield* (yield* Service).handle({ _tag: tag });
-  });
-
-/** Writes a running turn on a quest, as a harness would while it works. */
-const startRunningTurn = (turnId: string) =>
-  Effect.gen(function* () {
-    const service = yield* Service;
-    const quest = yield* service.handle({ _tag: "StartEmptyQuest", outpostId: null, requestId: `quest-${turnId}` });
-    const sql = yield* SqlClient.SqlClient;
-    yield* sql`INSERT INTO turns (id, thread_id, status, started_at) VALUES (${turnId}, ${quest.threadId}, 'running', 1)`;
-  });
-
-const endTurn = (turnId: string) =>
-  Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient;
-    yield* sql`UPDATE turns SET status = 'completed', ended_at = 2 WHERE id = ${turnId}`;
-  });
 
 describe("updating the host from a paired device", () => {
   it.effect("reports the host's release and that the host cannot update when it has no updater", () =>
@@ -145,7 +80,8 @@ describe("updating the host from a paired device", () => {
         yield* ask("UpdateHost");
         yield* advance(6);
         expect(fake.calls.installs).toBe(1);
-        expect(fake.calls.checks).toBe(0);
+        // The one look made for the waiting download; asking again adds none.
+        expect(fake.calls.checks).toBe(1);
       }).pipe(Effect.provide(host(fake.layer)));
     }),
   );
@@ -256,7 +192,8 @@ describe("forcing the update over running turns", () => {
         yield* ask("UpdateHost");
         yield* advance(6);
         expect(fake.calls.installs).toBe(1);
-        expect(fake.calls.checks).toBe(0);
+        // The one look made for the waiting download; asking again adds none.
+        expect(fake.calls.checks).toBe(1);
       }).pipe(Effect.provide(host(fake.layer)));
     }),
   );
