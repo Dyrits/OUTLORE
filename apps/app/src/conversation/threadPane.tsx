@@ -5,6 +5,7 @@ import { BudgetStopCard } from "../editors/budgets";
 import { newRequestId, type ServiceClient } from "../foundation/client";
 import { effortLabel, harnessLabels, modelLabelOf } from "../foundation/formatting";
 import { countedOf } from "../foundation/labels";
+import { useHasSidebar } from "../foundation/shellContext";
 import { useStyles } from "../foundation/styles";
 import { useEnding } from "../foundation/useEnding";
 import { missingFolderOf } from "../outposts/missingFolder";
@@ -85,7 +86,9 @@ export function ThreadPane({
   // A Ritual's own conversation has no composer at all: no thread takes turns there, and its runs are its only errands (CHG-0616), so a Reply is not offered there either.
   const canTakeTurns = takesTurnsIn(thread, detail.mission.ritual);
   const [ritualRunError, setRitualRunError] = useState<string | null>(null);
-  const canReply = thread.parentId === null && canTakeTurns;
+  // In the wide window a quest's message has no Reply: Comment points the quest at it (0.3.1 design, CHG-0954). The channel keeps its own Reply.
+  const hasSidebar = useHasSidebar();
+  const canReply = thread.parentId === null && canTakeTurns && !hasSidebar;
   const parent = detail.threads.find((candidate) => candidate.id === thread.parentId);
   const startReply = (message: { id: MessageId; text: string }) => {
     const existing = conversation.anchors.find((anchor) => anchor.messageId === message.id);
