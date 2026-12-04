@@ -8,6 +8,7 @@ import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
 import { useRealmCreation } from "../realmManagement";
 import { realmKeyOf, useOpenInStartingRealm, useRealms, useStartEmptyQuest } from "../realms";
+import { newRitualButtonTargetOf } from "../rituals/newRitualButton";
 import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
 import type { OutpostListing } from "./questTree";
 import { useRailStyles } from "./railStyles";
@@ -140,13 +141,10 @@ function SidebarOfRealm({
         onNewOutpost={() => setIsCreating(true)}
         onNewQuestInBorderlands={() => startQuest(null)}
         onNewQuestInOutpost={startQuest}
-        onNewRitualInOutpost={(outpostId) =>
-          openRitualForm({
-            kind: "create",
-            originMissionId: null,
-            outpostPath: outposts.find((outpost) => outpost.id === outpostId)?.path ?? null,
-          })
-        }
+        onNewRitualInOutpost={(outpostId) => {
+          const target = newRitualButtonTargetOf({ isTouch: false, outpostId, workspaces: outposts });
+          if (target !== null) openRitualForm(target);
+        }}
         onOpenArchive={onOpenArchive}
         onOpenBorderlands={() => onOpenChannel(null)}
         onOpenChannel={(outpostId) => {

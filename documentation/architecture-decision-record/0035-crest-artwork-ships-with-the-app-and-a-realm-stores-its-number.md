@@ -12,7 +12,7 @@ The artwork is converted once by a script into generated modules of the app, so 
 A number is never reused or renumbered; a number the app does not hold is drawn as the Realm's initial, so entries can be removed from the set later.
 A Realm's theme is the name of one entry in the app's gallery.
 
-The repository is public under Apache 2.0, so committing the generated modules publishes the artwork; the set carries no license or credit file, and the owner confirms the right to publish it before batch 4 commits it.
+The repository is public under Apache 2.0, so committing the generated modules publishes the artwork; the set carries no license or credit file, and the owner confirmed on 2026-12-04 that the whole set may be published (CHG-0954).
 
 Considered: the host storing and serving the artwork (rejected: an unreachable host's Crest could not be drawn, and each device would fetch it over the relay); the PNG exports (rejected: about 54 MB); keeping the artwork out of the repository and fetching it at build time (rejected: a build from source would have no Crests, against [fully open source](../requirements.md)).
 Hard to reverse because stored Realms refer to the set's numbers, and published artwork cannot be withdrawn from copies of the repository.

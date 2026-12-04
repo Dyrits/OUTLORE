@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { ModelChoice } from "./companions.ts";
 import { EffortChoice, HarnessName } from "./harnesses.ts";
-import { AccountId, MissionId, RealmId, RitualId, ThreadId } from "./ids.ts";
+import { AccountId, MissionId, RealmId, RitualId, ThreadId, WorkspaceId } from "./ids.ts";
 import { NewOutpostAppearance } from "./outpostRequests.ts";
 import { RequestId } from "./records.ts";
 import { RitualRunState, RitualSchedule } from "./ritualSchedules.ts";
@@ -77,6 +77,11 @@ export const CreateRitual = Schema.TaggedStruct("CreateRitual", {
   originMissionId: Schema.optionalKey(MissionId),
   /** The name for a folder that is not an outpost yet, as when starting a quest. */
   outpost: Schema.optionalKey(NewOutpostAppearance),
+  /**
+   * The Outpost to make the Ritual in, by id, when its channel pressed "+ New Ritual" and it is tied to no folder, so
+   * no path names it. Its own Realm then applies; an origin quest still takes over.
+   */
+  outpostId: Schema.optionalKey(WorkspaceId),
   primary: RitualCompanion,
   /** The Realm of a Ritual with no origin quest and no Outpost; left out, as an older client does, it is the default Realm. */
   realmId: Schema.optionalKey(RealmId),

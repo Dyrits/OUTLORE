@@ -12,15 +12,17 @@ For the owner, after 0.3.1-Experimental is published and installed:
 5. Phone: with an update ready, press **Install update** and cancel Android's question; publish a higher release and press **Check now**; see the newer one download and install.
 6. The first release run of the changed workflow: both **Check the tag can be released** and the publish step pass.
 
-Choices taken while the owner was away, not yet confirmed: a patch of an older number can no longer be published after a higher one; on mobile data a downloaded update stays until Wi-Fi fetches the newer one; the failure notice is on the phone only, the desktop shows failures in Workshop > Updates as before.
+Accepted by the owner (CHG-0954): a patch of an older number can no longer be published after a higher one, and on mobile data a downloaded update stays until Wi-Fi fetches the newer one. The failure notice is on the phone only; the desktop shows failures in Workshop > Updates as before.
 Known, not fixed: on Windows and Linux `electron-updater` only offers releases with the installed release's word, so an install on a `Pre-Alpha` release is not offered `0.3.1-Experimental` there.
 
-## Realm interface revision (0.3.1-Experimental) · 2026-12-04 · Agreed and designed; tasks await the owner's approval; only the development server is built
+## Realm interface revision (0.3.1-Experimental) · 2026-12-04 · Agreed and designed; batch 1's five approved tasks built, merged and review-fixed; the rest awaits the owner
 
 CHG-0931 and CHG-0933 to CHG-0951: the sidebar, three columns, the Outpost as main conversation, a theme gallery and the owner's Crest set are agreed in the [realm-workspaces specifications](capabilities/realm-workspaces/specifications.md) and challenged ([report](research/realm-ui-spec-challenge-2026-12-04.md)).
 The next release is 0.3.1-Experimental, with the accepted update fixes; there is no 0.2.16.
-The [blueprint](capabilities/realm-workspaces/blueprint.md), proposed decision records 0032 to 0035 and 59 [tasks](capabilities/realm-workspaces/tasks/) marked Proposed are written (CHG-0951); the update fixes are built and merged beside them.
-Next, for the owner: approve the task breakdown and confirm the unconfirmed choices listed in CHG-0951 and the blueprint's Open list. Before batch 1 starts, its design and tasks are revised so that pane folding stays (CHG-0953). Batch order: three columns, sidebar, Outpost as main conversation, themes and Crests, attention from other hosts.
+The [blueprint](capabilities/realm-workspaces/blueprint.md), proposed decision records 0032 to 0035 and the 63 [tasks](capabilities/realm-workspaces/tasks/) are written (CHG-0951, revised for pane folding in CHG-0955): 5 approved by the owner (CHG-0954) — 01, 02, 03, 14 and 15 — and 58 Proposed. Batch order: three columns, sidebar, Outpost as main conversation, themes and Crests, attention from other hosts.
+Built and merged on `iterate/realm-columns` (up to 90c0cd8c, with the review fixes of CHG-0956): the column plan, the remembered Outpost views, the panel list, Reply only in channels in the wide window, and the New Ritual button, each with its review fixes ([proof](verification/2026-12-04-column-batch-1-review-fixes.md)). Not pushed. Nothing draws the columns yet; that is task 06, still proposed.
+Awaiting the owner: the four folding choices and the two Escape rules ([blueprint](capabilities/realm-workspaces/blueprint.md), Open), and approval of the rest of batch 1 (tasks 04 to 13, 16 and 60 to 63). No other task starts before that.
+Live checks left for the owner, from tasks 14 and 15: in the wide window a quest's message has Comment where it had Reply, and the channel keeps Reply; the Rituals tab starts with New Ritual, which names its Outpost (one tied to no folder included) and is absent on a phone.
 
 ## Live development server (0.3.1-Experimental) · 2026-12-04 · built, proved with a hidden window, and run by the owner
 

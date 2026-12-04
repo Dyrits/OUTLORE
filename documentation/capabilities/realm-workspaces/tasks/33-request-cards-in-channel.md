@@ -30,7 +30,7 @@ Specification line numbers are those of [the specification](../specifications.md
 - `reach` shows beside Always allow.
 - Above each card: quest title (and errand); pressing it opens it.
 - Placed by time; while an open one is out of view a button `<n> waiting` at the foot scrolls to the oldest. New requests are announced (live region). Buttons are off while the link is down.
-- The narrow window and phone use the same component (unconfirmed default).
+- The narrow window and phone use the same component (agreed, CHG-0954).
 
 ## Do not touch
 

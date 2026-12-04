@@ -1,15 +1,15 @@
 # 09 · Make the columns the wide window; retire the Quests and Errands tabs and the errand starter there
 
 Status: **Proposed, awaiting the owner's approval.**
-Held: to be revised so that pane notches and Fold stay (CHG-0953) before it is started.
+Revised for pane folding on 2026-12-04 (CHG-0955).
 Batch 1 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Balanced**.
-Blocked by: Task 08.
-Do not run at the same time as: 06-08, 10-13, 15, and anything under `apps/app/src/shell`.
+Blocked by: Task 63.
+Do not run at the same time as: 06-08, 10-13, 15, 62, 63, and anything under `apps/app/src/shell`.
 
 ## Outcome
 
-Every wide window shows the three columns with no switch. The channel has no Quests tab and a quest no Errands tab; no button creates an errand; a first start shows the Borderlands channel.
+Every wide window shows the three columns with no switch. The channel has no Quests tab and a quest no Errands tab; no button or notch creates an errand; Fold and the notches work as in tasks 62 and 08; a first start shows the Borderlands channel.
 
 ## Source
 
@@ -42,7 +42,7 @@ Specification line numbers are those of [the specification](../specifications.md
 
 On the live development app:
 
-- Wide window: three columns, no Quests tab, no Errands tab, no New errand button; first start on the Borderlands. Narrow the window under 820 px: the old narrow view with its tabs.
+- Wide window: three columns, no Quests tab, no Errands tab, no New errand button or notch; fold the channel, switch quests (it stays folded), bring it back from its notch; first start on the Borderlands. Narrow the window under 820 px: the old narrow view with its tabs.
 - `bun run package` runs the launch check: it needs approval to run outside the sandbox; if you cannot run it, say so.
 
 ## Rules

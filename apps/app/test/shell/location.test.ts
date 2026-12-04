@@ -207,10 +207,15 @@ describe("the Ritual form over the conversation area", () => {
   it("covers a quest without leaving it, and Back returns to the same panes", () => {
     const inQuest = navigate(initialLocation(null), { id: quest, type: "quest" });
     const covered = navigate(inQuest, {
-      target: { kind: "create", originMissionId: quest, outpostPath: null },
+      target: { kind: "create", originMissionId: quest, outpostId: null, outpostPath: null },
       type: "ritualForm",
     });
-    expect(covered.ritualForm).toEqual({ kind: "create", originMissionId: quest, outpostPath: null });
+    expect(covered.ritualForm).toEqual({
+      kind: "create",
+      originMissionId: quest,
+      outpostId: null,
+      outpostPath: null,
+    });
     // The quest stays open beneath the form, so its panes wait as they were and keep their state.
     expect(covered.openMission).toBe(quest);
     const back = navigate(covered, { target: null, type: "ritualForm" });
@@ -221,7 +226,7 @@ describe("the Ritual form over the conversation area", () => {
 
   it("closes with a destination, so a saved Ritual replaces the form with its conversation", () => {
     const covered = navigate(navigate(initialLocation(null), { id: quest, type: "quest" }), {
-      target: { kind: "create", originMissionId: null, outpostPath: "/outpost" },
+      target: { kind: "create", originMissionId: null, outpostId: null, outpostPath: "/outpost" },
       type: "ritualForm",
     });
     const saved = navigate(covered, { id: ritual, type: "quest" });
@@ -232,11 +237,16 @@ describe("the Ritual form over the conversation area", () => {
   it("closes the side menu it was opened from, as any newly opened screen's own coverings", () => {
     const menu = navigate(initialLocation(null), { isOpen: true, type: "menu" });
     const covered = navigate(menu, {
-      target: { kind: "create", originMissionId: null, outpostPath: null },
+      target: { kind: "create", originMissionId: null, outpostId: null, outpostPath: null },
       type: "ritualForm",
     });
     expect(covered.isMenuOpen).toBe(false);
-    expect(windowViewOf(covered).ritualForm).toEqual({ kind: "create", originMissionId: null, outpostPath: null });
+    expect(windowViewOf(covered).ritualForm).toEqual({
+      kind: "create",
+      originMissionId: null,
+      outpostId: null,
+      outpostPath: null,
+    });
   });
 });
 
