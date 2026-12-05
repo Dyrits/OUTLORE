@@ -16,6 +16,7 @@ import {
 import { Button } from "../../ui/button";
 import { FoldChevron } from "../../ui/foldChevron";
 import { handCursor, isHovered, tooltipOf } from "../../ui/pointer";
+import { listRowIdOf, listSearchIdOf } from "./listFocusIds";
 import { chooseStatusChoices, type PanelListName, toggledStatusesOf, useStatusChoices } from "./statusChoices";
 import { newsOf, type PanelRow, panelEmptinessOf, statusGroupsOf, statusOrder } from "./statusGroups";
 
@@ -34,7 +35,8 @@ export type PanelListProps = {
 
 /**
  * Rows grouped by status under headings that count and fold, below a search field and a filter that shows or hides
- * statuses; what is shown and folded is kept on this device for each list.
+ * statuses; what is shown and folded is kept on this device for each list. The search field and each row carry the
+ * ids a column gives the focus to by (realm-workspaces, task 63).
  */
 export function PanelList({ emptyText, header, listName, onOpen, onShownChange, rows, selectedId }: PanelListProps) {
   const { colors } = useTheme();
@@ -57,6 +59,7 @@ export function PanelList({ emptyText, header, listName, onOpen, onShownChange, 
       <View style={styles.bar}>
         <TextInput
           accessibilityLabel="Search this list"
+          nativeID={listSearchIdOf(listName)}
           onChangeText={setSearch}
           placeholder="Search…"
           placeholderTextColor={colors.textMuted}
@@ -138,7 +141,14 @@ export function PanelList({ emptyText, header, listName, onOpen, onShownChange, 
             </Pressable>
             {!group.isFolded &&
               group.rows.map((row) => (
-                <Row isSelected={row.id === selectedId} key={row.id} now={now} onOpen={onOpen} row={row} />
+                <Row
+                  focusId={listRowIdOf(listName, row.id)}
+                  isSelected={row.id === selectedId}
+                  key={row.id}
+                  now={now}
+                  onOpen={onOpen}
+                  row={row}
+                />
               ))}
           </View>
         ))}
@@ -148,11 +158,14 @@ export function PanelList({ emptyText, header, listName, onOpen, onShownChange, 
 }
 
 function Row({
+  focusId,
   isSelected,
   now,
   onOpen,
   row,
 }: {
+  /** The id the column gives the focus to by, when the row is the one just left open. */
+  focusId: string;
   isSelected: boolean;
   now: number;
   onOpen: (id: string) => void;
@@ -166,6 +179,7 @@ function Row({
       accessibilityLabel={[row.title, row.context, news, age].filter(Boolean).join(", ")}
       accessibilityRole="button"
       aria-selected={isSelected}
+      nativeID={focusId}
       onPress={() => onOpen(row.id)}
       style={(state) => [styles.row, isHovered(state) && styles.hovered, isSelected && styles.selected]}
     >

@@ -10,11 +10,15 @@ import { makeThemedStyles, radii, useTheme } from "../../foundation/theme";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
 import { ClosePaneButton, ExpandPaneButton, FoldPaneButton, ShrinkPaneButton } from "../../ui/questHeaderButtons";
 import { PanelList } from "../panelList";
+import { backIdOf, columnFocusIdsOf, expandIdOf, type FocusRequest, focusPlaceOf } from "./columnFocus";
 import { errandRowsOf, isErrandGone } from "./errandColumnRows";
+import { useColumnFocusTarget } from "./useColumnFocus";
 
 /** What the errand column is given: the open quest, the errand opened in it, and what its buttons do. */
 export type ErrandColumnProps = {
   readonly client: ServiceClient;
+  /** The request to take the focus, as its host hands it over after a gesture; none while no gesture asks it. */
+  readonly focus?: FocusRequest | null | undefined;
   /** The quest whose errands the column lists; null while no quest is open. */
   readonly missionId: MissionId | null;
   /** The errand opened in the column, or null for the list. */
@@ -36,10 +40,12 @@ export type ErrandColumnProps = {
 /**
  * The errand column: the open quest's errands and Ritual runs as a panel list, or one errand opened in place with a
  * back arrow (realm-workspaces, task 05). No button here makes an errand: the owner asks. Built but not mounted: the
- * host hands it Expand, Fold, Shrink and Close, and decides which of them show.
+ * host hands it Expand, Fold, Shrink and Close, and decides which of them show. When the host asks, the focus starts
+ * at the column's back arrow or in its list (task 63).
  */
 export function ErrandColumn({
   client,
+  focus = null,
   missionId,
   onClose,
   onExpand,
@@ -66,6 +72,16 @@ export function ErrandColumn({
   useEffect(() => {
     if (threadId !== null && isErrandGone(openError)) onBack();
   }, [onBack, openError, threadId]);
+
+  // The focus the host asks for starts at the back arrow of the open errand, in the list on its search field or the
+  // row just left, or on the column's frame while no quest is open (task 63).
+  const place = focusPlaceOf(focus);
+  useColumnFocusTarget(
+    focus,
+    place === null
+      ? null
+      : columnFocusIdsOf("errand", place, missionId === null ? "empty" : threadId === null ? "list" : "conversation"),
+  );
 
   const rows = errandRowsOf(quest?.threads ?? []);
   const buttons = <ColumnButtons onClose={onClose} onExpand={onExpand} onFold={onFold} onShrink={onShrink} />;
@@ -122,7 +138,9 @@ function ColumnButtons({
         <ShrinkPaneButton label="Shrink the errand" onPress={onShrink} />
       ) : (
         <>
-          {onExpand !== undefined && <ExpandPaneButton label="Expand the errand" onPress={onExpand} />}
+          {onExpand !== undefined && (
+            <ExpandPaneButton label="Expand the errand" nativeID={expandIdOf("errand")} onPress={onExpand} />
+          )}
           {onFold !== undefined && <FoldPaneButton label="Fold the errand" onPress={onFold} />}
         </>
       )}
@@ -140,6 +158,7 @@ function BackButton({ label, onPress }: { label: string; onPress: () => void }) 
       accessibilityLabel={label}
       accessibilityRole="button"
       hitSlop={6}
+      nativeID={backIdOf("errand")}
       onPress={onPress}
       style={({ pressed }) => [themed.control, pressed && themed.controlPressed]}
     >

@@ -1,4 +1,5 @@
 export { childStatusOf } from "./childStatus";
+export { panelButtonIdOf } from "./columnFocus";
 export { ColumnHost, type ColumnHostProps } from "./columnHost";
 export {
   errandNeedsOwnerOf,

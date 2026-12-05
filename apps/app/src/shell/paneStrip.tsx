@@ -30,7 +30,7 @@ export type NotchPart = {
   title: string;
 };
 
-/** Places the edge controls and shows each title on hover or keyboard focus. */
+/** Places the edge controls and shows each title on hover or keyboard focus; each carries its id, so the column host can give it the focus (task 63). */
 export function PaneNotches({
   gap = 0,
   isStraddling = false,
@@ -71,6 +71,7 @@ export function PaneNotches({
           accessibilityLabel={part.isNew === true ? part.title : `Open ${part.title}`}
           accessibilityRole="button"
           key={part.id}
+          nativeID={part.id}
           onBlur={() => setShown(null)}
           onFocus={() => setShown(part.id)}
           onHoverIn={() => setShown(part.id)}

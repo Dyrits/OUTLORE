@@ -16,6 +16,7 @@ import { PaneButton } from "../paneStrip";
 import { clampRailWidth, readHidden, readRailWidth } from "../railStorage";
 import { noDragRegion } from "../topBar";
 import { useQuestPanes } from "../useQuestPanes";
+import { expandIdOf, notchIdsOf, panelButtonIdOf } from "./columnFocus";
 import {
   errandNeedsOwnerOf,
   isSidebarDockedOf,
@@ -34,19 +35,11 @@ import {
   resizedShares,
 } from "./columnShares";
 import { ColumnSlot } from "./columnSlot";
-import {
-  type ColumnState,
-  closedColumn,
-  expandedColumn,
-  foldedColumn,
-  initialColumnState,
-  revealedColumn,
-  toggledColumn,
-  unexpandedColumns,
-} from "./columnState";
+import { type ColumnState, initialColumnState } from "./columnState";
 import { ErrandColumn } from "./errandColumn";
 import { publishErrandPanelButton } from "./errandPanelButton";
 import { QuestColumn } from "./questColumn";
+import { useColumnGestures } from "./useColumnGestures";
 import { useColumnMemory } from "./useColumnMemory";
 
 /** How far from the window's right edge the Equal widths button sits in the Islands layout: past the Workshop button. */
@@ -84,15 +77,16 @@ export type ColumnHostProps = {
 };
 
 /**
- * The three columns of the wide window (realm-workspaces, tasks 06, 07, 62 and 08): the Outpost's channel, the quest panel
- * and the errand panel side by side, drawn as Islands cards or Flat panes at the widths of the column plan. Each
- * Outpost keeps what was open in it on this device and reopens as it was left; the channel has the quest panel's own
- * button, and the top bar the errand panel's. While two or more columns show, each column's head folds and expands
+ * The three columns of the wide window (realm-workspaces, tasks 06, 07, 62, 08 and 63): the Outpost's channel, the
+ * quest panel and the errand panel side by side, drawn as Islands cards or Flat panes at the widths of the column plan.
+ * Each Outpost keeps what was open in it on this device and reopens as it was left; the channel has the quest panel's
+ * own button, and the top bar the errand panel's. While two or more columns show, each column's head folds and expands
  * it, the edges between them drag (the widths kept for the device, with Equal widths to forget them), and the notches
  * of the plan stand on the columns' edges, bringing an away column back or opening a panel on its list; the column
- * that has all the room offers Shrink in place of Expand and Fold. A column that was shown and is away stays mounted,
- * keeping its tab, scroll and draft; only the conversations of shown columns are read. The columns mount nowhere but
- * behind the development switch, until task 09.
+ * that has all the room offers Shrink in place of Expand and Fold, and Escape ends the Expand. A column that was shown
+ * and is away stays mounted, keeping its tab, scroll and draft; only the conversations of shown columns are read. The
+ * Tab order follows the drawing, and the focus follows each gesture. The columns mount nowhere but behind the
+ * development switch, until task 09.
  */
 export const ColumnHost = memo(function ColumnHost({
   channelRequest = null,
@@ -115,27 +109,9 @@ export const ColumnHost = memo(function ColumnHost({
   const { mode } = useSidebarPreference();
   // The widths the owner dragged the edges to, one list for the device (task 08): a drag sets them, Equal widths forgets them.
   const [shares, setShares] = useState<ColumnShares>(() => readColumnShares());
-  const quest = useQuestPanes({ client, listedChannel, missionId, onOpenMission, openThread });
-  const { channel, detail, topThreadId } = quest;
   const [columns, setColumns] = useState<ColumnState>(initialColumnState);
   // The back arrow of an open quest returns the quest column to its list; the next quest to open shows in place again.
   const [isQuestListShown, setQuestListShown] = useState(false);
-  // What each Outpost keeps, and how the window's openings reach the columns (task 07).
-  useColumnMemory({
-    channelRequest,
-    columns,
-    errandsRequest,
-    missionId,
-    onOpenMission,
-    onOpenThread,
-    openCount,
-    openThread,
-    quest,
-    questTabMemory,
-    setColumns,
-    setQuestListShown,
-    tabMemory,
-  });
 
   const plan = useMemo(
     () =>
@@ -159,11 +135,71 @@ export const ColumnHost = memo(function ColumnHost({
     for (const column of plan.columns) shownBefore.current.add(column.kind);
   }, [plan.columns]);
   const mounted = mountedColumnsOf(columns, plan, shownBefore.current);
-
-  // The buttons of the panels, which read the plan: Hide while their column shows, Show otherwise.
+  // The buttons of the panels, which read the plan: Hide while their column shows, Show otherwise. While two or more
+  // columns show, each head has a Fold and an Expand; a column shown alone has neither (task 08).
   const shownKinds = plan.columns.map((column) => column.kind);
   const isErrandShown = shownKinds.includes("errand");
   const isQuestShown = shownKinds.includes("quest");
+  const isFoldShown = plan.columns.length > 1;
+
+  // The columns' gestures (tasks 62, 08 and 63), each asking where the focus goes as it moves the state; Escape ends
+  // an Expand among them.
+  const {
+    backFromErrand,
+    backFromQuest,
+    closeErrand,
+    closeQuest,
+    expandColumn,
+    foldColumn,
+    focusFor,
+    onErrandList,
+    onExpandErrand,
+    onExpandQuest,
+    onFoldErrand,
+    onFoldQuest,
+    onQuestList,
+    onReveal,
+    onShrinkErrand,
+    onShrinkQuest,
+    openErrand,
+    openQuest,
+    shrinkColumns,
+    toggleErrandPanel,
+    toggleQuestPanel,
+  } = useColumnGestures({
+    columns,
+    isErrandShown,
+    isFoldShown,
+    isParked,
+    isQuestShown,
+    missionId,
+    notchIds: () => notchIdsOf(notchesAt, shownKinds),
+    onOpenMission,
+    onOpenThread,
+    openThread,
+    setColumns,
+    setQuestListShown,
+    shown: shownKinds,
+  });
+  const quest = useQuestPanes({ client, listedChannel, missionId, onOpenMission: openQuest, openThread });
+  const { channel, detail, topThreadId } = quest;
+  // What each Outpost keeps, and how the window's openings reach the columns (task 07).
+  useColumnMemory({
+    channelRequest,
+    columns,
+    errandsRequest,
+    missionId,
+    onOpenMission,
+    onOpenThread,
+    openCount,
+    openThread,
+    quest,
+    questTabMemory,
+    setColumns,
+    setQuestListShown,
+    tabMemory,
+  });
+
   // The open quest's errands, by the state they show: the errand button's dot and the Errands notch's own.
   const errands = useMemo(
     () =>
@@ -174,12 +210,6 @@ export const ColumnHost = memo(function ColumnHost({
   );
   const isErrandUrgent = errandNeedsOwnerOf(errands);
   const isQuestUrgent = quest.mission !== null && missionNeedsOwnerOf(quest.mission.state);
-  const toggleErrandPanel = useCallback(() => {
-    setColumns((state) => toggledColumn(state, "errand", isErrandShown));
-  }, [isErrandShown]);
-  const toggleQuestPanel = useCallback(() => {
-    setColumns((state) => toggledColumn(state, "quest", isQuestShown));
-  }, [isQuestShown]);
   // The top bar's errand button stands beside the columns, so the host publishes it for the bar to draw.
   useLayoutEffect(() => {
     publishErrandPanelButton({ isShown: isErrandShown, needsOwner: isErrandUrgent, onToggle: toggleErrandPanel });
@@ -187,21 +217,6 @@ export const ColumnHost = memo(function ColumnHost({
   }, [isErrandShown, isErrandUrgent, toggleErrandPanel]);
 
   const shownQuestId = isQuestListShown ? null : missionId;
-  // Fold and bring back, which the Fold buttons and the notches of the columns do (specification, Fold and notches).
-  const foldColumn = useCallback((kind: ColumnKind) => setColumns((state) => foldedColumn(state, kind)), []);
-  const onReveal = useCallback((kind: ColumnKind) => setColumns((state) => revealedColumn(state, kind)), []);
-  // While two or more columns show, each head has a Fold and an Expand; a column shown alone has neither (task 08).
-  const isFoldShown = plan.columns.length > 1;
-  const onFoldQuest = isFoldShown ? () => foldColumn("quest") : undefined;
-  const onFoldErrand = isFoldShown ? () => foldColumn("errand") : undefined;
-  // Expand gives one column all the room; Shrink, a notch, a Show button or an opening ends it, which the columns'
-  // state settles. The expanded column shows alone, so it has neither Expand nor Fold, only Shrink.
-  const expandColumn = useCallback((kind: ColumnKind) => setColumns((state) => expandedColumn(state, kind)), []);
-  const shrinkColumns = useCallback(() => setColumns((state) => unexpandedColumns(state)), []);
-  const onExpandQuest = isFoldShown ? () => expandColumn("quest") : undefined;
-  const onExpandErrand = isFoldShown ? () => expandColumn("errand") : undefined;
-  const onShrinkQuest = columns.expanded === "quest" ? shrinkColumns : undefined;
-  const onShrinkErrand = columns.expanded === "errand" ? shrinkColumns : undefined;
   // A drag starts from the widths the columns then have and moves room between two neighbours; the widths it ends
   // with are kept for the device, and only the columns it showed (task 08). Equal widths forgets them; folds keep them.
   const dragStart = useRef<ColumnShares>({});
@@ -221,15 +236,6 @@ export const ColumnHost = memo(function ColumnHost({
     setShares({});
     rememberColumnShares({});
   }, []);
-  // The list notches bring their panel back on its list: the quest panel's list, and the errand panel's with no errand.
-  const onQuestList = useCallback(() => {
-    setColumns((state) => revealedColumn(state, "quest"));
-    setQuestListShown(true);
-  }, []);
-  const onErrandList = useCallback(() => {
-    setColumns((state) => revealedColumn(state, "errand"));
-    onOpenThread(null);
-  }, [onOpenThread]);
   // The quest the quest column holds, or null while it shows its list: a folded quest column's notch names it.
   const columnQuest = useMemo(() => {
     if (shownQuestId === null) return null;
@@ -260,13 +266,20 @@ export const ColumnHost = memo(function ColumnHost({
           <ShrinkPaneButton label="Shrink the channel" onPress={shrinkColumns} />
         ) : (
           <>
-            {isFoldShown && <ExpandPaneButton label="Expand the channel" onPress={() => expandColumn("channel")} />}
+            {isFoldShown && (
+              <ExpandPaneButton
+                label="Expand the channel"
+                nativeID={expandIdOf("channel")}
+                onPress={() => expandColumn("channel")}
+              />
+            )}
             {isFoldShown && <FoldPaneButton label="Fold the channel" onPress={() => foldColumn("channel")} />}
           </>
         )}
         <ColumnPanelButton
           isShown={isQuestShown}
           label={isQuestShown ? "Hide quests" : "Show quests"}
+          nativeID={panelButtonIdOf("quest")}
           needsOwner={!isQuestShown && (isErrandUrgent || isQuestUrgent)}
           onPress={toggleQuestPanel}
         >
@@ -302,11 +315,6 @@ export const ColumnHost = memo(function ColumnHost({
   // Only conversations in shown columns are read (CHG-0569); a parked host is out of sight and marks nothing.
   useShownThreadsRead(client, shownThreadIds, !isParked, detail);
 
-  // Opening the quest that is already open, from its list or the channel, shows it in place again.
-  const openQuest = (id: MissionId) => {
-    onOpenMission(id);
-    if (id === missionId) setQuestListShown(false);
-  };
   const outpostId = channel.id === null ? null : WorkspaceId.make(channel.id);
   const contentOf = (kind: ColumnKind) =>
     ({
@@ -332,13 +340,14 @@ export const ColumnHost = memo(function ColumnHost({
       errand: (
         <ErrandColumn
           client={client}
+          focus={focusFor("errand")}
           missionId={missionId}
-          onBack={() => onOpenThread(null)}
-          onClose={() => setColumns((state) => closedColumn(state, "errand"))}
+          onBack={backFromErrand}
+          onClose={closeErrand}
           onExpand={onExpandErrand}
           onFold={onFoldErrand}
           onOpenMission={openQuest}
-          onOpenThread={onOpenThread}
+          onOpenThread={openErrand}
           onShrink={onShrinkErrand}
           threadId={openThread}
         />
@@ -346,8 +355,9 @@ export const ColumnHost = memo(function ColumnHost({
       quest: (
         <QuestColumn
           client={client}
-          onBack={() => setQuestListShown(true)}
-          onClose={() => setColumns((state) => closedColumn(state, "quest"))}
+          focus={focusFor("quest")}
+          onBack={backFromQuest}
+          onClose={closeQuest}
           onExpand={onExpandQuest}
           onFold={onFoldQuest}
           onOpenMission={openQuest}
@@ -402,6 +412,7 @@ export const ColumnHost = memo(function ColumnHost({
             isLastShown={kind === lastKind}
             islands={islands}
             key={kind}
+            kind={kind}
             notches={notchesAt(kind)}
             planned={plan.columns.find((column) => column.kind === kind)}
           >

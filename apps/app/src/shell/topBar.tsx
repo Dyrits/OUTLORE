@@ -8,7 +8,7 @@ import type { PhoneHeader } from "../foundation/shellContext";
 import { useTheme } from "../foundation/theme";
 import { HeaderSeparator, QuestPanelButton } from "../ui/questHeaderButtons";
 import { UpdateNotice } from "../updates";
-import { useErrandPanelButton } from "./columns";
+import { panelButtonIdOf, useErrandPanelButton } from "./columns";
 import { ErrandsMark } from "./notchMarks";
 import { PhoneIcon } from "./phoneIcons";
 import { useTopBarStyles } from "./topBarStyles";
@@ -64,6 +64,7 @@ export const TopBar = memo(function TopBar({
   const isOnCanvas = islands !== null;
   const active = isOnCanvas ? local.topIconOnCanvas : local.topIconActive;
   // The errand panel's own button, published by the column host while the columns show (realm-workspaces, task 07).
+  // It carries the id the host gives the focus to, after the panel it brings back or takes away (task 63).
   const errands = useErrandPanelButton();
   const { colors, stateTones } = useTheme();
   const errandButton = errands !== null && (
@@ -71,6 +72,7 @@ export const TopBar = memo(function TopBar({
       accessibilityLabel={errands.isShown ? "Hide errands" : "Show errands"}
       accessibilityRole="button"
       accessibilityState={{ expanded: errands.isShown }}
+      nativeID={panelButtonIdOf("errand")}
       onPress={errands.onToggle}
       style={({ pressed }) => [local.topIcon, (pressed || errands.isShown) && active, noDragRegion]}
     >

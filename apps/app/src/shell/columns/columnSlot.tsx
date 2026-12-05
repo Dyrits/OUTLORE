@@ -3,8 +3,9 @@ import { View } from "react-native";
 import type { IslandFrame } from "../../foundation/islands";
 import { makeThemedStyles } from "../../foundation/theme";
 import { PaneNotches } from "../paneStrip";
+import { columnFrameIdOf } from "./columnFocus";
 import type { ColumnNotches } from "./columnNotches";
-import type { PlannedColumn } from "./columnPlan";
+import type { ColumnKind, PlannedColumn } from "./columnPlan";
 
 /** What one column's slot in the row is given: its planned place, the notches on its edges, and what it holds. */
 export type ColumnSlotProps = {
@@ -16,17 +17,27 @@ export type ColumnSlotProps = {
   readonly islands: IslandFrame | null;
   /** Whether the column is the last one shown, which stretches to the room the row leaves. */
   readonly isLastShown: boolean;
+  /** The column in the slot, which names its frame. */
+  readonly kind: ColumnKind;
   /** The notches on the column's edges, with the room its content leaves for them. */
   readonly notches: ColumnNotches;
   /** The column's planned width, or undefined while it is away. */
   readonly planned: PlannedColumn | undefined;
 };
 
+/** The name of a column's frame, which a screen reader reads when the focus lands on it. */
+const frameNames = {
+  channel: "Channel",
+  errand: "Errand panel",
+  quest: "Quest panel",
+} as const satisfies Record<ColumnKind, string>;
+
 /**
  * One column's place in the row (realm-workspaces, task 62): the column drawn as an Islands card or a Flat pane at its
  * planned width, or kept mounted out of sight while it is away, with the notches of the plan standing on its edges.
+ * The Tab order follows the drawing (task 63): the left notches, the content, the right notches.
  */
-export function ColumnSlot({ children, gap, islands, isLastShown, notches, planned }: ColumnSlotProps) {
+export function ColumnSlot({ children, gap, islands, isLastShown, kind, notches, planned }: ColumnSlotProps) {
   const local = useLocalStyles();
   return (
     <View
@@ -35,19 +46,24 @@ export function ColumnSlot({ children, gap, islands, isLastShown, notches, plann
         planned === undefined ? local.away : { flexGrow: isLastShown ? 1 : 0, flexShrink: 1, width: planned.width },
       ]}
     >
-      {/* The frame carries the notch padding, so the notches, its siblings, reach over it without being clipped. */}
+      {notches.left.length > 0 && (
+        <PaneNotches gap={gap} isStraddling={notches.isStraddling} parts={notches.left} side="left" />
+      )}
+      {/* The frame carries the notch padding, so the notches, its siblings, reach over it without being clipped. It
+          takes the focus by request when the column is brought back and its content has no control to take it yet. */}
       <View
+        accessibilityLabel={frameNames[kind]}
+        accessibilityRole="group"
+        nativeID={columnFrameIdOf(kind)}
         style={[
           local.frame,
           islands === null ? local.flat : islands.island,
           { paddingLeft: notches.paddingLeft, paddingRight: notches.paddingRight },
         ]}
+        tabIndex={-1}
       >
         {children}
       </View>
-      {notches.left.length > 0 && (
-        <PaneNotches gap={gap} isStraddling={notches.isStraddling} parts={notches.left} side="left" />
-      )}
       {/* The right notches stand flush on the column's own edge: the row's gap sits outside the slot, so they take none. */}
       {notches.right.length > 0 && <PaneNotches parts={notches.right} side="right" />}
     </View>

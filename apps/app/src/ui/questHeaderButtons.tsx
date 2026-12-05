@@ -157,12 +157,14 @@ export function QuestPanelButton({
 
 /**
  * Shows or hides a column panel (realm-workspaces, task 07): the mark of what it opens, a pressed fill while its column
- * shows, and a dot when work behind it needs the owner. The label says what a press does, Hide or Show.
+ * shows, and a dot when work behind it needs the owner. The label says what a press does, Hide or Show; `nativeID`
+ * names the button where it stands, so the column host can give it the focus.
  */
 export function ColumnPanelButton({
   children,
   isShown,
   label,
+  nativeID,
   needsOwner = false,
   onPress,
 }: {
@@ -170,6 +172,7 @@ export function ColumnPanelButton({
   children: ReactNode;
   isShown: boolean;
   label: string;
+  nativeID?: string | undefined;
   needsOwner?: boolean;
   onPress: () => void;
 }) {
@@ -180,6 +183,7 @@ export function ColumnPanelButton({
       accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{ expanded: isShown }}
+      nativeID={nativeID}
       onPress={onPress}
       style={({ pressed }) => [local.panel, (pressed || isShown) && local.panelActive]}
     >
@@ -194,14 +198,23 @@ export function ColumnPanelButton({
   );
 }
 
-/** Gives the pane the available width, shown as two outward arrows. */
-export function ExpandPaneButton({ label = "Expand pane", onPress }: { label?: string; onPress: () => void }) {
+/** Gives the pane the available width, shown as two outward arrows; `nativeID` names the button, so the focus can return to it. */
+export function ExpandPaneButton({
+  label = "Expand pane",
+  nativeID,
+  onPress,
+}: {
+  label?: string;
+  nativeID?: string | undefined;
+  onPress: () => void;
+}) {
   const { colors } = useTheme();
   const local = useLocalStyles();
   return (
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
+      nativeID={nativeID}
       onPress={onPress}
       style={({ pressed }) => [local.panel, pressed && local.panelActive]}
     >

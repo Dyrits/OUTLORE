@@ -16,11 +16,15 @@ import { ClosePaneButton, ExpandPaneButton, FoldPaneButton, ShrinkPaneButton } f
 import { PanelList } from "../panelList";
 import { useStatusChoices } from "../panelList/statusChoices";
 import { useStartQuest } from "../useStartQuest";
+import { backIdOf, columnFocusIdsOf, expandIdOf, type FocusRequest, focusPlaceOf } from "./columnFocus";
 import { isQuestGone, questRowsOf } from "./questColumnRows";
+import { useColumnFocusTarget } from "./useColumnFocus";
 
 /** What the quest column is given: the Outpost it lists, the quest opened in it, and what its buttons do. */
 export type QuestColumnProps = {
   readonly client: ServiceClient;
+  /** The request to take the focus, as its host hands it over after a gesture; none while no gesture asks it. */
+  readonly focus?: FocusRequest | null | undefined;
   /** The Outpost whose quests the column lists; null for the Borderlands. */
   readonly outpostId: WorkspaceId | null;
   /** The quest opened in the column, or null for the list. */
@@ -46,10 +50,12 @@ export type QuestColumnProps = {
 /**
  * The quest column: the Outpost's quests as a panel list headed by New quest, or one quest opened in place with a back
  * arrow, its own tabs and Restore while it is archived (realm-workspaces, task 04). Built but not mounted: the host
- * hands it Expand, Fold, Shrink and Close, and decides which of them show.
+ * hands it Expand, Fold, Shrink and Close, and decides which of them show. When the host asks, the focus starts at the
+ * column's back arrow or in its list (task 63).
  */
 export function QuestColumn({
   client,
+  focus = null,
   onClose,
   onExpand,
   onFold,
@@ -99,6 +105,14 @@ export function QuestColumn({
   useEffect(() => {
     if (questId !== null && isQuestGone(openError)) onBack();
   }, [onBack, openError, questId]);
+
+  // The focus the host asks for starts at the back arrow of the open quest, or in the list on its search field or the
+  // row just left (task 63).
+  const place = focusPlaceOf(focus);
+  useColumnFocusTarget(
+    focus,
+    place === null ? null : columnFocusIdsOf("quest", place, questId === null ? "list" : "conversation"),
+  );
 
   const rows = questRowsOf(listing.data?.missions ?? [], archivedListing?.missions ?? [], outpostId);
   const buttons = <ColumnButtons onClose={onClose} onExpand={onExpand} onFold={onFold} onShrink={onShrink} />;
@@ -182,7 +196,9 @@ function ColumnButtons({
         <ShrinkPaneButton label="Shrink the quest" onPress={onShrink} />
       ) : (
         <>
-          {onExpand !== undefined && <ExpandPaneButton label="Expand the quest" onPress={onExpand} />}
+          {onExpand !== undefined && (
+            <ExpandPaneButton label="Expand the quest" nativeID={expandIdOf("quest")} onPress={onExpand} />
+          )}
           {onFold !== undefined && <FoldPaneButton label="Fold the quest" onPress={onFold} />}
         </>
       )}
@@ -200,6 +216,7 @@ function BackButton({ label, onPress }: { label: string; onPress: () => void }) 
       accessibilityLabel={label}
       accessibilityRole="button"
       hitSlop={6}
+      nativeID={backIdOf("quest")}
       onPress={onPress}
       style={({ pressed }) => [themed.control, pressed && themed.controlPressed]}
     >
