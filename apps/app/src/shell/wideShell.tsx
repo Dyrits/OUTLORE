@@ -27,7 +27,7 @@ import { useSidebarOverlay } from "./useSidebarOverlay";
 import { hasConversationPanes } from "./windowView";
 
 /** Props for the wide window's frame, which the Shell hands it once it knows the window is wide. */
-export type WideShellProps = Omit<ShellProps, "details" | "rightPanel"> & {
+export type WideShellProps = Omit<ShellProps, "details" | "dispatch" | "rightPanel"> & {
   /** Whether the page behind the app is cleared so the theme's Custom backdrop shows. */
   readonly clearGround: boolean;
   readonly column: ReturnType<typeof useDetailsColumn>;
@@ -41,7 +41,6 @@ export function WideShell({
   clearGround,
   client,
   column,
-  dispatch,
   isWorkshopOpen,
   location,
   onOpenArchive,
@@ -245,7 +244,6 @@ export function WideShell({
                     {isFloating && floatingSidebar}
                     <DesktopQuickOpen
                       client={client}
-                      dispatch={dispatch}
                       isVisible={isQuickOpenShown}
                       location={location}
                       onClose={closeQuickOpen}

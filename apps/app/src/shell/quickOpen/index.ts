@@ -9,7 +9,6 @@ export {
 export { QuickOpenModal } from "./quickOpenModal";
 export {
   commandOfEntry,
-  commandOfSplitEntry,
   type QuickOpenCommand,
   type QuickOpenRunners,
   runQuickOpenCommand,

@@ -2,7 +2,7 @@ import { RealmId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
 import { defaultRealmCard, type RealmCard } from "../../src/realms/realmCards";
 import { runDesktopQuickOpen } from "../../src/shell/desktopQuickOpenRunners";
-import { quickOpenActions, reopenPaneAction } from "../../src/shell/quickOpen/quickOpenActions";
+import { quickOpenActions } from "../../src/shell/quickOpen/quickOpenActions";
 import type { QuickOpenCommand } from "../../src/shell/quickOpen/quickOpenSelection";
 
 const card = (hostId: string, id: string): RealmCard => ({ ...defaultRealmCard, hostId, id: RealmId.make(id) });
@@ -14,7 +14,6 @@ const asked = (command: QuickOpenCommand): ReadonlyArray<string> => {
     cards: [card("local", "other"), card("remote", "lab")],
     chooseOutpost: () => log.push("choose outpost"),
     close: () => log.push("close"),
-    dispatch: (event) => log.push(`dispatch ${event.type}`),
     hostKey: "local",
     onOpenArchive: () => log.push("archive"),
     onOpenChannel: (listing) => log.push(`channel ${listing.id} ${listing.name}`),
@@ -24,7 +23,7 @@ const asked = (command: QuickOpenCommand): ReadonlyArray<string> => {
     onOpenThread: (missionId, threadId) => log.push(`errand ${missionId} ${threadId}`),
     onWorkshop: () => log.push("workshop"),
     openInRealm: (missionId, realmId) => log.push(`quest ${missionId} in ${realmId}`),
-    recordOpened: (missionId, topThreadId) => log.push(`opened ${missionId} ${topThreadId}`),
+    recordOpened: (missionId) => log.push(`opened ${missionId}`),
     refuse: (reason) => log.push(reason),
     startQuest: (outpostId) => log.push(`start ${outpostId}`),
     switchRealm: (chosen) => log.push(`switch ${chosen.hostId} ${chosen.id}`),
@@ -34,7 +33,7 @@ const asked = (command: QuickOpenCommand): ReadonlyArray<string> => {
 
 describe("carrying out a Quick open choice on the desktop", () => {
   it("answers every built-in action, closing the window for all but the Outpost choice", () => {
-    const ids = [...quickOpenActions, reopenPaneAction].map((action) => action.id);
+    const ids = quickOpenActions.map((action) => action.id);
     expect(Object.fromEntries(ids.map((actionId) => [actionId, asked({ actionId, kind: "action" })]))).toEqual({
       "new-outpost-quest": ["choose outpost"],
       "new-quest": ["close", "start null"],
@@ -42,35 +41,21 @@ describe("carrying out a Quick open choice on the desktop", () => {
       "open-chronicle": ["close", "chronicle"],
       "open-lore": ["close", "lore"],
       "open-workshop": ["close", "workshop"],
-      "reopen-pane": ["close", "dispatch reopenPane"],
     });
   });
 
   it("records a quest as opened before opening it", () => {
-    expect(asked({ kind: "openQuest", missionId: "a", topThreadId: "top" })).toEqual([
-      "close",
-      "opened a top",
-      "quest a",
-    ]);
+    expect(asked({ kind: "openQuest", missionId: "a", topThreadId: "top" })).toEqual(["close", "opened a", "quest a"]);
   });
 
-  it("opens an errand, or splits it beside the pane in use", () => {
-    expect(asked({ kind: "openErrand", missionId: "a", threadId: "e" })).toEqual([
-      "close",
-      "opened a null",
-      "errand a e",
-    ]);
-    expect(asked({ kind: "splitErrand", missionId: "a", threadId: "e" })).toEqual([
-      "close",
-      "opened a null",
-      "dispatch thread",
-    ]);
+  it("opens an errand, recording its quest as opened", () => {
+    expect(asked({ kind: "openErrand", missionId: "a", threadId: "e" })).toEqual(["close", "opened a", "errand a e"]);
   });
 
   it("switches to another Realm of the host and holds its quest until the switch settles", () => {
     expect(asked({ kind: "switchToRealmQuest", missionId: "b", realmId: "other", topThreadId: "top" })).toEqual([
       "close",
-      "opened b top",
+      "opened b",
       "switch local other",
       "quest b in other",
     ]);

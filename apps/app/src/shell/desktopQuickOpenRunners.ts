@@ -1,7 +1,5 @@
 import { MissionId, RealmId, ThreadId } from "@outlore/contracts";
-import type { Dispatch } from "react";
 import { type RealmCard, realmCardOf } from "../realms";
-import type { NavigationEvent } from "./location";
 import type { OutpostListing } from "./questTree";
 import { type QuickOpenActionId, type QuickOpenCommand, type QuickOpenRunners, runQuickOpenCommand } from "./quickOpen";
 
@@ -11,7 +9,6 @@ export type DesktopQuickOpenHost = {
   /** Turns the window's list into the Realm's Outposts, to start a quest in one. */
   readonly chooseOutpost: () => void;
   readonly close: () => void;
-  readonly dispatch: Dispatch<NavigationEvent>;
   readonly hostKey: string;
   readonly onOpenArchive: () => void;
   readonly onOpenChannel: (listing: OutpostListing) => void;
@@ -22,8 +19,8 @@ export type DesktopQuickOpenHost = {
   readonly onWorkshop: () => void;
   /** Opens a quest once the Realm it belongs to is the one on show. */
   readonly openInRealm: (missionId: MissionId, realmId: RealmId) => void;
-  /** Records that a quest of this host was opened on this device, with its top thread as the pane to fall back to. */
-  readonly recordOpened: (missionId: string, topThreadId: string | null) => void;
+  /** Records that a quest of this host was opened on this device. */
+  readonly recordOpened: (missionId: string) => void;
   /** Shows in the window why a choice could not be carried out. */
   readonly refuse: (reason: string) => void;
   readonly startQuest: (outpostId: string | null) => void;
@@ -50,7 +47,6 @@ const runnersOf = (host: DesktopQuickOpenHost): QuickOpenRunners => {
     "open-chronicle": () => leaveFor(host.onOpenChronicle),
     "open-lore": () => leaveFor(host.onOpenLore),
     "open-workshop": () => leaveFor(host.onWorkshop),
-    "reopen-pane": () => leaveFor(() => host.dispatch({ type: "reopenPane" })),
   } satisfies Record<QuickOpenActionId, () => void>;
   return {
     action: ({ actionId }) => actions[actionId](),
@@ -58,29 +54,19 @@ const runnersOf = (host: DesktopQuickOpenHost): QuickOpenRunners => {
       leaveFor(() => host.onOpenChannel({ id: outpostId, name: outpostTitle })),
     openErrand: ({ missionId, threadId }) =>
       leaveFor(() => {
-        host.recordOpened(missionId, null);
+        host.recordOpened(missionId);
         host.onOpenThread(MissionId.make(missionId), ThreadId.make(threadId));
       }),
-    openQuest: ({ missionId, topThreadId }) =>
+    openQuest: ({ missionId }) =>
       leaveFor(() => {
-        host.recordOpened(missionId, topThreadId);
+        host.recordOpened(missionId);
         host.onOpenMission(MissionId.make(missionId));
-      }),
-    splitErrand: ({ missionId, threadId }) =>
-      leaveFor(() => {
-        host.recordOpened(missionId, null);
-        host.dispatch({
-          id: ThreadId.make(threadId),
-          missionId: MissionId.make(missionId),
-          shouldSplitPane: true,
-          type: "thread",
-        });
       }),
     startQuestInOutpost: ({ outpostId }) => leaveFor(() => host.startQuest(outpostId)),
     switchHostRealm: ({ hostId, realmId }) => leaveForRealm(hostId, realmId, host.switchRealm),
-    switchToRealmQuest: ({ missionId, realmId, topThreadId }) =>
+    switchToRealmQuest: ({ missionId, realmId }) =>
       leaveForRealm(host.hostKey, realmId, (card) => {
-        host.recordOpened(missionId, topThreadId);
+        host.recordOpened(missionId);
         host.switchRealm(card);
         host.openInRealm(MissionId.make(missionId), RealmId.make(realmId));
       }),

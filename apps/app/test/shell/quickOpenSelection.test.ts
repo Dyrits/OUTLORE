@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { QuickOpenEntry } from "../../src/shell/quickOpen/quickOpenEntries";
-import { commandOfEntry, commandOfSplitEntry } from "../../src/shell/quickOpen/quickOpenSelection";
+import { commandOfEntry } from "../../src/shell/quickOpen/quickOpenSelection";
 
 const questEntry = (overrides: Partial<Extract<QuickOpenEntry, { _tag: "Quest" }>>): QuickOpenEntry => ({
   _tag: "Quest",
@@ -39,21 +39,6 @@ describe("mapping a chosen Quick open row to what the app does", () => {
       title: "Draft the changelog",
     };
     expect(commandOfEntry(entry, false)).toEqual({ kind: "openErrand", missionId: "m-1", threadId: "e-1" });
-  });
-
-  it("splits an errand open beside the pane in use, and opens a quest as Enter does", () => {
-    const errand: QuickOpenEntry = {
-      _tag: "Errand",
-      id: "errand:e-1",
-      missionId: "m-1",
-      section: "current",
-      state: "Attention",
-      subtitle: "Garden · Quest m-1",
-      threadId: "e-1",
-      title: "Draft the changelog",
-    };
-    expect(commandOfSplitEntry(errand, false)).toEqual({ kind: "splitErrand", missionId: "m-1", threadId: "e-1" });
-    expect(commandOfSplitEntry(questEntry({}), false)).toEqual(commandOfEntry(questEntry({}), false));
   });
 
   it("starts a quest in an Outpost while choosing one, and opens the Outpost's channel otherwise", () => {

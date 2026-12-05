@@ -9,7 +9,6 @@ type CommandFields = {
   readonly openChannel: { readonly outpostId: string; readonly outpostTitle: string };
   readonly openErrand: { readonly missionId: string; readonly threadId: string };
   readonly openQuest: { readonly missionId: string; readonly topThreadId: string | null };
-  readonly splitErrand: { readonly missionId: string; readonly threadId: string };
   readonly startQuestInOutpost: { readonly outpostId: string };
   readonly switchHostRealm: { readonly hostId: string; readonly realmId: string };
   readonly switchToRealmQuest: {
@@ -58,10 +57,4 @@ export function commandOfEntry(entry: QuickOpenEntry, isChoosingOutpost: boolean
   }
   if (entry._tag === "OtherHostRealm") return { hostId: entry.hostId, kind: "switchHostRealm", realmId: entry.realmId };
   return { actionId: entry.actionId, kind: "action" };
-}
-
-/** Maps a row chosen with the split key: an errand opens in a new split, and every other row opens as Enter does, since a quest's panes are its own. */
-export function commandOfSplitEntry(entry: QuickOpenEntry, isChoosingOutpost: boolean): QuickOpenCommand {
-  if (entry._tag === "Errand") return { kind: "splitErrand", missionId: entry.missionId, threadId: entry.threadId };
-  return commandOfEntry(entry, isChoosingOutpost);
 }

@@ -3,7 +3,6 @@ import {
   type QuickOpenShortcutId,
   quickOpenShortcutLabelOf,
   quickOpenShortcutOf,
-  quickOpenSplitLabelOf,
   type ShortcutKeyEvent,
   type ShortcutPlatform,
 } from "../../src/shell/quickOpen/quickOpenShortcuts";
@@ -51,8 +50,8 @@ describe("matching Quick open shortcut chords", () => {
     expect(quickOpenShortcutOf(macChord("a", "KeyA", true), desktopMac)).toBe("open-archive");
     expect(quickOpenShortcutOf(macChord("l", "KeyL", true), desktopMac)).toBe("open-lore");
     expect(quickOpenShortcutOf(macChord(",", "Comma"), desktopMac)).toBe("open-workshop");
-    expect(quickOpenShortcutOf(macChord("T", "KeyT", true), desktopMac)).toBe("reopen-pane");
-    expect(quickOpenShortcutOf(browserChord("KeyT", true), browserOther)).toBe("reopen-pane");
+    expect(quickOpenShortcutOf(macChord("T", "KeyT", true), desktopMac)).toBeNull();
+    expect(quickOpenShortcutOf(browserChord("KeyT", true), browserOther)).toBeNull();
     expect(quickOpenShortcutOf(keyEvent({ isComposing: true, key: "k", metaKey: true }), desktopMac)).toBeNull();
     expect(quickOpenShortcutOf(keyEvent({ key: "k" }), desktopMac)).toBeNull();
     // An Option chord in a plain browser matches on the physical key, although Option changes the character it types.
@@ -70,12 +69,5 @@ describe("matching Quick open shortcut chords", () => {
       ["open-workshop", desktopOther, "Ctrl+,"],
     ];
     for (const [id, platform, expected] of labels) expect(quickOpenShortcutLabelOf(id, platform)).toBe(expected);
-  });
-
-  it("labels the split key with Command on a Mac and Control elsewhere, in a browser too", () => {
-    expect(quickOpenSplitLabelOf(desktopMac)).toBe("⌘Enter");
-    expect(quickOpenSplitLabelOf(browserMac)).toBe("⌘Enter");
-    expect(quickOpenSplitLabelOf(desktopOther)).toBe("Ctrl+Enter");
-    expect(quickOpenSplitLabelOf(browserOther)).toBe("Ctrl+Enter");
   });
 });

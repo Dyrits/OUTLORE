@@ -1,17 +1,16 @@
 import { type MissionId, type ThreadId, WorkspaceId } from "@outlore/contracts";
-import { type Dispatch, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Platform } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { listedMissions } from "../foundation/queries";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useOpenInStartingRealm, useRealms, useStartEmptyQuest } from "../realms";
-import { closedPaneScopeOf, closedPanes, leafOf, listRecentQuestIds, markArrangementOpened } from "./arrangement";
 import { runDesktopQuickOpen } from "./desktopQuickOpenRunners";
-import type { Location, NavigationEvent } from "./location";
+import type { Location } from "./location";
+import { listRecentQuestIds, recordRecentQuest } from "./outpostViews";
 import type { OutpostListing } from "./questTree";
 import {
   commandOfEntry,
-  commandOfSplitEntry,
   type QuickOpenCommand,
   type QuickOpenErrandItem,
   QuickOpenModal,
@@ -30,8 +29,6 @@ const searchDelayMs = 180;
 /** Props for the desktop and wide-web Quick open window. */
 export type DesktopQuickOpenProps = {
   readonly client: ServiceClient;
-  /** Asks the window's panes to split or to bring a closed pane back. */
-  readonly dispatch: Dispatch<NavigationEvent>;
   /** Whether the window is shown; its opening chords work while it is not. */
   readonly isVisible: boolean;
   readonly location: Location;
@@ -53,7 +50,6 @@ export type DesktopQuickOpenProps = {
  */
 export function DesktopQuickOpen({
   client,
-  dispatch,
   isVisible,
   location,
   onClose,
@@ -84,8 +80,6 @@ export function DesktopQuickOpen({
   const otherHostRealms = useMemo(() => quickOpenOtherHostRealmItemsOf(realms, hostKey), [hostKey, realms]);
   const recentQuestIds = useMemo(() => (isVisible ? listRecentQuestIds(hostKey) : []), [hostKey, isVisible]);
   const platform = useMemo(shortcutPlatformOf, []);
-  const { openMission } = location;
-  const canReopenPane = openMission !== null && closedPanes.has(closedPaneScopeOf(hostKey, openMission), () => true);
 
   // The errands of the current Realm follow the field: a blank field matches nothing, and a refusal only empties the list.
   useEffect(() => {
@@ -112,19 +106,17 @@ export function DesktopQuickOpen({
 
   const openInRealm = usePendingRealmQuest(activeRealmId, location, onOpenMission);
 
-  // The chords that open Quick open and reopen a pane work while it is closed; the window handles its own keys while it is open.
+  // The chords that open Quick open work while it is closed; the window handles its own keys while it is open.
   useEffect(() => {
     if (isVisible || Platform.OS !== "web" || typeof window === "undefined") return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      const shortcut = quickOpenShortcutOf(event, platform);
-      if (shortcut !== "quick-open" && shortcut !== "reopen-pane") return;
+      if (quickOpenShortcutOf(event, platform) !== "quick-open") return;
       event.preventDefault();
-      if (shortcut === "quick-open") onOpen();
-      else dispatch({ type: "reopenPane" });
+      onOpen();
     };
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [dispatch, isVisible, onOpen, platform]);
+  }, [isVisible, onOpen, platform]);
 
   const close = () => {
     // A refusal that was seen goes with the window, or it would greet the next opening, in whatever Realm.
@@ -133,19 +125,9 @@ export function DesktopQuickOpen({
     onClose();
   };
 
-  // Records that a quest of this host was opened on this device, with its top thread as the pane to fall back to.
-  const recordOpened = (missionId: string, topThreadId: string | null) => {
-    markArrangementOpened(
-      hostKey,
-      missionId,
-      topThreadId === null
-        ? null
-        : {
-            arrangement: leafOf(topThreadId),
-            folded: [],
-            recency: [topThreadId],
-          },
-    );
+  // Records that a quest of this host was opened on this device.
+  const recordOpened = (missionId: string) => {
+    recordRecentQuest(hostKey, missionId);
   };
 
   const startQuest = (outpostId: string | null) => {
@@ -167,7 +149,6 @@ export function DesktopQuickOpen({
       cards: realms,
       chooseOutpost: () => setIsChoosingOutpost(true),
       close,
-      dispatch,
       hostKey,
       onOpenArchive,
       onOpenChannel,
@@ -186,14 +167,12 @@ export function DesktopQuickOpen({
 
   return (
     <QuickOpenModal
-      canReopenPane={canReopenPane}
       currentRealmId={activeRealmId}
       errands={errands}
       failure={failure}
       isChoosingOutpost={isChoosingOutpost}
       isVisible={isVisible}
       onClose={close}
-      onOpenInSplit={(entry) => run(commandOfSplitEntry(entry, isChoosingOutpost))}
       onQueryChange={setQuery}
       onSelect={(entry) => run(commandOfEntry(entry, isChoosingOutpost))}
       otherHostRealms={otherHostRealms}

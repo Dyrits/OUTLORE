@@ -42,7 +42,6 @@ const chords = {
   "open-workshop": { code: "Comma", isShifted: false, key: ",", label: "," },
   // A new pane starts from Quick open too: it is where the owner chooses what the pane holds.
   "quick-open": { code: "KeyK", isShifted: false, key: "k", label: "K" },
-  "reopen-pane": { code: "KeyT", isShifted: true, key: "t", label: "T" },
 } as const satisfies Record<QuickOpenShortcutId, Chord>;
 
 /** ⌘T opens a new pane, which for now is Quick open as well; the Option variant is the same in a browser. */
@@ -77,11 +76,6 @@ export function quickOpenShortcutLabelOf(id: QuickOpenShortcutId, platform: Shor
   const modifier = platform.isBrowser ? (platform.isMac ? "⌥" : "Alt") : platform.isMac ? "⌘" : "Ctrl";
   if (platform.isMac) return `${chord.isShifted ? "⇧" : ""}${modifier}${chord.label}`;
   return `${modifier}+${chord.isShifted ? "Shift+" : ""}${chord.label}`;
-}
-
-/** The key that opens an errand in a split, which is Command or Control with Enter whether in the app or a browser. */
-export function quickOpenSplitLabelOf(platform: ShortcutPlatform): string {
-  return platform.isMac ? "⌘Enter" : "Ctrl+Enter";
 }
 
 /** Reads where the app runs: a plain browser takes the Option chords (D3) and a Mac shows the Command glyphs. */

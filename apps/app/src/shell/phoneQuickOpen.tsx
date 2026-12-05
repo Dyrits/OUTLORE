@@ -5,7 +5,7 @@ import { listedMissions } from "../foundation/queries";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useRealms } from "../realms";
 import { listRecentQuestIds } from "./outpostViews";
-import { phoneQuickOpenRunnersOf, recentQuestIdsOf, reopenableQuestIdOf } from "./phoneQuickOpenRules";
+import { phoneQuickOpenRunnersOf, recentQuestIdsOf } from "./phoneQuickOpenRules";
 import type { Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
 import {
@@ -31,9 +31,7 @@ export function PhoneQuickOpen({
   onOpenOutpostChooser,
   onOpenQuestInRealm,
   onPlace,
-  onReopenRecent,
   onStartQuest,
-  openMissionId,
 }: {
   client: ServiceClient;
   /** Why the last quest start was refused, shown in the sheet; null shows nothing. */
@@ -48,11 +46,7 @@ export function PhoneQuickOpen({
   /** Opens a quest of another Realm of the host, switching to that Realm first. */
   onOpenQuestInRealm: (missionId: MissionId, realmId: RealmId) => void;
   onPlace: (place: Place) => void;
-  /** Reopens the device's most recently opened quest, the phone's form of reopening the last closed pane. */
-  onReopenRecent: () => void;
   onStartQuest: () => void;
-  /** The quest on show, which the reopen action never offers again. */
-  openMissionId: MissionId | null;
 }) {
   const { activeRealm, activeRealmId, realms, switchRealm } = useRealms();
   const hostKey = activeRealm.hostId;
@@ -76,13 +70,11 @@ export function PhoneQuickOpen({
     onOpenOutpostChooser,
     onOpenQuestInRealm,
     onPlace,
-    onReopenRecent,
     onStartQuest,
     switchRealm,
   });
   return (
     <QuickOpenModal
-      canReopenPane={reopenableQuestIdOf(recentQuestIds, openMissionId) !== null}
       currentRealmId={activeRealmId}
       failure={failure}
       isNarrow
