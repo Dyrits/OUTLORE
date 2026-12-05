@@ -90,11 +90,12 @@ It finds the quest that already covers the request and offers to continue there,
 
 ### Conversation panes
 
-A quest and its errands open side by side, split into up to 4 columns and 2 rows, with the realm's channel one press away.
-Split a pane right or down from its menu, drag it to another pane's edge on the desktop and web, fold it into a notch, expand one over the others, or drag the edges between them; each quest opens as you left it on that device.
-The sidebar floats over the panes or stays pinned, on either side.
+On the desktop and web, up to three columns stand side by side: an Outpost's channel, a quest panel that lists its quests by status or shows one, and an errand panel that does the same for the open quest's errands.
+Fold a column into a notch on the window's edge and bring it back from there, expand one over the others, or drag the edges between them; each Outpost opens as you left it on that device, its folds included. Below 1170 px two columns fit, and the third waits in a notch.
+The sidebar stays docked from 1400 px; below that it is tucked away and floats over the columns on request (Cmd+B, or Ctrl+B).
 Each pane has its own tabs: a quest has **Missives** (the conversation), **Quest** (its details), **Errands**, and **Companions**, and an errand has **Missives**, **Errand**, and **Companions**.
 A realm's channel has **Missives**, **Realm**, **Quests**, **Rituals**, **History**, and **Companions**; the Borderlands has the same without **Realm**.
+In the wide window the quest panel and the errand panel take the place of the channel's **Quests** tab and a quest's **Errands** tab.
 On a phone, one pane shows at a time, with Back returning to the channel, tab, or Chronicle you came from.
 A floating bar holds the phone's tabs, **Chronicle**, **Realms**, **Quests**, and **Errands**; Quests and Errands appear once a realm or a quest is chosen, and hold or tap each to change the choice.
 Its quest and errand icons show whether one is open, and a pane's tabs are an icon bar whose selected tab unfolds its name.
