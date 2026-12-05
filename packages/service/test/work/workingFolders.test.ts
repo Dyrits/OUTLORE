@@ -59,7 +59,7 @@ describe("the folder a thread's tool calls moved its shell to", () => {
     const folder = repository();
     const worktree = worktreeOf(folder, "fix");
     return Effect.gen(function* () {
-      expect((yield* afterCalls(folder, bash(`cd ${worktree} && bun test`))).workingFolder).toBe(worktree);
+      expect((yield* afterCalls(folder, bash(`cd "${worktree}" && bun test`))).workingFolder).toBe(worktree);
     }).pipe(Effect.provide(layer));
   });
 
@@ -104,7 +104,7 @@ describe("the folder a thread's tool calls moved its shell to", () => {
     const folder = repository();
     const worktree = worktreeOf(folder, "away");
     return Effect.gen(function* () {
-      const thread = yield* afterCalls(folder, bash(`cd ${worktree}`), bash(`cd ${folder}`));
+      const thread = yield* afterCalls(folder, bash(`cd "${worktree}"`), bash(`cd "${folder}"`));
       expect(thread.workingFolder).toBeUndefined();
     }).pipe(Effect.provide(layer));
   });
@@ -117,9 +117,9 @@ describe("the folder a thread's tool calls moved its shell to", () => {
     const plain = join(folder, "docs");
     mkdirSync(plain);
     return Effect.gen(function* () {
-      expect((yield* afterCalls(folder, bash(`cd ${foreign}`))).workingFolder).toBeUndefined();
-      expect((yield* afterCalls(folder, bash(`cd ${plain}`))).workingFolder).toBeUndefined();
-      expect((yield* afterCalls(folder, bash(`cd ${other}`))).workingFolder).toBeUndefined();
+      expect((yield* afterCalls(folder, bash(`cd "${foreign}"`))).workingFolder).toBeUndefined();
+      expect((yield* afterCalls(folder, bash(`cd "${plain}"`))).workingFolder).toBeUndefined();
+      expect((yield* afterCalls(folder, bash(`cd "${other}"`))).workingFolder).toBeUndefined();
     }).pipe(Effect.provide(layer));
   });
 
@@ -128,7 +128,7 @@ describe("the folder a thread's tool calls moved its shell to", () => {
     const folder = repository();
     const worktree = worktreeOf(folder, "gone");
     return Effect.gen(function* () {
-      const started = yield* start(bash(`cd ${worktree}`), folder);
+      const started = yield* start(bash(`cd "${worktree}"`), folder);
       yield* settle(started.missionId, (current) => current.messages.length === 2);
       rmSync(worktree, { force: true, recursive: true });
       const detail = yield* settle(started.missionId, (current) => current.messages.length === 2);
