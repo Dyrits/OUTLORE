@@ -8,6 +8,8 @@ import type { PhoneHeader } from "../foundation/shellContext";
 import { useTheme } from "../foundation/theme";
 import { HeaderSeparator, QuestPanelButton } from "../ui/questHeaderButtons";
 import { UpdateNotice } from "../updates";
+import { useErrandPanelButton } from "./columns";
+import { ErrandsMark } from "./notchMarks";
 import { PhoneIcon } from "./phoneIcons";
 import { useTopBarStyles } from "./topBarStyles";
 
@@ -43,7 +45,9 @@ export function PanelIcon({ side = "left" }: { side?: "left" | "right" }) {
 }
 
 /**
- * The wide window's top bar: the host menu at its start and, at the end, the quest panel's icon and the sidebar's pin button. It names no place: the rail and the screens say where the owner is.
+ * The wide window's top bar: the host menu at its start and, at the end, the quest panel's icon, the errand panel's
+ * button while the columns show (realm-workspaces, task 07), and the sidebar's pin button. It names no place: the rail
+ * and the screens say where the owner is.
  */
 export const TopBar = memo(function TopBar({
   details,
@@ -59,6 +63,26 @@ export const TopBar = memo(function TopBar({
   // On the Islands canvas, the canvas's own color would hide the pressed state.
   const isOnCanvas = islands !== null;
   const active = isOnCanvas ? local.topIconOnCanvas : local.topIconActive;
+  // The errand panel's own button, published by the column host while the columns show (realm-workspaces, task 07).
+  const errands = useErrandPanelButton();
+  const { colors, stateTones } = useTheme();
+  const errandButton = errands !== null && (
+    <Pressable
+      accessibilityLabel={errands.isShown ? "Hide errands" : "Show errands"}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: errands.isShown }}
+      onPress={errands.onToggle}
+      style={({ pressed }) => [local.topIcon, (pressed || errands.isShown) && active, noDragRegion]}
+    >
+      <ErrandsMark />
+      {errands.needsOwner && (
+        <View
+          accessibilityLabel="Needs you"
+          style={[local.needsOwnerDot, { backgroundColor: stateTones.Attention.color, borderColor: colors.page }]}
+        />
+      )}
+    </Pressable>
+  );
   const sidebarButton = sidebar !== undefined && (
     <Pressable
       accessibilityLabel={sidebar.isPinned ? "Unpin the sidebar (⌘B)" : "Pin the sidebar (⌘B)"}
@@ -96,6 +120,7 @@ export const TopBar = memo(function TopBar({
           <PanelIcon side="right" />
         </Pressable>
       )}
+      {errandButton}
       {sidebar?.side === "right" && sidebarButton}
     </View>
   );

@@ -29,6 +29,18 @@ describe("opening the window", () => {
 });
 
 describe("navigating the window", () => {
+  it("asks the channel's place afresh each time the owner presses an Outpost or something points at the channel", () => {
+    const listing = { id: "outpost", name: "Outpost" };
+    const pressed = navigate(initialLocation(null), { listing, type: "channel" });
+    expect(windowViewOf(pressed).channelRequest).toEqual({ isPointingAtChannel: false });
+    const pointed = navigate(pressed, { listing, shouldRevealChannel: true, type: "channel" });
+    expect(pointed.channelRequest).toEqual({ isPointingAtChannel: true });
+    expect(pointed.channelRequest).not.toBe(pressed.channelRequest);
+    // Any other navigation clears the request, so the channel is not pointed at by what followed it.
+    const opened = navigate(pointed, { id: quest, type: "quest" });
+    expect(opened.channelRequest).toBeNull();
+  });
+
   it("returns from a channel quest to the same outpost and Quests request", () => {
     const listing = { id: "outpost", name: "Outpost" };
     const channel = navigate(initialLocation(null), { listing, shouldShowQuests: true, type: "channel" });

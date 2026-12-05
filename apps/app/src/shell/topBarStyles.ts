@@ -13,6 +13,17 @@ export const useTopBarStyles = makeThemedStyles((colors) => ({
   narrowIcon: { alignItems: "center", borderRadius: radii.pill, height: 38, justifyContent: "center", width: 38 },
   narrowTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "600" },
   narrowTitleBox: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8, minWidth: 0 },
+  // The ring around the dot is the bar's own background, drawn as a border: the canvas covers a colored view behind it.
+  needsOwnerDot: {
+    borderColor: colors.page,
+    borderRadius: radii.pill,
+    borderWidth: 1.5,
+    height: 7,
+    position: "absolute",
+    right: 2,
+    top: 2,
+    width: 7,
+  },
   panelIcon: {
     borderColor: colors.onGround,
     borderRadius: 3,

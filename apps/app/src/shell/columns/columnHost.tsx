@@ -1,5 +1,5 @@
 import { type MissionId, type ThreadId, WorkspaceId } from "@outlore/contracts";
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import type { QuestTabMemory } from "../../conversation/questTabMemory";
 import { OpenPanes } from "../../conversation/replyLine";
@@ -8,23 +8,30 @@ import type { ServiceClient } from "../../foundation/client";
 import { useIslandFrame } from "../../foundation/islands";
 import { useSidebarPreference } from "../../foundation/sidebarPreference";
 import { makeThemedStyles } from "../../foundation/theme";
+import { ColumnPanelButton } from "../../ui/questHeaderButtons";
 import { ChannelPane, type ChannelTabMemory } from "../channelPane";
+import type { ChannelRequest } from "../location";
+import { QuestsMark } from "../notchMarks";
 import { clampRailWidth, readHidden, readRailWidth } from "../railStorage";
 import { useQuestPanes } from "../useQuestPanes";
 import {
-  isSidebarInFrameOf,
+  errandNeedsOwnerOf,
+  isSidebarDockedOf,
+  missionNeedsOwnerOf,
   mountedColumnsOf,
-  openingChangeOf,
-  revealedColumnsOf,
   shownThreadIdsOf,
 } from "./columnHostRules";
 import { type ColumnKind, columnPlanOf } from "./columnPlan";
-import { type ColumnState, closedColumn, initialColumnState, revealedColumn } from "./columnState";
+import { type ColumnState, closedColumn, initialColumnState, toggledColumn } from "./columnState";
 import { ErrandColumn } from "./errandColumn";
+import { publishErrandPanelButton } from "./errandPanelButton";
 import { QuestColumn } from "./questColumn";
+import { useColumnMemory } from "./useColumnMemory";
 
 /** What the window asks of the column host. */
 export type ColumnHostProps = {
+  /** What the window last asked of the channel's place: an Outpost pressed, or something pointing at the channel. */
+  readonly channelRequest?: ChannelRequest | null | undefined;
   readonly client: ServiceClient;
   /** A request to bring the errand panel back, from outside the columns; each new object is one. */
   readonly errandsRequest?: object | null | undefined;
@@ -53,12 +60,15 @@ export type ColumnHostProps = {
 };
 
 /**
- * The three columns of the wide window (realm-workspaces, task 06): the Outpost's channel, the quest panel and the
- * errand panel side by side, drawn as Islands cards or Flat panes at the widths of the column plan. A column that was
- * shown and is away stays mounted, keeping its tab, scroll and draft; only the conversations of shown columns are read.
- * The columns mount nowhere but behind the development switch, until task 09.
+ * The three columns of the wide window (realm-workspaces, tasks 06 and 07): the Outpost's channel, the quest panel and
+ * the errand panel side by side, drawn as Islands cards or Flat panes at the widths of the column plan. Each Outpost
+ * keeps what was open in it on this device and reopens as it was left; the channel has the quest panel's own button,
+ * and the top bar the errand panel's. A column that was shown and is away stays mounted, keeping its tab, scroll and
+ * draft; only the conversations of shown columns are read. The columns mount nowhere but behind the development
+ * switch, until task 09.
  */
 export const ColumnHost = memo(function ColumnHost({
+  channelRequest = null,
   client,
   errandsRequest = null,
   isParked = false,
@@ -76,23 +86,28 @@ export const ColumnHost = memo(function ColumnHost({
   const local = useLocalStyles();
   const islands = useIslandFrame();
   const { width: windowWidth } = useWindowDimensions();
-  const { isPinned, mode } = useSidebarPreference();
+  const { mode } = useSidebarPreference();
   const quest = useQuestPanes({ client, listedChannel, missionId, onOpenMission, openThread });
   const { channel, detail, topThreadId } = quest;
   const [columns, setColumns] = useState<ColumnState>(initialColumnState);
   // The back arrow of an open quest returns the quest column to its list; the next quest to open shows in place again.
   const [isQuestListShown, setQuestListShown] = useState(false);
-
-  // What the window opened since the columns last looked, kept so an opening shows its own column.
-  const watch = useRef({ errandsRequest, missionId, openCount, openThread });
-  useEffect(() => {
-    const previous = watch.current;
-    watch.current = { errandsRequest, missionId, openCount, openThread };
-    setColumns((state) => revealedColumnsOf(state, openingChangeOf(previous, { openCount, openThread })));
-    setQuestListShown((shown) => (missionId === previous.missionId ? shown : false));
-    if (errandsRequest !== null && errandsRequest !== previous.errandsRequest)
-      setColumns((state) => revealedColumn(state, "errand"));
-  }, [errandsRequest, missionId, openCount, openThread]);
+  // What each Outpost keeps, and how the window's openings reach the columns (task 07).
+  useColumnMemory({
+    channelRequest,
+    columns,
+    errandsRequest,
+    missionId,
+    onOpenMission,
+    onOpenThread,
+    openCount,
+    openThread,
+    quest,
+    questTabMemory,
+    setColumns,
+    setQuestListShown,
+    tabMemory,
+  });
 
   const plan = useMemo(
     () =>
@@ -102,12 +117,12 @@ export const ColumnHost = memo(function ColumnHost({
         isErrandPanelOpen: columns.isErrandPanelOpen,
         islandGap: islands?.gap ?? 0,
         isQuestPanelShown: columns.isQuestPanelShown,
-        isSidebarShownDocked: isSidebarInFrameOf({ isPinned, isRailHidden: readHidden(), mode }),
+        isSidebarShownDocked: isSidebarDockedOf({ isRailHidden: readHidden(), mode }),
         lastPanel: columns.lastPanel,
         sidebarWidth: clampRailWidth(readRailWidth(), windowWidth),
         windowWidth,
       }),
-    [columns, isPinned, islands, mode, windowWidth],
+    [columns, islands, mode, windowWidth],
   );
   // A column that was shown and is away stays mounted, so it keeps its tab, scroll and draft for the way back.
   const shownBefore = useRef<Set<ColumnKind>>(new Set());
@@ -115,6 +130,27 @@ export const ColumnHost = memo(function ColumnHost({
     for (const column of plan.columns) shownBefore.current.add(column.kind);
   }, [plan.columns]);
   const mounted = mountedColumnsOf(columns, plan, shownBefore.current);
+
+  // The buttons of the panels, which read the plan: Hide while their column shows, Show otherwise.
+  const isErrandShown = plan.columns.some((column) => column.kind === "errand");
+  const isQuestShown = plan.columns.some((column) => column.kind === "quest");
+  const isErrandUrgent = errandNeedsOwnerOf(
+    quest.threads
+      .filter((thread) => thread.parentId !== null)
+      .map((thread) => ({ isArchived: thread.isArchived, state: thread.shownState })),
+  );
+  const isQuestUrgent = quest.mission !== null && missionNeedsOwnerOf(quest.mission.state);
+  const toggleErrandPanel = useCallback(() => {
+    setColumns((state) => toggledColumn(state, "errand", isErrandShown));
+  }, [isErrandShown]);
+  const toggleQuestPanel = useCallback(() => {
+    setColumns((state) => toggledColumn(state, "quest", isQuestShown));
+  }, [isQuestShown]);
+  // The top bar's errand button stands beside the columns, so the host publishes it for the bar to draw.
+  useLayoutEffect(() => {
+    publishErrandPanelButton({ isShown: isErrandShown, needsOwner: isErrandUrgent, onToggle: toggleErrandPanel });
+    return () => publishErrandPanelButton(null);
+  }, [isErrandShown, isErrandUrgent, toggleErrandPanel]);
 
   const shownQuestId = isQuestListShown ? null : missionId;
   const shownThreadIds = useMemo(
@@ -142,10 +178,20 @@ export const ColumnHost = memo(function ColumnHost({
   const contentOf = (kind: ColumnKind) =>
     ({
       channel: (
-        // Keyed by the Outpost alone, so opening or switching quests and errands never remounts the channel.
+        // Keyed by the Outpost alone, so opening or switching quests and errands never remounts the channel. Its own
+        // button shows and hides the quest panel, with the dot of what needs the owner while the quest column is away.
         <ChannelPane
           channel={channel}
-          chrome={null}
+          chrome={
+            <ColumnPanelButton
+              isShown={isQuestShown}
+              label={isQuestShown ? "Hide quests" : "Show quests"}
+              needsOwner={!isQuestShown && (isErrandUrgent || isQuestUrgent)}
+              onPress={toggleQuestPanel}
+            >
+              <QuestsMark />
+            </ColumnPanelButton>
+          }
           client={client}
           key={channel.id ?? "borderlands"}
           listRequest={questsRequest ?? undefined}

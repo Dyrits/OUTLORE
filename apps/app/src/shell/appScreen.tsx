@@ -34,7 +34,8 @@ export interface Navigation {
   goTo: (place: Place) => void;
   /** Told that the panes have taken the request to open a thread into a new split. */
   handlePaneSplit: () => void;
-  openChannel: (listing: OutpostListing | null) => void;
+  /** Opens an Outpost's channel; `shouldRevealChannel` says the window pointed at the channel itself (task 07). */
+  openChannel: (listing: OutpostListing | null, shouldRevealChannel?: boolean) => void;
   /** Opens a quest; the origin says where its Back returns in a narrow window. */
   openMission: (id: MissionId, origin?: QuestOrigin) => void;
   /** Goes to a quest's parent view: its outpost's channel, or the home screen for a quest in no outpost. */
@@ -121,7 +122,8 @@ function AppScreenContent({
   const chronicle = (
     <ChronicleActivity
       client={client}
-      onOpenChannel={navigation.openChannel}
+      // A Chronicle row that opens a channel points at it, so it shows even when its Outpost was left with it folded.
+      onOpenChannel={(outpost) => navigation.openChannel(outpost, true)}
       onOpenMission={(missionId, target) => {
         onTarget(missionId, target);
         navigation.openMission(missionId, "chronicle");
@@ -195,6 +197,7 @@ function AppScreenContent({
           <CompanionDockActions.Provider value={null}>
             {isColumnsPreview ? (
               <ColumnHost
+                channelRequest={view.channelRequest}
                 client={client}
                 errandsRequest={quest?.errandsRequest ?? null}
                 isParked={isHostHidden}

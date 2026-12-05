@@ -9,6 +9,13 @@ import type { OutpostListing } from "./questTree";
 /** Where a quest opened in a narrow window returns to on Back: the channel or the Chronicle it was opened from. */
 export type QuestOrigin = "channel" | "chronicle";
 
+/**
+ * What the window asked of the channel's place (realm-workspaces, task 07): a fresh one each time the owner presses an
+ * Outpost, which opens it as it was left, or each time something points at the channel, which shows the channel even
+ * when its Outpost was left with it folded.
+ */
+export type ChannelRequest = { readonly isPointingAtChannel: boolean };
+
 /** The window's destination, conversation page, and transient covering layers. */
 export type Location = {
   place: Place;
@@ -31,6 +38,8 @@ export type Location = {
   isMenuOpen: boolean;
   /** Where the owner was when the Workshop was opened from its icon; pressing the icon again goes back there. */
   workshopReturn: Location | null;
+  /** What the window last asked of the channel's place, cleared by any other navigation (task 07). */
+  channelRequest: ChannelRequest | null;
   /** The thread Quick open asked to open in a new split, until the panes open it (realm-workspaces, Quick open). */
   pendingPaneSplit: ThreadId | null;
   /** Raised each time Reopen the last closed pane is asked for from outside the panes. */
@@ -45,7 +54,7 @@ export type NavigationEvent =
   | { type: "backFromQuest" }
   | { type: "thread"; missionId: MissionId; id: ThreadId | null; origin?: QuestOrigin; shouldSplitPane?: boolean }
   | { type: "select"; id: MissionId | null }
-  | { type: "channel"; listing: OutpostListing | null; shouldShowQuests?: boolean }
+  | { type: "channel"; listing: OutpostListing | null; shouldShowQuests?: boolean; shouldRevealChannel?: boolean }
   | { type: "parent"; quest: { workspaceId: string | null; workspaceName: string | null } }
   | { type: "close" }
   | { type: "host" }
@@ -62,6 +71,7 @@ export type NavigationEvent =
 
 /** Starts without a quest; only destinations independent of a saved selection resume. */
 export const initialLocation = (resumed: string | null): Location => ({
+  channelRequest: null,
   isChroniclerBudgetOpen: false,
   isErrandStarterOpen: false,
   isMenuOpen: false,
@@ -84,6 +94,7 @@ export const initialLocation = (resumed: string | null): Location => ({
 
 const uncovered = (location: Location): Location => ({
   ...location,
+  channelRequest: null,
   isChroniclerBudgetOpen: false,
   isErrandStarterOpen: false,
   isMenuOpen: false,
@@ -164,11 +175,15 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
       ? { ...uncovered(location), listRequest: location.listRequest, openMission: null, openThread: null }
       : { ...resolved(location, { place: "Chronicle", type: "place" }) };
   if (event.type === "close") return { ...uncovered(location), openMission: null, openThread: null };
-  // A restored location keeps its destination; what was asked of the panes before the switch is not asked again.
-  if (event.type === "restore")
-    return event.location.pendingPaneSplit === null && event.location.reopenPaneCount === location.reopenPaneCount
-      ? event.location
-      : { ...event.location, pendingPaneSplit: null, reopenPaneCount: location.reopenPaneCount };
+  // A restored location keeps its destination; what was asked of the panes before the switch is not asked again, and
+  // what was asked of the channel is not asked again either (task 07).
+  if (event.type === "restore") {
+    const restored =
+      event.location.channelRequest === null ? event.location : { ...event.location, channelRequest: null };
+    return restored.pendingPaneSplit === null && restored.reopenPaneCount === location.reopenPaneCount
+      ? restored
+      : { ...restored, pendingPaneSplit: null, reopenPaneCount: location.reopenPaneCount };
+  }
   if (event.type === "host")
     return {
       ...uncovered(location),
@@ -180,6 +195,7 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
   if (event.type === "channel")
     return {
       ...resolved(location, { place: "Channel", type: "place" }),
+      channelRequest: { isPointingAtChannel: event.shouldRevealChannel === true },
       listedOutpost: event.listing,
       listRequest: event.shouldShowQuests ? { tab: "quests" } : null,
     };

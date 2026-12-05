@@ -23,6 +23,7 @@ export const windowViewOf = (location: Location) => {
             ...channelOf(channel.listedOutpost?.id, channel.listedOutpost?.name),
             questsRequest: channel.listRequest?.tab === "quests" ? channel.listRequest : null,
           },
+    channelRequest: location.channelRequest,
     errandsRequest: location.listRequest?.tab === "errands" ? location.listRequest : null,
     isErrandStarterOpen: location.isErrandStarterOpen,
     isPermissionsOpen: location.isPermissionsOpen,

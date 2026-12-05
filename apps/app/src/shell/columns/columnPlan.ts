@@ -136,3 +136,38 @@ export function columnPlanOf(input: ColumnPlanInput): ColumnPlan {
     sidebarWidth,
   };
 }
+
+/** The sidebar answer the wide shell follows while the columns show: where it stands, its width, and the frame's gap. */
+export type ShellSidebar = {
+  readonly gap: number;
+  /** Whether the sidebar stands docked beside the columns; below 1400 px, or hidden or floating, it never does. */
+  readonly isDocked: boolean;
+  /** The docked sidebar's width as the plan returns it; 0 when it is not docked. */
+  readonly sidebarWidth: number;
+};
+
+/**
+ * The plan's sidebar answer for the wide shell (task 07): below 1400 px the sidebar is tucked whatever the rail was,
+ * and from 1400 px a docked one takes the plan's width while the frame takes the plan's gap. The columns' own state
+ * changes neither: the answer depends on the window, the chosen rail width and gap alone, so both panels are asked
+ * about as if they were on.
+ */
+export function shellSidebarOf(input: {
+  readonly isSidebarShownDocked: boolean;
+  readonly islandGap: number;
+  readonly railWidth: number;
+  readonly windowWidth: number;
+}): ShellSidebar {
+  const plan = columnPlanOf({
+    expanded: null,
+    foldedColumns: [],
+    isErrandPanelOpen: true,
+    islandGap: input.islandGap,
+    isQuestPanelShown: true,
+    isSidebarShownDocked: input.isSidebarShownDocked,
+    lastPanel: "quest",
+    sidebarWidth: input.railWidth,
+    windowWidth: input.windowWidth,
+  });
+  return { gap: plan.gap, isDocked: plan.sidebar === "docked", sidebarWidth: plan.sidebarWidth };
+}

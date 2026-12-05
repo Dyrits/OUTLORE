@@ -4,6 +4,7 @@ import {
   type MissionSummary,
   type Request,
   ThreadId,
+  type ThreadState,
   type ThreadSummary,
   type ThreadView,
   WorkspaceId,
@@ -19,13 +20,15 @@ import { ThemeProvider } from "../../src/foundation/theme";
 import { useServiceQuery } from "../../src/foundation/useServiceQuery";
 import { ColumnHost, type ColumnHostProps, chooseColumnsPreview, useColumnsPreview } from "../../src/shell/columns";
 import {
-  isSidebarInFrameOf,
+  errandNeedsOwnerOf,
+  isSidebarDockedOf,
+  missionNeedsOwnerOf,
   mountedColumnsOf,
   openingChangeOf,
   revealedColumnsOf,
   shownThreadIdsOf,
 } from "../../src/shell/columns/columnHostRules";
-import { columnPlanOf } from "../../src/shell/columns/columnPlan";
+import { columnPlanOf, shellSidebarOf } from "../../src/shell/columns/columnPlan";
 import { closedColumn, foldedColumn, initialColumnState } from "../../src/shell/columns/columnState";
 import { rememberUnsentText } from "../../src/ui/unsentText";
 import { flush } from "../fixtures/fakeRealmHost";
@@ -314,11 +317,35 @@ describe("which columns mount and which conversations show", () => {
   const wide = { islandGap: 0, isSidebarShownDocked: false, sidebarWidth: 284, windowWidth: 1600 };
   const narrow = { ...wide, windowWidth: 900 };
 
-  it("says whether the sidebar stands in the frame, a pinned one counted too", () => {
-    expect(isSidebarInFrameOf({ isPinned: false, isRailHidden: false, mode: "docked" })).toBe(true);
-    expect(isSidebarInFrameOf({ isPinned: false, isRailHidden: true, mode: "docked" })).toBe(false);
-    expect(isSidebarInFrameOf({ isPinned: true, isRailHidden: false, mode: "overlay" })).toBe(true);
-    expect(isSidebarInFrameOf({ isPinned: false, isRailHidden: false, mode: "overlay" })).toBe(false);
+  it("says the sidebar stands docked beside the columns only in the docked mode and never hidden", () => {
+    expect(isSidebarDockedOf({ isRailHidden: false, mode: "docked" })).toBe(true);
+    expect(isSidebarDockedOf({ isRailHidden: true, mode: "docked" })).toBe(false);
+    // An overlay, pinned or not, floats over the columns, whatever the width (task 07).
+    expect(isSidebarDockedOf({ isRailHidden: false, mode: "overlay" })).toBe(false);
+  });
+
+  it("answers the shell's sidebar from the plan: tucked below 1400 px, the owner's width capped above it", () => {
+    const chosen = { islandGap: 15, isSidebarShownDocked: true, railWidth: 400 } as const;
+    const docked = shellSidebarOf({ ...chosen, windowWidth: 1600 });
+    expect(docked).toEqual({ gap: 12, isDocked: true, sidebarWidth: 400 });
+    // At 1400 px the sidebar takes the plan's least width, never under 240 px, and the gap yields to its own least.
+    const atDock = shellSidebarOf({ ...chosen, windowWidth: 1400 });
+    expect(atDock).toEqual({ gap: 4, isDocked: true, sidebarWidth: 240 });
+    const tucked = shellSidebarOf({ ...chosen, windowWidth: 1300 });
+    expect(tucked).toEqual({ gap: 15, isDocked: false, sidebarWidth: 0 });
+    const hidden = shellSidebarOf({ islandGap: 15, isSidebarShownDocked: false, railWidth: 400, windowWidth: 1600 });
+    expect(hidden.isDocked).toBe(false);
+  });
+
+  it("shows the errand button's dot only when an errand needs the owner", () => {
+    const errand = (state: string) => ({ state: state as ThreadState });
+    expect(errandNeedsOwnerOf([errand("Resting"), errand("Underway")])).toBe(false);
+    expect(errandNeedsOwnerOf([errand("Resting"), errand("Attention")])).toBe(true);
+    expect(errandNeedsOwnerOf([errand("Failed")])).toBe(true);
+    expect(errandNeedsOwnerOf([{ isArchived: true, state: "Failed" }])).toBe(false);
+    expect(missionNeedsOwnerOf("Waiting")).toBe(false);
+    expect(missionNeedsOwnerOf("Attention")).toBe(true);
+    expect(missionNeedsOwnerOf("Failed")).toBe(true);
   });
 
   it("mounts the channel and the quest panel, and the errand panel once it is open", () => {

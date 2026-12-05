@@ -155,6 +155,45 @@ export function QuestPanelButton({
   );
 }
 
+/**
+ * Shows or hides a column panel (realm-workspaces, task 07): the mark of what it opens, a pressed fill while its column
+ * shows, and a dot when work behind it needs the owner. The label says what a press does, Hide or Show.
+ */
+export function ColumnPanelButton({
+  children,
+  isShown,
+  label,
+  needsOwner = false,
+  onPress,
+}: {
+  /** The mark of the panel the button opens, such as the crossed swords of the quest list. */
+  children: ReactNode;
+  isShown: boolean;
+  label: string;
+  needsOwner?: boolean;
+  onPress: () => void;
+}) {
+  const { colors, stateTones } = useTheme();
+  const local = useLocalStyles();
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: isShown }}
+      onPress={onPress}
+      style={({ pressed }) => [local.panel, (pressed || isShown) && local.panelActive]}
+    >
+      {children}
+      {needsOwner && (
+        <View
+          accessibilityLabel="Needs you"
+          style={[local.needsOwnerDot, { backgroundColor: stateTones.Attention.color, borderColor: colors.page }]}
+        />
+      )}
+    </Pressable>
+  );
+}
+
 /** Gives the pane the available width, shown as two outward arrows. */
 export function ExpandPaneButton({ onPress }: { onPress: () => void }) {
   const { colors } = useTheme();
@@ -211,6 +250,16 @@ export function FoldPaneButton({ label, onPress }: { label: string; onPress: () 
 }
 
 const useLocalStyles = makeThemedStyles((colors) => ({
+  needsOwnerDot: {
+    borderColor: colors.page,
+    borderRadius: radii.pill,
+    borderWidth: 1.5,
+    height: 7,
+    position: "absolute",
+    right: 2,
+    top: 2,
+    width: 7,
+  },
   panel: { alignItems: "center", borderRadius: radii.sm, height: 28, justifyContent: "center", width: 28 },
   panelActive: { backgroundColor: colors.controlActive },
   separator: { alignSelf: "stretch", backgroundColor: colors.edge, marginVertical: 4, width: 1 },

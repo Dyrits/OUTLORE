@@ -1,4 +1,4 @@
-import type { ThreadId } from "@outlore/contracts";
+import type { MissionState, ThreadId, ThreadState } from "@outlore/contracts";
 import type { SidebarMode } from "../../foundation/sidebarPreferenceRules";
 import { type ColumnKind, type ColumnPlan, presentColumnsOf } from "./columnPlan";
 import { type ColumnState, revealedColumn } from "./columnState";
@@ -30,13 +30,29 @@ export function revealedColumnsOf(state: ColumnState, change: OpeningChange): Co
   return state;
 }
 
-/** Whether the sidebar stands in the frame now, taking room beside the columns: a pinned one does too. */
-export function isSidebarInFrameOf(input: {
-  readonly isPinned: boolean;
-  readonly isRailHidden: boolean;
-  readonly mode: SidebarMode;
-}): boolean {
-  return input.mode === "docked" ? !input.isRailHidden : input.isPinned;
+/**
+ * Whether the sidebar stands docked beside the columns (task 07): only the docked mode does, and never while the owner
+ * has it hidden; an overlay, pinned or not, floats over the columns, whatever the width.
+ */
+export function isSidebarDockedOf(input: { readonly isRailHidden: boolean; readonly mode: SidebarMode }): boolean {
+  return input.mode === "docked" && !input.isRailHidden;
+}
+
+/**
+ * Whether an errand needs the owner, the dot on the errand panel's button (task 07): any errand of the open quest
+ * showing Attention or Failed, the states that wait for the owner alone.
+ */
+export function errandNeedsOwnerOf(
+  errands: ReadonlyArray<{ readonly isArchived?: boolean | undefined; readonly state: ThreadState }>,
+): boolean {
+  return errands.some(
+    (errand) => errand.isArchived !== true && (errand.state === "Attention" || errand.state === "Failed"),
+  );
+}
+
+/** Whether the open quest itself needs the owner, which counts toward the dot on the channel's quests button (task 07). */
+export function missionNeedsOwnerOf(state: MissionState): boolean {
+  return state === "Attention" || state === "Failed";
 }
 
 /** Which columns mount: the ones on, except one the window has never shown, which waits until it has room for it. */
