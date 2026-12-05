@@ -8,22 +8,18 @@ import type { PhoneHeader } from "../foundation/shellContext";
 import { useTheme } from "../foundation/theme";
 import { HeaderSeparator, QuestPanelButton } from "../ui/questHeaderButtons";
 import { UpdateNotice } from "../updates";
-import { panelButtonIdOf, useErrandPanelButton } from "./columns";
+import { panelButtonIdOf } from "./columns/columnFocus";
+import { useErrandPanelButton } from "./columns/errandPanelButton";
 import { ErrandsMark } from "./notchMarks";
 import { PhoneIcon } from "./phoneIcons";
 import { useTopBarStyles } from "./topBarStyles";
+import { dragRegion, noDragRegion } from "./windowRegions";
 
 // The window's top bar: the host menu, the spending, the quest panel's icon, and the column that
 // holds the quest panel.
 
 /** Whether the desktop window has no system title bar, so the top bar takes its place. */
 export const hasOwnTitleBar = typeof window !== "undefined" && window.outlore?.hasOwnTitleBar === true;
-
-// Electron drags the window by a region marked this way; react-native-web passes the property to the page.
-/** Marks a region that drags the window. */
-export const dragRegion = { WebkitAppRegion: "drag" } as object;
-/** Marks a region inside a drag region that is pressed instead. */
-export const noDragRegion = { WebkitAppRegion: "no-drag" } as object;
 
 /**
  * The quest's side panel as the top bar offers it: whether it shows, and how to show or hide it. `isPinned` keeps the

@@ -1,5 +1,6 @@
 import type { MissionState, ThreadId, ThreadState } from "@outlore/contracts";
 import type { SidebarMode } from "../../foundation/sidebarPreferenceRules";
+import { type RailState, railWidthIn } from "../railStore";
 import { type ColumnKind, type ColumnPlan, presentColumnsOf } from "./columnPlan";
 import { type ColumnState, revealedColumn } from "./columnState";
 
@@ -45,6 +46,24 @@ export function revealedColumnsOf(state: ColumnState, change: OpeningChange): Co
  */
 export function isSidebarDockedOf(input: { readonly isRailHidden: boolean; readonly mode: SidebarMode }): boolean {
   return input.mode === "docked" && !input.isRailHidden;
+}
+
+/**
+ * What the column plan and the shell's sidebar answer both read of the sidebar (review fix B): whether it stands docked
+ * and the rail's width held within a quarter of the window, from the one rail state and sidebar mode they share.
+ */
+export function sidebarInputOf(input: {
+  readonly mode: SidebarMode;
+  readonly rail: RailState;
+  readonly windowWidth: number;
+}): {
+  readonly isSidebarShownDocked: boolean;
+  readonly sidebarWidth: number;
+} {
+  return {
+    isSidebarShownDocked: isSidebarDockedOf({ isRailHidden: input.rail.isHidden, mode: input.mode }),
+    sidebarWidth: railWidthIn(input.rail, input.windowWidth),
+  };
 }
 
 /**

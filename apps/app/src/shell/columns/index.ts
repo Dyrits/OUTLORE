@@ -1,10 +1,12 @@
 export { childStatusOf } from "./childStatus";
 export { panelButtonIdOf } from "./columnFocus";
-export { ColumnHost, type ColumnHostProps } from "./columnHost";
+export { ColumnHost } from "./columnHost";
+export type { ColumnHostProps } from "./columnHostProps";
 export {
   errandNeedsOwnerOf,
   isSidebarDockedOf,
   missionNeedsOwnerOf,
+  sidebarInputOf,
 } from "./columnHostRules";
 export {
   type ColumnOpening,
