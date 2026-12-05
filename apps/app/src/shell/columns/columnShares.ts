@@ -1,6 +1,7 @@
 // The widths the owner dragged the columns to, one list for the device (realm-workspaces, task 08): the rules of the
 // shares, and the browser's storage of them. The plan scales the shares to the room it has; nothing here knows of a window.
 
+import { deviceStorage, readDeviceItem } from "../../foundation/deviceStorage";
 import type { ColumnKind, PlannedColumn } from "./columnPlan";
 
 /** The width each column kind was last dragged to, in points; a drag keeps only the columns it showed. */
@@ -87,8 +88,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 export function readColumnShares(): ColumnShares {
   let text: string | null = null;
   try {
-    text = globalThis.localStorage?.getItem(sharesKey) ?? null;
+    text = readDeviceItem(sharesKey);
   } catch {
+    // A refused read starts the columns with the default widths; nothing is written back from it.
     return {};
   }
   const shares: Partial<Record<ColumnKind, number>> = {};
@@ -109,7 +111,5 @@ export function readColumnShares(): ColumnShares {
 
 /** Remembers the shares where the platform allows; a refusal only loses the widths. */
 export function rememberColumnShares(shares: ColumnShares): void {
-  try {
-    globalThis.localStorage?.setItem(sharesKey, JSON.stringify(shares));
-  } catch {}
+  deviceStorage.setItem(sharesKey, JSON.stringify(shares));
 }

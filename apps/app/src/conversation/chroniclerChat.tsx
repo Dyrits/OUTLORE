@@ -223,7 +223,6 @@ export function ChroniclerChat({
                   channel={channel}
                   client={client}
                   conversation={conversation}
-                  missionId={detail.mission.id}
                   onOpenMission={onOpenMission}
                   onSelectThread={() => {}}
                   thread={thread}

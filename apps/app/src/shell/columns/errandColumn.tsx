@@ -64,14 +64,14 @@ export function ErrandColumn({
   );
   const quest = questDetail !== null && questDetail.mission.id === missionId ? questDetail : null;
   // The open errand's read is the pane's own; the column shares it to learn when the errand is gone.
-  const { error: openError } = useServiceQuery(
+  const { errorKind: openErrorKind } = useServiceQuery(
     client,
     missionId === null || threadId === null ? null : { _tag: "ReadMission", missionId, threadId },
   );
 
   useEffect(() => {
-    if (threadId !== null && isErrandGone(openError)) onBack();
-  }, [onBack, openError, threadId]);
+    if (threadId !== null && isErrandGone(openErrorKind)) onBack();
+  }, [onBack, openErrorKind, threadId]);
 
   // The focus the host asks for starts at the back arrow of the open errand, in the list on its search field or the
   // row just left, or on the column's frame while no quest is open (task 63).

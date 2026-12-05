@@ -49,6 +49,7 @@ export function useQuestPanes({
     onOpenMission,
   );
   return {
+    areQuestsListed: missionList !== null,
     channel,
     detail,
     mission,

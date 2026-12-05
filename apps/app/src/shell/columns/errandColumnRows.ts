@@ -1,4 +1,4 @@
-import type { ThreadSummary } from "@outlore/contracts";
+import type { ErrorKind, ThreadSummary } from "@outlore/contracts";
 import { rankedFoldedOf } from "../../conversation/errandRoster";
 import type { PanelRow } from "../panelList";
 
@@ -23,8 +23,8 @@ export const errandRowsOf = (threads: ReadonlyArray<ThreadSummary>): ReadonlyArr
     .filter((row) => row.thread.parentId !== null)
     .map((row) => errandRowOf(row.thread));
 
-/** The service's answers to reading an errand that no longer exists: its quest's, or its own. */
-export const goneErrandAnswers: ReadonlyArray<string> = ["No such mission.", "No such thread in this mission."];
-
-/** Whether an open errand no longer exists, from the failure its read answered with. */
-export const isErrandGone = (error: string | null): boolean => error !== null && goneErrandAnswers.includes(error);
+/**
+ * Whether an open errand no longer exists, from the kind of failure its read answered with: the service refuses a read
+ * of an errand, or of the quest holding it, that is gone as NotFound, whatever words it gives.
+ */
+export const isErrandGone = (errorKind: ErrorKind | null): boolean => errorKind === "NotFound";

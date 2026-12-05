@@ -2,7 +2,6 @@ import type { MissionId, MissionSummary } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
 import type { SidebarSide } from "../../foundation/sidebarPreferenceRules";
 import { stateLabels } from "../../foundation/theme";
-import { ConversationDragSource } from "../../ui/conversationDrag";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { StateIndicator } from "../../ui/stateMarks";
 import { type FlyoutTarget, flyoutMissionsOf, seeAllLabelOf } from "./flyoutRules";
@@ -96,24 +95,23 @@ export function OutpostFlyout({
         const errandLabel = errandCount === 1 ? "1 errand" : `${errandCount} errands`;
         const label = [mission.title, stateLabels[mission.state], ...(errandCount > 0 ? [errandLabel] : [])].join(", ");
         return (
-          <ConversationDragSource key={mission.id} missionId={mission.id} threadId={mission.topThreadId}>
-            <Pressable
-              accessibilityLabel={label}
-              accessibilityRole="button"
-              onPress={done(() => onOpenMission(mission.id))}
-              style={(state) => [styles.item, handCursor, isHovered(state) && styles.hovered]}
-            >
-              <StateIndicator state={mission.state} />
-              <Text numberOfLines={1} style={styles.itemText}>
-                {mission.title}
-              </Text>
-              {errandCount > 0 ? (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{errandCount}</Text>
-                </View>
-              ) : null}
-            </Pressable>
-          </ConversationDragSource>
+          <Pressable
+            accessibilityLabel={label}
+            accessibilityRole="button"
+            key={mission.id}
+            onPress={done(() => onOpenMission(mission.id))}
+            style={(state) => [styles.item, handCursor, isHovered(state) && styles.hovered]}
+          >
+            <StateIndicator state={mission.state} />
+            <Text numberOfLines={1} style={styles.itemText}>
+              {mission.title}
+            </Text>
+            {errandCount > 0 ? (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{errandCount}</Text>
+              </View>
+            ) : null}
+          </Pressable>
         );
       })}
       <View style={styles.actionsRow}>

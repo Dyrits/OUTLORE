@@ -185,10 +185,10 @@ export const ColumnHost = memo(function ColumnHost({
             chrome={channelChrome}
             client={client}
             key={channel.id ?? "borderlands"}
-            listRequest={questsRequest ?? undefined}
+            listRequest={questsRequest ?? void 0}
             onOpenMission={openQuest}
             onOpenThread={onOpenErrand}
-            openMission={missionId ?? undefined}
+            openMission={missionId ?? void 0}
             tabMemory={tabMemory}
           />
           <QuestStartFailure failure={quest.startFailure} />

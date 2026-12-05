@@ -1,5 +1,5 @@
 import { Option, Schema } from "effect";
-import { type DeviceStorage, deviceStorage } from "../foundation/deviceStorage";
+import { type DeviceStorage, deviceStorage, readDeviceItem } from "../foundation/deviceStorage";
 import { channelOf } from "./windowView";
 
 // The Outpost the wide window's columns last stood on, remembered for each host and Realm (realm-workspaces, task 09):
@@ -30,15 +30,20 @@ type Entry = {
   readonly realmId: string;
 };
 
+// The device's own store, whose reads let a refusal through: a store that cannot say what it holds is not an empty
+// one, or the next remember would replace every other host's and Realm's entry with the single new one.
+const deviceEntryStorage: DeviceStorage = { ...deviceStorage, getItem: readDeviceItem };
+
 const entryKeyOf = (place: HostRealm): string => JSON.stringify([place.hostKey, place.realmId]);
 
-// An entry that does not decode is dropped, so one foreign entry never takes the others with it.
-const readEntries = (storage: DeviceStorage): ReadonlyArray<Entry> => {
+// An entry that does not decode is dropped, so one foreign entry never takes the others with it. Null means the store
+// refused to be read, which is not the same as holding nothing.
+const readEntries = (storage: DeviceStorage): ReadonlyArray<Entry> | null => {
   let text: string | null;
   try {
     text = storage.getItem(lastOutpostStorageKey);
   } catch {
-    return [];
+    return null;
   }
   if (text === null) return [];
   let parsed: unknown;
@@ -57,18 +62,20 @@ const readEntries = (storage: DeviceStorage): ReadonlyArray<Entry> => {
 };
 
 /** The Outpost the columns last stood on for that host and Realm, or null when none is remembered. */
-export const readLastOutpost = (place: HostRealm, storage: DeviceStorage = deviceStorage): LastOutpost | null => {
-  const entry = readEntries(storage).find((each) => entryKeyOf(each) === entryKeyOf(place));
+export const readLastOutpost = (place: HostRealm, storage: DeviceStorage = deviceEntryStorage): LastOutpost | null => {
+  const entry = readEntries(storage)?.find((each) => entryKeyOf(each) === entryKeyOf(place));
   return entry === undefined ? null : { id: entry.outpostId, name: entry.name ?? "Borderlands" };
 };
 
-/** Remembers the Outpost the columns stand on for that host and Realm, replacing the earlier one. */
+/** Remembers the Outpost the columns stand on for that host and Realm, replacing the earlier one; nothing is written where the store cannot be read. */
 export const rememberLastOutpost = (
   place: HostRealm,
   outpost: LastOutpost,
-  storage: DeviceStorage = deviceStorage,
+  storage: DeviceStorage = deviceEntryStorage,
 ): void => {
-  const others = readEntries(storage).filter((each) => entryKeyOf(each) !== entryKeyOf(place));
+  const entries = readEntries(storage);
+  if (entries === null) return;
+  const others = entries.filter((each) => entryKeyOf(each) !== entryKeyOf(place));
   storage.setItem(
     lastOutpostStorageKey,
     JSON.stringify([

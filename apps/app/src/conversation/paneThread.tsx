@@ -108,13 +108,7 @@ export const PaneThread = memo(function PaneThread({
                     />
                   )}
                   {childErrandsOf(detail.threads, threadId).map((thread) => (
-                    <ListedErrand
-                      client={client}
-                      key={thread.id}
-                      missionId={missionId}
-                      onOpen={onOpenThread}
-                      thread={thread}
-                    />
+                    <ListedErrand client={client} key={thread.id} onOpen={onOpenThread} thread={thread} />
                   ))}
                 </ScrollView>
               ) : isRitual && tab === "Companions" ? (
@@ -169,12 +163,10 @@ export const PaneThread = memo(function PaneThread({
 
 function ListedErrand({
   client,
-  missionId,
   onOpen,
   thread,
 }: {
   client: ServiceClient;
-  missionId: MissionId;
   onOpen: (threadId: ThreadId) => void;
   thread: ThreadSummary;
 }) {
@@ -206,7 +198,6 @@ function ListedErrand({
             title={thread.title}
           />
         }
-        missionId={missionId}
         onOpen={onOpen}
         thread={thread}
       />

@@ -49,6 +49,18 @@ export function restoredQuestOf(
   return saved !== undefined && saved.workspaceId === outpostId ? MissionId.make(view.questId) : null;
 }
 
+/**
+ * Whether a press on an Outpost still waits for the quest listing: its saved quest can only be told from a vanished one
+ * once the listing has loaded, so the press is not taken, and nothing of the place is dropped, before then. A pointer at
+ * the channel reopens no quest and never waits.
+ */
+export function isPressWaitingOf(
+  request: { readonly isPointingAtChannel: boolean },
+  areQuestsListed: boolean,
+): boolean {
+  return !request.isPointingAtChannel && !areQuestsListed;
+}
+
 /** What the window has open, and the counts of its openings: how the memory tells the owner's gestures from a restart. */
 export type WindowOpening = {
   readonly errandOpenCount: number;

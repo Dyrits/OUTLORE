@@ -47,6 +47,44 @@ describe("remembering the last Outpost", () => {
   });
 });
 
+describe("a store that refuses to be read", () => {
+  it("writes nothing over the entries it may hold, and reads nothing from them", () => {
+    const storage = createMemoryViewStorage();
+    rememberLastOutpost(hostRealm, { id: "outpost-a", name: "Outpost A" }, storage);
+    const refusing = {
+      ...storage,
+      getItem: (): string | null => {
+        throw new Error("refused");
+      },
+    };
+    expect(readLastOutpost(hostRealm, refusing)).toBeNull();
+    rememberLastOutpost({ hostKey: "other-host", realmId: "iskios" }, { id: "outpost-b", name: "Outpost B" }, refusing);
+    expect(readLastOutpost(hostRealm, storage)).toEqual({ id: "outpost-a", name: "Outpost A" });
+    expect(readLastOutpost({ hostKey: "other-host", realmId: "iskios" }, storage)).toBeNull();
+  });
+
+  it("writes nothing through the device's own store when its read is refused", () => {
+    const before = Reflect.get(globalThis, "localStorage");
+    const writes: Array<string> = [];
+    Reflect.set(globalThis, "localStorage", {
+      getItem: () => {
+        throw new Error("refused");
+      },
+      removeItem: () => {},
+      setItem: (key: string, value: string) => {
+        writes.push(`${key}=${value}`);
+      },
+    });
+    try {
+      rememberLastOutpost(hostRealm, { id: "outpost-a", name: "Outpost A" });
+      expect(readLastOutpost(hostRealm)).toBeNull();
+    } finally {
+      Reflect.set(globalThis, "localStorage", before);
+    }
+    expect(writes).toEqual([]);
+  });
+});
+
 describe("the channel the wide window's Home stands on", () => {
   it("stands on the Borderlands at a first start", () => {
     expect(homeChannelOf(null, null)).toEqual({ id: null, name: "Borderlands" });

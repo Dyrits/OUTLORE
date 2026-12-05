@@ -4,6 +4,7 @@ import {
   channelTabOf,
   columnStateOfView,
   isOpeningOwnedOf,
+  isPressWaitingOf,
   openedColumnsOf,
   questTabOf,
   restoredErrandOf,
@@ -177,6 +178,17 @@ describe("which quest a press reopens", () => {
   it("drops a quest the device does not list, and has none to reopen when none was saved", () => {
     expect(restoredQuestOf(saved, [], "outpost-a")).toBeNull();
     expect(restoredQuestOf(defaultOutpostView, [listed("calm", "outpost-a")], "outpost-a")).toBeNull();
+  });
+});
+
+describe("when a press on an Outpost waits for the quest listing", () => {
+  it("waits for a press until the listing has loaded, since a saved quest cannot be told from a vanished one before", () => {
+    expect(isPressWaitingOf({ isPointingAtChannel: false }, false)).toBe(true);
+    expect(isPressWaitingOf({ isPointingAtChannel: false }, true)).toBe(false);
+  });
+
+  it("never waits for a pointer at the channel, which reopens no quest", () => {
+    expect(isPressWaitingOf({ isPointingAtChannel: true }, false)).toBe(false);
   });
 });
 

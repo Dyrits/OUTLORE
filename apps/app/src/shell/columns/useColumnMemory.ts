@@ -19,6 +19,7 @@ import { openingChangeOf, revealedColumnsOf } from "./columnHostRules";
 import {
   channelTabOf,
   isOpeningOwnedOf,
+  isPressWaitingOf,
   openedColumnsOf,
   questTabOf,
   restoredErrandOf,
@@ -145,6 +146,9 @@ export function useColumnMemory({
   // What the window asked of the channel's place: a press reopens the quest it had open, a pointer shows the channel.
   useEffect(() => {
     if (channelRequest === null || channelRequest === lastChannelRequest.current) return;
+    // The quest listing tells a saved quest from a vanished one: until it loads the press stays pending, and the saved
+    // quest stays saved, so the effect runs again when the listing arrives.
+    if (isPressWaitingOf(channelRequest, quest.areQuestsListed)) return;
     lastChannelRequest.current = channelRequest;
     const placeOfNow = placeRef.current;
     if (placeOfNow === null) return;
@@ -161,7 +165,7 @@ export function useColumnMemory({
       restoringQuest.current = savedQuest;
       onOpenMission(savedQuest);
     }
-  }, [channelRequest, onOpenMission, quest.missions, setColumns]);
+  }, [channelRequest, onOpenMission, quest.areQuestsListed, quest.missions, setColumns]);
 
   // A quest chosen shows the errand its owner last opened for it on this device, else its errand list; a closed errand
   // panel stays closed. The quest's own read carries its errands, so the restore waits for it.

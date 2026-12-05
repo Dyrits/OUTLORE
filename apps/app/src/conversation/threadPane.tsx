@@ -208,7 +208,6 @@ export function ThreadPane({
                   canRunCommands={canTakeTurns}
                   client={client}
                   conversation={conversation}
-                  missionId={detail.mission.id}
                   onOpenMission={onOpenMission}
                   onSelectThread={onSelect}
                   thread={thread}

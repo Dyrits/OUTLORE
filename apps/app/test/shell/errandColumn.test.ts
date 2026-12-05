@@ -235,9 +235,9 @@ describe("reading the errand column's rows", () => {
   });
 
   it("tells an errand that no longer exists from one that is still there", () => {
-    expect(isErrandGone("No such mission.")).toBe(true);
-    expect(isErrandGone("No such thread in this mission.")).toBe(true);
-    expect(isErrandGone("The host is unreachable.")).toBe(false);
+    expect(isErrandGone("NotFound")).toBe(true);
+    expect(isErrandGone("ExecutionFailure")).toBe(false);
+    expect(isErrandGone("AccessRefused")).toBe(false);
     expect(isErrandGone(null)).toBe(false);
   });
 });

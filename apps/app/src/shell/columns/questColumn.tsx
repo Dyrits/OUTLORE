@@ -79,7 +79,7 @@ export function QuestColumn({
   );
   const { failure: startFailure, isStarting, start } = useStartQuest(client, outpostId, onOpenQuest);
   // The open quest's own read resolves its top thread, and says when the quest is archived or gone.
-  const { data: openDetail, error: openError } = useServiceQuery(
+  const { data: openDetail, errorKind: openErrorKind } = useServiceQuery(
     client,
     questId === null ? null : { _tag: "ReadMission", missionId: questId, threadId: null },
   );
@@ -103,8 +103,8 @@ export function QuestColumn({
   };
 
   useEffect(() => {
-    if (questId !== null && isQuestGone(openError)) onBack();
-  }, [onBack, openError, questId]);
+    if (questId !== null && isQuestGone(openErrorKind)) onBack();
+  }, [onBack, openErrorKind, questId]);
 
   // The focus the host asks for starts at the back arrow of the open quest, or in the list on its search field or the
   // row just left (task 63).

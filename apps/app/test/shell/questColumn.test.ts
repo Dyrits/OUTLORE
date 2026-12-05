@@ -18,7 +18,7 @@ import { archivedMissions, listedMissions } from "../../src/foundation/queries";
 import { ThemeProvider } from "../../src/foundation/theme";
 import { useServiceQuery } from "../../src/foundation/useServiceQuery";
 import { QuestColumn, type QuestColumnProps } from "../../src/shell/columns/questColumn";
-import { goneQuestAnswer, isQuestGone, questRowsOf } from "../../src/shell/columns/questColumnRows";
+import { isQuestGone, questRowsOf } from "../../src/shell/columns/questColumnRows";
 import { chooseStatusChoices, defaultStatusChoices } from "../../src/shell/panelList/statusChoices";
 import { statusOrder } from "../../src/shell/panelList/statusGroups";
 import { flush } from "../fixtures/fakeRealmHost";
@@ -157,7 +157,7 @@ const connectColumnHost = async (world: ColumnWorld) => {
             );
           } else if (frame.request._tag === "ReadMission") {
             const detail = world.details[frame.request.missionId];
-            if (detail === undefined) refuse(goneQuestAnswer);
+            if (detail === undefined) refuse("No such mission.");
             else succeed(detail);
           } else if (frame.request._tag === "ReadThreadAnchors") {
             succeed([]);
@@ -255,8 +255,8 @@ describe("reading the quest column's rows", () => {
   });
 
   it("tells a quest that no longer exists from one that is still there", () => {
-    expect(isQuestGone(goneQuestAnswer)).toBe(true);
-    expect(isQuestGone("The host is unreachable.")).toBe(false);
+    expect(isQuestGone("NotFound")).toBe(true);
+    expect(isQuestGone("ExecutionFailure")).toBe(false);
     expect(isQuestGone(null)).toBe(false);
   });
 });

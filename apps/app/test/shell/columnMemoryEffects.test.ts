@@ -27,6 +27,7 @@ const errandOne = ThreadId.make("errand-one");
 const questOf = (id: string, workspaceId: string) => missionSummaryOf(id, workspaceId);
 
 type Window = {
+  readonly areQuestsListed: boolean;
   readonly channelRequest: ChannelRequest | null;
   readonly errandOpenCount: number;
   readonly missionId: MissionId | null;
@@ -36,6 +37,7 @@ type Window = {
 };
 
 const closedWindow: Window = {
+  areQuestsListed: true,
   channelRequest: null,
   errandOpenCount: 0,
   missionId: null,
@@ -62,6 +64,7 @@ function MemoryProbe({ seen, window }: { seen: Seen; window: Window }) {
     openCount: window.openCount,
     openThread: window.openThread,
     quest: {
+      areQuestsListed: window.areQuestsListed,
       channel: { id: "outpost-a", name: "Outpost A" },
       detail: null,
       mission: null,
@@ -132,6 +135,21 @@ describe("the columns' memory across a restart and an opening", () => {
     await show({ ...moved, channelRequest: { isPointingAtChannel: false } });
     expect(seen.opened).toEqual([]);
     expect(loadOutpostView(place).questId).toBeNull();
+    root.unmount();
+  });
+
+  it("keeps the saved quest of a press made before the quest listing loads, and reopens it once it has", async () => {
+    const { root, seen, show } = mount();
+    saveOutpostView(place, { ...defaultOutpostView, questId: "calm" });
+    const unlisted = { ...closedWindow, areQuestsListed: false, missions: [] };
+    await show(unlisted);
+    // The press waits: no quest is dropped from the place, and none is opened while the listing is unknown.
+    await show({ ...unlisted, channelRequest: { isPointingAtChannel: false } });
+    expect(seen.opened).toEqual([]);
+    expect(loadOutpostView(place).questId).toBe("calm");
+    // The listing arrives with the quest: the same press reopens it.
+    await show({ ...closedWindow, channelRequest: { isPointingAtChannel: false } });
+    expect(seen.opened).toEqual([calm]);
     root.unmount();
   });
 

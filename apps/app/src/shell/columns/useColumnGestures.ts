@@ -166,8 +166,8 @@ export function useColumnGestures({
       ),
     [gesture, setColumns],
   );
-  const onFoldQuest = isFoldShown ? () => foldColumn("quest") : undefined;
-  const onFoldErrand = isFoldShown ? () => foldColumn("errand") : undefined;
+  const onFoldQuest = isFoldShown ? () => foldColumn("quest") : void 0;
+  const onFoldErrand = isFoldShown ? () => foldColumn("errand") : void 0;
 
   // Expand gives one column all the room; Shrink, a notch, a Show button or an opening ends it, which the columns'
   // state settles. The expanded column shows alone, so it has neither Expand nor Fold, only Shrink.
@@ -176,10 +176,10 @@ export function useColumnGestures({
     [setColumns],
   );
   const shrinkColumns = endExpand;
-  const onExpandQuest = isFoldShown ? () => expandColumn("quest") : undefined;
-  const onExpandErrand = isFoldShown ? () => expandColumn("errand") : undefined;
-  const onShrinkQuest = columns.expanded === "quest" ? shrinkColumns : undefined;
-  const onShrinkErrand = columns.expanded === "errand" ? shrinkColumns : undefined;
+  const onExpandQuest = isFoldShown ? () => expandColumn("quest") : void 0;
+  const onExpandErrand = isFoldShown ? () => expandColumn("errand") : void 0;
+  const onShrinkQuest = columns.expanded === "quest" ? shrinkColumns : void 0;
+  const onShrinkErrand = columns.expanded === "errand" ? shrinkColumns : void 0;
 
   // The list notches bring their panel back on its list: the quest panel's list, and the errand panel's with no errand.
   const onQuestList = useCallback(

@@ -35,7 +35,7 @@ const mayMoveFocus = (request: FocusRequest): boolean => {
 };
 
 /** Gives the focus to the first of the elements that is on the page and can take it; says whether one did. */
-export function focusFirstOf(ids: ReadonlyArray<string>): boolean {
+function focusFirstOf(ids: ReadonlyArray<string>): boolean {
   if (typeof document === "undefined") return false;
   for (const id of ids) {
     const element = document.getElementById(id);

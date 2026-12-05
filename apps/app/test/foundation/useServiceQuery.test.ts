@@ -14,7 +14,11 @@ vi.mock("react", () => ({
 }));
 
 const shownBy = (update: unknown) =>
-  (update as (previous: { data: unknown; error: string | null }) => unknown)({ data: null, error: null });
+  (update as (previous: { data: unknown; error: string | null; errorKind: string | null }) => unknown)({
+    data: null,
+    error: null,
+    errorKind: null,
+  });
 
 it("shows completed reads during host changes, queues one follow-up, and ignores an unchanged answer", async () => {
   const sent = vi.fn();
@@ -30,7 +34,11 @@ it("shows completed reads during host changes, queues one follow-up, and ignores
   receive(JSON.stringify({ _tag: "Changed", sequence: 2 }));
   receive(JSON.stringify({ _tag: "Success", id: "1", value: [] }));
   await Promise.resolve();
-  expect(setSnapshot.mock.calls.map(([update]) => shownBy(update))).toContainEqual({ data: [], error: null });
+  expect(setSnapshot.mock.calls.map(([update]) => shownBy(update))).toContainEqual({
+    data: [],
+    error: null,
+    errorKind: null,
+  });
   expect(sent).toHaveBeenCalledTimes(2);
   const shownSoFar = setSnapshot.mock.calls.length;
 
@@ -59,7 +67,9 @@ it("asks nothing for a null request", async () => {
   useServiceQuery(client, null);
   await Promise.resolve();
   expect(sent).not.toHaveBeenCalled();
-  expect(setSnapshot.mock.calls.slice(shown).map(([update]) => shownBy(update))).toEqual([{ data: null, error: null }]);
+  expect(setSnapshot.mock.calls.slice(shown).map(([update]) => shownBy(update))).toEqual([
+    { data: null, error: null, errorKind: null },
+  ]);
   client.close();
 });
 
@@ -147,7 +157,7 @@ it("refreshes the same cache entry in place without clearing data", async () => 
   );
   await Promise.resolve();
   expect(setSnapshot.mock.calls.slice(callsBefore).map(([update]) => shownBy(update))).toEqual([
-    { data: [], error: "Refresh failed." },
+    { data: [], error: "Refresh failed.", errorKind: "ExecutionFailure" },
   ]);
   client.close();
 });

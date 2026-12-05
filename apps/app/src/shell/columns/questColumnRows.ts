@@ -1,4 +1,4 @@
-import type { MissionState, MissionSummary } from "@outlore/contracts";
+import type { ErrorKind, MissionState, MissionSummary } from "@outlore/contracts";
 import { inOutpostOf } from "../outpostRoster";
 import type { PanelRow } from "../panelList";
 
@@ -36,8 +36,5 @@ export const questStatesOf = (
 ): ReadonlyArray<{ readonly state: MissionState }> =>
   inOutpostOf(missions, outpostId, "Quest").map(({ state }) => ({ state }));
 
-/** The service's answer to reading a quest that no longer exists. */
-export const goneQuestAnswer = "No such mission.";
-
-/** Whether an open quest no longer exists, from the failure its own read answered with. */
-export const isQuestGone = (error: string | null): boolean => error === goneQuestAnswer;
+/** Whether an open quest no longer exists: the service refuses a read of a quest that is gone as NotFound. */
+export const isQuestGone = (errorKind: ErrorKind | null): boolean => errorKind === "NotFound";
