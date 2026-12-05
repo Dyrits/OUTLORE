@@ -25,7 +25,13 @@ export type Location = {
   listedOutpost: OutpostListing | null;
   settingsSection: SettingsSectionId;
   isPermissionsOpen: boolean;
+  /** Incremented each time the owner opens a quest the window did not have open. */
   openCount: number;
+  /**
+   * Incremented each time an errand is named, also the one already open, so the wide window brings its closed errand
+   * panel back for it (task 07's memory reads it; the narrow window and the phone do not).
+   */
+  errandOpenCount: number;
   questReturn: QuestOrigin | null;
   listRequest: { tab: "quests" | "errands" } | null;
   page: QuestPage;
@@ -66,6 +72,7 @@ export type NavigationEvent =
 /** Starts without a quest; only destinations independent of a saved selection resume. */
 export const initialLocation = (resumed: string | null): Location => ({
   channelRequest: null,
+  errandOpenCount: 0,
   isChroniclerBudgetOpen: false,
   isErrandStarterOpen: false,
   isMenuOpen: false,
@@ -151,6 +158,7 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
   if (event.type === "thread")
     return {
       ...uncovered(location),
+      errandOpenCount: location.errandOpenCount + (event.id === null ? 0 : 1),
       openCount: location.openCount + (location.openMission === event.missionId ? 0 : 1),
       openMission: event.missionId,
       openThread: event.id,

@@ -155,6 +155,7 @@ function AppScreenContent({
     view.openMission === null
       ? view.parkedQuest
       : {
+          errandOpenCount: view.errandOpenCount,
           errandsRequest: view.errandsRequest,
           openCount: view.openCount,
           openMission: view.openMission,
@@ -184,6 +185,7 @@ function AppScreenContent({
             <ColumnHost
               channelRequest={view.channelRequest}
               client={client}
+              errandOpenCount={quest?.errandOpenCount ?? 0}
               errandsRequest={quest?.errandsRequest ?? null}
               isParked={isHostHidden}
               listedChannel={quest === null && channel === null ? homeChannel : listedChannel}

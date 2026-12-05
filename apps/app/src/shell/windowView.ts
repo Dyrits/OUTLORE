@@ -24,6 +24,7 @@ export const windowViewOf = (location: Location) => {
             questsRequest: channel.listRequest?.tab === "quests" ? channel.listRequest : null,
           },
     channelRequest: location.channelRequest,
+    errandOpenCount: location.errandOpenCount,
     errandsRequest: location.listRequest?.tab === "errands" ? location.listRequest : null,
     isErrandStarterOpen: location.isErrandStarterOpen,
     isPermissionsOpen: location.isPermissionsOpen,
@@ -35,6 +36,7 @@ export const windowViewOf = (location: Location) => {
       workshopReturn?.openMission == null
         ? null
         : {
+            errandOpenCount: workshopReturn.errandOpenCount,
             errandsRequest: workshopReturn.listRequest?.tab === "errands" ? workshopReturn.listRequest : null,
             openCount: workshopReturn.openCount,
             openMission: workshopReturn.openMission,

@@ -1,4 +1,4 @@
-import type { MissionSummary } from "@outlore/contracts";
+import type { MissionState, MissionSummary } from "@outlore/contracts";
 import { inOutpostOf } from "../outpostRoster";
 import type { PanelRow } from "../panelList";
 
@@ -25,6 +25,16 @@ export const questRowsOf = (
   ...inOutpostOf(active, outpostId, "Quest").map(questRowOf),
   ...inOutpostOf(archived, outpostId, "Quest").map(questRowOf),
 ];
+
+/**
+ * The states of the Outpost's quests, which the Quests notch and the channel's own mark are drawn from: this Outpost's
+ * quests alone, Rituals left out, as the column's list holds them, never the whole host's.
+ */
+export const questStatesOf = (
+  missions: ReadonlyArray<MissionSummary>,
+  outpostId: string | null,
+): ReadonlyArray<{ readonly state: MissionState }> =>
+  inOutpostOf(missions, outpostId, "Quest").map(({ state }) => ({ state }));
 
 /** The service's answer to reading a quest that no longer exists. */
 export const goneQuestAnswer = "No such mission.";

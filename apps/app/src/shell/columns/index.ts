@@ -10,11 +10,14 @@ export {
   type ColumnOpening,
   channelTabOf,
   columnStateOfView,
+  isOpeningOwnedOf,
   openedColumnsOf,
   questTabOf,
   restoredErrandOf,
   restoredQuestOf,
   savedViewOf,
+  viewToSaveOf,
+  type WindowOpening,
 } from "./columnMemory";
 export type { ColumnKind, ColumnPlan, ColumnPlanInput, FoldableColumn, PanelKind, PlannedColumn } from "./columnPlan";
 export {

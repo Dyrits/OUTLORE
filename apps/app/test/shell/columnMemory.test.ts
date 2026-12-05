@@ -1,13 +1,16 @@
-import { MissionId, ThreadId } from "@outlore/contracts";
+import { MissionId, ThreadId, WorkspaceId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
 import {
   channelTabOf,
   columnStateOfView,
+  isOpeningOwnedOf,
   openedColumnsOf,
   questTabOf,
   restoredErrandOf,
   restoredQuestOf,
   savedViewOf,
+  viewToSaveOf,
+  type WindowOpening,
 } from "../../src/shell/columns";
 import { expandedColumn, foldedColumn, initialColumnState } from "../../src/shell/columns/columnState";
 import {
@@ -26,6 +29,10 @@ import {
 const place: Place = { hostKey: "this-computer", outpostId: "outpost-a", realmId: "realm" };
 const calm = MissionId.make("calm");
 const errandOne = ThreadId.make("errand-one");
+const listed = (id: string, workspaceId: string | null) => ({
+  id: MissionId.make(id),
+  workspaceId: workspaceId === null ? null : WorkspaceId.make(workspaceId),
+});
 
 describe("saving and loading a place's view", () => {
   it("reopens the same quest and errand, with the same folded columns and lastPanel, from a fresh store", () => {
@@ -43,7 +50,7 @@ describe("saving and loading a place's view", () => {
     expect(columns.foldedColumns).toEqual(["channel"]);
     expect(columns.isQuestPanelShown).toBe(true);
     expect(columns.lastPanel).toBe("quest");
-    expect(restoredQuestOf(loaded, new Set(["calm"]))).toEqual(calm);
+    expect(restoredQuestOf(loaded, [listed("calm", "outpost-a")], "outpost-a")).toEqual(calm);
     expect(restoredErrandOf(loaded, calm, new Set(["errand-one"]))).toEqual(errandOne);
   });
 
@@ -66,7 +73,7 @@ describe("saving and loading a place's view", () => {
     });
     saveOutpostView(place, saved, storage);
     const loaded = loadOutpostView(place, storage);
-    expect(restoredQuestOf(loaded, new Set(["busy"]))).toBeNull();
+    expect(restoredQuestOf(loaded, [listed("busy", "outpost-a")], "outpost-a")).toBeNull();
     expect(restoredErrandOf(loaded, calm, new Set(["errand-two"]))).toBeNull();
     // The quest is dropped from the view once the window shows its list instead: saving what is open writes the drop.
     const withoutQuest = savedViewOf(loaded, initialColumnState, {
@@ -147,5 +154,73 @@ describe("what each opening unfolds", () => {
   it("opens a place with the errand panel as the device left it, however it opens", () => {
     expect(openedColumnsOf(defaultOutpostView, false, "quest").isErrandPanelOpen).toBe(false);
     expect(openedColumnsOf(defaultOutpostView, true, "outpost").isErrandPanelOpen).toBe(true);
+  });
+});
+
+describe("which quest a press reopens", () => {
+  const saved = { ...defaultOutpostView, questId: "calm" };
+
+  it("reopens a saved quest that is listed and still belongs to the pressed Outpost", () => {
+    expect(restoredQuestOf(saved, [listed("calm", "outpost-a")], "outpost-a")).toEqual(calm);
+  });
+
+  it("drops a quest that was moved to another Outpost, so the press never leaves the Outpost it was made on", () => {
+    expect(restoredQuestOf(saved, [listed("calm", "outpost-b")], "outpost-a")).toBeNull();
+    expect(restoredQuestOf(saved, [listed("calm", null)], "outpost-a")).toBeNull();
+  });
+
+  it("holds the Borderlands to the quests with no Outpost", () => {
+    expect(restoredQuestOf(saved, [listed("calm", null)], null)).toEqual(calm);
+    expect(restoredQuestOf(saved, [listed("calm", "outpost-a")], null)).toBeNull();
+  });
+
+  it("drops a quest the device does not list, and has none to reopen when none was saved", () => {
+    expect(restoredQuestOf(saved, [], "outpost-a")).toBeNull();
+    expect(restoredQuestOf(defaultOutpostView, [listed("calm", "outpost-a")], "outpost-a")).toBeNull();
+  });
+});
+
+describe("when what the window shows is the place's truth to save", () => {
+  const nothingOpen: WindowOpening = { errandOpenCount: 0, missionId: null, openCount: 0, openThread: null };
+  const view = { ...defaultOutpostView, errandByQuest: { calm: "errand-one" }, questId: "calm" };
+  const open = { channelTab: "Quests", errandThreadId: null, questId: null, questTab: null };
+
+  it("is not, for a place the window opened on with nothing open, until a quest or errand opens or closes", () => {
+    expect(isOpeningOwnedOf(nothingOpen, nothingOpen)).toBe(false);
+    expect(isOpeningOwnedOf(nothingOpen, { ...nothingOpen, missionId: "calm", openCount: 1 })).toBe(true);
+    expect(isOpeningOwnedOf(nothingOpen, { ...nothingOpen, openCount: 1 })).toBe(true);
+    expect(isOpeningOwnedOf(nothingOpen, { ...nothingOpen, errandOpenCount: 1 })).toBe(true);
+    expect(isOpeningOwnedOf(nothingOpen, { ...nothingOpen, openThread: "errand-one" })).toBe(true);
+  });
+
+  it("is, for a place the window arrived at by opening a quest or errand", () => {
+    const arrived = { ...nothingOpen, missionId: "calm", openCount: 1 };
+    expect(isOpeningOwnedOf(arrived, arrived)).toBe(true);
+    expect(isOpeningOwnedOf({ ...nothingOpen, openThread: "errand-one" }, nothingOpen)).toBe(true);
+  });
+
+  it("keeps the saved quest and errand while it is not, and saves what the window shows once it is", () => {
+    const folded = foldedColumn(initialColumnState, "channel");
+    // Folds and tabs are saved either way: only the quest and errand wait.
+    expect(viewToSaveOf(view, folded, open, false)).toMatchObject({
+      channelTab: "Quests",
+      errandByQuest: { calm: "errand-one" },
+      foldedColumns: ["channel"],
+      questId: "calm",
+    });
+    expect(viewToSaveOf(view, folded, { ...open, errandThreadId: errandOne, questId: "busy" }, true)).toMatchObject({
+      errandByQuest: { busy: "errand-one", calm: "errand-one" },
+      questId: "busy",
+    });
+    expect(viewToSaveOf(view, folded, open, true).questId).toBeNull();
+  });
+
+  it("brings the quest back for a press after a restart that saved the place with nothing open", () => {
+    const storage = createMemoryViewStorage();
+    saveOutpostView(place, view, storage);
+    // The restart: the window opens on the channel with nothing open, and the place is saved as it shows.
+    const loaded = loadOutpostView(place, storage);
+    saveOutpostView(place, viewToSaveOf(loaded, columnStateOfView(loaded, false), open, false), storage);
+    expect(restoredQuestOf(loadOutpostView(place, storage), [listed("calm", "outpost-a")], "outpost-a")).toEqual(calm);
   });
 });

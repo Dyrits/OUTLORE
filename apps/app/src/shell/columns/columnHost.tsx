@@ -38,6 +38,7 @@ import { type ColumnState, initialColumnState } from "./columnState";
 import { ErrandColumn } from "./errandColumn";
 import { publishErrandPanelButton } from "./errandPanelButton";
 import { QuestColumn } from "./questColumn";
+import { questStatesOf } from "./questColumnRows";
 import { useColumnGestures } from "./useColumnGestures";
 import { useColumnMemory } from "./useColumnMemory";
 import { useQuestPanes } from "./useQuestPanes";
@@ -50,6 +51,8 @@ export type ColumnHostProps = {
   /** What the window last asked of the channel's place: an Outpost pressed, or something pointing at the channel. */
   readonly channelRequest?: ChannelRequest | null | undefined;
   readonly client: ServiceClient;
+  /** Incremented each time the window names an errand, also the one already open: the errand panel then comes back. */
+  readonly errandOpenCount?: number;
   /** A request to bring the errand panel back, from outside the columns; each new object is one. */
   readonly errandsRequest?: object | null | undefined;
   /** Whether the Workshop covers the columns: they stay mounted, out of sight, and nothing they hold is read. */
@@ -85,12 +88,13 @@ export type ColumnHostProps = {
  * of the plan stand on the columns' edges, bringing an away column back or opening a panel on its list; the column
  * that has all the room offers Shrink in place of Expand and Fold, and Escape ends the Expand. A column that was shown
  * and is away stays mounted, keeping its tab, scroll and draft; only the conversations of shown columns are read. The
- * Tab order follows the drawing, and the focus follows each gesture. The columns mount nowhere but behind the
- * development switch, until task 09.
+ * Tab order follows the drawing, and the focus follows each gesture. The wide window mounts the columns for its Home,
+ * its channels and its quests, with no switch (task 09).
  */
 export const ColumnHost = memo(function ColumnHost({
   channelRequest = null,
   client,
+  errandOpenCount = 0,
   errandsRequest = null,
   isParked = false,
   listedChannel,
@@ -187,6 +191,7 @@ export const ColumnHost = memo(function ColumnHost({
   useColumnMemory({
     channelRequest,
     columns,
+    errandOpenCount,
     errandsRequest,
     missionId,
     onOpenMission,
@@ -253,7 +258,7 @@ export const ColumnHost = memo(function ColumnHost({
     onReveal,
     outpost: channel,
     quest: columnQuest,
-    quests: quest.missions.map(({ state }) => ({ state })),
+    quests: questStatesOf(quest.missions, channel.id),
     shown: shownKinds,
   });
   // The channel's head: Shrink while it has all the room, Expand before Fold while another column shows, and the

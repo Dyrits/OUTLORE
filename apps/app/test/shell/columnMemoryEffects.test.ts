@@ -1,0 +1,148 @@
+import { MissionId, type MissionSummary, ThreadId } from "@outlore/contracts";
+import { act, createElement, useState } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import { type ColumnState, initialColumnState } from "../../src/shell/columns/columnState";
+import { type ColumnMemoryInput, useColumnMemory } from "../../src/shell/columns/useColumnMemory";
+import type { ChannelRequest } from "../../src/shell/location";
+import {
+  createMemoryViewStorage,
+  defaultOutpostView,
+  loadOutpostView,
+  type Place,
+  rememberErrandPanelOpen,
+  saveOutpostView,
+} from "../../src/shell/outpostViews";
+import { flush } from "../fixtures/fakeRealmHost";
+import { missionSummaryOf } from "../fixtures/missionSummary";
+import { createStandInRoot } from "../fixtures/standInRoot";
+
+// What the columns' memory does in its effects (realm-workspaces, review fix A): the quest a place saved survives a
+// restart until the owner presses the Outpost, a press never leaves its Outpost, and an errand opened again brings its
+// panel back. The probe draws nothing; its hook runs on the memory store a test stands in for the device's.
+
+const place: Place = { hostKey: "local", outpostId: "outpost-a", realmId: "iskios" };
+const calm = MissionId.make("calm");
+const errandOne = ThreadId.make("errand-one");
+
+const questOf = (id: string, workspaceId: string) => missionSummaryOf(id, workspaceId);
+
+type Window = {
+  readonly channelRequest: ChannelRequest | null;
+  readonly errandOpenCount: number;
+  readonly missionId: MissionId | null;
+  readonly missions: ReadonlyArray<MissionSummary>;
+  readonly openCount: number;
+  readonly openThread: ThreadId | null;
+};
+
+const closedWindow: Window = {
+  channelRequest: null,
+  errandOpenCount: 0,
+  missionId: null,
+  missions: [questOf("calm", "outpost-a")],
+  openCount: 0,
+  openThread: null,
+};
+
+/** What the probe reports back: the columns' state and the quests the memory asked to open. */
+type Seen = { columns: ColumnState; opened: MissionId[] };
+
+function MemoryProbe({ seen, window }: { seen: Seen; window: Window }) {
+  const [columns, setColumns] = useState(initialColumnState);
+  const [, setQuestListShown] = useState(false);
+  seen.columns = columns;
+  const input: ColumnMemoryInput = {
+    channelRequest: window.channelRequest,
+    columns,
+    errandOpenCount: window.errandOpenCount,
+    errandsRequest: null,
+    missionId: window.missionId,
+    onOpenMission: (id) => seen.opened.push(id),
+    onOpenThread: () => {},
+    openCount: window.openCount,
+    openThread: window.openThread,
+    quest: {
+      channel: { id: "outpost-a", name: "Outpost A" },
+      detail: null,
+      mission: null,
+      missions: window.missions,
+      startFailure: null,
+      startQuest: () => Promise.resolve(),
+      threads: [],
+      topThreadId: null,
+    },
+    questTabMemory: { current: null },
+    setColumns,
+    setQuestListShown,
+    tabMemory: undefined,
+  };
+  useColumnMemory(input);
+  return null;
+}
+
+describe("the columns' memory across a restart and an opening", () => {
+  const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+
+  afterEach(() => {
+    if (originalLocalStorage === undefined) Reflect.deleteProperty(globalThis, "localStorage");
+    else Object.defineProperty(globalThis, "localStorage", originalLocalStorage);
+  });
+
+  const mount = () => {
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, value: createMemoryViewStorage() });
+    const seen: Seen = { columns: initialColumnState, opened: [] };
+    const root = createStandInRoot();
+    const show = async (window: Window) => {
+      root.render(createElement(MemoryProbe, { seen, window }));
+      await act(async () => {
+        await flush();
+      });
+    };
+    return { root, seen, show };
+  };
+
+  it("keeps the saved quest of the Outpost the window opens on, and a press then brings it back", async () => {
+    const { root, seen, show } = mount();
+    saveOutpostView(place, { ...defaultOutpostView, questId: "calm" });
+    // The restart: Home opens the channel with no quest open, and the place is saved as it shows.
+    await show(closedWindow);
+    expect(loadOutpostView(place).questId).toBe("calm");
+    // The press on the Outpost reopens the quest.
+    await show({ ...closedWindow, channelRequest: { isPointingAtChannel: false } });
+    expect(seen.opened).toEqual([calm]);
+    root.unmount();
+  });
+
+  it("saves the quest the owner opens or closes after the restart", async () => {
+    const { root, show } = mount();
+    saveOutpostView(place, { ...defaultOutpostView, questId: "calm" });
+    await show(closedWindow);
+    await show({ ...closedWindow, missionId: MissionId.make("busy"), openCount: 1 });
+    expect(loadOutpostView(place).questId).toBe("busy");
+    await show({ ...closedWindow, openCount: 1 });
+    expect(loadOutpostView(place).questId).toBeNull();
+    root.unmount();
+  });
+
+  it("drops a saved quest that was moved to another Outpost, and the press stays where it was made", async () => {
+    const { root, seen, show } = mount();
+    saveOutpostView(place, { ...defaultOutpostView, questId: "calm" });
+    const moved = { ...closedWindow, missions: [questOf("calm", "outpost-b")] };
+    await show(moved);
+    await show({ ...moved, channelRequest: { isPointingAtChannel: false } });
+    expect(seen.opened).toEqual([]);
+    expect(loadOutpostView(place).questId).toBeNull();
+    root.unmount();
+  });
+
+  it("brings a closed errand panel back when the open errand is opened again", async () => {
+    const { root, seen, show } = mount();
+    rememberErrandPanelOpen(false);
+    const inErrand = { ...closedWindow, errandOpenCount: 1, missionId: calm, openCount: 1, openThread: errandOne };
+    await show(inErrand);
+    expect(seen.columns.isErrandPanelOpen).toBe(false);
+    await show({ ...inErrand, errandOpenCount: 2 });
+    expect(seen.columns.isErrandPanelOpen).toBe(true);
+    root.unmount();
+  });
+});

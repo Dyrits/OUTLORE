@@ -1,4 +1,4 @@
-import { MissionId, ThreadId } from "@outlore/contracts";
+import { MissionId, type MissionSummary, ThreadId } from "@outlore/contracts";
 import type { PaneTabName } from "../../conversation/questTabMemory";
 import type { ChannelTab } from "../channelPane";
 import type { OutpostView } from "../outpostViews";
@@ -34,9 +34,48 @@ export function openedColumnsOf(view: OutpostView, isErrandPanelOpen: boolean, o
   return opening === "outpost" ? loaded : revealedColumn(loaded, opening);
 }
 
-/** The quest a press reopens, dropped when the device no longer lists it: the caller says which quests still exist. */
-export function restoredQuestOf(view: OutpostView, questIds: ReadonlySet<string>): MissionId | null {
-  return view.questId !== null && questIds.has(view.questId) ? MissionId.make(view.questId) : null;
+/**
+ * The quest a press reopens: the one the place saved, dropped when the device no longer lists it or when it now belongs
+ * to another Outpost (null for the Borderlands), since the channel follows the open quest and the press would then
+ * leave the Outpost it was made on. The caller says which quests exist and where the place stands.
+ */
+export function restoredQuestOf(
+  view: OutpostView,
+  quests: ReadonlyArray<Pick<MissionSummary, "id" | "workspaceId">>,
+  outpostId: string | null,
+): MissionId | null {
+  if (view.questId === null) return null;
+  const saved = quests.find((quest) => `${quest.id}` === view.questId);
+  return saved !== undefined && saved.workspaceId === outpostId ? MissionId.make(view.questId) : null;
+}
+
+/** What the window has open, and the counts of its openings: how the memory tells the owner's gestures from a restart. */
+export type WindowOpening = {
+  readonly errandOpenCount: number;
+  readonly missionId: string | null;
+  readonly openCount: number;
+  readonly openThread: string | null;
+};
+
+/**
+ * Whether what the window has open is the place's truth to save: a quest or errand was open when the place was loaded
+ * (the window arrived by opening it), or the owner has opened or closed one since. A place loaded with nothing open,
+ * as the window's Home is after a restart, is not: its saved quest waits for the press that reopens it.
+ */
+export function isOpeningOwnedOf(atLoad: WindowOpening, now: WindowOpening): boolean {
+  return (
+    atLoad.missionId !== null ||
+    atLoad.openThread !== null ||
+    atLoad.missionId !== now.missionId ||
+    atLoad.openThread !== now.openThread ||
+    atLoad.openCount !== now.openCount ||
+    atLoad.errandOpenCount !== now.errandOpenCount
+  );
+}
+
+/** What to save of a place's quest and errand: what the window shows when that is the place's truth, else what it kept. */
+function openedToSaveOf(earlier: OutpostView, open: OpenedOfPlace, isOwned: boolean): OpenedOfPlace {
+  return isOwned ? open : { ...open, errandThreadId: null, questId: earlier.questId };
 }
 
 /**
@@ -81,6 +120,19 @@ export function savedViewOf(earlier: OutpostView, columns: ColumnState, open: Op
     questId: open.questId,
     questTab: open.questTab,
   };
+}
+
+/**
+ * The view to save of a place as the window shows it: savedViewOf, except that a window which has not yet opened or
+ * closed a quest or errand in the place (isOpeningOwnedOf) leaves its saved quest and errand as they were.
+ */
+export function viewToSaveOf(
+  earlier: OutpostView,
+  columns: ColumnState,
+  open: OpenedOfPlace,
+  isOpeningOwned: boolean,
+): OutpostView {
+  return savedViewOf(earlier, columns, openedToSaveOf(earlier, open, isOpeningOwned));
 }
 
 /** The tabs the channel's pane names. */

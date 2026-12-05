@@ -24,8 +24,6 @@ import {
   isSidebarDockedOf,
   missionNeedsOwnerOf,
   mountedColumnsOf,
-  openingChangeOf,
-  revealedColumnsOf,
   shownThreadIdsOf,
 } from "../../src/shell/columns/columnHostRules";
 import { columnPlanOf, shellSidebarOf } from "../../src/shell/columns/columnPlan";
@@ -234,6 +232,7 @@ function LastOutpostProbe() {
   useColumnMemory({
     channelRequest: null,
     columns,
+    errandOpenCount: 0,
     errandsRequest: null,
     missionId: null,
     onOpenMission: noop,
@@ -292,47 +291,6 @@ const markupOf = (client: ServiceClient, overrides: Partial<ColumnHostProps> = {
       }),
     ),
   );
-
-describe("what each opening does to the columns", () => {
-  it("names an errand the window opened, and a quest by the count it raises", () => {
-    const before = { openCount: 3, openThread: ThreadId.make("errand-one") };
-    expect(openingChangeOf(before, { openCount: 4, openThread: ThreadId.make("errand-one") })).toEqual({
-      isErrandOpened: false,
-      isQuestOpened: true,
-    });
-    expect(openingChangeOf(before, { openCount: 3, openThread: ThreadId.make("errand-two") })).toEqual({
-      isErrandOpened: true,
-      isQuestOpened: false,
-    });
-    // An errand that closes, and a quest switch that keeps the errand, are not openings.
-    expect(openingChangeOf(before, { openCount: 3, openThread: null })).toEqual({
-      isErrandOpened: false,
-      isQuestOpened: false,
-    });
-    expect(openingChangeOf(before, before)).toEqual({ isErrandOpened: false, isQuestOpened: false });
-  });
-
-  it("brings the quest panel back unfolded when a quest opens", () => {
-    const folded = foldedColumn(closedColumn(initialColumnState, "quest"), "quest");
-    const state = revealedColumnsOf(folded, { isErrandOpened: false, isQuestOpened: true });
-    expect(state.isQuestPanelShown).toBe(true);
-    expect(state.foldedColumns).toEqual([]);
-  });
-
-  it("brings the errand panel, and the quest panel with it, when an errand opens, a folded quest staying folded", () => {
-    const folded = foldedColumn(closedColumn(initialColumnState, "errand"), "quest");
-    const state = revealedColumnsOf(folded, { isErrandOpened: true, isQuestOpened: false });
-    expect(state.isErrandPanelOpen).toBe(true);
-    expect(state.isQuestPanelShown).toBe(true);
-    expect(state.foldedColumns).toEqual(["quest"]);
-    expect(state.lastPanel).toBe("errand");
-  });
-
-  it("keeps the state when the window opened nothing", () => {
-    const state = foldedColumn(initialColumnState, "channel");
-    expect(revealedColumnsOf(state, { isErrandOpened: false, isQuestOpened: false })).toBe(state);
-  });
-});
 
 describe("which columns mount and which conversations show", () => {
   const wide = { islandGap: 0, isSidebarShownDocked: false, sidebarWidth: 284, windowWidth: 1600 };

@@ -12,13 +12,22 @@ export type OpeningChange = {
   readonly isQuestOpened: boolean;
 };
 
-/** Which opening the window's changing count and errand name: an errand, a quest, or nothing new. */
-export function openingChangeOf(
-  previous: { readonly openCount: number; readonly openThread: ThreadId | null },
-  current: { readonly openCount: number; readonly openThread: ThreadId | null },
-): OpeningChange {
+/** What the window names of its openings: the count of quests and of errands opened, and the errand open. */
+export type WindowOpenings = {
+  readonly errandOpenCount: number;
+  readonly openCount: number;
+  readonly openThread: ThreadId | null;
+};
+
+/**
+ * Which opening the window's changing counts and errand name: an errand, a quest, or nothing new. An errand opened
+ * again, while it is already the open one, is an opening too: it brings a closed errand panel back.
+ */
+export function openingChangeOf(previous: WindowOpenings, current: WindowOpenings): OpeningChange {
   return {
-    isErrandOpened: current.openThread !== null && current.openThread !== previous.openThread,
+    isErrandOpened:
+      current.openThread !== null &&
+      (current.openThread !== previous.openThread || current.errandOpenCount > previous.errandOpenCount),
     isQuestOpened: current.openCount > previous.openCount,
   };
 }
