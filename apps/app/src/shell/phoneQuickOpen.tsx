@@ -4,7 +4,7 @@ import type { ServiceClient } from "../foundation/client";
 import { listedMissions } from "../foundation/queries";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useRealms } from "../realms";
-import { listRecentQuestIds } from "./arrangement";
+import { listRecentQuestIds } from "./outpostViews";
 import { phoneQuickOpenRunnersOf, recentQuestIdsOf, reopenableQuestIdOf } from "./phoneQuickOpenRules";
 import type { Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";

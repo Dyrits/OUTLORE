@@ -11,12 +11,11 @@ import { makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
 import { useRealms } from "../realms";
-import { listRecentQuestIds } from "./arrangement";
 import type { Location, NavigationEvent } from "./location";
+import { listRecentQuestIds } from "./outpostViews";
 import { barBottom, PhoneBar } from "./phoneBar";
 import { choiceTitleOf, creationOf } from "./phoneChoices";
 import { PhoneChooser } from "./phoneChooser";
-import { PhonePanesSheet } from "./phonePanesSheet";
 import { PhoneQuickOpen } from "./phoneQuickOpen";
 import { recentQuestIdsOf, reopenableQuestIdOf } from "./phoneQuickOpenRules";
 import { followRealm, type PhoneBarMemory } from "./phoneRealm";
@@ -27,7 +26,7 @@ import { type DetailsToggle, NarrowTopBar } from "./topBar";
 import { usePendingRealmQuest } from "./usePendingRealmQuest";
 import { usePhoneBack } from "./usePhoneBack";
 import { usePhoneChooser } from "./usePhoneChooser";
-import { usePhonePanes } from "./usePhonePanes";
+import { usePhoneViews } from "./usePhoneViews";
 import { useStartQuest } from "./useStartQuest";
 
 /**
@@ -81,7 +80,14 @@ export function NarrowShell({
     selection,
     shellTab: shell.tab,
   });
-  const panes = usePhonePanes({ dispatch, hostKey: activeRealm.hostId, location, questDetail });
+  usePhoneViews({
+    dispatch,
+    hostKey: activeRealm.hostId,
+    location,
+    missions: listed?.missions ?? null,
+    questDetail,
+    realmId: `${activeRealmId}`,
+  });
   const step = followRealm(memory, {
     activeRealmId,
     listed,
@@ -126,11 +132,9 @@ export function NarrowShell({
   usePhoneBack({
     chooser,
     closeQuickOpen,
-    closeSheet: panes.closeSheet,
     details,
     dispatch,
     isQuickOpen,
-    isSheetOpen: panes.isSheetOpen,
     location,
     selection,
     setChooser,
@@ -189,14 +193,6 @@ export function NarrowShell({
                 onClose={() => setChooser(null)}
                 onCreate={create}
                 title={choiceTitleOf(chooser, selection, questDetail?.mission.title ?? null)}
-              />
-            )}
-            {isBarShown && panes.isSheetOpen && panes.sheetTitle !== null && (
-              <PhonePanesSheet
-                onChoose={panes.openPane}
-                onClose={panes.closeSheet}
-                questTitle={panes.sheetTitle}
-                rows={panes.sheetRows}
               />
             )}
           </View>

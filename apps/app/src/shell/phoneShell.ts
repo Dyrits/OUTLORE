@@ -66,7 +66,7 @@ export type PhoneBack = NavigationEvent | { type: "closeChooser" } | { type: "cl
  * screen that has somewhere to go back to: an errand to its quest, a quest to its outpost's chat (or the Chronicle it was
  * opened from), an outpost's chat and a place of the side menu to the Chronicle. Null on the Chronicle, the root, where
  * Back leaves the app. `outpost` is the outpost the bar holds, which a quest returns to, `isChooserOpen` whether a
- * chooser sheet shows, and `isSheetOpen` whether a full-screen sheet (Quick open, a quest's panes) shows.
+ * chooser sheet shows, and `isSheetOpen` whether a full-screen sheet (Quick open) shows.
  */
 export const phoneBackOf = (
   location: Location,
