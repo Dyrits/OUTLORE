@@ -15,7 +15,6 @@ import { QuestsMark } from "../notchMarks";
 import { PaneButton } from "../paneStrip";
 import { clampRailWidth, readHidden, readRailWidth } from "../railStorage";
 import { noDragRegion } from "../topBar";
-import { useQuestPanes } from "../useQuestPanes";
 import { expandIdOf, notchIdsOf, panelButtonIdOf } from "./columnFocus";
 import {
   errandNeedsOwnerOf,
@@ -41,6 +40,7 @@ import { publishErrandPanelButton } from "./errandPanelButton";
 import { QuestColumn } from "./questColumn";
 import { useColumnGestures } from "./useColumnGestures";
 import { useColumnMemory } from "./useColumnMemory";
+import { useQuestPanes } from "./useQuestPanes";
 
 /** How far from the window's right edge the Equal widths button sits in the Islands layout: past the Workshop button. */
 const topBarEndReach = 42;
@@ -181,7 +181,7 @@ export const ColumnHost = memo(function ColumnHost({
     setQuestListShown,
     shown: shownKinds,
   });
-  const quest = useQuestPanes({ client, listedChannel, missionId, onOpenMission: openQuest, openThread });
+  const quest = useQuestPanes({ client, listedChannel, missionId, onOpenMission: openQuest });
   const { channel, detail, topThreadId } = quest;
   // What each Outpost keeps, and how the window's openings reach the columns (task 07).
   useColumnMemory({

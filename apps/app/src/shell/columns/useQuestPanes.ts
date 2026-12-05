@@ -1,27 +1,24 @@
 import { type MissionId, type ThreadSummary, WorkspaceId } from "@outlore/contracts";
 import { useMemo, useRef } from "react";
-import type { ServiceClient } from "../foundation/client";
-import { listedMissions } from "../foundation/queries";
-import { useServiceQuery } from "../foundation/useServiceQuery";
-import { listedPaneIdsOf } from "./paneHostRules";
-import { useStartQuest } from "./useStartQuest";
-import { channelOf } from "./windowView";
+import type { ServiceClient } from "../../foundation/client";
+import { listedMissions } from "../../foundation/queries";
+import { useServiceQuery } from "../../foundation/useServiceQuery";
+import { useStartQuest } from "../useStartQuest";
+import { channelOf } from "../windowView";
 
 const noThreads: ReadonlyArray<ThreadSummary> = [];
 
-/** What the pane host reads of the open quest: its threads, its outpost's channel, and the panes it allows. */
+/** What the column host reads of the open quest: its threads, its Outpost's channel, and the quest a notch may start. */
 export function useQuestPanes({
   client,
   listedChannel,
   missionId,
   onOpenMission,
-  openThread,
 }: {
   client: ServiceClient;
   listedChannel: { id: string | null; name: string } | undefined;
   missionId: MissionId | null;
   onOpenMission: (missionId: MissionId) => void;
-  openThread: string | null;
 }) {
   const { data } = useServiceQuery(
     client,
@@ -51,12 +48,7 @@ export function useQuestPanes({
     channel.id === null ? null : WorkspaceId.make(channel.id),
     onOpenMission,
   );
-  const allowedPaneIds = useMemo(
-    () => (topThreadId === null ? null : listedPaneIdsOf(threads, topThreadId, openThread)),
-    [openThread, threads, topThreadId],
-  );
   return {
-    allowedPaneIds,
     channel,
     detail,
     mission,

@@ -32,8 +32,6 @@ export interface Navigation {
   /** Closes the Ritual form covering the conversation area, going back to what showed beneath it. */
   closeRitualForm: () => void;
   goTo: (place: Place) => void;
-  /** Told that the panes have taken the request to open a thread into a new split. */
-  handlePaneSplit: () => void;
   /** Opens an Outpost's channel; `shouldRevealChannel` says the window pointed at the channel itself (task 07). */
   openChannel: (listing: OutpostListing | null, shouldRevealChannel?: boolean) => void;
   /** Opens a quest; the origin says where its Back returns in a narrow window. */
@@ -42,10 +40,6 @@ export interface Navigation {
   openParent: (quest: { workspaceId: string | null; workspaceName: string | null }) => void;
   /** Opens a quest's errand; the origin says where its Back returns in a narrow window. */
   openThread: (missionId: MissionId, threadId: ThreadId, origin?: QuestOrigin) => void;
-  /** Opens a quest's errand into a new split beside the pane in use. */
-  openThreadInSplit: (missionId: MissionId, threadId: ThreadId) => void;
-  /** Brings back the pane the open quest closed last. */
-  reopenClosedPane: () => void;
   selectMission: (id: MissionId | null) => void;
   selectThread: (id: ThreadId | null) => void;
   setErrandStarter: (isOpen: boolean) => void;

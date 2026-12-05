@@ -241,7 +241,6 @@ function LastOutpostProbe() {
     openCount: 0,
     openThread: null,
     quest: {
-      allowedPaneIds: null,
       channel: { id: "outpost-a", name: "Outpost A" },
       detail: null,
       mission: null,

@@ -40,10 +40,6 @@ export type Location = {
   workshopReturn: Location | null;
   /** What the window last asked of the channel's place, cleared by any other navigation (task 07). */
   channelRequest: ChannelRequest | null;
-  /** The thread Quick open asked to open in a new split, until the panes open it (realm-workspaces, Quick open). */
-  pendingPaneSplit: ThreadId | null;
-  /** Raised each time Reopen the last closed pane is asked for from outside the panes. */
-  reopenPaneCount: number;
 };
 
 /** Events are the only way a page or frame changes the location. */
@@ -52,7 +48,7 @@ export type NavigationEvent =
   | { type: "workshop" }
   | { type: "quest"; id: MissionId; origin?: QuestOrigin; shouldShowErrands?: boolean }
   | { type: "backFromQuest" }
-  | { type: "thread"; missionId: MissionId; id: ThreadId | null; origin?: QuestOrigin; shouldSplitPane?: boolean }
+  | { type: "thread"; missionId: MissionId; id: ThreadId | null; origin?: QuestOrigin }
   | { type: "select"; id: MissionId | null }
   | { type: "channel"; listing: OutpostListing | null; shouldShowQuests?: boolean; shouldRevealChannel?: boolean }
   | { type: "parent"; quest: { workspaceId: string | null; workspaceName: string | null } }
@@ -65,9 +61,7 @@ export type NavigationEvent =
   | { type: "section"; section: SettingsSectionId }
   | { type: "chroniclerBudget"; isOpen: boolean }
   | { type: "menu"; isOpen: boolean }
-  | { type: "restore"; location: Location }
-  | { type: "paneSplitHandled" }
-  | { type: "reopenPane" };
+  | { type: "restore"; location: Location };
 
 /** Starts without a quest; only destinations independent of a saved selection resume. */
 export const initialLocation = (resumed: string | null): Location => ({
@@ -82,10 +76,8 @@ export const initialLocation = (resumed: string | null): Location => ({
   openMission: null,
   openThread: null,
   page: null,
-  pendingPaneSplit: null,
   place: resumablePlaces.find((place) => place === resumed) ?? "Home",
   questReturn: null,
-  reopenPaneCount: 0,
   ritualForm: null,
   selectedMission: null,
   settingsSection: initialSettingsSection,
@@ -101,7 +93,6 @@ const uncovered = (location: Location): Location => ({
   isPermissionsOpen: false,
   listRequest: null,
   page: null,
-  pendingPaneSplit: null,
   questReturn: null,
   ritualForm: null,
 });
@@ -163,7 +154,6 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
       openCount: location.openCount + (location.openMission === event.missionId ? 0 : 1),
       openMission: event.missionId,
       openThread: event.id,
-      pendingPaneSplit: event.shouldSplitPane === true ? event.id : null,
       // An errand of the open quest keeps where the quest returns to; one opened from elsewhere carries its own origin.
       questReturn: event.origin ?? (location.openMission === event.missionId ? location.questReturn : null),
       selectedMission: null,
@@ -175,15 +165,10 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
       ? { ...uncovered(location), listRequest: location.listRequest, openMission: null, openThread: null }
       : { ...resolved(location, { place: "Chronicle", type: "place" }) };
   if (event.type === "close") return { ...uncovered(location), openMission: null, openThread: null };
-  // A restored location keeps its destination; what was asked of the panes before the switch is not asked again, and
-  // what was asked of the channel is not asked again either (task 07).
-  if (event.type === "restore") {
-    const restored =
-      event.location.channelRequest === null ? event.location : { ...event.location, channelRequest: null };
-    return restored.pendingPaneSplit === null && restored.reopenPaneCount === location.reopenPaneCount
-      ? restored
-      : { ...restored, pendingPaneSplit: null, reopenPaneCount: location.reopenPaneCount };
-  }
+  // A restored location keeps its destination; what was asked of the channel before the switch is not asked again
+  // (task 07).
+  if (event.type === "restore")
+    return event.location.channelRequest === null ? event.location : { ...event.location, channelRequest: null };
   if (event.type === "host")
     return {
       ...uncovered(location),
@@ -215,8 +200,6 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
   if (event.type === "permissions") return { ...location, isPermissionsOpen: event.isOpen };
   if (event.type === "section") return { ...location, settingsSection: event.section };
   if (event.type === "chroniclerBudget") return { ...location, isChroniclerBudgetOpen: event.isOpen };
-  if (event.type === "paneSplitHandled") return { ...location, pendingPaneSplit: null };
-  if (event.type === "reopenPane") return { ...location, reopenPaneCount: location.reopenPaneCount + 1 };
   return { ...location, isMenuOpen: event.isOpen };
 };
 

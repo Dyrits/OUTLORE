@@ -15,7 +15,6 @@ import {
   rememberErrandPanelOpen,
   saveOutpostView,
 } from "../outpostViews";
-import type { useQuestPanes } from "../useQuestPanes";
 import { openingChangeOf, revealedColumnsOf } from "./columnHostRules";
 import {
   channelTabOf,
@@ -26,6 +25,7 @@ import {
   savedViewOf,
 } from "./columnMemory";
 import { type ColumnState, revealedColumn } from "./columnState";
+import type { useQuestPanes } from "./useQuestPanes";
 
 // What the columns keep of each Outpost (realm-workspaces, task 07): the per-Outpost memory over the Outpost views
 // store. The hook owns the loads, the saves and the window's openings; the host hands it the columns' state to move.
