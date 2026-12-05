@@ -195,18 +195,36 @@ export function ColumnPanelButton({
 }
 
 /** Gives the pane the available width, shown as two outward arrows. */
-export function ExpandPaneButton({ onPress }: { onPress: () => void }) {
+export function ExpandPaneButton({ label = "Expand pane", onPress }: { label?: string; onPress: () => void }) {
   const { colors } = useTheme();
   const local = useLocalStyles();
   return (
     <Pressable
-      accessibilityLabel="Expand pane"
+      accessibilityLabel={label}
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [local.panel, pressed && local.panelActive]}
     >
       <HeaderIcon color={colors.textSecondary}>
         <Path d="M14 10l5-5m-6 0h6v6M10 14l-5 5m0-6v6h6" />
+      </HeaderIcon>
+    </Pressable>
+  );
+}
+
+/** Ends an Expand and gives the other columns their room back, shown as two inward arrows. */
+export function ShrinkPaneButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [local.panel, pressed && local.panelActive]}
+    >
+      <HeaderIcon color={colors.textSecondary}>
+        <Path d="M19 5l-5 5m0-6v6h6M5 19l5-5m-6 0h6v6" />
       </HeaderIcon>
     </Pressable>
   );

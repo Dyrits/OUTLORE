@@ -101,6 +101,15 @@ describe("expanding a column", () => {
     expectState(unexpandedColumns(expanded), { isErrandPanelOpen: true, lastPanel: "errand" });
   });
 
+  it("ends the expand and keeps the other folds when a notch brings a column back", () => {
+    const folded = stateWith({ foldedColumns: ["channel", "quest"], isErrandPanelOpen: true });
+    expectState(revealedColumn(expandedColumn(folded, "errand"), "channel"), {
+      foldedColumns: ["quest"],
+      isErrandPanelOpen: true,
+      lastPanel: "errand",
+    });
+  });
+
   it("leaves the folds as they are", () => {
     const folded = stateWith({ foldedColumns: ["channel"], isErrandPanelOpen: true });
     expectState(expandedColumn(folded, "quest"), {

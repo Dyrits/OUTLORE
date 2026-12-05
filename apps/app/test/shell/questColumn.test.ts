@@ -275,7 +275,7 @@ describe("rendering the quest column's list", () => {
       expect(markup).toContain(expected);
     }
     expect(markup).toContain('aria-label="Close the quest panel"');
-    expect(markup).not.toContain('aria-label="Expand pane"');
+    expect(markup).not.toContain('aria-label="Expand the quest"');
     expect(markup).not.toContain('aria-label="Fold the quest"');
     // The archived quests are read only while the list shows their status.
     expect(markup).not.toContain("Quest gone");
@@ -287,12 +287,23 @@ describe("rendering the quest column's list", () => {
     await prime(client, [listedMissions]);
     const markup = columnMarkupOf(client, { onExpand: noop, onFold: noop });
     for (const expected of [
-      'aria-label="Expand pane"',
+      'aria-label="Expand the quest"',
       'aria-label="Fold the quest"',
       'aria-label="Close the quest panel"',
     ]) {
       expect(markup).toContain(expected);
     }
+    client.close();
+  });
+
+  it("draws Shrink in place of Expand and Fold while the column has all the room", async () => {
+    const { client } = await connectColumnHost({ archived: [], details: {}, missions: [questOf("calm")] });
+    await prime(client, [listedMissions]);
+    const markup = columnMarkupOf(client, { onShrink: noop });
+    expect(markup).toContain('aria-label="Shrink the quest"');
+    expect(markup).toContain('aria-label="Close the quest panel"');
+    expect(markup).not.toContain('aria-label="Expand the quest"');
+    expect(markup).not.toContain('aria-label="Fold the quest"');
     client.close();
   });
 
@@ -342,7 +353,7 @@ describe("rendering an open quest in the column", () => {
     expect(markup).toContain(">Companions<");
     expect(markup).not.toContain(">Errands<");
     expect(markup).toContain('aria-label="Close the quest panel"');
-    expect(markup).not.toContain('aria-label="Expand pane"');
+    expect(markup).not.toContain('aria-label="Expand the quest"');
     expect(markup).not.toContain('aria-label="Fold the quest"');
     client.close();
   });
@@ -352,7 +363,7 @@ describe("rendering an open quest in the column", () => {
     await prime(client, requestsOf(openedQuest));
     const markup = columnMarkupOf(client, { onExpand: noop, onFold: noop, questId: openedQuest.id });
     for (const expected of [
-      'aria-label="Expand pane"',
+      'aria-label="Expand the quest"',
       'aria-label="Fold the quest"',
       'aria-label="Close the quest panel"',
     ]) {

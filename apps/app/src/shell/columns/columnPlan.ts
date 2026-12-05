@@ -1,6 +1,8 @@
 // The column plan of the wide window: which columns show, how wide each is, and whether the sidebar is docked. It is the one
 // place that holds the width table of the specification (CHG-0954, revised for folding in CHG-0955). Nothing draws it yet.
 
+import { type ColumnShares, sharesOf, shownWeightsOf } from "./columnShares";
+
 /** The columns of the wide window, from the left: the channel, the quest panel, and the errand panel. */
 export type ColumnKind = "channel" | "quest" | "errand";
 
@@ -39,6 +41,8 @@ export type ColumnPlanInput = {
   readonly lastPanel: PanelKind;
   /** The owner's chosen sidebar width, in points. */
   readonly sidebarWidth: number;
+  /** The widths the owner dragged the columns to, per kind (task 08); a column with none takes the mean of the stored ones. */
+  readonly weights?: ColumnShares | undefined;
   readonly windowWidth: number;
 };
 
@@ -106,12 +110,20 @@ const gapOf = (input: ColumnPlanInput, dockedWidth: number, slots: number, isDoc
   return Math.max(minGap, Math.min(input.islandGap, fitting));
 };
 
-/** The shown columns share the room equally, floored; the last one takes what rounding left. */
-const widthsOf = (shown: ReadonlyArray<ColumnKind>, room: number): ReadonlyArray<PlannedColumn> => {
-  const equal = Math.floor(room / shown.length);
+/**
+ * The shown columns share the room by the weights the owner dragged them to (task 08), floored; the last one takes
+ * what rounding left. A column with no stored width takes the mean of the stored ones, and none goes under the least.
+ */
+const widthsOf = (
+  shown: ReadonlyArray<ColumnKind>,
+  room: number,
+  weights: ColumnShares,
+): ReadonlyArray<PlannedColumn> => {
+  const widths = sharesOf(room, shownWeightsOf(weights, shown), minColumnWidth).map((share) => Math.floor(share));
   return shown.map((kind, index) => ({
     kind,
-    width: index === shown.length - 1 ? room - equal * (shown.length - 1) : equal,
+    width:
+      index === shown.length - 1 ? room - widths.slice(0, -1).reduce((sum, width) => sum + width, 0) : widths[index],
   }));
 };
 
@@ -130,7 +142,7 @@ export function columnPlanOf(input: ColumnPlanInput): ColumnPlan {
   const gapCount = shown.length + 1 + (isDocked ? 1 : 0);
   return {
     away: present.filter((kind) => !shown.includes(kind)),
-    columns: widthsOf(shown, input.windowWidth - sidebarWidth - gap * gapCount),
+    columns: widthsOf(shown, input.windowWidth - sidebarWidth - gap * gapCount, input.weights ?? {}),
     gap,
     sidebar: isDocked ? "docked" : "tucked",
     sidebarWidth,

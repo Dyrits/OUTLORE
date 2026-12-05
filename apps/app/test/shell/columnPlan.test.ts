@@ -176,6 +176,28 @@ describe("columnPlanOf folds", () => {
   });
 });
 
+describe("columnPlanOf weights", () => {
+  it("scales the stored widths to the room, keeping their proportion, none under 380 px", () => {
+    const plan = planWith({ weights: { channel: 600, quest: 400 } });
+    // The errand column takes the mean of the stored ones, 500, before the room scales the three.
+    expect(widthsOf(plan)).toEqual([
+      ["channel", 400],
+      ["quest", 380],
+      ["errand", 380],
+    ]);
+  });
+
+  it("keeps the stored widths through a fold, the folded column out of the room", () => {
+    const plan = planWith({ foldedColumns: ["channel"], weights: { channel: 700, quest: 500 } });
+    // The quest keeps its stored 500 px and the errand column takes the mean of the stored ones, 600, over 1170 px.
+    expect(widthsOf(plan)).toEqual([
+      ["quest", 531],
+      ["errand", 639],
+    ]);
+    expect(plan.away).toEqual(["channel"]);
+  });
+});
+
 describe("columnPlanOf thresholds", () => {
   it("fits the third column only from 1170 px, the errand panel giving way below it", () => {
     expect(planWith({ windowWidth: 1169 }).columns.map((column) => column.kind)).toEqual(["channel", "quest"]);

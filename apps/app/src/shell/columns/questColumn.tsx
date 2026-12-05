@@ -12,7 +12,7 @@ import { useStyles } from "../../foundation/styles";
 import { makeThemedStyles, radii, useTheme } from "../../foundation/theme";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
 import { useChannelListing } from "../../realms";
-import { ClosePaneButton, ExpandPaneButton, FoldPaneButton } from "../../ui/questHeaderButtons";
+import { ClosePaneButton, ExpandPaneButton, FoldPaneButton, ShrinkPaneButton } from "../../ui/questHeaderButtons";
 import { PanelList } from "../panelList";
 import { useStatusChoices } from "../panelList/statusChoices";
 import { useStartQuest } from "../useStartQuest";
@@ -33,6 +33,8 @@ export type QuestColumnProps = {
   readonly onFold?: (() => void) | undefined;
   /** Expands the column to fill the room of the columns; none while the host offers no expand. */
   readonly onExpand?: (() => void) | undefined;
+  /** Ends the Expand while the column has all the room; none while the column is not expanded. */
+  readonly onShrink?: (() => void) | undefined;
   /** Opens another thread of the open quest. */
   readonly onOpenThread: (threadId: ThreadId) => void;
   /** Opens another quest from the open quest's details. */
@@ -44,13 +46,14 @@ export type QuestColumnProps = {
 /**
  * The quest column: the Outpost's quests as a panel list headed by New quest, or one quest opened in place with a back
  * arrow, its own tabs and Restore while it is archived (realm-workspaces, task 04). Built but not mounted: the host
- * hands it Expand, Fold and Close, and decides which of them show.
+ * hands it Expand, Fold, Shrink and Close, and decides which of them show.
  */
 export function QuestColumn({
   client,
   onClose,
   onExpand,
   onFold,
+  onShrink,
   onBack,
   onOpenMission,
   onOpenQuest,
@@ -98,7 +101,7 @@ export function QuestColumn({
   }, [onBack, openError, questId]);
 
   const rows = questRowsOf(listing.data?.missions ?? [], archivedListing?.missions ?? [], outpostId);
-  const buttons = <ColumnButtons onClose={onClose} onExpand={onExpand} onFold={onFold} />;
+  const buttons = <ColumnButtons onClose={onClose} onExpand={onExpand} onFold={onFold} onShrink={onShrink} />;
 
   // The quest's own read answers after the previous one; the column holds its breath rather than flash the list.
   if (questId !== null) {
@@ -161,20 +164,28 @@ export function QuestColumn({
   );
 }
 
-/** The column's own buttons: Expand and Fold when the host offers them, then Close, whatever the column shows. */
+/** The column's own buttons: Shrink in place of Expand and Fold while it has all the room, then Close, whatever the column shows. */
 function ColumnButtons({
   onClose,
   onExpand,
   onFold,
+  onShrink,
 }: {
   onClose: () => void;
   onExpand?: (() => void) | undefined;
   onFold?: (() => void) | undefined;
+  onShrink?: (() => void) | undefined;
 }) {
   return (
     <View style={local.buttons}>
-      {onExpand !== undefined && <ExpandPaneButton onPress={onExpand} />}
-      {onFold !== undefined && <FoldPaneButton label="Fold the quest" onPress={onFold} />}
+      {onShrink !== undefined ? (
+        <ShrinkPaneButton label="Shrink the quest" onPress={onShrink} />
+      ) : (
+        <>
+          {onExpand !== undefined && <ExpandPaneButton label="Expand the quest" onPress={onExpand} />}
+          {onFold !== undefined && <FoldPaneButton label="Fold the quest" onPress={onFold} />}
+        </>
+      )}
       <ClosePaneButton label="Close the quest panel" onPress={onClose} />
     </View>
   );

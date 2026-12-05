@@ -7,11 +7,14 @@ import { useShownThreadsRead } from "../../conversation/useShownThreadsRead";
 import type { ServiceClient } from "../../foundation/client";
 import { useIslandFrame } from "../../foundation/islands";
 import { useSidebarPreference } from "../../foundation/sidebarPreference";
-import { ColumnPanelButton, FoldPaneButton } from "../../ui/questHeaderButtons";
+import { makeThemedStyles } from "../../foundation/theme";
+import { ColumnPanelButton, ExpandPaneButton, FoldPaneButton, ShrinkPaneButton } from "../../ui/questHeaderButtons";
 import { ChannelPane, type ChannelTabMemory, QuestStartFailure } from "../channelPane";
 import type { ChannelRequest } from "../location";
 import { QuestsMark } from "../notchMarks";
+import { PaneButton } from "../paneStrip";
 import { clampRailWidth, readHidden, readRailWidth } from "../railStorage";
+import { noDragRegion } from "../topBar";
 import { useQuestPanes } from "../useQuestPanes";
 import {
   errandNeedsOwnerOf,
@@ -21,20 +24,33 @@ import {
   shownThreadIdsOf,
 } from "./columnHostRules";
 import { columnNotchesOf } from "./columnNotches";
-import { type ColumnKind, columnPlanOf } from "./columnPlan";
+import { type ColumnKind, columnPlanOf, minColumnWidth, type PlannedColumn } from "./columnPlan";
+import { ColumnResizer } from "./columnResizer";
+import {
+  type ColumnShares,
+  columnSharesOf,
+  readColumnShares,
+  rememberColumnShares,
+  resizedShares,
+} from "./columnShares";
 import { ColumnSlot } from "./columnSlot";
 import {
   type ColumnState,
   closedColumn,
+  expandedColumn,
   foldedColumn,
   initialColumnState,
   revealedColumn,
   toggledColumn,
+  unexpandedColumns,
 } from "./columnState";
 import { ErrandColumn } from "./errandColumn";
 import { publishErrandPanelButton } from "./errandPanelButton";
 import { QuestColumn } from "./questColumn";
 import { useColumnMemory } from "./useColumnMemory";
+
+/** How far from the window's right edge the Equal widths button sits in the Islands layout: past the Workshop button. */
+const topBarEndReach = 42;
 
 /** What the window asks of the column host. */
 export type ColumnHostProps = {
@@ -68,13 +84,15 @@ export type ColumnHostProps = {
 };
 
 /**
- * The three columns of the wide window (realm-workspaces, tasks 06, 07 and 62): the Outpost's channel, the quest panel
+ * The three columns of the wide window (realm-workspaces, tasks 06, 07, 62 and 08): the Outpost's channel, the quest panel
  * and the errand panel side by side, drawn as Islands cards or Flat panes at the widths of the column plan. Each
  * Outpost keeps what was open in it on this device and reopens as it was left; the channel has the quest panel's own
- * button, and the top bar the errand panel's. While two or more columns show, each column's head folds it, and the
- * notches of the plan stand on the columns' edges, bringing an away column back or opening a panel on its list; a
- * column that was shown and is away stays mounted, keeping its tab, scroll and draft; only the conversations of shown
- * columns are read. The columns mount nowhere but behind the development switch, until task 09.
+ * button, and the top bar the errand panel's. While two or more columns show, each column's head folds and expands
+ * it, the edges between them drag (the widths kept for the device, with Equal widths to forget them), and the notches
+ * of the plan stand on the columns' edges, bringing an away column back or opening a panel on its list; the column
+ * that has all the room offers Shrink in place of Expand and Fold. A column that was shown and is away stays mounted,
+ * keeping its tab, scroll and draft; only the conversations of shown columns are read. The columns mount nowhere but
+ * behind the development switch, until task 09.
  */
 export const ColumnHost = memo(function ColumnHost({
   channelRequest = null,
@@ -95,6 +113,8 @@ export const ColumnHost = memo(function ColumnHost({
   const islands = useIslandFrame();
   const { width: windowWidth } = useWindowDimensions();
   const { mode } = useSidebarPreference();
+  // The widths the owner dragged the edges to, one list for the device (task 08): a drag sets them, Equal widths forgets them.
+  const [shares, setShares] = useState<ColumnShares>(() => readColumnShares());
   const quest = useQuestPanes({ client, listedChannel, missionId, onOpenMission, openThread });
   const { channel, detail, topThreadId } = quest;
   const [columns, setColumns] = useState<ColumnState>(initialColumnState);
@@ -128,9 +148,10 @@ export const ColumnHost = memo(function ColumnHost({
         isSidebarShownDocked: isSidebarDockedOf({ isRailHidden: readHidden(), mode }),
         lastPanel: columns.lastPanel,
         sidebarWidth: clampRailWidth(readRailWidth(), windowWidth),
+        weights: shares,
         windowWidth,
       }),
-    [columns, islands, mode, windowWidth],
+    [columns, islands, mode, shares, windowWidth],
   );
   // A column that was shown and is away stays mounted, so it keeps its tab, scroll and draft for the way back.
   const shownBefore = useRef<Set<ColumnKind>>(new Set());
@@ -169,10 +190,37 @@ export const ColumnHost = memo(function ColumnHost({
   // Fold and bring back, which the Fold buttons and the notches of the columns do (specification, Fold and notches).
   const foldColumn = useCallback((kind: ColumnKind) => setColumns((state) => foldedColumn(state, kind)), []);
   const onReveal = useCallback((kind: ColumnKind) => setColumns((state) => revealedColumn(state, kind)), []);
-  // While two or more columns show, each head has a Fold; a column shown alone has none.
+  // While two or more columns show, each head has a Fold and an Expand; a column shown alone has neither (task 08).
   const isFoldShown = plan.columns.length > 1;
   const onFoldQuest = isFoldShown ? () => foldColumn("quest") : undefined;
   const onFoldErrand = isFoldShown ? () => foldColumn("errand") : undefined;
+  // Expand gives one column all the room; Shrink, a notch, a Show button or an opening ends it, which the columns'
+  // state settles. The expanded column shows alone, so it has neither Expand nor Fold, only Shrink.
+  const expandColumn = useCallback((kind: ColumnKind) => setColumns((state) => expandedColumn(state, kind)), []);
+  const shrinkColumns = useCallback(() => setColumns((state) => unexpandedColumns(state)), []);
+  const onExpandQuest = isFoldShown ? () => expandColumn("quest") : undefined;
+  const onExpandErrand = isFoldShown ? () => expandColumn("errand") : undefined;
+  const onShrinkQuest = columns.expanded === "quest" ? shrinkColumns : undefined;
+  const onShrinkErrand = columns.expanded === "errand" ? shrinkColumns : undefined;
+  // A drag starts from the widths the columns then have and moves room between two neighbours; the widths it ends
+  // with are kept for the device, and only the columns it showed (task 08). Equal widths forgets them; folds keep them.
+  const dragStart = useRef<ColumnShares>({});
+  const lastDrag = useRef<ColumnShares>({});
+  const startDrag = useCallback((columnsAtStart: ReadonlyArray<PlannedColumn>) => {
+    const widths = columnSharesOf(columnsAtStart);
+    dragStart.current = widths;
+    lastDrag.current = widths;
+  }, []);
+  const dragEdge = useCallback((left: ColumnKind, right: ColumnKind, dx: number) => {
+    const next = resizedShares({ dx, leastWidth: minColumnWidth, left, right, widths: dragStart.current });
+    lastDrag.current = next;
+    setShares(next);
+  }, []);
+  const endDrag = useCallback(() => rememberColumnShares(lastDrag.current), []);
+  const equalizeWidths = useCallback(() => {
+    setShares({});
+    rememberColumnShares({});
+  }, []);
   // The list notches bring their panel back on its list: the quest panel's list, and the errand panel's with no errand.
   const onQuestList = useCallback(() => {
     setColumns((state) => revealedColumn(state, "quest"));
@@ -202,11 +250,20 @@ export const ColumnHost = memo(function ColumnHost({
     quests: quest.missions.map(({ state }) => ({ state })),
     shown: shownKinds,
   });
-  // The channel's head: its Fold while another column shows, and the quest panel's own button beside it.
+  // The channel's head: Shrink while it has all the room, Expand before Fold while another column shows, and the
+  // quest panel's own button beside them.
+  const isChannelExpanded = columns.expanded === "channel";
   const channelChrome = useMemo(
     () => (
       <>
-        {isFoldShown && <FoldPaneButton label="Fold the channel" onPress={() => foldColumn("channel")} />}
+        {isChannelExpanded ? (
+          <ShrinkPaneButton label="Shrink the channel" onPress={shrinkColumns} />
+        ) : (
+          <>
+            {isFoldShown && <ExpandPaneButton label="Expand the channel" onPress={() => expandColumn("channel")} />}
+            {isFoldShown && <FoldPaneButton label="Fold the channel" onPress={() => foldColumn("channel")} />}
+          </>
+        )}
         <ColumnPanelButton
           isShown={isQuestShown}
           label={isQuestShown ? "Hide quests" : "Show quests"}
@@ -217,7 +274,17 @@ export const ColumnHost = memo(function ColumnHost({
         </ColumnPanelButton>
       </>
     ),
-    [foldColumn, isErrandUrgent, isFoldShown, isQuestShown, isQuestUrgent, toggleQuestPanel],
+    [
+      expandColumn,
+      foldColumn,
+      isChannelExpanded,
+      isErrandUrgent,
+      isFoldShown,
+      isQuestShown,
+      isQuestUrgent,
+      shrinkColumns,
+      toggleQuestPanel,
+    ],
   );
   const shownThreadIds = useMemo(
     () =>
@@ -268,9 +335,11 @@ export const ColumnHost = memo(function ColumnHost({
           missionId={missionId}
           onBack={() => onOpenThread(null)}
           onClose={() => setColumns((state) => closedColumn(state, "errand"))}
+          onExpand={onExpandErrand}
           onFold={onFoldErrand}
           onOpenMission={openQuest}
           onOpenThread={onOpenThread}
+          onShrink={onShrinkErrand}
           threadId={openThread}
         />
       ),
@@ -279,10 +348,12 @@ export const ColumnHost = memo(function ColumnHost({
           client={client}
           onBack={() => setQuestListShown(true)}
           onClose={() => setColumns((state) => closedColumn(state, "quest"))}
+          onExpand={onExpandQuest}
           onFold={onFoldQuest}
           onOpenMission={openQuest}
           onOpenQuest={openQuest}
           onOpenThread={onOpenThread}
+          onShrink={onShrinkQuest}
           outpostId={outpostId}
           questId={shownQuestId}
           tabMemory={questTabMemory}
@@ -290,8 +361,40 @@ export const ColumnHost = memo(function ColumnHost({
       ),
     })[kind];
   const lastKind = shownKinds[shownKinds.length - 1];
+  const toolbar = useToolbarStyles();
+  // A resizer on the edge between each two neighbouring shown columns, drawn on the row above the columns; the strip
+  // sits at the middle of the gap the row lays between the two, whose widths and gaps place it exactly.
+  let edge = 0;
+  const resizers = plan.columns.flatMap((column, index) => {
+    edge += column.width;
+    const next = plan.columns[index + 1];
+    if (next === undefined) return [];
+    const center = edge + plan.gap * index + plan.gap / 2;
+    return [
+      <ColumnResizer
+        key={`resize:${column.kind}`}
+        label="Resize the columns"
+        left={center}
+        onDrag={(dx) => dragEdge(column.kind, next.kind, dx)}
+        onEnd={endDrag}
+        onStart={() => startDrag(plan.columns)}
+      />,
+    ];
+  });
   return (
     <OpenPanes.Provider value={shownThreadIds}>
+      {isFoldShown && (
+        <View
+          style={
+            islands === null
+              ? [toolbar.toolbar, toolbar.toolbarFlat]
+              : // Over the top bar's empty middle, beside the Workshop button, so the islands all start at one height.
+                [toolbar.toolbarIslands, { right: topBarEndReach - plan.gap }, noDragRegion]
+          }
+        >
+          <PaneButton glyph="↔" label="Equal widths" onPress={equalizeWidths} />
+        </View>
+      )}
       <View style={[local.stage, { gap: plan.gap }]}>
         {mounted.map((kind) => (
           <ColumnSlot
@@ -305,6 +408,7 @@ export const ColumnHost = memo(function ColumnHost({
             {contentOf(kind)}
           </ColumnSlot>
         ))}
+        {resizers}
       </View>
     </OpenPanes.Provider>
   );
@@ -313,3 +417,9 @@ export const ColumnHost = memo(function ColumnHost({
 const local = StyleSheet.create({
   stage: { flex: 1, flexDirection: "row" },
 });
+
+const useToolbarStyles = makeThemedStyles((colors) => ({
+  toolbar: { alignItems: "flex-end", paddingHorizontal: 8 },
+  toolbarFlat: { backgroundColor: colors.page, borderBottomWidth: 1, borderColor: colors.edge },
+  toolbarIslands: { position: "absolute", top: -33, zIndex: 5 },
+}));

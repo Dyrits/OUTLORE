@@ -8,7 +8,7 @@ import type { ServiceClient } from "../../foundation/client";
 import { useStyles } from "../../foundation/styles";
 import { makeThemedStyles, radii, useTheme } from "../../foundation/theme";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
-import { ClosePaneButton, ExpandPaneButton, FoldPaneButton } from "../../ui/questHeaderButtons";
+import { ClosePaneButton, ExpandPaneButton, FoldPaneButton, ShrinkPaneButton } from "../../ui/questHeaderButtons";
 import { PanelList } from "../panelList";
 import { errandRowsOf, isErrandGone } from "./errandColumnRows";
 
@@ -27,6 +27,8 @@ export type ErrandColumnProps = {
   readonly onFold?: (() => void) | undefined;
   /** Expands the column to fill the room of the columns; none while the host offers no expand. */
   readonly onExpand?: (() => void) | undefined;
+  /** Ends the Expand while the column has all the room; none while the column is not expanded. */
+  readonly onShrink?: (() => void) | undefined;
   /** Opens another quest from the open errand's details. */
   readonly onOpenMission: (id: MissionId) => void;
 };
@@ -34,7 +36,7 @@ export type ErrandColumnProps = {
 /**
  * The errand column: the open quest's errands and Ritual runs as a panel list, or one errand opened in place with a
  * back arrow (realm-workspaces, task 05). No button here makes an errand: the owner asks. Built but not mounted: the
- * host hands it Expand, Fold and Close, and decides which of them show.
+ * host hands it Expand, Fold, Shrink and Close, and decides which of them show.
  */
 export function ErrandColumn({
   client,
@@ -42,6 +44,7 @@ export function ErrandColumn({
   onClose,
   onExpand,
   onFold,
+  onShrink,
   onBack,
   onOpenMission,
   onOpenThread,
@@ -65,7 +68,7 @@ export function ErrandColumn({
   }, [onBack, openError, threadId]);
 
   const rows = errandRowsOf(quest?.threads ?? []);
-  const buttons = <ColumnButtons onClose={onClose} onExpand={onExpand} onFold={onFold} />;
+  const buttons = <ColumnButtons onClose={onClose} onExpand={onExpand} onFold={onFold} onShrink={onShrink} />;
   if (missionId === null) {
     return (
       <View style={local.column}>
@@ -101,20 +104,28 @@ export function ErrandColumn({
   );
 }
 
-/** The column's own buttons: Expand and Fold when the host offers them, then Close, whatever the column shows. */
+/** The column's own buttons: Shrink in place of Expand and Fold while it has all the room, then Close, whatever the column shows. */
 function ColumnButtons({
   onClose,
   onExpand,
   onFold,
+  onShrink,
 }: {
   onClose: () => void;
   onExpand?: (() => void) | undefined;
   onFold?: (() => void) | undefined;
+  onShrink?: (() => void) | undefined;
 }) {
   return (
     <View style={local.buttons}>
-      {onExpand !== undefined && <ExpandPaneButton onPress={onExpand} />}
-      {onFold !== undefined && <FoldPaneButton label="Fold the errand" onPress={onFold} />}
+      {onShrink !== undefined ? (
+        <ShrinkPaneButton label="Shrink the errand" onPress={onShrink} />
+      ) : (
+        <>
+          {onExpand !== undefined && <ExpandPaneButton label="Expand the errand" onPress={onExpand} />}
+          {onFold !== undefined && <FoldPaneButton label="Fold the errand" onPress={onFold} />}
+        </>
+      )}
       <ClosePaneButton label="Close the errand panel" onPress={onClose} />
     </View>
   );

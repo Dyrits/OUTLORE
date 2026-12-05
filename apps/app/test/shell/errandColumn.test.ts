@@ -248,7 +248,7 @@ describe("rendering the errand column with no quest", () => {
     const markup = columnMarkupOf(client);
     expect(markup).toContain("Open a quest to see its errands.");
     expect(markup).toContain('aria-label="Close the errand panel"');
-    expect(markup).not.toContain('aria-label="Expand pane"');
+    expect(markup).not.toContain('aria-label="Expand the errand"');
     expect(markup).not.toContain('aria-label="Fold the errand"');
     client.close();
   });
@@ -261,12 +261,22 @@ describe("rendering the errand column with no quest", () => {
       onFold: () => {},
     });
     for (const expected of [
-      'aria-label="Expand pane"',
+      'aria-label="Expand the errand"',
       'aria-label="Fold the errand"',
       'aria-label="Close the errand panel"',
     ]) {
       expect(markup).toContain(expected);
     }
+    client.close();
+  });
+
+  it("draws Shrink in place of Expand and Fold while the column has all the room", async () => {
+    const { client } = await connectColumnHost({ details: {}, missions: [] });
+    const markup = columnMarkupOf(client, { missionId: null, onShrink: () => {} });
+    expect(markup).toContain('aria-label="Shrink the errand"');
+    expect(markup).toContain('aria-label="Close the errand panel"');
+    expect(markup).not.toContain('aria-label="Expand the errand"');
+    expect(markup).not.toContain('aria-label="Fold the errand"');
     client.close();
   });
 });
@@ -302,7 +312,7 @@ describe("rendering the errand column's list", () => {
     expect(markup).toContain('aria-label="Waiting, 1"');
     expect(markup).toContain("Errand one");
     expect(markup).toContain('aria-label="Close the errand panel"');
-    expect(markup).not.toContain('aria-label="Expand pane"');
+    expect(markup).not.toContain('aria-label="Expand the errand"');
     expect(markup).not.toContain('aria-label="Fold the errand"');
     expect(markup).not.toContain("New errand");
     client.close();
@@ -313,7 +323,7 @@ describe("rendering the errand column's list", () => {
     await prime(client, [questRead]);
     const markup = columnMarkupOf(client, { missionId: questId, onExpand: () => {}, onFold: () => {} });
     for (const expected of [
-      'aria-label="Expand pane"',
+      'aria-label="Expand the errand"',
       'aria-label="Fold the errand"',
       'aria-label="Close the errand panel"',
     ]) {
@@ -358,7 +368,7 @@ describe("rendering an open errand in the column", () => {
     expect(markup).toContain(">Errand<");
     expect(markup).toContain(">Companions<");
     expect(markup).toContain('aria-label="Close the errand panel"');
-    expect(markup).not.toContain('aria-label="Expand pane"');
+    expect(markup).not.toContain('aria-label="Expand the errand"');
     expect(markup).not.toContain('aria-label="Fold the errand"');
     client.close();
   });
@@ -373,7 +383,7 @@ describe("rendering an open errand in the column", () => {
       threadId: errandId,
     });
     for (const expected of [
-      'aria-label="Expand pane"',
+      'aria-label="Expand the errand"',
       'aria-label="Fold the errand"',
       'aria-label="Close the errand panel"',
     ]) {
