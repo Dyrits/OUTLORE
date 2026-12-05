@@ -1,4 +1,5 @@
 export { childStatusOf } from "./childStatus";
+export { ColumnHost, type ColumnHostProps } from "./columnHost";
 export type { ColumnKind, ColumnPlan, ColumnPlanInput, FoldableColumn, PanelKind, PlannedColumn } from "./columnPlan";
 export {
   columnPlanOf,
@@ -9,3 +10,4 @@ export {
   narrowBelow,
   tripleFrom,
 } from "./columnPlan";
+export { chooseColumnsPreview, useColumnsPreview } from "./columnsPreview";

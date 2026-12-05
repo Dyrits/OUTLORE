@@ -14,13 +14,13 @@ import { UsageScreen } from "../usage";
 import { ArchiveScreen } from "./archivePage";
 import type { ChannelTabMemory } from "./channelPane";
 import { ChronicleActivity } from "./chronicleActivity";
+import { ColumnHost, useColumnsPreview } from "./columns";
 import { HomeScreen } from "./homeScreen";
 import type { QuestOrigin } from "./location";
 import { NarrowAppScreen } from "./narrowAppScreen";
 import { PaneHost } from "./paneHost";
 import type { Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
-
 import type { windowViewOf } from "./windowView";
 
 /** Derived view of the window's active destination, open conversation, and covering layers. */
@@ -180,36 +180,58 @@ function AppScreenContent({
     () => (channelName === undefined ? undefined : { id: channelId ?? null, name: channelName }),
     [channelId, channelName],
   );
+  // The development switch (realm-workspaces): with it on, the three columns stand where the pane tree did.
+  const isColumnsPreview = useColumnsPreview();
+  // The Workshop parks what stands under it; the Ritual form covers the conversation area the same way (CHG-0643).
+  const isParked = view.place !== "Channel" && view.openMission === null;
+  const isHostHidden = isParked || view.ritualForm !== null;
   if ((quest !== null || channel !== null) && hasPanes) {
     // One host for the channel alone and for the channel beside a quest, so a quest opening or closing never remounts the
     // channel's pane. The Workshop covers the whole content area, and the panes wait beneath it as they were, then come
     // back (CHG-0563).
-    const isParked = view.place !== "Channel" && view.openMission === null;
     return (
       <>
-        <View style={isParked || view.ritualForm !== null ? local.parked : local.fill}>
+        <View style={isHostHidden ? local.parked : local.fill}>
           <CompanionDockActions.Provider value={null}>
-            <PaneHost
-              client={client}
-              errandsRequest={quest?.errandsRequest ?? null}
-              isChannelOpen={isChannelOpen.current || quest === null}
-              // The Ritual form hides the panes too, and a reply nobody can see must stay unread.
-              isParked={isParked || view.ritualForm !== null}
-              listedChannel={listedChannel}
-              missionId={quest?.openMission ?? null}
-              onChannelOpen={setChannelOpen}
-              onOpenErrand={navigation.openThread}
-              onOpenMission={navigation.openMission}
-              onOpenThread={navigation.selectThread}
-              onSplitHandled={navigation.handlePaneSplit}
-              openCount={quest?.openCount ?? 0}
-              openThread={quest?.openThread ?? null}
-              pendingPaneSplit={view.pendingPaneSplit}
-              questsRequest={quest === null ? (channel?.questsRequest ?? null) : null}
-              questTabMemory={questTab}
-              reopenPaneCount={view.reopenPaneCount}
-              tabMemory={channelTab}
-            />
+            {isColumnsPreview ? (
+              <ColumnHost
+                client={client}
+                errandsRequest={quest?.errandsRequest ?? null}
+                isParked={isHostHidden}
+                listedChannel={listedChannel}
+                missionId={quest?.openMission ?? null}
+                onOpenErrand={navigation.openThread}
+                onOpenMission={navigation.openMission}
+                onOpenThread={navigation.selectThread}
+                openCount={quest?.openCount ?? 0}
+                openThread={quest?.openThread ?? null}
+                questsRequest={quest === null ? (channel?.questsRequest ?? null) : null}
+                questTabMemory={questTab}
+                tabMemory={channelTab}
+              />
+            ) : (
+              <PaneHost
+                client={client}
+                errandsRequest={quest?.errandsRequest ?? null}
+                isChannelOpen={isChannelOpen.current || quest === null}
+                // The Ritual form hides the panes too, and a reply nobody can see must stay unread.
+                isParked={isHostHidden}
+                listedChannel={listedChannel}
+                missionId={quest?.openMission ?? null}
+                onChannelOpen={setChannelOpen}
+                onOpenErrand={navigation.openThread}
+                onOpenMission={navigation.openMission}
+                onOpenThread={navigation.selectThread}
+                onSplitHandled={navigation.handlePaneSplit}
+                openCount={quest?.openCount ?? 0}
+                openThread={quest?.openThread ?? null}
+                pendingPaneSplit={view.pendingPaneSplit}
+                questsRequest={quest === null ? (channel?.questsRequest ?? null) : null}
+                questTabMemory={questTab}
+                reopenPaneCount={view.reopenPaneCount}
+                tabMemory={channelTab}
+              />
+            )}
           </CompanionDockActions.Provider>
         </View>
         {view.ritualForm !== null ? ritualForm : isParked && screens[view.place]}
