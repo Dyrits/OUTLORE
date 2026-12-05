@@ -28,5 +28,4 @@ export {
   shellSidebarOf,
   tripleFrom,
 } from "./columnPlan";
-export { chooseColumnsPreview, useColumnsPreview } from "./columnsPreview";
 export { type ErrandPanelButton, publishErrandPanelButton, useErrandPanelButton } from "./errandPanelButton";

@@ -10,7 +10,7 @@ import {
   TopBarShown,
 } from "../foundation/shellContext";
 import { chooseSidebarPinned, useSidebarPreference } from "../foundation/sidebarPreference";
-import { dockFrom, isSidebarDockedOf, shellSidebarOf, useColumnsPreview } from "./columns";
+import { dockFrom, isSidebarDockedOf, shellSidebarOf } from "./columns";
 import { DesktopQuickOpen } from "./desktopQuickOpen";
 import { EdgeResizer } from "./edgeResizer";
 import { clampRailWidth, minRailWidth, readRailWidth, rememberRailWidth } from "./railStorage";
@@ -62,9 +62,8 @@ export function WideShell({
   const islands = useIslandFrame();
   const gap = islands?.gap ?? 0;
   const { isPinned, mode, side } = useSidebarPreference();
-  const isColumnsPreview = useColumnsPreview();
-  // While the columns show (realm-workspaces, task 07), the shell follows the plan's sidebar answer: below 1400 px the
-  // sidebar is tucked whatever the rail was, and a docked one takes the plan's width and the plan's gap above it.
+  // The columns are the wide window (realm-workspaces, task 09), so the shell follows the plan's sidebar answer:
+  // below 1400 px the sidebar is tucked whatever the rail was, and a docked one takes the plan's width and gap.
   const { isHidden, toggle } = useDockedRail();
   const [storedRailWidth, setRailWidth] = useState(readRailWidth);
   const { isVisible: isQuickOpenShown, onClose: closeQuickOpen, onOpen: openQuickOpen } = quickOpen;
@@ -75,14 +74,14 @@ export function WideShell({
     railWidth: clampedRailWidth,
     windowWidth: width,
   });
-  const placement = isColumnsPreview && width < dockFrom ? "floating" : sidebarPlacementOf({ isPinned, mode });
+  const placement = width < dockFrom ? "floating" : sidebarPlacementOf({ isPinned, mode });
   // The overlay's own pointer, button and key rules apply in both of its states; a pinned sidebar stands in the frame.
   const isOverlay = mode === "overlay";
   const isFloating = placement === "floating";
   const togglePin = useCallback(() => chooseSidebarPinned(!isPinned), [isPinned]);
   // Held to a quarter of the window again whenever the window changes size; the remembered width stays as dragged.
-  const railWidth = isColumnsPreview && sidebarAnswer.isDocked ? sidebarAnswer.sidebarWidth : clampedRailWidth;
-  const frameGap = isColumnsPreview ? sidebarAnswer.gap : gap;
+  const railWidth = sidebarAnswer.isDocked ? sidebarAnswer.sidebarWidth : clampedRailWidth;
+  const frameGap = sidebarAnswer.gap;
   const overlay = useSidebarOverlay({ isEnabled: isFloating, panelWidth: railWidth, side, windowWidth: width });
   const { ritualForm } = location;
   const { close: closeSidebar } = overlay;

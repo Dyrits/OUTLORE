@@ -1,0 +1,98 @@
+import { Option, Schema } from "effect";
+import { type DeviceStorage, deviceStorage } from "../foundation/deviceStorage";
+import { channelOf } from "./windowView";
+
+// The Outpost the wide window's columns last stood on, remembered for each host and Realm (realm-workspaces, task 09):
+// the window's Home opens on its channel, and on the Borderlands at a first start.
+
+/** Storage key of the last Outpost: one JSON value for the whole device. */
+export const lastOutpostStorageKey = "outlore:last-outpost-1";
+
+/** The host and Realm whose last Outpost is remembered, as the place of an Outpost's view is keyed. */
+export type HostRealm = { readonly hostKey: string; readonly realmId: string };
+
+/** The Outpost remembered, as its channel was last shown; `id` null is the Borderlands. */
+export type LastOutpost = { readonly id: string | null; readonly name: string };
+
+const StoredEntry = Schema.Struct({
+  hostKey: Schema.String,
+  name: Schema.NullOr(Schema.String),
+  outpostId: Schema.NullOr(Schema.String),
+  realmId: Schema.String,
+});
+
+const decodeEntry = Schema.decodeUnknownOption(StoredEntry);
+
+type Entry = {
+  readonly hostKey: string;
+  readonly name: string | null;
+  readonly outpostId: string | null;
+  readonly realmId: string;
+};
+
+const entryKeyOf = (place: HostRealm): string => JSON.stringify([place.hostKey, place.realmId]);
+
+// An entry that does not decode is dropped, so one foreign entry never takes the others with it.
+const readEntries = (storage: DeviceStorage): ReadonlyArray<Entry> => {
+  let text: string | null;
+  try {
+    text = storage.getItem(lastOutpostStorageKey);
+  } catch {
+    return [];
+  }
+  if (text === null) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(parsed)) return [];
+  const kept: Entry[] = [];
+  for (const item of parsed) {
+    const decoded = decodeEntry(item);
+    if (Option.isSome(decoded)) kept.push(decoded.value);
+  }
+  return kept;
+};
+
+/** The Outpost the columns last stood on for that host and Realm, or null when none is remembered. */
+export const readLastOutpost = (place: HostRealm, storage: DeviceStorage = deviceStorage): LastOutpost | null => {
+  const entry = readEntries(storage).find((each) => entryKeyOf(each) === entryKeyOf(place));
+  return entry === undefined ? null : { id: entry.outpostId, name: entry.name ?? "Borderlands" };
+};
+
+/** Remembers the Outpost the columns stand on for that host and Realm, replacing the earlier one. */
+export const rememberLastOutpost = (
+  place: HostRealm,
+  outpost: LastOutpost,
+  storage: DeviceStorage = deviceStorage,
+): void => {
+  const others = readEntries(storage).filter((each) => entryKeyOf(each) !== entryKeyOf(place));
+  storage.setItem(
+    lastOutpostStorageKey,
+    JSON.stringify([
+      ...others,
+      {
+        hostKey: place.hostKey,
+        name: outpost.id === null ? null : outpost.name,
+        outpostId: outpost.id,
+        realmId: place.realmId,
+      },
+    ]),
+  );
+};
+
+/**
+ * The channel the wide window's Home stands on: the remembered Outpost while the listing still knows it, else the
+ * Borderlands. While the listing loads the remembered name stands; an Outpost it no longer holds is gone.
+ */
+export const homeChannelOf = (
+  remembered: LastOutpost | null,
+  outposts: ReadonlyArray<{ readonly id: string; readonly name: string }> | null,
+): { id: string | null; name: string } => {
+  if (remembered === null || remembered.id === null) return channelOf(void 0, void 0);
+  const known = outposts?.find((outpost) => outpost.id === remembered.id);
+  if (known !== undefined) return { id: known.id, name: known.name };
+  return outposts === null ? { id: remembered.id, name: remembered.name } : channelOf(void 0, void 0);
+};

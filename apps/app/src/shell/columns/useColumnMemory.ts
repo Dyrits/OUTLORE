@@ -3,6 +3,7 @@ import { type Dispatch, type SetStateAction, useEffect, useMemo, useRef } from "
 import type { QuestTabMemory } from "../../conversation/questTabMemory";
 import { useRealms } from "../../realms";
 import type { ChannelTabMemory } from "../channelPane";
+import { rememberLastOutpost } from "../lastOutpost";
 import type { ChannelRequest } from "../location";
 import {
   defaultOutpostView,
@@ -170,6 +171,14 @@ export function useColumnMemory({
     recordedOpenCount.current = openCount;
     recordRecentQuest(activeRealm.hostId, `${missionId}`);
   }, [activeRealm.hostId, missionId, openCount]);
+
+  // The Outpost the columns stand on is the one the wide window last showed, which its Home opens on (task 09).
+  useEffect(() => {
+    rememberLastOutpost(
+      { hostKey: activeRealm.hostId, realmId: `${activeRealm.id}` },
+      { id: channel.id, name: channel.name },
+    );
+  }, [activeRealm.hostId, activeRealm.id, channel.id, channel.name]);
 
   // What the window opened since the columns last looked, with the memory's own openings left out.
   useEffect(() => {

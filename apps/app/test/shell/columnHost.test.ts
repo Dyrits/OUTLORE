@@ -10,7 +10,7 @@ import {
   WorkspaceId,
 } from "@outlore/contracts";
 import type { OpenTransport, TransportHandlers } from "@outlore/controller";
-import { act, createElement, useEffect } from "react";
+import { act, createElement, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Dimensions } from "react-native";
 import { afterEach, describe, expect, it } from "vitest";
@@ -18,13 +18,7 @@ import { ServiceClient } from "../../src/foundation/client";
 import { allMissions, listedMissions } from "../../src/foundation/queries";
 import { ThemeProvider } from "../../src/foundation/theme";
 import { useServiceQuery } from "../../src/foundation/useServiceQuery";
-import {
-  ColumnHost,
-  type ColumnHostProps,
-  chooseColumnsPreview,
-  columnStateOfView,
-  useColumnsPreview,
-} from "../../src/shell/columns";
+import { ColumnHost, type ColumnHostProps, columnStateOfView } from "../../src/shell/columns";
 import {
   errandNeedsOwnerOf,
   isSidebarDockedOf,
@@ -36,6 +30,8 @@ import {
 } from "../../src/shell/columns/columnHostRules";
 import { columnPlanOf, shellSidebarOf } from "../../src/shell/columns/columnPlan";
 import { closedColumn, foldedColumn, initialColumnState, revealedColumn } from "../../src/shell/columns/columnState";
+import { useColumnMemory } from "../../src/shell/columns/useColumnMemory";
+import { readLastOutpost } from "../../src/shell/lastOutpost";
 import {
   createMemoryViewStorage,
   defaultOutpostView,
@@ -52,8 +48,6 @@ const zeroTokens = { cacheCreation: 0, cacheRead: 0, input: 0, output: 0 };
 const noExchange = { owner: null, reply: null };
 const outpostId = WorkspaceId.make("outpost-a");
 const noop = () => {};
-
-afterEach(() => chooseColumnsPreview(false));
 
 const questOf = (id: string, overrides: Partial<MissionSummary> = {}): MissionSummary => ({
   budget: { limits: { cost: null, tokens: null }, spent: { cost: 0, tokens: 0 } },
@@ -233,6 +227,38 @@ const prime = async (client: ServiceClient, requests: ReadonlyArray<Request>) =>
   root.unmount();
 };
 
+// A component that draws nothing, which mounts the columns' memory on a stand-in quest, so its effects run.
+function LastOutpostProbe() {
+  const [columns, setColumns] = useState(initialColumnState);
+  const [, setQuestListShown] = useState(false);
+  useColumnMemory({
+    channelRequest: null,
+    columns,
+    errandsRequest: null,
+    missionId: null,
+    onOpenMission: noop,
+    onOpenThread: noop,
+    openCount: 0,
+    openThread: null,
+    quest: {
+      allowedPaneIds: null,
+      channel: { id: "outpost-a", name: "Outpost A" },
+      detail: null,
+      mission: null,
+      missions: [],
+      startFailure: null,
+      startQuest: () => Promise.resolve(),
+      threads: [],
+      topThreadId: null,
+    },
+    questTabMemory: { current: null },
+    setColumns,
+    setQuestListShown,
+    tabMemory: undefined,
+  });
+  return null;
+}
+
 // A window wide enough for three columns, and the requests their conversations read.
 const wideWindow = { fontScale: 1, height: 900, scale: 1, width: 1600 };
 const channelRequests: ReadonlyArray<Request> = [
@@ -267,30 +293,6 @@ const markupOf = (client: ServiceClient, overrides: Partial<ColumnHostProps> = {
       }),
     ),
   );
-
-// A component that draws nothing, which reports what the preview switch reads after each commit.
-function PreviewProbe({ onRead }: { readonly onRead: (isOn: boolean) => void }) {
-  const isOn = useColumnsPreview();
-  useEffect(() => {
-    onRead(isOn);
-  });
-  return null;
-}
-
-describe("the development switch", () => {
-  it("is off until the device key says the columns show, and turns on at once when it is chosen", async () => {
-    const root = createStandInRoot();
-    const read: boolean[] = [];
-    root.render(createElement(PreviewProbe, { onRead: (isOn) => read.push(isOn) }));
-    expect(read).toEqual([false]);
-    await act(async () => {
-      chooseColumnsPreview(true);
-      await flush();
-    });
-    expect(read).toEqual([false, true]);
-    root.unmount();
-  });
-});
 
 describe("what each opening does to the columns", () => {
   it("names an errand the window opened, and a quest by the count it raises", () => {
@@ -566,5 +568,28 @@ describe("folding the columns and the notches on their edges", () => {
     client.close();
     // A press brings the quest panel back on its list: the panel shown, with no quest opened in it.
     expect(revealedColumn(closedColumn(initialColumnState, "quest"), "quest").isQuestPanelShown).toBe(true);
+  });
+});
+
+describe("remembering the last Outpost", () => {
+  const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+
+  afterEach(() => {
+    if (originalLocalStorage === undefined) Reflect.deleteProperty(globalThis, "localStorage");
+    else Object.defineProperty(globalThis, "localStorage", originalLocalStorage);
+  });
+
+  it("records the Outpost the columns stand on, which the window's Home opens on", async () => {
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, value: createMemoryViewStorage() });
+    const root = createStandInRoot();
+    root.render(createElement(LastOutpostProbe));
+    await act(async () => {
+      await flush();
+    });
+    expect(readLastOutpost({ hostKey: "local", realmId: "iskios" })).toEqual({
+      id: "outpost-a",
+      name: "Outpost A",
+    });
+    root.unmount();
   });
 });

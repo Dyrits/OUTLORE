@@ -61,7 +61,7 @@ const evaluate = (url: string, expression: string) =>
 const expression = `(async () => {
   // Compared without case: innerText gives what is drawn, and the sidebar draws its headings in capitals.
   const text = (document.body?.innerText ?? "").toLowerCase();
-  if (!(text.includes("start a new quest") && text.includes("outposts")) || typeof window.outlore?.endpoint !== "function")
+  if (!(text.includes("borderlands") && text.includes("outposts")) || typeof window.outlore?.endpoint !== "function")
     return "waiting";
   const endpoint = await window.outlore.endpoint();
   const answer = await new Promise((resolve, reject) => {
