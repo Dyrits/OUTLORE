@@ -23,7 +23,6 @@ export type PaneControls = {
   readonly hasQuest: boolean;
   /** The sides the pane can move toward, as `movableEdgesOf` joins them. */
   readonly movableEdges: string;
-  readonly pinLabel: "Pin" | "Unpin" | null;
 };
 
 const runnerOf = (actions: PaneActions, paneId: string) =>
@@ -33,11 +32,9 @@ const runnerOf = (actions: PaneActions, paneId: string) =>
     "move-left": () => actions.moveToward(paneId, "left"),
     "move-right": () => actions.moveToward(paneId, "right"),
     "move-up": () => actions.moveToward(paneId, "top"),
-    pin: actions.togglePin,
     "reopen-closed": actions.reopenClosed,
     "split-down": () => actions.split(paneId, "bottom"),
     "split-right": () => actions.split(paneId, "right"),
-    unpin: actions.togglePin,
   }) satisfies Record<PaneMenuItem["action"], () => void>;
 
 /** The end of a pane's header: the drag grip, Expand and Fold among several panes, and the pane menu. */
@@ -51,7 +48,6 @@ export const PaneChrome = memo(function PaneChrome({
   movableEdges,
   paneId,
   paneKind,
-  pinLabel,
 }: PaneControls & { actions: PaneActions; paneId: string; paneKind: PaneKind }) {
   // The channel alone has nothing to close: folding it is how it leaves a quest's panes.
   const hasMenu = hasQuest && (hasMultiplePanes || paneKind !== "channel");
@@ -61,7 +57,6 @@ export const PaneChrome = memo(function PaneChrome({
     hasClosedPanes,
     movableEdges: listedEdgesOf(movableEdges),
     paneKind,
-    pinLabel,
   });
   const runners = runnerOf(actions, paneId);
   return (

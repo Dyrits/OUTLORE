@@ -96,7 +96,6 @@ export const requestSourceRules = {
   OpenThread: shared,
   PinIntel: shared,
   PinOutpost: shared,
-  PinQuest: shared,
   PreviewDeletion: shared,
   PreviewEnding: shared,
   PreviewOutpostArchive: shared,

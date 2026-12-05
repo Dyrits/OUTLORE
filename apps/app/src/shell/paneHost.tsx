@@ -6,7 +6,6 @@ import { useShownThreadsRead } from "../conversation/useShownThreadsRead";
 import { useActiveHost } from "../foundation/hostContext";
 import { useIslandFrame } from "../foundation/islands";
 import { makeThemedStyles } from "../foundation/theme";
-import { pinActionOf } from "../quests/pinAction";
 import { localHostKey } from "../realms";
 import { channelId, closedPaneScopeOf, type LayoutBounds, paneIdsOf, starterId, usePaneTree } from "./arrangement";
 import { PaneDropZone } from "./paneDrag";
@@ -115,8 +114,6 @@ export const PaneHost = memo(function PaneHost({
   const { actions, hasClosedPanes } = usePaneCommands({
     allowedPaneIds: quest.allowedPaneIds,
     ask,
-    client,
-    mission,
     missionId,
     notify: notice.notify,
     onOpenErrand,
@@ -153,7 +150,6 @@ export const PaneHost = memo(function PaneHost({
   useShownThreadsRead(client, shownThreadIds, !isParked && detail !== null, detail);
 
   const hasMultiplePanes = paneIds.length > 1;
-  const pinLabel = mission === null ? null : (pinActionOf(mission)?.label ?? null);
   const isRitual = shownMission?.ritual != null;
   const controlsOf = (paneId: string) =>
     paneControlsOf(paneId, {
@@ -162,7 +158,6 @@ export const PaneHost = memo(function PaneHost({
       hasClosedPanes,
       hasMultiplePanes,
       hasQuest: missionId !== null,
-      pinLabel,
       slots: tree.slots,
     });
   const notches = notchesWithChannelOf(tree.notches, {

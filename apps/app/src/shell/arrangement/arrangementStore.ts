@@ -65,8 +65,9 @@ export const arrangementsRevision = (): number => revision;
 // A store that cannot be read may hold any records, so nothing is written over it.
 const unreadRecords: ArrangementRecords = { hosts: {}, isWritable: false };
 
-// Every Pin reads the store as it draws, so one stored text is decoded once and its records shared. The text is still
-// read each time, so a write from elsewhere is seen and a refused read is never answered from what was read before.
+// Every pane tree reads the store as it draws, so one stored text is decoded once and its records shared. The text is
+// still read each time, so a write from elsewhere is seen and a refused read is never answered from what was read
+// before.
 let lastDecoded: { readonly records: ArrangementRecords; readonly text: string | null } | null = null;
 
 const decodedOf = (text: string | null): ArrangementRecords => {

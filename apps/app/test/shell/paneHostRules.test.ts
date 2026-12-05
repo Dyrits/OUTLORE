@@ -119,7 +119,6 @@ describe("offering the pane menu's items", () => {
       hasClosedPanes: true,
       movableEdges: [],
       paneKind: "quest",
-      pinLabel: "Pin",
       ...partial,
     }).map((item) => item.action);
 
@@ -130,7 +129,6 @@ describe("offering the pane menu's items", () => {
       "move-left",
       "move-down",
       "reopen-closed",
-      "pin",
       "close",
     ]);
     expect(offered({ movableEdges: ["right", "top"], paneKind: "channel" })).toEqual([
@@ -140,16 +138,14 @@ describe("offering the pane menu's items", () => {
     ]);
   });
 
-  it("offers the splits, the reopened pane, the quest's Pin and Close, in order", () => {
-    expect(offered({})).toEqual(["split-right", "split-down", "reopen-closed", "pin", "close"]);
+  // Quests are not pinned (realm-workspaces): the pane menu of a quest or an errand offers no Pin.
+  it("offers the splits, the reopened pane and Close, in order, and never a Pin", () => {
+    expect(offered({})).toEqual(["split-right", "split-down", "reopen-closed", "close"]);
   });
 
-  it("leaves out each split the tree has no room for, and the Pin where the quest has none", () => {
-    expect(offered({ canSplitRight: false, hasClosedPanes: false, pinLabel: null })).toEqual(["split-down", "close"]);
-    expect(offered({ canSplitDown: false, canSplitRight: false, hasClosedPanes: false, pinLabel: "Unpin" })).toEqual([
-      "unpin",
-      "close",
-    ]);
+  it("leaves out each split the tree has no room for, and the reopened pane where the quest has closed none", () => {
+    expect(offered({ canSplitRight: false, hasClosedPanes: false })).toEqual(["split-down", "close"]);
+    expect(offered({ canSplitDown: false, canSplitRight: false, hasClosedPanes: false })).toEqual(["close"]);
   });
 
   it("offers only Close on the channel and the starter", () => {

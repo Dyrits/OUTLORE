@@ -1,6 +1,4 @@
-import { type MissionId, type MissionSummary, ThreadId } from "@outlore/contracts";
-import { messageOf, type ServiceClient } from "../foundation/client";
-import { pinActionOf } from "../quests/pinAction";
+import { type MissionId, ThreadId } from "@outlore/contracts";
 import { canDropOnEdgeOf, channelId, closedPanes, type PaneTreeHandle, starterId } from "./arrangement";
 import { droppedConversationOf } from "./paneHostRules";
 import { isDroppablePaneOf, paneMoveTargetOf } from "./paneMoves";
@@ -14,8 +12,6 @@ const noRoomNotice = "No room to put the pane there: at most 4 columns and 2 row
 export function usePaneCommands({
   allowedPaneIds,
   ask,
-  client,
-  mission,
   missionId,
   notify,
   onOpenErrand,
@@ -30,8 +26,6 @@ export function usePaneCommands({
 }: {
   allowedPaneIds: ReadonlyArray<string> | null;
   ask: (request: PaneRequest) => void;
-  client: ServiceClient;
-  mission: MissionSummary | null;
   missionId: MissionId | null;
   notify: (text: string) => void;
   onOpenErrand: (missionId: MissionId, threadId: ThreadId) => void;
@@ -62,11 +56,6 @@ export function usePaneCommands({
         candidate !== paneId && candidate !== topThreadId && isRememberedPane(candidate) && paneIds.includes(candidate),
     );
     onSelectThread(next === undefined ? null : ThreadId.make(next));
-  };
-
-  const togglePin = () => {
-    const action = mission === null ? null : pinActionOf(mission);
-    if (action !== null) client.request(action.request).catch((reason) => notify(messageOf(reason)));
   };
 
   const openFromPane = (sourcePaneId: string, threadId: ThreadId) => {
@@ -132,7 +121,6 @@ export function usePaneCommands({
       if (paneIds.includes(starterId)) tree.focus(starterId);
       else openFrom(sourcePaneId, starterId);
     },
-    togglePin,
   });
 
   return { actions, hasClosedPanes: scope !== null && closedPanes.has(scope, isReopenable) };

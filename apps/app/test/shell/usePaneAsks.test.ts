@@ -36,7 +36,6 @@ const mountAsks = (initial: Partial<Asks>) => {
     reopenClosed: () => heard.push("reopen"),
     split: ignore,
     startErrand: ignore,
-    togglePin: ignore,
   };
   const root = createStandInRoot();
   roots.push(root);

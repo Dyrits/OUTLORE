@@ -30,9 +30,9 @@ import { useStartQuest } from "./useStartQuest";
  * The phone's frame (CHG-0773): a top bar over the content, and the floating bar of tabs over it all. The bar grows as
  * the owner chooses: the Chronicle and Outposts tabs, then Quests once an outpost is chosen and Errands once a quest is. A
  * choice lands in that one's chat, whose composer sits above the bar; a tab is tapped to show its choice and held to
- * change it. The side menu holds the Realm's search, Needs you, Running, the Pins and the Outposts, and at its foot
- * the Crests and the Workshop (realm-workspaces). The quest panel and the side menu take
- * the content's place or lie over it while the open conversation stays mounted, so it and its draft are kept.
+ * change it. The side menu holds the Realm's search, Needs you, Running and the Outposts, and at its foot the Crests
+ * and the Workshop (realm-workspaces). The quest panel and the side menu take the content's place or lie over it
+ * while the open conversation stays mounted, so it and its draft are kept.
  */
 export function NarrowShell({
   children,

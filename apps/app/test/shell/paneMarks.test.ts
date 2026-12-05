@@ -4,7 +4,7 @@ import { openPane, splitDown } from "../../src/shell/arrangement/arrangement";
 import { channelId } from "../../src/shell/arrangement/paneIds";
 import { notchesWithChannelOf, paneControlsOf, rowEndPaneIdsOf } from "../../src/shell/paneMarks";
 
-const shared = { hasClosedPanes: false, hasMultiplePanes: false, hasQuest: true, pinLabel: "Pin" as const, slots: [] };
+const shared = { hasClosedPanes: false, hasMultiplePanes: false, hasQuest: true, slots: [] };
 
 describe("offering a split in a pane's header", () => {
   it("offers both while the tree has room", () => {

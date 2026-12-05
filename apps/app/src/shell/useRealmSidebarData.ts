@@ -1,4 +1,4 @@
-import type { MissionId, WorkspaceId } from "@outlore/contracts";
+import type { WorkspaceId } from "@outlore/contracts";
 import { useState } from "react";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { listedMissions } from "../foundation/queries";
@@ -39,7 +39,5 @@ export function useRealmSidebarData(client: ServiceClient, isActive: boolean) {
     realms,
     switchRealm,
     tryRequest,
-    /** Unpins a quest from the Pinned section, holding a refusal for the sidebar to show. */
-    unpinQuest: (missionId: MissionId) => tryRequest(client.request({ _tag: "PinQuest", isPinned: false, missionId })),
   };
 }

@@ -27,7 +27,6 @@ export type PaneActions = {
   /** Splits a pane from its menu: the new half starts a new errand or shows one the owner picks. */
   readonly split: (paneId: string, edge: Extract<DropEdge, "right" | "bottom">) => void;
   readonly startErrand: (sourcePaneId: string) => void;
-  readonly togglePin: () => void;
 };
 
 /** One set of actions for good, acting through whatever the latest render passed, so memoized panes keep still. */
@@ -51,7 +50,6 @@ export function useStableActions(actions: PaneActions): PaneActions {
       reopenClosed: () => latest.current.reopenClosed(),
       split: (paneId, edge) => latest.current.split(paneId, edge),
       startErrand: (sourcePaneId) => latest.current.startErrand(sourcePaneId),
-      togglePin: () => latest.current.togglePin(),
     }),
     [],
   );

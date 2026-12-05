@@ -28,7 +28,6 @@ const missionFixture = (id: string, realmId: string | undefined): MissionSummary
   lastActivityAt: 1,
   lastExchange: { owner: null, reply: null },
   model: "default",
-  pinnedAt: null,
   prompt: null,
   ...(realmId === undefined ? {} : { realmId: realmId as MissionSummary["realmId"] }),
   ritual: null,

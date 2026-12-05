@@ -3,7 +3,6 @@ import type {
   DeleteRealm,
   EraseRealm,
   PinOutpost,
-  PinQuest,
   PreviewRealmDelete,
   ReadRealmActivity,
   ReorderRealms,
@@ -15,7 +14,7 @@ import { Effect } from "effect";
 import type { CommandRunner } from "./commands.ts";
 import { searchErrands } from "./errandSearch.ts";
 import { changed } from "./followUps.ts";
-import { pinOutpost, pinQuest } from "./pins.ts";
+import { pinOutpost } from "./pins.ts";
 import { readRealmActivity } from "./realmActivity.ts";
 import { deleteRealm, eraseRealm, previewRealmDelete, restoreRealm } from "./realmLifecycle.ts";
 import { createRealm, listArchivedRealms, listRealms, reorderRealms, updateRealm } from "./realms.ts";
@@ -31,7 +30,6 @@ export const realmHandlers = (commands: CommandRunner) => {
     ListArchivedRealms: () => listArchivedRealms,
     ListRealms: () => listRealms,
     PinOutpost: (given: typeof PinOutpost.Type) => runChanged(pinOutpost(given.outpostId, given.isPinned)),
-    PinQuest: (given: typeof PinQuest.Type) => runChanged(pinQuest(given.missionId, given.isPinned)),
     PreviewRealmDelete: (given: typeof PreviewRealmDelete.Type) => previewRealmDelete(given.realmId),
     ReadRealmActivity: (given: typeof ReadRealmActivity.Type) => readRealmActivity(given.realmId),
     ReorderRealms: (given: typeof ReorderRealms.Type) => runChanged(reorderRealms(given.realmIds)),

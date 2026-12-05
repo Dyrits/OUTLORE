@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { CompanionPresets, Tier } from "./companions.ts";
-import { MissionId, RealmId, WorkspaceId } from "./ids.ts";
+import { RealmId, WorkspaceId } from "./ids.ts";
 import {
   ErrandMatch,
   Realm,
@@ -77,12 +77,6 @@ export const PinOutpost = Schema.TaggedStruct("PinOutpost", {
   outpostId: WorkspaceId,
 });
 
-/** Pins or unpins a quest on the host so its shortcut follows the Realm to every device. */
-export const PinQuest = Schema.TaggedStruct("PinQuest", {
-  isPinned: Schema.Boolean,
-  missionId: MissionId,
-});
-
 /** Reads the Needs you and Running rows for one Realm's sidebar. */
 export const ReadRealmActivity = Schema.TaggedStruct("ReadRealmActivity", {
   realmId: RealmId,
@@ -107,7 +101,6 @@ export const realmRequests = [
   RestoreRealm,
   EraseRealm,
   PinOutpost,
-  PinQuest,
   ReadRealmActivity,
   SearchErrands,
 ] as const;
@@ -120,7 +113,6 @@ export const realmResults = {
   ListArchivedRealms: Schema.Array(Realm),
   ListRealms: Schema.Array(Realm),
   PinOutpost: Schema.Null,
-  PinQuest: Schema.Null,
   PreviewRealmDelete: RealmDeletePreview,
   ReadRealmActivity: RealmActivity,
   ReorderRealms: Schema.Null,

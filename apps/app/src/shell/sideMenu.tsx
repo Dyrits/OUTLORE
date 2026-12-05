@@ -15,9 +15,6 @@ import {
   openActivityRow,
   orderOutpostLine,
   outpostLineItemsOf,
-  PinnedSection,
-  pinnedQuestsOf,
-  pinPanesOf,
   realmUnreachableNoteOf,
 } from "./realmSidebar";
 import { useSideMenuStyles } from "./sideMenuStyles";
@@ -45,7 +42,7 @@ export type SideMenuProps = {
 /**
  * The narrow window's side menu (realm-workspaces): it slides in from the left over the screen, over a scrim that
  * closes it, and holds what the Realm's sidebar holds on the desktop: the search that opens Quick open, Needs you and
- * Running, the Pins, the Outposts, and at its foot the pill of Crests with the Workshop. Hosts are managed in the
+ * Running, the Outposts, and at its foot the pill of Crests with the Workshop. Hosts are managed in the
  * Workshop and no longer listed here.
  */
 export function SideMenu({
@@ -87,10 +84,8 @@ export function SideMenu({
     pinOutpost,
     realms,
     switchRealm,
-    unpinQuest,
   } = useRealmSidebarData(client, isOpen);
   const outpostRows = orderOutpostLine(outpostLineItemsOf(outposts, missions)).all;
-  const pinnedQuests = pinnedQuestsOf(missions);
   if (!isMounted) return null;
   const renderPlaces = (isWanted: (place: Place) => boolean) =>
     menuPlaces
@@ -173,17 +168,6 @@ export function SideMenu({
               onClose();
               openActivityRow(row, { onOpenMission, onOpenThread });
             }}
-          />
-          <PinnedSection
-            isTouch
-            missions={pinnedQuests}
-            onOpenMission={(missionId) => {
-              onClose();
-              onOpenMission(missionId);
-            }}
-            onUnpin={unpinQuest}
-            panes={pinPanesOf(client, activeRealm.hostId)}
-            selectedMissionId={null}
           />
           <Text style={local.heading}>Outposts</Text>
           <Pressable

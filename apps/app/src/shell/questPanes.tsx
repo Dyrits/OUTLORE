@@ -56,7 +56,7 @@ export function QuestPane({ paneId, ...props }: QuestPaneProps & { paneId: strin
 
 function ChannelSlot(props: QuestPaneProps) {
   const { actions, quest } = props;
-  const { canSplitDown, canSplitRight, hasClosedPanes, hasMultiplePanes, hasQuest, movableEdges, pinLabel } =
+  const { canSplitDown, canSplitRight, hasClosedPanes, hasMultiplePanes, hasQuest, movableEdges } =
     props.controlsOf(channelId);
   const chrome = useMemo(
     () => (
@@ -70,10 +70,9 @@ function ChannelSlot(props: QuestPaneProps) {
         movableEdges={movableEdges}
         paneId={channelId}
         paneKind="channel"
-        pinLabel={pinLabel}
       />
     ),
-    [actions, canSplitDown, canSplitRight, hasClosedPanes, hasMultiplePanes, hasQuest, movableEdges, pinLabel],
+    [actions, canSplitDown, canSplitRight, hasClosedPanes, hasMultiplePanes, hasQuest, movableEdges],
   );
   return (
     <View onPointerDown={() => actions.focus(channelId)} style={local.fill}>
@@ -108,7 +107,6 @@ function StarterSlot(props: QuestPaneProps) {
         movableEdges={movableEdges}
         paneId={starterId}
         paneKind="starter"
-        pinLabel={null}
       />
     ),
     [actions, hasMultiplePanes, movableEdges],

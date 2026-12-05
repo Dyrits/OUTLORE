@@ -12,7 +12,7 @@ import { newRitualButtonTargetOf } from "../rituals/newRitualButton";
 import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
 import type { OutpostListing } from "./questTree";
 import { useRailStyles } from "./railStyles";
-import { openActivityRow, pinPanesOf, RealmSidebar, SidebarUsage } from "./realmSidebar";
+import { openActivityRow, RealmSidebar, SidebarUsage } from "./realmSidebar";
 import { useRealmSidebarData } from "./useRealmSidebarData";
 
 /** What the sidebar shows and asks: its callbacks keep one identity, so it skips rendering for another panel's change. */
@@ -39,6 +39,7 @@ export type SidebarProps = {
   onWorkshop: () => void;
   /** Opens Quick open, whose search field the sidebar carries. */
   onOpenQuickOpen: () => void;
+  /** The open quest: the Shell builds its props on these and reads it; the sidebar lists no quest itself. */
   openMission: MissionId | null;
   /** The errand open in the open quest, or null for the quest itself. */
   openThread: ThreadId | null;
@@ -68,7 +69,7 @@ export const withSidebarClosed = (
   };
 };
 
-/** The Realm's sidebar: what needs the owner and what runs, the Pins, the Outposts line, the usage, and at the foot the Crests and the Workshop. */
+/** The Realm's sidebar: what needs the owner and what runs, the Outposts line, the usage, and at the foot the Crests and the Workshop. */
 export const Sidebar = memo(function Sidebar(props: SidebarProps) {
   const { activeRealm } = useRealms();
   // Each Realm gets a sidebar of its own, so no flyout, notice or earlier answer of one Realm is drawn under another.
@@ -87,7 +88,6 @@ function SidebarOfRealm({
   onOpenQuickOpen,
   onOpenThread,
   onWorkshop,
-  openMission,
   openThread,
   side = "left",
   width,
@@ -107,7 +107,6 @@ function SidebarOfRealm({
     realms,
     switchRealm,
     tryRequest,
-    unpinQuest,
   } = useRealmSidebarData(client, true);
   const startEmptyQuest = useStartEmptyQuest(client);
   const openInStartingRealm = useOpenInStartingRealm();
@@ -158,11 +157,8 @@ function SidebarOfRealm({
         onOpenRow={(row) => openActivityRow(row, { onOpenMission, onOpenThread })}
         onOpenWorkshop={onWorkshop}
         onPinOutpost={pinOutpost}
-        onUnpinQuest={unpinQuest}
         outposts={outposts}
-        pinPanes={pinPanesOf(client, activeRealm.hostId)}
         realmName={activeRealm.name}
-        selectedMissionId={openMission}
         selectedThreadId={openThread}
         side={side}
         usageSlot={<SidebarUsage client={client} />}

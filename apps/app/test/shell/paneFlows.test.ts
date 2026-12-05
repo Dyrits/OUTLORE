@@ -1,7 +1,6 @@
 import { ThreadId } from "@outlore/contracts";
 import { act, createElement, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { ServiceClient } from "../../src/foundation/client";
 import { loadArrangement, paneIdsOf, usePaneTree } from "../../src/shell/arrangement";
 import { type ArrangementStorage, createMemoryArrangementStorage } from "../../src/shell/arrangement/arrangementStore";
 import { channelId, starterId } from "../../src/shell/arrangement/paneIds";
@@ -19,9 +18,6 @@ afterEach(() => {
 const bounds = { height: 700, width: 4000 };
 const auxiliaryPaneIds = [channelId];
 const transientPaneIds = [starterId];
-
-// The pane requests below never reach the host: a pin is the only command that would.
-const client: ServiceClient = Object.create(null);
 
 type Window = {
   /** The errands the quest's thread list names, or null while it has not arrived. */
@@ -84,8 +80,6 @@ function HostProbe({
   const { actions } = usePaneCommands({
     allowedPaneIds: allowed,
     ask,
-    client,
-    mission: null,
     missionId: null,
     notify,
     onOpenErrand: () => {},

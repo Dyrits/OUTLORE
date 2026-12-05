@@ -25,8 +25,6 @@ export type PaneMenuItem =
   | { readonly action: "split-right"; readonly label: "Split right" }
   | PaneMoveItem
   | { readonly action: "reopen-closed"; readonly label: "Reopen last closed pane" }
-  | { readonly action: "pin"; readonly label: "Pin" }
-  | { readonly action: "unpin"; readonly label: "Unpin" }
   | { readonly action: "close"; readonly label: "Close pane" };
 
 /** What a pane needs of a thread of the quest. */
@@ -94,7 +92,6 @@ export const paneMenuItemsOf = ({
   hasClosedPanes,
   movableEdges,
   paneKind,
-  pinLabel,
 }: {
   canSplitDown: boolean;
   canSplitRight: boolean;
@@ -102,8 +99,6 @@ export const paneMenuItemsOf = ({
   /** The sides the pane can move toward. */
   movableEdges: ReadonlyArray<DropEdge>;
   paneKind: PaneKind;
-  /** The label of the quest's Pin action, or null when the pane's menu leaves the quest's Pin out. */
-  pinLabel: "Pin" | "Unpin" | null;
 }): ReadonlyArray<PaneMenuItem> => {
   const close: PaneMenuItem = { action: "close", label: "Close pane" };
   const moves = paneMoveItemsOf(movableEdges);
@@ -113,8 +108,6 @@ export const paneMenuItemsOf = ({
   if (canSplitDown) items.push({ action: "split-down", label: "Split down" });
   items.push(...moves);
   if (hasClosedPanes) items.push({ action: "reopen-closed", label: "Reopen last closed pane" });
-  if (pinLabel === "Pin") items.push({ action: "pin", label: pinLabel });
-  if (pinLabel === "Unpin") items.push({ action: "unpin", label: pinLabel });
   return [...items, close];
 };
 
