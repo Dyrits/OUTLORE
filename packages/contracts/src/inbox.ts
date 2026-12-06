@@ -1,0 +1,34 @@
+import { Schema } from "effect";
+import { MessageId, MissionId, QuestionId, ThreadId, WorkspaceId } from "./ids.ts";
+
+/** Why an item waits in a Realm's Inbox (realm-workspaces, Batch 2). */
+export const InboxRowKind = Schema.Literals([
+  "Question",
+  "Suggestion",
+  "BudgetHold",
+  "ChatterHold",
+  "Failure",
+  "MissingFolder",
+  "Unread",
+]);
+export type InboxRowKind = typeof InboxRowKind.Type;
+
+/** One item that needs the owner in a Realm, with where to open it. */
+export const InboxRow = Schema.Struct({
+  at: Schema.Number,
+  count: Schema.Number,
+  kind: InboxRowKind,
+  messageId: Schema.NullOr(MessageId),
+  missionId: MissionId,
+  outpostId: Schema.NullOr(WorkspaceId),
+  questionId: Schema.NullOr(QuestionId),
+  threadId: ThreadId,
+  title: Schema.String,
+});
+export type InboxRow = typeof InboxRow.Type;
+
+/** What a Realm's Inbox shows, newest first. */
+export const InboxView = Schema.Struct({
+  rows: Schema.Array(InboxRow),
+});
+export type InboxView = typeof InboxView.Type;

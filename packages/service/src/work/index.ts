@@ -15,6 +15,7 @@ export { changed, noFollowUps, unchanged } from "./followUps.ts";
 export { guildmasterReportsLayer } from "./guildmasterReports.ts";
 export { hostUpdateHandlers } from "./hostUpdateHandlers.ts";
 export { questMaintenanceLayer } from "./inactivityMissives.ts";
+export { inboxHandlers } from "./inboxHandlers.ts";
 export { stopThread } from "./lifecycle.ts";
 export { loreHandlers } from "./loreHandlers.ts";
 export { toolServerLayer } from "./mcp.ts";

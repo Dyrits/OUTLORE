@@ -10,6 +10,7 @@ import { DictationStatus, Transcript } from "./dictation.ts";
 import { EffortChoice, HarnessList } from "./harnesses.ts";
 import { HostUpdate } from "./hostUpdate.ts";
 import { LoreEntryId, MessageId, MissionId, ThreadId } from "./ids.ts";
+import { inboxResults } from "./inboxRequests.ts";
 import { JournalView } from "./journal.ts";
 import { LoreHistory, LoreView } from "./lore.ts";
 import { Mentionable } from "./mentions.ts";
@@ -56,6 +57,7 @@ export type OpenThreadResult = typeof OpenThreadResult.Type;
 export const Results = {
   ...outpostResults,
   ...realmResults,
+  ...inboxResults,
   ...connectorResults,
   ...threadAnchorResults,
   ...vaultResults,

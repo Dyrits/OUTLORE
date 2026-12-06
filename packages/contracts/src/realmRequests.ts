@@ -11,6 +11,8 @@ import {
   RealmName,
   RealmTheme,
 } from "./realms.ts";
+import { StatusRow } from "./statusRows.ts";
+import { MissionState } from "./suggestions.ts";
 
 // Requests for top-level Realm workspaces, host-side Pins, and Realm activity (realm-workspaces, Batch 2).
 
@@ -82,6 +84,12 @@ export const ReadRealmActivity = Schema.TaggedStruct("ReadRealmActivity", {
   realmId: RealmId,
 });
 
+/** Reads one Realm's quests and errands whose shown status is in `statuses`, for the Status view. */
+export const ReadStatusRows = Schema.TaggedStruct("ReadStatusRows", {
+  realmId: RealmId,
+  statuses: Schema.Array(MissionState),
+});
+
 /** Finds the errands of a Realm's open and done quests whose title holds the text, for Quick open. */
 export const SearchErrands = Schema.TaggedStruct("SearchErrands", {
   realmId: RealmId,
@@ -102,6 +110,7 @@ export const realmRequests = [
   EraseRealm,
   PinOutpost,
   ReadRealmActivity,
+  ReadStatusRows,
   SearchErrands,
 ] as const;
 
@@ -115,6 +124,7 @@ export const realmResults = {
   PinOutpost: Schema.Null,
   PreviewRealmDelete: RealmDeletePreview,
   ReadRealmActivity: RealmActivity,
+  ReadStatusRows: Schema.Array(StatusRow),
   ReorderRealms: Schema.Null,
   RestoreRealm: Realm,
   SearchErrands: Schema.Array(ErrandMatch),
