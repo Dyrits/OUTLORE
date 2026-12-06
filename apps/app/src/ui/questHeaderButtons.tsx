@@ -183,6 +183,7 @@ export function ColumnPanelButton({
       accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{ expanded: isShown }}
+      aria-expanded={isShown}
       nativeID={nativeID}
       onPress={onPress}
       style={({ pressed }) => [local.panel, (pressed || isShown) && local.panelActive]}
@@ -226,13 +227,22 @@ export function ExpandPaneButton({
 }
 
 /** Ends an Expand and gives the other columns their room back, shown as two inward arrows. */
-export function ShrinkPaneButton({ label, onPress }: { label: string; onPress: () => void }) {
+export function ShrinkPaneButton({
+  label,
+  nativeID,
+  onPress,
+}: {
+  label: string;
+  nativeID?: string | undefined;
+  onPress: () => void;
+}) {
   const { colors } = useTheme();
   const local = useLocalStyles();
   return (
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
+      nativeID={nativeID}
       onPress={onPress}
       style={({ pressed }) => [local.panel, pressed && local.panelActive]}
     >

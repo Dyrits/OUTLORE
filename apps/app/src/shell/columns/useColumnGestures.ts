@@ -126,9 +126,9 @@ export function useColumnGestures({
     (id: MissionId) =>
       gesture({ target: { column: "quest", focus: startFocus } }, () => {
         onOpenMission(id);
-        if (id === missionId) setQuestListShown(false);
+        setQuestListShown(false);
       }),
-    [gesture, missionId, onOpenMission, setQuestListShown],
+    [gesture, onOpenMission, setQuestListShown],
   );
 
   // A panel's own button keeps the focus when it is pressed, so the request names it as the origin the focus moves from.
@@ -172,8 +172,9 @@ export function useColumnGestures({
   // Expand gives one column all the room; Shrink, a notch, a Show button or an opening ends it, which the columns'
   // state settles. The expanded column shows alone, so it has neither Expand nor Fold, only Shrink.
   const expandColumn = useCallback(
-    (kind: ColumnKind) => setColumns((state) => expandedColumn(state, kind)),
-    [setColumns],
+    (kind: ColumnKind) =>
+      gesture({ target: { shrink: kind } }, () => setColumns((state) => expandedColumn(state, kind))),
+    [gesture, setColumns],
   );
   const shrinkColumns = endExpand;
   const onExpandQuest = isFoldShown ? () => expandColumn("quest") : void 0;

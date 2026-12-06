@@ -11,6 +11,7 @@ import { UpdateNotice } from "../updates";
 import { panelButtonIdOf } from "./columns/columnFocus";
 import { useErrandPanelButton } from "./columns/errandPanelButton";
 import { ErrandsMark } from "./notchMarks";
+import { PaneButton } from "./paneStrip";
 import { PhoneIcon } from "./phoneIcons";
 import { useTopBarStyles } from "./topBarStyles";
 import { dragRegion, noDragRegion } from "./windowRegions";
@@ -68,6 +69,7 @@ export const TopBar = memo(function TopBar({
       accessibilityLabel={errands.isShown ? "Hide errands" : "Show errands"}
       accessibilityRole="button"
       accessibilityState={{ expanded: errands.isShown }}
+      aria-expanded={errands.isShown}
       nativeID={panelButtonIdOf("errand")}
       onPress={errands.onToggle}
       style={({ pressed }) => [local.topIcon, (pressed || errands.isShown) && active, noDragRegion]}
@@ -117,6 +119,11 @@ export const TopBar = memo(function TopBar({
         >
           <PanelIcon side="right" />
         </Pressable>
+      )}
+      {errands?.onEqualizeWidths !== undefined && (
+        <View style={noDragRegion}>
+          <PaneButton glyph="↔" label="Equal widths" onPress={errands.onEqualizeWidths} />
+        </View>
       )}
       {errandButton}
       {sidebar?.side === "right" && sidebarButton}

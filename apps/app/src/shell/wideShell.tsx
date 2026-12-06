@@ -68,7 +68,12 @@ export function WideShell({
   const rail = useRailState();
   const { isHidden } = rail;
   const { isVisible: isQuickOpenShown, onClose: closeQuickOpen, onOpen: openQuickOpen } = quickOpen;
-  const { isSidebarShownDocked, sidebarWidth: clampedRailWidth } = sidebarInputOf({ mode, rail, windowWidth: width });
+  const { isSidebarShownDocked, sidebarWidth: clampedRailWidth } = sidebarInputOf({
+    isPinned,
+    mode,
+    rail,
+    windowWidth: width,
+  });
   const sidebarAnswer = shellSidebarOf({
     islandGap: gap,
     isSidebarShownDocked,

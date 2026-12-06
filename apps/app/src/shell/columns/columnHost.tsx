@@ -125,11 +125,20 @@ export const ColumnHost = memo(function ColumnHost({
 
   const shownQuestId = isQuestListShown ? null : missionId;
   const { columnQuest, errands, isErrandUrgent, isQuestUrgent } = useOpenQuestFacts(quest, shownQuestId);
-  // The top bar's errand button stands beside the columns, so the host publishes it for the bar to draw.
+  // The top bar's errand and Equal widths buttons stand beside the columns; hidden while the host is parked.
   useLayoutEffect(() => {
-    publishErrandPanelButton({ isShown: isErrandShown, needsOwner: isErrandUrgent, onToggle: toggleErrandPanel });
+    if (isParked) {
+      publishErrandPanelButton(null);
+      return;
+    }
+    publishErrandPanelButton({
+      isShown: isErrandShown,
+      needsOwner: isErrandUrgent,
+      onEqualizeWidths: isFoldShown && islands !== null ? equalizeWidths : void 0,
+      onToggle: toggleErrandPanel,
+    });
     return () => publishErrandPanelButton(null);
-  }, [isErrandShown, isErrandUrgent, toggleErrandPanel]);
+  }, [equalizeWidths, isErrandShown, isErrandUrgent, isFoldShown, isParked, islands, toggleErrandPanel]);
 
   // The notches come only from the plan (task 61's rules): the host adds none of its own.
   const notchesAt = columnNotchesOf({
@@ -230,7 +239,7 @@ export const ColumnHost = memo(function ColumnHost({
   const lastKind = shownKinds[shownKinds.length - 1];
   return (
     <OpenPanes.Provider value={shownThreadIds}>
-      {isFoldShown && <EqualWidthsBar gap={plan.gap} isIslands={islands !== null} onPress={equalizeWidths} />}
+      {isFoldShown && islands === null && <EqualWidthsBar onPress={equalizeWidths} />}
       <View style={[local.stage, { gap: plan.gap }]}>
         {mounted.map((kind) => (
           <ColumnSlot

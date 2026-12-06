@@ -21,7 +21,7 @@ export function useColumnPlan(input: { readonly columns: ColumnState; readonly s
   const { columns, shares } = input;
   const islands = useIslandFrame();
   const { width: windowWidth } = useWindowDimensions();
-  const { mode } = useSidebarPreference();
+  const { isPinned, mode } = useSidebarPreference();
   const rail = useRailState();
   const plan = useMemo(
     () =>
@@ -31,12 +31,12 @@ export function useColumnPlan(input: { readonly columns: ColumnState; readonly s
         isErrandPanelOpen: columns.isErrandPanelOpen,
         islandGap: islands?.gap ?? 0,
         isQuestPanelShown: columns.isQuestPanelShown,
-        ...sidebarInputOf({ mode, rail, windowWidth }),
+        ...sidebarInputOf({ isPinned, mode, rail, windowWidth }),
         lastPanel: columns.lastPanel,
         weights: shares,
         windowWidth,
       }),
-    [columns, islands, mode, rail, shares, windowWidth],
+    [columns, islands, isPinned, mode, rail, shares, windowWidth],
   );
   const shownBefore = useRef<Set<ColumnKind>>(new Set());
   useLayoutEffect(() => {

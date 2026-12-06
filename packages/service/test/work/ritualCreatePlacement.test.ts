@@ -73,6 +73,17 @@ describe("creating a Ritual in an outpost tied to no folder", () => {
         kind: "InvalidInput",
         message: "Choose either an Outpost by id or a folder path, not both.",
       });
+
+      const folder = mkdtempSync(join(tmpdir(), "outlore-outpost-"));
+      directories.push(folder);
+      yield* call({ _tag: "CreateOutpost", name: "Workshop", path: folder });
+      const folderOutpost = (yield* list()).workspaces.find((each) => each.path !== null);
+      if (folderOutpost === undefined) return yield* Effect.die("No folder outpost was made.");
+      const byIdWithFolder = yield* failureOf(createRitualRequest(folderOutpost.id));
+      expect(byIdWithFolder).toMatchObject({
+        kind: "InvalidInput",
+        message: "Name an Outpost with a folder by its folder path, not by id.",
+      });
     }).pipe(Effect.provide(live(databaseFile()))),
   );
 });

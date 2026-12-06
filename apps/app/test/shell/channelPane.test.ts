@@ -18,10 +18,11 @@ describe("the tabs a channel's pane offers", () => {
     ]);
   });
 
-  it("keeps the Quests tab on the narrow window, in its own order", () => {
+  it("keeps the Quests and Rituals tabs on the narrow window, in its own order", () => {
     expect(channelTabNamesOf({ hasOutpost: true, isTouch: true })).toEqual([
       "Missives",
       "Quests",
+      "Rituals",
       "History",
       "Outpost",
       "Companions",

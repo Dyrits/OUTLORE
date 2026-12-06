@@ -44,15 +44,20 @@ export function revealedColumnsOf(state: ColumnState, change: OpeningChange): Co
  * Whether the sidebar stands docked beside the columns (task 07): only the docked mode does, and never while the owner
  * has it hidden; an overlay, pinned or not, floats over the columns, whatever the width.
  */
-export function isSidebarDockedOf(input: { readonly isRailHidden: boolean; readonly mode: SidebarMode }): boolean {
-  return input.mode === "docked" && !input.isRailHidden;
+export function isSidebarDockedOf(input: {
+  readonly isPinned?: boolean | undefined;
+  readonly isRailHidden: boolean;
+  readonly mode: SidebarMode;
+}): boolean {
+  return input.mode === "docked" ? !input.isRailHidden : input.isPinned === true;
 }
 
 /**
- * What the column plan and the shell's sidebar answer both read of the sidebar (review fix B): whether it stands docked
- * and the rail's width held within a quarter of the window, from the one rail state and sidebar mode they share.
+ * What the column plan and the shell's sidebar answer both read of the sidebar (review fix B): whether it stands in
+ * the frame (docked and shown, or a pinned overlay) and the rail's width held within a quarter of the window.
  */
 export function sidebarInputOf(input: {
+  readonly isPinned?: boolean | undefined;
   readonly mode: SidebarMode;
   readonly rail: RailState;
   readonly windowWidth: number;
@@ -61,7 +66,11 @@ export function sidebarInputOf(input: {
   readonly sidebarWidth: number;
 } {
   return {
-    isSidebarShownDocked: isSidebarDockedOf({ isRailHidden: input.rail.isHidden, mode: input.mode }),
+    isSidebarShownDocked: isSidebarDockedOf({
+      isPinned: input.isPinned,
+      isRailHidden: input.rail.isHidden,
+      mode: input.mode,
+    }),
     sidebarWidth: railWidthIn(input.rail, input.windowWidth),
   };
 }

@@ -1,14 +1,10 @@
 import { View } from "react-native";
 import { makeThemedStyles } from "../../foundation/theme";
 import { PaneButton } from "../paneStrip";
-import { noDragRegion } from "../windowRegions";
 import type { ColumnKind, ColumnPlan } from "./columnPlan";
 import { ColumnResizer } from "./columnResizer";
 
-// What draws the edges between the shown columns (task 08): the strips that drag them, and the Equal widths button.
-
-/** How far from the window's right edge the Equal widths button sits in the Islands layout: past the Workshop button. */
-const topBarEndReach = 42;
+// What draws the edges between the shown columns (task 08): the strips that drag them, and the Flat Equal widths bar.
 
 /**
  * A resizer on the edge between each two neighbouring shown columns, drawn on the row above the columns; the strip
@@ -44,26 +40,11 @@ export function ColumnResizers({
   });
 }
 
-/** The Equal widths button: over the top bar's empty middle in the Islands layout, on a bar of its own in Flat. */
-export function EqualWidthsBar({
-  gap,
-  isIslands,
-  onPress,
-}: {
-  readonly gap: number;
-  readonly isIslands: boolean;
-  readonly onPress: () => void;
-}) {
+/** The Equal widths button on its own bar in Flat mode (in Islands, TopBar renders it in its control row). */
+export function EqualWidthsBar({ onPress }: { readonly onPress: () => void }) {
   const local = useStyles();
   return (
-    <View
-      style={
-        isIslands
-          ? // Beside the Workshop button, so the islands all start at one height.
-            [local.toolbarIslands, { right: topBarEndReach - gap }, noDragRegion]
-          : [local.toolbar, local.toolbarFlat]
-      }
-    >
+    <View style={[local.toolbar, local.toolbarFlat]}>
       <PaneButton glyph="↔" label="Equal widths" onPress={onPress} />
     </View>
   );
@@ -72,5 +53,4 @@ export function EqualWidthsBar({
 const useStyles = makeThemedStyles((colors) => ({
   toolbar: { alignItems: "flex-end", paddingHorizontal: 8 },
   toolbarFlat: { backgroundColor: colors.page, borderBottomWidth: 1, borderColor: colors.edge },
-  toolbarIslands: { position: "absolute", top: -33, zIndex: 5 },
 }));

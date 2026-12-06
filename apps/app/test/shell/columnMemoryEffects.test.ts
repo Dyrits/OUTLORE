@@ -141,25 +141,36 @@ describe("the columns' memory across a restart and an opening", () => {
   it("keeps the saved quest of a press made before the quest listing loads, and reopens it once it has", async () => {
     const { root, seen, show } = mount();
     saveOutpostView(place, { ...defaultOutpostView, questId: "calm" });
+    const press = { isPointingAtChannel: false };
     const unlisted = { ...closedWindow, areQuestsListed: false, missions: [] };
     await show(unlisted);
     // The press waits: no quest is dropped from the place, and none is opened while the listing is unknown.
-    await show({ ...unlisted, channelRequest: { isPointingAtChannel: false } });
+    await show({ ...unlisted, channelRequest: press });
     expect(seen.opened).toEqual([]);
     expect(loadOutpostView(place).questId).toBe("calm");
     // The listing arrives with the quest: the same press reopens it.
-    await show({ ...closedWindow, channelRequest: { isPointingAtChannel: false } });
+    await show({ ...closedWindow, channelRequest: press });
     expect(seen.opened).toEqual([calm]);
+    root.unmount();
+  });
+
+  it("reveals a saved hidden quest or closed errand panel when mounted on an explicit opening", async () => {
+    const { root, seen, show } = mount();
+    saveOutpostView(place, { ...defaultOutpostView, isQuestPanelShown: false });
+    rememberErrandPanelOpen(false);
+    await show({ ...closedWindow, errandOpenCount: 1, missionId: calm, openCount: 1, openThread: errandOne });
+    expect(seen.columns.isQuestPanelShown).toBe(true);
+    expect(seen.columns.isErrandPanelOpen).toBe(true);
     root.unmount();
   });
 
   it("brings a closed errand panel back when the open errand is opened again", async () => {
     const { root, seen, show } = mount();
     rememberErrandPanelOpen(false);
-    const inErrand = { ...closedWindow, errandOpenCount: 1, missionId: calm, openCount: 1, openThread: errandOne };
+    const inErrand = { ...closedWindow, errandOpenCount: 0, missionId: calm, openCount: 0, openThread: errandOne };
     await show(inErrand);
     expect(seen.columns.isErrandPanelOpen).toBe(false);
-    await show({ ...inErrand, errandOpenCount: 2 });
+    await show({ ...inErrand, errandOpenCount: 1 });
     expect(seen.columns.isErrandPanelOpen).toBe(true);
     root.unmount();
   });

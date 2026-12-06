@@ -6,6 +6,7 @@ import {
   type ColumnFocusInput,
   takeColumnFocus,
   useColumnFocus,
+  useColumnFocusTarget,
 } from "../../src/shell/columns/useColumnFocus";
 import { fakeFocusPage } from "../fixtures/focusPage";
 import { createStandInRoot } from "../fixtures/standInRoot";
@@ -92,6 +93,31 @@ describe("moving the focus for a gesture", () => {
     expect(takeColumnFocus({ target: { notch: "none" } }, ["missing"])).toBe(false);
   });
 });
+
+function FocusChild({
+  focus,
+  targetIds,
+}: {
+  readonly focus: FocusRequest | null;
+  readonly targetIds: ReadonlyArray<string> | null;
+}) {
+  useColumnFocusTarget(focus, targetIds);
+  return null;
+}
+
+function FocusProbeWithChild({
+  onControls,
+  read,
+  targetIds,
+}: {
+  readonly onControls: (controls: ColumnFocusControls) => void;
+  readonly read: () => ColumnFocusInput;
+  readonly targetIds: ReadonlyArray<string> | null;
+}) {
+  const next = useColumnFocus(read());
+  onControls(next);
+  return createElement(FocusChild, { focus: next.focusFor("quest"), targetIds });
+}
 
 function FocusProbe({
   onControls,
@@ -180,16 +206,16 @@ describe("the focus of the columns after a gesture", () => {
     expect(standIn.document.activeElement).toBe(expand);
   });
 
-  it("leaves the focus where it rests when Shrink is pressed and another control keeps it", () => {
+  it("moves the focus to Expand when Shrink ends an Expand, even when another control held focus", () => {
     const standIn = page();
     const composer = standIn.put("composer");
-    standIn.put("expand-errand");
+    const expand = standIn.put("expand-errand");
     standIn.document.activeElement = composer;
     const host = mountFocus(inputOf({ expanded: "errand", shown: ["errand"] }));
     act(() => {
       host.controls().endExpand();
     });
-    expect(standIn.document.activeElement).toBe(composer);
+    expect(standIn.document.activeElement).toBe(expand);
   });
 
   it("leaves an Escape alone while no column is expanded, and while the columns are parked with one expanded", () => {
@@ -216,19 +242,39 @@ describe("the focus of the columns after a gesture", () => {
     expect(standIn.document.activeElement).toBe(notch);
   });
 
-  it("hands a column its own request until the column shows, and moves nothing itself", () => {
+  it("keeps a column request pending while its target is absent and clears it once the child focuses it", () => {
     const standIn = page();
-    standIn.put("column-quest");
     standIn.document.activeElement = null;
-    const host = mountFocus(inputOf({ shown: ["channel"] }));
+    const root = createStandInRoot();
+    cleanups.unshift(root.unmount);
+    let controls: ColumnFocusControls | null = null;
+    const current = (): ColumnFocusControls => {
+      if (controls === null) throw new Error("The focus probe did not mount.");
+      return controls;
+    };
+    const read = () => inputOf({ shown: ["channel", "quest"] });
+    const renderProbe = (targetIds: ReadonlyArray<string> | null) =>
+      createElement(FocusProbeWithChild, {
+        onControls: (next) => {
+          controls = next;
+        },
+        read,
+        targetIds,
+      });
     act(() => {
-      host.controls().gesture({ target: { column: "quest", focus: startFocus } }, noop);
+      root.render(renderProbe(["back-quest"]));
     });
-    expect(host.controls().focusFor("quest")?.target).toEqual({ column: "quest", focus: startFocus });
-    expect(host.controls().focusFor("errand")).toBeNull();
-    host.set(inputOf({ shown: ["channel", "quest"] }));
-    host.redraw();
-    expect(host.controls().focusFor("quest")).toBeNull();
-    expect(standIn.document.activeElement).toBeNull();
+    act(() => {
+      current().gesture({ target: { column: "quest", focus: startFocus } }, noop);
+    });
+    // Target element is not mounted yet, so the request stays pending even though the column is shown.
+    expect(current().focusFor("quest")?.target).toEqual({ column: "quest", focus: startFocus });
+    expect(current().focusFor("errand")).toBeNull();
+    const back = standIn.put("back-quest");
+    act(() => {
+      root.render(renderProbe(["back-quest"]));
+    });
+    expect(standIn.document.activeElement).toBe(back);
+    expect(current().focusFor("quest")).toBeNull();
   });
 });

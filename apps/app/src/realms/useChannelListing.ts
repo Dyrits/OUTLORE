@@ -6,7 +6,11 @@ import { useRealms } from "./realmContext";
 import { channelListingOf } from "./realmScope";
 
 /** Reads what a channel lists from a host's quests: the active Realm's in the Borderlands, and an Outpost's own whole. */
-export function useChannelListing(client: ServiceClient, request: typeof ListMissions.Type, outpostId: string | null) {
+export function useChannelListing(
+  client: ServiceClient,
+  request: typeof ListMissions.Type | null,
+  outpostId: string | null,
+) {
   const { activeRealmId } = useRealms();
   const query = useServiceQuery(client, request);
   const data = useMemo(

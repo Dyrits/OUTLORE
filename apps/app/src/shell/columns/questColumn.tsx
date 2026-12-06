@@ -16,7 +16,7 @@ import { ClosePaneButton, ExpandPaneButton, FoldPaneButton, ShrinkPaneButton } f
 import { PanelList } from "../panelList";
 import { useStatusChoices } from "../panelList/statusChoices";
 import { useStartQuest } from "../useStartQuest";
-import { backIdOf, columnFocusIdsOf, expandIdOf, type FocusRequest, focusPlaceOf } from "./columnFocus";
+import { backIdOf, columnFocusIdsOf, expandIdOf, type FocusRequest, focusPlaceOf, shrinkIdOf } from "./columnFocus";
 import { isQuestGone, questRowsOf } from "./questColumnRows";
 import { useColumnFocusTarget } from "./useColumnFocus";
 
@@ -72,34 +72,48 @@ export function QuestColumn({
   // The same choices the list keeps on this device, read here as well: they say whether Archived rows are wanted.
   const choices = useStatusChoices("quests");
   const listing = useChannelListing(client, listedMissions, outpostId);
-  // The archived quests are read only while the list shows their status.
-  const { data: archivedListing } = useServiceQuery(
+  // The archived quests are read only while the list shows their status, scoped to the active Realm.
+  const { data: archivedListing } = useChannelListing(
     client,
     choices.shown.includes("Archived") ? archivedMissions : null,
+    outpostId,
   );
   const { failure: startFailure, isStarting, start } = useStartQuest(client, outpostId, onOpenQuest);
   // The open quest's own read resolves its top thread, and says when the quest is archived or gone.
-  const { data: openDetail, errorKind: openErrorKind } = useServiceQuery(
-    client,
-    questId === null ? null : { _tag: "ReadMission", missionId: questId, threadId: null },
-  );
+  const {
+    data: openDetail,
+    error: openError,
+    errorKind: openErrorKind,
+    refresh: refreshOpenQuest,
+  } = useServiceQuery(client, questId === null ? null : { _tag: "ReadMission", missionId: questId, threadId: null });
   const detail = openDetail !== null && openDetail.mission.id === questId ? openDetail : null;
   const listed = questId === null ? null : (listing.data?.missions.find((mission) => mission.id === questId) ?? null);
   const topThreadId = detail?.thread.id ?? listed?.topThreadId ?? null;
   const isArchived = detail?.mission.state === "Archived";
-  const [restoreFailure, setRestoreFailure] = useState<string | null>(null);
-  const [isRestoring, setRestoring] = useState(false);
+  // Scope restore feedback and pending state to the quest that started it, so switching quests never leaks state.
+  const [restoreState, setRestoreState] = useState<{
+    failure: string | null;
+    isRestoring: boolean;
+    questId: MissionId | null;
+  }>({ failure: null, isRestoring: false, questId: null });
+  const isRestoring = restoreState.questId === questId && restoreState.isRestoring;
+  const restoreFailure = restoreState.questId === questId ? restoreState.failure : null;
   const restore = () => {
     if (questId === null) return;
-    setRestoring(true);
-    setRestoreFailure(null);
-    client
-      .request({ _tag: "ReopenMission", missionId: questId })
-      .then(
-        () => setRestoreFailure(null),
-        (reason) => setRestoreFailure(messageOf(reason)),
-      )
-      .finally(() => setRestoring(false));
+    const restoringId = questId;
+    setRestoreState({ failure: null, isRestoring: true, questId: restoringId });
+    client.request({ _tag: "ReopenMission", missionId: restoringId }).then(
+      () =>
+        setRestoreState((previous) =>
+          previous.questId === restoringId ? { failure: null, isRestoring: false, questId: restoringId } : previous,
+        ),
+      (reason) =>
+        setRestoreState((previous) =>
+          previous.questId === restoringId
+            ? { failure: messageOf(reason), isRestoring: false, questId: restoringId }
+            : previous,
+        ),
+    );
   };
 
   useEffect(() => {
@@ -117,9 +131,28 @@ export function QuestColumn({
   const rows = questRowsOf(listing.data?.missions ?? [], archivedListing?.missions ?? [], outpostId);
   const buttons = <ColumnButtons onClose={onClose} onExpand={onExpand} onFold={onFold} onShrink={onShrink} />;
 
-  // The quest's own read answers after the previous one; the column holds its breath rather than flash the list.
+  // The quest's own read answers after the previous one; keep Back, Close, and any read error accessible while waiting.
   if (questId !== null) {
-    if (topThreadId === null) return <View style={local.column} />;
+    if (topThreadId === null) {
+      return (
+        <View style={local.column}>
+          <View style={local.head}>
+            <BackButton label="Back to the quest list" onPress={onBack} />
+            {buttons}
+          </View>
+          {openError !== null && (
+            <View style={local.archived}>
+              <Text accessibilityRole="alert" style={styles.error}>
+                {openError}
+              </Text>
+              <Pressable accessibilityRole="button" onPress={refreshOpenQuest}>
+                <Text style={styles.link}>Retry</Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
+      );
+    }
     return (
       <View style={local.column}>
         {isArchived && (
@@ -193,7 +226,7 @@ function ColumnButtons({
   return (
     <View style={local.buttons}>
       {onShrink !== undefined ? (
-        <ShrinkPaneButton label="Shrink the quest" onPress={onShrink} />
+        <ShrinkPaneButton label="Shrink the quest" nativeID={shrinkIdOf("quest")} onPress={onShrink} />
       ) : (
         <>
           {onExpand !== undefined && (

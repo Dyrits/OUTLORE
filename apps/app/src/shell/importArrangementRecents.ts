@@ -1,5 +1,5 @@
 import { Option, Predicate, Schema } from "effect";
-import { type DeviceStorage, deviceStorage, readDeviceItem } from "../foundation/deviceStorage";
+import { type DeviceStorage, deviceStorage, readDeviceItem, writeDeviceItem } from "../foundation/deviceStorage";
 import { recordRecentQuest } from "./outpostViews";
 
 // What becomes of the split panes' saved layouts (realm-workspaces, task 13): the layouts are deleted at the first
@@ -60,12 +60,12 @@ export const arrangementRecentsOf = (text: string | null): ReadonlyArray<Arrange
   return hosts;
 };
 
-// Reads let a refusal through, as the Outpost views' do: a store that cannot say what it holds is not an empty one.
-const importStorage: DeviceStorage = { ...deviceStorage, getItem: readDeviceItem };
+// Reads and writes let a refusal through, so a failed read or quota-exceeded write retains the legacy record for retry.
+const importStorage: DeviceStorage = { ...deviceStorage, getItem: readDeviceItem, setItem: writeDeviceItem };
 
 /**
  * Carries each host's quests from the split panes' saved layouts into its recently opened quests, oldest first, then
- * removes the saved layouts and the pane widths. Called once at app start.
+ * removes the saved layouts and the pane widths once every write succeeds. Called once at app start.
  */
 export const importArrangementRecents = (storage: DeviceStorage = importStorage): void => {
   let text: string | null;
@@ -76,7 +76,9 @@ export const importArrangementRecents = (storage: DeviceStorage = importStorage)
     return;
   }
   for (const { hostKey, quests } of arrangementRecentsOf(text)) {
-    for (const questId of quests) recordRecentQuest(hostKey, questId, storage);
+    for (const questId of quests) {
+      if (!recordRecentQuest(hostKey, questId, storage)) return;
+    }
   }
   storage.removeItem(arrangementStorageKey);
   storage.removeItem(paneWeightsStorageKey);

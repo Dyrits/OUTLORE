@@ -1,7 +1,7 @@
 import { type ReactNode, useMemo } from "react";
 import { ColumnPanelButton, ExpandPaneButton, FoldPaneButton, ShrinkPaneButton } from "../../ui/questHeaderButtons";
 import { QuestsMark } from "../notchMarks";
-import { expandIdOf, panelButtonIdOf } from "./columnFocus";
+import { expandIdOf, panelButtonIdOf, shrinkIdOf } from "./columnFocus";
 import type { ColumnKind } from "./columnPlan";
 
 /** What the channel's head asks of the host. */
@@ -40,7 +40,7 @@ export function useChannelChrome(input: ChannelChromeInput): ReactNode {
     () => (
       <>
         {isChannelExpanded ? (
-          <ShrinkPaneButton label="Shrink the channel" onPress={shrinkColumns} />
+          <ShrinkPaneButton label="Shrink the channel" nativeID={shrinkIdOf("channel")} onPress={shrinkColumns} />
         ) : (
           <>
             {isFoldShown && (

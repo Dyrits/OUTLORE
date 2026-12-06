@@ -47,17 +47,29 @@ function focusFirstOf(ids: ReadonlyArray<string>): boolean {
   return false;
 }
 
+/** Whether a focus attempt took focus, declined because another visible control owns it, or found no mounted target yet. */
+type FocusOutcome = "declined" | "focused" | "missing";
+
+const attemptColumnFocus = (request: FocusRequest, ids: ReadonlyArray<string>): FocusOutcome => {
+  if (!mayMoveFocus(request)) return "declined";
+  return focusFirstOf(ids) ? "focused" : "missing";
+};
+
+/** Requests that a child column target already settled (focused or declined), so the host can clear them after commit. */
+const settledRequests = new WeakSet<FocusRequest>();
+
 /** Moves the focus for a gesture's request, when the gesture may, to the first of its elements; says whether it did. */
 export const takeColumnFocus = (request: FocusRequest, ids: ReadonlyArray<string>): boolean =>
-  mayMoveFocus(request) && focusFirstOf(ids);
+  attemptColumnFocus(request, ids) === "focused";
 
 /**
  * Lets a column take the focus its host hands it after a gesture, at the first of its elements that is on the page.
- * It runs after every commit, because a request waits for its column to show and is taken in the commit that does.
+ * It runs after every commit, because a request waits for its column and target to mount and is cleared once settled.
  */
 export function useColumnFocusTarget(focus: FocusRequest | null, ids: ReadonlyArray<string> | null): void {
   useLayoutEffect(() => {
-    if (focus !== null && ids !== null) takeColumnFocus(focus, ids);
+    if (focus === null || ids === null) return;
+    if (attemptColumnFocus(focus, ids) !== "missing") settledRequests.add(focus);
   });
 }
 
@@ -135,13 +147,7 @@ export type ColumnFocusControls = {
 };
 
 /** Keeps the focus through the columns' gestures, and ends an Expand on Escape (realm-workspaces, task 63). */
-export function useColumnFocus({
-  expanded,
-  isActive,
-  notchIds,
-  onEndExpand,
-  shown,
-}: ColumnFocusInput): ColumnFocusControls {
+export function useColumnFocus({ expanded, isActive, notchIds, onEndExpand }: ColumnFocusInput): ColumnFocusControls {
   const [request, setRequest] = useState<FocusRequest | null>(null);
   const gesture = useCallback((next: FocusRequest, act: () => void) => {
     setRequest(next);
@@ -154,7 +160,7 @@ export function useColumnFocus({
   latest.current = { expanded, onEndExpand };
   const endExpand = useCallback(() => {
     if (latest.current.expanded === null) return;
-    gesture({ target: { expand: latest.current.expanded } }, latest.current.onEndExpand);
+    gesture({ isForced: true, target: { expand: latest.current.expanded } }, latest.current.onEndExpand);
   }, [gesture]);
   // The columns listen for Escape only with an Expand to end.
   useColumnEscape(isActive && expanded !== null, () => {
@@ -176,7 +182,7 @@ export function useColumnFocus({
       setRequest(null);
       return;
     }
-    if (settled === null || ("column" in settled && shown.includes(settled.column))) setRequest(null);
+    if (settled === null || settledRequests.has(request)) setRequest(null);
   });
 
   const focusFor = useCallback((column: ColumnKind): FocusRequest | null => focusForColumn(request, column), [request]);

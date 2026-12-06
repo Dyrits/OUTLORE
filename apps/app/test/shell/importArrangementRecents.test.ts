@@ -202,4 +202,20 @@ describe("the device's own store at app start", () => {
       expect(listRecentQuestIds("local")).toEqual(["quest-new", "quest-old"]);
     });
   });
+
+  it("retains the legacy keys when writing the imported recent quests fails", () => {
+    const base = createMemoryViewStorage();
+    const record = createSplitPaneLayoutsText([["local", [["quest-old", { openedAt: 1 }]]]]);
+    base.setItem(arrangementStorageKey, record);
+    base.setItem(paneWeightsStorageKey, "[0.5, 0.5]");
+    const failingWrite = {
+      ...base,
+      setItem: () => {
+        throw new Error("QuotaExceededError");
+      },
+    };
+    importArrangementRecents(failingWrite);
+    expect(base.getItem(arrangementStorageKey)).toBe(record);
+    expect(base.getItem(paneWeightsStorageKey)).toBe("[0.5, 0.5]");
+  });
 });

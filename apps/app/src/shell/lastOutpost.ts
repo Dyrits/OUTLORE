@@ -67,6 +67,20 @@ export const readLastOutpost = (place: HostRealm, storage: DeviceStorage = devic
   return entry === undefined ? null : { id: entry.outpostId, name: entry.name ?? "Borderlands" };
 };
 
+const lastOutpostListeners = new Set<() => void>();
+let lastOutpostRevision = 0;
+
+/** Subscribes to updates written by `rememberLastOutpost`; returns an unsubscribe function. */
+export const subscribeLastOutpost = (listener: () => void): (() => void) => {
+  lastOutpostListeners.add(listener);
+  return () => {
+    lastOutpostListeners.delete(listener);
+  };
+};
+
+/** Monotonic version incremented whenever `rememberLastOutpost` writes a new value. */
+export const lastOutpostRevisionOf = (): number => lastOutpostRevision;
+
 /** Remembers the Outpost the columns stand on for that host and Realm, replacing the earlier one; nothing is written where the store cannot be read. */
 export const rememberLastOutpost = (
   place: HostRealm,
@@ -88,6 +102,10 @@ export const rememberLastOutpost = (
       },
     ]),
   );
+  if (storage === deviceEntryStorage) {
+    lastOutpostRevision += 1;
+    for (const listener of lastOutpostListeners) listener();
+  }
 };
 
 /**

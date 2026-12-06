@@ -34,8 +34,9 @@ describe("which columns mount and which conversations show", () => {
   it("says the sidebar stands docked beside the columns only in the docked mode and never hidden", () => {
     expect(isSidebarDockedOf({ isRailHidden: false, mode: "docked" })).toBe(true);
     expect(isSidebarDockedOf({ isRailHidden: true, mode: "docked" })).toBe(false);
-    // An overlay, pinned or not, floats over the columns, whatever the width (task 07).
+    // An unpinned overlay floats; a pinned overlay stands in-frame (when the window is wide enough).
     expect(isSidebarDockedOf({ isRailHidden: false, mode: "overlay" })).toBe(false);
+    expect(isSidebarDockedOf({ isPinned: true, isRailHidden: false, mode: "overlay" })).toBe(true);
   });
 
   it("answers the shell's sidebar from the plan: tucked below 1400 px, the owner's width capped above it", () => {

@@ -14,6 +14,7 @@ import {
 import { Text } from "react-native";
 import { ChroniclerConversation } from "../conversation/guildmaster";
 import { PaneTabs } from "../conversation/paneTabs";
+import { notifyTabChanged } from "../conversation/questTabMemory";
 import type { ServiceClient } from "../foundation/client";
 import { allMissions } from "../foundation/queries";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
@@ -36,7 +37,7 @@ export const channelTabNamesOf = ({
 }): ReadonlyArray<ChannelTab> =>
   hasOutpost
     ? isTouch
-      ? ["Missives", "Quests", "History", "Outpost", "Companions"]
+      ? ["Missives", "Quests", "Rituals", "History", "Outpost", "Companions"]
       : ["Missives", "Outpost", "Rituals", "History", "Companions"]
     : isTouch
       ? ["Missives", "Quests", "Rituals", "History", "Companions"]
@@ -156,7 +157,10 @@ const ChannelBody = memo(function ChannelBody({
     initialChannelTabOf({ hasListRequest: listRequest !== undefined, isTouch, remembered }),
   );
   useEffect(() => {
-    if (tabMemory !== undefined) tabMemory.current = { channelId: channel.id, tab };
+    if (tabMemory === undefined) return;
+    if (tabMemory.current?.channelId === channel.id && tabMemory.current.tab === tab) return;
+    tabMemory.current = { channelId: channel.id, tab };
+    notifyTabChanged();
   }, [tab, channel.id, tabMemory]);
   useEffect(() => {
     // A request to list the quests opens the Quests tab, which only the narrow window has.

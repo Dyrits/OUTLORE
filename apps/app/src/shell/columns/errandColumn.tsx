@@ -10,7 +10,7 @@ import { makeThemedStyles, radii, useTheme } from "../../foundation/theme";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
 import { ClosePaneButton, ExpandPaneButton, FoldPaneButton, ShrinkPaneButton } from "../../ui/questHeaderButtons";
 import { PanelList } from "../panelList";
-import { backIdOf, columnFocusIdsOf, expandIdOf, type FocusRequest, focusPlaceOf } from "./columnFocus";
+import { backIdOf, columnFocusIdsOf, expandIdOf, type FocusRequest, focusPlaceOf, shrinkIdOf } from "./columnFocus";
 import { errandRowsOf, isErrandGone } from "./errandColumnRows";
 import { useColumnFocusTarget } from "./useColumnFocus";
 
@@ -135,7 +135,7 @@ function ColumnButtons({
   return (
     <View style={local.buttons}>
       {onShrink !== undefined ? (
-        <ShrinkPaneButton label="Shrink the errand" onPress={onShrink} />
+        <ShrinkPaneButton label="Shrink the errand" nativeID={shrinkIdOf("errand")} onPress={onShrink} />
       ) : (
         <>
           {onExpand !== undefined && (

@@ -83,7 +83,7 @@ export function usePhoneViews({
     if (errand === undefined) return;
     if (!detail.threads.some((thread) => `${thread.id}` === errand)) return;
     // The quest itself only stands in until the restored errand lands, so it is never recorded over it.
-    recordedRef.current = `${openMission}:${detail.mission.topThreadId}`;
+    recordedRef.current = `${place.outpostId}:${openMission}:${detail.mission.topThreadId}`;
     dispatch({ id: ThreadId.make(errand), missionId: openMission, type: "thread" });
   }, [detail, dispatch, hostKey, missions, openCount, openMission, openThread, realmId]);
 
@@ -93,7 +93,7 @@ export function usePhoneViews({
     const place = placeOfQuest(missions, { hostKey, realmId }, openMission);
     if (place === null) return;
     const shown = openThread ?? detail.mission.topThreadId;
-    const recorded = `${openMission}:${shown}`;
+    const recorded = `${place.outpostId}:${openMission}:${shown}`;
     if (recordedRef.current === recorded) return;
     const isQuestItself = shown === detail.mission.topThreadId;
     // A thread the quest no longer lists is not its errand to keep.

@@ -12,7 +12,7 @@ import { childErrandsOf } from "./errandRoster";
 import { PaneTabs, paneGutter } from "./paneTabs";
 import { useQuestPages } from "./questPages";
 import { questPanelOf } from "./questPanelOf";
-import { initialQuestTabOf, type PaneTabName, type QuestTabMemory } from "./questTabMemory";
+import { initialQuestTabOf, notifyTabChanged, type PaneTabName, type QuestTabMemory } from "./questTabMemory";
 import { NewReplyCard, ReplyLine } from "./replyLine";
 import { ThreadPane } from "./threadPane";
 
@@ -72,7 +72,9 @@ export const PaneThread = memo(function PaneThread({
     return !isErrandsTabShown && openedOn === "Errands" ? "Missives" : openedOn;
   });
   useEffect(() => {
-    if (tabMemory !== undefined) tabMemory.current = tab;
+    if (tabMemory === undefined || tabMemory.current === tab) return;
+    tabMemory.current = tab;
+    notifyTabChanged();
   }, [tab, tabMemory]);
   useEffect(() => {
     if (listRequest !== undefined && isErrandsTabShown) setTab("Errands");

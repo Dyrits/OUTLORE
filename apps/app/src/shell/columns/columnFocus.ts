@@ -13,7 +13,8 @@ export type ColumnFocus = { readonly place: "start" } | { readonly id: string; r
 export type FocusElement =
   | { readonly expand: ColumnKind }
   | { readonly notch: string }
-  | { readonly panelButton: PanelKind };
+  | { readonly panelButton: PanelKind }
+  | { readonly shrink: ColumnKind };
 
 /** A column's own place: the column takes the focus where its content starts, or on the row of what was just left. */
 export type FocusPlace = { readonly column: ColumnKind; readonly focus: ColumnFocus };
@@ -73,6 +74,9 @@ export const backIdOf = (column: PanelKind): string => `back-${column}`;
 
 /** The Expand button in a column's head, which the focus returns to after Shrink or Escape. */
 export const expandIdOf = (column: ColumnKind): string => `expand-${column}`;
+
+/** The Shrink button in an expanded column's head, which takes focus when Expand removes its own button. */
+export const shrinkIdOf = (column: ColumnKind): string => `shrink-${column}`;
 
 /** The button that shows a panel: the channel's for the quest panel, the top bar's for the errand panel. */
 export const panelButtonIdOf = (panel: PanelKind): string => `panel-${panel}`;
@@ -136,5 +140,6 @@ export function hostFocusIdsOf(target: FocusElement | FocusPlace | null): Readon
   if ("expand" in target) return [expandIdOf(target.expand)];
   if ("notch" in target) return [target.notch];
   if ("panelButton" in target) return [panelButtonIdOf(target.panelButton)];
+  if ("shrink" in target) return [shrinkIdOf(target.shrink), columnFrameIdOf(target.shrink)];
   return target.column === "channel" ? [columnFrameIdOf("channel")] : null;
 }

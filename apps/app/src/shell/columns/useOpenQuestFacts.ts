@@ -21,10 +21,11 @@ export function useOpenQuestFacts(quest: ReturnType<typeof useQuestPanes>, shown
     const summary = quest.mission ?? quest.detail?.mission ?? null;
     return summary === null ? null : { isRitual: summary.ritual !== null, state: summary.state, title: summary.title };
   }, [quest.detail, quest.mission, shownQuestId]);
+  const openMission = quest.mission ?? quest.detail?.mission ?? null;
   return {
     columnQuest,
     errands,
     isErrandUrgent: errandNeedsOwnerOf(errands),
-    isQuestUrgent: quest.mission !== null && missionNeedsOwnerOf(quest.mission.state),
+    isQuestUrgent: openMission !== null && missionNeedsOwnerOf(openMission.state),
   };
 }

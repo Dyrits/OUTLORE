@@ -1,5 +1,6 @@
 import type { CreateRitual } from "@outlore/contracts";
 import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
 import { invalid } from "../core/index.ts";
 import type { HandlerDependencies, OwnerHandlers } from "./requestContext.ts";
 import { validateScope } from "./ritualScope.ts";
@@ -7,11 +8,19 @@ import { createRitual, deleteRitual, listRituals, readRitual, updateRitual } fro
 import { runRitual } from "./rituals.ts";
 import { findFolderOutpost } from "./workspaces.ts";
 
-/** Refuses a creation that names both an Outpost by id and a folder path when no origin quest settles placement. */
-const validatePlacement = (create: typeof CreateRitual.Type) =>
-  create.originMissionId === undefined && create.outpostId !== undefined && create.workspacePath !== null
-    ? invalid("Choose either an Outpost by id or a folder path, not both.")
-    : Effect.void;
+/**
+ * Refuses a creation that names both an Outpost by id and a folder path, or names a folder-backed Outpost by id when
+ * no origin quest settles placement (`outpostId` is only for Outposts tied to no folder).
+ */
+const validatePlacement = Effect.fnUntraced(function* (create: typeof CreateRitual.Type) {
+  if (create.originMissionId !== undefined || create.outpostId === undefined) return;
+  if (create.workspacePath !== null)
+    return yield* invalid("Choose either an Outpost by id or a folder path, not both.");
+  const sql = yield* SqlClient.SqlClient;
+  const [outpost] = yield* sql<{ path: string | null }>`SELECT path FROM workspaces WHERE id = ${create.outpostId}`;
+  if (outpost !== undefined && outpost.path !== null)
+    return yield* invalid("Name an Outpost with a folder by its folder path, not by id.");
+});
 
 /** The Realm a request for a new Ritual names, or null when it names none, names an Outpost by id, or its folder is already an Outpost: its own Realm then applies. */
 const readNamedRealm = Effect.fnUntraced(function* (create: typeof CreateRitual.Type) {

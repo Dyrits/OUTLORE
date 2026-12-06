@@ -132,9 +132,14 @@ const readState = (storage: DeviceStorage): ViewState => {
   };
 };
 
-const writeState = (storage: DeviceStorage, state: ViewState): void => {
-  if (!state.isWritable) return;
-  storage.setItem(outpostViewsStorageKey, JSON.stringify({ recent: state.recent, views: state.entries }));
+const writeState = (storage: DeviceStorage, state: ViewState): boolean => {
+  if (!state.isWritable) return false;
+  try {
+    storage.setItem(outpostViewsStorageKey, JSON.stringify({ recent: state.recent, views: state.entries }));
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 const placeKeyOf = (place: Place): string => JSON.stringify([place.hostKey, place.realmId, place.outpostId]);
@@ -157,17 +162,17 @@ export const saveOutpostView = (place: Place, view: OutpostView, storage: Device
 const listRecentQuestIdsOf = (state: ViewState, hostKey: string): ReadonlyArray<string> =>
   state.recent.find((entry) => entry.hostKey === hostKey)?.questIds ?? [];
 
-/** Puts a quest at the front of a host's recently opened quests, dropping its earlier place in the list. */
+/** Puts a quest at the front of a host's recently opened quests, dropping its earlier place in the list; returns whether the write succeeded. */
 export const recordRecentQuest = (
   hostKey: string,
   questId: string,
   storage: DeviceStorage = deviceViewStorage,
-): void => {
+): boolean => {
   const state = readState(storage);
   const earlier = listRecentQuestIdsOf(state, hostKey).filter((entryQuestId) => entryQuestId !== questId);
   const questIds = [questId, ...earlier].slice(0, maxRecentQuestsPerHost);
   const others = state.recent.filter((entry) => entry.hostKey !== hostKey);
-  writeState(storage, { ...state, recent: [...others, { hostKey, questIds }] });
+  return writeState(storage, { ...state, recent: [...others, { hostKey, questIds }] });
 };
 
 /** A host's recently opened quest ids, the newest first, without repeats; empty when none or the store cannot be read. */

@@ -1,6 +1,6 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
 import { type Dispatch, type SetStateAction, useEffect, useMemo, useRef } from "react";
-import type { QuestTabMemory } from "../../conversation/questTabMemory";
+import { type QuestTabMemory, useTabRevision } from "../../conversation/questTabMemory";
 import { useRealms } from "../../realms";
 import type { ChannelTabMemory } from "../channelPane";
 import { rememberLastOutpost } from "../lastOutpost";
@@ -83,6 +83,7 @@ export function useColumnMemory({
   tabMemory,
 }: ColumnMemoryInput): void {
   const { activeRealm } = useRealms();
+  const tabRevision = useTabRevision();
   const { channel, detail } = quest;
   // The place whose view the host stands on, and the per-Outpost memory of it.
   const placeRef = useRef<Place | null>(null);
@@ -127,16 +128,23 @@ export function useColumnMemory({
       );
     }
     placeRef.current = place;
+    restoringQuest.current = null;
+    restoringErrand.current = null;
     openedAtLoad.current = { errandOpenCount, missionId, openCount, openThread };
     isOpeningOwned.current = false;
     const view = loadOutpostView(place);
     viewRef.current = view;
-    const isQuestOpened = missionId !== null && watch.current.missionId !== missionId;
+    const isQuestOpened = missionId !== null && (left === null ? openCount > 0 : watch.current.missionId !== missionId);
+    const isErrandOpened =
+      openThread !== null && (left === null ? errandOpenCount > 0 : watch.current.openThread !== openThread);
     const isChannelPointed =
       channelRequest !== null && channelRequest !== lastChannelRequest.current && channelRequest.isPointingAtChannel;
-    setColumns(
-      openedColumnsOf(view, readErrandPanelOpen(), isChannelPointed ? "channel" : isQuestOpened ? "quest" : "outpost"),
+    const initial = openedColumnsOf(
+      view,
+      readErrandPanelOpen(),
+      isChannelPointed ? "channel" : isQuestOpened ? "quest" : "outpost",
     );
+    setColumns(isErrandOpened ? revealedColumn(initial, "errand") : initial);
     // The tabs the place left, restored before its panes mount: the channel reads its memory as it mounts.
     const tab = channelTabOf(view);
     if (tabMemory !== undefined) tabMemory.current = tab === null ? null : { channelId: channel.id, tab };
@@ -209,9 +217,13 @@ export function useColumnMemory({
     const previous = watch.current;
     watch.current = { errandOpenCount, errandsRequest, missionId, openCount, openThread };
     const isRestoredQuest = missionId !== null && missionId === restoringQuest.current;
-    if (missionId !== previous.missionId) restoringQuest.current = null;
+    if (missionId !== null && (isRestoredQuest || missionId !== previous.missionId || openCount !== previous.openCount))
+      restoringQuest.current = null;
     const isRestoredErrand = openThread !== null && openThread === restoringErrand.current;
-    if (openThread !== previous.openThread || errandOpenCount !== previous.errandOpenCount)
+    if (
+      (openThread !== null && (isRestoredErrand || openThread !== previous.openThread)) ||
+      errandOpenCount !== previous.errandOpenCount
+    )
       restoringErrand.current = null;
     const change = openingChangeOf(previous, { errandOpenCount, openCount, openThread });
     setColumns((state) =>
@@ -220,7 +232,9 @@ export function useColumnMemory({
         isQuestOpened: change.isQuestOpened && !isRestoredQuest,
       }),
     );
-    setQuestListShown((shown) => (missionId === previous.missionId ? shown : false));
+    const isExplicitQuestOpening =
+      missionId !== previous.missionId || (missionId !== null && openCount !== previous.openCount);
+    setQuestListShown((shown) => (isExplicitQuestOpening ? false : shown));
     if (errandsRequest !== null && errandsRequest !== previous.errandsRequest)
       setColumns((state) => revealedColumn(state, "errand"));
   }, [errandOpenCount, errandsRequest, missionId, openCount, openThread, setColumns, setQuestListShown]);
@@ -228,6 +242,7 @@ export function useColumnMemory({
   // What a place shows is kept for it: the quest and errand open in it, its panels' folds, and each tab. A quest
   // restore in flight is not the place's truth yet, so it waits for the quest to land; a place the window opened on
   // with nothing open keeps its saved quest and errand until the owner opens or closes one (isOpeningOwnedOf).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: tabRevision triggers persistence when channel or quest tabs change.
   useEffect(() => {
     const placeOfNow = placeRef.current;
     if (placeOfNow === null || restoringQuest.current !== null) return;
@@ -250,7 +265,7 @@ export function useColumnMemory({
       isOpeningOwned.current,
     );
     saveOutpostView(placeOfNow, viewRef.current);
-  }, [columns, errandOpenCount, missionId, openCount, openThread, questTabMemory, tabMemory]);
+  }, [columns, errandOpenCount, missionId, openCount, openThread, questTabMemory, tabMemory, tabRevision]);
 
   // Whether the errand panel is out is one choice for the whole device, whatever quest or Outpost is open.
   useEffect(() => {

@@ -9,6 +9,8 @@ export type ErrandPanelButton = {
   readonly isShown: boolean;
   /** Whether an errand of the open quest needs the owner, the button's dot. */
   readonly needsOwner: boolean;
+  /** Resets column widths to equal shares in the Islands top bar while two or more columns show. */
+  readonly onEqualizeWidths?: (() => void) | undefined;
   /** Closes the errand panel while its column shows, and brings it back as it was left otherwise. */
   readonly onToggle: () => void;
 };
@@ -34,5 +36,5 @@ export const useErrandPanelButton = (): ErrandPanelButton | null =>
   useSyncExternalStore(
     subscribe,
     () => current,
-    () => null,
+    () => current,
   );

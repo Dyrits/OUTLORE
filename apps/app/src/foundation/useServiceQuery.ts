@@ -103,6 +103,20 @@ const releaseWhenUnused = (entry: QueryEntry) => {
 };
 
 const noSnapshot = { data: null, error: null, errorKind: null };
+/** Maps each query snapshot object to the request identity that produced it, keeping the snapshot shape unchanged. */
+const snapshotIdentities = new WeakMap<object, string | null>();
+
+const makeSnapshot = <T>(
+  identity: string | null,
+  data: T | null,
+  error: string | null,
+  errorKind: ErrorKind | null,
+) => {
+  if (identity === null && data === null && error === null && errorKind === null) return noSnapshot;
+  const created = { data, error, errorKind };
+  snapshotIdentities.set(created, identity);
+  return created;
+};
 
 /**
  * Runs a query now and again after every committed change, sharing one subscription and retaining unchanged results per client and request.
@@ -110,18 +124,20 @@ const noSnapshot = { data: null, error: null, errorKind: null };
  */
 export function useServiceQuery<R extends Request>(client: ServiceClient, request: R | null) {
   const identity = request === null ? null : requestKeyOf(request);
+  const readCached = (key: string | null) => {
+    const cached = key === null ? undefined : queryCaches.get(client)?.get(key);
+    return makeSnapshot<ResultOf<R["_tag"]>>(
+      key,
+      (cached?.data ?? null) as ResultOf<R["_tag"]> | null,
+      cached?.error ?? null,
+      cached?.errorKind ?? null,
+    );
+  };
   const [snapshot, setSnapshot] = useState<{
     data: ResultOf<R["_tag"]> | null;
     error: string | null;
     errorKind: ErrorKind | null;
-  }>(() => {
-    const cached = identity === null ? undefined : queryCaches.get(client)?.get(identity);
-    return {
-      data: (cached?.data ?? null) as ResultOf<R["_tag"]> | null,
-      error: cached?.error ?? null,
-      errorKind: cached?.errorKind ?? null,
-    };
-  });
+  }>(() => readCached(identity));
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: identity is the canonical form of request.
   useEffect(() => {
@@ -137,9 +153,12 @@ export function useServiceQuery<R extends Request>(client: ServiceClient, reques
       const nextError = current.error;
       const nextKind = current.errorKind;
       setSnapshot((previous) =>
-        previous.data === nextData && previous.error === nextError && previous.errorKind === nextKind
+        (snapshotIdentities.get(previous) ?? null) === identity &&
+        previous.data === nextData &&
+        previous.error === nextError &&
+        previous.errorKind === nextKind
           ? previous
-          : { data: nextData, error: nextError, errorKind: nextKind },
+          : makeSnapshot(identity, nextData, nextError, nextKind),
       );
     };
     sync();
@@ -164,5 +183,7 @@ export function useServiceQuery<R extends Request>(client: ServiceClient, reques
     if (current !== undefined) void loadEntry(client, current);
   };
 
-  return { ...snapshot, refresh };
+  // Never expose a previous request's data or error on the first render after the identity changes.
+  const current = (snapshotIdentities.get(snapshot) ?? null) === identity ? snapshot : readCached(identity);
+  return { ...current, refresh };
 }

@@ -41,6 +41,7 @@ export function ColumnResizer({
       },
       onPanResponderTerminate: () => {
         if (typeof document !== "undefined") document.body.style.userSelect = "";
+        latest.current.onEnd();
       },
       onStartShouldSetPanResponder: () => true,
     }),
@@ -55,5 +56,6 @@ export function ColumnResizer({
 }
 
 const local = StyleSheet.create({
-  resizer: { bottom: 0, position: "absolute", top: 0, width: 8, zIndex: 3 },
+  // Below straddling notches (zIndex 2), so presses on a notch icon reach the notch while the rest of the edge drags.
+  resizer: { bottom: 0, position: "absolute", top: 0, width: 8, zIndex: 1 },
 });
