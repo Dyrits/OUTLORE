@@ -1,16 +1,18 @@
+import { RealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { ensureGuildmaster } from "./guildmasterPlace.ts";
 import { insertMessage } from "./messaging.ts";
-import { isQuestKindOf } from "./questVisibility.ts";
+import { isNotBeingDeletedOf, isQuestKindOf } from "./questVisibility.ts";
 
 /** Puts the quest's originating message in its channel, keeping an existing anchor's identity. */
 export const placeQuestOrigin = Effect.fnUntraced(function* (threadId: string, opening?: string) {
   const sql = yield* SqlClient.SqlClient;
-  const [quest] = yield* sql<{ outpostId: string | null; messageId: string | null }>`
-    SELECT workspace_id AS outpostId, anchor_message_id AS messageId FROM threads WHERE id = ${threadId}`;
+  const [quest] = yield* sql<{ outpostId: string | null; messageId: string | null; realmId: string }>`
+    SELECT t.workspace_id AS outpostId, t.anchor_message_id AS messageId, m.realm_id AS realmId
+    FROM threads t JOIN missions m ON m.id = t.mission_id WHERE t.id = ${threadId}`;
   if (quest === undefined || (quest.messageId === null && opening === undefined)) return;
-  const channel = yield* ensureGuildmaster(quest.outpostId);
+  const channel = yield* ensureGuildmaster(quest.outpostId, RealmId.make(quest.realmId));
   if (quest.messageId === null) {
     if (opening === undefined) return;
     const { messageId } = yield* insertMessage({
@@ -28,6 +30,30 @@ export const placeQuestOrigin = Effect.fnUntraced(function* (threadId: string, o
     SET thread_id = ${channel.threadId}, mission_id = ${channel.missionId}, is_conversation_only = 1, is_queued = 0,
       sequence = (SELECT COALESCE(MAX(sequence), 0) + 1 FROM messages WHERE thread_id = ${channel.threadId})
     WHERE id = ${quest.messageId} AND thread_id <> ${channel.threadId}`;
+});
+
+/**
+ * Moves the origin message of each Borderlands quest whose anchor sits in another Realm's Borderlands channel into its
+ * own Realm's Borderlands channel. Safe to run repeatedly at start-up (ADR 0032).
+ */
+export const repairBorderlandsOrigins = Effect.fnUntraced(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const misplaced = yield* sql<{ threadId: string }>`
+    SELECT top.id AS threadId
+    FROM missions m
+    JOIN threads top ON top.id = m.top_thread_id
+    JOIN messages anchor ON anchor.id = top.anchor_message_id
+    JOIN missions channel ON channel.id = anchor.mission_id
+    WHERE ${isQuestKindOf(sql, "owner", "m")}
+      AND ${isNotBeingDeletedOf(sql, "top")}
+      AND top.workspace_id IS NULL
+      AND ${isQuestKindOf(sql, "chronicler", "channel")}
+      AND channel.chronicler_channel LIKE 'borderlands:%'
+      AND channel.realm_id <> m.realm_id
+    ORDER BY m.created_at ASC, m.id ASC`;
+  for (const row of misplaced) {
+    yield* placeQuestOrigin(row.threadId);
+  }
 });
 
 /**

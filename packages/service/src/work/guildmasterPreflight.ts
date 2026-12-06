@@ -2,6 +2,7 @@ import { Settings } from "@outlore/contracts";
 import { Effect, Exit, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { isSettingName, mayWriteSetting, readSettings, type SettingWriter, settingAuthority } from "../core/index.ts";
+import { isBorderlandsChannel } from "./channels.ts";
 import { readWorkingIds } from "./ending.ts";
 import { readOptionalOutpost } from "./guildmasterPlace.ts";
 import { parseJson } from "./guildmasterText.ts";
@@ -90,7 +91,7 @@ export const readRitualPreflight = Effect.fnUntraced(function* (callerId: string
       AND NOT EXISTS (SELECT 1 FROM rituals WHERE mission_id = m.id)`;
   if (originMissionId !== null && origin === undefined) return refusal("No such origin quest.");
   const [channelOutpost] =
-    caller.channel === null || caller.channel === "borderlands"
+    caller.channel === null || isBorderlandsChannel(caller.channel)
       ? []
       : yield* sql<{
           outpostId: string;
@@ -98,7 +99,7 @@ export const readRitualPreflight = Effect.fnUntraced(function* (callerId: string
           path: string | null;
           archivedAt: number | null;
         }>`SELECT id AS outpostId, name, path, archived_at AS archivedAt FROM workspaces WHERE id = ${caller.channel}`;
-  if (caller.channel !== null && caller.channel !== "borderlands" && channelOutpost === undefined)
+  if (caller.channel !== null && !isBorderlandsChannel(caller.channel) && channelOutpost === undefined)
     return refusal("This conversation's outpost no longer exists.");
   const destination = origin ?? channelOutpost;
   if (destination !== undefined && destination.archivedAt !== null)

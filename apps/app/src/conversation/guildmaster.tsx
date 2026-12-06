@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { useRealms } from "../realms/index";
 import { ChroniclerChat } from "./chroniclerChat";
 import { ChannelHeader } from "./chroniclerHeader";
 import { useChroniclerStyles } from "./chroniclerStyles";
@@ -46,9 +47,14 @@ export function ChroniclerConversation({
 }) {
   const styles = useStyles();
   const local = useChroniclerStyles();
+  const realms = useRealms();
   const { data: place, error } = useServiceQuery(client, {
     _tag: "ReadGuildmaster",
-    ...(channel === undefined ? {} : { channelId: channel.id }),
+    ...(channel === undefined
+      ? {}
+      : channel.id === null
+        ? { channelId: null, realmId: realms.activeRealmId }
+        : { channelId: channel.id }),
   });
   if (place === null)
     return (

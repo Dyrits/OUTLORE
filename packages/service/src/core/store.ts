@@ -1,5 +1,6 @@
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
 import { Effect, Layer } from "effect";
+import { channelStoreMigrations } from "./channelStoreMigrations.ts";
 import { contextReadingsMigrations } from "./contextReadingsMigrations.ts";
 import { earlyStoreMigrations } from "./earlyStoreMigrations.ts";
 import { inactivityMissiveMigrations } from "./inactivityMissiveMigrations.ts";
@@ -20,6 +21,7 @@ export const migrations = {
   ...inactivityMissiveMigrations,
   ...contextReadingsMigrations,
   ...realmStoreMigrations,
+  ...channelStoreMigrations,
 };
 
 /**

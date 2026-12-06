@@ -58,7 +58,12 @@ describe("deleting a Realm", () => {
         const outpostId = yield* makeOutpost(pro.id, "api");
         yield* makeQuest(pro.id, outpostId);
         yield* sql`INSERT INTO intels (id, scope, realm_id, text, saved_at, updated_at) VALUES ('lore-1', 'Realm', ${pro.id}, 'Use strict types', 1, 1)`;
-        expect(yield* previewRealmDelete(pro.id)).toEqual({ loreCount: 1, outpostCount: 1, questCount: 1 });
+        expect(yield* previewRealmDelete(pro.id)).toEqual({
+          borderlandsMessageCount: 0,
+          loreCount: 1,
+          outpostCount: 1,
+          questCount: 1,
+        });
       }),
     ),
   );
@@ -79,10 +84,20 @@ describe("deleting a Realm", () => {
           workspacePath: null,
         });
         yield* sql`UPDATE missions SET realm_id = ${pro.id} WHERE id = ${ritual.missionId}`;
-        expect(yield* previewRealmDelete(pro.id)).toEqual({ loreCount: 0, outpostCount: 0, questCount: 1 });
+        expect(yield* previewRealmDelete(pro.id)).toEqual({
+          borderlandsMessageCount: 0,
+          loreCount: 0,
+          outpostCount: 0,
+          questCount: 1,
+        });
         const quest = yield* makeQuest(pro.id, null);
         yield* sql`UPDATE missions SET ending = 'Archived' WHERE id = ${quest.missionId}`;
-        expect(yield* previewRealmDelete(pro.id)).toEqual({ loreCount: 0, outpostCount: 0, questCount: 2 });
+        expect(yield* previewRealmDelete(pro.id)).toEqual({
+          borderlandsMessageCount: 0,
+          loreCount: 0,
+          outpostCount: 0,
+          questCount: 2,
+        });
         const outpostId = yield* makeOutpost(pro.id, "api");
         const outpostPreview = yield* call({ _tag: "PreviewOutpostArchive", workspaceId: outpostId });
         yield* call({ _tag: "ArchiveOutpost", snapshot: outpostPreview.snapshot, workspaceId: outpostId });

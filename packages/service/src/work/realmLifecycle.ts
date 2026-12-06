@@ -2,6 +2,7 @@ import { defaultRealmId, type RealmDeletePreview, type RealmId, WorkspaceId } fr
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound, ServiceFailure } from "../core/index.ts";
+import { borderlandsChannelOf } from "./channels.ts";
 import { deleteQuests } from "./deleting.ts";
 import { endMission, readWorkingIds } from "./ending.ts";
 import { changed } from "./followUps.ts";
@@ -11,6 +12,7 @@ import { archiveOutpost, previewOutpostArchive, restoreOutpost, switchRitualsOff
 import {
   isHostChroniclerOf,
   isNotBeingDeletedOf,
+  isQuestKindOf,
   isVisibleQuestOf,
   moveHostChroniclers,
   questsFrom,
@@ -21,9 +23,9 @@ import { readRealm, requireActiveRealm, requireUniqueRealmName } from "./realms.
 // Archiving, restoring, and permanently erasing a Realm (realm-workspaces, Deleting and archiving a Realm).
 
 /**
- * Counts what a Realm keeps: every Outpost and quest of any kind or standing (Rituals, Companions' quests, and archived ones
- * included, the host's Chronicler conversations excluded as they move out first) and the lore of the Realm and its Outposts.
- * Deleting a Realm warns with these counts and treats a Realm as empty only when all three are zero.
+ * Counts what a Realm keeps: every Outpost, quest of any non-Chronicler kind or standing (Rituals, Companions' quests,
+ * and archived ones included), lore of the Realm and its Outposts, and messages in the Realm's Borderlands channel.
+ * Deleting a Realm warns with these counts and treats a Realm as empty only when all four are zero.
  */
 const countRealmContent = Effect.fnUntraced(function* (realmId: RealmId) {
   const sql = yield* SqlClient.SqlClient;
@@ -32,12 +34,17 @@ const countRealmContent = Effect.fnUntraced(function* (realmId: RealmId) {
   }>`SELECT COUNT(*) AS count FROM workspaces WHERE realm_id = ${realmId}`;
   const [quests] = yield* sql<{ count: number }>`
     SELECT COUNT(*) AS count FROM missions m
-    WHERE m.realm_id = ${realmId} AND NOT (${isHostChroniclerOf(sql)})`;
+    WHERE m.realm_id = ${realmId} AND NOT (${isQuestKindOf(sql, "chronicler")})`;
   const [lore] = yield* sql<{ count: number }>`
     SELECT COUNT(*) AS count FROM intels
     WHERE realm_id = ${realmId}
       OR workspace_id IN (SELECT id FROM workspaces WHERE realm_id = ${realmId})`;
+  const [borderlandsMessages] = yield* sql<{ count: number }>`
+    SELECT COUNT(*) AS count FROM messages msg
+    JOIN missions m ON m.id = msg.mission_id
+    WHERE ${isQuestKindOf(sql, "chronicler")} AND m.chronicler_channel = ${borderlandsChannelOf(realmId)}`;
   return {
+    borderlandsMessageCount: borderlandsMessages?.count ?? 0,
     loreCount: lore?.count ?? 0,
     outpostCount: outposts?.count ?? 0,
     questCount: quests?.count ?? 0,
@@ -46,6 +53,7 @@ const countRealmContent = Effect.fnUntraced(function* (realmId: RealmId) {
 
 /** Whether two sets of counts are equal, field by field. */
 const isSameCounts = (left: RealmDeletePreview, right: RealmDeletePreview) =>
+  left.borderlandsMessageCount === right.borderlandsMessageCount &&
   left.loreCount === right.loreCount &&
   left.outpostCount === right.outpostCount &&
   left.questCount === right.questCount;
@@ -102,7 +110,8 @@ const archiveRealm = Effect.fn("archiveRealm")(function* (realmId: RealmId) {
   turnsToCancel.push(...(yield* switchRitualsOff(ritualMissions.map((ritual) => ritual.id))));
   const companionThreads = yield* sql<{ id: string }>`
     SELECT t.id FROM threads t JOIN missions m ON m.id = t.mission_id
-    WHERE m.realm_id = ${realmId} AND m.is_companion = 1
+    WHERE (m.realm_id = ${realmId} AND m.is_companion = 1
+        OR ${isQuestKindOf(sql, "chronicler")} AND m.chronicler_channel = ${borderlandsChannelOf(realmId)})
       AND ${isNotBeingDeletedOf(sql, "t")} AND ${isAtWorkOf(sql, "t")}
     ORDER BY t.id`;
   const companionIds = companionThreads.map((thread) => thread.id);
@@ -110,6 +119,8 @@ const archiveRealm = Effect.fn("archiveRealm")(function* (realmId: RealmId) {
     yield* haltThreads(companionIds, "Stopped");
     turnsToCancel.push(...companionIds);
   }
+  yield* sql`UPDATE missions SET ending = 'Archived'
+    WHERE ${isQuestKindOf(sql, "chronicler", "missions")} AND chronicler_channel = ${borderlandsChannelOf(realmId)}`;
   const now = yield* Clock.currentTimeMillis;
   yield* sql`UPDATE realms SET archived_at = ${now} WHERE id = ${realmId}`;
   return changed(null, { threadsToWake, turnsToCancel });
@@ -132,7 +143,19 @@ export const deleteRealm = Effect.fn("deleteRealm")(function* (realmId: RealmId,
     });
   }
   yield* releaseHostChroniclers(realmId);
-  if (counts.loreCount + counts.outpostCount + counts.questCount === 0) {
+  if (counts.borderlandsMessageCount + counts.loreCount + counts.outpostCount + counts.questCount === 0) {
+    // An empty Borderlands channel row may exist if the Realm was opened once without writing; drop it with the Realm.
+    const [emptyBorderlands] = yield* sql<{ id: string }>`
+      SELECT id FROM missions
+      WHERE ${isQuestKindOf(sql, "chronicler", "missions")}
+        AND chronicler_channel = ${borderlandsChannelOf(realmId)}`;
+    if (emptyBorderlands !== undefined) {
+      yield* sql`UPDATE threads SET is_deleting = 1 WHERE mission_id = ${emptyBorderlands.id}`;
+      yield* sql`DELETE FROM journal_entries WHERE mission_id = ${emptyBorderlands.id}`;
+      yield* sql`DELETE FROM journals WHERE mission_id = ${emptyBorderlands.id}`;
+      yield* sql`DELETE FROM threads WHERE mission_id = ${emptyBorderlands.id}`;
+      yield* sql`DELETE FROM missions WHERE id = ${emptyBorderlands.id}`;
+    }
     yield* sql`DELETE FROM realms WHERE id = ${realmId}`;
     return changed(null);
   }
@@ -177,6 +200,8 @@ export const restoreRealm = Effect.fn("restoreRealm")(function* (realmId: RealmI
     yield* updateJournal(quest.id, { kind: "user" }, "Reopened with the Realm by the user", null);
   }
   yield* sql`DELETE FROM realm_archived_quests WHERE realm_id = ${realm.id}`;
+  yield* sql`UPDATE missions SET ending = NULL
+    WHERE ${isQuestKindOf(sql, "chronicler", "missions")} AND chronicler_channel = ${borderlandsChannelOf(realm.id)}`;
   return yield* requireActiveRealm(realm.id);
 });
 

@@ -1,4 +1,3 @@
-import type { RealmId, ReplyToMessageResult } from "@outlore/contracts";
 import {
   type AccountId,
   type EffortChoice,
@@ -6,11 +5,14 @@ import {
   MessageId,
   MissionId,
   type ModelChoice,
+  RealmId,
+  type ReplyToMessageResult,
   ThreadId,
 } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
+import { borderlandsRealmIdOf } from "./channels.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { insertQuest } from "./missions.ts";
 import { isErrandArchivedOf, isNotBeingDeletedOf, isQuestKindOf, isQuestStandingOf } from "./questVisibility.ts";
@@ -65,6 +67,7 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
     isErrandArchived: number;
     isQuestArchived: number;
     channel: string | null;
+    channelRealmId: string;
     workspaceId: string | null;
     isGuildmaster: number;
     parentId: string | null;
@@ -72,7 +75,8 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
   }>`
       SELECT m.thread_id AS threadId, t.parent_id AS parentId, ${isErrandArchivedOf(sql)} AS isErrandArchived,
         ${isQuestStandingOf(sql, ["archived"], "q")} AS isQuestArchived,
-        ${isQuestKindOf(sql, "chronicler", "q")} AS isGuildmaster, q.chronicler_channel AS channel, t.workspace_id AS workspaceId
+        ${isQuestKindOf(sql, "chronicler", "q")} AS isGuildmaster, q.chronicler_channel AS channel,
+        q.realm_id AS channelRealmId, t.workspace_id AS workspaceId
       FROM messages m JOIN threads t ON t.id = m.thread_id JOIN missions q ON q.id = t.mission_id
       WHERE m.id = ${input.messageId} AND ${isNotBeingDeletedOf(sql)}`;
   if (message === undefined) return yield* notFound("No such message.");
@@ -85,13 +89,20 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
       threadId: ThreadId.make(existing.threadId),
     } satisfies ReplyToMessageResult);
   if (message.isGuildmaster === 1) {
+    const borderlandsRealmId = borderlandsRealmIdOf(message.channel);
+    const replyRealmId =
+      borderlandsRealmId !== null
+        ? RealmId.make(borderlandsRealmId)
+        : message.workspaceId === null && input.outpostPath === null
+          ? input.realmId
+          : null;
     const started = yield* insertQuest(
       {
         firstMessage: input.text,
         outpost: null,
         outpostId: message.workspaceId,
-        // An Outpost's Realm is its quests'; with none, the quest goes in the Borderlands of the Realm the owner replies from.
-        realmId: message.workspaceId === null && input.outpostPath === null ? input.realmId : null,
+        // A Borderlands channel's Reply belongs to that channel's Realm; the global Chronicler uses the active Realm.
+        realmId: replyRealmId,
         shouldInheritOutpostPermissions: true,
         shouldRememberChoices: input.text !== null,
         // The reply carries the Companion the owner chose.
