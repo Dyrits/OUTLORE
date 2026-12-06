@@ -100,6 +100,20 @@ export function useColumnMemory({
   const openedAtLoad = useRef<WindowOpening>({ errandOpenCount, missionId, openCount, openThread });
   const isOpeningOwned = useRef(false);
   const lastChannelRequest = useRef<object | null>(null);
+  // An explicit quest opening whose Outpost is not known yet (e.g. an uncached archived quest while ReadMission loads):
+  // kept pending across the fallback Borderlands render so it reveals the quest column once its real Outpost resolves.
+  const pendingQuestOpening = useRef<MissionId | null>(null);
+
+  const isQuestResolved = quest.mission !== null || detail !== null;
+  if (missionId === null) {
+    pendingQuestOpening.current = null;
+  } else if (
+    (placeRef.current === null && openCount > 0) ||
+    missionId !== watch.current.missionId ||
+    openCount !== watch.current.openCount
+  ) {
+    if (!isQuestResolved) pendingQuestOpening.current = missionId;
+  }
 
   const place: Place = { hostKey: activeRealm.hostId, outpostId: channel.id, realmId: `${activeRealm.id}` };
   const left = placeRef.current;
@@ -134,7 +148,10 @@ export function useColumnMemory({
     isOpeningOwned.current = false;
     const view = loadOutpostView(place);
     viewRef.current = view;
-    const isQuestOpened = missionId !== null && (left === null ? openCount > 0 : watch.current.missionId !== missionId);
+    const isPendingQuest = missionId !== null && pendingQuestOpening.current === missionId && isQuestResolved;
+    if (isPendingQuest) pendingQuestOpening.current = null;
+    const isQuestOpened =
+      missionId !== null && (isPendingQuest || (left === null ? openCount > 0 : watch.current.missionId !== missionId));
     const isErrandOpened =
       openThread !== null && (left === null ? errandOpenCount > 0 : watch.current.openThread !== openThread);
     const isChannelPointed =
@@ -158,6 +175,7 @@ export function useColumnMemory({
     // quest stays saved, so the effect runs again when the listing arrives.
     if (isPressWaitingOf(channelRequest, quest.areQuestsListed)) return;
     lastChannelRequest.current = channelRequest;
+    pendingQuestOpening.current = null;
     const placeOfNow = placeRef.current;
     if (placeOfNow === null) return;
     const view = loadOutpostView(placeOfNow);

@@ -175,6 +175,34 @@ export const recordRecentQuest = (
   return writeState(storage, { ...state, recent: [...others, { hostKey, questIds }] });
 };
 
+/**
+ * Merges legacy recent quests (given oldest-first per host) behind any newer recents already stored for each host,
+ * preserving newest-first order within the legacy history in one atomic write; returns whether the write succeeded.
+ */
+export const mergeLegacyRecentQuests = (
+  hosts: ReadonlyArray<{ readonly hostKey: string; readonly quests: ReadonlyArray<string> }>,
+  storage: DeviceStorage = deviceViewStorage,
+): boolean => {
+  if (hosts.length === 0) return true;
+  const state = readState(storage);
+  if (!state.isWritable) return false;
+  let recent = state.recent;
+  for (const { hostKey, quests } of hosts) {
+    const existing = recent.find((entry) => entry.hostKey === hostKey)?.questIds ?? [];
+    const seen = new Set(existing);
+    const appended: string[] = [];
+    for (let index = quests.length - 1; index >= 0; index -= 1) {
+      const questId = quests[index];
+      if (questId === undefined || seen.has(questId)) continue;
+      seen.add(questId);
+      appended.push(questId);
+    }
+    const questIds = [...existing, ...appended].slice(0, maxRecentQuestsPerHost);
+    recent = [...recent.filter((entry) => entry.hostKey !== hostKey), { hostKey, questIds }];
+  }
+  return writeState(storage, { ...state, recent });
+};
+
 /** A host's recently opened quest ids, the newest first, without repeats; empty when none or the store cannot be read. */
 export const listRecentQuestIds = (
   hostKey: string,

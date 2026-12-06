@@ -218,4 +218,25 @@ describe("the device's own store at app start", () => {
     expect(base.getItem(arrangementStorageKey)).toBe(record);
     expect(base.getItem(paneWeightsStorageKey)).toBe("[0.5, 0.5]");
   });
+
+  it("merges legacy history behind newer recents on retry without reordering newer activity", () => {
+    const storage = createMemoryViewStorage();
+    recordRecentQuest("local", "quest-today", storage);
+    storage.setItem(
+      arrangementStorageKey,
+      createSplitPaneLayoutsText([
+        [
+          "local",
+          [
+            ["quest-older", { openedAt: 1 }],
+            ["quest-newer-legacy", { openedAt: 2 }],
+            ["quest-today", { openedAt: 0 }],
+          ],
+        ],
+      ]),
+    );
+    importArrangementRecents(storage);
+    expect(listRecentQuestIds("local", storage)).toEqual(["quest-today", "quest-newer-legacy", "quest-older"]);
+    expect(storage.getItem(arrangementStorageKey)).toBeNull();
+  });
 });

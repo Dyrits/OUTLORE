@@ -1,6 +1,6 @@
 import { Option, Predicate, Schema } from "effect";
 import { type DeviceStorage, deviceStorage, readDeviceItem, writeDeviceItem } from "../foundation/deviceStorage";
-import { recordRecentQuest } from "./outpostViews";
+import { mergeLegacyRecentQuests } from "./outpostViews";
 
 // What becomes of the split panes' saved layouts (realm-workspaces, task 13): the layouts are deleted at the first
 // start, and only the quests each host had opened lately carry over, into the recently opened quests of the Outpost
@@ -75,11 +75,7 @@ export const importArrangementRecents = (storage: DeviceStorage = importStorage)
     // Nothing is taken from a store that cannot be read: the next start asks again.
     return;
   }
-  for (const { hostKey, quests } of arrangementRecentsOf(text)) {
-    for (const questId of quests) {
-      if (!recordRecentQuest(hostKey, questId, storage)) return;
-    }
-  }
+  if (!mergeLegacyRecentQuests(arrangementRecentsOf(text), storage)) return;
   storage.removeItem(arrangementStorageKey);
   storage.removeItem(paneWeightsStorageKey);
 };

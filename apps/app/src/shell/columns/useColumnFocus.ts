@@ -68,7 +68,7 @@ export const takeColumnFocus = (request: FocusRequest, ids: ReadonlyArray<string
  */
 export function useColumnFocusTarget(focus: FocusRequest | null, ids: ReadonlyArray<string> | null): void {
   useLayoutEffect(() => {
-    if (focus === null || ids === null) return;
+    if (focus === null || ids === null || settledRequests.has(focus)) return;
     if (attemptColumnFocus(focus, ids) !== "missing") settledRequests.add(focus);
   });
 }

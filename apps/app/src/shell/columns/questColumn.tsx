@@ -90,29 +90,24 @@ export function QuestColumn({
   const listed = questId === null ? null : (listing.data?.missions.find((mission) => mission.id === questId) ?? null);
   const topThreadId = detail?.thread.id ?? listed?.topThreadId ?? null;
   const isArchived = detail?.mission.state === "Archived";
-  // Scope restore feedback and pending state to the quest that started it, so switching quests never leaks state.
-  const [restoreState, setRestoreState] = useState<{
-    failure: string | null;
-    isRestoring: boolean;
-    questId: MissionId | null;
-  }>({ failure: null, isRestoring: false, questId: null });
-  const isRestoring = restoreState.questId === questId && restoreState.isRestoring;
-  const restoreFailure = restoreState.questId === questId ? restoreState.failure : null;
+  // Track restore pending state and errors separately per quest so switching quests never drops or leaks in-flight state.
+  const [restoreByQuest, setRestoreByQuest] = useState<
+    Readonly<Record<string, { readonly failure: string | null; readonly isRestoring: boolean }>>
+  >({});
+  const currentRestore = questId !== null && Object.hasOwn(restoreByQuest, questId) ? restoreByQuest[questId] : null;
+  const isRestoring = currentRestore?.isRestoring ?? false;
+  const restoreFailure = currentRestore?.failure ?? null;
   const restore = () => {
     if (questId === null) return;
     const restoringId = questId;
-    setRestoreState({ failure: null, isRestoring: true, questId: restoringId });
+    setRestoreByQuest((previous) => ({ ...previous, [restoringId]: { failure: null, isRestoring: true } }));
     client.request({ _tag: "ReopenMission", missionId: restoringId }).then(
-      () =>
-        setRestoreState((previous) =>
-          previous.questId === restoringId ? { failure: null, isRestoring: false, questId: restoringId } : previous,
-        ),
+      () => setRestoreByQuest((previous) => ({ ...previous, [restoringId]: { failure: null, isRestoring: false } })),
       (reason) =>
-        setRestoreState((previous) =>
-          previous.questId === restoringId
-            ? { failure: messageOf(reason), isRestoring: false, questId: restoringId }
-            : previous,
-        ),
+        setRestoreByQuest((previous) => ({
+          ...previous,
+          [restoringId]: { failure: messageOf(reason), isRestoring: false },
+        })),
     );
   };
 
@@ -172,6 +167,7 @@ export function QuestColumn({
           chrome={buttons}
           client={client}
           isErrandsTabShown={false}
+          key={outpostId ?? "borderlands"}
           leading={<BackButton label="Back to the quest list" onPress={onBack} />}
           missionId={questId}
           onOpenMission={onOpenMission}

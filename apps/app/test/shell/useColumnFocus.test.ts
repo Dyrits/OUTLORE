@@ -277,4 +277,23 @@ describe("the focus of the columns after a gesture", () => {
     expect(standIn.document.activeElement).toBe(back);
     expect(current().focusFor("quest")).toBeNull();
   });
+
+  it("does not refocus a settled column request if the child re-renders after focus moves away", () => {
+    const standIn = page();
+    const back = standIn.put("back-quest");
+    standIn.document.activeElement = null;
+    const root = createStandInRoot();
+    cleanups.unshift(root.unmount);
+    const settledRequest: FocusRequest = { target: { column: "quest", focus: startFocus } };
+    act(() => {
+      root.render(createElement(FocusChild, { focus: settledRequest, targetIds: ["back-quest"] }));
+    });
+    expect(standIn.document.activeElement).toBe(back);
+    // User clicks the page background, then the child re-renders before the host clears the request.
+    standIn.document.activeElement = null;
+    act(() => {
+      root.render(createElement(FocusChild, { focus: settledRequest, targetIds: ["back-quest"] }));
+    });
+    expect(standIn.document.activeElement).toBeNull();
+  });
 });
