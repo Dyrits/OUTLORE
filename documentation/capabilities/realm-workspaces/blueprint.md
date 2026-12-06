@@ -58,9 +58,9 @@ Pane notches and Fold of 0.2.15-Pre-Alpha stay (owner, 2026-12-04, CHG-0953). Th
 | State | The panel shows |
 | --- | --- |
 | Outpost with no quest, search with no match, every status hidden | One line saying which, with the way out (New quest, clear, show statuses). |
-| Open quest or errand archived while open | "Archived", with Restore, and the back arrow. |
+| Open quest archived while open | "Archived", with Restore, and the back arrow. |
+| Open errand archived while open | Its list. |
 | Open quest or errand deleted or erased | Its list. |
-| Open quest moved to another Outpost | The list, with a line naming the destination that opens it there. |
 | Errand panel open with no quest chosen | "Open a quest to see its errands." |
 | Quest column folded, errand column shown | The quest's notch on the errand column's left edge. |
 | Closing or folding would leave no column | The rightmost folded column that is still on comes back. |

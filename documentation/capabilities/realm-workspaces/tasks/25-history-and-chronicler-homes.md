@@ -1,6 +1,6 @@
 # 25 · Chronicle history under the Archive; Chronicler under the Workshop menu
 
-Status: **Proposed, awaiting the owner's approval.**
+Status: **Approved** (CHG-0977).
 Batch 2 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Light**.
 Blocked by: None
