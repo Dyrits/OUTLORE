@@ -1,11 +1,11 @@
 # 06 · Draw the three columns in the wide window, behind a development switch
 
-Status: **Proposed, awaiting the owner's approval.**
-Held: to be revised so that pane notches and Fold stay (CHG-0953) before it is started.
+Status: **Approved by the owner on 2026-12-04 (CHG-0957).**
+Revised for pane folding on 2026-12-04 (CHG-0955).
 Batch 1 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Heavy**.
-Blocked by: Tasks 01, 02, 04, 05.
-Do not run at the same time as: 07, 08, 09 (same host); anything touching `shell/appScreen.tsx`.
+Blocked by: Tasks 01, 02, 04, 05, 60.
+Do not run at the same time as: 07, 08, 09, 62, 63 (same host); anything touching `shell/appScreen.tsx`.
 
 ## Outcome
 
@@ -22,16 +22,18 @@ Specification line numbers are those of [the specification](../specifications.md
 
 - Create `apps/app/src/shell/columns/columnHost.tsx`, `columns/columnsPreview.ts` (reads device key `outlore:columns-preview`, on when `"1"`), test `apps/app/test/shell/columnHost.test.ts`.
 - Change `apps/app/src/shell/appScreen.tsx`: where it renders `<PaneHost ...>`, render `<ColumnHost ...>` instead when the switch is on.
-- Read: `shell/paneHost.tsx` and `paneHostProps.ts` (what the window passes), `shell/useQuestPanes.ts`, `shell/channelPane.tsx`, `conversation/useShownThreadsRead.ts`, `conversation/replyLine.tsx` (`OpenPanes`), `foundation/islands.ts` (`useIslandFrame`), `shell/paneTreeHost.tsx` (how cards are drawn in Islands and Flat).
-- Test fixtures: `apps/app/test/fixtures/mountedRealmWindow.ts` and `fakeRealmHost.ts`; if they cannot mount the window, test a pure `columnStateOf` module you extract instead and say so in your report.
+- Read: `shell/paneHost.tsx` and `paneHostProps.ts` (what the window passes), `shell/useQuestPanes.ts`, `shell/channelPane.tsx`, `conversation/useShownThreadsRead.ts`, `conversation/replyLine.tsx` (`OpenPanes`), `foundation/islands.ts` (`useIslandFrame`), `shell/paneTreeHost.tsx` (how cards are drawn in Islands and Flat, and how a folded pane stays mounted).
+- Test fixtures: `apps/app/test/fixtures/mountedRealmWindow.ts` and `fakeRealmHost.ts`; if they cannot mount the window, test a pure `columns/columnHostRules.ts` module you extract instead and say so in your report.
 
 ## Decisions already taken
 
-- Widths come only from `columnPlanOf` with the window width from `useWindowDimensions`; sidebar placement is left as it is (task 07), and `isSidebarShownDocked` says whether it stands docked now.
+- The columns' state is a `ColumnState` of `columns/columnState.ts` (task 60), starting at `initialColumnState`: opening a quest applies `revealedColumn("quest")`, opening an errand `revealedColumn("errand")`, a panel's close button `closedColumn`. No `onFold` or `onExpand` is passed to the columns yet (tasks 62 and 08).
+- A column that has been shown and is in the plan's `away` stays mounted, out of sight.
+- Widths and which columns show come only from `columnPlanOf` with the window width from `useWindowDimensions`; sidebar placement is left as it is (task 07), and `isSidebarShownDocked` says whether it stands docked now. Below 1400 px the plan answers tucked even while a sidebar stands docked; task 07 makes the window follow the plan's answer, so until then that is the one case the columns do not fit behind the switch. Do not change the sidebar's placement here.
 - The channel column is `ChannelPane` with the open quest's Outpost; it is never remounted when the quest or errand changes (give it a key from the Outpost only).
 - Opening an errand from a reply line in the quest opens the errand panel on it. Opening a quest from the channel opens it in the quest panel.
-- Shown conversations are marked read with `useShownThreadsRead` and provided to `OpenPanes`; a parked host (Workshop or Ritual form over it) marks nothing and stays mounted.
-- No resizing, expanding or memory yet (tasks 07, 08). Initial state: quest panel shown, errand panel closed.
+- Only conversations in shown columns are marked read, with `useShownThreadsRead` and provided to `OpenPanes`; a parked host (Workshop or Ritual form over it) marks nothing and stays mounted.
+- No panel buttons or memory yet (task 07), no Fold or notches (task 62), no resizing or expanding (task 08).
 
 ## Do not touch
 

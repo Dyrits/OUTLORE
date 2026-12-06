@@ -72,7 +72,6 @@ export function EntryView({
   client,
   entry,
   harness,
-  missionId,
   onOpenMission,
   onRunCommand = null,
   onSelectThread,
@@ -88,8 +87,6 @@ export function EntryView({
   /** The skills and workspace the owner's messages are read against, to draw what they named as chips. */
   skills: ReadonlyArray<Skill>;
   workspacePath: string | null;
-  /** The quest whose conversation this is, which its errands' reply lines name when dragged. */
-  missionId: MissionId;
   onOpenMission: (missionId: MissionId) => void;
   /** Runs a fenced shell command in the conversation's inline terminal, or null when unavailable. */
   onRunCommand?: CommandRunner | null;
@@ -109,8 +106,7 @@ export function EntryView({
         workspacePath={workspacePath}
       />
     );
-  if (entry._tag === "ThreadOpened")
-    return <ReplyLine isCompact missionId={missionId} onOpen={onSelectThread} thread={entry.thread} />;
+  if (entry._tag === "ThreadOpened") return <ReplyLine isCompact onOpen={onSelectThread} thread={entry.thread} />;
   if (entry._tag === "Steps")
     return <StepsGroup client={client} seconds={entry.seconds} steps={entry.steps} threadId={entry.threadId} />;
   if (entry._tag === "QuestLink")
@@ -170,7 +166,6 @@ export function EntryView({
       harness={harness}
       key={parts.key}
       message={message}
-      missionId={missionId}
       onOpenMission={onOpenMission}
       onRunCommand={onRunCommand}
       onSelectThread={onSelectThread}

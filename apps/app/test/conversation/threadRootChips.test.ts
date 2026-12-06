@@ -1,4 +1,4 @@
-import { type MessageId, MissionId, type ThreadRoot } from "@outlore/contracts";
+import type { MessageId, ThreadRoot } from "@outlore/contracts";
 import type { OpenTransport } from "@outlore/controller";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -42,7 +42,6 @@ const markupOf = (text: string) =>
       client: fakeClient,
       entry: { _tag: "Root", at: 0, key: "root", replyCount: 1, root: root(text) },
       harness: "claude",
-      missionId: MissionId.make("quest-1"),
       onOpenMission: noop,
       onSelectThread: noop,
       skills: [{ description: "Diagnose bugs", name: "debug", path: "/skills/debug/SKILL.md" }],

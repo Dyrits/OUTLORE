@@ -72,8 +72,6 @@ export const MissionSummary = Schema.Struct({
   /** A sample of the top thread's last exchange, for the outpost's reply line. */
   lastExchange: LastExchange,
   model: ModelChoice,
-  /** When the owner pinned this quest on the host, or null when unpinned. */
-  pinnedAt: Schema.optionalKey(Schema.NullOr(Schema.Number)),
   /** The question the dashboard asks of it, or null. */
   prompt: Schema.NullOr(MissionPrompt),
   /** The Realm this quest belongs to (including Borderlands quests). */

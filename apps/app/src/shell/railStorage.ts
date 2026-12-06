@@ -3,11 +3,11 @@
 /** The rail's width as it opens, before the owner drags it. */
 export const expandedWidth = 288;
 /**
- * The widths the owner can drag the open rail between. The least keeps the longest heading, "Borderlands", whole on one
- * line beside its icon, its chevron, and its two hover buttons (measured at 274 px in the web build, CHG-0163), with
- * room to spare for wider system fonts.
+ * The widths the owner can drag the open rail between. The least is the width the column plan reserves for a sidebar
+ * docked beside three columns (realm-workspaces, task 07): the columns keep their 380 px from 1400 px wide, where the
+ * sidebar takes this and the gap shrinks to its own least.
  */
-export const minRailWidth = 284;
+export const minRailWidth = 240;
 /** The most the open rail can have: a quarter of the window, so the conversation and the right panel stay usable. */
 const maxRailShare = 0.25;
 

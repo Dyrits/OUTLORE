@@ -118,14 +118,29 @@ A message in a quest's, an errand's or a channel's conversation, as the Missives
 _Avoid_: Message (for the tab's name)
 
 **Pane**:
-One conversation on screen. In 0.3.0-Experimental the desktop splits a quest's panes into up to 4 columns and 2 rows, beside which its Outpost's channel can stand; from 0.3.1-Experimental (agreed, not built) the panes are at most the channel, a quest and an errand. [Conversation panes](capabilities/conversation-panes/specifications.md), [Realm workspaces: Panes and Pins](capabilities/realm-workspaces/specifications.md#panes-and-pins)
+One conversation on screen. In 0.3.0-Experimental the desktop splits a quest's panes into up to 4 columns and 2 rows, beside which its Outpost's channel can stand; from 0.3.1-Experimental the wide window shows them as at most three **columns**: the channel, a quest and an errand (CHG-0974). [Conversation panes](capabilities/conversation-panes/specifications.md), [Realm workspaces: Panes and Pins](capabilities/realm-workspaces/specifications.md#panes-and-pins)
 _Avoid_: Panel (but see **Quest panel** and **Errand panel**), window, tab
 
 **Quest panel**:
-From 0.3.1-Experimental (agreed, not built), the column beside an Outpost's channel that lists its quests by status or shows one of them. The older column of a quest's details, which the code also calls a quest panel, is the _details column_ here. [Realm workspaces](capabilities/realm-workspaces/specifications.md#panes-and-pins)
+From 0.3.1-Experimental (CHG-0974), the column beside an Outpost's channel that lists its quests by status or shows one of them. The older column of a quest's details, which the code also calls a quest panel, is the _details column_ here. [Realm workspaces](capabilities/realm-workspaces/specifications.md#panes-and-pins)
 
 **Errand panel**:
-From 0.3.1-Experimental (agreed, not built), the column that lists the open quest's errands or shows one of them. [Realm workspaces](capabilities/realm-workspaces/specifications.md#panes-and-pins)
+From 0.3.1-Experimental (CHG-0974), the column that lists the open quest's errands or shows one of them. [Realm workspaces](capabilities/realm-workspaces/specifications.md#panes-and-pins)
+
+**Notch**:
+A small button on the edge of a pane that brings back a folded pane or column, or opens what hangs from it, such as its list of quests or errands. [Realm workspaces](capabilities/realm-workspaces/specifications.md#folding-and-notches)
+
+**Column**:
+One of the three places the wide window gives the channel, the quest panel and the errand panel (`ColumnKind`: `channel`, `quest`, `errand`). A column is shown, folded by the owner, given way for lack of room, or closed; at least one is always shown, and none is narrower than 380 px. [Realm workspaces](capabilities/realm-workspaces/specifications.md#folding-and-notches)
+_Avoid_: Pane (the older word, still used by the narrow window and the phone), split
+
+**Fold**:
+Putting a shown column away into a notch on the edge of the window's columns, so that the shown ones share its room (`foldedColumn`, `FoldPaneButton`). It is remembered for each Outpost, also after a restart. Closing is the panel's own button and also takes its column away. [Realm workspaces](capabilities/realm-workspaces/specifications.md#fold-and-notches)
+_Avoid_: Collapse, minimize, hide (the panel buttons read Hide and Show)
+
+**Expand**:
+Giving one column all the room of the columns while the sidebar stays as it is (`expandedColumn`, `ExpandPaneButton`). The expanded column shows **Shrink** (`ShrinkPaneButton`, `unexpandedColumns`) in place of Expand and Fold; Shrink, a notch, a panel's Show button, opening a quest or an errand, switching Outpost or Escape ends it. It is never remembered. [Realm workspaces](capabilities/realm-workspaces/specifications.md#expand-and-widths)
+_Avoid_: Maximize, zoom, full screen
 
 **Status view**:
 From 0.3.1-Experimental (agreed, not built), the sidebar view grouping a Realm's quests and errands by status, beside the Outposts view. [Realm workspaces](capabilities/realm-workspaces/specifications.md#the-sidebar-of-a-realm)
@@ -250,11 +265,11 @@ A Realm's emblem, picked from the owner's set of heraldic crests and keeping its
 _Avoid_: Badge, avatar, icon
 
 **Arrangement**:
-Withdrawn on 2026-12-03 (CHG-0933), still in 0.3.0-Experimental. The panes a quest has open and how they are split (up to 4 columns and 2 rows), remembered for each quest on each device and restored when the quest is opened.
+Withdrawn on 2026-12-03 (CHG-0933), deleted in 0.3.1-Experimental (CHG-0974); 0.3.0-Experimental still has it. The panes a quest has open and how they are split (up to 4 columns and 2 rows), remembered for each quest on each device and restored when the quest is opened.
 _Avoid_: Layout (taken by Islands and Flat), saved view, workspace
 
 **Pin**:
-The mark that keeps an Outpost first in the sidebar's list. Unpinning never removes the Outpost. Quests are no longer pinned (CHG-0933).
+The mark that keeps an Outpost first in the sidebar's list. Unpinning never removes the Outpost. Quests can no longer be pinned: the control, the sidebar's Pinned section and the `PinQuest` request are gone from 0.3.1-Experimental (CHG-0933, CHG-0974); an Outpost can still be pinned (`PinOutpost`).
 _Avoid_: Favorite, bookmark
 
 **Quick open**:

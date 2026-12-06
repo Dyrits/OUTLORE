@@ -26,8 +26,6 @@ export type QuickOpenKeysInput = {
   readonly isChoosingOutpost: boolean;
   readonly isVisible: boolean;
   readonly onClose: () => void;
-  /** Opens the entry in a new split; while it is not given, the modifier key opens the entry as Enter does. */
-  readonly onOpenInSplit: ((entry: QuickOpenEntry) => void) | undefined;
   readonly onSelect: (entry: QuickOpenEntry) => void;
   /** The platform the chords are named for, which the window also labels its rows with. */
   readonly platform: ReturnType<typeof shortcutPlatformOf>;
@@ -57,7 +55,6 @@ export function useQuickOpenKeys({
   isChoosingOutpost,
   isVisible,
   onClose,
-  onOpenInSplit,
   onSelect,
   platform,
   setActiveIndex,
@@ -80,11 +77,7 @@ export function useQuickOpenKeys({
         focusables[target]?.focus();
         return;
       }
-      const action = quickOpenKeyActionOf(
-        event,
-        onOpenInSplit !== undefined,
-        isQuickOpenSearchTarget(event.target, searchInput.current),
-      );
+      const action = quickOpenKeyActionOf(event, isQuickOpenSearchTarget(event.target, searchInput.current));
       if (action !== null) {
         if (action === "close") {
           event.preventDefault();
@@ -107,8 +100,7 @@ export function useQuickOpenKeys({
         const chosen = entries[boundedIndex];
         if (chosen === undefined) return;
         event.preventDefault();
-        if (action === "openInSplit" && onOpenInSplit !== undefined) onOpenInSplit(chosen);
-        else onSelect(chosen);
+        onSelect(chosen);
         return;
       }
       // An action's chord runs the action at once while the window is open, unless an Outpost is being chosen.
@@ -121,17 +113,6 @@ export function useQuickOpenKeys({
     };
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [
-    boundedIndex,
-    entries,
-    input,
-    isChoosingOutpost,
-    isVisible,
-    onClose,
-    onOpenInSplit,
-    onSelect,
-    platform,
-    setActiveIndex,
-  ]);
+  }, [boundedIndex, entries, input, isChoosingOutpost, isVisible, onClose, onSelect, platform, setActiveIndex]);
   return { isKeyboardMove, isRowFocusMove, panel, results, searchInput };
 }

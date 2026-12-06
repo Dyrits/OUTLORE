@@ -215,7 +215,15 @@ export function QuestSidebar({
             <Row
               icon="moon"
               label="Schedule as a Ritual"
-              onPress={() => openRitualForm({ kind: "create", originMissionId: mission.id, outpostPath: null })}
+              onPress={() =>
+                openRitualForm({
+                  kind: "create",
+                  originMissionId: mission.id,
+                  // The origin quest names the outpost the Ritual lives in, so the form is given none of its own.
+                  outpostId: null,
+                  outpostPath: null,
+                })
+              }
             />
           )}
           {/* Archive and completion live in the header, while restore or reopen appears here for archived work. */}

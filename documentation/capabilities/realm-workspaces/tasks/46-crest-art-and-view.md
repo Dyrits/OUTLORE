@@ -3,7 +3,7 @@
 Status: **Proposed, awaiting the owner's approval.**
 Batch 4 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Balanced**.
-Blocked by: Task 45. The owner's own confirmation that the 500 Crests may be published in the public repository (recommended: yes if they are theirs; unconfirmed, and publishing cannot be undone).
+Blocked by: Task 45. The owner confirmed on 2026-12-04 that the whole set may be published in the public repository (CHG-0954); publishing cannot be undone.
 Do not run at the same time as: 47.
 
 ## Outcome

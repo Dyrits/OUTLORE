@@ -70,4 +70,9 @@ export const chooseSidebarPinned = (isPinned: boolean) => {
 };
 
 /** The owner's sidebar mode, side and pin; the component draws again when any is chosen. */
-export const useSidebarPreference = (): Preference => useSyncExternalStore(subscribe, () => current);
+export const useSidebarPreference = (): Preference =>
+  useSyncExternalStore(
+    subscribe,
+    () => current,
+    () => current,
+  );

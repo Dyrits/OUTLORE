@@ -2,8 +2,8 @@ import { MissionSummary, RealmId } from "@outlore/contracts";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import { defaultRealmCard, type RealmCard } from "../../src/realms/realmCards";
-import { phoneQuickOpenRunnersOf, recentQuestIdsOf, reopenableQuestIdOf } from "../../src/shell/phoneQuickOpenRules";
-import { quickOpenActions, reopenPaneAction } from "../../src/shell/quickOpen/quickOpenActions";
+import { phoneQuickOpenRunnersOf, recentQuestIdsOf } from "../../src/shell/phoneQuickOpenRules";
+import { quickOpenActions } from "../../src/shell/quickOpen/quickOpenActions";
 import { rankQuickOpen } from "../../src/shell/quickOpen/quickOpenRules";
 import { commandOfEntry, runQuickOpenCommand } from "../../src/shell/quickOpen/quickOpenSelection";
 
@@ -50,15 +50,6 @@ describe("recalling the quests this device opened", () => {
   it("keeps the recent quests the active Realm lists, dropping other Realms' and deleted ones", () => {
     expect(recentQuestIdsOf(["b", "gone", "c", "a"], missions, RealmId.make("iskios"))).toEqual(["c", "a"]);
   });
-
-  it("names the most recent quest other than the open one", () => {
-    expect(reopenableQuestIdOf(["c", "a"], "c")).toBe("a");
-  });
-
-  it("names no quest when the only recent quest is the open one", () => {
-    expect(reopenableQuestIdOf(["c"], "c")).toBeNull();
-    expect(reopenableQuestIdOf([], null)).toBeNull();
-  });
 });
 
 const card = (hostId: string, id: string, name: string): RealmCard => ({
@@ -82,7 +73,6 @@ const fakeHost = () => {
       onOpenOutpostChooser: () => asked.push("outpost chooser"),
       onOpenQuestInRealm: (missionId, realmId) => asked.push(`quest ${missionId} in ${realmId}`),
       onPlace: (place) => asked.push(`place ${place}`),
-      onReopenRecent: () => asked.push("reopen"),
       onStartQuest: () => asked.push("new quest"),
       switchRealm: (chosen) => asked.push(`switch ${chosen.hostId} ${chosen.id}`),
     }),
@@ -133,8 +123,8 @@ describe("choosing a Quick open entry on the phone", () => {
   });
 
   it("answers every built-in action", () => {
-    const actions = ranked("", { canReopenPane: true });
-    expect(actions.map((entry) => chosen(entry))).toHaveLength(quickOpenActions.length + 1);
+    const actions = ranked("");
+    expect(actions.map((entry) => chosen(entry))).toHaveLength(quickOpenActions.length);
     expect(Object.fromEntries(actions.map((entry) => [entry.id, chosen(entry)[1]]))).toEqual({
       "new-outpost-quest": "outpost chooser",
       "new-quest": "new quest",
@@ -142,7 +132,6 @@ describe("choosing a Quick open entry on the phone", () => {
       "open-chronicle": "place Chronicle",
       "open-lore": "place Lore",
       "open-workshop": "place Settings",
-      [reopenPaneAction.id]: "reopen",
     });
   });
 

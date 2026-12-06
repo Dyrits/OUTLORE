@@ -14,6 +14,7 @@ import {
 import { Text } from "react-native";
 import { ChroniclerConversation } from "../conversation/guildmaster";
 import { PaneTabs } from "../conversation/paneTabs";
+import { notifyTabChanged } from "../conversation/questTabMemory";
 import type { ServiceClient } from "../foundation/client";
 import { allMissions } from "../foundation/queries";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
@@ -25,6 +26,40 @@ import { ChannelQuests } from "./channelQuests";
 
 /** The tabs of a channel's pane. */
 export type ChannelTab = "Missives" | "Quests" | "Outpost" | "Rituals" | "History" | "Companions";
+
+/** The tabs a channel's pane offers: the wide window's channel column has no Quests tab (realm-workspaces, task 09). */
+export const channelTabNamesOf = ({
+  hasOutpost,
+  isTouch,
+}: {
+  hasOutpost: boolean;
+  isTouch: boolean;
+}): ReadonlyArray<ChannelTab> =>
+  hasOutpost
+    ? isTouch
+      ? ["Missives", "Quests", "Rituals", "History", "Outpost", "Companions"]
+      : ["Missives", "Outpost", "Rituals", "History", "Companions"]
+    : isTouch
+      ? ["Missives", "Quests", "Rituals", "History", "Companions"]
+      : ["Missives", "Rituals", "History", "Companions"];
+
+/** The tab a channel's pane starts on: with no Quests tab to open, the wide window never starts on it (task 09). */
+export const initialChannelTabOf = ({
+  hasListRequest,
+  isTouch,
+  remembered,
+}: {
+  hasListRequest: boolean;
+  isTouch: boolean;
+  remembered: ChannelTab | null;
+}): ChannelTab =>
+  isTouch
+    ? hasListRequest
+      ? "Quests"
+      : (remembered ?? "Missives")
+    : remembered === "Quests"
+      ? "Missives"
+      : (remembered ?? "Missives");
 
 /** The tab a channel's pane last showed, kept by the screen so the pane opened beside the next quest starts there. */
 export type ChannelTabMemory = MutableRefObject<{ channelId: string | null; tab: ChannelTab } | null>;
@@ -91,8 +126,10 @@ const useLocalStyles = makeThemedStyles((colors) => ({
 }));
 
 /**
- * A channel's pane (conversation panes): Missives is its conversation, Quests lists the outpost's quests in the same
- * pane, and History lists all of them by recency, with their errands. The tab resets with the channel, so each outpost opens on its conversation, and stays when a quest opens.
+ * A channel's pane (conversation panes): Missives is its conversation, History lists all of the quests by recency
+ * with their errands, and the narrow window's Quests tab lists the outpost's quests in the same pane; the wide
+ * window's channel column has no Quests tab, because the quest column lists them (realm-workspaces, task 09). The
+ * tab resets with the channel, so each outpost opens on its conversation, and stays when a quest opens.
  */
 const ChannelBody = memo(function ChannelBody({
   channel,
@@ -113,15 +150,22 @@ const ChannelBody = memo(function ChannelBody({
   onOpenThread: (missionId: MissionId, threadId: ThreadId) => void;
   tabMemory?: ChannelTabMemory | undefined;
 }) {
+  const isTouch = onBack !== undefined;
   // Opening a quest remounts the panes; the channel's pane starts on the tab it showed, if it is the same channel.
   const remembered = tabMemory?.current?.channelId === channel.id ? tabMemory.current.tab : null;
-  const [tab, setTab] = useState<ChannelTab>(listRequest === undefined ? (remembered ?? "Missives") : "Quests");
+  const [tab, setTab] = useState<ChannelTab>(() =>
+    initialChannelTabOf({ hasListRequest: listRequest !== undefined, isTouch, remembered }),
+  );
   useEffect(() => {
-    if (tabMemory !== undefined) tabMemory.current = { channelId: channel.id, tab };
+    if (tabMemory === undefined) return;
+    if (tabMemory.current?.channelId === channel.id && tabMemory.current.tab === tab) return;
+    tabMemory.current = { channelId: channel.id, tab };
+    notifyTabChanged();
   }, [tab, channel.id, tabMemory]);
   useEffect(() => {
-    if (listRequest !== undefined) setTab("Quests");
-  }, [listRequest]);
+    // A request to list the quests opens the Quests tab, which only the narrow window has.
+    if (listRequest !== undefined && isTouch) setTab("Quests");
+  }, [listRequest, isTouch]);
   const id = channel.id === null ? null : WorkspaceId.make(channel.id);
   const { data } = useServiceQuery(client, allMissions);
   const outpost = data?.workspaces.find((each) => each.id === id) ?? null;
@@ -189,14 +233,8 @@ const ChannelBody = memo(function ChannelBody({
       outpostPath={null}
       tabs={
         <PaneTabs
-          isTouch={onBack !== undefined}
-          names={
-            outpost === null
-              ? ["Missives", "Quests", "Rituals", "History", "Companions"]
-              : onBack !== undefined
-                ? ["Missives", "Quests", "Rituals", "History", "Outpost", "Companions"]
-                : ["Missives", "Outpost", "Quests", "Rituals", "History", "Companions"]
-          }
+          isTouch={isTouch}
+          names={channelTabNamesOf({ hasOutpost: outpost !== null, isTouch })}
           onSelect={setTab}
           selected={tab}
         />

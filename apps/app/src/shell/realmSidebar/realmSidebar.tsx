@@ -20,16 +20,14 @@ import { ActivitySection } from "./activitySection";
 import { type FlyoutTarget, flyoutActionsOf, flyoutTitleOf, isSameFlyoutTarget } from "./flyoutRules";
 import { OutpostFlyout } from "./outpostFlyout";
 import { OutpostLine } from "./outpostLine";
-import { outpostLineItemsOf, pinnedQuestsOf } from "./outpostLineRules";
-import { PinnedSection } from "./pinnedSection";
-import type { PinPanes } from "./pinRow";
+import { outpostLineItemsOf } from "./outpostLineRules";
 import { useRealmSidebarStyles } from "./realmSidebarStyles";
 import { WorkshopMenu } from "./workshopMenu";
 
 /** What the sidebar says when the Realm's host cannot be reached. */
 export const realmUnreachableNoteOf = (hostName: string) => `${hostName} is unreachable.`;
 
-/** Props for the Realm sidebar composing header, search, activity, pins, the Outposts line, and the floating dock. */
+/** Props for the Realm sidebar composing header, search, activity, the Outposts line, and the floating dock. */
 export type RealmSidebarProps = {
   readonly activity: RealmActivity;
   /** The Realm's Crest pill, docked at the foot beside the Workshop's gear. */
@@ -63,13 +61,8 @@ export type RealmSidebarProps = {
   readonly onOpenWorkshop: () => void;
   /** Pins or unpins an Outpost on the host. */
   readonly onPinOutpost?: ((outpostId: WorkspaceId, isPinned: boolean) => void) | undefined;
-  /** Unpins a quest from the Pinned section. */
-  readonly onUnpinQuest?: ((missionId: MissionId) => void) | undefined;
   readonly outposts: ReadonlyArray<WorkspaceChoice>;
-  /** Where Pins read the device's Arrangements from, to map their panes. */
-  readonly pinPanes?: PinPanes | undefined;
   readonly realmName: string;
-  readonly selectedMissionId?: MissionId | null;
   readonly selectedOutpostId?: WorkspaceId | null;
   readonly selectedThreadId?: ThreadId | null;
   /** The window edge the sidebar stands at, away from which its flyouts open. */
@@ -80,7 +73,7 @@ export type RealmSidebarProps = {
   readonly usageSlot?: ReactNode;
 };
 
-/** Renders a Realm's full sidebar: header, Quick open search, Needs you, Running, Pins, Outposts line, and the floating dock. */
+/** Renders a Realm's full sidebar: header, Quick open search, Needs you, Running, the Outposts line, and the floating dock. */
 export function RealmSidebar({
   activity,
   bottomSlot = null,
@@ -107,11 +100,8 @@ export function RealmSidebar({
   onOpenRow,
   onOpenWorkshop,
   onPinOutpost,
-  onUnpinQuest,
   outposts,
-  pinPanes,
   realmName,
-  selectedMissionId = null,
   selectedOutpostId = null,
   selectedThreadId = null,
   side = "left",
@@ -119,7 +109,6 @@ export function RealmSidebar({
 }: RealmSidebarProps) {
   const { colors } = useTheme();
   const styles = useRealmSidebarStyles();
-  const pinnedQuests = pinnedQuestsOf(missions);
   const outpostItems = outpostLineItemsOf(outposts, missions);
   const [flyout, setFlyout] = useState<FlyoutTarget | null>(null);
   const [isWorkshopMenuOpen, setIsWorkshopMenuOpen] = useState(false);
@@ -191,14 +180,6 @@ export function RealmSidebar({
 
         <ScrollView contentContainerStyle={styles.bodyContent} style={styles.body}>
           <ActivitySection activity={activity} now={now} onOpenRow={onOpenRow} selectedThreadId={selectedThreadId} />
-
-          <PinnedSection
-            missions={pinnedQuests}
-            onOpenMission={onOpenMission}
-            onUnpin={onUnpinQuest}
-            panes={pinPanes}
-            selectedMissionId={selectedMissionId}
-          />
 
           <OutpostLine
             flyout={flyout}

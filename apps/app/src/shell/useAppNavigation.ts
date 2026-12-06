@@ -29,21 +29,19 @@ export function useAppNavigation(
     const openSideQuest = (missionId: MissionId, id: ThreadId, origin?: QuestOrigin) =>
       dispatch(origin === undefined ? { id, missionId, type: "thread" } : { id, missionId, origin, type: "thread" });
     const goTo = (nextPlace: Place) => dispatch({ place: nextPlace, type: "place" });
-    const openChannel = (listing: OutpostListing | null) => dispatch({ listing, type: "channel" });
+    // A row that points at the channel asks to reveal it (task 07); the sidebar's Outpost rows leave it as it was left.
+    const openChannel = (listing: OutpostListing | null, shouldRevealChannel?: boolean) =>
+      dispatch({ listing, shouldRevealChannel, type: "channel" });
     return {
       navigation: {
         backFromQuest: () => dispatch({ type: "backFromQuest" }),
         closeRitualForm: () => dispatch({ target: null, type: "ritualForm" }),
         goTo,
-        handlePaneSplit: () => dispatch({ type: "paneSplitHandled" }),
         openChannel,
         openMission: openMissionFromAnywhere,
         openParent: (quest: { workspaceId: string | null; workspaceName: string | null }) =>
           dispatch({ quest, type: "parent" }),
         openThread: openSideQuest,
-        openThreadInSplit: (missionId: MissionId, id: ThreadId) =>
-          dispatch({ id, missionId, shouldSplitPane: true, type: "thread" }),
-        reopenClosedPane: () => dispatch({ type: "reopenPane" }),
         selectMission: (id: MissionId | null) => {
           dispatch({ id, type: "select" });
           rightPanelRef.current.show(id === null ? null : { tab: "quest" });

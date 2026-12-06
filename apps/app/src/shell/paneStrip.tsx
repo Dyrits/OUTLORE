@@ -30,8 +30,20 @@ export type NotchPart = {
   title: string;
 };
 
-/** Places the edge controls and shows each title on hover or keyboard focus. */
-export function PaneNotches({ parts, side }: { parts: ReadonlyArray<NotchPart>; side: "left" | "right" }) {
+/** Places the edge controls and shows each title on hover or keyboard focus; each carries its id, so the column host can give it the focus (task 63). */
+export function PaneNotches({
+  gap = 0,
+  isStraddling = false,
+  parts,
+  side,
+}: {
+  /** The space between two columns in the Islands layout: the right notches stand off the column's edge by it. */
+  gap?: number;
+  /** On the left edge of a column with a shown column before it: the notch sits across the line between the two. */
+  isStraddling?: boolean;
+  parts: ReadonlyArray<NotchPart>;
+  side: "left" | "right";
+}) {
   const { colors, stateTones } = useTheme();
   const local = useLocalStyles();
   // Several notches share one icon, so each says its name while the pointer or keyboard focus rests on it.
@@ -39,14 +51,27 @@ export function PaneNotches({ parts, side }: { parts: ReadonlyArray<NotchPart>; 
   // In the Islands layout a notch is a bite out of its island seen from the outside: it takes the background of the app
   // as the gap between islands shows it, and the island's hairline runs around it. The flat layout keeps the sidebar's color.
   const islands = useIslandFrame();
-  const fill = islands === null ? { backgroundColor: colors.sidebar } : islands.gapOf(1);
+  const fill = islands === null ? { backgroundColor: colors.sidebar } : islands.gapOf(isStraddling ? 2 : 1);
   return (
-    <View pointerEvents="box-none" style={[local.notches, side === "left" ? local.atLeft : local.atRight]}>
+    <View
+      pointerEvents="box-none"
+      style={[
+        local.notches,
+        side === "left"
+          ? isStraddling
+            ? { left: -(notchWidth + gap) / 2 }
+            : local.atLeft
+          : gap === 0
+            ? local.atRight
+            : { right: gap },
+      ]}
+    >
       {parts.map((part) => (
         <Pressable
           accessibilityLabel={part.isNew === true ? part.title : `Open ${part.title}`}
           accessibilityRole="button"
           key={part.id}
+          nativeID={part.id}
           onBlur={() => setShown(null)}
           onFocus={() => setShown(part.id)}
           onHoverIn={() => setShown(part.id)}
@@ -54,7 +79,7 @@ export function PaneNotches({ parts, side }: { parts: ReadonlyArray<NotchPart>; 
           onPress={part.onReveal}
           style={({ pressed }) => [
             local.notch,
-            side === "left" ? local.notchLeft : local.notchRight,
+            side === "left" ? (isStraddling ? local.notchOnLine : local.notchLeft) : local.notchRight,
             fill,
             // The gap's image covers a background color, so a pressed notch in the Islands layout dims instead.
             pressed && (islands === null ? local.pressed : local.pressedOnIsland),
@@ -153,6 +178,7 @@ const useLocalStyles = makeThemedStyles((colors) => ({
   },
   notches: { bottom: 0, gap: 6, justifyContent: "center", position: "absolute", top: 0, zIndex: 2 },
   notchLeft: { borderBottomRightRadius: radii.md, borderLeftWidth: 0, borderTopRightRadius: radii.md },
+  notchOnLine: { borderRadius: radii.md },
   notchRight: { borderBottomLeftRadius: radii.md, borderRightWidth: 0, borderTopLeftRadius: radii.md },
   pressed: { backgroundColor: colors.controlActive },
   pressedOnIsland: { opacity: 0.7 },

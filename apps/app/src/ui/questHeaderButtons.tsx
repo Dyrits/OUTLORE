@@ -155,19 +155,117 @@ export function QuestPanelButton({
   );
 }
 
-/** Gives the pane the available width, shown as two outward arrows. */
-export function ExpandPaneButton({ onPress }: { onPress: () => void }) {
+/**
+ * Shows or hides a column panel (realm-workspaces, task 07): the mark of what it opens, a pressed fill while its column
+ * shows, and a dot when work behind it needs the owner. The label says what a press does, Hide or Show; `nativeID`
+ * names the button where it stands, so the column host can give it the focus.
+ */
+export function ColumnPanelButton({
+  children,
+  isShown,
+  label,
+  nativeID,
+  needsOwner = false,
+  onPress,
+}: {
+  /** The mark of the panel the button opens, such as the crossed swords of the quest list. */
+  children: ReactNode;
+  isShown: boolean;
+  label: string;
+  nativeID?: string | undefined;
+  needsOwner?: boolean;
+  onPress: () => void;
+}) {
+  const { colors, stateTones } = useTheme();
+  const local = useLocalStyles();
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: isShown }}
+      aria-expanded={isShown}
+      nativeID={nativeID}
+      onPress={onPress}
+      style={({ pressed }) => [local.panel, (pressed || isShown) && local.panelActive]}
+    >
+      {children}
+      {needsOwner && (
+        <View
+          accessibilityLabel="Needs you"
+          style={[local.needsOwnerDot, { backgroundColor: stateTones.Attention.color, borderColor: colors.page }]}
+        />
+      )}
+    </Pressable>
+  );
+}
+
+/** Gives the pane the available width, shown as two outward arrows; `nativeID` names the button, so the focus can return to it. */
+export function ExpandPaneButton({
+  label = "Expand pane",
+  nativeID,
+  onPress,
+}: {
+  label?: string;
+  nativeID?: string | undefined;
+  onPress: () => void;
+}) {
   const { colors } = useTheme();
   const local = useLocalStyles();
   return (
     <Pressable
-      accessibilityLabel="Expand pane"
+      accessibilityLabel={label}
       accessibilityRole="button"
+      nativeID={nativeID}
       onPress={onPress}
       style={({ pressed }) => [local.panel, pressed && local.panelActive]}
     >
       <HeaderIcon color={colors.textSecondary}>
         <Path d="M14 10l5-5m-6 0h6v6M10 14l-5 5m0-6v6h6" />
+      </HeaderIcon>
+    </Pressable>
+  );
+}
+
+/** Ends an Expand and gives the other columns their room back, shown as two inward arrows. */
+export function ShrinkPaneButton({
+  label,
+  nativeID,
+  onPress,
+}: {
+  label: string;
+  nativeID?: string | undefined;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      nativeID={nativeID}
+      onPress={onPress}
+      style={({ pressed }) => [local.panel, pressed && local.panelActive]}
+    >
+      <HeaderIcon color={colors.textSecondary}>
+        <Path d="M19 5l-5 5m0-6v6h6M5 19l5-5m-6 0h6v6" />
+      </HeaderIcon>
+    </Pressable>
+  );
+}
+
+/** Closes the column a pane is, shown as a cross. */
+export function ClosePaneButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  const local = useLocalStyles();
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [local.panel, pressed && local.panelActive]}
+    >
+      <HeaderIcon color={colors.textSecondary}>
+        <Path d="M6 6l12 12M18 6L6 18" />
       </HeaderIcon>
     </Pressable>
   );
@@ -193,6 +291,16 @@ export function FoldPaneButton({ label, onPress }: { label: string; onPress: () 
 }
 
 const useLocalStyles = makeThemedStyles((colors) => ({
+  needsOwnerDot: {
+    borderColor: colors.page,
+    borderRadius: radii.pill,
+    borderWidth: 1.5,
+    height: 7,
+    position: "absolute",
+    right: 2,
+    top: 2,
+    width: 7,
+  },
   panel: { alignItems: "center", borderRadius: radii.sm, height: 28, justifyContent: "center", width: 28 },
   panelActive: { backgroundColor: colors.controlActive },
   separator: { alignSelf: "stretch", backgroundColor: colors.edge, marginVertical: 4, width: 1 },

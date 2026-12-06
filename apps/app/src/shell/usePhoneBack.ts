@@ -12,14 +12,10 @@ export type PhoneBackState = {
   readonly chooser: ChoiceKind | null;
   /** Puts Quick open's sheet away, with the refusal it shows. */
   readonly closeQuickOpen: () => void;
-  /** Puts the pane sheet away. */
-  readonly closeSheet: () => void;
   readonly details: DetailsToggle | null;
   readonly dispatch: Dispatch<NavigationEvent>;
   /** Whether Quick open's sheet shows. */
   readonly isQuickOpen: boolean;
-  /** Whether the pane sheet shows. */
-  readonly isSheetOpen: boolean;
   readonly location: Location;
   readonly selection: PhoneSelection;
   readonly setChooser: (chooser: ChoiceKind | null) => void;
@@ -41,14 +37,12 @@ export function usePhoneBack(state: PhoneBackState) {
         current.showsDetails,
         current.selection.outpost,
         current.chooser !== null,
-        current.isQuickOpen || current.isSheetOpen,
+        current.isQuickOpen,
       );
       if (back === null) return false;
       if (back.type === "closeChooser") current.setChooser(null);
-      else if (back.type === "closeSheet") {
-        if (current.isQuickOpen) current.closeQuickOpen();
-        else current.closeSheet();
-      } else if (back.type === "closeDetails") current.details?.onToggle();
+      else if (back.type === "closeSheet") current.closeQuickOpen();
+      else if (back.type === "closeDetails") current.details?.onToggle();
       else current.dispatch(back);
       return true;
     });

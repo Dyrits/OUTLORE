@@ -62,6 +62,6 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
-- To resume the Realm interface revision for 0.3.1-Experimental (live dev server and update fixes merged, design and 59 proposed tasks committed; batch 1 to be revised so pane folding stays; no task approved), read the [current handoff](.agents/handoffs/2026-12-04-0830-realm-interface-revision.md). Handoffs are shared and committed.
+- To resume the Realm interface revision after batch 1 (the three columns: tasks 01 to 15, 60 to 63 and the three review fixes are on `iterate/realm-columns`, 20 commits not pushed; typecheck, the whole suite and Biome pass; no live check or `bun run package` was run, and the owner's live checks, their four questions and the acceptance of batch 1 come before batches 2 to 5), read the [current handoff](.agents/handoffs/2026-12-05-1812-realm-columns-batch-1-closed.md). Handoffs are shared and committed.
 
 - To resume the phone connectivity resilience fixes (`fix/phone-connectivity`, commit `0a026e8b` rebased onto `origin/main` at `5efbc482`: pong-verified keep-alive, 10s WebSocket open timeout, `ServiceClient.wake()` on foreground/online, and faster ICE failure detection; Biome, 7-workspace typecheck, and 1,958 affected tests pass; PR merge and live Android phone handoff check remain), read the [current handoff](.agents/handoffs/2026-12-02-0742-phone-connectivity-resilience.md). Handoffs are shared and committed.

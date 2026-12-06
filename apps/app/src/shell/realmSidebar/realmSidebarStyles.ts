@@ -3,7 +3,7 @@ import { fontSizes, fonts, makeThemedStyles, radii } from "../../foundation/them
 // Reactive styles for the Realm sidebar (realm-workspaces): the header with its Crest and usage ring, the search
 // row, the quiet sections, and the floating pill dock of the Workshop and the Realm Crests (options-3 prototype).
 
-/** Reactive styles for the Realm sidebar header, search trigger, pins, notice, and floating dock. */
+/** Reactive styles for the Realm sidebar header, search trigger, notice, and floating dock. */
 export const useRealmSidebarStyles = makeThemedStyles((colors) => ({
   body: { flex: 1 },
   bodyContent: { gap: 10, paddingBottom: 12, paddingTop: 4 },
@@ -60,22 +60,6 @@ export const useRealmSidebarStyles = makeThemedStyles((colors) => ({
   // leave its stacking context; the Workshop's menu stays above it.
   header: { alignItems: "center", flexDirection: "row", gap: 8, paddingHorizontal: 12, paddingTop: 10, zIndex: 6 },
   headerIdentity: { flex: 1, gap: 1, minWidth: 0 },
-  heading: {
-    color: colors.textMuted,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.xs,
-    fontWeight: "600",
-    letterSpacing: 0.4,
-    paddingHorizontal: 8,
-    textTransform: "uppercase",
-  },
-  hint: {
-    color: colors.textDim,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.xs,
-    paddingHorizontal: 10,
-    paddingVertical: 2,
-  },
   hovered: { backgroundColor: colors.controlHover },
   muted: { color: colors.textMuted, flexShrink: 0, fontFamily: fonts.sans, fontSize: fontSizes.xs },
   notice: {
@@ -85,20 +69,6 @@ export const useRealmSidebarStyles = makeThemedStyles((colors) => ({
     paddingHorizontal: 12,
     paddingTop: 6,
   },
-  pinMain: {
-    alignItems: "center",
-    borderRadius: radii.lg,
-    flex: 1,
-    flexDirection: "row",
-    gap: 6,
-    minHeight: 28,
-    minWidth: 0,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  pinRow: { alignItems: "center", borderRadius: radii.lg, flexDirection: "row", gap: 4, paddingRight: 8 },
-  pinsSection: { gap: 4 },
-  pinTitle: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.md },
   realmName: { color: colors.text, fontFamily: fonts.sans, fontSize: 15, fontWeight: "700" },
   root: { flex: 1, zIndex: 10 },
   search: {
@@ -126,6 +96,4 @@ export const useRealmSidebarStyles = makeThemedStyles((colors) => ({
     paddingHorizontal: 5,
     paddingVertical: 1,
   },
-  selected: { backgroundColor: colors.controlActive },
-  selectedText: { fontWeight: "600" },
 }));

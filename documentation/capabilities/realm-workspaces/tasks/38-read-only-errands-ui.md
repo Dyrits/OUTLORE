@@ -24,7 +24,7 @@ Specification line numbers are those of [the specification](../specifications.md
 
 ## Decisions already taken
 
-- Read-only when the window is wide and the thread is an errand or Ritual run and not an aside. Asides keep their box (unconfirmed default).
+- Read-only when the window is wide and the thread is an errand or Ritual run and not an aside. Asides keep their box (agreed, CHG-0954).
 - Kept: Stop (shown where the box was), Retry, Handover, Companions tab, mark Fulfilled, archive, delete, request cards, Run on a code block (the terminal opens; sending its transcript to the errand is not offered).
 - Comment on an errand message adds the quote to the quest's message box and focuses it.
 - An errand with no message at all: `This errand never started.` with Delete.

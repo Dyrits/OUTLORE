@@ -27,7 +27,8 @@ Specification line numbers are those of [the specification](../specifications.md
 - View switch kept per device under `outlore:sidebar-view-1`, default Outposts.
 - Crests: the existing `CrestSwitcher` (Icons or Dots), each labelled with its Realm's name; they shrink to a minimum, then scroll.
 - Lore stays on the Workshop menu; the Archive has its own bar button.
-- Sidebar least width 240 (`minRailWidth` in `shell/railStorage.ts`); every row fits it.
+- Sidebar least width 240, set in batch 1 (task 07, `minRailWidth` in `shell/railStorage.ts`); every row fits it.
+- Owner's remark on the 0.3.0 foot of the sidebar (gear, then Crest and + in a nested rounded bar), 2026-12-04: its alignment is wrong and it should look like Crest Browser's bottom bar. Not fixed on the current bar; `bottomBar.tsx` is built right here: one bar, every control on one centre line and one baseline, equal gaps, the same height and radius for the gear, the Crests, the Archive button and +, with nothing nested. The owner confirms the look from a screenshot of the dev window (Crest Browser's bar as the reference).
 
 ## Do not touch
 

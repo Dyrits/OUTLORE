@@ -223,6 +223,22 @@ describe("read cache identity", () => {
     client.close();
   });
 
+  it("tells the kind of the service's refusal apart from its words, and clears it when the read succeeds", async () => {
+    const { answer, client, receive, requestsSent } = await connected();
+    const screen = mountScreen(() => useServiceQuery(client, { _tag: "ListSkills", workspacePath: "/a" }));
+    receive(JSON.stringify({ _tag: "Failure", error: { kind: "NotFound", message: "Gone, in any words." }, id: "1" }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.query().error).toBe("Gone, in any words.");
+    expect(screen.query().errorKind).toBe("NotFound");
+    // The next read succeeds: the failure and its kind are gone.
+    screen.query().refresh();
+    expect(requestsSent()).toHaveLength(2);
+    await answer("2", skill("back"));
+    expect(screen.query().error).toBeNull();
+    expect(screen.query().errorKind).toBeNull();
+    client.close();
+  });
+
   it("shares one in-flight client request when equal queries arrive with fields in different order", async () => {
     const { answer, client, requestsSent } = await connected();
     const request = { _tag: "ListSkills", workspacePath: "/repo" } as const;

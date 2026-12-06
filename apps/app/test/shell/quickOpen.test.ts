@@ -138,7 +138,7 @@ describe("ranking Quick open entries", () => {
     expect(quickOpenActions).toHaveLength(6);
   });
 
-  it("keeps a quest's top thread, so opening it can record the pane it falls back to", () => {
+  it("keeps a quest's top thread with its recent entry", () => {
     const entries = rankQuickOpen({
       currentRealmId: "realm-personal",
       otherHostRealms: [],
@@ -276,13 +276,14 @@ describe("ranking Quick open entries", () => {
     const downKey = { ctrlKey: false, isComposing: false, key: "ArrowDown", metaKey: false };
     const upKey = { ctrlKey: false, isComposing: false, key: "ArrowUp", metaKey: false };
 
-    expect(quickOpenKeyActionOf(enterKey, true, true)).toBe("open");
-    expect(quickOpenKeyActionOf(modEnterKey, true, true)).toBe("openInSplit");
-    expect(quickOpenKeyActionOf(enterKey, true, false)).toBeNull();
-    expect(quickOpenKeyActionOf(modEnterKey, true, false)).toBeNull();
-    expect(quickOpenKeyActionOf(escapeKey, true, false)).toBe("close");
-    expect(quickOpenKeyActionOf(downKey, true, false)).toBe("next");
-    expect(quickOpenKeyActionOf(upKey, true, false)).toBe("previous");
+    expect(quickOpenKeyActionOf(enterKey, true)).toBe("open");
+    // Command or Control with Enter behaves as Enter (realm-workspaces, task 11).
+    expect(quickOpenKeyActionOf(modEnterKey, true)).toBe("open");
+    expect(quickOpenKeyActionOf(enterKey, false)).toBeNull();
+    expect(quickOpenKeyActionOf(modEnterKey, false)).toBeNull();
+    expect(quickOpenKeyActionOf(escapeKey, false)).toBe("close");
+    expect(quickOpenKeyActionOf(downKey, false)).toBe("next");
+    expect(quickOpenKeyActionOf(upKey, false)).toBe("previous");
   });
 
   it("captures the previously focused control before focusing the search input and restores it on close", () => {
@@ -310,25 +311,6 @@ describe("ranking Quick open entries", () => {
 });
 
 describe("rendering QuickOpenModal", () => {
-  it("offers to reopen the last closed pane only where the open quest has one", () => {
-    const markupWhen = (canReopenPane: boolean) =>
-      renderToStaticMarkup(
-        createElement(QuickOpenModal, {
-          canReopenPane,
-          currentRealmId: "realm-personal",
-          isVisible: true,
-          onClose: noop,
-          onSelect: noop,
-          otherHostRealms: sampleOtherHostRealms,
-          outposts: sampleOutposts,
-          quests: sampleQuests,
-          recentQuestIds: [],
-        }),
-      );
-    expect(markupWhen(true)).toContain("Reopen the last closed pane");
-    expect(markupWhen(false)).not.toContain("Reopen the last closed pane");
-  });
-
   it("renders nothing while hidden", () => {
     const markup = renderToStaticMarkup(
       createElement(QuickOpenModal, {
@@ -345,7 +327,7 @@ describe("rendering QuickOpenModal", () => {
     expect(markup).toBe("");
   });
 
-  it("renders recent quests, each action once with its shortcut, and no split hint until splits exist", () => {
+  it("renders recent quests and each action once with its shortcut", () => {
     const markup = renderToStaticMarkup(
       createElement(QuickOpenModal, {
         currentRealmId: "realm-personal",

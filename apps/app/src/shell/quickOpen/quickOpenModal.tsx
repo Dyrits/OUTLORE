@@ -14,7 +14,7 @@ import {
   type QuickOpenQuestItem,
   rankQuickOpen,
 } from "./quickOpenRules";
-import { quickOpenSplitLabelOf, shortcutPlatformOf } from "./quickOpenShortcuts";
+import { shortcutPlatformOf } from "./quickOpenShortcuts";
 import { useQuickOpenStyles } from "./quickOpenStyles";
 import { useChooserEntry } from "./useChooserEntry";
 import { useQuickOpenFocus } from "./useQuickOpenFocus";
@@ -22,8 +22,6 @@ import { useQuickOpenKeys } from "./useQuickOpenKeys";
 
 /** Props for the Quick open modal and phone sheet. */
 export type QuickOpenModalProps = {
-  /** Whether the open quest has a closed pane to bring back. */
-  readonly canReopenPane?: boolean;
   readonly currentRealmId: string;
   /** The errands the host found for the query, as rows of the current Realm's section. */
   readonly errands?: readonly QuickOpenErrandItem[];
@@ -34,8 +32,6 @@ export type QuickOpenModalProps = {
   readonly isNarrow?: boolean;
   readonly isVisible: boolean;
   readonly onClose: () => void;
-  /** Opens the entry in a new split; while it is not given, the modifier key opens the entry as Enter does. */
-  readonly onOpenInSplit?: (entry: QuickOpenEntry) => void;
   /** Reports the field's text, so the host can search the Realm's errands with it. */
   readonly onQueryChange?: (query: string) => void;
   readonly onSelect: (entry: QuickOpenEntry) => void;
@@ -47,7 +43,6 @@ export type QuickOpenModalProps = {
 
 /** Renders the centered Quick open window on desktop or a full-screen sheet on narrow screens. */
 export function QuickOpenModal({
-  canReopenPane = false,
   currentRealmId,
   errands,
   failure = null,
@@ -55,7 +50,6 @@ export function QuickOpenModal({
   isNarrow = false,
   isVisible,
   onClose,
-  onOpenInSplit,
   onQueryChange,
   onSelect,
   otherHostRealms,
@@ -71,7 +65,6 @@ export function QuickOpenModal({
 
   const input = useMemo<QuickOpenInput>(
     () => ({
-      canReopenPane,
       currentRealmId,
       ...(errands !== undefined ? { errands } : {}),
       ...(isChoosingOutpost ? { isChoosingOutpost: true } : {}),
@@ -81,17 +74,7 @@ export function QuickOpenModal({
       quests,
       recentQuestIds,
     }),
-    [
-      canReopenPane,
-      currentRealmId,
-      errands,
-      isChoosingOutpost,
-      otherHostRealms,
-      outposts,
-      query,
-      quests,
-      recentQuestIds,
-    ],
+    [currentRealmId, errands, isChoosingOutpost, otherHostRealms, outposts, query, quests, recentQuestIds],
   );
   const entries = useMemo(() => rankQuickOpen(input), [input]);
   const groups = useMemo(() => groupQuickOpenEntries(entries), [entries]);
@@ -122,7 +105,6 @@ export function QuickOpenModal({
     isChoosingOutpost,
     isVisible,
     onClose,
-    onOpenInSplit,
     onSelect,
     platform,
     setActiveIndex,
@@ -142,7 +124,6 @@ export function QuickOpenModal({
     const chosen = entries[boundedIndex];
     if (chosen !== undefined) onSelect(chosen);
   };
-  const openHint = onOpenInSplit !== undefined ? ` · ${quickOpenSplitLabelOf(platform)} splits an errand` : "";
 
   return (
     <View style={[StyleSheet.absoluteFill, local.overlay, isNarrow ? local.overlayNarrow : local.overlayDesktop]}>
@@ -228,7 +209,7 @@ export function QuickOpenModal({
         </ScrollView>
         {!isNarrow && (
           <View style={local.footer}>
-            <Text style={local.footerHint}>{`Enter to open${openHint} · Esc to close`}</Text>
+            <Text style={local.footerHint}>{`Enter to open · Esc to close`}</Text>
           </View>
         )}
       </View>

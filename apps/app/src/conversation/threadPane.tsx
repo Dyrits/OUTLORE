@@ -5,6 +5,7 @@ import { BudgetStopCard } from "../editors/budgets";
 import { newRequestId, type ServiceClient } from "../foundation/client";
 import { effortLabel, harnessLabels, modelLabelOf } from "../foundation/formatting";
 import { countedOf } from "../foundation/labels";
+import { useHasSidebar } from "../foundation/shellContext";
 import { useStyles } from "../foundation/styles";
 import { useEnding } from "../foundation/useEnding";
 import { missingFolderOf } from "../outposts/missingFolder";
@@ -15,6 +16,7 @@ import { ChronicleTargetContext, matchesThread } from "./chronicleTarget";
 import { type CompanionsTab, CompanionsTabLayout } from "./companionsTabLayout";
 import { ConversationFailure, ConversationFeed } from "./conversationFeed";
 import { RepliesProvider } from "./replies";
+import { canReplyOf } from "./replyEligibility";
 import { terminalFolderOf } from "./terminalFolder";
 import { ChatterNotices } from "./threadActions";
 import { ThreadPaneComposer } from "./threadPaneComposer";
@@ -38,6 +40,7 @@ export function ThreadPane({
   onOpenBudget,
   onOpenDetails,
   onBack,
+  leading,
   onNewErrand,
   onShowParent,
 }: {
@@ -47,6 +50,8 @@ export function ThreadPane({
   onShowParent?: () => void;
   /** In a narrow window, which has no sidebar: the header's back chevron, which opens the main menu. */
   onBack?: () => void;
+  /** Drawn at the head of the header's title, before it: a column's back arrow to its list. */
+  leading?: ReactNode;
   /** The buttons at the end of the header of a pane among several: fold and close; none in the quest's own screen. */
   chrome?: ReactNode;
   alternateBody?: ReactNode;
@@ -85,7 +90,9 @@ export function ThreadPane({
   // A Ritual's own conversation has no composer at all: no thread takes turns there, and its runs are its only errands (CHG-0616), so a Reply is not offered there either.
   const canTakeTurns = takesTurnsIn(thread, detail.mission.ritual);
   const [ritualRunError, setRitualRunError] = useState<string | null>(null);
-  const canReply = thread.parentId === null && canTakeTurns;
+  // In the wide window a quest's message has no Reply: Comment points the quest at it (0.3.1 design, CHG-0954). The channel keeps its own Reply.
+  const hasSidebar = useHasSidebar();
+  const canReply = canReplyOf(thread, canTakeTurns, hasSidebar);
   const parent = detail.threads.find((candidate) => candidate.id === thread.parentId);
   const startReply = (message: { id: MessageId; text: string }) => {
     const existing = conversation.anchors.find((anchor) => anchor.messageId === message.id);
@@ -121,6 +128,7 @@ export function ThreadPane({
             detail={detail}
             ending={ending}
             isInPane={isInPane}
+            leading={leading}
             {...(onBack === undefined ? {} : { onBack })}
             {...(onNewErrand === undefined ? {} : { onNewErrand })}
             canTakeTurns={canTakeTurns}
@@ -201,7 +209,6 @@ export function ThreadPane({
                   canRunCommands={canTakeTurns}
                   client={client}
                   conversation={conversation}
-                  missionId={detail.mission.id}
                   onOpenMission={onOpenMission}
                   onSelectThread={onSelect}
                   thread={thread}

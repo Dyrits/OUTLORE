@@ -23,7 +23,7 @@ export type QuickOpenQuestItem = {
   readonly realmName: string;
   readonly state?: MissionState | ThreadState;
   readonly title: string;
-  /** The quest's own top thread, the pane its arrangement falls back to when none is saved. */
+  /** The quest's own top thread, which the entry and its Quick open command carry; the app opens the quest by its id. */
   readonly topThreadId?: string | null;
 };
 

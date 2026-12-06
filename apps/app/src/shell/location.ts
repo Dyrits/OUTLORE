@@ -9,6 +9,13 @@ import type { OutpostListing } from "./questTree";
 /** Where a quest opened in a narrow window returns to on Back: the channel or the Chronicle it was opened from. */
 export type QuestOrigin = "channel" | "chronicle";
 
+/**
+ * What the window asked of the channel's place (realm-workspaces, task 07): a fresh one each time the owner presses an
+ * Outpost, which opens it as it was left, or each time something points at the channel, which shows the channel even
+ * when its Outpost was left with it folded.
+ */
+export type ChannelRequest = { readonly isPointingAtChannel: boolean };
+
 /** The window's destination, conversation page, and transient covering layers. */
 export type Location = {
   place: Place;
@@ -18,7 +25,13 @@ export type Location = {
   listedOutpost: OutpostListing | null;
   settingsSection: SettingsSectionId;
   isPermissionsOpen: boolean;
+  /** Incremented each time the owner opens a quest the window did not have open. */
   openCount: number;
+  /**
+   * Incremented each time an errand is named, also the one already open, so the wide window brings its closed errand
+   * panel back for it (task 07's memory reads it; the narrow window and the phone do not).
+   */
+  errandOpenCount: number;
   questReturn: QuestOrigin | null;
   listRequest: { tab: "quests" | "errands" } | null;
   page: QuestPage;
@@ -31,10 +44,8 @@ export type Location = {
   isMenuOpen: boolean;
   /** Where the owner was when the Workshop was opened from its icon; pressing the icon again goes back there. */
   workshopReturn: Location | null;
-  /** The thread Quick open asked to open in a new split, until the panes open it (realm-workspaces, Quick open). */
-  pendingPaneSplit: ThreadId | null;
-  /** Raised each time Reopen the last closed pane is asked for from outside the panes. */
-  reopenPaneCount: number;
+  /** What the window last asked of the channel's place, cleared by any other navigation (task 07). */
+  channelRequest: ChannelRequest | null;
 };
 
 /** Events are the only way a page or frame changes the location. */
@@ -43,9 +54,9 @@ export type NavigationEvent =
   | { type: "workshop" }
   | { type: "quest"; id: MissionId; origin?: QuestOrigin; shouldShowErrands?: boolean }
   | { type: "backFromQuest" }
-  | { type: "thread"; missionId: MissionId; id: ThreadId | null; origin?: QuestOrigin; shouldSplitPane?: boolean }
+  | { type: "thread"; missionId: MissionId; id: ThreadId | null; origin?: QuestOrigin }
   | { type: "select"; id: MissionId | null }
-  | { type: "channel"; listing: OutpostListing | null; shouldShowQuests?: boolean }
+  | { type: "channel"; listing: OutpostListing | null; shouldShowQuests?: boolean; shouldRevealChannel?: boolean }
   | { type: "parent"; quest: { workspaceId: string | null; workspaceName: string | null } }
   | { type: "close" }
   | { type: "host" }
@@ -56,12 +67,12 @@ export type NavigationEvent =
   | { type: "section"; section: SettingsSectionId }
   | { type: "chroniclerBudget"; isOpen: boolean }
   | { type: "menu"; isOpen: boolean }
-  | { type: "restore"; location: Location }
-  | { type: "paneSplitHandled" }
-  | { type: "reopenPane" };
+  | { type: "restore"; location: Location };
 
 /** Starts without a quest; only destinations independent of a saved selection resume. */
 export const initialLocation = (resumed: string | null): Location => ({
+  channelRequest: null,
+  errandOpenCount: 0,
   isChroniclerBudgetOpen: false,
   isErrandStarterOpen: false,
   isMenuOpen: false,
@@ -72,10 +83,8 @@ export const initialLocation = (resumed: string | null): Location => ({
   openMission: null,
   openThread: null,
   page: null,
-  pendingPaneSplit: null,
   place: resumablePlaces.find((place) => place === resumed) ?? "Home",
   questReturn: null,
-  reopenPaneCount: 0,
   ritualForm: null,
   selectedMission: null,
   settingsSection: initialSettingsSection,
@@ -84,13 +93,13 @@ export const initialLocation = (resumed: string | null): Location => ({
 
 const uncovered = (location: Location): Location => ({
   ...location,
+  channelRequest: null,
   isChroniclerBudgetOpen: false,
   isErrandStarterOpen: false,
   isMenuOpen: false,
   isPermissionsOpen: false,
   listRequest: null,
   page: null,
-  pendingPaneSplit: null,
   questReturn: null,
   ritualForm: null,
 });
@@ -149,10 +158,10 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
   if (event.type === "thread")
     return {
       ...uncovered(location),
+      errandOpenCount: location.errandOpenCount + (event.id === null ? 0 : 1),
       openCount: location.openCount + (location.openMission === event.missionId ? 0 : 1),
       openMission: event.missionId,
       openThread: event.id,
-      pendingPaneSplit: event.shouldSplitPane === true ? event.id : null,
       // An errand of the open quest keeps where the quest returns to; one opened from elsewhere carries its own origin.
       questReturn: event.origin ?? (location.openMission === event.missionId ? location.questReturn : null),
       selectedMission: null,
@@ -164,11 +173,10 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
       ? { ...uncovered(location), listRequest: location.listRequest, openMission: null, openThread: null }
       : { ...resolved(location, { place: "Chronicle", type: "place" }) };
   if (event.type === "close") return { ...uncovered(location), openMission: null, openThread: null };
-  // A restored location keeps its destination; what was asked of the panes before the switch is not asked again.
+  // A restored location keeps its destination; what was asked of the channel before the switch is not asked again
+  // (task 07).
   if (event.type === "restore")
-    return event.location.pendingPaneSplit === null && event.location.reopenPaneCount === location.reopenPaneCount
-      ? event.location
-      : { ...event.location, pendingPaneSplit: null, reopenPaneCount: location.reopenPaneCount };
+    return event.location.channelRequest === null ? event.location : { ...event.location, channelRequest: null };
   if (event.type === "host")
     return {
       ...uncovered(location),
@@ -180,6 +188,7 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
   if (event.type === "channel")
     return {
       ...resolved(location, { place: "Channel", type: "place" }),
+      channelRequest: { isPointingAtChannel: event.shouldRevealChannel === true },
       listedOutpost: event.listing,
       listRequest: event.shouldShowQuests ? { tab: "quests" } : null,
     };
@@ -199,8 +208,6 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
   if (event.type === "permissions") return { ...location, isPermissionsOpen: event.isOpen };
   if (event.type === "section") return { ...location, settingsSection: event.section };
   if (event.type === "chroniclerBudget") return { ...location, isChroniclerBudgetOpen: event.isOpen };
-  if (event.type === "paneSplitHandled") return { ...location, pendingPaneSplit: null };
-  if (event.type === "reopenPane") return { ...location, reopenPaneCount: location.reopenPaneCount + 1 };
   return { ...location, isMenuOpen: event.isOpen };
 };
 

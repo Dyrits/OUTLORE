@@ -12,6 +12,8 @@ export type SidebarOverlay = {
   isOpen: boolean;
   /** Set while the panel's own edge is dragged, so the pointer running ahead of the panel does not close it. */
   setIsResizing: (isResizing: boolean) => void;
+  /** Opens the panel when it is shut and closes it when it is open, as the sidebar hotkey asks; it needs no pointer. */
+  toggle: () => void;
 };
 
 /**
@@ -53,6 +55,7 @@ export function useSidebarOverlay(input: {
     [set],
   );
   const close = useCallback(() => set(false), [set]);
+  const toggle = useCallback(() => set(!state.current.isOpen), [set]);
   const setIsResizing = useCallback((isResizing: boolean) => {
     state.current.isResizing = isResizing;
   }, []);
@@ -97,5 +100,5 @@ export function useSidebarOverlay(input: {
     };
   }, [clear, isEnabled, schedule, set]);
 
-  return { close, isOpen, setIsResizing };
+  return { close, isOpen, setIsResizing, toggle };
 }

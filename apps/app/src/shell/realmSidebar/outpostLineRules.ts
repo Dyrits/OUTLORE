@@ -70,15 +70,3 @@ export const outpostLineItemsOf = (
     pinnedAt: outpost.pinnedAt ?? null,
   }));
 };
-
-/** Selects pinned quests ordered by most recent pin first, with a deterministic title tiebreak. */
-export const pinnedQuestsOf = (missions: ReadonlyArray<MissionSummary>): ReadonlyArray<MissionSummary> =>
-  missions
-    .filter((mission) => mission.pinnedAt !== null && mission.pinnedAt !== undefined)
-    .sort((current, next) => {
-      const currentPinned = current.pinnedAt ?? 0;
-      const nextPinned = next.pinnedAt ?? 0;
-      if (currentPinned !== nextPinned) return nextPinned - currentPinned;
-      const titleOrder = current.title.localeCompare(next.title);
-      return titleOrder !== 0 ? titleOrder : current.id.localeCompare(next.id);
-    });

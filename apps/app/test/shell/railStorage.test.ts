@@ -7,12 +7,14 @@ describe("the width the open sidebar can be dragged to", () => {
     expect(clampRailWidth(450, 2000)).toBe(450);
   });
 
-  it("never goes below the least width that keeps Borderlands whole with its buttons", () => {
-    expect(clampRailWidth(120, 2000)).toBe(284);
+  it("never goes below the least width the column plan reserves beside three columns", () => {
+    expect(clampRailWidth(120, 2000)).toBe(240);
   });
 
-  it("keeps the least width on a window too narrow for a quarter to reach it", () => {
-    expect(clampRailWidth(400, 1000)).toBe(284);
+  it("keeps the least width on a window whose quarter does not reach it", () => {
+    expect(clampRailWidth(400, 900)).toBe(240);
+    // On a wider window the quarter still wins over the least width.
+    expect(clampRailWidth(400, 1000)).toBe(250);
   });
 
   it("brings a remembered width back within a quarter of a narrower window", () => {

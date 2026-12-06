@@ -14,7 +14,7 @@ export function nextQuickOpenIndex(currentIndex: number, delta: number, count: n
 }
 
 /** What a key in Quick open does: the search field reports keys itself, as react-native-web stops them there. */
-export type QuickOpenKeyAction = "close" | "next" | "previous" | "open" | "openInSplit";
+export type QuickOpenKeyAction = "close" | "next" | "previous" | "open";
 
 /** Checks whether a keyboard event targeted the Quick open search input rather than another control. */
 export const isQuickOpenSearchTarget = (target: unknown, searchInput: unknown): boolean =>
@@ -53,7 +53,6 @@ export function quickOpenKeyActionOf(
     readonly keyCode?: number;
     readonly metaKey: boolean;
   },
-  canOpenInSplit: boolean,
   isFromSearchInput = true,
 ): QuickOpenKeyAction | null {
   // Some browsers report an input method's confirming key as not composing, with key code 229 as the only sign.
@@ -62,7 +61,8 @@ export function quickOpenKeyActionOf(
   if (key.key === "ArrowDown") return "next";
   if (key.key === "ArrowUp") return "previous";
   if (key.key !== "Enter" || !isFromSearchInput) return null;
-  return (key.metaKey || key.ctrlKey) && canOpenInSplit ? "openInSplit" : "open";
+  // Command or Control with Enter behaves as Enter (realm-workspaces, task 11).
+  return "open";
 }
 
 /** Where Tab moves the focus to stay inside the window, from the focused control's index, or null to let it move. */

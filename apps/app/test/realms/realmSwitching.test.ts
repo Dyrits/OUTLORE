@@ -109,18 +109,17 @@ describe("keeping the device's Realm choices on a phone", () => {
 });
 
 describe("Quick open's keys in the search field", () => {
-  it("move, open, open in a split and close, and leave a composing key alone", () => {
+  it("move, open and close, and leave a composing key alone", () => {
     const key = (key: string, extra: Partial<{ ctrlKey: boolean; isComposing: boolean; metaKey: boolean }> = {}) =>
-      quickOpenKeyActionOf({ ctrlKey: false, isComposing: false, key, metaKey: false, ...extra }, true);
+      quickOpenKeyActionOf({ ctrlKey: false, isComposing: false, key, metaKey: false, ...extra });
     expect(key("ArrowDown")).toBe("next");
     expect(key("ArrowUp")).toBe("previous");
     expect(key("Escape")).toBe("close");
     expect(key("Enter")).toBe("open");
-    expect(key("Enter", { metaKey: true })).toBe("openInSplit");
+    // Command or Control with Enter behaves as Enter (realm-workspaces, task 11).
+    expect(key("Enter", { metaKey: true })).toBe("open");
+    expect(key("Enter", { ctrlKey: true })).toBe("open");
     expect(key("Enter", { isComposing: true })).toBe(null);
-    expect(quickOpenKeyActionOf({ ctrlKey: true, isComposing: false, key: "Enter", metaKey: false }, false)).toBe(
-      "open",
-    );
   });
 
   it("keep Tab inside the window", () => {

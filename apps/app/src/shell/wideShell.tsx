@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import { useIslandFrame } from "../foundation/islands";
 import {
@@ -10,23 +10,25 @@ import {
   TopBarShown,
 } from "../foundation/shellContext";
 import { chooseSidebarPinned, useSidebarPreference } from "../foundation/sidebarPreference";
+import { dockFrom, shellSidebarOf, sidebarInputOf } from "./columns";
 import { DesktopQuickOpen } from "./desktopQuickOpen";
 import { EdgeResizer } from "./edgeResizer";
-import { clampRailWidth, minRailWidth, readRailWidth, rememberRailWidth } from "./railStorage";
+import { minRailWidth } from "./railStorage";
+import { railStore, toggleDockedRail, useRailState } from "./railStore";
 import type { QuickOpenWindowState, ShellProps } from "./shellProps";
 import { handleSize, useShellStyles } from "./shellStyles";
 import { Sidebar, withSidebarClosed } from "./sidebar";
+import { sidebarHotkeyOf } from "./sidebarHotkeyRules";
 import { sidebarPlacementOf } from "./sidebarMode";
 import { SidebarOverlay } from "./sidebarOverlay";
 import { PanelIcon, TopBar } from "./topBar";
 import type { useDetailsColumn } from "./useDetailsColumn";
-import { useDockedRail } from "./useDockedRail";
 import { useSidebarHotkey } from "./useSidebarHotkey";
 import { useSidebarOverlay } from "./useSidebarOverlay";
 import { hasConversationPanes } from "./windowView";
 
 /** Props for the wide window's frame, which the Shell hands it once it knows the window is wide. */
-export type WideShellProps = Omit<ShellProps, "details" | "rightPanel"> & {
+export type WideShellProps = Omit<ShellProps, "details" | "dispatch" | "rightPanel"> & {
   /** Whether the page behind the app is cleared so the theme's Custom backdrop shows. */
   readonly clearGround: boolean;
   readonly column: ReturnType<typeof useDetailsColumn>;
@@ -40,7 +42,6 @@ export function WideShell({
   clearGround,
   client,
   column,
-  dispatch,
   isWorkshopOpen,
   location,
   onOpenArchive,
@@ -61,16 +62,32 @@ export function WideShell({
   const islands = useIslandFrame();
   const gap = islands?.gap ?? 0;
   const { isPinned, mode, side } = useSidebarPreference();
-  const placement = sidebarPlacementOf({ isPinned, mode });
+  // The columns are the wide window (realm-workspaces, task 09), so the shell follows the plan's sidebar answer:
+  // below 1400 px the sidebar is tucked whatever the rail was, and a docked one takes the plan's width and gap.
+  // The rail's hidden state and width live in a store the column host reads too, so both plan from one answer.
+  const rail = useRailState();
+  const { isHidden } = rail;
+  const { isVisible: isQuickOpenShown, onClose: closeQuickOpen, onOpen: openQuickOpen } = quickOpen;
+  const { isSidebarShownDocked, sidebarWidth: clampedRailWidth } = sidebarInputOf({
+    isPinned,
+    mode,
+    rail,
+    windowWidth: width,
+  });
+  const sidebarAnswer = shellSidebarOf({
+    islandGap: gap,
+    isSidebarShownDocked,
+    railWidth: clampedRailWidth,
+    windowWidth: width,
+  });
+  const placement = width < dockFrom ? "floating" : sidebarPlacementOf({ isPinned, mode });
   // The overlay's own pointer, button and key rules apply in both of its states; a pinned sidebar stands in the frame.
   const isOverlay = mode === "overlay";
   const isFloating = placement === "floating";
   const togglePin = useCallback(() => chooseSidebarPinned(!isPinned), [isPinned]);
-  const { isHidden, toggle } = useDockedRail();
-  const [storedRailWidth, setRailWidth] = useState(readRailWidth);
-  const { isVisible: isQuickOpenShown, onClose: closeQuickOpen, onOpen: openQuickOpen } = quickOpen;
   // Held to a quarter of the window again whenever the window changes size; the remembered width stays as dragged.
-  const railWidth = clampRailWidth(storedRailWidth, width);
+  const railWidth = sidebarAnswer.isDocked ? sidebarAnswer.sidebarWidth : clampedRailWidth;
+  const frameGap = sidebarAnswer.gap;
   const overlay = useSidebarOverlay({ isEnabled: isFloating, panelWidth: railWidth, side, windowWidth: width });
   const { ritualForm } = location;
   const { close: closeSidebar } = overlay;
@@ -116,7 +133,9 @@ export function WideShell({
     () => (isOverlay ? { isPinned, onToggle: togglePin, side } : undefined),
     [isOverlay, isPinned, side, togglePin],
   );
-  useSidebarHotkey(isOverlay ? togglePin : toggle);
+  // Below 1400 px the key floats the sidebar, which has no other button; from there it pins or hides the rail.
+  const hotkeyActions = { "toggle-floating": overlay.toggle, "toggle-pin": togglePin, "toggle-rail": toggleDockedRail };
+  useSidebarHotkey(hotkeyActions[sidebarHotkeyOf({ mode, windowWidth: width })]);
   const { companionDock, isCompanionShown, pillId, questWidth } = column;
   // A docked or pinned sidebar stands in the frame, at the left, or at the window's right edge when pinned there.
   const hasLeftRail = placement === "docked" ? !isHidden : placement === "pinned" && side === "left";
@@ -137,11 +156,11 @@ export function WideShell({
         leastWidth={minRailWidth}
         onChange={(next) => {
           overlay.setIsResizing(true);
-          setRailWidth(next);
+          railStore.dragWidth(next);
         }}
         onRelease={(next) => {
           overlay.setIsResizing(false);
-          rememberRailWidth(next);
+          railStore.keepWidth(next);
         }}
         side={side === "left" ? "end" : "start"}
         width={railWidth}
@@ -158,12 +177,17 @@ export function WideShell({
               <QuestTabButtonContext.Provider value={column.questTabButton}>
                 <View style={[local.window, (islands !== null || clearGround) && local.islandWindow]}>
                   <TopBar details={null} sidebar={topBarSidebar} />
-                  <View style={[local.body, islands !== null && { gap, paddingBottom: gap, paddingHorizontal: gap }]}>
+                  <View
+                    style={[
+                      local.body,
+                      islands !== null && { gap: frameGap, paddingBottom: frameGap, paddingHorizontal: frameGap },
+                    ]}
+                  >
                     <View
                       style={[
                         local.frame,
                         clearGround && local.islandWindow,
-                        islands !== null && [local.islandFrame, { gap }],
+                        islands !== null && [local.islandFrame, { gap: frameGap }],
                       ]}
                     >
                       {hasLeftRail && sidebar}
@@ -171,8 +195,8 @@ export function WideShell({
                         <EdgeResizer
                           label="Resize the sidebar"
                           leastWidth={minRailWidth}
-                          onChange={setRailWidth}
-                          onRelease={rememberRailWidth}
+                          onChange={railStore.dragWidth}
+                          onRelease={railStore.keepWidth}
                           side="end"
                           width={railWidth}
                           windowWidth={width}
@@ -182,10 +206,10 @@ export function WideShell({
                         <Pressable
                           accessibilityLabel={isHidden ? "Show sidebar (⌘B)" : "Hide sidebar (⌘B)"}
                           accessibilityRole="button"
-                          onPress={toggle}
+                          onPress={toggleDockedRail}
                           style={({ pressed }) => [
                             local.handle,
-                            isHidden ? local.handleTab : { left: railWidth + gap / 2 - handleSize / 2 },
+                            isHidden ? local.handleTab : { left: railWidth + frameGap / 2 - handleSize / 2 },
                             pressed && local.handlePressed,
                           ]}
                         >
@@ -202,7 +226,9 @@ export function WideShell({
                         onPress={column.toggleColumn}
                         style={({ pressed }) => [
                           local.handle,
-                          column.isColumnOpen ? { right: questWidth + gap * 1.5 - handleSize / 2 } : local.endHandleTab,
+                          column.isColumnOpen
+                            ? { right: questWidth + frameGap * 1.5 - handleSize / 2 }
+                            : local.endHandleTab,
                           pressed && local.handlePressed,
                         ]}
                       >
@@ -216,8 +242,8 @@ export function WideShell({
                         <EdgeResizer
                           label="Resize the sidebar"
                           leastWidth={minRailWidth}
-                          onChange={setRailWidth}
-                          onRelease={rememberRailWidth}
+                          onChange={railStore.dragWidth}
+                          onRelease={railStore.keepWidth}
                           side="start"
                           width={railWidth}
                           windowWidth={width}
@@ -227,7 +253,6 @@ export function WideShell({
                     {isFloating && floatingSidebar}
                     <DesktopQuickOpen
                       client={client}
-                      dispatch={dispatch}
                       isVisible={isQuickOpenShown}
                       location={location}
                       onClose={closeQuickOpen}

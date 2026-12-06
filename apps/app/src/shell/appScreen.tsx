@@ -1,5 +1,5 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
-import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { type ChronicleTarget, ChronicleTargetContext } from "../conversation/chronicleTarget";
 import type { QuestTabMemory } from "../conversation/questTabMemory";
@@ -14,13 +14,13 @@ import { UsageScreen } from "../usage";
 import { ArchiveScreen } from "./archivePage";
 import type { ChannelTabMemory } from "./channelPane";
 import { ChronicleActivity } from "./chronicleActivity";
+import { ColumnHost } from "./columns";
 import { HomeScreen } from "./homeScreen";
 import type { QuestOrigin } from "./location";
 import { NarrowAppScreen } from "./narrowAppScreen";
-import { PaneHost } from "./paneHost";
 import type { Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
-
+import { useHomeChannel } from "./useHomeChannel";
 import type { windowViewOf } from "./windowView";
 
 /** Derived view of the window's active destination, open conversation, and covering layers. */
@@ -32,19 +32,14 @@ export interface Navigation {
   /** Closes the Ritual form covering the conversation area, going back to what showed beneath it. */
   closeRitualForm: () => void;
   goTo: (place: Place) => void;
-  /** Told that the panes have taken the request to open a thread into a new split. */
-  handlePaneSplit: () => void;
-  openChannel: (listing: OutpostListing | null) => void;
+  /** Opens an Outpost's channel; `shouldRevealChannel` says the window pointed at the channel itself (task 07). */
+  openChannel: (listing: OutpostListing | null, shouldRevealChannel?: boolean) => void;
   /** Opens a quest; the origin says where its Back returns in a narrow window. */
   openMission: (id: MissionId, origin?: QuestOrigin) => void;
   /** Goes to a quest's parent view: its outpost's channel, or the home screen for a quest in no outpost. */
   openParent: (quest: { workspaceId: string | null; workspaceName: string | null }) => void;
   /** Opens a quest's errand; the origin says where its Back returns in a narrow window. */
   openThread: (missionId: MissionId, threadId: ThreadId, origin?: QuestOrigin) => void;
-  /** Opens a quest's errand into a new split beside the pane in use. */
-  openThreadInSplit: (missionId: MissionId, threadId: ThreadId) => void;
-  /** Brings back the pane the open quest closed last. */
-  reopenClosedPane: () => void;
   selectMission: (id: MissionId | null) => void;
   selectThread: (id: ThreadId | null) => void;
   setErrandStarter: (isOpen: boolean) => void;
@@ -99,29 +94,22 @@ function AppScreenContent({
   view: Destination;
   onTarget: (missionId: MissionId, target: ChronicleTarget | null) => void;
 }) {
-  // Whether the outpost's channel is open, as its own screen or as a pane: a quest opened next keeps it open.
-  const isChannelOpen = useRef(false);
-  const { openMission, place } = view;
-  useEffect(() => {
-    // The Workshop parks what is under it, so only a screen the owner left for another place closes the channel.
-    if (openMission === null && place !== "Settings") isChannelOpen.current = place === "Channel";
-  }, [openMission, place]);
   // The tab the channel's pane showed: the panes remount for each quest, and the channel stays on its tab.
   const channelTab: ChannelTabMemory = useRef(null);
   // Likewise the tab a quest's pane showed: the next quest opens on it, so Errands can be browsed quest by quest.
   const questTab: QuestTabMemory = useRef(null);
-  const setChannelOpen = useCallback((isOpen: boolean) => {
-    isChannelOpen.current = isOpen;
-  }, []);
-  // A narrow window has no sidebar and shows a quest as one conversation at a time; a wide one shows panes.
+  // A narrow window has no sidebar and shows a quest as one conversation at a time; a wide one shows the columns.
   const hasPanes = useHasSidebar();
-  // A place the side menu opened goes back to the Chronicle; a wide window has the Home screen to go back to.
+  // The channel the wide window's Home stands on: the last Outpost this device showed, else the Borderlands (task 09).
+  const homeChannel = useHomeChannel(client, hasPanes);
+  // A place the side menu opened goes back to the Chronicle; a wide window goes back to Home, which is the columns.
   const leave = () => navigation.goTo(hasPanes ? "Home" : "Chronicle");
   const home = <HomeScreen client={client} onOpen={navigation.openMission} />;
   const chronicle = (
     <ChronicleActivity
       client={client}
-      onOpenChannel={navigation.openChannel}
+      // A Chronicle row that opens a channel points at it, so it shows even when its Outpost was left with it folded.
+      onOpenChannel={(outpost) => navigation.openChannel(outpost, true)}
       onOpenMission={(missionId, target) => {
         onTarget(missionId, target);
         navigation.openMission(missionId, "chronicle");
@@ -136,8 +124,8 @@ function AppScreenContent({
     Archived: <ArchiveScreen client={client} onOpen={navigation.openMission} />,
     Channel: home,
     Chronicle: chronicle,
-    // The phone's first screen is its Chronicle tab (CHG-0761); the Home screen's start button is the wide window's.
-    Home: hasPanes ? home : chronicle,
+    // The phone's first screen is its Chronicle tab (CHG-0761); the wide window's Home is the columns (task 09).
+    Home: chronicle,
     Lore: <LoreScreen client={client} onBack={leave} threadId={null} title="All lore" />,
     Reserves: <UsageScreen client={client} />,
     Settings: view.isPermissionsOpen ? (
@@ -167,6 +155,7 @@ function AppScreenContent({
     view.openMission === null
       ? view.parkedQuest
       : {
+          errandOpenCount: view.errandOpenCount,
           errandsRequest: view.errandsRequest,
           openCount: view.openCount,
           openMission: view.openMission,
@@ -180,34 +169,34 @@ function AppScreenContent({
     () => (channelName === undefined ? undefined : { id: channelId ?? null, name: channelName }),
     [channelId, channelName],
   );
-  if ((quest !== null || channel !== null) && hasPanes) {
+  // The Workshop parks what stands under it; the Ritual form covers the conversation area the same way (CHG-0643).
+  // The wide window's Home is the columns, on the last Outpost's channel, else the Borderlands (task 09).
+  const isParked = view.place !== "Channel" && view.place !== "Home" && view.openMission === null;
+  const isHostHidden = isParked || view.ritualForm !== null;
+  const standsOnColumns = quest !== null || channel !== null || view.place === "Home";
+  if (standsOnColumns && hasPanes) {
     // One host for the channel alone and for the channel beside a quest, so a quest opening or closing never remounts the
-    // channel's pane. The Workshop covers the whole content area, and the panes wait beneath it as they were, then come
-    // back (CHG-0563).
-    const isParked = view.place !== "Channel" && view.openMission === null;
+    // channel's column. The Workshop covers the whole content area, and the columns wait beneath it as they were, then
+    // come back (CHG-0563).
     return (
       <>
-        <View style={isParked || view.ritualForm !== null ? local.parked : local.fill}>
+        <View style={isHostHidden ? local.parked : local.fill}>
           <CompanionDockActions.Provider value={null}>
-            <PaneHost
+            <ColumnHost
+              channelRequest={view.channelRequest}
               client={client}
+              errandOpenCount={quest?.errandOpenCount ?? 0}
               errandsRequest={quest?.errandsRequest ?? null}
-              isChannelOpen={isChannelOpen.current || quest === null}
-              // The Ritual form hides the panes too, and a reply nobody can see must stay unread.
-              isParked={isParked || view.ritualForm !== null}
-              listedChannel={listedChannel}
+              isParked={isHostHidden}
+              listedChannel={quest === null && channel === null ? homeChannel : listedChannel}
               missionId={quest?.openMission ?? null}
-              onChannelOpen={setChannelOpen}
               onOpenErrand={navigation.openThread}
               onOpenMission={navigation.openMission}
               onOpenThread={navigation.selectThread}
-              onSplitHandled={navigation.handlePaneSplit}
               openCount={quest?.openCount ?? 0}
               openThread={quest?.openThread ?? null}
-              pendingPaneSplit={view.pendingPaneSplit}
               questsRequest={quest === null ? (channel?.questsRequest ?? null) : null}
               questTabMemory={questTab}
-              reopenPaneCount={view.reopenPaneCount}
               tabMemory={channelTab}
             />
           </CompanionDockActions.Provider>

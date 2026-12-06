@@ -17,7 +17,6 @@ import { consumptionOf } from "./consumption.ts";
 import { emptyQuestCondition } from "./emptyQuest.ts";
 import { lastSampleOf, replyCountOf } from "./exchangeSamples.ts";
 import { questStateOf, threadStatesOf } from "./missionStates.ts";
-import { shownQuestPinOf } from "./pins.ts";
 import {
   isNotArchivedErrandOf,
   isNotBeingDeletedOf,
@@ -53,7 +52,6 @@ type MissionRow = {
   workspaceId: string | null;
   workspaceName: string | null;
   realmId: string;
-  pinnedAt: number | null;
   lastOwnerText: string | null;
   lastReplyText: string | null;
   replyCount: number;
@@ -93,7 +91,6 @@ const summaryOf = (row: MissionRow): MissionSummary => {
     lastActivityAt: row.lastActivityAt,
     lastExchange: { owner: row.lastOwnerText, reply: row.lastReplyText },
     model: row.model,
-    pinnedAt: row.pinnedAt,
     prompt: promptOf(row),
     realmId: RealmId.make(row.realmId),
     replyCount: row.replyCount,
@@ -132,7 +129,7 @@ const missionRowsOf = (sql: SqlClient.SqlClient, where: Statement.Fragment) =>
       ${sql.literal(consumptionColumns)},
       m.budget_cost AS budgetCost, m.budget_tokens AS budgetTokens, COALESCE(SUM(${sql.literal(costSum)}), 0) AS spentCost,
       COALESCE(SUM(${sql.literal(tokenSum)}), 0) AS spentTokens,
-      w.id AS workspaceId, w.name AS workspaceName, m.realm_id AS realmId, ${shownQuestPinOf(sql)} AS pinnedAt,
+      w.id AS workspaceId, w.name AS workspaceName, m.realm_id AS realmId,
       ${sql.literal(lastSampleOf("top.id", "user"))} AS lastOwnerText, ${sql.literal(lastSampleOf("top.id", "agent"))} AS lastReplyText,
       ${sql.literal(replyCountOf("top"))} AS replyCount,
       r.id AS ritualId, r.is_on AS ritualIsOn, r.last_run_at AS ritualLastRunAt, r.last_run_state AS ritualLastRunState,

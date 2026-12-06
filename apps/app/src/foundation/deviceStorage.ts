@@ -11,6 +11,12 @@ export type DeviceStorage = {
 /** The text of a record in the browser's local storage, null where there is none; throws when the read is refused. */
 export const readDeviceItem = (key: string): string | null => globalThis.localStorage?.getItem(key) ?? null;
 
+/** Writes a record in the browser's local storage; throws when the store refuses or is absent. */
+export const writeDeviceItem = (key: string, value: string): void => {
+  if (globalThis.localStorage === undefined) throw new Error("Storage is unavailable.");
+  globalThis.localStorage.setItem(key, value);
+};
+
 /** The browser's local storage, or nothing kept where it is missing or refuses. */
 export const deviceStorage: DeviceStorage = {
   getItem: (key) => {

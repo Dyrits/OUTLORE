@@ -18,10 +18,6 @@ export const recentQuestIdsOf = (
   return recentIds.filter((questId) => listed.has(questId));
 };
 
-/** The most recent quest to reopen, which is never the quest already open; null when there is none. */
-export const reopenableQuestIdOf = (recentIds: ReadonlyArray<string>, openQuestId: string | null): string | null =>
-  recentIds.find((questId) => questId !== openQuestId) ?? null;
-
 /** What the phone's Quick open sheet can ask of the app around it. */
 export type PhoneQuickOpenHost = {
   readonly cards: ReadonlyArray<RealmCard>;
@@ -32,7 +28,6 @@ export type PhoneQuickOpenHost = {
   readonly onOpenOutpostChooser: () => void;
   readonly onOpenQuestInRealm: (missionId: MissionId, realmId: RealmId) => void;
   readonly onPlace: (place: Place) => void;
-  readonly onReopenRecent: () => void;
   readonly onStartQuest: () => void;
   readonly switchRealm: (card: RealmCard) => void;
 };
@@ -55,7 +50,6 @@ export const phoneQuickOpenRunnersOf = (host: PhoneQuickOpenHost): QuickOpenRunn
     "open-chronicle": () => host.onPlace("Chronicle"),
     "open-lore": () => host.onPlace("Lore"),
     "open-workshop": () => host.onPlace("Settings"),
-    "reopen-pane": host.onReopenRecent,
   } satisfies Record<QuickOpenActionId, () => void>;
   // The sheet is given no errands to search and never chooses an Outpost, so those commands do not reach it.
   const unreached = () => {};
@@ -65,7 +59,6 @@ export const phoneQuickOpenRunnersOf = (host: PhoneQuickOpenHost): QuickOpenRunn
       leaveFor(() => host.onOpenChannel({ id: outpostId, name: outpostTitle })),
     openErrand: unreached,
     openQuest: ({ missionId }) => leaveFor(() => host.onOpenMission(MissionId.make(missionId))),
-    splitErrand: unreached,
     startQuestInOutpost: unreached,
     switchHostRealm: ({ hostId, realmId }) => leaveForRealm(hostId, realmId, host.switchRealm),
     switchToRealmQuest: ({ missionId, realmId }) =>

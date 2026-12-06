@@ -1,6 +1,6 @@
 # 05 · The errand panel: the open quest's errands, or one opened in place
 
-Status: **Proposed, awaiting the owner's approval.**
+Status: **Approved by the owner on 2026-12-04 (CHG-0957).**
 Batch 1 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Balanced**.
 Blocked by: Task 03.
@@ -8,11 +8,12 @@ Do not run at the same time as: 04 (same two conversation files).
 
 ## Outcome
 
-A component lists the open quest's errands and Ritual runs by status and opens one in place with a back arrow, mark Fulfilled, menu, expand and close. Switching errands changes only this panel. Built and tested, not mounted.
+A component lists the open quest's errands and Ritual runs by status and opens one in place with a back arrow, mark Fulfilled and menu. List and open errand have Close, and Expand and Fold when the host offers them. Switching errands changes only this panel. Built and tested, not mounted.
 
 ## Source
 
 - Specification lines 89, 95, 97 (no button makes an errand).
+- Specification, [Folding and notches](../specifications.md#folding-and-notches), Fold and notches.
 - Blueprint, Batch 1, **Errand column** and **States**.
 
 Specification line numbers are those of [the specification](../specifications.md) at commit `4d1bf6b4`; they still hold in the current file, which is the one to read.
@@ -25,11 +26,12 @@ Specification line numbers are those of [the specification](../specifications.md
 
 ## Decisions already taken
 
-- Props: `{client, missionId: MissionId | null, threadId: ThreadId | null, onOpenThread(threadId), onBack(), onClose(), onToggleExpand(), isExpanded, onOpenMission(id)}`.
+- Props: `{client, missionId: MissionId | null, threadId: ThreadId | null, onOpenThread(threadId), onBack(), onClose(), onFold?(), onExpand?(), onOpenMission(id)}`.
 - Rows: every errand of the quest, older nested ones included, Ritual runs included; asides count as errands; Companion threads never appear. Row: `{id, title, status: thread.shownState, news: thread.lastExchange.reply, at: thread.lastActivityAt}`; archived errands are status Archived.
 - Texts: `missionId` null -> `Open a quest to see its errands.`; no errand -> `No errand yet. Ask the quest to start one.`
 - No button creates an errand. The errand's composer stays for now (task 38 removes it).
-- Open errand: `PaneThread` with `leading` back button `Back to the errand list`, chrome expand and close (`Expand the errand panel`, `Close the errand panel`).
+- Open errand: `PaneThread` with `leading` back button `Back to the errand list`, chrome = the column buttons.
+- Column buttons, in this order, at the head of the list and of an open errand: `ExpandPaneButton` (`ui/questHeaderButtons.tsx`) when `onExpand` is given; `FoldPaneButton` labelled `Fold the errand` when `onFold` is given; a close button labelled `Close the errand panel`, always. The component never decides whether Expand or Fold show.
 - Errand that no longer exists: call `onBack()`.
 
 ## Do not touch
@@ -40,6 +42,7 @@ Specification line numbers are those of [the specification](../specifications.md
 
 - `bun run typecheck`
 - `bun run test apps/app/test/shell/errandColumn.test.ts`
+- A test shows: without `onFold` and `onExpand` only Close is drawn, in the list and in an open errand; with them, all three.
 - `bunx biome check apps/app/src/shell/columns apps/app/test/shell/errandColumn.test.ts`
 
 On the live development app:

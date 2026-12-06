@@ -1,10 +1,10 @@
-import type { MissionId, Ritual } from "@outlore/contracts";
+import type { MissionId, Ritual, WorkspaceId } from "@outlore/contracts";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { RitualForm } from "./ritualForm";
-import type { RitualFormTarget } from "./ritualFormNavigation";
+import { type RitualFormTarget, ritualFormKeyOf } from "./ritualFormNavigation";
 import { useRitualStyles } from "./ritualStyles";
 
 /**
@@ -62,7 +62,12 @@ function RitualFormBody({
   onOpened: (missionId: MissionId) => void;
   ritual: Ritual | null;
   /** Where a new Ritual begins, or null for the edit's own saved outpost. */
-  target: { kind: "create"; originMissionId: MissionId | null; outpostPath: string | null } | null;
+  target: {
+    kind: "create";
+    originMissionId: MissionId | null;
+    outpostId: WorkspaceId | null;
+    outpostPath: string | null;
+  } | null;
 }) {
   const styles = useStyles();
   const ritualStyles = useRitualStyles();
@@ -75,7 +80,9 @@ function RitualFormBody({
       </View>
       <RitualForm
         client={client}
+        initialOutpostId={target?.outpostPath === null ? (target?.outpostId ?? null) : null}
         initialWorkspacePath={target?.outpostPath ?? null}
+        key={ritualFormKeyOf(ritual?.id ?? null, target)}
         onCancel={onClose}
         onDone={onOpened}
         originMissionId={target?.originMissionId ?? null}

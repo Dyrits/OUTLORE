@@ -29,6 +29,18 @@ describe("opening the window", () => {
 });
 
 describe("navigating the window", () => {
+  it("asks the channel's place afresh each time the owner presses an Outpost or something points at the channel", () => {
+    const listing = { id: "outpost", name: "Outpost" };
+    const pressed = navigate(initialLocation(null), { listing, type: "channel" });
+    expect(windowViewOf(pressed).channelRequest).toEqual({ isPointingAtChannel: false });
+    const pointed = navigate(pressed, { listing, shouldRevealChannel: true, type: "channel" });
+    expect(pointed.channelRequest).toEqual({ isPointingAtChannel: true });
+    expect(pointed.channelRequest).not.toBe(pressed.channelRequest);
+    // Any other navigation clears the request, so the channel is not pointed at by what followed it.
+    const opened = navigate(pointed, { id: quest, type: "quest" });
+    expect(opened.channelRequest).toBeNull();
+  });
+
   it("returns from a channel quest to the same outpost and Quests request", () => {
     const listing = { id: "outpost", name: "Outpost" };
     const channel = navigate(initialLocation(null), { listing, shouldShowQuests: true, type: "channel" });
@@ -207,10 +219,15 @@ describe("the Ritual form over the conversation area", () => {
   it("covers a quest without leaving it, and Back returns to the same panes", () => {
     const inQuest = navigate(initialLocation(null), { id: quest, type: "quest" });
     const covered = navigate(inQuest, {
-      target: { kind: "create", originMissionId: quest, outpostPath: null },
+      target: { kind: "create", originMissionId: quest, outpostId: null, outpostPath: null },
       type: "ritualForm",
     });
-    expect(covered.ritualForm).toEqual({ kind: "create", originMissionId: quest, outpostPath: null });
+    expect(covered.ritualForm).toEqual({
+      kind: "create",
+      originMissionId: quest,
+      outpostId: null,
+      outpostPath: null,
+    });
     // The quest stays open beneath the form, so its panes wait as they were and keep their state.
     expect(covered.openMission).toBe(quest);
     const back = navigate(covered, { target: null, type: "ritualForm" });
@@ -221,7 +238,7 @@ describe("the Ritual form over the conversation area", () => {
 
   it("closes with a destination, so a saved Ritual replaces the form with its conversation", () => {
     const covered = navigate(navigate(initialLocation(null), { id: quest, type: "quest" }), {
-      target: { kind: "create", originMissionId: null, outpostPath: "/outpost" },
+      target: { kind: "create", originMissionId: null, outpostId: null, outpostPath: "/outpost" },
       type: "ritualForm",
     });
     const saved = navigate(covered, { id: ritual, type: "quest" });
@@ -232,11 +249,16 @@ describe("the Ritual form over the conversation area", () => {
   it("closes the side menu it was opened from, as any newly opened screen's own coverings", () => {
     const menu = navigate(initialLocation(null), { isOpen: true, type: "menu" });
     const covered = navigate(menu, {
-      target: { kind: "create", originMissionId: null, outpostPath: null },
+      target: { kind: "create", originMissionId: null, outpostId: null, outpostPath: null },
       type: "ritualForm",
     });
     expect(covered.isMenuOpen).toBe(false);
-    expect(windowViewOf(covered).ritualForm).toEqual({ kind: "create", originMissionId: null, outpostPath: null });
+    expect(windowViewOf(covered).ritualForm).toEqual({
+      kind: "create",
+      originMissionId: null,
+      outpostId: null,
+      outpostPath: null,
+    });
   });
 });
 
@@ -265,58 +287,5 @@ describe("restoring a location", () => {
   it("shows exactly the location it is given", () => {
     const left = navigate(initialLocation(null), { id: quest, type: "quest" });
     expect(navigate(initialLocation(null), { location: left, type: "restore" })).toBe(left);
-  });
-  it("drops a split the panes never opened when the location comes back", () => {
-    const withSplit = navigate(initialLocation(null), {
-      id: thread,
-      missionId: quest,
-      shouldSplitPane: true,
-      type: "thread",
-    });
-    expect(windowViewOf(withSplit).pendingPaneSplit).toBe(thread);
-    expect(navigate(initialLocation(null), { location: withSplit, type: "restore" }).pendingPaneSplit).toBeNull();
-  });
-});
-
-describe("asking the panes to open a thread in a new split", () => {
-  it("keeps the split ask until the panes open it, and clears it then", () => {
-    const split = navigate(initialLocation(null), {
-      id: thread,
-      missionId: quest,
-      shouldSplitPane: true,
-      type: "thread",
-    });
-    expect(windowViewOf(split).pendingPaneSplit).toBe(thread);
-    expect(windowViewOf(navigate(split, { type: "paneSplitHandled" })).pendingPaneSplit).toBeNull();
-  });
-
-  it("clears the split ask when another thread opens without it or another destination is chosen", () => {
-    const split = navigate(initialLocation(null), {
-      id: thread,
-      missionId: quest,
-      shouldSplitPane: true,
-      type: "thread",
-    });
-    const opened = navigate(split, { id: thread, missionId: quest, type: "thread" });
-    expect(opened.pendingPaneSplit).toBeNull();
-    const again = navigate(opened, {
-      id: thread,
-      missionId: quest,
-      shouldSplitPane: true,
-      type: "thread",
-    });
-    expect(navigate(again, { place: "Chronicle", type: "place" }).pendingPaneSplit).toBeNull();
-  });
-});
-
-describe("asking the panes to reopen the last closed one", () => {
-  it("raises a count the panes watch", () => {
-    const asked = navigate(initialLocation(null), { type: "reopenPane" });
-    expect(windowViewOf(asked).reopenPaneCount).toBe(1);
-  });
-
-  it("does not ask again when a Realm's location is restored", () => {
-    const asked = navigate(initialLocation(null), { type: "reopenPane" });
-    expect(navigate(asked, { location: initialLocation(null), type: "restore" }).reopenPaneCount).toBe(1);
   });
 });

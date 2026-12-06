@@ -52,7 +52,6 @@ const workspaceChoice = (id: string, name: string, pinnedAt: number | null = nul
 const missionFixture = (
   id: string,
   title: string,
-  pinnedAt: number | null,
   outpost: { readonly id: string; readonly name: string } | null,
   lastActivityAt: number,
 ): MissionSummary => ({
@@ -65,7 +64,6 @@ const missionFixture = (
   lastActivityAt,
   lastExchange: { owner: null, reply: null },
   model: "default",
-  pinnedAt,
   prompt: null,
   ritual: null,
   runningCount: 0,
@@ -179,16 +177,17 @@ describe("rendering the Realm sidebar", () => {
       ),
     );
 
-  it("renders Needs you, Running, Pinned rows, Outposts with +N, and omits unpinned quests at rest", () => {
+  it("renders Needs you, Running and the Outposts line with +N, and no quest outside its activity row", () => {
     const activity: RealmActivity = {
       needsYou: [activityRow("m-attn", "Approve release notes", "Attention", now - 5 * 60_000)],
       running: [
         activityRow("m-run", "Index search tables", "Underway", now - 2 * 60_000, { id: "outpost-1", name: "Core" }, 3),
       ],
     };
+    // Quests are not pinned (realm-workspaces): the sidebar lists none of the Realm's quests outside its activity rows.
     const missions: ReadonlyArray<MissionSummary> = [
-      missionFixture("m-pin", "Architecture roadmap", now - 5_000, { id: "outpost-1", name: "Core" }, now - 10_000),
-      missionFixture("m-rest", "Quiet backlog quest", null, { id: "outpost-2", name: "Docs" }, now - 20_000),
+      missionFixture("m-core", "Architecture roadmap", { id: "outpost-1", name: "Core" }, now - 10_000),
+      missionFixture("m-rest", "Quiet backlog quest", { id: "outpost-2", name: "Docs" }, now - 20_000),
     ];
     const outposts: ReadonlyArray<WorkspaceChoice> = [
       workspaceChoice("outpost-1", "Core", now - 1_000),
@@ -204,7 +203,6 @@ describe("rendering the Realm sidebar", () => {
       chronicleAttentionCount: 4,
       missions,
       outposts,
-      selectedMissionId: missionId("m-pin"),
       selectedThreadId: threadId("thread-m-run"),
       usageSlot: createElement("span", null, "UsageRingSlot"),
     });
@@ -225,9 +223,6 @@ describe("rendering the Realm sidebar", () => {
       'aria-label="Index search tables, Underway, Core, 2 minutes ago, 3 errands"',
       "Core · 2 minutes ago",
       "3 errands",
-      "Pinned",
-      "Architecture roadmap",
-      'aria-label="Architecture roadmap, Resting, Core"',
       "Outposts",
       "+2",
       "CrestPillSlot",
@@ -235,60 +230,9 @@ describe("rendering the Realm sidebar", () => {
     ]) {
       expect(markup).toContain(expected);
     }
+    expect(markup).not.toContain("Pinned");
+    expect(markup).not.toContain("Architecture roadmap");
     expect(markup).not.toContain("Quiet backlog quest");
-
-    let sidebarTree: ReactNode = null;
-    renderToStaticMarkup(
-      createElement(
-        ThemeProvider,
-        null,
-        createElement(() => {
-          sidebarTree = RealmSidebar({
-            activity,
-            hostName: "Studio Mac",
-            missions,
-            now,
-            onNewQuestInOutpost: noop,
-            onOpenArchive: noop,
-            onOpenBorderlands: noop,
-            onOpenChannel: noop,
-            onOpenChronicle: noop,
-            onOpenLore: noop,
-            onOpenMission: noop,
-            onOpenQuickOpen: noop,
-            onOpenRow: noop,
-            onOpenWorkshop: noop,
-            outposts,
-            realmName: "Iskios",
-            selectedMissionId: missionId("m-pin"),
-            selectedThreadId: threadId("thread-m-run"),
-          });
-          return null;
-        }),
-      ),
-    );
-    const pinnedSection = findAll(sidebarTree, (props) => "selectedMissionId" in props && "missions" in props)[0];
-    expect(pinnedSection).toBeDefined();
-    let pinnedTree: ReactNode = null;
-    if (pinnedSection !== undefined) {
-      const PinnedComponent = pinnedSection.type as (props: unknown) => ReactNode;
-      renderToStaticMarkup(
-        createElement(
-          ThemeProvider,
-          null,
-          createElement(() => {
-            pinnedTree = PinnedComponent(pinnedSection.props);
-            return null;
-          }),
-        ),
-      );
-    }
-    const pinRows = findAll(pinnedTree, (props) => "mission" in props && "isSelected" in props);
-    expect(pinRows.map((row) => (row.props as { mission: MissionSummary }).mission.title)).toContain(
-      "Architecture roadmap",
-    );
-    const selectedPin = pinRows.find((row) => (row.props as { isSelected: boolean }).isSelected);
-    expect((selectedPin?.props as { mission: MissionSummary } | undefined)?.mission.title).toBe("Architecture roadmap");
 
     let activityTree: ReactNode = null;
     renderToStaticMarkup(
@@ -341,10 +285,9 @@ describe("rendering the Realm sidebar", () => {
 
   it("shows a quiet hint for each empty section instead of hiding its label", () => {
     const markup = renderSidebar();
-    for (const heading of ["Needs you", "Running", "Pinned", "Outposts"]) expect(markup).toContain(heading);
+    for (const heading of ["Needs you", "Running", "Outposts"]) expect(markup).toContain(heading);
     expect(markup).toContain("Nothing waits.");
     expect(markup).toContain("Nothing runs.");
-    expect(markup).toContain("Nothing pinned.");
   });
 
   it("keeps the Outposts line with the Borderlands and Rituals chips even when the Realm has no Outpost", () => {
@@ -355,12 +298,6 @@ describe("rendering the Realm sidebar", () => {
     // The Outposts line carries no page shortcuts anymore: Lore and the Archive live on the Workshop's menu.
     expect(markup).not.toContain('aria-label="Lore"');
     expect(markup).not.toContain('aria-label="Archive"');
-  });
-
-  it("offers to unpin a pinned quest only when it is told how", () => {
-    const pinned = [missionFixture("m-pin", "Roadmap", 5, null, 1)];
-    expect(renderSidebar({ missions: pinned })).not.toContain("Unpin Roadmap");
-    expect(renderSidebar({ missions: pinned, onUnpinQuest: noop })).toContain('aria-label="Unpin Roadmap"');
   });
 
   it("says when the host of the Realm is unreachable", () => {
