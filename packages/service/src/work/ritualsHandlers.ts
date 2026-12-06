@@ -1,10 +1,17 @@
 import type { CreateRitual } from "@outlore/contracts";
 import { Effect } from "effect";
+import { invalid } from "../core/index.ts";
 import type { HandlerDependencies, OwnerHandlers } from "./requestContext.ts";
 import { validateScope } from "./ritualScope.ts";
 import { createRitual, deleteRitual, listRituals, readRitual, updateRitual } from "./ritualStore.ts";
 import { runRitual } from "./rituals.ts";
 import { findFolderOutpost } from "./workspaces.ts";
+
+/** Refuses a creation that names both an Outpost by id and a folder path when no origin quest settles placement. */
+const validatePlacement = (create: typeof CreateRitual.Type) =>
+  create.originMissionId === undefined && create.outpostId !== undefined && create.workspacePath !== null
+    ? invalid("Choose either an Outpost by id or a folder path, not both.")
+    : Effect.void;
 
 /** The Realm a request for a new Ritual names, or null when it names none, names an Outpost by id, or its folder is already an Outpost: its own Realm then applies. */
 const readNamedRealm = Effect.fnUntraced(function* (create: typeof CreateRitual.Type) {
@@ -21,22 +28,24 @@ export const ritualsHandlers = ({ commands }: Pick<HandlerDependencies, "command
         commands.once(
           create.requestId,
           create._tag,
-          Effect.flatMap(Effect.all([validateScope(create.scope ?? []), readNamedRealm(create)]), ([scope, realmId]) =>
-            createRitual({
-              fallbacks: create.fallbacks,
-              instruction: create.instruction,
-              // The origin quest, when there is one, names the outpost the Ritual lives in (rituals, Creation).
-              originMissionId: create.originMissionId ?? null,
-              outpost: create.outpost ?? null,
-              // The Outpost the Ritual's channel named by id, when it has no folder to name; the origin quest still wins.
-              outpostId: create.outpostId ?? null,
-              primary: create.primary,
-              realmId,
-              schedule: create.schedule,
-              scope,
-              title: create.title,
-              workspacePath: create.workspacePath,
-            }),
+          Effect.flatMap(
+            Effect.all([validatePlacement(create), validateScope(create.scope ?? []), readNamedRealm(create)]),
+            ([, scope, realmId]) =>
+              createRitual({
+                fallbacks: create.fallbacks,
+                instruction: create.instruction,
+                // The origin quest, when there is one, names the outpost the Ritual lives in (rituals, Creation).
+                originMissionId: create.originMissionId ?? null,
+                outpost: create.outpost ?? null,
+                // The Outpost the Ritual's channel named by id, when it has no folder to name; the origin quest still wins.
+                outpostId: create.outpostId ?? null,
+                primary: create.primary,
+                realmId,
+                schedule: create.schedule,
+                scope,
+                title: create.title,
+                workspacePath: create.workspacePath,
+              }),
           ),
         ),
       ),

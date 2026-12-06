@@ -12,6 +12,20 @@ export type RitualFormTarget =
   /** The Ritual whose mission is named; editing keeps its outpost, and the form leaves it to the saved one. */
   | { kind: "edit"; missionId: MissionId };
 
+/**
+ * The key that remounts the Ritual form whenever its target changes, so pressing "+ Ritual" on another Outpost or
+ * quest while the sidebar stays open beside the form never keeps the previous target's `outpostId` or `workspacePath`.
+ */
+export const ritualFormKeyOf = (
+  ritualId: string | null,
+  target: Extract<RitualFormTarget, { kind: "create" }> | null,
+): string =>
+  ritualId !== null
+    ? `edit:${ritualId}`
+    : target === null
+      ? "create"
+      : `create:${target.originMissionId ?? ""}:${target.outpostId ?? ""}:${target.outpostPath ?? ""}`;
+
 /** Opening the middle-panel Ritual form, owned by the window's location. */
 export const RitualFormNavigation = createContext<{ open: (target: RitualFormTarget) => void }>({
   open: () => {},

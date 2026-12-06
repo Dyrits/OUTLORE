@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Text } from "react-native";
 import { countedOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
@@ -7,8 +7,15 @@ import type { CommentableProps } from "./commentable";
 import { excerptOf, selectionQuoteOf } from "./comments";
 import { CommentBox } from "./commentViews";
 import { MessageHoverProvider } from "./messageActions";
-import { actionsShownOf, cannotHoverOf } from "./messageActionsShown";
+import { actionsShownOf, cannotHoverOf, subscribeCannotHover } from "./messageActionsShown";
 import { useComments } from "./useComments";
+
+const subscribeHover = (onChange: () => void) =>
+  subscribeCannotHover(
+    globalThis.matchMedia === undefined ? void 0 : (query) => globalThis.matchMedia(query),
+    onChange,
+  );
+const readCannotHover = () => cannotHoverOf((query) => globalThis.matchMedia?.(query).matches);
 
 // The same column a React Native view is on the web, so wrapping a card in a plain element changes no layout.
 const column = {
@@ -83,8 +90,8 @@ export function Commentable({ about, children, messageId, text }: CommentablePro
     window.getSelection()?.removeAllRanges();
   };
   const isCornerShown = isShown && writing === null;
-  // A touch screen cannot hover, so its action icons stay shown whatever focus and the pointer do.
-  const cannotHover = cannotHoverOf((query) => globalThis.matchMedia?.(query).matches);
+  // A touch screen cannot hover, so its action icons stay shown whatever focus and the pointer do, updating if input changes.
+  const cannotHover = useSyncExternalStore(subscribeHover, readCannotHover, () => false);
   return (
     <MessageHoverProvider value={actionsShownOf({ cannotHover, isHovered: isShown })}>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: hovering and selecting have no semantic element; the buttons inside are the way to comment, with the keyboard too. */}

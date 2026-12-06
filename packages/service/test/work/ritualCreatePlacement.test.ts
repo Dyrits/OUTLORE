@@ -67,6 +67,12 @@ describe("creating a Ritual in an outpost tied to no folder", () => {
 
       const refused = yield* failureOf(createRitualRequest("missing" as WorkspaceId));
       expect(refused).toMatchObject({ kind: "InvalidInput", message: "No such outpost." });
+
+      const conflicted = yield* failureOf({ ...createRitualRequest(outpost.id), workspacePath: "/tmp/some-folder" });
+      expect(conflicted).toMatchObject({
+        kind: "InvalidInput",
+        message: "Choose either an Outpost by id or a folder path, not both.",
+      });
     }).pipe(Effect.provide(live(databaseFile()))),
   );
 });

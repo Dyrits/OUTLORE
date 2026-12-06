@@ -4,7 +4,7 @@ import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { RitualForm } from "./ritualForm";
-import type { RitualFormTarget } from "./ritualFormNavigation";
+import { type RitualFormTarget, ritualFormKeyOf } from "./ritualFormNavigation";
 import { useRitualStyles } from "./ritualStyles";
 
 /**
@@ -82,6 +82,7 @@ function RitualFormBody({
         client={client}
         initialOutpostId={target?.outpostPath === null ? (target?.outpostId ?? null) : null}
         initialWorkspacePath={target?.outpostPath ?? null}
+        key={ritualFormKeyOf(ritual?.id ?? null, target)}
         onCancel={onClose}
         onDone={onOpened}
         originMissionId={target?.originMissionId ?? null}

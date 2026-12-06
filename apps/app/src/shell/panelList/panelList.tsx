@@ -16,6 +16,7 @@ import {
 import { Button } from "../../ui/button";
 import { FoldChevron } from "../../ui/foldChevron";
 import { handCursor, isHovered, tooltipOf } from "../../ui/pointer";
+import { checkboxSpacePropsOf, rowCurrentPropsOf } from "./checkboxKeys";
 import { listRowIdOf, listSearchIdOf } from "./listFocusIds";
 import { chooseStatusChoices, type PanelListName, toggledStatusesOf, useStatusChoices } from "./statusChoices";
 import { newsOf, type PanelRow, panelEmptinessOf, statusGroupsOf, statusOrder } from "./statusGroups";
@@ -90,15 +91,16 @@ export function PanelList({ emptyText, header, listName, onOpen, onShownChange, 
         <View style={styles.filter}>
           {statusOrder.map((status) => {
             const isShown = choices.shown.includes(status);
+            const toggleStatus = () =>
+              chooseStatusChoices(listName, { ...choices, shown: toggledStatusesOf(choices.shown, status) });
             return (
               <Pressable
+                {...checkboxSpacePropsOf(toggleStatus)}
                 accessibilityLabel={`Show ${stateLabels[status]}`}
                 accessibilityRole="checkbox"
                 aria-checked={isShown}
                 key={status}
-                onPress={() =>
-                  chooseStatusChoices(listName, { ...choices, shown: toggledStatusesOf(choices.shown, status) })
-                }
+                onPress={toggleStatus}
                 style={(state) => [styles.option, isHovered(state) && styles.hovered]}
               >
                 <Text style={styles.check}>{isShown ? "✓" : ""}</Text>
@@ -176,9 +178,9 @@ function Row({
   const age = agoOf(row.at, now);
   return (
     <Pressable
+      {...rowCurrentPropsOf(isSelected)}
       accessibilityLabel={[row.title, row.context, news, age].filter(Boolean).join(", ")}
       accessibilityRole="button"
-      aria-selected={isSelected}
       nativeID={focusId}
       onPress={() => onOpen(row.id)}
       style={(state) => [styles.row, isHovered(state) && styles.hovered, isSelected && styles.selected]}

@@ -1,6 +1,6 @@
 import type { ThreadSummary } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
-import { canReplyOf } from "../../src/conversation/replies";
+import { canReplyOf } from "../../src/conversation/replyEligibility";
 
 // A quest's top thread against one of its errands; a Ritual's own conversation has neither, so a plain record is enough.
 const quest = { parentId: null } as Pick<ThreadSummary, "parentId">;

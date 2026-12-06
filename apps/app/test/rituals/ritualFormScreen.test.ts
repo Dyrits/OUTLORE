@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { ServiceClient } from "../../src/foundation/client";
 import { RitualForm } from "../../src/rituals/ritualForm";
+import { ritualFormKeyOf } from "../../src/rituals/ritualFormNavigation";
 import { RitualFormScreen } from "../../src/rituals/ritualFormScreen";
 
 // The form is drawn with react-native, which loads only on a device or in a browser; react-native-web renders the
@@ -89,5 +90,40 @@ describe("the Ritual form as the conversation area's own screen", () => {
     expect(markup).toContain("Edit Ritual");
     expect(count(markup, 'aria-label="Search models"')).toBe(2);
     expect(markup).toContain("Save");
+  });
+
+  it("changes the form key when switching create targets so initial outpost and folder state reset", () => {
+    const first = ritualFormKeyOf(null, {
+      kind: "create",
+      originMissionId: null,
+      outpostId: "w_study" as WorkspaceId,
+      outpostPath: null,
+    });
+    const second = ritualFormKeyOf(null, {
+      kind: "create",
+      originMissionId: null,
+      outpostId: "w_garden" as WorkspaceId,
+      outpostPath: null,
+    });
+    const folder = ritualFormKeyOf(null, {
+      kind: "create",
+      originMissionId: null,
+      outpostId: null,
+      outpostPath: "/repo/a",
+    });
+    const otherFolder = ritualFormKeyOf(null, {
+      kind: "create",
+      originMissionId: null,
+      outpostId: null,
+      outpostPath: "/repo/b",
+    });
+    const fromQuest = ritualFormKeyOf(null, {
+      kind: "create",
+      originMissionId: "m_quest" as MissionId,
+      outpostId: null,
+      outpostPath: null,
+    });
+    const edited = ritualFormKeyOf(ritual.id, null);
+    expect(new Set([first, second, folder, otherFolder, fromQuest, edited]).size).toBe(6);
   });
 });

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { actionsShownOf, cannotHoverOf } from "../../src/conversation/messageActionsShown";
+import {
+  actionsShownOf,
+  cannotHoverOf,
+  type HoverMediaQuery,
+  subscribeCannotHover,
+} from "../../src/conversation/messageActionsShown";
 
 describe("message action icons on a pointer device", () => {
   it("hides the icons while the pointer is off the message and it has no focus", () => {
@@ -37,5 +42,26 @@ describe("hover capability of the device", () => {
       return false;
     });
     expect(asked).toEqual(["(hover: none)"]);
+  });
+
+  it("watches hover capability changes and removes its listener on cleanup", () => {
+    const listeners = new Set<() => void>();
+    const mediaQuery: HoverMediaQuery = {
+      addEventListener: (_type, listener) => listeners.add(listener),
+      matches: false,
+      removeEventListener: (_type, listener) => listeners.delete(listener),
+    };
+    let notified = 0;
+    const leave = subscribeCannotHover(
+      (query) => (query === "(hover: none)" ? mediaQuery : undefined),
+      () => {
+        notified += 1;
+      },
+    );
+    for (const listener of listeners) listener();
+    expect(notified).toBe(1);
+    leave();
+    expect(listeners.size).toBe(0);
+    expect(() => subscribeCannotHover(undefined, () => {})()).not.toThrow();
   });
 });
