@@ -1,0 +1,115 @@
+import { describe, expect, it } from "@effect/vitest";
+import { defaultRealmId } from "@outlore/contracts";
+import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
+import { readGuildmaster } from "../../src/work/guildmasterPlace.ts";
+import { readQuestAction } from "../../src/work/guildmasterPreflight.ts";
+import { findMissions } from "../../src/work/matching.ts";
+import { checkOutpostRename } from "../../src/work/outpostChecks.ts";
+import { readChannelRealm } from "../../src/work/questPlacement.ts";
+import { mayMessage, mayReadJournal } from "../../src/work/reach.ts";
+import { prepareStartingContext } from "../../src/work/startingContext.ts";
+import { makeOutpost, makeQuest, makeRealm } from "../fixtures/realms.ts";
+import { call, withService } from "../fixtures/service.ts";
+
+// Task 18: an Outpost or Borderlands channel sees and acts on its own Realm only; global Chronicler keeps the host.
+
+describe("channel Realm scoping", () => {
+  it.live("limits a channel's context and tools to its own Realm while global Chronicler keeps the whole host", () =>
+    withService(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const realmB = yield* makeRealm("Beta");
+        const outpostA = yield* makeOutpost(defaultRealmId, "alpha-base");
+        const outpostB = yield* makeOutpost(realmB.id, "beta-citadel");
+        const questA = yield* makeQuest(defaultRealmId, outpostA);
+        const questB = yield* makeQuest(realmB.id, outpostB);
+        yield* sql`UPDATE missions SET title = 'Alpha lantern signal' WHERE id = ${questA.missionId}`;
+        yield* sql`UPDATE missions SET title = 'Beta lantern signal' WHERE id = ${questB.missionId}`;
+        const ritualA = yield* call({
+          _tag: "CreateRitual",
+          fallbacks: [],
+          instruction: "Check alpha",
+          primary: { accountId: null, effort: "default", harness: "claude", model: "claude-sonnet-5-5" },
+          requestId: crypto.randomUUID(),
+          schedule: { _tag: "Daily", time: "09:00" },
+          title: "Alpha dawn check",
+          workspacePath: null,
+        });
+        const ritualB = yield* call({
+          _tag: "CreateRitual",
+          fallbacks: [],
+          instruction: "Check beta",
+          primary: { accountId: null, effort: "default", harness: "claude", model: "claude-sonnet-5-5" },
+          requestId: crypto.randomUUID(),
+          schedule: { _tag: "Daily", time: "10:00" },
+          title: "Beta dusk check",
+          workspacePath: null,
+        });
+        yield* sql`UPDATE missions SET realm_id = ${realmB.id} WHERE id = ${ritualB.missionId}`;
+        expect(ritualA.missionId).not.toBe(ritualB.missionId);
+
+        const channelA = (yield* readGuildmaster(outpostA)).value;
+        const borderlandsA = (yield* readGuildmaster(null, defaultRealmId)).value;
+        const global = (yield* readGuildmaster()).value;
+
+        // 1. Starting context: channel A sees only Realm A; global Chronicler sees both.
+        const contextA = (yield* prepareStartingContext(channelA.threadId)).note;
+        expect(contextA).toContain("alpha-base");
+        expect(contextA).toContain("Alpha lantern signal");
+        expect(contextA).toContain("Alpha dawn check");
+        expect(contextA).not.toContain("beta-citadel");
+        expect(contextA).not.toContain("Beta lantern signal");
+        expect(contextA).not.toContain("Beta dusk check");
+
+        const borderlandsContextA = (yield* prepareStartingContext(borderlandsA.threadId)).note;
+        expect(borderlandsContextA).toContain("alpha-base");
+        expect(borderlandsContextA).not.toContain("beta-citadel");
+        expect(borderlandsContextA).not.toContain("Beta lantern signal");
+
+        const globalContext = (yield* prepareStartingContext(global.threadId)).note;
+        expect(globalContext).toContain("alpha-base");
+        expect(globalContext).toContain("beta-citadel");
+        expect(globalContext).toContain("Alpha lantern signal");
+        expect(globalContext).toContain("Beta lantern signal");
+
+        // 2. find_missions: channel A finds only Realm A's quest; global finds both.
+        const matchesA = yield* findMissions(channelA.threadId, "lantern signal");
+        expect(matchesA.map((match) => match.id)).toEqual([questA.missionId]);
+        const matchesGlobal = yield* findMissions(global.threadId, "lantern signal");
+        expect(matchesGlobal.map((match) => match.id).sort()).toEqual([questA.missionId, questB.missionId].sort());
+
+        // 3. act_on_mission: channel A refuses Realm B's quest with the same message as a missing quest.
+        const actionCrossRealm = yield* readQuestAction(channelA.threadId, {
+          action: "Rename",
+          mission: questB.missionId,
+          title: "Stolen",
+        });
+        expect(actionCrossRealm).toEqual({ _tag: "Refused", text: "Not done: no such quest." });
+        const actionGlobal = yield* readQuestAction(global.threadId, {
+          action: "Rename",
+          mission: questB.missionId,
+          title: "Allowed",
+        });
+        expect(actionGlobal._tag).toBe("Clear");
+
+        // 4. rename_outpost: channel A refuses Realm B's Outpost; global clears it.
+        const channelRealmA = yield* readChannelRealm(channelA.threadId);
+        expect(channelRealmA).toBe(defaultRealmId);
+        const renameCrossRealm = yield* checkOutpostRename({ name: "moved", outpost: outpostB }, channelRealmA);
+        expect(renameCrossRealm._tag).toBe("Refused");
+        const renameGlobal = yield* checkOutpostRename({ name: "moved", outpost: outpostB }, null);
+        expect(renameGlobal._tag).toBe("Clear");
+
+        // 5. send_thread_message & read_journal: channel A reaches Realm A's quest only; global reaches both.
+        expect(yield* mayMessage(channelA.threadId, questA.threadId)).toBe(true);
+        expect(yield* mayMessage(channelA.threadId, questB.threadId)).toBe(false);
+        expect(yield* mayMessage(global.threadId, questB.threadId)).toBe(true);
+
+        expect(yield* mayReadJournal(channelA.threadId, questA.missionId)).toBe(true);
+        expect(yield* mayReadJournal(channelA.threadId, questB.missionId)).toBe(false);
+        expect(yield* mayReadJournal(global.threadId, questB.missionId)).toBe(true);
+      }),
+    ),
+  );
+});

@@ -3,6 +3,7 @@ import { SqlClient } from "effect/sql";
 import type { NamedAction } from "../policy/index.ts";
 import { checkOutpostCreation, checkOutpostRename } from "./outpostChecks.ts";
 import { listOutpostCollisions } from "./outpostResolution.ts";
+import { readChannelRealm } from "./questPlacement.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 
 type OutpostAction = {
@@ -39,14 +40,19 @@ export const deriveOutpostCreation = Effect.fn("deriveOutpostCreation")(function
 });
 
 /** Derives an unambiguous outpost rename and binds its warning to the current active rival names. */
-export const deriveOutpostRename = Effect.fn("deriveOutpostRename")(function* (args: ArgumentsOf<"rename_outpost">) {
+export const deriveOutpostRename = Effect.fn("deriveOutpostRename")(function* (
+  args: ArgumentsOf<"rename_outpost">,
+  callerId: string,
+) {
   const sql = yield* SqlClient.SqlClient;
-  const checked = yield* checkOutpostRename(args);
+  const channelRealmId = yield* readChannelRealm(callerId);
+  const checked = yield* checkOutpostRename(args, channelRealmId);
   return yield* Match.valueTags(checked, {
     Clear: ({ hasDuplicateName, name, outpost }) =>
       Effect.gen(function* () {
         const rivals = (yield* sql<{ name: string }>`SELECT name FROM workspaces
-          WHERE id <> ${outpost.id} AND archived_at IS NULL ORDER BY id`).map((row) => row.name);
+          WHERE id <> ${outpost.id} AND archived_at IS NULL
+            AND (${channelRealmId} IS NULL OR realm_id = ${channelRealmId}) ORDER BY id`).map((row) => row.name);
         return {
           named: {
             operation: "RenameOutpost",

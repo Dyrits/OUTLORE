@@ -2,6 +2,7 @@ import type { RealmId, WorkspaceId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
+import { isQuestKindOf } from "./questVisibility.ts";
 import { readDefaultRealmId, requireActiveRealm } from "./realms.ts";
 
 // Where a quest is (realm-workspaces, Quests and Outposts): a quest is in its Outpost's Realm, or in the Borderlands of the
@@ -29,6 +30,15 @@ export const readThreadRealm = Effect.fnUntraced(function* (threadId: string) {
   const sql = yield* SqlClient.SqlClient;
   const [row] = yield* sql<{ realmId: RealmId }>`
     SELECT m.realm_id AS realmId FROM threads t JOIN missions m ON m.id = t.mission_id WHERE t.id = ${threadId}`;
+  return row?.realmId ?? null;
+});
+
+/** Reads a channel thread's Realm, or null for the global Chronicler and any non-channel thread. */
+export const readChannelRealm = Effect.fnUntraced(function* (threadId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const [row] = yield* sql<{ realmId: RealmId }>`
+    SELECT m.realm_id AS realmId FROM threads t JOIN missions m ON m.id = t.mission_id
+    WHERE t.id = ${threadId} AND ${isQuestKindOf(sql, "chronicler")} AND m.chronicler_channel IS NOT NULL`;
   return row?.realmId ?? null;
 });
 

@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { isGuildmasterThread } from "./guildmasterPlace.ts";
 import { readTurnReach } from "./mentions.ts";
+import { readChannelRealm, readQuestPlacement } from "./questPlacement.ts";
 import { isNotBeingDeletedOf, isQuestKindOf } from "./questVisibility.ts";
 
 // Who a thread may message and whose journal it may read (thread-messaging, Who can message whom; CHG-0181): the tree's
@@ -26,7 +27,8 @@ const isWithinTree = Effect.fnUntraced(function* (fromId: string, toId: string) 
       SELECT t.id FROM threads t JOIN missions m ON m.id = t.mission_id
       WHERE t.id = ${toId} AND ${isQuestKindOf(sql, "owner")} AND t.parent_id IS NULL AND ${isNotBeingDeletedOf(sql)}
         AND EXISTS (SELECT 1 FROM threads f JOIN missions fm ON fm.id = f.mission_id
-          WHERE f.id = ${fromId} AND ${isQuestKindOf(sql, "chronicler", "fm")})`;
+          WHERE f.id = ${fromId} AND ${isQuestKindOf(sql, "chronicler", "fm")}
+            AND (fm.chronicler_channel IS NULL OR fm.realm_id = m.realm_id))`;
   return rows.length > 0;
 });
 
@@ -39,9 +41,15 @@ export const mayMessage = Effect.fnUntraced(function* (fromId: string, toId: str
 });
 
 /**
- * Whether a thread may read another quest's journal: Chronicler reads any; another thread only one the owner mentioned,
- * or one of whose errands the owner mentioned, in a message its current turn received.
+ * Whether a thread may read another quest's journal: the global Chronicler reads any; a Realm channel reads only its
+ * own Realm's; another thread only one the owner mentioned, or one of whose errands the owner mentioned, in a message
+ * its current turn received.
  */
 export const mayReadJournal = Effect.fnUntraced(function* (threadId: string, missionId: string) {
-  return (yield* readTurnReach(threadId)).readable.has(missionId) || (yield* isGuildmasterThread(threadId));
+  if ((yield* readTurnReach(threadId)).readable.has(missionId)) return true;
+  if (!(yield* isGuildmasterThread(threadId))) return false;
+  const channelRealmId = yield* readChannelRealm(threadId);
+  if (channelRealmId === null) return true;
+  const target = yield* readQuestPlacement(missionId);
+  return target !== null && target.realmId === channelRealmId;
 });

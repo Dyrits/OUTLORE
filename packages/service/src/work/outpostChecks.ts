@@ -1,4 +1,4 @@
-import { outpostSlugOf } from "@outlore/contracts";
+import { outpostSlugOf, type RealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { realFolderOf } from "../core/index.ts";
@@ -35,11 +35,14 @@ export const checkOutpostCreation = Effect.fnUntraced(function* (given: {
 });
 
 /** `rename_outpost` resolves one unambiguous target and reports whether the proposed name needs a warning. */
-export const checkOutpostRename = Effect.fnUntraced(function* (given: {
-  readonly name: string;
-  readonly outpost: string;
-}) {
-  const matches = yield* findOutpostMatches(given.outpost, false);
+export const checkOutpostRename = Effect.fnUntraced(function* (
+  given: {
+    readonly name: string;
+    readonly outpost: string;
+  },
+  realmId: RealmId | null = null,
+) {
+  const matches = yield* findOutpostMatches(given.outpost, false, realmId);
   const [outpost] = matches;
   if (outpost === undefined || matches.length > 1)
     return refused(`Not done: no outpost "${given.outpost}" matches uniquely. Use its id or folder when names repeat.`);

@@ -5,7 +5,7 @@ import { type ToolAnswer, toolRefusal, toolText } from "../core/index.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { consumeReceipt, notAuthorizedText } from "./guildmasterProvenance.ts";
 import { checkOutpostCreation, checkOutpostRename } from "./outpostChecks.ts";
-import { readThreadRealm } from "./questPlacement.ts";
+import { readChannelRealm, readThreadRealm } from "./questPlacement.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 import { createOutpost, renameOutpost } from "./workspaces.ts";
 
@@ -49,7 +49,8 @@ export const createOutpostByGuildmaster = Effect.fnUntraced(
 /** `rename_outpost`: renames an outpost; refused for an unknown outpost or a name another outpost has. */
 export const renameOutpostByGuildmaster = Effect.fnUntraced(
   function* (callerId: string, args: ArgumentsOf<"rename_outpost">) {
-    return yield* Match.valueTags(yield* checkOutpostRename(args), {
+    const channelRealmId = yield* readChannelRealm(callerId);
+    return yield* Match.valueTags(yield* checkOutpostRename(args, channelRealmId), {
       Clear: Effect.fnUntraced(function* (checked) {
         if (!(yield* consumeReceipt(callerId, "rename_outpost", args))) return refused(notAuthorizedText);
         yield* renameOutpost(checked.outpost.id as WorkspaceId, checked.name, checked.hasDuplicateName);
