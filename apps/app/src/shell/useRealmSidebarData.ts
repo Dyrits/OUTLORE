@@ -19,7 +19,13 @@ export function useRealmSidebarData(client: ServiceClient, isActive: boolean) {
     client,
     isActive ? { _tag: "ReadChronicle", realmId: activeRealmId } : null,
   );
-  // A refusal of a start or a pin shows above the Crests, where the owner's eye is.
+  const { data: inbox } = useServiceQuery(client, isActive ? { _tag: "ReadInbox", realmId: activeRealmId } : null);
+  const { data: openQuestions } = useServiceQuery(client, isActive ? { _tag: "ListOpenQuestions" } : null);
+  const { data: globalChronicler } = useServiceQuery(client, isActive ? { _tag: "ReadGuildmaster" } : null);
+  const hasChroniclerAttention =
+    globalChronicler !== null &&
+    (openQuestions ?? []).some((question) => question.threadId === globalChronicler.threadId);
+  // A refusal of a start, pin, or reorder shows above the bottom bar, where the owner's eye is.
   const [failure, setFailure] = useState<string | null>(null);
   const tryRequest = (request: Promise<unknown>) => {
     setFailure(null);
@@ -30,6 +36,8 @@ export function useRealmSidebarData(client: ServiceClient, isActive: boolean) {
     activity: activityAnswer ?? emptyActivity,
     chronicleAttentionCount: unreadCountOf(chronicle ?? []),
     failure,
+    hasChroniclerAttention,
+    inboxCount: inbox?.rows.length ?? 0,
     isUnreachable,
     missions: data?.missions ?? [],
     outposts: data?.workspaces ?? [],
@@ -37,6 +45,9 @@ export function useRealmSidebarData(client: ServiceClient, isActive: boolean) {
     pinOutpost: (outpostId: WorkspaceId, isPinned: boolean) =>
       tryRequest(client.request(pinOutpostRequestOf(outpostId, isPinned))),
     realms,
+    /** Reorders Outposts on the host, holding a refusal for the sidebar to show. */
+    reorderOutposts: (workspaceIds: ReadonlyArray<WorkspaceId>) =>
+      tryRequest(client.request({ _tag: "ReorderOutposts", workspaceIds: [...workspaceIds] })),
     switchRealm,
     tryRequest,
   };

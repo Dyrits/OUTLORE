@@ -1,4 +1,4 @@
-import type { MissionId, ThreadId, WorkspaceId } from "@outlore/contracts";
+import type { MissionId, ThreadId } from "@outlore/contracts";
 import { memo, useState } from "react";
 import { type DimensionValue, View } from "react-native";
 import { CrestSwitcher } from "../crest";
@@ -7,42 +7,47 @@ import { useIslandFrame } from "../foundation/islands";
 import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
 import { useRealmCreation } from "../realmManagement";
-import { realmKeyOf, useOpenInStartingRealm, useRealms, useStartEmptyQuest } from "../realms";
-import { newRitualButtonTargetOf } from "../rituals/newRitualButton";
-import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
+import { realmKeyOf, useRealms } from "../realms";
 import type { OutpostListing } from "./questTree";
 import { useRailStyles } from "./railStyles";
-import { openActivityRow, RealmSidebar, SidebarUsage } from "./realmSidebar";
+import { RealmSidebar, SidebarUsage } from "./realmSidebar";
 import { useRealmSidebarData } from "./useRealmSidebarData";
 
 /** What the sidebar shows and asks: its callbacks keep one identity, so it skips rendering for another panel's change. */
 export type SidebarProps = {
-  client: ServiceClient;
+  readonly activeChannelId?: string | null | undefined;
+  readonly client: ServiceClient;
   /** The open rail's width, as dragged. */
-  width: DimensionValue;
+  readonly width: DimensionValue;
   /** Opens the page that lists all of an Outpost's quests, or the Borderlands' with null. */
-  onOpenChannel: (listing: OutpostListing | null) => void;
-  onOpenChronicle: () => void;
-  /** Opens the page of the Archive, which the Workshop's menu carries. */
-  onOpenArchive: () => void;
+  readonly onOpenChannel: (listing: OutpostListing | null) => void;
+  readonly onOpenChronicle: () => void;
+  /** Opens the host's global Chronicler conversation, from the Workshop menu (task 25). */
+  readonly onOpenChronicler: () => void;
+  /** Opens the Realm's Inbox page (task 24). */
+  readonly onOpenInbox: () => void;
+  /** Opens the page of the Archive and History, from the bottom bar (task 26). */
+  readonly onOpenArchive: () => void;
   /** Opens the page of all lore, which the Workshop's menu carries. */
-  onOpenLore: () => void;
-  onOpenMission: (id: MissionId) => void;
+  readonly onOpenLore: () => void;
+  readonly onOpenMission: (id: MissionId) => void;
   /** Opens an errand of a quest. */
-  onOpenThread: (missionId: MissionId, threadId: ThreadId) => void;
-  hasLeftDivider?: boolean;
-  /** The window edge the sidebar stands at, away from which its flyouts open; the left one while none is given. */
-  side?: SidebarSide;
+  readonly onOpenThread: (missionId: MissionId, threadId: ThreadId) => void;
+  readonly onToggleSidebar?: (() => void) | undefined;
+  readonly hasLeftDivider?: boolean;
+  /** The window edge the sidebar stands at; the left one while none is given. */
+  readonly side?: SidebarSide;
+  readonly isInboxSelected?: boolean | undefined;
   /** Whether the Workshop (Settings) is the screen shown, which its button shows. */
-  isWorkshopOpen: boolean;
+  readonly isWorkshopOpen: boolean;
   /** Opens the Workshop, or from it goes back to where the owner was before. */
-  onWorkshop: () => void;
+  readonly onWorkshop: () => void;
   /** Opens Quick open, whose search field the sidebar carries. */
-  onOpenQuickOpen: () => void;
-  /** The open quest: the Shell builds its props on these and reads it; the sidebar lists no quest itself. */
-  openMission: MissionId | null;
+  readonly onOpenQuickOpen: () => void;
+  /** The open quest, highlighted in the Outposts view. */
+  readonly openMission: MissionId | null;
   /** The errand open in the open quest, or null for the quest itself. */
-  openThread: ThreadId | null;
+  readonly openThread: ThreadId | null;
 };
 
 /** The sidebar's props with each opening action wrapped to put the floating sidebar away as it acts. */
@@ -61,6 +66,8 @@ export const withSidebarClosed = (
     onOpenArchive: choosing(props.onOpenArchive),
     onOpenChannel: choosing(props.onOpenChannel),
     onOpenChronicle: choosing(props.onOpenChronicle),
+    onOpenChronicler: choosing(props.onOpenChronicler),
+    onOpenInbox: choosing(props.onOpenInbox),
     onOpenLore: choosing(props.onOpenLore),
     onOpenMission: choosing(props.onOpenMission),
     onOpenQuickOpen: choosing(props.onOpenQuickOpen),
@@ -69,25 +76,30 @@ export const withSidebarClosed = (
   };
 };
 
-/** The Realm's sidebar: what needs the owner and what runs, the Outposts line, the usage, and at the foot the Crests and the Workshop. */
+/** The wide Realm sidebar: Realm & host, search, Inbox, Outposts/Status switch, usage, and the flat bottom bar. */
 export const Sidebar = memo(function Sidebar(props: SidebarProps) {
   const { activeRealm } = useRealms();
-  // Each Realm gets a sidebar of its own, so no flyout, notice or earlier answer of one Realm is drawn under another.
+  // Each Realm gets a sidebar of its own, so no notice or earlier state of one Realm leaks into another.
   return <SidebarOfRealm key={realmKeyOf(activeRealm)} {...props} />;
 });
 
 function SidebarOfRealm({
+  activeChannelId,
   client,
   hasLeftDivider = false,
+  isInboxSelected = false,
   isWorkshopOpen,
   onOpenArchive,
   onOpenChannel,
-  onOpenChronicle,
+  onOpenChronicler,
+  onOpenInbox,
   onOpenLore,
   onOpenMission,
   onOpenQuickOpen,
   onOpenThread,
+  onToggleSidebar,
   onWorkshop,
+  openMission,
   openThread,
   side = "left",
   width,
@@ -97,30 +109,25 @@ function SidebarOfRealm({
   const { open: openRealmCreation } = useRealmCreation();
   const {
     activeRealm,
-    activity,
-    chronicleAttentionCount,
     failure,
+    hasChroniclerAttention,
+    inboxCount,
     isUnreachable,
     missions,
     outposts,
     pinOutpost,
     realms,
+    reorderOutposts,
     switchRealm,
-    tryRequest,
   } = useRealmSidebarData(client, true);
-  const startEmptyQuest = useStartEmptyQuest(client);
-  const openInStartingRealm = useOpenInStartingRealm();
-  const { open: openRitualForm } = useRitualFormNavigation();
   const [isCreating, setIsCreating] = useState(false);
-  const startQuest = (outpostId: WorkspaceId | null) => {
-    const creation = startEmptyQuest(outpostId);
-    tryRequest(openInStartingRealm(creation, (started) => onOpenMission(started.missionId)));
-  };
+
   return (
-    // Above the panes drawn after it, so a flyout shows over them; the handle and the resizer on its edge stay above.
     <View style={{ width, zIndex: 1 }}>
       <RealmSidebar
-        activity={activity}
+        activeChannelId={activeChannelId}
+        activeMissionId={openMission}
+        activeThreadId={openThread}
         bottomSlot={
           <CrestSwitcher
             activeRealm={activeRealm}
@@ -129,37 +136,34 @@ function SidebarOfRealm({
             switchRealm={switchRealm}
           />
         }
-        chronicleAttentionCount={chronicleAttentionCount}
+        client={client}
         crest={activeRealm.crest}
         frameStyle={[rail.sidebarDesktop, hasLeftDivider && rail.sidebarLeftDivider, islands?.island]}
+        hasChroniclerAttention={hasChroniclerAttention}
         hostName={activeRealm.hostName}
+        inboxCount={inboxCount}
+        isInboxSelected={isInboxSelected}
         isUnreachable={isUnreachable}
         isWorkshopOpen={isWorkshopOpen}
         missions={missions}
         notice={failure}
         onNewOutpost={() => setIsCreating(true)}
-        onNewQuestInBorderlands={() => startQuest(null)}
-        onNewQuestInOutpost={startQuest}
-        onNewRitualInOutpost={(outpostId) => {
-          const target = newRitualButtonTargetOf({ isTouch: false, outpostId, workspaces: outposts });
-          if (target !== null) openRitualForm(target);
-        }}
         onOpenArchive={onOpenArchive}
         onOpenBorderlands={() => onOpenChannel(null)}
-        onOpenChannel={(outpostId) => {
-          const outpost = outposts.find((candidate) => candidate.id === outpostId);
-          if (outpost !== undefined) onOpenChannel({ id: outpost.id, name: outpost.name });
-        }}
-        onOpenChronicle={onOpenChronicle}
+        onOpenChronicler={onOpenChronicler}
+        onOpenErrand={onOpenThread}
+        onOpenInbox={onOpenInbox}
         onOpenLore={onOpenLore}
-        onOpenMission={onOpenMission}
+        onOpenOutpost={(outpost) => onOpenChannel({ id: outpost.id, name: outpost.name })}
+        onOpenQuest={onOpenMission}
         onOpenQuickOpen={onOpenQuickOpen}
-        onOpenRow={(row) => openActivityRow(row, { onOpenMission, onOpenThread })}
         onOpenWorkshop={onWorkshop}
         onPinOutpost={pinOutpost}
+        onReorderOutposts={reorderOutposts}
+        onToggleSidebar={onToggleSidebar}
         outposts={outposts}
+        realmId={activeRealm.id}
         realmName={activeRealm.name}
-        selectedThreadId={openThread}
         side={side}
         usageSlot={<SidebarUsage client={client} />}
       />

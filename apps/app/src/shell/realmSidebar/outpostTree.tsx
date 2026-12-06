@@ -25,7 +25,7 @@ type ListedOutpost = MissionList["workspaces"][number];
 
 /** Props for the wide sidebar's Outposts view (tasks 21 and 22). */
 export type OutpostTreeProps = {
-  readonly activeChannelId: WorkspaceId | null | undefined;
+  readonly activeChannelId: string | null | undefined;
   readonly activeMissionId: MissionId | null;
   readonly activeThreadId: ThreadId | null;
   readonly client: ServiceClient;

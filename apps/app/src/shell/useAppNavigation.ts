@@ -58,6 +58,8 @@ export function useAppNavigation(
         onOpenArchive: () => goTo("Archived"),
         onOpenChannel: openChannel,
         onOpenChronicle: () => goTo("Chronicle"),
+        onOpenChronicler: () => goTo("Chronicler"),
+        onOpenInbox: () => goTo("Inbox"),
         onOpenLore: () => goTo("Lore"),
         onOpenMission: openMissionFromAnywhere,
         onOpenThread: openSideQuest,

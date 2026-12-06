@@ -52,8 +52,15 @@ export const TopBar = memo(function TopBar({
 }: {
   /** The icon that shows or hides the quest's side panel; none outside a quest. */
   details: DetailsToggle | null;
-  /** The button that pins or unpins the overlay sidebar, on the side the sidebar belongs to; none when it is docked. */
-  sidebar?: { isPinned: boolean; onToggle: () => void; side: "left" | "right" };
+  /** The button that pins, unpins, or opens a tucked sidebar; carries the Realm Crest and Inbox count while tucked. */
+  sidebar?: {
+    readonly crest?: RealmCrest | undefined;
+    readonly inboxCount?: number | undefined;
+    readonly isPinned: boolean;
+    readonly label?: string | undefined;
+    readonly onToggle: () => void;
+    readonly side: "left" | "right";
+  };
 }) {
   const local = useTopBarStyles();
   const islands = useIslandFrame();
@@ -85,13 +92,22 @@ export const TopBar = memo(function TopBar({
   );
   const sidebarButton = sidebar !== undefined && (
     <Pressable
-      accessibilityLabel={sidebar.isPinned ? "Unpin the sidebar (⌘B)" : "Pin the sidebar (⌘B)"}
+      accessibilityLabel={sidebar.label ?? (sidebar.isPinned ? "Unpin the sidebar (⌘B)" : "Pin the sidebar (⌘B)")}
       accessibilityRole="button"
       accessibilityState={{ selected: sidebar.isPinned }}
       onPress={sidebar.onToggle}
-      style={({ pressed }) => [local.topIcon, (pressed || sidebar.isPinned) && active, noDragRegion]}
+      style={({ pressed }) => [
+        local.topIcon,
+        sidebar.crest !== undefined && { flexDirection: "row", gap: 6, paddingHorizontal: 8, width: "auto" },
+        (pressed || sidebar.isPinned) && active,
+        noDragRegion,
+      ]}
     >
       <PanelIcon side={sidebar.side} />
+      {sidebar.crest !== undefined && <CrestView crest={sidebar.crest} isActive size={16} />}
+      {(sidebar.inboxCount ?? 0) > 0 && (
+        <Text style={{ color: colors.text, fontSize: 11, fontWeight: "600" }}>{sidebar.inboxCount}</Text>
+      )}
     </Pressable>
   );
   return (

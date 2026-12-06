@@ -10,6 +10,8 @@ import {
   TopBarShown,
 } from "../foundation/shellContext";
 import { chooseSidebarPinned, useSidebarPreference } from "../foundation/sidebarPreference";
+import { useServiceQuery } from "../foundation/useServiceQuery";
+import { useRealms } from "../realms";
 import { dockFrom, shellSidebarOf, sidebarInputOf } from "./columns";
 import { DesktopQuickOpen } from "./desktopQuickOpen";
 import { EdgeResizer } from "./edgeResizer";
@@ -47,6 +49,8 @@ export function WideShell({
   onOpenArchive,
   onOpenChannel,
   onOpenChronicle,
+  onOpenChronicler,
+  onOpenInbox,
   onOpenLore,
   onOpenMission,
   onOpenThread,
@@ -57,6 +61,7 @@ export function WideShell({
 }: WideShellProps) {
   const local = useShellStyles();
   const { width } = useWindowDimensions();
+  const { activeRealm, activeRealmId } = useRealms();
   // The Islands layout floats the sidebar, each pane, the content, and the quest panel as panels on a canvas, in any
   // theme (CHG-0672).
   const islands = useIslandFrame();
@@ -95,29 +100,48 @@ export function WideShell({
     if (ritualForm !== null) closeSidebar();
   }, [closeSidebar, ritualForm]);
   const hasPanes = hasConversationPanes(location);
+  // Below 1400 px the key floats the sidebar; from there it pins or hides the rail.
+  const hotkeyAction = useMemo(
+    () =>
+      ({ "toggle-floating": overlay.toggle, "toggle-pin": togglePin, "toggle-rail": toggleDockedRail })[
+        sidebarHotkeyOf({ mode, windowWidth: width })
+      ],
+    [mode, overlay.toggle, togglePin, width],
+  );
+  useSidebarHotkey(hotkeyAction);
   // The sidebar and the top bar are panels of their own: they get only what they show, each with one identity, so
   // another panel's change, such as the details column opening, leaves them as they are.
   const sidebarProps = useMemo(
     () => ({
+      activeChannelId: location.place === "Channel" ? (location.listedOutpost?.id ?? null) : undefined,
       client,
+      isInboxSelected: location.place === "Inbox",
       isWorkshopOpen,
       onOpenArchive,
       onOpenChannel,
       onOpenChronicle,
+      onOpenChronicler,
+      onOpenInbox,
       onOpenLore,
       onOpenMission,
       onOpenQuickOpen: openQuickOpen,
       onOpenThread,
+      onToggleSidebar: hotkeyAction,
       onWorkshop,
       openMission,
       openThread,
     }),
     [
       client,
+      hotkeyAction,
       isWorkshopOpen,
+      location.listedOutpost?.id,
+      location.place,
       onOpenArchive,
       onOpenChannel,
       onOpenChronicle,
+      onOpenChronicler,
+      onOpenInbox,
       onOpenLore,
       onOpenMission,
       onOpenThread,
@@ -129,13 +153,25 @@ export function WideShell({
   );
   // Choosing something in the floating sidebar puts it away, so the panes are not left covered.
   const overlayProps = useMemo(() => withSidebarClosed(sidebarProps, closeSidebar), [closeSidebar, sidebarProps]);
-  const topBarSidebar = useMemo(
-    () => (isOverlay ? { isPinned, onToggle: togglePin, side } : undefined),
-    [isOverlay, isPinned, side, togglePin],
+  const isTucked = isFloating || (placement === "docked" && isHidden);
+  const { data: tuckedInbox } = useServiceQuery(
+    client,
+    isTucked ? { _tag: "ReadInbox", realmId: activeRealmId } : null,
   );
-  // Below 1400 px the key floats the sidebar, which has no other button; from there it pins or hides the rail.
-  const hotkeyActions = { "toggle-floating": overlay.toggle, "toggle-pin": togglePin, "toggle-rail": toggleDockedRail };
-  useSidebarHotkey(hotkeyActions[sidebarHotkeyOf({ mode, windowWidth: width })]);
+  const tuckedInboxCount = tuckedInbox?.rows.length ?? 0;
+  const topBarSidebar = useMemo(() => {
+    if (isTucked) {
+      return {
+        crest: activeRealm.crest,
+        inboxCount: tuckedInboxCount,
+        isPinned: false,
+        label: tuckedInboxCount > 0 ? `Show sidebar, ${tuckedInboxCount} in Inbox (⌘B)` : "Show sidebar (⌘B)",
+        onToggle: hotkeyAction,
+        side,
+      };
+    }
+    return isOverlay ? { isPinned, onToggle: togglePin, side } : undefined;
+  }, [activeRealm.crest, hotkeyAction, isOverlay, isPinned, isTucked, side, togglePin, tuckedInboxCount]);
   const { companionDock, isCompanionShown, pillId, questWidth } = column;
   // A docked or pinned sidebar stands in the frame, at the left, or at the window's right edge when pinned there.
   const hasLeftRail = placement === "docked" ? !isHidden : placement === "pinned" && side === "left";
@@ -259,7 +295,7 @@ export function WideShell({
                       onOpen={openQuickOpen}
                       onOpenArchive={onOpenArchive}
                       onOpenChannel={onOpenChannel}
-                      onOpenChronicle={onOpenChronicle}
+                      onOpenChronicle={onOpenInbox}
                       onOpenLore={onOpenLore}
                       onOpenMission={onOpenMission}
                       onOpenThread={onOpenThread}
