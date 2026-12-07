@@ -58,7 +58,7 @@ const tokenPattern =
 const attributePattern = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 // Every `url(...)` of a value, in any letter case, for the check that each one names an id of the same file. One with no closing
 // parenthesis runs to the end of the value, so that it fails the check instead of slipping past it.
-const urlPattern = /url\(\s*([^)]*)(?:\)|$)/gi;
+const urlPattern = /url\(\s*([^)]*)(\)|$)/gi;
 // What may sit inside `url(...)`: `#id`, bare or quoted.
 const localUrlPattern = /^(?:#([\w.-]+)|'#([\w.-]+)'|"#([\w.-]+)")$/;
 // Entities and CSS escapes can spell `url(` without writing it, and `@import` loads a sheet: none belongs in a Crest.
@@ -126,7 +126,7 @@ const localIdOf = (reference: string): string | undefined => {
 /** The ids a value points at with `url(...)`; any `url(...)` that is not a local id fails. */
 const referencedIdsOf = (name: string, value: string): ReadonlyArray<string> =>
   Array.from(value.matchAll(urlPattern), (match) => {
-    const id = localIdOf(match[1] ?? "");
+    const id = match[2] === ")" ? localIdOf(match[1] ?? "") : undefined;
     if (id === undefined) throw new CrestSvgError(`${name} has a reference that is not a local id: ${match[0]}`);
     return id;
   });

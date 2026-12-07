@@ -109,6 +109,12 @@ describe("refusing an SVG", () => {
     expect(failureOf('<svg><rect fill="url("/></svg>')).toContain("local id");
   });
 
+  it("refuses a url that is never closed even when it names a declared id", () => {
+    expect(failureOf('<svg><defs><linearGradient id="fill"/></defs><rect fill="url(#fill"/></svg>')).toContain(
+      "local id",
+    );
+  });
+
   it("refuses a value that spells a url with an entity or an escape", () => {
     expect(failureOf('<svg><rect fill="&#117;rl(https://example.com/x)"/></svg>')).toContain("entity");
     expect(failureOf('<svg><rect fill="\\75 rl(https://example.com/x)"/></svg>')).toContain("escape");
