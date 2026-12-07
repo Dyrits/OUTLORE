@@ -1,7 +1,9 @@
 {
   "compilerOptions": {
     "allowImportingTsExtensions": true,
-    "strict": true
+    "strict": true,
+    "types": ["react"]
   },
+  "exclude": ["scripts/importCrests.ts"],
   "extends": "expo/tsconfig.base"
 }
