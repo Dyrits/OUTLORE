@@ -1,0 +1,35 @@
+/** One Crest of the owner's set as the gallery searches it; the generated index has this shape. */
+export type CrestSearchEntry = {
+  readonly family: string;
+  readonly name: string;
+  readonly number: number;
+  readonly shape: string;
+  readonly symbol: string;
+};
+
+/** What the gallery says when a search matches no Crest. */
+export const noCrestMessage = "No Crest by that name.";
+
+/** The Crests whose name, family or symbol holds every word of the query, ignoring case; an empty query keeps them all. */
+export function crestMatchesOf<Entry extends CrestSearchEntry>(
+  entries: ReadonlyArray<Entry>,
+  query: string,
+): ReadonlyArray<Entry> {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return entries;
+  return entries.filter((entry) => {
+    const fields = [entry.name, entry.family, entry.symbol].map((field) => field.toLowerCase());
+    return words.every((word) => fields.some((field) => field.includes(word)));
+  });
+}
+
+/** Another Crest among the matches, chosen with `random` (0 up to, not including, 1); null when no other one matches. */
+export function shuffledCrestOf(
+  matches: ReadonlyArray<CrestSearchEntry>,
+  current: number,
+  random: () => number = Math.random,
+): number | null {
+  const others = matches.filter((entry) => entry.number !== current);
+  const chosen = others[Math.floor(random() * others.length)];
+  return chosen === undefined ? null : chosen.number;
+}
