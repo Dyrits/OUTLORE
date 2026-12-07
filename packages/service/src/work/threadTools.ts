@@ -2,6 +2,7 @@ import { Effect, Exit, Schema } from "effect";
 import type { ToolAnswer } from "../core/index.ts";
 import { chroniclerToolDefinitions } from "./chroniclerToolDefinitions.ts";
 import { errandToolDefinitions } from "./errandToolDefinitions.ts";
+import { forwardToolDefinitions } from "./forwardToolDefinitions.ts";
 import { loreToolDefinitions } from "./loreToolDefinitions.ts";
 import { isPhoneToolName, phoneToolDefinitions } from "./phoneToolDefinitions.ts";
 import { ritualToolDefinitions } from "./ritualToolDefinitions.ts";
@@ -19,6 +20,7 @@ export { scopeHelp, searchInvalid } from "./loreToolDefinitions.ts";
 export const threadTools = {
   ...chroniclerToolDefinitions,
   ...errandToolDefinitions,
+  ...forwardToolDefinitions,
   ...loreToolDefinitions,
   ...phoneToolDefinitions,
   ...ritualToolDefinitions,
@@ -65,6 +67,7 @@ export const toolListingOf = (kind: ThreadKind, hasPromptTool: boolean, phoneToo
  */
 const directToolNames: ReadonlySet<string> = new Set([
   "answer_prompt",
+  "forward_message",
   "report_result",
   "request_approval",
   "set_mission_title",
@@ -76,6 +79,7 @@ export const isCoveredByCodeMode = (name: string) => Object.hasOwn(threadTools, 
 
 /** The tools that start or redirect other threads' work, which one run of code may call only so many times. */
 const workStartingToolNames: ReadonlySet<string> = new Set([
+  "forward_message",
   "interrupt_thread",
   "open_thread",
   "send_thread_message",

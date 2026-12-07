@@ -157,7 +157,7 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
               ...directConnectorTools.map((name) => qualifiedToolNameOf(toolServerName, name)),
             ],
           },
-          askOwner: askOwnerFor(approvals, sql, threadId, scope.runKey),
+          askOwner: askOwnerFor(approvals, sql, threadId, scope.runKey, commands),
           awaitSettlement,
           configDirectory: turn.accountId === null ? null : join(accountsRoot, turn.accountId),
           context,

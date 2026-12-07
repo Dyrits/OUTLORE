@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { BackupCompanions, ModelChoice } from "./companions.ts";
 import { EffortChoice, HarnessName } from "./harnesses.ts";
-import { AccountId, MissionId, SuggestionId, ThreadId } from "./ids.ts";
+import { AccountId, MessageId, MissionId, SuggestionId, ThreadId } from "./ids.ts";
 
 /**
  * A mission's status: how it ended, Fresh while it holds nothing, otherwise the roll-up of its top thread over its
@@ -20,8 +20,14 @@ export const MissionState = Schema.Literals([
 ]);
 export type MissionState = typeof MissionState.Type;
 
-/** Where an off-topic request went: continued in another mission, a new mission, an aside, or nowhere (withdrawn). */
-export const SuggestionOutcome = Schema.Literals(["Continued", "MovedToMission", "KeptAsAside", "Withdrawn"]);
+/** Where an off-topic request or forward choice went: continued, new quest, aside, kept here, or withdrawn. */
+export const SuggestionOutcome = Schema.Literals([
+  "Continued",
+  "MovedToMission",
+  "KeptAsAside",
+  "KeptHere",
+  "Withdrawn",
+]);
 export type SuggestionOutcome = typeof SuggestionOutcome.Type;
 
 /** A mission offered for an off-topic request, with its state when read. */
@@ -37,6 +43,8 @@ export const Suggestion = Schema.Struct({
   backups: BackupCompanions,
   /** The suggesting thread's effort, prefilled for Open as new mission. */
   effort: EffortChoice,
+  /** When non-null, this card asks which quest to forward that channel message to verbatim (ADR 0033, Batch 3b). */
+  forwardMessageId: Schema.optionalKey(Schema.NullOr(MessageId)),
   /** The suggesting thread's harness, prefilled for Open as new mission. */
   harness: HarnessName,
   id: SuggestionId,

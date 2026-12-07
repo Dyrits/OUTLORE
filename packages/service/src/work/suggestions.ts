@@ -2,8 +2,10 @@ import { type Suggestion, type SuggestionAnswer, withoutReachMarks } from "@outl
 import { Clock, Context, Effect, Layer } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 import { Changes, invalid, notFound, readSettings, type ServiceFailure, toolText } from "../core/index.ts";
+import { AttachmentsRoot } from "./attachments.ts";
 import { makeOwnerWaits } from "./attention.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
+import { forwardMessageToQuest, resolveForwardSource, validateForwardTargets } from "./forwarding.ts";
 import { readOptionalOutpost } from "./guildmasterPlace.ts";
 import { resumeInTurn } from "./lifecycle.ts";
 import { findMissions, findMissionsTextOf, maxMatches } from "./matching.ts";
@@ -27,6 +29,14 @@ export type Suggested =
   | { readonly _tag: "OpenedWithoutAsking"; readonly resolution: Resolution }
   | { readonly _tag: "Resolved"; readonly resolution: Resolution };
 
+/** Outcome of `forward_message`: forwarded at once, refused, or settled through a choice card. */
+export type Forwarded =
+  | { readonly _tag: "Forwarded"; readonly missionId: string; readonly title: string }
+  | { readonly _tag: "KeptHere" }
+  | { readonly _tag: "NotAsked" }
+  | { readonly _tag: "Refused"; readonly reason: string }
+  | { readonly _tag: "Withdrawn" };
+
 /** Owns off-topic suggestions: asking the owner, carrying out the choice, and withdrawal (thread-tree). */
 export class Suggestions extends Context.Service<
   Suggestions,
@@ -40,6 +50,11 @@ export class Suggestions extends Context.Service<
       given: SuggestionAnswer,
     ) => Effect.Effect<WithFollowUps<Suggestion>, ServiceFailure | SqlError.SqlError>;
     readonly findMissions: ToolHandlers["find_missions"];
+    /** Forwards an owner channel message verbatim to 1 quest, or asks the owner to pick among 2–3 quests (ADR 0033). */
+    readonly forward: (
+      threadId: string,
+      args: ArgumentsOf<"forward_message">,
+    ) => Effect.Effect<WithFollowUps<Forwarded>>;
     /**
      * Carries out `suggest_mission` and commits it, asking the owner when needed; the follow-ups, which wake
      * a mission opened without asking, are the caller's to apply.
@@ -57,6 +72,7 @@ export const suggestionsLayer = Layer.effect(
   Suggestions,
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
+    const attachmentsRoot = yield* AttachmentsRoot;
     const changes = yield* Changes;
     const waits = makeOwnerWaits<Resolution>(sql, changes);
 
@@ -121,6 +137,7 @@ export const suggestionsLayer = Layer.effect(
         return changed(answered, { threadsToWake });
       },
       Effect.provideService(SqlClient.SqlClient, sql),
+      Effect.provideService(AttachmentsRoot, attachmentsRoot),
     );
 
     /**
@@ -136,6 +153,7 @@ export const suggestionsLayer = Layer.effect(
       outpostPath: string | null,
       tier: string | null,
       isGuildmaster: boolean,
+      forwardMessageId: string | null = null,
     ) =>
       waits.ask({
         // A caller that gave up leaves nobody to carry on: the suggestion is withdrawn.
@@ -144,8 +162,8 @@ export const suggestionsLayer = Layer.effect(
         record: (id, now) =>
           Effect.gen(function* () {
             const proposal = isGuildmaster ? yield* insertErrandReply(threadId, text, null).pipe(Effect.orDie) : null;
-            yield* sql`INSERT INTO suggestions (id, mission_id, thread_id, text, title, matches, asked_at, outpost_path, tier, proposal_message_id)
-              VALUES (${id}, ${missionId}, ${threadId}, ${text}, ${title}, ${JSON.stringify(matches)}, ${now}, ${outpostPath}, ${tier}, ${proposal})`;
+            yield* sql`INSERT INTO suggestions (id, mission_id, thread_id, text, title, matches, asked_at, outpost_path, tier, proposal_message_id, forward_message_id)
+              VALUES (${id}, ${missionId}, ${threadId}, ${text}, ${title}, ${JSON.stringify(matches)}, ${now}, ${outpostPath}, ${tier}, ${proposal}, ${forwardMessageId})`;
           }),
         threadId,
       });
@@ -245,6 +263,55 @@ export const suggestionsLayer = Layer.effect(
       }
     }, Effect.orDie);
 
-    return { answer, findMissions: findMissionsAnswer, suggest, withdraw };
+    const forward = Effect.fnUntraced(
+      function* (threadId: string, args: ArgumentsOf<"forward_message">) {
+        const source = yield* resolveForwardSource(threadId, args.message);
+        if (source._tag === "Refused") return unchanged<Forwarded>({ _tag: "Refused", reason: source.reason });
+        const validated = yield* validateForwardTargets(threadId, args.quests);
+        if (validated._tag === "Refused") return unchanged<Forwarded>({ _tag: "Refused", reason: validated.reason });
+        const { targets } = validated;
+        if (targets.length === 1) {
+          const single = targets[0];
+          if (single === undefined)
+            return unchanged<Forwarded>({ _tag: "Refused", reason: "Not forwarded: name a quest." });
+          const done = yield* sql
+            .withTransaction(forwardMessageToQuest(threadId, source.messageId, single.missionId))
+            .pipe(Effect.catchTag("ServiceFailure", (failure) => Effect.succeed(failure.message)));
+          if (typeof done === "string") return unchanged<Forwarded>({ _tag: "Refused", reason: done });
+          return changed<Forwarded>(
+            { _tag: "Forwarded", missionId: done.targetMissionId, title: done.targetTitle },
+            { threadsToWake: done.threadsToWake },
+          );
+        }
+        const [caller] = yield* sql<{
+          missionId: string;
+        }>`SELECT mission_id AS missionId FROM threads WHERE id = ${threadId}`;
+        if (caller === undefined) return unchanged<Forwarded>({ _tag: "NotAsked" });
+        const resolution = yield* ask(
+          threadId,
+          caller.missionId,
+          source.text,
+          "Forward message",
+          targets.map((target) => target.missionId),
+          null,
+          null,
+          false,
+          source.messageId,
+        );
+        if (resolution === null) return unchanged<Forwarded>({ _tag: "NotAsked" });
+        if (resolution.outcome === "KeptHere") return unchanged<Forwarded>({ _tag: "KeptHere" });
+        if (resolution.outcome === "Withdrawn") return unchanged<Forwarded>({ _tag: "Withdrawn" });
+        return unchanged<Forwarded>({
+          _tag: "Forwarded",
+          missionId: resolution.targetMissionId ?? "",
+          title: resolution.targetTitle ?? "Quest",
+        });
+      },
+      Effect.provideService(SqlClient.SqlClient, sql),
+      Effect.provideService(AttachmentsRoot, attachmentsRoot),
+      Effect.orDie,
+    );
+
+    return { answer, findMissions: findMissionsAnswer, forward, suggest, withdraw };
   }),
 );

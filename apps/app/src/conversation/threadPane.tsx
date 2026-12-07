@@ -15,13 +15,14 @@ import { takesTurnsIn } from "../rituals/ritualRow";
 import { ChronicleTargetContext, matchesThread } from "./chronicleTarget";
 import { type CompanionsTab, CompanionsTabLayout } from "./companionsTabLayout";
 import { ConversationFailure, ConversationFeed } from "./conversationFeed";
+import { commentTargetThreadIdOf, isReadOnlyErrandOf } from "./errandReadOnlyRules";
 import { RepliesProvider } from "./replies";
 import { canReplyOf } from "./replyEligibility";
 import { terminalFolderOf } from "./terminalFolder";
 import { ChatterNotices } from "./threadActions";
 import { ThreadPaneComposer } from "./threadPaneComposer";
 import { ThreadPaneHeader } from "./threadPaneHeader";
-import { CommentsProvider } from "./useComments";
+import { CommentsProvider, useThreadComments } from "./useComments";
 import { useThreadConversation } from "./useThreadConversation";
 
 /** One thread's conversation: its settings, notices, feed, and composer. It stands alone in a pane or as a quest's selected thread. */
@@ -92,6 +93,10 @@ export function ThreadPane({
   const [ritualRunError, setRitualRunError] = useState<string | null>(null);
   // In the wide window a quest's message has no Reply: Comment points the quest at it (0.3.1 design, CHG-0954). The channel keeps its own Reply.
   const hasSidebar = useHasSidebar();
+  const threadSummary = detail.threads.find((candidate) => candidate.id === thread.id);
+  const isReadOnlyErrand = isReadOnlyErrandOf(thread, threadSummary, hasSidebar);
+  const questComments = useThreadComments(commentTargetThreadIdOf(detail, isReadOnlyErrand));
+  const activeComments = isReadOnlyErrand ? questComments : comments;
   const canReply = canReplyOf(thread, canTakeTurns, hasSidebar);
   const parent = detail.threads.find((candidate) => candidate.id === thread.parentId);
   const startReply = (message: { id: MessageId; text: string }) => {
@@ -116,7 +121,7 @@ export function ThreadPane({
     );
   };
   return (
-    <CommentsProvider value={comments}>
+    <CommentsProvider value={activeComments}>
       <RepliesProvider value={canReply ? { start: startReply } : null}>
         {/* In a pane the rows keep the channel pane's gap, so the header and tabs line up across panes. */}
         <View style={[styles.flex, styles.pane, isInPane && { gap: 8 }]}>
@@ -199,6 +204,7 @@ export function ThreadPane({
                   conversation={conversation}
                   detail={detail}
                   isInPane={isInPane}
+                  isReadOnlyErrand={isReadOnlyErrand}
                   onSelect={onSelect}
                 />
               )}

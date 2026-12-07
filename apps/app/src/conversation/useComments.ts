@@ -1,5 +1,13 @@
-import { createContext, useContext, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { type Comment, type CommentStorage, readComments, rememberComments } from "./comments";
+
+const commentListeners = new Map<string, Set<() => void>>();
+
+const notifyComments = (threadId: string) => {
+  const listeners = commentListeners.get(threadId);
+  if (listeners === undefined) return;
+  for (const listener of listeners) listener();
+};
 
 /** What a conversation offers for commenting on its messages, and the comments waiting to be sent. */
 export type CommentsApi = {
@@ -32,10 +40,26 @@ export function useThreadComments(threadId: string): CommentsApi {
   const [items, setItems] = useState<ReadonlyArray<Comment>>(() => readComments(storageOf(), threadId));
   // Several changes can land before a render; each builds on the latest list, not on the one its closure saw.
   const latest = useRef(items);
+  useEffect(() => {
+    const sync = () => {
+      const stored = readComments(storageOf(), threadId);
+      latest.current = stored;
+      setItems(stored);
+    };
+    sync();
+    const listeners = commentListeners.get(threadId) ?? new Set<() => void>();
+    listeners.add(sync);
+    commentListeners.set(threadId, listeners);
+    return () => {
+      listeners.delete(sync);
+      if (listeners.size === 0) commentListeners.delete(threadId);
+    };
+  }, [threadId]);
   const commit = (next: ReadonlyArray<Comment>) => {
     latest.current = next;
     setItems(next);
     rememberComments(storageOf(), threadId, next);
+    notifyComments(threadId);
   };
   return {
     add: (comment) => commit([...latest.current, { ...comment, id: newCommentId() }]),

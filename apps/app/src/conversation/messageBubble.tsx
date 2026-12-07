@@ -13,6 +13,7 @@ import { AgentReply, CommentableCard, shortened } from "./agentReply";
 import { commentsOf } from "./comments";
 import { SentComments } from "./commentViews";
 import type { AnchoredReply, QuestLink } from "./entries";
+import { forwardMarkOf } from "./forwardMarkRules";
 import { type CommandRunner, Markdown } from "./markdown";
 import { MessageActions } from "./messageActions";
 import { QuestAnswerHeader } from "./questAnswerHeader";
@@ -168,6 +169,7 @@ export function MessageBubble({
   // The comments a message of the owner carried are drawn apart from what they typed.
   const sent = message.sender === "user" ? commentsOf(message.text) : { body: message.text, items: [] };
   const terminal = message.sender === "user" ? terminalSnapshotOf(sent.body) : null;
+  const forwardMark = message.sender === "user" ? forwardMarkOf(message) : null;
   return (
     <View
       style={
@@ -222,6 +224,20 @@ export function MessageBubble({
           )}
           <SentComments items={sent.items} />
           <MessageImages cards={message.attachments} client={client} />
+          {message.sender === "user" && forwardMark !== null && (
+            <View style={styles.inlineRow}>
+              {forwardMark.kind === "to" ? (
+                <>
+                  <Text style={styles.muted}>{forwardMark.prefix}</Text>
+                  <Pressable accessibilityRole="button" onPress={() => onOpenMission(forwardMark.missionId)}>
+                    <Text style={[styles.muted, styles.link]}>{forwardMark.title}</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <Text style={styles.muted}>{forwardMark.text}</Text>
+              )}
+            </View>
+          )}
           {message.sender === "user" && (
             <View style={styles.replyFooter}>
               <Text style={styles.senderTime}>{stampOf(message.sentAt)}</Text>

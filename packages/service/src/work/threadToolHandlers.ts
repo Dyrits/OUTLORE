@@ -6,6 +6,7 @@ import type { Approvals } from "./approvals.ts";
 import { promptAnswerOf } from "./askOwner.ts";
 import { countChatter } from "./chatter.ts";
 import type { CommandRunner } from "./commands.ts";
+import { redirectErrandChoices } from "./errandQuestions.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { actOnMission, readControlHistory, refuseAction } from "./guildmaster.ts";
 import { readAppGuideByGuildmaster } from "./guildmasterGuide.ts";
@@ -115,7 +116,13 @@ export const makeToolHandlers = (dependencies: {
       const deciding =
         choices === null
           ? approvals.answerPrompt(threadId, { input, toolName: tool_name }, tool_use_id ?? null)
-          : approvals.askChoices(threadId, choices).pipe(Effect.map(promptAnswerOf));
+          : runTool(redirectErrandChoices(threadId, choices)).pipe(
+              Effect.flatMap((redirected) =>
+                redirected._tag === "Redirected"
+                  ? Effect.succeed({ isAllowed: false, text: redirected.text })
+                  : approvals.askChoices(threadId, choices).pipe(Effect.map(promptAnswerOf)),
+              ),
+            );
       return deciding.pipe(Effect.map((decision) => toolText(claudePromptAnswerOf(input, decision))));
     },
     change_setting: (threadId, args) =>
@@ -135,6 +142,22 @@ export const makeToolHandlers = (dependencies: {
         runRitualTool(authorize(editRitualByThread(threadId, args))),
       ),
     find_missions: suggestions.findMissions,
+    forward_message: (threadId, args) =>
+      suggestions.forward(threadId, args).pipe(
+        Effect.tap(({ followUps }) => commands.apply(followUps)),
+        Effect.map(({ value }) =>
+          Match.valueTags(value, {
+            Forwarded: ({ missionId, title }) =>
+              toolText(
+                `Forwarded the owner's message to quest "${title}" (id ${missionId}). End your turn with no extra reply.`,
+              ),
+            KeptHere: () => toolText("The owner chose to keep the message here. Answer it in this channel."),
+            NotAsked: () => toolRefusal("Not forwarded: this channel is not running a turn."),
+            Refused: ({ reason }) => toolRefusal(reason),
+            Withdrawn: () => toolRefusal("Forward choice was withdrawn."),
+          }),
+        ),
+      ),
     interrupt_thread: Effect.fnUntraced(function* (
       threadId: string,
       { thread: target }: ArgumentsOf<"interrupt_thread">,

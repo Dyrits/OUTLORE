@@ -2,6 +2,7 @@ import type { Message } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { readFrameContexts } from "./companionExchanges.ts";
+import { readThreadForwards } from "./forwarding.ts";
 import { readThreadQuestAnswers } from "./questAnswers.ts";
 import { isQuestKindOf } from "./questVisibility.ts";
 
@@ -58,6 +59,7 @@ export const hydrateThreadMessages = Effect.fnUntraced(function* (
 ) {
   const frameContextById = yield* readFrameContexts(threadId);
   const questAnswerById = yield* readThreadQuestAnswers(threadId);
+  const { forwardedFromById, forwardedToById } = yield* readThreadForwards(threadId);
   return rows.map(
     ({
       companionFrameId,
@@ -71,11 +73,15 @@ export const hydrateThreadMessages = Effect.fnUntraced(function* (
     }): Message => {
       const companionFrameContext = frameContextById.get(message.id);
       const questAnswer = questAnswerById.get(message.id);
+      const forwardedFrom = forwardedFromById.get(message.id);
+      const forwardedTo = forwardedToById.get(message.id);
       return {
         ...message,
         attachments: cards.get(message.id) ?? [],
         ...(companionFrameContext === undefined ? {} : { companionFrameContext }),
         ...(companionFrameId === null ? {} : { companionFrameId }),
+        ...(forwardedFrom === undefined ? {} : { forwardedFrom }),
+        ...(forwardedTo === undefined ? {} : { forwardedTo }),
         isCompanionAnswer: message.isCompanionAnswer === 1,
         isDelivered: message.isDelivered === 1,
         isQueued: message.isQueued === 1,

@@ -32,6 +32,19 @@ export const QuestAnswer = Schema.Struct({
 });
 export type QuestAnswer = typeof QuestAnswer.Type;
 
+/** Metadata on a channel message forwarded verbatim to a quest (ADR 0033, Batch 3b). */
+export const ForwardedTo = Schema.Struct({
+  missionId: MissionId,
+  title: Schema.String,
+});
+export type ForwardedTo = typeof ForwardedTo.Type;
+
+/** Metadata on a quest message forwarded verbatim from its Outpost or Borderlands channel (ADR 0033, Batch 3b). */
+export const ForwardedFrom = Schema.Struct({
+  outpostName: Schema.String,
+});
+export type ForwardedFrom = typeof ForwardedFrom.Type;
+
 /** One message in a thread's conversation. */
 export const Message = Schema.Struct({
   /** The files attached to it, in the order the owner added them (message-attachments). */
@@ -40,6 +53,10 @@ export const Message = Schema.Struct({
   companionFrameContext: Schema.optionalKey(CompanionFrameContext),
   /** On a follow-up or Companion answer inside a frame, the id of the frame's opening message (CHG-0787). */
   companionFrameId: Schema.optionalKey(MessageId),
+  /** Metadata when this message was forwarded verbatim from its channel (ADR 0033). */
+  forwardedFrom: Schema.optionalKey(Schema.NullOr(ForwardedFrom)),
+  /** Metadata when this channel message was forwarded verbatim to a quest (ADR 0033). */
+  forwardedTo: Schema.optionalKey(Schema.NullOr(ForwardedTo)),
   /**
    * The quest the sending thread belongs to, for a thread message, so a conversation can link to it; null otherwise and
    * for a message from the Chronicler, whose quest has no page of its own.

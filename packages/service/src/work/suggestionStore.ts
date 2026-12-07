@@ -19,7 +19,7 @@ type SuggestionRow = Omit<Suggestion, "backups" | "isAutomatic" | "isFromGuildma
 const selectSuggestions = (sql: SqlClient.SqlClient) => sql`
   SELECT s.id, s.thread_id AS threadId, s.text, s.title, s.matches, s.asked_at AS askedAt, s.outcome,
     s.is_automatic AS isAutomatic, ${isQuestKindOf(sql, "chronicler")} AS isFromGuildmaster, s.is_ritual AS isRitual, s.tier AS tier, s.outpost_path AS outpostPath, s.target_mission_id AS targetMissionId, s.target_thread_id AS targetThreadId,
-    s.target_title AS targetTitle, s.resolved_at AS resolvedAt, t.model, t.effort, t.harness,
+    s.target_title AS targetTitle, s.resolved_at AS resolvedAt, s.forward_message_id AS forwardMessageId, t.model, t.effort, t.harness,
     t.account_id AS accountId,
     COALESCE((SELECT w.realm_id FROM workspaces w WHERE s.outpost_path IS NOT NULL AND w.path = s.outpost_path LIMIT 1), m.realm_id) AS realmId
   FROM suggestions s JOIN threads t ON t.id = s.thread_id JOIN missions m ON m.id = t.mission_id`;

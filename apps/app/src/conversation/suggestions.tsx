@@ -73,10 +73,34 @@ export function SuggestionCard({
   client: ServiceClient;
   suggestion: Suggestion;
 }) {
+  if (suggestion.forwardMessageId != null) {
+    return <ForwardChoiceCard client={client} suggestion={suggestion} />;
+  }
   return suggestion.isFromGuildmaster ? (
     <ProposalCard channel={channel} client={client} suggestion={suggestion} />
   ) : (
     <OffTopicCard canOpenAside={canOpenAside} client={client} suggestion={suggestion} />
+  );
+}
+
+/** Asks the owner which of 2–3 matching quests should receive a forwarded channel message, or to keep it here (Task 35). */
+function ForwardChoiceCard({ client, suggestion }: { client: ServiceClient; suggestion: Suggestion }) {
+  const { error, send } = useSuggestionAnswer(client, suggestion);
+  return (
+    <SuggestionFrame
+      error={error}
+      heading="Which quest should receive this message?"
+      setup={null}
+      text={suggestion.text}
+    >
+      <MatchRows onContinue={(missionId) => send({ _tag: "Continue", missionId })} suggestion={suggestion} />
+      <DestinationRow
+        detail="Stays in this conversation without forwarding"
+        glyph="·"
+        onPress={() => send({ _tag: "KeepHere" })}
+        title="Keep it here"
+      />
+    </SuggestionFrame>
   );
 }
 

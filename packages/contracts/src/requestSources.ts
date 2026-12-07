@@ -41,6 +41,7 @@ export const requestSourceRules = {
     Match.valueTags(given.answer, {
       Aside: () => null,
       Continue: () => null,
+      KeepHere: () => null,
       NewMission: (answer) => answer.outpostPath ?? null,
     }),
   ),

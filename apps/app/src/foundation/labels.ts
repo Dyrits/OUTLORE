@@ -60,14 +60,21 @@ export const threadCountOf = (mission: { readonly runningCount: number; readonly
 export const suggestionLabels = {
   Continued: "Continued in quest",
   KeptAsAside: "Kept as aside",
+  KeptHere: "Kept in this conversation",
   MovedToMission: "Moved to quest",
   Withdrawn: "Off-topic suggestion withdrawn",
 } as const satisfies Record<SuggestionOutcome, string>;
 
 /** Describes a settled suggestion in both the conversation and its quest cards. */
 export const settledSuggestionLabelOf = (suggestion: Suggestion) =>
-  suggestion.isRitual
-    ? "Created Ritual"
-    : suggestion.isFromGuildmaster && suggestion.outcome === "MovedToMission"
-      ? "Opened quest"
-      : suggestionLabels[suggestion.outcome ?? "Continued"];
+  suggestion.forwardMessageId != null
+    ? suggestion.outcome === "Continued"
+      ? "Forwarded to quest"
+      : suggestion.outcome === "Withdrawn"
+        ? "Forward choice withdrawn"
+        : suggestionLabels[suggestion.outcome ?? "KeptHere"]
+    : suggestion.isRitual
+      ? "Created Ritual"
+      : suggestion.isFromGuildmaster && suggestion.outcome === "MovedToMission"
+        ? "Opened quest"
+        : suggestionLabels[suggestion.outcome ?? "Continued"];

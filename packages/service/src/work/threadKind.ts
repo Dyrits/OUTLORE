@@ -146,6 +146,7 @@ type ToolRestriction = {
   readonly refusal: string;
 };
 
+const channelOnlyKinds: ReadonlySet<ThreadKind> = new Set(["channel"]);
 const chroniclerKinds: ReadonlySet<ThreadKind> = new Set(["chronicler", "channel"]);
 const structuralKinds: ReadonlySet<ThreadKind> = new Set(["chronicler", "channel", "ritualRun"]);
 const threadOpeningKinds: ReadonlySet<ThreadKind> = new Set(["quest", "errand", "aside", "ritualRun"]);
@@ -157,6 +158,10 @@ const restrictedTools: ReadonlyMap<string, ToolRestriction> = new Map(
     act_on_mission: { allowed: structuralKinds, refusal: "Only Chronicler acts on quests." },
     change_setting: { allowed: structuralKinds, refusal: "Only Chronicler changes the settings here." },
     create_outpost: { allowed: chroniclerKinds, refusal: "Only Chronicler makes outposts here." },
+    forward_message: {
+      allowed: channelOnlyKinds,
+      refusal: "Only an Outpost or Borderlands channel forwards owner messages to quests.",
+    },
     open_thread: {
       allowed: threadOpeningKinds,
       refusal: "Not opened: Chronicler opens no threads. Propose a quest, or continue one, with suggest_mission.",

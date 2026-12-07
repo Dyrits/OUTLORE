@@ -88,6 +88,7 @@ export const SuggestionAnswer = Schema.Union([
     outpostPath: Schema.optionalKey(Schema.NullOr(Schema.String)),
   }),
   Schema.TaggedStruct("Aside", {}),
+  Schema.TaggedStruct("KeepHere", {}),
 ]);
 export type SuggestionAnswer = typeof SuggestionAnswer.Type;
 /** The owner's choice for an off-topic suggestion. */

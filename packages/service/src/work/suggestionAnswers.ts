@@ -3,6 +3,7 @@ import { Effect, Match } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
 import { setCardBackups } from "./backups.ts";
+import { forwardMessageToQuest } from "./forwarding.ts";
 import { insertSuggestedMessage } from "./messageProvenance.ts";
 import { readChannelRealm } from "./questPlacement.ts";
 import { openMission, type ResolutionWithWakes } from "./suggestionOutcomes.ts";
@@ -15,6 +16,7 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
   Match.valueTags(given, {
     Aside: Effect.fnUntraced(function* () {
       const sql = yield* SqlClient.SqlClient;
+      if (suggestion.forwardMessageId != null) return yield* invalid("Choose a quest to forward to, or Keep it here.");
       if (suggestion.isFromGuildmaster)
         return yield* invalid("Chronicler keeps no asides: continue in a quest or open a new one.");
       const { value: opened, followUps } = yield* openAside(suggestion.threadId, suggestion.text, suggestion.title);
@@ -31,6 +33,17 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
       const sql = yield* SqlClient.SqlClient;
       if (!suggestion.matches.some((match) => match.missionId === missionId))
         return yield* invalid("That mission was not offered for this message.");
+      // A forward choice card forwards the owner's own message verbatim (text and files), never as a suggested message.
+      if (suggestion.forwardMessageId != null) {
+        const forwarded = yield* forwardMessageToQuest(suggestion.threadId, suggestion.forwardMessageId, missionId);
+        return {
+          outcome: "Continued",
+          targetMissionId: forwarded.targetMissionId,
+          targetThreadId: forwarded.targetThreadId,
+          targetTitle: forwarded.targetTitle,
+          threadsToWake: forwarded.threadsToWake,
+        } satisfies ResolutionWithWakes;
+      }
       const [mission] = yield* sql<{ title: string; topThreadId: string }>`
           SELECT title, top_thread_id AS topThreadId FROM missions WHERE id = ${missionId}`;
       if (mission === undefined) return yield* notFound("No such mission.");
@@ -43,7 +56,19 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
         threadsToWake,
       } satisfies ResolutionWithWakes;
     }),
+    KeepHere: Effect.fnUntraced(function* () {
+      if (suggestion.forwardMessageId == null)
+        return yield* invalid("Only a forward choice can be kept in this conversation.");
+      return {
+        outcome: "KeptHere",
+        targetMissionId: null,
+        targetThreadId: null,
+        targetTitle: null,
+        threadsToWake: [],
+      } satisfies ResolutionWithWakes;
+    }),
     NewMission: Effect.fnUntraced(function* (chosen) {
+      if (suggestion.forwardMessageId != null) return yield* invalid("Choose a quest to forward to, or Keep it here.");
       const sql = yield* SqlClient.SqlClient;
       // The outpost the owner chose on the card (null for the Borderlands) over the one proposed.
       const [source] = yield* sql<{ channel: string | null; outpostId: string | null }>`

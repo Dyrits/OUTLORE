@@ -25,4 +25,14 @@ export const channelStoreMigrations = {
     )`;
     yield* sql`ALTER TABLE missions ADD COLUMN is_answering_channel INTEGER NOT NULL DEFAULT 1`;
   }),
+  "0088_forwards": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`CREATE TABLE message_forwards (
+      source_message_id TEXT PRIMARY KEY,
+      mission_id TEXT NOT NULL,
+      target_message_id TEXT NOT NULL,
+      forwarded_at INTEGER NOT NULL
+    )`;
+    yield* sql`ALTER TABLE suggestions ADD COLUMN forward_message_id TEXT`;
+  }),
 };
