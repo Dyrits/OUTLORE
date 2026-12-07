@@ -56,8 +56,9 @@ export class CrestSvgError extends Error {
 const tokenPattern =
   /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<(\/?)([A-Za-z][\w:.-]*)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|<!|<|[^<]+/g;
 const attributePattern = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-// Every `url(...)` of a value, in any letter case, for the check that each one names an id of the same file.
-const urlPattern = /url\(\s*([^)]*)\)/gi;
+// Every `url(...)` of a value, in any letter case, for the check that each one names an id of the same file. One with no closing
+// parenthesis runs to the end of the value, so that it fails the check instead of slipping past it.
+const urlPattern = /url\(\s*([^)]*)(?:\)|$)/gi;
 // What may sit inside `url(...)`: `#id`, bare or quoted.
 const localUrlPattern = /^(?:#([\w.-]+)|'#([\w.-]+)'|"#([\w.-]+)")$/;
 // Entities and CSS escapes can spell `url(` without writing it, and `@import` loads a sheet: none belongs in a Crest.

@@ -61,7 +61,7 @@ The failing test is `packages/service/test/work/startupCleanup.test.ts`, "starts
 
 ## Not proven
 
-- **C13**: run `bun apps/app/scripts/importCrests.ts ~/Downloads/gild-500-crests "$TMPDIR/crests"`. The script reads a manifest that is a list (or an object holding it under `crests`) whose entries have `id` (a whole number from 1, or digits), `name`, `family`, `symbol`, `shape` and `svg`; it reads each file by its name in `svg/`. It refuses `style`, `xml:base`, `xmlns:` declarations, entities and escapes in any attribute value, and a repeated id, which the review added and which the real set may use. A refusal names the file; whether the rule is too strict for the set is for the owner to say.
+- **C13**: run `bun apps/app/scripts/importCrests.ts ~/Downloads/gild-500-crests "${TMPDIR:-/tmp}/crests"`. The script reads a manifest that is a list (or an object holding it under `crests`) whose entries have `id` (a whole number from 1, or digits), `name`, `family`, `symbol`, `shape` and `svg`; it reads each file by its name in `svg/`. It refuses `style`, `xml:base`, `xmlns:` declarations, entities and escapes in any attribute value, and a repeated id, which the review added and which the real set may use. A refusal names the file; whether the rule is too strict for the set is for the owner to say.
 - **C12**: the owner looks at the gallery on desktop and phone once task 46 gives it art (cell size, the last row's width with 5 columns, the selected Crest's ring, the nested scroll of `maxHeight: 320`), and types, shuffles and taps with the keyboard open.
 
 ## Reproduce

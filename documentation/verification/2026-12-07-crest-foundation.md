@@ -10,7 +10,7 @@ Automated checks **proven**; the run on the real Crest set and the gallery on sc
 
 | # | Claim | Evidence and reproduction | Verdict |
 | --- | --- | --- | --- |
-| 1 | An element outside the allow list, an `on*` or `href` attribute, a `url(` that is not a local id, a reference to an undeclared or removed id, a DOCTYPE and text between elements each fail, naming the cause | `bunx vitest run apps/app/test/crest/crestSvg.test.ts` (14 tests) | **proven** |
+| 1 | An element outside the allow list, an `on*` or `href` attribute, a `url(` that is not a local id, a reference to an undeclared or removed id, a DOCTYPE and text between elements each fail, naming the cause | `bunx vitest run apps/app/test/scripts/crestSvg.test.ts` (14 tests) | **proven** |
 | 2 | The title, `filter`, `feGaussianBlur`, the group using `filter="url(#outer)"`, `aria-label` and `role` are removed, every id and reference takes `c<number>-`, and no blank is left between tags | same | **proven** |
 | 3 | The manifest is read as a list or under `crests`; an entry without a whole positive id, a text field, or with a repeated number fails | same | **proven** |
 | 4 | `importCrests.ts` writes both generated modules and fails with exit 1 on an unreadable set | run by hand on a two-entry made-up set: "2 Crests written", ids `c1-a` and `c2-a`; a missing folder printed the error and exited 1 | **proven** on made-up data |
@@ -23,5 +23,5 @@ Automated checks **proven**; the run on the real Crest set and the gallery on sc
 
 ## For the owner
 
-- Run `bun apps/app/scripts/importCrests.ts ~/Downloads/gild-500-crests "$TMPDIR/crests"` and read the count and the two sizes it prints. The script accepts a manifest that is a list, or an object holding the list under `crests`, with `id` as a whole number or digits, and `svg` as a path whose file name is read from the set's `svg/` folder; a set shaped otherwise fails with the entry named, so the first run shows if the shape needs a change.
+- Run `bun apps/app/scripts/importCrests.ts ~/Downloads/gild-500-crests "${TMPDIR:-/tmp}/crests"` and read the count and the two sizes it prints. The script accepts a manifest that is a list, or an object holding the list under `crests`, with `id` as a whole number or digits, and `svg` as a path whose file name is read from the set's `svg/` folder; a set shaped otherwise fails with the entry named, so the first run shows if the shape needs a change.
 - The gallery has no screen yet; its look is judged with task 46 and the Create Realm screen of task 49.

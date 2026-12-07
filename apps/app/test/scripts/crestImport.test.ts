@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -67,5 +67,29 @@ describe("importing a Crest set", () => {
     const { out, set } = fakeSetOf(entries, { "001.svg": svg, "002.svg": "<svg><use/></svg>" });
     expect(() => importCrestSet(set, out)).toThrow("<use>");
     expect(() => readdirSync(out)).toThrow();
+  });
+
+  it("refuses a Crest's file that is a link to a file outside the set", () => {
+    const { out, set } = fakeSetOf([entries[0]], {});
+    const outside = join(set, "..", "private.svg");
+    writeFileSync(outside, svg);
+    symlinkSync(outside, join(set, "svg", "001.svg"));
+    expect(() => importCrestSet(set, out)).toThrow("outside the svg folder");
+  });
+
+  it("refuses an svg folder that is a link to a folder outside the set", () => {
+    const { out, set } = fakeSetOf([entries[0]], {});
+    const elsewhere = join(set, "..", "elsewhere");
+    mkdirSync(elsewhere);
+    writeFileSync(join(elsewhere, "001.svg"), svg);
+    renameSync(join(set, "svg"), join(set, "svg-original"));
+    symlinkSync(elsewhere, join(set, "svg"));
+    expect(() => importCrestSet(set, out)).toThrow("outside the set");
+  });
+
+  it("reads a Crest's file that is a link to another file of the svg folder", () => {
+    const { out, set } = fakeSetOf([entries[0]], { "shared.svg": svg });
+    symlinkSync(join(set, "svg", "shared.svg"), join(set, "svg", "001.svg"));
+    expect(importCrestSet(set, out).count).toBe(1);
   });
 });
