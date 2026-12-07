@@ -58,7 +58,19 @@ describe("redirecting errand choice questions to the parent quest", () => {
   it("formats the parent message with the errand title, options, and send_thread_message reply hint", () => {
     const formatted = formatErrandChoicesMessage("Build step", "t-9", sampleChoices);
     expect(formatted).toContain('Errand "Build step" asks:');
-    expect(formatted).toContain("- Which format should I write? (JSON, YAML)");
+    expect(formatted).toContain(
+      "- Which format should I write? (choose one) Options: JSON: JSON output; YAML: YAML output",
+    );
+    const multiple = formatErrandChoicesMessage("Build step", "t-9", [
+      {
+        allowsOther: true,
+        header: "Format",
+        multiple: true,
+        options: [{ description: "", label: "A" }],
+        question: "Which?",
+      },
+    ]);
+    expect(multiple).toContain("(choose any number, or answer freely)");
     expect(formatted).toContain("Answer with send_thread_message to t-9.");
   });
 

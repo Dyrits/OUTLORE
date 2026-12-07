@@ -1,7 +1,7 @@
 import type { BackupCompanion, EffortChoice, HarnessName, ModelChoice } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { newId, notFound, tokensOf } from "../core/index.ts";
+import { Harness, newId, notFound, tokensOf } from "../core/index.ts";
 import { checkAccount, checkBackups, harnessLabels, type Runner } from "../harness/index.ts";
 import { readContextLimit } from "../lore/index.ts";
 import { readStoredAttachments } from "./attachments.ts";
@@ -79,6 +79,9 @@ export const changeThreadRunner = Effect.fnUntraced(function* (
       handover_from = ${fellBackAfter === null ? sql`COALESCE(handover_from, ${from})` : sql`NULL`} WHERE id = ${threadId}`;
   if (fellBackAfter !== null) yield* insertHandover(threadId, runner, fellBackAfter, now);
   if (runner.harness !== thread.harness) {
+    // The old process is retired first, so what it still reports cannot bring the abandoned work back.
+    const harness = yield* Effect.serviceOption(Harness);
+    if (harness._tag === "Some") harness.value.retireBackgroundWork?.(threadId);
     const backgroundWork = yield* Effect.serviceOption(BackgroundWork);
     if (backgroundWork._tag === "Some" && backgroundWork.value.clear(threadId))
       yield* finishBackgroundWork(threadId, now, true, backgroundWork.value.has);
@@ -191,11 +194,20 @@ const readEarlierConversation = Effect.fnUntraced(function* (
               OR (m.delivered_turn_id IS NOT NULL AND m.delivered_turn_id != ${turnId})
               OR (qa.message_id IS NOT NULL AND qa.read_turn_id IS NOT NULL AND qa.read_turn_id != ${turnId}))
             AND NOT EXISTS (SELECT 1 FROM companion_exchanges e WHERE e.reply_message_id = m.id))
-          OR (${isAfterInterrupt} AND m.delivered_turn_id IN (
-            SELECT id FROM turns
-            WHERE thread_id = ${threadId} AND status = 'interrupted' AND rowid > COALESCE((
-              SELECT MAX(rowid) FROM turns WHERE thread_id = ${threadId} AND status = 'completed'
-            ), 0)
+          OR (${isAfterInterrupt} AND (
+            m.delivered_turn_id IN (
+              SELECT id FROM turns
+              WHERE thread_id = ${threadId} AND status = 'interrupted' AND rowid > COALESCE((
+                SELECT MAX(rowid) FROM turns WHERE thread_id = ${threadId} AND status = 'completed'
+              ), 0)
+            )
+            -- A quest answer is read, not delivered: it belongs to the interrupted turn that consumed it.
+            OR (qa.message_id IS NOT NULL AND qa.read_turn_id IN (
+              SELECT id FROM turns
+              WHERE thread_id = ${threadId} AND status = 'interrupted' AND rowid > COALESCE((
+                SELECT MAX(rowid) FROM turns WHERE thread_id = ${threadId} AND status = 'completed'
+              ), 0)
+            ))
           ))
         )
       ORDER BY m.sequence`;

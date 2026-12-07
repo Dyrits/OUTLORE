@@ -81,7 +81,8 @@ describe("forwarding owner messages from channels to quests", () => {
         const attachment = yield* call({ _tag: "AddAttachment", data: tinyPngBase64, name: "shot.png" });
 
         const forwardLine = `call forward_message ${JSON.stringify({ quests: [quest.missionId] })}`;
-        const channelText = `Please include this screenshot\n${forwardLine}`;
+        // The second call, in the same turn, must be refused as already forwarded.
+        const channelText = `Please include this screenshot\n${forwardLine}\n${forwardLine}`;
         const sent = yield* send(borderlands.threadId, channelText, [attachment.id]);
 
         yield* settle(
@@ -122,7 +123,8 @@ describe("forwarding owner messages from channels to quests", () => {
           journal.entries.some((entry) => entry.text === "The owner's message was forwarded from the Borderlands."),
         ).toBe(true);
 
-        // Second forward of the same source message is refused.
+        // The second forward of the same source message was refused: one target message and one record remain.
+        expect(questDetail.messages.filter((message) => message.sender === "user")).toHaveLength(2);
         const [secondCheck] = yield* sql<{ count: number }>`
         SELECT COUNT(*) AS count FROM message_forwards WHERE source_message_id = ${sent.messageId}`;
         expect(secondCheck?.count).toBe(1);

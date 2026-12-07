@@ -1,6 +1,7 @@
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { touchMission } from "../core/index.ts";
+import { BackgroundWork } from "./backgroundWork.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { isNotBeingDeletedOf } from "./questVisibility.ts";
 import { type HoldReason, isAtWorkOf, isHeldForOf, isWaitingInTurnOf } from "./threadStatus.ts";
@@ -43,6 +44,9 @@ export const relaxAncestors = Effect.fnUntraced(function* (
   hasBackgroundWork: ((id: string) => boolean) | null = null,
 ) {
   const sql = yield* SqlClient.SqlClient;
+  // Every caller relaxes the same way: a quest with background work running on its process stays Waiting.
+  const registry = hasBackgroundWork === null ? yield* Effect.serviceOption(BackgroundWork) : null;
+  const hasWork = hasBackgroundWork ?? (registry?._tag === "Some" ? registry.value.has : null);
   let current: string | null = threadId;
   while (current !== null) {
     const [row]: ReadonlyArray<{ parentId: string | null }> = yield* sql<{
@@ -50,7 +54,7 @@ export const relaxAncestors = Effect.fnUntraced(function* (
     }>`SELECT parent_id AS parentId FROM threads WHERE id = ${current}`;
     const parentId: string | null = row?.parentId ?? null;
     if (parentId === null) return;
-    if (hasBackgroundWork?.(parentId) === true) return;
+    if (hasWork?.(parentId) === true) return;
     const [parent] = yield* sql<{ state: string; active: number }>`
         SELECT state, (SELECT COUNT(*) FROM threads c WHERE c.parent_id = ${parentId}
           AND ${isAtWorkOf(sql, "c")}) AS active

@@ -2,6 +2,7 @@ import { type ForwardedFrom, type ForwardedTo, MissionId } from "@outlore/contra
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid } from "../core/index.ts";
+import { refuseUnreadableImages, runnerOfThread } from "./admission.ts";
 import { copyAttachmentsToMessage } from "./attachments.ts";
 import { updateJournal } from "./journal.ts";
 import { insertMessage } from "./messaging.ts";
@@ -170,6 +171,13 @@ export const forwardMessageToQuest = Effect.fnUntraced(function* (
     SELECT text FROM messages
     WHERE id = ${sourceMessageId} AND thread_id = ${channelThreadId} AND sender_kind = 'user'`;
   if (source === undefined) return yield* invalid("The source message is no longer available to forward.");
+
+  // The same admission a message sent to the quest passes: a runner that cannot read images refuses them, before anything is recorded.
+  const attachmentRows = yield* sql<{ id: string }>`SELECT id FROM attachments WHERE message_id = ${sourceMessageId}`;
+  yield* refuseUnreadableImages(
+    attachmentRows.map((row) => row.id),
+    runnerOfThread(target.topThreadId),
+  );
 
   // Inserted as a normal owner message queued behind any running turn; insertMessage also records a quest_request.
   const { messageId: targetMessageId, threadsToWake } = yield* insertMessage({

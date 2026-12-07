@@ -76,7 +76,7 @@ export function ConversationFeed({
   const outOfViewRequests = outOfViewOpenRequestsOf(openRequests, viewableKeys);
   const oldestOpen = outOfViewRequests[0] ?? openRequests[0] ?? null;
   const seenRequestKeys = useRef<Set<string> | null>(null);
-  const [announcement, setAnnouncement] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState<{ readonly id: number; readonly text: string } | null>(null);
   useEffect(() => {
     if (seenRequestKeys.current === null) {
       seenRequestKeys.current = new Set(channelRequests.map(channelRequestKeyOf));
@@ -84,26 +84,24 @@ export function ConversationFeed({
     }
     const nextAnnouncement = newestRequestAnnouncementOf(seenRequestKeys.current, channelRequests);
     for (const item of channelRequests) seenRequestKeys.current.add(channelRequestKeyOf(item));
-    if (nextAnnouncement !== null) setAnnouncement(nextAnnouncement);
+    if (nextAnnouncement !== null)
+      setAnnouncement((current) => ({ id: (current?.id ?? 0) + 1, text: nextAnnouncement }));
   }, [channelRequests]);
-  const listProps = conversation.followNewest.listPropsOf(
+  // The list is the controller's own, so Chronicle jumps, follow-after-send, and failed-scroll recovery reach it.
+  const sharedListProps = conversation.followNewest.listPropsOf(
     <View>
       {!hasPendingMessages && footer}
       {conversation.terminal.panel}
     </View>,
+    invertedFeed,
   );
-  const { data: _ignoredData, ref: _ignoredRef, ...sharedListProps } = listProps;
-  const channelListRef = useRef<FlatList<ChannelFeedItem>>(null);
-  const revealIndex = (index: number | null) => {
-    if (index !== null) channelListRef.current?.scrollToIndex({ animated: false, index, viewPosition: 0.5 });
-  };
   return (
     <View style={styles.flex}>
       {conversation.entries.some((entry) => entry._tag === "Message") && (
         <ConversationSearchBar
           entries={conversation.entries}
           onSelect={(match) => {
-            if (match !== null || selectedKey !== null) revealIndex(match?.index ?? null);
+            if (match !== null || selectedKey !== null) conversation.followNewest.reveal(match?.index ?? null);
             setSelectedKey(match?.key ?? null);
           }}
           selectedKey={selectedKey}
@@ -112,11 +110,9 @@ export function ConversationFeed({
       <FlatList<ChannelFeedItem>
         {...sharedListProps}
         contentContainerStyle={styles.feed}
-        data={invertedFeed}
         keyboardShouldPersistTaps="handled"
         keyExtractor={(item) => item.key}
         onViewableItemsChanged={onViewableItemsChanged}
-        ref={channelListRef}
         renderItem={({ item }) =>
           item._tag === "ChannelRequest" ? (
             <ChannelRequestCard
@@ -150,12 +146,13 @@ export function ConversationFeed({
       />
       {(outOfViewRequests.length > 0 || announcement !== null) && (
         <ChannelWaitingBar
-          announcement={announcement}
+          announcement={announcement?.text ?? null}
+          announcementId={announcement?.id ?? 0}
           onJumpToOldest={() => {
             if (oldestOpen === null) return;
             const targetKey = channelRequestKeyOf(oldestOpen);
             const targetIndex = invertedFeed.findIndex((row) => row.key === targetKey);
-            if (targetIndex >= 0) revealIndex(targetIndex);
+            if (targetIndex >= 0) conversation.followNewest.revealRow(targetIndex);
           }}
           waitingCount={outOfViewRequests.length}
         />

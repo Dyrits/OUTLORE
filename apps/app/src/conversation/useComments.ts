@@ -1,13 +1,14 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { type Comment, type CommentStorage, readComments, rememberComments } from "./comments";
 
-const commentListeners = new Map<string, Set<() => void>>();
+const commentListeners = new Map<string, Set<(comments: ReadonlyArray<Comment>) => void>>();
 const composerFocusListeners = new Map<string, Set<() => void>>();
 
-const notifyComments = (threadId: string) => {
+/** Publishes the committed list itself: storage is best-effort and may be missing or stale, so it is never reread here. */
+const notifyComments = (threadId: string, comments: ReadonlyArray<Comment>) => {
   const listeners = commentListeners.get(threadId);
   if (listeners === undefined) return;
-  for (const listener of listeners) listener();
+  for (const listener of listeners) listener(comments);
 };
 
 /** Registers a composer focus callback for one thread so comments added from another pane focus its message box. */
@@ -60,13 +61,13 @@ export function useThreadComments(threadId: string): CommentsApi {
   // Several changes can land before a render; each builds on the latest list, not on the one its closure saw.
   const latest = useRef(items);
   useEffect(() => {
-    const sync = () => {
-      const stored = readComments(storageOf(), threadId);
-      latest.current = stored;
-      setItems(stored);
+    const sync = (comments: ReadonlyArray<Comment>) => {
+      latest.current = comments;
+      setItems(comments);
     };
-    sync();
-    const listeners = commentListeners.get(threadId) ?? new Set<() => void>();
+    // A thread change rereads storage once; after that the committed lists are authoritative.
+    sync(readComments(storageOf(), threadId));
+    const listeners = commentListeners.get(threadId) ?? new Set<(comments: ReadonlyArray<Comment>) => void>();
     listeners.add(sync);
     commentListeners.set(threadId, listeners);
     return () => {
@@ -78,7 +79,7 @@ export function useThreadComments(threadId: string): CommentsApi {
     latest.current = next;
     setItems(next);
     rememberComments(storageOf(), threadId, next);
-    notifyComments(threadId);
+    notifyComments(threadId, next);
   };
   return {
     add: (comment) => {

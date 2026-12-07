@@ -1,6 +1,7 @@
 import type { Choice } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { countChatter } from "./chatter.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { insertMessage } from "./messaging.ts";
 import { isErrandArchivedOf, isNotBeingDeletedOf, isQuestStandingOf } from "./questVisibility.ts";
@@ -19,8 +20,16 @@ export const formatErrandChoicesMessage = (
   choices: ReadonlyArray<Choice>,
 ): string => {
   const lines = choices.map((choice) => {
-    const options = choice.options.map((option) => option.label).join(", ");
-    return options === "" ? `- ${choice.question}` : `- ${choice.question} (${options})`;
+    const options = choice.options.map((option) =>
+      option.description.trim() === "" ? option.label : `${option.label}: ${option.description.trim()}`,
+    );
+    const rules = [
+      choice.multiple ? "choose any number" : "choose one",
+      ...(choice.allowsOther ? ["or answer freely"] : []),
+    ];
+    return options.length === 0
+      ? `- ${choice.question}`
+      : `- ${choice.question} (${rules.join(", ")}) Options: ${options.join("; ")}`;
   });
   return [`Errand "${errandTitle}" asks:`, ...lines, `Answer with send_thread_message to ${errandId}.`].join("\n");
 };
@@ -86,5 +95,9 @@ export const redirectErrandChoices = Effect.fnUntraced(function* (threadId: stri
     text,
     threadId: info.parentId,
   });
-  return changed<ErrandChoiceRedirect>({ _tag: "Redirected", text: errandChoiceRefusalText }, { threadsToWake });
+  // The redirected question is a thread message like any other: it counts toward the chatter threshold.
+  return changed<ErrandChoiceRedirect>(
+    { _tag: "Redirected", text: errandChoiceRefusalText },
+    { threadsToWake, turnsToCancel: yield* countChatter(threadId, info.parentId) },
+  );
 });

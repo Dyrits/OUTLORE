@@ -58,7 +58,7 @@ export function ChannelRequestCard({
       <View pointerEvents={isOffline ? "none" : "auto"} style={[local.cardWrap, isOffline && local.offline]}>
         {header}
         {item.suggestion.outcome === null ? (
-          <SuggestionCard client={client} suggestion={item.suggestion} />
+          <SuggestionCard canOpenAside={item.errandTitle === null} client={client} suggestion={item.suggestion} />
         ) : (
           <SuggestionLine
             onOpenMission={onOpenMission}
@@ -117,10 +117,13 @@ export function ChannelRequestCard({
 /** Foot bar showing `<n> waiting` to jump to the oldest open request and announcing new arrivals to screen readers. */
 export function ChannelWaitingBar({
   announcement,
+  announcementId = 0,
   onJumpToOldest,
   waitingCount,
 }: {
   announcement: string | null;
+  /** Changes with every arrival, so a repeated text is announced again. */
+  announcementId?: number;
   onJumpToOldest: () => void;
   waitingCount: number;
 }) {
@@ -129,7 +132,7 @@ export function ChannelWaitingBar({
   return (
     <View style={local.bar}>
       <View accessibilityLiveRegion="polite" style={local.srOnly}>
-        {announcement !== null && <Text>{announcement}</Text>}
+        {announcement !== null && <Text key={announcementId}>{announcement}</Text>}
       </View>
       {waitingCount > 0 && (
         <Pressable accessibilityRole="button" onPress={onJumpToOldest} style={local.waitingButton}>

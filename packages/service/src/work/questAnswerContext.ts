@@ -52,20 +52,22 @@ export const readUnreadQuestAnswers = Effect.fnUntraced(function* (channelThread
     (row) =>
       `Quest "${row.questTitle ?? row.senderTitle ?? "Quest"}" (id ${row.missionId}):\n${quoteAnswerBody(row.text)}`,
   );
-  const kept: Array<string> = [];
+  const kept: Array<{ readonly block: string; readonly messageId: string }> = [];
   let usedChars = questAnswersHeading.length;
   for (let index = blocks.length - 1; index >= 0; index--) {
     const block = blocks[index];
-    if (block === undefined) continue;
+    const row = rows[index];
+    if (block === undefined || row === undefined) continue;
     const needed = 2 + block.length;
     if (kept.length > 0 && usedChars + needed > totalAnswersCharLimit) break;
-    kept.push(block);
+    kept.push({ block, messageId: row.messageId });
     usedChars += needed;
   }
   kept.reverse();
+  // Only the answers the Companion is given are marked read; the rest stay unread for a later turn.
   return {
-    ids: rows.map((row) => row.messageId),
-    text: [questAnswersHeading, ...kept].join("\n\n"),
+    ids: kept.map((item) => item.messageId),
+    text: [questAnswersHeading, ...kept.map((item) => item.block)].join("\n\n"),
   };
 });
 

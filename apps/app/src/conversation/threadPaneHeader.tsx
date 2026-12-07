@@ -144,6 +144,7 @@ export function ThreadPaneHeader({
                   <>
                     {doneAction}
                     {archiveAction}
+                    <QuestAnswersMenuButton client={client} mission={detail.mission} />
                   </>
                 ) : (
                   errandActions

@@ -1,9 +1,12 @@
+import type { Context } from "effect";
 import { Effect } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
+import { HarnessTools } from "../harness/index.ts";
 import { AttachmentsRoot } from "./attachments.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { forwardMessageToQuest, resolveForwardSource, validateForwardTargets } from "./forwarding.ts";
 import type { Resolution } from "./suggestionOutcomes.ts";
+import { AccountsRoot } from "./threads.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 
 // Handles `forward_message` orchestration: direct forwarding to 1 quest or asking the owner among 2–3 quests (Tasks 34–35).
@@ -34,6 +37,7 @@ export const makeForwardHandler = (
   sql: SqlClient.SqlClient,
   attachmentsRoot: string,
   ask: AskForwardChoice,
+  services: { readonly accountsRoot: string; readonly harnessTools: Context.Service.Shape<typeof HarnessTools> },
 ): ((threadId: string, args: ArgumentsOf<"forward_message">) => Effect.Effect<WithFollowUps<Forwarded>>) =>
   Effect.fnUntraced(
     function* (threadId: string, args: ArgumentsOf<"forward_message">) {
@@ -47,7 +51,12 @@ export const makeForwardHandler = (
         if (single === undefined)
           return unchanged<Forwarded>({ _tag: "Refused", reason: "Not forwarded: name a quest." });
         const done = yield* sql
-          .withTransaction(forwardMessageToQuest(threadId, source.messageId, single.missionId))
+          .withTransaction(
+            forwardMessageToQuest(threadId, source.messageId, single.missionId).pipe(
+              Effect.provideService(HarnessTools, services.harnessTools),
+              Effect.provideService(AccountsRoot, services.accountsRoot),
+            ),
+          )
           .pipe(Effect.catchTag("ServiceFailure", (failure) => Effect.succeed(failure.message)));
         if (typeof done === "string") return unchanged<Forwarded>({ _tag: "Refused", reason: done });
         return changed<Forwarded>(

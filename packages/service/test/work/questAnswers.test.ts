@@ -221,4 +221,25 @@ describe("channel Companion reading quest answers", () => {
         expect(sql).toBeDefined();
       }).pipe(Effect.provide(live())),
   );
+  it.live("marks read only the answers the 12,000-character budget let through", () =>
+    Effect.gen(function* () {
+      const missions: Array<string> = [];
+      for (let index = 0; index < 6; index++) {
+        const started = yield* start("B".repeat(4_500));
+        missions.push(started.missionId);
+        yield* settle(started.missionId, isRestingWithReplies(1));
+      }
+      const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: defaultRealmId });
+      const read = yield* readUnreadQuestAnswers(borderlands.threadId);
+      // The newest answers fit; the older ones stay unread for a later turn instead of being marked read unseen.
+      expect(read.ids.length).toBeGreaterThan(0);
+      expect(read.ids.length).toBeLessThan(6);
+      yield* markQuestAnswersRead(read.ids, "turn-1");
+      const later = yield* readUnreadQuestAnswers(borderlands.threadId);
+      // What was left out is still delivered, and nothing is delivered twice.
+      expect(later.ids.length).toBeGreaterThan(0);
+      expect(later.ids.some((id) => read.ids.includes(id))).toBe(false);
+      expect(missions).toHaveLength(6);
+    }).pipe(Effect.provide(live())),
+  );
 });

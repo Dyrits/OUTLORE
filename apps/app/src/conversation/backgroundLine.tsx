@@ -1,5 +1,5 @@
 import type { BackgroundTaskView } from "@outlore/contracts";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { makeThemedStyles, radii } from "../foundation/theme";
 import { automaticRepliesLabelOf, backgroundSinceLabelOf, backgroundTaskDetailsOf } from "./backgroundRules";
@@ -70,9 +70,16 @@ export function BackgroundLine({ tasks }: { tasks: ReadonlyArray<BackgroundTaskV
   const styles = useLineStyles();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  // Running durations move on their own, so the open list redraws each second and stops when it closes.
+  useEffect(() => {
+    if (!isOpen) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(timer);
+  }, [isOpen]);
 
   if (tasks.length === 0) return null;
-  const now = Date.now();
 
   return (
     <View style={styles.box}>

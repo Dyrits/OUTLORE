@@ -19,6 +19,7 @@ import { endTurn, failTurn } from "./lifecycle.ts";
 import { insertReply } from "./messaging.ts";
 import { deliverMessages, listThreadsWithPending } from "./pendingMessages.ts";
 import { answerRequests, releaseQuestAnswers } from "./questAnswers.ts";
+import { isNotArchivedErrandOf } from "./questVisibility.ts";
 import { finishRitualRun } from "./rituals.ts";
 import { readThreadKind, threadKindRules } from "./threadKind.ts";
 import { type Admitted, isCurrentTurn } from "./turnAdmission.ts";
@@ -177,7 +178,7 @@ export const completeTurn = Effect.fnUntraced(function* (
     let hasMissionBackground = hasThreadBackground;
     if (!hasMissionBackground && backgroundWork._tag === "Some") {
       const missionThreads = yield* sql<{ id: string }>`
-        SELECT id FROM threads WHERE mission_id = ${turn.missionId} AND is_aside = 0`;
+        SELECT id FROM threads WHERE mission_id = ${turn.missionId} AND is_aside = 0 AND ${isNotArchivedErrandOf(sql, "threads")}`;
       hasMissionBackground = backgroundWork.value.hasAny(missionThreads.map((row) => row.id));
     }
     yield* answerRequests(turn.missionId, hasMissionBackground);

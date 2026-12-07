@@ -63,6 +63,8 @@ export interface HarnessAdapter {
   ) => Effect.Effect<PlanLimitsReport | null, HarnessFailure>;
   /** Tries to read a marker file in the Vault's folder from inside this harness's sandbox, with an outside control, and reports whether the sandbox hides it (ADR 0022). */
   readonly readVaultDenial: (harness: HarnessName, folder: string) => Effect.Effect<VaultDenial>;
+  /** Retires the run's kept process once its thread moved to another harness: it takes no more work into account and closes when idle. */
+  readonly retireBackgroundWork?: (runKey: string) => void;
   readonly runTurn: (request: TurnRequest) => Effect.Effect<TurnOutcome, HarnessFailure>;
   /** Runs the live probe of the Vault's folder denial, the one only a live model turn can verify (Claude Code), and keeps its result as the stamp readVaultDenial then reads (ADR 0022). */
   readonly runVaultDenialLive?: (harness: HarnessName, folder: string) => Effect.Effect<VaultDenial>;
@@ -88,6 +90,9 @@ export const routeHarnesses = (adapters: Record<HarnessName, HarnessAdapter>): H
     },
     readPlanLimits: (harness, configDirectory) => adapters[harness].readPlanLimits(harness, configDirectory),
     readVaultDenial: (harness, folder) => adapters[harness].readVaultDenial(harness, folder),
+    retireBackgroundWork: (runKey) => {
+      for (const adapter of Object.values(adapters)) adapter.retireBackgroundWork?.(runKey);
+    },
     runTurn: (request) =>
       Effect.suspend(() => {
         const adapter = adapters[request.harness];

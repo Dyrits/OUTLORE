@@ -27,7 +27,7 @@ import type { StoredAttachment } from "./attachments.ts";
 import type { BackgroundWork } from "./backgroundWork.ts";
 import type { CommandRunner } from "./commands.ts";
 import { mightMoveFolder } from "./folderMoves.ts";
-import { readConversationSoFar, readInterruptedConversation } from "./handover.ts";
+import { isSessionOfThread, readConversationSoFar, readInterruptedConversation } from "./handover.ts";
 import { prepareStartingContext } from "./startingContext.ts";
 import type { AccountsRoot } from "./threads.ts";
 import { unaskedToolNamesOf } from "./threadToolAccess.ts";
@@ -123,6 +123,8 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
         Background: (background) =>
           Effect.gen(function* () {
             const now = yield* Clock.currentTimeMillis;
+            // A turn of a harness the owner has since left no longer reports work for the thread.
+            if (!(yield* local(isSessionOfThread(threadId, turn)).pipe(Effect.orDie))) return;
             const update = dependencies.backgroundWork.set(threadId, background.tasks, now);
             if (update.hasChanged) yield* dependencies.changes.publishTopics(["work"]);
           }),

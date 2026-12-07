@@ -80,7 +80,7 @@ export function ThreadPaneComposer({
     if (!canStop) return null;
     return (
       <View style={styles.inlineRow}>
-        <Pressable accessibilityRole="button" onPress={conversation.stop} style={styles.answer}>
+        <Pressable accessibilityRole="button" onPress={() => void act(conversation.stop())} style={styles.answer}>
           <Text style={styles.answerText}>Stop</Text>
         </Pressable>
       </View>

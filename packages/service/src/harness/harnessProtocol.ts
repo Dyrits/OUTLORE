@@ -98,6 +98,8 @@ export type ProcessEntry<Connection> = {
   idleTimer: ReturnType<typeof setTimeout> | null;
   /** Whether a turn was asked for to take in what the process began on its own, until a turn begins on it. */
   isTakingBackgroundWake: boolean;
+  /** Whether the owner moved the thread to another harness: the process takes no more work into account and closes when idle. */
+  isRetired: boolean;
   readonly key: string;
   settling: RunningTurn | null;
   readonly threadId: string;

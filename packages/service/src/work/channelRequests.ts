@@ -9,7 +9,7 @@ import {
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { readQuestion } from "../policy/index.ts";
-import { readHeldStop } from "./budgetViews.ts";
+import { readStopById } from "./budgetViews.ts";
 import { lastThreadActivityAtOf } from "./chronicle.ts";
 import { isErrandShownOf, isNotBeingDeletedOf, isQuestKindOf, isQuestStandingOf } from "./questVisibility.ts";
 import { readSuggestion } from "./suggestionStore.ts";
@@ -38,7 +38,7 @@ const readChannelQuestions = Effect.fnUntraced(function* (realmId: RealmId, outp
     threadId: string;
   }>`
     WITH scoped AS (
-      SELECT q.id AS questionId, q.asked_at AS askedAt, q.rowid AS qRowid,
+      SELECT q.id AS questionId, q.asked_at AS askedAt, q.rowid AS qRowid, (q.outcome IS NULL) AS isPending,
         m.id AS missionId, m.title AS questTitle, t.id AS threadId,
         CASE WHEN t.id = m.top_thread_id THEN NULL ELSE t.title END AS errandTitle
       FROM questions q
@@ -50,7 +50,7 @@ const readChannelQuestions = Effect.fnUntraced(function* (realmId: RealmId, outp
         AND ${isNotBeingDeletedOf(sql, "t")}
         AND (q.outcome IS NULL OR q.outcome NOT IN ('AllowedByPermission', 'AllowedByMessage', 'AllowedAutomatically'))
       UNION ALL
-      SELECT q.id AS questionId, q.asked_at AS askedAt, q.rowid AS qRowid,
+      SELECT q.id AS questionId, q.asked_at AS askedAt, q.rowid AS qRowid, (q.outcome IS NULL) AS isPending,
         m.id AS missionId, m.title AS questTitle, pt.id AS threadId,
         CASE WHEN pt.id = m.top_thread_id THEN NULL ELSE pt.title END AS errandTitle
       FROM questions q
@@ -63,10 +63,14 @@ const readChannelQuestions = Effect.fnUntraced(function* (realmId: RealmId, outp
         AND ${isNotBeingDeletedOf(sql, "pt")}
         AND (q.outcome IS NULL OR q.outcome NOT IN ('AllowedByPermission', 'AllowedByMessage', 'AllowedAutomatically'))
     )
-    SELECT questionId, askedAt, missionId, questTitle, threadId, errandTitle
-    FROM scoped
-    ORDER BY askedAt DESC, qRowid DESC
-    LIMIT ${maxChannelQuestions}`;
+    -- Every pending question is kept; only the answered history is limited.
+    SELECT questionId, askedAt, missionId, questTitle, threadId, errandTitle FROM scoped WHERE isPending = 1
+    UNION ALL
+    SELECT questionId, askedAt, missionId, questTitle, threadId, errandTitle FROM (
+      SELECT questionId, askedAt, qRowid, missionId, questTitle, threadId, errandTitle FROM scoped WHERE isPending = 0
+      ORDER BY askedAt DESC, qRowid DESC
+      LIMIT ${maxChannelQuestions}
+    )`;
 
   const items: Array<ChannelRequestItem> = [];
   for (const row of rows) {
@@ -152,7 +156,8 @@ const readChannelBudgetStops = Effect.fnUntraced(function* (realmId: RealmId, ou
   const seenStopIds = new Set<string>();
   for (const row of rows) {
     if (seenStopIds.has(row.stopId)) continue;
-    const budgetStop = yield* readHeldStop(row.threadId);
+    // Each row's own stop, so several stops held by one thread each draw a card.
+    const budgetStop = yield* readStopById(row.stopId);
     if (budgetStop === null) continue;
     seenStopIds.add(budgetStop.id);
     items.push({

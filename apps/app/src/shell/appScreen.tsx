@@ -97,7 +97,8 @@ export const AppScreen = memo(function AppScreen({
   const jumpToMissionTarget = useCallback(
     (missionId: MissionId, nextTarget: ChronicleTarget) => {
       setSelection({ kind: "mission", missionId, target: nextTarget });
-      navigation.openMission(missionId);
+      // An excerpt jump starts in a channel, so Back returns there like any quest link from it.
+      navigation.openMission(missionId, "channel");
     },
     [navigation],
   );

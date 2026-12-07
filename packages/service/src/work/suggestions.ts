@@ -2,6 +2,7 @@ import { type Suggestion, type SuggestionAnswer, withoutReachMarks } from "@outl
 import { Clock, Context, Effect, Layer } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 import { Changes, invalid, notFound, readSettings, type ServiceFailure, toolText } from "../core/index.ts";
+import { HarnessTools } from "../harness/index.ts";
 import { AttachmentsRoot } from "./attachments.ts";
 import { makeOwnerWaits } from "./attention.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
@@ -16,6 +17,7 @@ import { carryOut } from "./suggestionAnswers.ts";
 import { type Forwarded, makeForwardHandler } from "./suggestionForward.ts";
 import { openFromChannel, openWithoutAsking, type Resolution, withdrawn } from "./suggestionOutcomes.ts";
 import { readSuggestion } from "./suggestionStore.ts";
+import { AccountsRoot } from "./threads.ts";
 import type { ArgumentsOf, ToolHandlers } from "./threadTools.ts";
 
 export type { Forwarded };
@@ -68,6 +70,9 @@ export const suggestionsLayer = Layer.effect(
     const sql = yield* SqlClient.SqlClient;
     const attachmentsRoot = yield* AttachmentsRoot;
     const changes = yield* Changes;
+    // Forwarding judges the target quest's runner for images, as sending to it would.
+    const harnessTools = yield* HarnessTools;
+    const accountsRoot = yield* AccountsRoot;
     const waits = makeOwnerWaits<Resolution>(sql, changes);
 
     // Provisional until recovery is settled (work-in-progress, Open questions: recovery of interrupted turns),
@@ -132,6 +137,8 @@ export const suggestionsLayer = Layer.effect(
       },
       Effect.provideService(SqlClient.SqlClient, sql),
       Effect.provideService(AttachmentsRoot, attachmentsRoot),
+      Effect.provideService(HarnessTools, harnessTools),
+      Effect.provideService(AccountsRoot, accountsRoot),
     );
 
     /**
@@ -257,7 +264,7 @@ export const suggestionsLayer = Layer.effect(
       }
     }, Effect.orDie);
 
-    const forward = makeForwardHandler(sql, attachmentsRoot, ask);
+    const forward = makeForwardHandler(sql, attachmentsRoot, ask, { accountsRoot, harnessTools });
 
     return { answer, findMissions: findMissionsAnswer, forward, suggest, withdraw };
   }),
