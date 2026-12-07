@@ -1,8 +1,8 @@
-// The pure part of the Crest import (decision record 0035): it cleans one SVG of the owner's set into the text the app
-// draws, and turns the cleaned set into the two generated modules. The set is untrusted data: nothing here runs it.
+// The pure cleaning of one SVG of the owner's Crest set (decision record 0035). The set is untrusted data: the file is
+// parsed into a tree, and only what the allow list admits is written back, so nothing it holds is ever run.
 
 /** The elements a Crest may use; any other element makes the import fail. */
-export const allowedElements: ReadonlySet<string> = new Set([
+const allowedElements: ReadonlySet<string> = new Set([
   "svg",
   "title",
   "defs",
@@ -22,27 +22,27 @@ export const allowedElements: ReadonlySet<string> = new Set([
   "line",
 ]);
 
-/** The elements removed from every Crest: the title, and the blur shadow that native drawing may not render. */
+/** The elements removed from every Crest, with what they hold: the title, and the blur shadow that native drawing may not render. */
 const removedElements: ReadonlySet<string> = new Set(["title", "filter", "feGaussianBlur"]);
 
 /** The attributes removed from every element: the app names a Crest itself. */
 const removedAttributes: ReadonlySet<string> = new Set(["aria-label", "role"]);
 
-/** The reference of the group that draws the blur shadow. */
-const shadowFilter = "url(#outer)";
+/** The id the set's blur shadow group names in its `filter` attribute. */
+const shadowFilterId = "outer";
 
-/** One entry of the set's manifest, as the app keeps it. */
-export type CrestEntry = {
-  readonly family: string;
-  readonly name: string;
-  readonly number: number;
-  readonly shape: string;
-  readonly symbol: string;
-};
+/** One attribute of an element. */
+type SvgAttribute = readonly [name: string, value: string];
 
 type SvgNode = {
-  readonly attributes: ReadonlyArray<readonly [string, string]>;
+  readonly attributes: ReadonlyArray<SvgAttribute>;
   readonly children: ReadonlyArray<SvgNode>;
+  readonly name: string;
+};
+
+type OpenElement = {
+  readonly attributes: ReadonlyArray<SvgAttribute>;
+  readonly children: SvgNode[];
   readonly name: string;
 };
 
@@ -51,48 +51,55 @@ export class CrestSvgError extends Error {
   override readonly name = "CrestSvgError";
 }
 
+// What the reader admits: a comment, a declaration, a tag whose attributes are all quoted, or text. Anything else (a
+// DOCTYPE, CDATA, an unquoted attribute) matches no alternative and fails, because the reader must refuse what it does not understand.
 const tokenPattern =
   /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<(\/?)([A-Za-z][\w:.-]*)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|<!|<|[^<]+/g;
 const attributePattern = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-const localReference = /^url\(#([A-Za-z_][\w.-]*)\)$/;
-const anyReference = /url\(\s*([^)]*)\)/g;
+// Every `url(...)` of a value, in any letter case, for the check that each one names an id of the same file.
+const urlPattern = /url\(\s*([^)]*)\)/gi;
+// What may sit inside `url(...)`: `#id`, bare or quoted.
+const localUrlPattern = /^(?:#([\w.-]+)|'#([\w.-]+)'|"#([\w.-]+)")$/;
+// Entities and CSS escapes can spell `url(` without writing it, and `@import` loads a sheet: none belongs in a Crest.
+const disguisedPattern = /[&\\]|@import/i;
 
-const attributesOf = (source: string): ReadonlyArray<readonly [string, string]> =>
-  Array.from(source.matchAll(attributePattern), (match) => [match[1] ?? "", match[2] ?? match[3] ?? ""] as const);
+const attributesOf = (source: string): ReadonlyArray<SvgAttribute> =>
+  Array.from(source.matchAll(attributePattern), (match): SvgAttribute => [match[1] ?? "", match[2] ?? match[3] ?? ""]);
 
-/** Reads the one element tree of an SVG file; text between elements must be blank. */
+/** Reads the one element tree of an SVG file; text between elements must be blank, apart from a title's. */
 const parseSvg = (svg: string): SvgNode => {
-  const open: Array<{ attributes: ReadonlyArray<readonly [string, string]>; children: SvgNode[]; name: string }> = [];
-  let root: SvgNode | null = null;
+  const open: OpenElement[] = [];
+  const roots: SvgNode[] = [];
+  const attach = (node: SvgNode) => {
+    const parent = open.at(-1);
+    if (parent === undefined) roots.push(node);
+    else parent.children.push(node);
+  };
   for (const token of svg.matchAll(tokenPattern)) {
-    const text = token[0];
+    const [text, closing, name, attributeText, selfClosing] = token;
     if (text.startsWith("<!--") || text.startsWith("<?")) continue;
     if (text === "<!" || text === "<") throw new CrestSvgError(`markup this import does not read (${text})`);
-    if (token[2] === undefined) {
+    if (name === undefined) {
       // A title holds the Crest's name as text; it is removed before anything is written.
       if (text.trim() !== "" && open.at(-1)?.name !== "title") throw new CrestSvgError("text between elements");
       continue;
     }
-    const [, closing, name, attributeText, selfClosing] = token;
     if (closing === "/") {
-      const current = open.pop();
-      if (current === undefined || current.name !== name) throw new CrestSvgError(`</${name}> closes nothing`);
-      const node = { attributes: current.attributes, children: current.children, name: current.name };
-      const parent = open.at(-1);
-      if (parent === undefined) root = node;
-      else parent.children.push(node);
+      const element = open.pop();
+      if (element === undefined || element.name !== name) throw new CrestSvgError(`</${name}> closes nothing`);
+      attach(element);
       continue;
     }
-    if (!allowedElements.has(name ?? "")) throw new CrestSvgError(`the element <${name}> is not allowed`);
-    const entry = { attributes: attributesOf(attributeText ?? ""), children: [] as SvgNode[], name: name ?? "" };
-    if (selfClosing === "/") {
-      const parent = open.at(-1);
-      if (parent === undefined) root = { ...entry };
-      else parent.children.push({ ...entry });
-    } else open.push(entry);
+    if (!allowedElements.has(name)) throw new CrestSvgError(`the element <${name}> is not allowed`);
+    const element = { attributes: attributesOf(attributeText ?? ""), children: [], name };
+    if (selfClosing === "/") attach(element);
+    else open.push(element);
   }
-  if (open.length > 0) throw new CrestSvgError(`<${open.at(-1)?.name}> is never closed`);
-  if (root === null || root.name !== "svg") throw new CrestSvgError("no svg element");
+  const unclosed = open.at(-1);
+  if (unclosed !== undefined) throw new CrestSvgError(`<${unclosed.name}> is never closed`);
+  const [root, ...others] = roots;
+  if (root === undefined || root.name !== "svg" || others.length > 0)
+    throw new CrestSvgError("the file is not one svg element");
   return root;
 };
 
@@ -101,50 +108,99 @@ const walk = (node: SvgNode, visit: (node: SvgNode) => void): void => {
   for (const child of node.children) walk(child, visit);
 };
 
-/** Fails on any element outside the allow list, any `on*` or `href` attribute, and any `url(` that is not a local id. */
-const checkAllowed = (root: SvgNode): ReadonlySet<string> => {
-  const ids = new Set<string>();
+const idsOf = (root: SvgNode): ReadonlyArray<string> => {
+  const ids: string[] = [];
   walk(root, (node) => {
-    for (const [name, value] of node.attributes) if (name === "id") ids.add(value);
-    if (!allowedElements.has(node.name)) throw new CrestSvgError(`the element <${node.name}> is not allowed`);
-    for (const [name, value] of node.attributes) {
-      const lowered = name.toLowerCase();
-      if (lowered.startsWith("on")) throw new CrestSvgError(`the attribute ${name} is not allowed`);
-      if (lowered === "href" || lowered.endsWith(":href"))
-        throw new CrestSvgError(`the attribute ${name} is not allowed`);
-      for (const reference of value.matchAll(anyReference)) {
-        const match = localReference.exec(`url(${reference[1]?.trim()})`);
-        if (match === null) throw new CrestSvgError(`${name} has a reference that is not a local id: ${reference[0]}`);
-      }
-    }
-  });
-  walk(root, (node) => {
-    for (const [name, value] of node.attributes)
-      for (const reference of value.matchAll(anyReference)) {
-        const id = reference[1]?.trim().slice(1) ?? "";
-        if (!ids.has(id)) throw new CrestSvgError(`${name} names the id ${id}, which the file does not declare`);
-      }
+    for (const [name, value] of node.attributes) if (name === "id") ids.push(value);
   });
   return ids;
 };
 
-/** Drops the title, the blur shadow and the names of the art, with everything inside a removed element. */
-const withoutExtras = (node: SvgNode): SvgNode => ({
-  attributes: node.attributes.filter(([name]) => !removedAttributes.has(name)),
-  children: node.children
-    .filter(
-      (child) =>
-        !removedElements.has(child.name) &&
-        !child.attributes.some(([name, value]) => name === "filter" && value === shadowFilter),
-    )
-    .map(withoutExtras),
+/** The id a `url(...)` points at, or undefined when it points anywhere else. */
+const localIdOf = (reference: string): string | undefined => {
+  const match = localUrlPattern.exec(reference.trim());
+  return match?.[1] ?? match?.[2] ?? match?.[3];
+};
+
+/** The ids a value points at with `url(...)`; any `url(...)` that is not a local id fails. */
+const referencedIdsOf = (name: string, value: string): ReadonlyArray<string> =>
+  Array.from(value.matchAll(urlPattern), (match) => {
+    const id = localIdOf(match[1] ?? "");
+    if (id === undefined) throw new CrestSvgError(`${name} has a reference that is not a local id: ${match[0]}`);
+    return id;
+  });
+
+const assertReferencesDeclared = (root: SvgNode, ids: ReadonlySet<string>, reason: string): void =>
+  walk(root, (node) => {
+    for (const [name, value] of node.attributes)
+      for (const id of referencedIdsOf(name, value))
+        if (!ids.has(id)) throw new CrestSvgError(`${name} names the id ${id}, which ${reason}`);
+  });
+
+/** Event handlers, links, styles and base or namespace declarations: nothing a Crest needs, and each can reach outside the file. */
+const isForbiddenAttribute = (name: string): boolean => {
+  const lowered = name.toLowerCase();
+  return (
+    lowered.startsWith("on") ||
+    lowered === "href" ||
+    lowered.endsWith(":href") ||
+    lowered === "style" ||
+    lowered === "xml:base" ||
+    lowered.startsWith("xmlns:")
+  );
+};
+
+/** Fails on a forbidden or disguised attribute, a repeated id, and any reference that leaves the file or misses its id. */
+const checkSafe = (root: SvgNode): void => {
+  walk(root, (node) => {
+    for (const [name, value] of node.attributes) {
+      if (isForbiddenAttribute(name)) throw new CrestSvgError(`the attribute ${name} is not allowed`);
+      if (disguisedPattern.test(value))
+        throw new CrestSvgError(`${name} holds an entity, an escape or an import: ${value}`);
+    }
+  });
+  const ids = idsOf(root);
+  const repeated = ids.find((id, position) => ids.indexOf(id) !== position);
+  if (repeated !== undefined) throw new CrestSvgError(`the id ${repeated} is declared twice`);
+  assertReferencesDeclared(root, new Set(ids), "the file does not declare");
+};
+
+type Change = {
+  readonly attributes: (attributes: ReadonlyArray<SvgAttribute>) => ReadonlyArray<SvgAttribute>;
+  readonly keeps: (child: SvgNode) => boolean;
+};
+
+/** A copy of the tree with each element's attributes changed and the children that `keeps` refuses left out, with what is inside them. */
+const rebuilt = (node: SvgNode, change: Change): SvgNode => ({
+  attributes: change.attributes(node.attributes),
+  children: node.children.filter(change.keeps).map((child) => rebuilt(child, change)),
   name: node.name,
 });
 
-const escapeValue = (value: string): string => value.replaceAll('"', "&quot;");
+const isShadowGroup = (node: SvgNode): boolean =>
+  node.attributes.some(([name, value]) => name === "filter" && referencedIdsOf(name, value)[0] === shadowFilterId);
+
+const withoutExtras: Change = {
+  attributes: (attributes) => attributes.filter(([name]) => !removedAttributes.has(name)),
+  keeps: (child) => !removedElements.has(child.name) && !isShadowGroup(child),
+};
+
+/** Gives each id and each reference to one the Crest's number, since all 500 Crests use the same ids. */
+const withPrefix = (prefix: string): Change => ({
+  attributes: (attributes) =>
+    attributes.map(
+      ([name, value]): SvgAttribute => [
+        name,
+        name === "id"
+          ? `${prefix}${value}`
+          : value.replaceAll(urlPattern, (_, reference: string) => `url(#${prefix}${localIdOf(reference)})`),
+      ],
+    ),
+  keeps: () => true,
+});
 
 const serialize = (node: SvgNode): string => {
-  const attributes = node.attributes.map(([name, value]) => ` ${name}="${escapeValue(value)}"`).join("");
+  const attributes = node.attributes.map(([name, value]) => ` ${name}="${value.replaceAll('"', "&quot;")}"`).join("");
   if (node.children.length === 0) return `<${node.name}${attributes}/>`;
   return `<${node.name}${attributes}>${node.children.map(serialize).join("")}</${node.name}>`;
 };
@@ -152,87 +208,8 @@ const serialize = (node: SvgNode): string => {
 /** Cleans one Crest's SVG: allow-listed, without its shadow and names, every id and reference prefixed `c<number>-`, no blank between tags. */
 export const cleanCrestSvg = (svg: string, number: number): string => {
   const root = parseSvg(svg);
-  checkAllowed(root);
-  const cleaned = withoutExtras(root);
-  const remaining = new Set<string>();
-  walk(cleaned, (node) => {
-    for (const [name, value] of node.attributes) if (name === "id") remaining.add(value);
-  });
-  walk(cleaned, (node) => {
-    for (const [name, value] of node.attributes)
-      for (const reference of value.matchAll(anyReference)) {
-        const id = reference[1]?.trim().slice(1) ?? "";
-        if (!remaining.has(id)) throw new CrestSvgError(`${name} names the id ${id}, which the cleaning removed`);
-      }
-  });
-  const prefix = `c${number}-`;
-  const prefixed = (node: SvgNode): SvgNode => ({
-    attributes: node.attributes.map(([name, value]) => [
-      name,
-      name === "id"
-        ? `${prefix}${value}`
-        : value.replaceAll(anyReference, (_, id: string) => `url(#${prefix}${id.trim().slice(1)})`),
-    ]),
-    children: node.children.map(prefixed),
-    name: node.name,
-  });
-  return serialize(prefixed(cleaned));
-};
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
-
-const textOf = (record: Record<string, unknown>, key: string, position: number): string => {
-  const value = record[key];
-  if (typeof value !== "string" || value === "") throw new CrestSvgError(`manifest entry ${position} has no ${key}`);
-  return value;
-};
-
-/** One manifest entry with the path of its SVG file, as the set names it. */
-export type ManifestEntry = CrestEntry & { readonly svg: string };
-
-/** Reads the manifest (a list of entries, or an object holding it under `crests`), checking each entry and refusing a repeated number. */
-export const manifestEntriesOf = (manifest: unknown): ReadonlyArray<ManifestEntry> => {
-  const list = Array.isArray(manifest) ? manifest : isRecord(manifest) ? manifest.crests : null;
-  if (!Array.isArray(list)) throw new CrestSvgError("the manifest is not a list of entries");
-  const seen = new Set<number>();
-  return list.map((entry: unknown, index) => {
-    const position = index + 1;
-    if (!isRecord(entry)) throw new CrestSvgError(`manifest entry ${position} is not an object`);
-    const raw = entry.id;
-    const number =
-      typeof raw === "number" ? raw : typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
-    if (!Number.isInteger(number) || number < 1)
-      throw new CrestSvgError(`manifest entry ${position} has no positive whole id`);
-    if (seen.has(number)) throw new CrestSvgError(`manifest entry ${position} repeats the number ${number}`);
-    seen.add(number);
-    return {
-      family: textOf(entry, "family", position),
-      name: textOf(entry, "name", position),
-      number,
-      shape: textOf(entry, "shape", position),
-      svg: textOf(entry, "svg", position),
-      symbol: textOf(entry, "symbol", position),
-    };
-  });
-};
-
-const notice = "// Generated by apps/app/scripts/importCrests.ts from the owner's Crest set; do not edit by hand.";
-
-/** The text of `crestArt.generated.ts`: each Crest's cleaned SVG by number. */
-export const crestArtModuleOf = (art: ReadonlyMap<number, string>): string => {
-  const rows = [...art]
-    .toSorted(([current], [next]) => current - next)
-    .map(([number, svg]) => `  ${number}: ${JSON.stringify(svg)},`);
-  return `${notice}\n\n/** The cleaned SVG of each Crest, by its number in the set. */\nexport const crestArt: Readonly<Record<number, string>> = {\n${rows.join("\n")}\n};\n`;
-};
-
-/** The text of `crestIndex.generated.ts`: each Crest's number, name, family, symbol and shape, by number. */
-export const crestIndexModuleOf = (entries: ReadonlyArray<CrestEntry>): string => {
-  const rows = entries
-    .toSorted((current, next) => current.number - next.number)
-    .map(
-      ({ family, name, number, shape, symbol }) =>
-        `  { family: ${JSON.stringify(family)}, name: ${JSON.stringify(name)}, number: ${number}, shape: ${JSON.stringify(shape)}, symbol: ${JSON.stringify(symbol)} },`,
-    );
-  return `${notice}\n\n/** One Crest of the set, as the gallery searches it. */\nexport type CrestIndexEntry = {\n  readonly family: string;\n  readonly name: string;\n  readonly number: number;\n  readonly shape: string;\n  readonly symbol: string;\n};\n\n/** Every Crest the app holds. */\nexport const crestIndex: ReadonlyArray<CrestIndexEntry> = [\n${rows.join("\n")}\n];\n`;
+  checkSafe(root);
+  const cleaned = rebuilt(root, withoutExtras);
+  assertReferencesDeclared(cleaned, new Set(idsOf(cleaned)), "the cleaning removed");
+  return serialize(rebuilt(cleaned, withPrefix(`c${number}-`)));
 };

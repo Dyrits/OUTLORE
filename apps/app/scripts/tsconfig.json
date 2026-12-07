@@ -2,5 +2,5 @@
   "compilerOptions": { "noEmit": true, "types": ["node"] },
   "exclude": [],
   "extends": "../tsconfig.json",
-  "include": ["importCrests.ts", "crestSvg.ts"]
+  "include": ["*.ts", "../test/scripts/*.ts"]
 }

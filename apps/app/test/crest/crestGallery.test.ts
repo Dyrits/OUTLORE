@@ -12,20 +12,33 @@ const entries = [
   { family: "Stars", name: "Morning Star", number: 3, shape: "Shield", symbol: "Star" },
 ];
 
+const stag = entries[0] ?? { family: "", name: "", number: 0, shape: "", symbol: "" };
+const numbersOf = (found: ReadonlyArray<{ readonly number: number }>): ReadonlyArray<number> =>
+  found.map((entry) => entry.number);
+
 describe("searching the Crests", () => {
-  it("keeps every Crest for an empty or blank query", () => {
+  it("keeps every Crest for an empty query", () => {
     expect(crestMatchesOf(entries, "")).toEqual(entries);
+  });
+
+  it("keeps every Crest for a blank query", () => {
     expect(crestMatchesOf(entries, "   ")).toEqual(entries);
   });
 
-  it("matches a name, a family or a symbol, ignoring case", () => {
-    expect(crestMatchesOf(entries, "GILDED").map((entry) => entry.number)).toEqual([1]);
-    expect(crestMatchesOf(entries, "beasts").map((entry) => entry.number)).toEqual([1, 2]);
-    expect(crestMatchesOf(entries, "wolf").map((entry) => entry.number)).toEqual([2]);
+  it("matches a name, ignoring case", () => {
+    expect(numbersOf(crestMatchesOf(entries, "GILDED"))).toEqual([1]);
+  });
+
+  it("matches a family", () => {
+    expect(numbersOf(crestMatchesOf(entries, "beasts"))).toEqual([1, 2]);
+  });
+
+  it("matches a symbol", () => {
+    expect(numbersOf(crestMatchesOf(entries, "wolf"))).toEqual([2]);
   });
 
   it("needs every word of the query to match some field", () => {
-    expect(crestMatchesOf(entries, "beasts night").map((entry) => entry.number)).toEqual([2]);
+    expect(numbersOf(crestMatchesOf(entries, "beasts night"))).toEqual([2]);
     expect(crestMatchesOf(entries, "beasts star")).toEqual([]);
   });
 
@@ -44,8 +57,11 @@ describe("shuffling among the matches", () => {
     expect(shuffledCrestOf(crestMatchesOf(entries, "beasts"), 1, () => 0.99)).toBe(2);
   });
 
-  it("picks nothing when the current Crest is the only match or none match", () => {
-    expect(shuffledCrestOf([entries[0] as (typeof entries)[number]], 1)).toBeNull();
+  it("picks nothing when the current Crest is the only match", () => {
+    expect(shuffledCrestOf([stag], 1)).toBeNull();
+  });
+
+  it("picks nothing when no Crest matches", () => {
     expect(shuffledCrestOf([], 1)).toBeNull();
   });
 });
@@ -55,44 +71,49 @@ const render = (element: ReactElement): string =>
     createElement(ThemeProvider, { look: "Dark", realmTheme: { _tag: "Classic", name: "One" } }, element),
   );
 
-const gallery = (selected: number): string =>
+const renderGallery = (selected: number, shown: typeof entries = entries): string =>
   render(
     createElement(CrestGallery, {
-      entries,
-      onSelect: () => undefined,
+      entries: shown,
+      onSelect: () => void 0,
       renderCrest: (entry): ReactNode => createElement("span", { "data-crest": entry.number }),
       selected,
     }),
   );
 
-describe("the Crest gallery", () => {
+describe("browsing the Crest gallery", () => {
   it("shows a button named after each Crest", () => {
-    const markup = gallery(1);
+    const markup = renderGallery(1);
     for (const entry of entries) expect(markup).toContain(`aria-label="${entry.name}"`);
+    expect(markup.match(/<button/g)?.length).toBeGreaterThanOrEqual(entries.length);
   });
 
   it("marks only the selected Crest for screen readers", () => {
-    const markup = gallery(2);
-    expect(markup.match(/aria-checked="true"/g)).toHaveLength(1);
+    const markup = renderGallery(2);
+    expect(markup.match(/aria-pressed="true"/g)).toHaveLength(1);
     expect(markup).toMatch(
-      /aria-label="Night Wolf"[^>]*aria-checked="true"|aria-checked="true"[^>]*aria-label="Night Wolf"/,
+      /aria-label="Night Wolf"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*aria-label="Night Wolf"/,
     );
   });
 
   it("draws each Crest with the given renderer", () => {
-    expect(gallery(1)).toContain('data-crest="3"');
+    expect(renderGallery(1)).toContain('data-crest="3"');
   });
 
-  it("offers a labelled search field and Shuffle", () => {
-    const markup = gallery(1);
-    expect(markup).toContain('aria-label="Search the Crests"');
-    expect(markup).toContain("Shuffle");
+  it("labels its search field", () => {
+    expect(renderGallery(1)).toContain('aria-label="Search the Crests"');
+  });
+
+  it("offers Shuffle", () => {
+    expect(renderGallery(1)).toContain("Shuffle");
+  });
+
+  it("disables Shuffle when no other Crest could be picked", () => {
+    expect(renderGallery(1, [stag])).toMatch(/<[^>]*disabled[^>]*>[^<]*(<[^>]*>)*Shuffle/);
+    expect(renderGallery(1)).not.toMatch(/<[^>]*disabled[^>]*>[^<]*(<[^>]*>)*Shuffle/);
   });
 
   it("says no Crest matches when there are no entries", () => {
-    const markup = render(
-      createElement(CrestGallery, { entries: [], onSelect: () => undefined, renderCrest: () => null, selected: 1 }),
-    );
-    expect(markup).toContain(noCrestMessage);
+    expect(renderGallery(1, [])).toContain(noCrestMessage);
   });
 });

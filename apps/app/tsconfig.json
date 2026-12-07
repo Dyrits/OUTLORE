@@ -4,6 +4,6 @@
     "strict": true,
     "types": ["react"]
   },
-  "exclude": ["scripts/importCrests.ts"],
+  "exclude": ["scripts", "test/scripts"],
   "extends": "expo/tsconfig.base"
 }

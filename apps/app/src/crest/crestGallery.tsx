@@ -28,6 +28,7 @@ export function CrestGallery({
   const { colors } = useTheme();
   const [query, setQuery] = useState("");
   const matches = crestMatchesOf(entries, query);
+  const hasOtherCrest = matches.some((entry) => entry.number !== selected);
   const shuffle = () => {
     const next = shuffledCrestOf(matches, selected);
     if (next !== null) onSelect(next);
@@ -43,7 +44,7 @@ export function CrestGallery({
           style={[styles.input, fixed.search]}
           value={query}
         />
-        <Button isDisabled={matches.length === 0} isPrimary={false} label="Shuffle" onPress={shuffle} />
+        <Button isDisabled={!hasOtherCrest} isPrimary={false} label="Shuffle" onPress={shuffle} />
       </View>
       {matches.length === 0 ? (
         <Text style={styles.muted}>{noCrestMessage}</Text>
@@ -52,20 +53,24 @@ export function CrestGallery({
           columnWrapperStyle={fixed.row}
           data={matches}
           initialNumToRender={6}
+          keyboardShouldPersistTaps="handled"
           keyExtractor={(entry) => String(entry.number)}
           numColumns={columns}
-          renderItem={({ item }) => (
-            <Pressable
-              accessibilityLabel={item.name}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: item.number === selected }}
-              aria-checked={item.number === selected}
-              onPress={() => onSelect(item.number)}
-              style={[local.cell, item.number === selected && local.selected]}
-            >
-              {renderCrest(item)}
-            </Pressable>
-          )}
+          renderItem={({ item }) => {
+            const isSelected = item.number === selected;
+            return (
+              <Pressable
+                accessibilityLabel={item.name}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                aria-pressed={isSelected}
+                onPress={() => onSelect(item.number)}
+                style={[local.cell, isSelected && local.selected]}
+              >
+                {renderCrest(item)}
+              </Pressable>
+            );
+          }}
           style={fixed.grid}
         />
       )}
