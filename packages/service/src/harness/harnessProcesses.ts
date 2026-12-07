@@ -1,6 +1,8 @@
 import { Deferred, Duration, Effect } from "effect";
 import {
+  type BackgroundTask,
   type BackgroundWakeListener,
+  type BackgroundWorkListener,
   type HarnessAdapter,
   HarnessFailure,
   interruptedOutcomeOf,
@@ -41,10 +43,21 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
   const grace = options.interruptGrace ?? interruptGraceMillis;
   const backgroundMillis = Duration.toMillis(Duration.fromInputUnsafe(options.backgroundHold ?? "1 hour"));
   const listeners: Array<BackgroundWakeListener> = [];
+  const workListeners: Array<BackgroundWorkListener> = [];
   const fork = Effect.runForkWith(yield* Effect.context<never>());
   /** How long the process is kept now: longer while it runs work that will wake it. */
   const holdMillisOf = (connection: HarnessConnection) =>
     connection.hasBackgroundWork?.() === true ? Math.max(idleMillis, backgroundMillis) : idleMillis;
+
+  const notifyBackgroundWork = (
+    runKey: string,
+    threadId: string,
+    tasks: ReadonlyArray<BackgroundTask>,
+    isAbandoned = false,
+  ) => {
+    if (runKey !== threadId || workListeners.length === 0) return;
+    fork(Effect.forEach(workListeners, (listener) => listener(threadId, tasks, isAbandoned), { discard: true }));
+  };
 
   const close = (runKey: string) => {
     const entry = entries.get(runKey);
@@ -52,6 +65,7 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
     entries.delete(runKey);
     if (entry.idleTimer !== null) clearTimeout(entry.idleTimer);
     entry.connection.close();
+    notifyBackgroundWork(runKey, entry.threadId, [], true);
   };
   yield* Effect.addFinalizer(() => Effect.sync(() => [...entries.keys()].forEach(close)));
 
@@ -102,11 +116,18 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
     if (request.isBackgroundWake === true)
       return yield* new HarnessFailure({ reason: "The harness process that woke this thread is no longer available." });
     const entry: ProcessEntry<Connection> = {
-      connection: yield* protocol.start(request, { resume: () => resume(runKey, request.threadId) }),
+      connection: yield* protocol.start(request, {
+        backgroundWork: (tasks) => {
+          const current = entries.get(runKey);
+          if (current !== undefined && current.turn === null) notifyBackgroundWork(runKey, request.threadId, tasks);
+        },
+        resume: () => resume(runKey, request.threadId),
+      }),
       idleTimer: null,
       isTakingBackgroundWake: false,
       key,
       settling: null,
+      threadId: request.threadId,
       turn: null,
       wakeKey,
     };
@@ -233,9 +254,13 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
   const onBackgroundWake = (listener: BackgroundWakeListener) => {
     listeners.push(listener);
   };
+  const onBackgroundWork = (listener: BackgroundWorkListener) => {
+    workListeners.push(listener);
+  };
   return {
     interrupt,
     onBackgroundWake,
+    onBackgroundWork,
     readPlanLimits: () => Effect.succeed(null),
     runTurn,
     steer,

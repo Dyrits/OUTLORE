@@ -4,6 +4,7 @@ export { accountsHandlers } from "./accountsHandlers.ts";
 export { Approvals, approvalsLayer } from "./approvals.ts";
 export { approvalsHandlers } from "./approvalsHandlers.ts";
 export { AttachmentsRoot } from "./attachments.ts";
+export { BackgroundWork, backgroundWorkLayer } from "./backgroundWork.ts";
 export { setMissionBudget } from "./budgetChanges.ts";
 export { budgetPeriodsLayer } from "./budgetPeriods.ts";
 export { saveSettings } from "./budgetSettings.ts";

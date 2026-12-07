@@ -3,6 +3,7 @@ import type { ApprovalLevel, HarnessName, TokenUsage } from "@outlore/contracts"
 import { Context, Effect } from "effect";
 import {
   type BackgroundWakeListener,
+  type BackgroundWorkListener,
   type Containment,
   HarnessFailure,
   type ImageAttachment,
@@ -53,6 +54,8 @@ export interface HarnessAdapter {
   readonly interrupt: (runKey: string) => Effect.Effect<boolean>;
   /** Registers who is asked when a harness process wakes itself between turns (Claude Code, when a background command ends). */
   readonly onBackgroundWake?: (listener: BackgroundWakeListener) => void;
+  /** Registers who learns between turns which background tasks a thread's process runs, and when a closed or replaced process has none. */
+  readonly onBackgroundWork?: (listener: BackgroundWorkListener) => void;
   /** Asks the harness's own tool for the limits of the plan behind an account (null: the computer's own sign-in). */
   readonly readPlanLimits: (
     harness: HarnessName,
@@ -79,6 +82,9 @@ export const routeHarnesses = (adapters: Record<HarnessName, HarnessAdapter>): H
     interrupt: (runKey) => running.get(runKey)?.interrupt(runKey) ?? Effect.succeed(false),
     onBackgroundWake: (listener) => {
       for (const adapter of Object.values(adapters)) adapter.onBackgroundWake?.(listener);
+    },
+    onBackgroundWork: (listener) => {
+      for (const adapter of Object.values(adapters)) adapter.onBackgroundWork?.(listener);
     },
     readPlanLimits: (harness, configDirectory) => adapters[harness].readPlanLimits(harness, configDirectory),
     readVaultDenial: (harness, folder) => adapters[harness].readVaultDenial(harness, folder),

@@ -43,6 +43,7 @@ import {
   AccountsRoot,
   AttachmentsRoot,
   approvalsLayer,
+  backgroundWorkLayer,
   budgetPeriodsLayer,
   connectorAskingLayer,
   connectorNoticesLayer,
@@ -127,6 +128,7 @@ export const serviceLayer = (options: ServiceOptions) => {
         vaultPortLayer.pipe(Layer.provideMerge(vault))
       : Layer.mergeAll(vault, options.connectorVault);
   const foundation = Layer.mergeAll(
+    backgroundWorkLayer,
     changesLayer,
     endpointsLayer,
     connectorsLayer,

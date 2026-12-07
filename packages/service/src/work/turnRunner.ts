@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { Effect, Match } from "effect";
+import { Clock, Effect, Match } from "effect";
 import type { SqlClient, SqlError } from "effect/sql";
 import {
   type Changes,
@@ -24,6 +24,7 @@ import type { Approvals } from "./approvals.ts";
 import { readApprovalTerms } from "./approvalTerms.ts";
 import { askOwnerFor } from "./askOwner.ts";
 import type { StoredAttachment } from "./attachments.ts";
+import type { BackgroundWork } from "./backgroundWork.ts";
 import type { CommandRunner } from "./commands.ts";
 import { mightMoveFolder } from "./folderMoves.ts";
 import { readConversationSoFar, readInterruptedConversation } from "./handover.ts";
@@ -47,12 +48,21 @@ import type { ScratchRoot } from "./workspaces.ts";
 // the Threads layer that talks to the harness.
 
 /** The services a step of the layer runs over: the store, the change feed, and the roots the layer was built with. */
-export type LayerServices = SqlClient.SqlClient | Changes | PriceTable | ScratchRoot | HarnessTools | AccountsRoot;
+export type LayerServices =
+  | SqlClient.SqlClient
+  | Changes
+  | PriceTable
+  | ScratchRoot
+  | HarnessTools
+  | AccountsRoot
+  | BackgroundWork;
 
 /** What a turn runs with, taken from the Threads layer that owns the thread's state. */
 export type TurnRunnerDependencies = {
   readonly accountsRoot: string;
   readonly approvals: Approvals["Service"];
+  readonly backgroundWork: BackgroundWork["Service"];
+  readonly changes: Changes["Service"];
   readonly commands: Pick<CommandRunner, "run">;
   readonly endpoints: Endpoints["Service"];
   readonly harness: Harness["Service"];
@@ -110,6 +120,12 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
     const mcpUrl = yield* endpoints.urlFor(threadId);
     const onEvent = (event: HarnessEvent) =>
       Match.valueTags(event, {
+        Background: (background) =>
+          Effect.gen(function* () {
+            const now = yield* Clock.currentTimeMillis;
+            const update = dependencies.backgroundWork.set(threadId, background.tasks, now);
+            if (update.changed) yield* dependencies.changes.publishTopics(["work"]);
+          }),
         Delivered: (delivered) => commands.run(local(deliverSteered(turn, delivered.messageId))).pipe(Effect.orDie),
         Draft: (written) =>
           shouldStreamReplies ? publishDraft(threadId, written.text).pipe(Effect.asVoid) : Effect.void,

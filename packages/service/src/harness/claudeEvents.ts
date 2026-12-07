@@ -1,6 +1,6 @@
 import type { BillingKind, TokenUsage } from "@outlore/contracts";
 import { Option, Schema } from "effect";
-import { fieldOf, numberFieldOf, textFieldOf } from "../core/index.ts";
+import { type BackgroundTask, fieldOf, numberFieldOf, textFieldOf } from "../core/index.ts";
 
 const decodeContent = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown));
 const decodeToolUse = Schema.decodeUnknownOption(
@@ -128,4 +128,85 @@ export const backgroundTaskNoticeOf = (event: unknown): string | null => {
   if (textFieldOf(event, "type") !== "system" || textFieldOf(event, "subtype") !== "task_notification") return null;
   const summary = textFieldOf(event, "summary")?.trim();
   return summary === undefined || summary === "" ? "A background task ended." : summary;
+};
+
+/** Per-process state for Claude Code background tasks (probe of 2026-12-07, Claude Code 2.1.330). */
+export type ClaudeBackgroundState = {
+  hasBackgroundWake: boolean;
+  readonly taskCommands: Map<string, string>;
+  tasks: ReadonlyArray<BackgroundTask>;
+  readonly toolCommands: Map<string, string>;
+};
+
+export const makeClaudeBackgroundState = (): ClaudeBackgroundState => ({
+  hasBackgroundWake: false,
+  taskCommands: new Map(),
+  tasks: [],
+  toolCommands: new Map(),
+});
+
+/** Decodes `background_tasks_changed.tasks` using any command linked from `task_started.tool_use_id`; running output is absent in Claude Code 2.1.330. */
+export const backgroundTasksOf = (
+  event: unknown,
+  taskCommands: ReadonlyMap<string, string>,
+): ReadonlyArray<BackgroundTask> => {
+  const raw = fieldOf(event, "tasks");
+  if (!Array.isArray(raw)) return [];
+  const list: Array<BackgroundTask> = [];
+  for (const entry of raw) {
+    const id = textFieldOf(entry, "task_id");
+    if (id === null || id === "") continue;
+    list.push({
+      command: taskCommands.get(id) ?? null,
+      description: textFieldOf(entry, "description") ?? "",
+      id,
+      kind: textFieldOf(entry, "task_type") ?? "",
+      output: null,
+    });
+  }
+  return list;
+};
+
+/** Updates per-process background task tracking from one Claude Code stream-json message; reports whether tasks changed or a wake arrived. */
+export const observeClaudeBackground = (state: ClaudeBackgroundState, message: unknown): "none" | "tasks" | "wake" => {
+  const type = textFieldOf(message, "type");
+  if (type === "assistant") {
+    const content = fieldOf(fieldOf(message, "message"), "content");
+    for (const call of toolCallsOf(content)) {
+      const command = textFieldOf(call.input, "command");
+      if (command !== null && command.trim() !== "") state.toolCommands.set(call.id, command);
+    }
+    return "none";
+  }
+  if (type !== "system") return "none";
+  const subtype = textFieldOf(message, "subtype");
+  if (subtype === "background_tasks_changed") {
+    const next = backgroundTasksOf(message, state.taskCommands);
+    const activeIds = new Set(next.map((task) => task.id));
+    for (const taskId of state.taskCommands.keys()) {
+      if (!activeIds.has(taskId)) state.taskCommands.delete(taskId);
+    }
+    state.tasks = next;
+    return "tasks";
+  }
+  if (subtype === "task_started") {
+    const taskId = textFieldOf(message, "task_id");
+    const toolUseId = textFieldOf(message, "tool_use_id");
+    if (taskId === null || toolUseId === null) return "none";
+    const command = state.toolCommands.get(toolUseId);
+    if (command === undefined) return "none";
+    state.taskCommands.set(taskId, command);
+    let updated = false;
+    state.tasks = state.tasks.map((task) => {
+      if (task.id !== taskId || task.command === command) return task;
+      updated = true;
+      return { ...task, command };
+    });
+    return updated ? "tasks" : "none";
+  }
+  if (subtype === "task_notification") {
+    state.hasBackgroundWake = true;
+    return "wake";
+  }
+  return "none";
 };

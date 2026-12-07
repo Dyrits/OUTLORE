@@ -15,9 +15,12 @@ import { HarnessTools } from "../harness/index.ts";
 import { Vault } from "../vault/index.ts";
 import { Approvals } from "./approvals.ts";
 import { AttachmentsRoot, type StoredAttachment } from "./attachments.ts";
+import { BackgroundWork } from "./backgroundWork.ts";
 import { Commands, makeCommands } from "./commands.ts";
 import { refuseUnansweredExchanges } from "./companionExchanges.ts";
-import { makeLifecycle, recoverThreadStates, stopThread } from "./lifecycle.ts";
+import { changed } from "./followUps.ts";
+import { insertThreadLine } from "./handover.ts";
+import { makeLifecycle, recoverThreadStates, relaxAfterBackground, stopThread } from "./lifecycle.ts";
 import { listPending, listThreadsWithPending } from "./pendingMessages.ts";
 import { finishRitualRun } from "./rituals.ts";
 import { Suggestions } from "./suggestions.ts";
@@ -67,6 +70,7 @@ export const threadsLayer = Layer.effectContext(
     const prices = yield* PriceTable;
     const harnessTools = yield* HarnessTools;
     const accountsRoot = yield* AccountsRoot;
+    const backgroundWork = yield* BackgroundWork;
     const vault = yield* Vault;
     const attachmentsRoot = yield* AttachmentsRoot;
     /** The stored files as a harness takes them: where each is kept. */
@@ -87,10 +91,15 @@ export const threadsLayer = Layer.effectContext(
       Context.add(ScratchRoot, scratchRoot),
       Context.add(HarnessTools, harnessTools),
       Context.add(AccountsRoot, accountsRoot),
+      Context.add(BackgroundWork, backgroundWork),
     );
     /** Runs a step over the store, the change feed, and the scratch root this layer was built with. */
     const local = <A, E>(
-      step: Effect.Effect<A, E, SqlClient.SqlClient | Changes | PriceTable | ScratchRoot | HarnessTools | AccountsRoot>,
+      step: Effect.Effect<
+        A,
+        E,
+        SqlClient.SqlClient | Changes | PriceTable | ScratchRoot | HarnessTools | AccountsRoot | BackgroundWork
+      >,
     ) => Effect.provideContext(step, services);
     const turns = yield* FiberMap.make<string>();
     // Wakes for other threads run here, outside any turn's fiber, which a later wake may replace.
@@ -142,6 +151,8 @@ export const threadsLayer = Layer.effectContext(
     const runAdmitted = makeTurnRunner({
       accountsRoot,
       approvals,
+      backgroundWork,
+      changes,
       commands: { run: (operation) => commands.run(operation) },
       endpoints,
       harness,
@@ -198,6 +209,27 @@ export const threadsLayer = Layer.effectContext(
         }).pipe(Effect.orDie);
       });
     harness.onBackgroundWake?.(takeBackgroundWake);
+    harness.onBackgroundWork?.((threadId, tasks, isAbandoned) =>
+      Effect.gen(function* () {
+        const now = yield* Clock.currentTimeMillis;
+        const update = backgroundWork.set(threadId, tasks, now);
+        if (update.hadTasks && !update.hasTasks) {
+          yield* commands
+            .run(
+              local(
+                Effect.gen(function* () {
+                  if (isAbandoned === true) yield* insertThreadLine(threadId, "Background work was abandoned.", now);
+                  yield* relaxAfterBackground(threadId, backgroundWork.has);
+                  return changed(null, { topics: ["work"] });
+                }),
+              ),
+            )
+            .pipe(Effect.orDie);
+        } else if (update.changed) {
+          yield* changes.publishTopics(["work"]);
+        }
+      }),
+    );
 
     const interrupt = Effect.fnUntraced(function* (threadId: string) {
       if (!(yield* scopes.interrupt(threadId))) return false;

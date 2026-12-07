@@ -5,6 +5,7 @@ import type { FileChange } from "../core/index.ts";
 import { PriceTable, type TurnOutcome, touchMission } from "../core/index.ts";
 import { readContextLimit } from "../lore/index.ts";
 import { callDescriptionOf, saveActivityChange } from "./activities.ts";
+import { BackgroundWork } from "./backgroundWork.ts";
 import { resetBackupStep } from "./backups.ts";
 import { enforceBudgets } from "./budgets.ts";
 import { answerExchanges, refuseExchanges, releaseContext } from "./companionExchanges.ts";
@@ -156,15 +157,30 @@ export const completeTurn = Effect.fnUntraced(function* (
   const turnEnd = kind === null ? "none" : threadKindRules[kind].turnEnd;
   // A Companion's turn ends with its answer copied into the conversation it was asked in (thread-messaging, CHG-0781).
   if (turnEnd === "answerExchanges") yield* answerExchanges(threadId, turn.turnId, status);
+  const backgroundWork = yield* Effect.serviceOption(BackgroundWork);
+  const hasBackground = backgroundWork._tag === "Some" ? backgroundWork.value.has : undefined;
+  const hasThreadBackground = hasBackground?.(threadId) === true;
   // The owner may have changed the harness or account during the turn: its session is then not the thread's.
-  if (scope.kind === "main") yield* endTurn(scope, (yield* isSessionOfThread(threadId, turn)) ? sessionId : null);
+  if (scope.kind === "main")
+    yield* endTurn(
+      scope,
+      (yield* isSessionOfThread(threadId, turn)) ? sessionId : null,
+      hasThreadBackground,
+      hasBackground,
+    );
   if (turnEnd === "finishRitualRun") yield* finishRitualRun(threadId, isInterrupted ? "Interrupted" : "Done");
   yield* touchMission(turn.missionId, now);
   // Spending is known at the turn's end: a reached budget stops the work under it.
   const halted = usage === null ? [] : yield* enforceBudgets(turn.missionId, threadId);
   // A settled owner quest posts its latest reply once to its Outpost or Borderlands channel (ADR 0033).
   if (!isInterrupted && kind === "quest" && scope.kind === "main") {
-    yield* answerRequests(turn.missionId);
+    let hasMissionBackground = hasThreadBackground;
+    if (!hasMissionBackground && backgroundWork._tag === "Some") {
+      const missionThreads = yield* sql<{ id: string }>`
+        SELECT id FROM threads WHERE mission_id = ${turn.missionId} AND is_aside = 0`;
+      hasMissionBackground = backgroundWork.value.hasAny(missionThreads.map((row) => row.id));
+    }
+    yield* answerRequests(turn.missionId, hasMissionBackground);
   }
   yield* resetBackupStep(threadId);
   return changed(null, {

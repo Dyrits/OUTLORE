@@ -12,6 +12,15 @@ import type {
 import { type Effect, Schema } from "effect";
 import type { ReportedFileEdit } from "./fileChanges.ts";
 
+/** One background task a harness reports as running on a thread's process (Task 40). */
+export type BackgroundTask = {
+  readonly command: string | null;
+  readonly description: string;
+  readonly id: string;
+  readonly kind: string;
+  readonly output: string | null;
+};
+
 /** What a harness reports while a turn runs. */
 export type HarnessEvent =
   /** A complete assistant message, to be saved. */
@@ -35,6 +44,8 @@ export type HarnessEvent =
     }
   /** A message steered into the running turn was taken in by it (CHG-0039). */
   | { readonly _tag: "Delivered"; readonly messageId: string }
+  /** The background tasks the thread's harness process currently runs (Task 40). */
+  | { readonly _tag: "Background"; readonly tasks: ReadonlyArray<BackgroundTask> }
   /** A line for the thread's conversation from the adapter, not the model, saved and shown as handover lines are: such as a harness session that could not be continued (CHG-0208). */
   | { readonly _tag: "Notice"; readonly text: string };
 
@@ -190,3 +201,10 @@ export type PlanLimitsReport = {
 
 /** Takes the work a harness process began on its own; false when the thread may not work now. */
 export type BackgroundWakeListener = (threadId: string) => Effect.Effect<boolean>;
+
+/** Receives a thread's current background tasks between turns, or empty when its process closes or is replaced. */
+export type BackgroundWorkListener = (
+  threadId: string,
+  tasks: ReadonlyArray<BackgroundTask>,
+  isAbandoned?: boolean,
+) => Effect.Effect<void>;

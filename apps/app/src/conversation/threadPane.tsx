@@ -12,6 +12,8 @@ import { missingFolderOf } from "../outposts/missingFolder";
 import { MissingFolderNotice } from "../outposts/workspaces";
 import { EndingConfirmation } from "../quests/missionActions";
 import { takesTurnsIn } from "../rituals/ritualRow";
+import { BackgroundLine } from "./backgroundLine";
+import { backgroundTasksOf } from "./backgroundRules";
 import { ChronicleTargetContext, matchesThread } from "./chronicleTarget";
 import { type CompanionsTab, CompanionsTabLayout } from "./companionsTabLayout";
 import { ConversationFailure, ConversationFeed } from "./conversationFeed";
@@ -197,16 +199,19 @@ export function ThreadPane({
               client={client}
               companions={companions}
               composer={(accessory) => (
-                <ThreadPaneComposer
-                  accessory={accessory}
-                  canTakeTurns={canTakeTurns}
-                  client={client}
-                  conversation={conversation}
-                  detail={detail}
-                  isInPane={isInPane}
-                  isReadOnlyErrand={isReadOnlyErrand}
-                  onSelect={onSelect}
-                />
+                <>
+                  <BackgroundLine tasks={backgroundTasksOf(detail)} />
+                  <ThreadPaneComposer
+                    accessory={accessory}
+                    canTakeTurns={canTakeTurns}
+                    client={client}
+                    conversation={conversation}
+                    detail={detail}
+                    isInPane={isInPane}
+                    isReadOnlyErrand={isReadOnlyErrand}
+                    onSelect={onSelect}
+                  />
+                </>
               )}
               conversation={conversation}
               feed={

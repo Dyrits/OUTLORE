@@ -6,6 +6,7 @@ import type { HarnessTools } from "../harness/index.ts";
 import type { makeHostControl, RemoteConfig } from "../remote/index.ts";
 import type { VaultFolder } from "../vault/index.ts";
 import type { AttachmentsRoot } from "./attachments.ts";
+import type { BackgroundWork } from "./backgroundWork.ts";
 import type { CommandRunner, Commands } from "./commands.ts";
 import type { PlanLimits } from "./planLimits.ts";
 import type { AccountsRoot, Threads } from "./threads.ts";
@@ -19,6 +20,7 @@ export type RequestServices =
   | AccountsRoot
   | ScratchRoot
   | AttachmentsRoot
+  | BackgroundWork
   | RemoteConfig
   | PlanLimits
   | VaultFolder

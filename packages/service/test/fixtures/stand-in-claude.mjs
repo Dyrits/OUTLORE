@@ -238,9 +238,33 @@ const startTurn = (input) => {
   }
   const background = /(?:^|\n---\n\n)background (\d+|overlap)$/.exec(text);
   if (background !== null) {
+    const toolUseId = `toolu_bg_${turn}`;
+    emit({
+      message: {
+        content: [
+          {
+            id: toolUseId,
+            input: { command: "sleep 6 && echo done", description: "Sleep", run_in_background: true },
+            name: "Bash",
+            type: "tool_use",
+          },
+        ],
+        role: "assistant",
+      },
+      type: "assistant",
+    });
     emit({
       subtype: "background_tasks_changed",
       tasks: [{ description: "Sleep", task_id: "bg1", task_type: "local_bash" }],
+      type: "system",
+    });
+    emit({
+      description: "Sleep",
+      is_backgrounded: true,
+      subtype: "task_started",
+      task_id: "bg1",
+      task_type: "local_bash",
+      tool_use_id: toolUseId,
       type: "system",
     });
     current = { held: [], joined: [], text, timer: null, turn };

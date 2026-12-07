@@ -5,7 +5,9 @@ import { newId, notFound, tokensOf } from "../core/index.ts";
 import { checkAccount, checkBackups, harnessLabels, type Runner } from "../harness/index.ts";
 import { readContextLimit } from "../lore/index.ts";
 import { readStoredAttachments } from "./attachments.ts";
+import { BackgroundWork } from "./backgroundWork.ts";
 import { changed, unchanged } from "./followUps.ts";
+import { relaxAfterBackground } from "./lifecycle.ts";
 import { isNotBeingDeletedOf } from "./questVisibility.ts";
 
 // Handover (thread-handover): the owner changes a thread's harness, account, model, or effort between turns.
@@ -77,6 +79,13 @@ export const changeThreadRunner = Effect.fnUntraced(function* (
       effort = ${runner.effort}${isNewSession ? sql`, session_id = NULL` : sql``},
       handover_from = ${fellBackAfter === null ? sql`COALESCE(handover_from, ${from})` : sql`NULL`} WHERE id = ${threadId}`;
   if (fellBackAfter !== null) yield* insertHandover(threadId, runner, fellBackAfter, now);
+  if (runner.harness !== thread.harness) {
+    const backgroundWork = yield* Effect.serviceOption(BackgroundWork);
+    if (backgroundWork._tag === "Some" && backgroundWork.value.clear(threadId)) {
+      yield* insertThreadLine(threadId, "Background work was abandoned.", now);
+      yield* relaxAfterBackground(threadId, backgroundWork.value.has);
+    }
+  }
   // The owner's change waits for the owner: their next message, or Retry after a failed turn, runs on it. A
   // fallback after a failure runs the waiting messages on the new runner at once.
   return fellBackAfter === null ? changed(null) : changed(null, { threadsToWake: [threadId] });

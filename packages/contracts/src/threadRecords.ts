@@ -242,10 +242,23 @@ export { ThreadPanel } from "./threadPanel.ts";
 export const Handover = Schema.Struct({ at: Schema.Number, id: Schema.String, text: Schema.String });
 export type Handover = typeof Handover.Type;
 
+/** One running background command reported by a thread's harness (Task 41). */
+export const BackgroundTaskView = Schema.Struct({
+  command: Schema.NullOr(Schema.String),
+  description: Schema.String,
+  id: Schema.String,
+  output: Schema.NullOr(Schema.String),
+  startedAt: Schema.Number,
+  threadId: ThreadId,
+});
+export type BackgroundTaskView = typeof BackgroundTaskView.Type;
+
 /** A mission with its thread tree and one selected thread's conversation. */
 export const MissionDetail = Schema.Struct({
   /** The selected thread's tool calls its harness reported, oldest first, without those that were asked about as actions. */
   activities: Schema.Array(Activity),
+  /** Running background commands reported by the mission's harnesses, in memory; absent from older hosts (Task 41). */
+  background: Schema.optionalKey(Schema.Array(BackgroundTaskView)),
   /** Budget lines, shown in the top thread only. */
   budgetEvents: Schema.Array(BudgetEvent),
   /** The mission's open budget stop when the selected thread holds its question. */
