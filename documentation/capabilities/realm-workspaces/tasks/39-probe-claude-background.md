@@ -1,6 +1,6 @@
 # 39 · Find out what Claude Code reports about background commands
 
-Status: **Proposed, awaiting the owner's approval.**
+Status: **Approved** (CHG-0979).
 Batch 3d of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Heavy**.
 Blocked by: The owner's approval to run the real Claude Code (it uses the owner's subscription).
