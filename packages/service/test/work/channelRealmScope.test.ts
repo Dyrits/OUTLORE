@@ -126,6 +126,21 @@ describe("channel Realm scoping", () => {
         const createSameAsOtherRealm = yield* checkOutpostCreation({ name: "beta-citadel" }, channelRealmA);
         expect(createSameAsOtherRealm._tag).toBe("Clear");
         if (createSameAsOtherRealm._tag === "Clear") expect(createSameAsOtherRealm.hasDuplicateName).toBe(false);
+        // The global Chronicler has no channel Realm: a name used only in Realm B is no collision for an Outpost made in
+        // its own Realm (the default one), nor for renaming an Outpost of Realm A.
+        const createGlobal = yield* checkOutpostCreation({ name: "beta-citadel" }, null);
+        expect(createGlobal._tag).toBe("Clear");
+        if (createGlobal._tag === "Clear") expect(createGlobal.hasDuplicateName).toBe(false);
+        const renameGlobalOtherRealm = yield* checkOutpostRename({ name: "beta-citadel", outpost: outpostA }, null);
+        expect(renameGlobalOtherRealm._tag).toBe("Clear");
+        if (renameGlobalOtherRealm._tag === "Clear") expect(renameGlobalOtherRealm.hasDuplicateName).toBe(false);
+        // Renaming without the duplicate-name allowance succeeds when only another Realm has the name.
+        const outpostGamma = yield* makeOutpost(defaultRealmId, "gamma-hall");
+        yield* makeOutpost(realmB.id, "beta-annex");
+        yield* renameOutpost(outpostGamma, "beta-annex", false);
+        const [renamedGamma] = yield* sql<{ name: string }>`SELECT name FROM workspaces WHERE id = ${outpostGamma}`;
+        expect(renamedGamma?.name).toBe("beta-annex");
+
         yield* createOutpost(null, "beta-citadel", false, defaultRealmId);
         const renameSameAsOtherRealm = yield* checkOutpostRename(
           { name: "beta-citadel", outpost: outpostA },

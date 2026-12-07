@@ -24,16 +24,16 @@ const countOutposts = Effect.gen(function* () {
 /** `create_outpost`: makes an outpost, tied to a folder or to none; refused for a name or a folder that an outpost already has. */
 export const createOutpostByGuildmaster = Effect.fnUntraced(
   function* (callerId: string, args: ArgumentsOf<"create_outpost">) {
-    const channelRealmId = yield* readChannelRealm(callerId);
-    return yield* Match.valueTags(yield* checkOutpostCreation(args, channelRealmId), {
+    // The outpost joins the Realm Chronicler is speaking in: its channel's outpost's, else the default Realm.
+    const realmId = yield* readThreadRealm(callerId);
+    return yield* Match.valueTags(yield* checkOutpostCreation(args, realmId), {
       Clear: Effect.fnUntraced(function* (checked) {
         const { folder, name } = checked;
         if (!(yield* consumeReceipt(callerId, "create_outpost", args))) return refused(notAuthorizedText);
         const before = yield* countOutposts;
         // The outpost rules decide last which folder is the outpost's: a folder that already has an outpost keeps it,
         // whatever name is given, and nothing is made then.
-        // The outpost joins the Realm Chronicler is speaking in: its channel's outpost's, else the default Realm.
-        yield* createOutpost(folder, name, checked.hasDuplicateName, yield* readThreadRealm(callerId));
+        yield* createOutpost(folder, name, checked.hasDuplicateName, realmId);
         if ((yield* countOutposts) === before)
           return refused(`Not done: the folder ${folder} already belongs to an outpost. Rename that outpost instead.`);
         return done(
