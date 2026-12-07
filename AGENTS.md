@@ -62,7 +62,7 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
-- To resume the Crest foundation of batch 4 (tasks 45 and 47 built on `iterate/realm-crests`, branched from `iterate/realm-channel` at `13c5ec0`; typecheck and Biome pass; task 46, the run on the real Crest set and any push wait for the owner), read the [current handoff](.agents/handoffs/2026-12-07-2110-realm-crests-foundation-45-47.md). Handoffs are shared and committed.
+- To resume the Crest foundation of batch 4 (tasks 45 and 47 reviewed and proved on `iterate/realm-crests`, branched from `iterate/realm-channel` at `13c5ec0`; typecheck and Biome pass; task 46, the run on the real Crest set and its approval wait for the owner), read the [current handoff](.agents/handoffs/2026-12-07-2130-realm-crests-wrapped-up.md). Handoffs are shared and committed.
 
 - To resume the Realm interface revision after batch 3 (wrapped up, reviewed, verified, pushed, and PR opened on `iterate/realm-channel` against `iterate/realm-sidebar` at `7cee4e04`: tasks 28 to 43 plus wrap-up Standards/Specifications review fixes `6a1210e4`; 7-workspace typecheck, Biome, and 598/602 test files / 5,028 tests pass; owner's 5 live checks and Batch 4/5 approval remain), read the [current handoff](.agents/handoffs/2026-12-07-2033-realm-channel-batch-3-wrapped-up.md). Handoffs are shared and committed.
 
