@@ -23,11 +23,20 @@ export type BackgroundWorkUpdate = {
 
 /** In-memory registry of running background commands keyed by thread identifier. */
 export interface BackgroundWorkRegistry {
+  /** Forgets the thread's tasks and starts a new epoch, so turns begun before it can no longer report work. */
   readonly clear: (threadId: string) => boolean;
+  /** The thread's current epoch: a turn keeps the one it began in and reports its work against it. */
+  readonly epochOf: (threadId: string) => number;
   readonly has: (threadId: string) => boolean;
   readonly hasAny: (threadIds: ReadonlyArray<string>) => boolean;
   readonly list: (threadIds: ReadonlyArray<string>) => ReadonlyArray<BackgroundTaskView>;
-  readonly set: (threadId: string, tasks: ReadonlyArray<BackgroundTask>, now: number) => BackgroundWorkUpdate;
+  /** Updates the thread's tasks; an update carrying a past epoch is from an abandoned process and is ignored. */
+  readonly set: (
+    threadId: string,
+    tasks: ReadonlyArray<BackgroundTask>,
+    now: number,
+    epoch?: number,
+  ) => BackgroundWorkUpdate;
 }
 
 const hasSameTasks = (
@@ -55,13 +64,16 @@ const hasSameTasks = (
 /** Creates an isolated in-memory registry of running background commands per thread. */
 export const makeBackgroundWork = (): BackgroundWorkRegistry => {
   const byThread = new Map<string, ReadonlyArray<TrackedBackgroundTask>>();
+  const epochs = new Map<string, number>();
   return {
     clear: (threadId) => {
+      epochs.set(threadId, (epochs.get(threadId) ?? 0) + 1);
       const previous = byThread.get(threadId);
       if (previous === undefined || previous.length === 0) return false;
       byThread.delete(threadId);
       return true;
     },
+    epochOf: (threadId) => epochs.get(threadId) ?? 0,
     has: (threadId) => (byThread.get(threadId)?.length ?? 0) > 0,
     hasAny: (threadIds) => threadIds.some((threadId) => (byThread.get(threadId)?.length ?? 0) > 0),
     list: (threadIds) => {
@@ -82,7 +94,9 @@ export const makeBackgroundWork = (): BackgroundWorkRegistry => {
       }
       return result;
     },
-    set: (threadId, tasks, now) => {
+    set: (threadId, tasks, now, epoch) => {
+      if (epoch !== undefined && epoch !== (epochs.get(threadId) ?? 0))
+        return { hasChanged: false, hasPreviousTasks: false, hasTasks: false };
       const previous = byThread.get(threadId) ?? [];
       const startedById = new Map(previous.map((entry) => [entry.id, entry.startedAt]));
       const next: ReadonlyArray<TrackedBackgroundTask> = tasks.map((task) => ({

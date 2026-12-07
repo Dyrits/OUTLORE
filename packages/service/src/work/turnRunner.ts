@@ -118,6 +118,8 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
         ? yield* local(readConversationSoFar(threadId, turn.turnId, turn.model))
         : (interrupted?.text ?? null);
     const mcpUrl = yield* endpoints.urlFor(threadId);
+    // Background work this turn reports belongs to the epoch it began in: a harness change since abandons it, even if the thread later returns to this harness.
+    const backgroundEpoch = dependencies.backgroundWork.epochOf(threadId);
     const onEvent = (event: HarnessEvent) =>
       Match.valueTags(event, {
         Background: (background) =>
@@ -125,7 +127,7 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
             const now = yield* Clock.currentTimeMillis;
             // A turn of a harness the owner has since left no longer reports work for the thread.
             if (!(yield* local(isSessionOfThread(threadId, turn)).pipe(Effect.orDie))) return;
-            const update = dependencies.backgroundWork.set(threadId, background.tasks, now);
+            const update = dependencies.backgroundWork.set(threadId, background.tasks, now, backgroundEpoch);
             if (update.hasChanged) yield* dependencies.changes.publishTopics(["work"]);
           }),
         Delivered: (delivered) => commands.run(local(deliverSteered(turn, delivered.messageId))).pipe(Effect.orDie),
