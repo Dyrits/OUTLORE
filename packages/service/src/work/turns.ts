@@ -158,7 +158,7 @@ export const completeTurn = Effect.fnUntraced(function* (
   // A Companion's turn ends with its answer copied into the conversation it was asked in (thread-messaging, CHG-0781).
   if (turnEnd === "answerExchanges") yield* answerExchanges(threadId, turn.turnId, status);
   const backgroundWork = yield* Effect.serviceOption(BackgroundWork);
-  const hasBackground = backgroundWork._tag === "Some" ? backgroundWork.value.has : undefined;
+  const hasBackground = backgroundWork._tag === "Some" ? backgroundWork.value.has : null;
   const hasThreadBackground = hasBackground?.(threadId) === true;
   // The owner may have changed the harness or account during the turn: its session is then not the thread's.
   if (scope.kind === "main")

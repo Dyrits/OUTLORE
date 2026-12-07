@@ -62,6 +62,12 @@ export const mergeChannelFeed = (
   ];
 };
 
+/** Returns open channel requests whose card is not currently in the visible viewport set. */
+export const outOfViewOpenRequestsOf = (
+  openRequests: ReadonlyArray<ChannelRequestItem>,
+  viewableKeys: ReadonlySet<string>,
+): ReadonlyArray<ChannelRequestItem> => openRequests.filter((item) => !viewableKeys.has(channelRequestKeyOf(item)));
+
 /** Returns a screen-reader announcement for newly arrived open requests, or null when none are new. */
 export const newestRequestAnnouncementOf = (
   seenKeys: ReadonlySet<string>,

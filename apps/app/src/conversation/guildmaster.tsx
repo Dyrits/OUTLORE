@@ -1,4 +1,4 @@
-import type { MissionId, Viewing, WorkspaceId } from "@outlore/contracts";
+import type { MissionId, ThreadId, Viewing, WorkspaceId } from "@outlore/contracts";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
@@ -24,6 +24,7 @@ export function ChroniclerConversation({
   companions,
   onBack,
   onOpenMission,
+  onOpenThread,
   onOutpost,
   onRevealTarget,
   outpostPath,
@@ -39,6 +40,7 @@ export function ChroniclerConversation({
   companions?: CompanionsTab | undefined;
   onBack?: (() => void) | undefined;
   onOpenMission: (id: MissionId) => void;
+  onOpenThread?: ((missionId: MissionId, threadId: ThreadId) => void) | undefined;
   onOutpost: (path: string | null) => void;
   /** Called when a ChronicleTarget points at this channel's conversation so the pane can switch to its Missives tab. */
   onRevealTarget?: (() => void) | undefined;
@@ -76,6 +78,7 @@ export function ChroniclerConversation({
       key={place.threadId}
       onBack={onBack}
       onOpenMission={onOpenMission}
+      {...(onOpenThread === undefined ? {} : { onOpenThread })}
       onOutpost={onOutpost}
       onRevealTarget={onRevealTarget}
       outpostPath={outpostPath}

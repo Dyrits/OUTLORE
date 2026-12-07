@@ -3,10 +3,9 @@ import type { SqlClient } from "effect/sql";
 import { toolRefusal, toolText } from "../core/index.ts";
 import { claudeChoicesOf, claudePromptAnswerOf } from "../harness/index.ts";
 import type { Approvals } from "./approvals.ts";
-import { promptAnswerOf } from "./askOwner.ts";
+import { askOrRedirectChoices } from "./askOwner.ts";
 import { countChatter } from "./chatter.ts";
 import type { CommandRunner } from "./commands.ts";
-import { redirectErrandChoices } from "./errandQuestions.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { actOnMission, readControlHistory, refuseAction } from "./guildmaster.ts";
 import { readAppGuideByGuildmaster } from "./guildmasterGuide.ts";
@@ -116,13 +115,7 @@ export const makeToolHandlers = (dependencies: {
       const deciding =
         choices === null
           ? approvals.answerPrompt(threadId, { input, toolName: tool_name }, tool_use_id ?? null)
-          : runTool(redirectErrandChoices(threadId, choices)).pipe(
-              Effect.flatMap((redirected) =>
-                redirected._tag === "Redirected"
-                  ? Effect.succeed({ isAllowed: false, text: redirected.text })
-                  : approvals.askChoices(threadId, choices).pipe(Effect.map(promptAnswerOf)),
-              ),
-            );
+          : askOrRedirectChoices(threadId, choices, approvals, (operation) => runTool(operation));
       return deciding.pipe(Effect.map((decision) => toolText(claudePromptAnswerOf(input, decision))));
     },
     change_setting: (threadId, args) =>

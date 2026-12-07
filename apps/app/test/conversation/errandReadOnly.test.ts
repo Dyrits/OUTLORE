@@ -5,6 +5,7 @@ import {
   isEmptyReadOnlyErrandOf,
   isReadOnlyErrandOf,
 } from "../../src/conversation/errandReadOnlyRules";
+import { focusThreadComposer, registerComposerFocus } from "../../src/conversation/useComments";
 
 // Task 38: wide errands (non-aside) are read-only; asides, quests, and narrow windows keep their composer.
 
@@ -29,8 +30,20 @@ describe("read-only errand rules", () => {
     const detail = {
       mission: { id: MissionId.make("m-1"), topThreadId },
       thread: { id: errandThreadId },
-    } as Parameters<typeof commentTargetThreadIdOf>[0];
+    };
     expect(commentTargetThreadIdOf(detail, true)).toBe(topThreadId);
     expect(commentTargetThreadIdOf(detail, false)).toBe(errandThreadId);
+  });
+
+  it("focuses the parent quest's registered composer when a comment is added to it", () => {
+    let focusCount = 0;
+    const unregister = registerComposerFocus(topThreadId, () => {
+      focusCount += 1;
+    });
+    focusThreadComposer(topThreadId);
+    expect(focusCount).toBe(1);
+    unregister();
+    focusThreadComposer(topThreadId);
+    expect(focusCount).toBe(1);
   });
 });

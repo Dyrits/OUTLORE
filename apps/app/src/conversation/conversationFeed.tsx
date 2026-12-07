@@ -1,4 +1,4 @@
-import type { ChannelRequestItem, MissionDetail } from "@outlore/contracts";
+import type { ChannelRequestItem, MissionDetail, MissionId, ThreadId } from "@outlore/contracts";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
@@ -10,6 +10,7 @@ import {
   isOpenChannelRequest,
   mergeChannelFeed,
   newestRequestAnnouncementOf,
+  outOfViewOpenRequestsOf,
 } from "./channelFeed";
 import { ChannelRequestCard, ChannelWaitingBar } from "./channelRequests";
 import { EntryView } from "./conversationEntries";
@@ -31,6 +32,7 @@ export function ConversationFeed({
   client,
   conversation,
   isOffline = false,
+  onOpenThread,
   thread,
   workspacePath,
   ...navigation
@@ -43,6 +45,8 @@ export function ConversationFeed({
   conversation: Conversation;
   /** Disables channel request buttons while the host connection is down. */
   isOffline?: boolean;
+  /** Opens a quest's specific errand when pressing an errand request card header. */
+  onOpenThread?: ((missionId: MissionId, threadId: ThreadId) => void) | undefined;
   thread: Thread;
   workspacePath: string | null;
 }) {
@@ -54,7 +58,23 @@ export function ConversationFeed({
   const feedItems = mergeChannelFeed(conversation.entries, channelRequests);
   const invertedFeed = [...feedItems].reverse();
   const openRequests = channelRequests.filter(isOpenChannelRequest);
-  const oldestOpen = openRequests[0] ?? null;
+  const [viewableKeys, setViewableKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 10 }).current;
+  const onViewableItemsChanged = useRef(
+    ({
+      viewableItems,
+    }: {
+      viewableItems: ReadonlyArray<{ readonly isViewable: boolean; readonly item: ChannelFeedItem | null }>;
+    }) => {
+      const next = new Set<string>();
+      for (const token of viewableItems) {
+        if (token.isViewable && token.item !== null) next.add(token.item.key);
+      }
+      setViewableKeys(next);
+    },
+  ).current;
+  const outOfViewRequests = outOfViewOpenRequestsOf(openRequests, viewableKeys);
+  const oldestOpen = outOfViewRequests[0] ?? openRequests[0] ?? null;
   const seenRequestKeys = useRef<Set<string> | null>(null);
   const [announcement, setAnnouncement] = useState<string | null>(null);
   useEffect(() => {
@@ -95,6 +115,7 @@ export function ConversationFeed({
         data={invertedFeed}
         keyboardShouldPersistTaps="handled"
         keyExtractor={(item) => item.key}
+        onViewableItemsChanged={onViewableItemsChanged}
         ref={channelListRef}
         renderItem={({ item }) =>
           item._tag === "ChannelRequest" ? (
@@ -103,6 +124,7 @@ export function ConversationFeed({
               isOffline={isOffline}
               item={item.item}
               onOpenMission={navigation.onOpenMission}
+              {...(onOpenThread === undefined ? {} : { onOpenThread })}
             />
           ) : item.entry._tag === "LiveFooter" ? (
             footer
@@ -124,8 +146,9 @@ export function ConversationFeed({
           )
         }
         style={styles.flex}
+        viewabilityConfig={viewabilityConfig}
       />
-      {(openRequests.length > 0 || announcement !== null) && (
+      {(outOfViewRequests.length > 0 || announcement !== null) && (
         <ChannelWaitingBar
           announcement={announcement}
           onJumpToOldest={() => {
@@ -134,7 +157,7 @@ export function ConversationFeed({
             const targetIndex = invertedFeed.findIndex((row) => row.key === targetKey);
             if (targetIndex >= 0) revealIndex(targetIndex);
           }}
-          waitingCount={openRequests.length}
+          waitingCount={outOfViewRequests.length}
         />
       )}
     </View>

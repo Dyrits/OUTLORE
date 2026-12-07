@@ -138,6 +138,7 @@ export type ClaudeBackgroundState = {
   readonly toolCommands: Map<string, string>;
 };
 
+/** Creates empty per-process background task tracking state for a new Claude Code process. */
 export const makeClaudeBackgroundState = (): ClaudeBackgroundState => ({
   hasBackgroundWake: false,
   taskCommands: new Map(),
@@ -196,13 +197,13 @@ export const observeClaudeBackground = (state: ClaudeBackgroundState, message: u
     const command = state.toolCommands.get(toolUseId);
     if (command === undefined) return "none";
     state.taskCommands.set(taskId, command);
-    let updated = false;
+    let isUpdated = false;
     state.tasks = state.tasks.map((task) => {
       if (task.id !== taskId || task.command === command) return task;
-      updated = true;
+      isUpdated = true;
       return { ...task, command };
     });
-    return updated ? "tasks" : "none";
+    return isUpdated ? "tasks" : "none";
   }
   if (subtype === "task_notification") {
     state.hasBackgroundWake = true;

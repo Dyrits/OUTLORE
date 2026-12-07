@@ -47,13 +47,12 @@ export const askOwnerFor =
         return { isAllowed: answered.isAllowed, text: answered.text } satisfies PromptAnswer;
       }
       if (prompt.choices !== undefined) {
-        if (commands !== undefined) {
-          const redirected = yield* commands.run(redirectErrandChoices(threadId, prompt.choices));
-          if (redirected._tag === "Redirected") {
-            return { isAllowed: false, text: redirected.text } satisfies PromptAnswer;
-          }
-        }
-        return promptAnswerOf(yield* approvals.askChoices(threadId, prompt.choices));
+        return yield* askOrRedirectChoices(
+          threadId,
+          prompt.choices,
+          approvals,
+          commands === undefined ? null : (operation) => commands.run(operation),
+        );
       }
       const decision = yield* approvals.answerPrompt(threadId, prompt, null, runKey);
       return {
@@ -71,6 +70,26 @@ export const askOwnerFor =
         ),
       ),
     );
+
+/** Redirects an errand's multiple-choice prompt to its parent quest when possible, else asks the owner. */
+export const askOrRedirectChoices = Effect.fnUntraced(function* <E>(
+  threadId: string,
+  choices: NonNullable<HarnessPrompt["choices"]>,
+  approvals: Pick<Approvals["Service"], "askChoices">,
+  runRedirect:
+    | ((
+        operation: ReturnType<typeof redirectErrandChoices>,
+      ) => Effect.Effect<{ readonly _tag: "AskOwner" } | { readonly _tag: "Redirected"; readonly text: string }, E>)
+    | null,
+) {
+  if (runRedirect !== null) {
+    const redirected = yield* runRedirect(redirectErrandChoices(threadId, choices));
+    if (redirected._tag === "Redirected") {
+      return { isAllowed: false, text: redirected.text } satisfies PromptAnswer;
+    }
+  }
+  return promptAnswerOf(yield* approvals.askChoices(threadId, choices));
+});
 
 /** What a harness is told of the owner's choice: the answers, or why there are none. */
 export const promptAnswerOf = (chosen: ChoiceDecision): PromptAnswer =>

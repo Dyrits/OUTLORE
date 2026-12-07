@@ -15,12 +15,11 @@ import { HarnessTools } from "../harness/index.ts";
 import { Vault } from "../vault/index.ts";
 import { Approvals } from "./approvals.ts";
 import { AttachmentsRoot, type StoredAttachment } from "./attachments.ts";
-import { BackgroundWork } from "./backgroundWork.ts";
+import { BackgroundWork, finishBackgroundWork } from "./backgroundWork.ts";
 import { Commands, makeCommands } from "./commands.ts";
 import { refuseUnansweredExchanges } from "./companionExchanges.ts";
 import { changed } from "./followUps.ts";
-import { insertThreadLine } from "./handover.ts";
-import { makeLifecycle, recoverThreadStates, relaxAfterBackground, stopThread } from "./lifecycle.ts";
+import { makeLifecycle, recoverThreadStates, stopThread } from "./lifecycle.ts";
 import { listPending, listThreadsWithPending } from "./pendingMessages.ts";
 import { finishRitualRun } from "./rituals.ts";
 import { Suggestions } from "./suggestions.ts";
@@ -213,19 +212,17 @@ export const threadsLayer = Layer.effectContext(
       Effect.gen(function* () {
         const now = yield* Clock.currentTimeMillis;
         const update = backgroundWork.set(threadId, tasks, now);
-        if (update.hadTasks && !update.hasTasks) {
+        if (update.hasPreviousTasks && !update.hasTasks) {
           yield* commands
             .run(
               local(
-                Effect.gen(function* () {
-                  if (isAbandoned === true) yield* insertThreadLine(threadId, "Background work was abandoned.", now);
-                  yield* relaxAfterBackground(threadId, backgroundWork.has);
-                  return changed(null, { topics: ["work"] });
-                }),
+                finishBackgroundWork(threadId, now, isAbandoned === true, backgroundWork.has).pipe(
+                  Effect.as(changed(null, { topics: ["work"] })),
+                ),
               ),
             )
             .pipe(Effect.orDie);
-        } else if (update.changed) {
+        } else if (update.hasChanged) {
           yield* changes.publishTopics(["work"]);
         }
       }),

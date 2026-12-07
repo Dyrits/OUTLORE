@@ -5,6 +5,7 @@ import {
   isOpenChannelRequest,
   mergeChannelFeed,
   newestRequestAnnouncementOf,
+  outOfViewOpenRequestsOf,
   requestOriginLabelOf,
   waitingButtonLabelOf,
 } from "../../src/conversation/channelFeed";
@@ -118,6 +119,8 @@ describe("channel feed and request card rules", () => {
     expect(isOpenChannelRequest(openItem)).toBe(true);
     expect(isOpenChannelRequest(withdrawnItem)).toBe(false);
     expect(waitingButtonLabelOf(2)).toBe("2 waiting");
+    expect(outOfViewOpenRequestsOf([openItem], new Set())).toEqual([openItem]);
+    expect(outOfViewOpenRequestsOf([openItem], new Set([channelRequestKeyOf(openItem)]))).toEqual([]);
 
     const seen = new Set([channelRequestKeyOf(withdrawnItem)]);
     expect(newestRequestAnnouncementOf(seen, [withdrawnItem, openItem])).toBe("New request from Ship release");

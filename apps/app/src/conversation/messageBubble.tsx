@@ -1,4 +1,5 @@
 import type { HarnessName, Message, MissionId, Skill, ThreadId } from "@outlore/contracts";
+import { useContext } from "react";
 import { Pressable, Text, View } from "react-native";
 import { MessageImages } from "../attachments/attachmentViews";
 import type { ServiceClient } from "../foundation/client";
@@ -10,6 +11,7 @@ import { TerminalMessage } from "../terminal/terminalMessage";
 import { terminalSnapshotOf } from "../terminal/terminalSnapshot";
 import { ChipText } from "../ui/chips";
 import { AgentReply, CommentableCard, shortened } from "./agentReply";
+import { ChronicleJumpContext, messageTargetOf } from "./chronicleTarget";
 import { commentsOf } from "./comments";
 import { SentComments } from "./commentViews";
 import type { AnchoredReply, QuestLink } from "./entries";
@@ -121,6 +123,7 @@ export function MessageBubble({
   workspacePath: string | null;
 }) {
   const styles = useStyles();
+  const jumpTo = useContext(ChronicleJumpContext);
   const cardStyles = {
     agent: styles.messageCardAgent,
     system: styles.messageCardNotice,
@@ -146,8 +149,16 @@ export function MessageBubble({
         harness={writer.harness}
         header={
           isQuestAnswerMessage(message) ? (
-            <QuestAnswerHeader answer={message.questAnswer} onOpenMission={onOpenMission} />
-          ) : undefined
+            <QuestAnswerHeader
+              answer={message.questAnswer}
+              {...(jumpTo === null
+                ? {}
+                : {
+                    onOpenMessage: (missionId, messageId) => jumpTo(missionId, messageTargetOf(messageId)),
+                  })}
+              onOpenMission={onOpenMission}
+            />
+          ) : null
         }
         label={writer.label}
         messageId={message.id}

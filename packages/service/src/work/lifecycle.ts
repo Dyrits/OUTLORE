@@ -40,7 +40,7 @@ export {
  */
 export const relaxAncestors = Effect.fnUntraced(function* (
   threadId: string,
-  hasBackgroundWork?: (id: string) => boolean,
+  hasBackgroundWork: ((id: string) => boolean) | null = null,
 ) {
   const sql = yield* SqlClient.SqlClient;
   let current: string | null = threadId;
@@ -67,7 +67,7 @@ export const relaxAncestors = Effect.fnUntraced(function* (
  */
 export const relaxAfterBackground = Effect.fnUntraced(function* (
   threadId: string,
-  hasBackgroundWork?: (id: string) => boolean,
+  hasBackgroundWork: ((id: string) => boolean) | null = null,
 ) {
   const sql = yield* SqlClient.SqlClient;
   const [row] = yield* sql<{ state: string; active: number }>`
@@ -95,7 +95,7 @@ export const endTurn = Effect.fnUntraced(function* (
   scope: MainTurnScope,
   sessionId: string | null,
   hasBackgroundWork = false,
-  hasThreadBackgroundWork?: (id: string) => boolean,
+  hasThreadBackgroundWork: ((id: string) => boolean) | null = null,
 ) {
   const { threadId } = scope;
   const turnId = scope.turn.turnId;

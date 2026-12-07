@@ -2,11 +2,30 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { type Comment, type CommentStorage, readComments, rememberComments } from "./comments";
 
 const commentListeners = new Map<string, Set<() => void>>();
+const composerFocusListeners = new Map<string, Set<() => void>>();
 
 const notifyComments = (threadId: string) => {
   const listeners = commentListeners.get(threadId);
   if (listeners === undefined) return;
   for (const listener of listeners) listener();
+};
+
+/** Registers a composer focus callback for one thread so comments added from another pane focus its message box. */
+export const registerComposerFocus = (threadId: string, focus: () => void): (() => void) => {
+  const listeners = composerFocusListeners.get(threadId) ?? new Set<() => void>();
+  listeners.add(focus);
+  composerFocusListeners.set(threadId, listeners);
+  return () => {
+    listeners.delete(focus);
+    if (listeners.size === 0) composerFocusListeners.delete(threadId);
+  };
+};
+
+/** Focuses every mounted composer registered for `threadId`. */
+export const focusThreadComposer = (threadId: string) => {
+  const listeners = composerFocusListeners.get(threadId);
+  if (listeners === undefined) return;
+  for (const focus of listeners) focus();
 };
 
 /** What a conversation offers for commenting on its messages, and the comments waiting to be sent. */
@@ -62,7 +81,10 @@ export function useThreadComments(threadId: string): CommentsApi {
     notifyComments(threadId);
   };
   return {
-    add: (comment) => commit([...latest.current, { ...comment, id: newCommentId() }]),
+    add: (comment) => {
+      commit([...latest.current, { ...comment, id: newCommentId() }]);
+      focusThreadComposer(threadId);
+    },
     clear: () => commit([]),
     countOf: (messageId) => items.filter((comment) => comment.messageId === messageId).length,
     items,

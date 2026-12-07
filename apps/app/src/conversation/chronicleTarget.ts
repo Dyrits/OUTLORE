@@ -1,4 +1,4 @@
-import type { ChronicleItem, MessageId, QuestionId, ThreadId } from "@outlore/contracts";
+import type { ChronicleItem, MessageId, MissionId, QuestionId, ThreadId } from "@outlore/contracts";
 import { createContext } from "react";
 import type { Entry } from "./entries";
 
@@ -12,6 +12,19 @@ export type ChronicleTarget = {
 
 /** Carries a target from the Chronicle to the selected conversation. */
 export const ChronicleTargetContext = createContext<ChronicleTarget | null>(null);
+
+/** Opens a quest and reveals a specific target entry in its conversation (Task 31 follow-up jump). */
+export const ChronicleJumpContext = createContext<((missionId: MissionId, target: ChronicleTarget) => void) | null>(
+  null,
+);
+
+/** Builds a target that reveals one message in a quest's top conversation. */
+export const messageTargetOf = (messageId: MessageId): ChronicleTarget => ({
+  messageId,
+  questionId: null,
+  threadId: null,
+  waitingAt: null,
+});
 
 /** Points a Chronicle item at its conversation and, when supplied, its exact entry. */
 export const targetOf = (

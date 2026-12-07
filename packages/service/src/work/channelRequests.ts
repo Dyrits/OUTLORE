@@ -27,13 +27,9 @@ const channelQuestScopeOf = (sql: SqlClient.SqlClient, realmId: RealmId, outpost
     AND (w.id IS NULL OR w.archived_at IS NULL)
     AND ${outpostId === null ? sql`top.workspace_id IS NULL` : sql`top.workspace_id = ${outpostId}`}`;
 
-/** Reads every request item that an Outpost or Borderlands channel must display, ordered oldest first. */
-export const readChannelRequests = Effect.fnUntraced(function* (realmId: RealmId, outpostId: WorkspaceId | null) {
+const readChannelQuestions = Effect.fnUntraced(function* (realmId: RealmId, outpostId: WorkspaceId | null) {
   const sql = yield* SqlClient.SqlClient;
-  const items: Array<ChannelRequestItem> = [];
-
-  // 1. Questions (open, answered by a person, or Withdrawn; newest 100) from quests, errands, Ritual runs, and Companions.
-  const questionRows = yield* sql<{
+  const rows = yield* sql<{
     askedAt: number;
     errandTitle: string | null;
     missionId: string;
@@ -72,7 +68,8 @@ export const readChannelRequests = Effect.fnUntraced(function* (realmId: RealmId
     ORDER BY askedAt DESC, qRowid DESC
     LIMIT ${maxChannelQuestions}`;
 
-  for (const row of questionRows) {
+  const items: Array<ChannelRequestItem> = [];
+  for (const row of rows) {
     const question = yield* readQuestion(row.questionId);
     if (question === null) continue;
     items.push({
@@ -85,9 +82,12 @@ export const readChannelRequests = Effect.fnUntraced(function* (realmId: RealmId
       threadId: ThreadId.make(row.threadId),
     });
   }
+  return items;
+});
 
-  // 2. Open off-topic suggestions on open quests/errands in this channel.
-  const suggestionRows = yield* sql<{
+const readChannelSuggestions = Effect.fnUntraced(function* (realmId: RealmId, outpostId: WorkspaceId | null) {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql<{
     askedAt: number;
     errandTitle: string | null;
     missionId: string;
@@ -108,7 +108,8 @@ export const readChannelRequests = Effect.fnUntraced(function* (realmId: RealmId
       AND ${isErrandShownOf(sql, "t")}
       AND ${channelQuestScopeOf(sql, realmId, outpostId)}`;
 
-  for (const row of suggestionRows) {
+  const items: Array<ChannelRequestItem> = [];
+  for (const row of rows) {
     const suggestion = yield* readSuggestion(row.suggestionId);
     if (suggestion === null) continue;
     items.push({
@@ -121,9 +122,12 @@ export const readChannelRequests = Effect.fnUntraced(function* (realmId: RealmId
       threadId: ThreadId.make(row.threadId),
     });
   }
+  return items;
+});
 
-  // 3. Open budget stops: one item per budget stop regardless of how many threads it holds.
-  const budgetRows = yield* sql<{
+const readChannelBudgetStops = Effect.fnUntraced(function* (realmId: RealmId, outpostId: WorkspaceId | null) {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql<{
     errandTitle: string | null;
     missionId: string;
     questTitle: string;
@@ -144,8 +148,9 @@ export const readChannelRequests = Effect.fnUntraced(function* (realmId: RealmId
       AND ${isErrandShownOf(sql, "t")}
       AND ${channelQuestScopeOf(sql, realmId, outpostId)}`;
 
+  const items: Array<ChannelRequestItem> = [];
   const seenStopIds = new Set<string>();
-  for (const row of budgetRows) {
+  for (const row of rows) {
     if (seenStopIds.has(row.stopId)) continue;
     const budgetStop = yield* readHeldStop(row.threadId);
     if (budgetStop === null) continue;
@@ -160,9 +165,12 @@ export const readChannelRequests = Effect.fnUntraced(function* (realmId: RealmId
       threadId: ThreadId.make(row.threadId),
     });
   }
+  return items;
+});
 
-  // 4. Open chatter holds on open quests/errands in this channel.
-  const chatterRows = yield* sql<{
+const readChannelChatterHolds = Effect.fnUntraced(function* (realmId: RealmId, outpostId: WorkspaceId | null) {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql<{
     at: number;
     count: number;
     errandTitle: string | null;
@@ -191,8 +199,8 @@ export const readChannelRequests = Effect.fnUntraced(function* (realmId: RealmId
       AND ${isErrandShownOf(sql, "f")}
       AND ${channelQuestScopeOf(sql, realmId, outpostId)}`;
 
-  for (const row of chatterRows) {
-    items.push({
+  return rows.map(
+    (row): ChannelRequestItem => ({
       _tag: "ChatterHold",
       at: row.at,
       chatter: {
@@ -207,11 +215,13 @@ export const readChannelRequests = Effect.fnUntraced(function* (realmId: RealmId
       missionId: MissionId.make(row.missionId),
       questTitle: row.questTitle,
       threadId: ThreadId.make(row.threadId),
-    });
-  }
+    }),
+  );
+});
 
-  // 5. Failed threads with no backup left on open quests/errands in this channel.
-  const failureRows = yield* sql<{
+const readChannelFailures = Effect.fnUntraced(function* (realmId: RealmId, outpostId: WorkspaceId | null) {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql<{
     at: number;
     errandTitle: string | null;
     failure: string | null;
@@ -232,8 +242,8 @@ export const readChannelRequests = Effect.fnUntraced(function* (realmId: RealmId
       AND ${isErrandShownOf(sql, "t")}
       AND ${channelQuestScopeOf(sql, realmId, outpostId)}`;
 
-  for (const row of failureRows) {
-    items.push({
+  return rows.map(
+    (row): ChannelRequestItem => ({
       _tag: "Failure",
       at: row.at,
       errandTitle: row.errandTitle,
@@ -241,9 +251,19 @@ export const readChannelRequests = Effect.fnUntraced(function* (realmId: RealmId
       missionId: MissionId.make(row.missionId),
       questTitle: row.questTitle,
       threadId: ThreadId.make(row.threadId),
-    });
-  }
+    }),
+  );
+});
 
+/** Reads every request item that an Outpost or Borderlands channel must display, ordered oldest first. */
+export const readChannelRequests = Effect.fnUntraced(function* (realmId: RealmId, outpostId: WorkspaceId | null) {
+  const items: Array<ChannelRequestItem> = [
+    ...(yield* readChannelQuestions(realmId, outpostId)),
+    ...(yield* readChannelSuggestions(realmId, outpostId)),
+    ...(yield* readChannelBudgetStops(realmId, outpostId)),
+    ...(yield* readChannelChatterHolds(realmId, outpostId)),
+    ...(yield* readChannelFailures(realmId, outpostId)),
+  ];
   items.sort((current, next) => current.at - next.at || current.threadId.localeCompare(next.threadId));
   return { items } satisfies ChannelRequestsView;
 });

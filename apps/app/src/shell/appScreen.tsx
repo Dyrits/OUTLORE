@@ -1,7 +1,7 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
-import { memo, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { type ChronicleTarget, ChronicleTargetContext } from "../conversation/chronicleTarget";
+import { ChronicleJumpContext, type ChronicleTarget, ChronicleTargetContext } from "../conversation/chronicleTarget";
 import { ChroniclerConversation } from "../conversation/guildmaster";
 import type { QuestTabMemory } from "../conversation/questTabMemory";
 import { PermissionsScreen } from "../editors/permissions";
@@ -94,18 +94,29 @@ export const AppScreen = memo(function AppScreen({
         : isShowingChannel && openChannelId === selection.outpostId
           ? selection.target
           : null;
+  const jumpToMissionTarget = useCallback(
+    (missionId: MissionId, nextTarget: ChronicleTarget) => {
+      setSelection({ kind: "mission", missionId, target: nextTarget });
+      navigation.openMission(missionId);
+    },
+    [navigation],
+  );
   return (
-    <ChronicleTargetContext.Provider value={target}>
-      <AppScreenContent
-        client={client}
-        navigation={navigation}
-        onChannelTarget={(outpostId, target) =>
-          setSelection(target === null ? null : { kind: "channel", outpostId, target })
-        }
-        onTarget={(missionId, target) => setSelection(target === null ? null : { kind: "mission", missionId, target })}
-        view={view}
-      />
-    </ChronicleTargetContext.Provider>
+    <ChronicleJumpContext.Provider value={jumpToMissionTarget}>
+      <ChronicleTargetContext.Provider value={target}>
+        <AppScreenContent
+          client={client}
+          navigation={navigation}
+          onChannelTarget={(outpostId, nextTarget) =>
+            setSelection(nextTarget === null ? null : { kind: "channel", outpostId, target: nextTarget })
+          }
+          onTarget={(missionId, nextTarget) =>
+            setSelection(nextTarget === null ? null : { kind: "mission", missionId, target: nextTarget })
+          }
+          view={view}
+        />
+      </ChronicleTargetContext.Provider>
+    </ChronicleJumpContext.Provider>
   );
 });
 

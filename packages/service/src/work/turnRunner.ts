@@ -124,7 +124,7 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
           Effect.gen(function* () {
             const now = yield* Clock.currentTimeMillis;
             const update = dependencies.backgroundWork.set(threadId, background.tasks, now);
-            if (update.changed) yield* dependencies.changes.publishTopics(["work"]);
+            if (update.hasChanged) yield* dependencies.changes.publishTopics(["work"]);
           }),
         Delivered: (delivered) => commands.run(local(deliverSteered(turn, delivered.messageId))).pipe(Effect.orDie),
         Draft: (written) =>

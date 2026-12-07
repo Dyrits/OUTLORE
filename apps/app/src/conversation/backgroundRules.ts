@@ -3,9 +3,10 @@ import type { BackgroundTaskView, MissionDetail } from "@outlore/contracts";
 // Pure display rules for the `N automatic replies` background-work line above a quest's composer (Task 42).
 
 /** The running background tasks to show above the selected thread's composer (quests only; errands stay reply lines). */
-export const backgroundTasksOf = (
-  detail: Pick<MissionDetail, "background" | "thread">,
-): ReadonlyArray<BackgroundTaskView> => {
+export const backgroundTasksOf = (detail: {
+  readonly background?: MissionDetail["background"];
+  readonly thread: Pick<MissionDetail["thread"], "id" | "parentId">;
+}): ReadonlyArray<BackgroundTaskView> => {
   if (detail.thread.parentId !== null) return [];
   return (detail.background ?? []).filter((task) => task.threadId === detail.thread.id);
 };

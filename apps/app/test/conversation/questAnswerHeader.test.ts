@@ -48,10 +48,10 @@ describe("quest answer header and switch rules", () => {
       }),
     ).toBe(true);
 
-    const openQuest = { ritual: null, state: "Resting" } as Pick<
-      MissionSummary,
-      "isAnsweringChannel" | "ritual" | "state"
-    >;
+    const openQuest: Pick<MissionSummary, "isAnsweringChannel" | "ritual" | "state"> = {
+      ritual: null,
+      state: "Resting",
+    };
     expect(sendAnswersSwitchOf(openQuest)).toEqual({
       isOn: true,
       isVisible: true,

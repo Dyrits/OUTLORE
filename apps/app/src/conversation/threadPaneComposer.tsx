@@ -1,5 +1,5 @@
 import type { MissionDetail, ThreadId } from "@outlore/contracts";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
@@ -13,6 +13,7 @@ import { DeleteThreadAction } from "./threadActions";
 import { OpenThreadForm } from "./threadTree";
 import { isUnstartedErrand } from "./unstartedErrand";
 import { UnstartedErrandWarning } from "./unstartedErrandWarning";
+import { registerComposerFocus } from "./useComments";
 import type { useThreadConversation } from "./useThreadConversation";
 
 /** Composer area of a thread pane: either the new-errand form, the thread composer with its trays, or the Ritual notice. */
@@ -43,6 +44,8 @@ export function ThreadPaneComposer({
   const [isOpening, setIsOpening] = useState(false);
   const [alsoSendToParent, setAlsoSendToParent] = useState(false);
   const [shouldIncludeFullContext, setIncludeFullContext] = useState(false);
+  const composerFocus = useRef<(() => void) | null>(null);
+  useEffect(() => registerComposerFocus(thread.id, () => composerFocus.current?.()), [thread.id]);
   const parentLabel = canTakeTurns ? parentTargetLabelOf(detail) : null;
   if (isOpening) {
     return (
@@ -108,6 +111,7 @@ export function ThreadPaneComposer({
         accessory={accessory}
         attachments={{ client, refusal: conversation.refusal }}
         dictation={{ client }}
+        focusRef={composerFocus}
         mentions={{ canAskCompanions: true, client, workspacePath: thread.workspace?.path ?? null }}
         skills={skills}
         {...(canStop ? { onStop: conversation.stop } : {})}

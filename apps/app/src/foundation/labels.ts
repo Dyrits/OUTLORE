@@ -66,7 +66,9 @@ export const suggestionLabels = {
 } as const satisfies Record<SuggestionOutcome, string>;
 
 /** Describes a settled suggestion in both the conversation and its quest cards. */
-export const settledSuggestionLabelOf = (suggestion: Suggestion) =>
+export const settledSuggestionLabelOf = (
+  suggestion: Pick<Suggestion, "forwardMessageId" | "isFromGuildmaster" | "isRitual" | "outcome">,
+) =>
   suggestion.forwardMessageId != null
     ? suggestion.outcome === "Continued"
       ? "Forwarded to quest"

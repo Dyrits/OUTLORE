@@ -1,4 +1,4 @@
-import { MessageId, MissionId, type Suggestion } from "@outlore/contracts";
+import { MessageId, MissionId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
 import { forwardMarkOf } from "../../src/conversation/forwardMarkRules";
 import { settledSuggestionLabelOf } from "../../src/foundation/labels";
@@ -29,8 +29,8 @@ describe("forward marks and choice labels", () => {
       forwardMessageId: MessageId.make("msg-1"),
       isFromGuildmaster: true,
       isRitual: false,
-      outcome: "Continued",
-    } as Suggestion;
+      outcome: "Continued" as const,
+    };
     expect(settledSuggestionLabelOf(base)).toBe("Forwarded to quest");
     expect(settledSuggestionLabelOf({ ...base, outcome: "KeptHere" })).toBe("Kept in this conversation");
     expect(settledSuggestionLabelOf({ ...base, outcome: "Withdrawn" })).toBe("Forward choice withdrawn");

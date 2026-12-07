@@ -1,9 +1,10 @@
 import type { GuildmasterPlace, MessageId, MissionId, ThreadId, Viewing, WorkspaceId } from "@outlore/contracts";
-import { type ReactNode, useContext, useEffect, useRef } from "react";
+import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { BudgetScreen, BudgetStopCard } from "../editors/budgets";
 import { newRequestId, type ServiceClient } from "../foundation/client";
 import { companionLabelOf, harnessLabels } from "../foundation/formatting";
+import { HostMenuContext } from "../foundation/hostContext";
 import { outpostMarkOf } from "../foundation/outpostMark";
 import { usePageNavigation } from "../foundation/pageNavigation";
 import { allMissions } from "../foundation/queries";
@@ -37,6 +38,7 @@ export function ChroniclerChat({
   companions,
   onBack,
   onOpenMission,
+  onOpenThread,
   onOutpost,
   onRevealTarget,
   place,
@@ -51,6 +53,7 @@ export function ChroniclerChat({
   companions?: CompanionsTab | undefined;
   onBack?: (() => void) | undefined;
   onOpenMission: (id: MissionId) => void;
+  onOpenThread?: ((missionId: MissionId, threadId: ThreadId) => void) | undefined;
   onOutpost: (path: string | null) => void;
   onRevealTarget?: (() => void) | undefined;
   place: GuildmasterPlace;
@@ -84,7 +87,20 @@ export function ChroniclerChat({
       : { _tag: "ReadChannelRequests", outpostId: channel.id, realmId: activeRealmId },
   );
   const channelRequests = channelRequestsView?.items ?? [];
-  const isOffline = error !== null || channelRequestsError !== null;
+  const hostMenu = useContext(HostMenuContext);
+  const [hasLinkFailure, setHasLinkFailure] = useState(() => client.failure !== null);
+  useEffect(() => {
+    const sync = () => setHasLinkFailure(client.failure !== null);
+    sync();
+    const stopFailure = client.subscribeFailure(sync);
+    const stopOpen = client.subscribeOpen(sync);
+    return () => {
+      stopFailure();
+      stopOpen();
+    };
+  }, [client]);
+  const isOffline =
+    error !== null || channelRequestsError !== null || hasLinkFailure || hostMenu?.isActiveReachable === false;
   const target = useContext(ChronicleTargetContext);
   const matchingTarget = target !== null && matchesThread(target, place.threadId, true) ? target : null;
   useEffect(() => {
@@ -247,6 +263,7 @@ export function ChroniclerChat({
                   conversation={conversation}
                   isOffline={isOffline}
                   onOpenMission={onOpenMission}
+                  {...(onOpenThread === undefined ? {} : { onOpenThread })}
                   onSelectThread={() => {}}
                   thread={thread}
                   workspacePath={outpost?.path ?? null}

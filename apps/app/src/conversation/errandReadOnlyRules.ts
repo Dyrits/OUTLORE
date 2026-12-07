@@ -18,6 +18,9 @@ export const isEmptyReadOnlyErrandOf = (isReadOnly: boolean, messages: ReadonlyA
 
 /** Which thread's composer receives comments written on messages in this thread: the quest's for a read-only errand. */
 export const commentTargetThreadIdOf = (
-  detail: Pick<MissionDetail, "mission" | "thread">,
+  detail: {
+    readonly mission: Pick<MissionDetail["mission"], "topThreadId">;
+    readonly thread: Pick<MissionDetail["thread"], "id">;
+  },
   isReadOnly: boolean,
 ): MissionDetail["thread"]["id"] => (isReadOnly ? detail.mission.topThreadId : detail.thread.id);

@@ -132,17 +132,17 @@ export const markThreadRead = Effect.fnUntraced(function* (threadId: string) {
     JOIN messages rep ON rep.id = qa.reply_message_id
     WHERE am.thread_id = ${threadId}
     GROUP BY qm.top_thread_id`;
-  let didAdvanceQuestRead = false;
+  let hasAdvancedQuestRead = false;
   for (const quest of answeredQuests) {
     const [existing] = yield* sql<{ readAt: number }>`
       SELECT read_at AS readAt FROM thread_reads WHERE thread_id = ${quest.questTopThreadId}`;
     if (existing === undefined) {
       yield* sql`INSERT INTO thread_reads (thread_id, read_at) VALUES (${quest.questTopThreadId}, ${quest.maxReplySentAt})`;
-      didAdvanceQuestRead = true;
+      hasAdvancedQuestRead = true;
     } else if (existing.readAt < quest.maxReplySentAt) {
       yield* sql`UPDATE thread_reads SET read_at = ${quest.maxReplySentAt} WHERE thread_id = ${quest.questTopThreadId}`;
-      didAdvanceQuestRead = true;
+      hasAdvancedQuestRead = true;
     }
   }
-  return unread?.hasUnread === 1 || didAdvanceQuestRead ? changed(null) : unchanged(null);
+  return unread?.hasUnread === 1 || hasAdvancedQuestRead ? changed(null) : unchanged(null);
 });

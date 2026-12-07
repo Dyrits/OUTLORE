@@ -97,21 +97,21 @@ describe("forwarding owner messages from channels to quests", () => {
 
         // Verify channel message carries forwardedTo mark.
         const channelDetail = yield* read(borderlands.missionId);
-        const sourceMsg = channelDetail.messages.find((message) => message.id === sent.messageId);
-        expect(sourceMsg?.forwardedTo).toEqual({ missionId: quest.missionId, title: "Release Prep" });
+        const sourceMessage = channelDetail.messages.find((message) => message.id === sent.messageId);
+        expect(sourceMessage?.forwardedTo).toEqual({ missionId: quest.missionId, title: "Release Prep" });
 
         // Verify quest received verbatim text, copied attachment, and forwardedFrom mark.
         const questDetail = yield* read(quest.missionId);
-        const targetMsg = questDetail.messages.filter((message) => message.sender === "user")[1];
-        expect(targetMsg?.text).toBe(channelText);
-        expect(targetMsg?.attachments).toHaveLength(1);
-        expect(targetMsg?.attachments[0]?.name).toBe("shot.png");
-        expect(targetMsg?.attachments[0]?.id).not.toBe(attachment.id);
-        expect(targetMsg?.forwardedFrom).toEqual({ outpostName: "the Borderlands" });
+        const targetMessage = questDetail.messages.filter((message) => message.sender === "user")[1];
+        expect(targetMessage?.text).toBe(channelText);
+        expect(targetMessage?.attachments).toHaveLength(1);
+        expect(targetMessage?.attachments[0]?.name).toBe("shot.png");
+        expect(targetMessage?.attachments[0]?.id).not.toBe(attachment.id);
+        expect(targetMessage?.forwardedFrom).toEqual({ outpostName: "the Borderlands" });
 
         // Verify forwarded message counts as owner text in readOwnerTexts (not suggested_messages).
         const [deliveredRow] = yield* sql<{ turnId: string | null }>`
-        SELECT delivered_turn_id AS turnId FROM messages WHERE id = ${targetMsg?.id ?? ""}`;
+        SELECT delivered_turn_id AS turnId FROM messages WHERE id = ${targetMessage?.id ?? ""}`;
         expect(deliveredRow?.turnId).not.toBeNull();
         const ownerTexts = yield* readOwnerTexts(quest.threadId, deliveredRow?.turnId ?? "");
         expect(ownerTexts).toContain(channelText);
@@ -145,7 +145,8 @@ describe("forwarding owner messages from channels to quests", () => {
       const detail1 = yield* settle(
         borderlands.missionId,
         (detail) =>
-          detail.thread.state === "Resting" && detail.messages.filter((m) => m.sender === "agent").length >= 1,
+          detail.thread.state === "Resting" &&
+          detail.messages.filter((message) => message.sender === "agent").length >= 1,
       );
       expect(detail1.messages.at(-1)?.text).toContain("already Fulfilled");
 
@@ -153,7 +154,8 @@ describe("forwarding owner messages from channels to quests", () => {
       const detail2 = yield* settle(
         borderlands.missionId,
         (detail) =>
-          detail.thread.state === "Resting" && detail.messages.filter((m) => m.sender === "agent").length >= 2,
+          detail.thread.state === "Resting" &&
+          detail.messages.filter((message) => message.sender === "agent").length >= 2,
       );
       expect(detail2.messages.at(-1)?.text).toContain("at most 3 quests");
     }).pipe(Effect.provide(live())),
@@ -166,19 +168,20 @@ describe("forwarding owner messages from channels to quests", () => {
       const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: defaultRealmId });
 
       // 1. Owner chooses Quest A -> forwards verbatim.
-      const msg1 = `call forward_message ${JSON.stringify({ quests: [questA.missionId, questB.missionId] })}`;
-      const sent1 = yield* send(borderlands.threadId, msg1);
+      const firstMessage = `call forward_message ${JSON.stringify({ quests: [questA.missionId, questB.missionId] })}`;
+      const sent1 = yield* send(borderlands.threadId, firstMessage);
       const waiting1 = yield* settle(borderlands.missionId, (detail) =>
         detail.suggestions.some((suggestion) => suggestion.outcome === null),
       );
       const card1 = waiting1.suggestions.find((suggestion) => suggestion.outcome === null);
-      expect(card1?.forwardMessageId).toBe(sent1.messageId);
-      expect(card1?.matches.map((match) => match.missionId)).toEqual([questA.missionId, questB.missionId]);
+      if (card1 === undefined) throw new Error("Expected open forward choice card");
+      expect(card1.forwardMessageId).toBe(sent1.messageId);
+      expect(card1.matches.map((match) => match.missionId)).toEqual([questA.missionId, questB.missionId]);
 
       yield* call({
         _tag: "AnswerSuggestion",
         answer: { _tag: "Continue", missionId: questA.missionId },
-        suggestionId: card1?.id ?? ("" as never),
+        suggestionId: card1.id,
       });
       yield* settle(borderlands.missionId, (detail) => detail.thread.state === "Resting");
       const detailA = yield* settle(
@@ -187,22 +190,23 @@ describe("forwarding owner messages from channels to quests", () => {
           detail.thread.state === "Resting" &&
           detail.messages.filter((message) => message.sender === "user").length === 2,
       );
-      expect(detailA.messages.filter((message) => message.sender === "user")[1]?.text).toBe(msg1);
+      expect(detailA.messages.filter((message) => message.sender === "user")[1]?.text).toBe(firstMessage);
 
       // 2. Owner chooses KeepHere -> nothing forwarded.
-      const msg2 = `call forward_message ${JSON.stringify({ quests: [questA.missionId, questB.missionId] })}`;
-      yield* send(borderlands.threadId, msg2);
+      const secondMessage = `call forward_message ${JSON.stringify({ quests: [questA.missionId, questB.missionId] })}`;
+      yield* send(borderlands.threadId, secondMessage);
       const waiting2 = yield* settle(borderlands.missionId, (detail) =>
         detail.suggestions.some((suggestion) => suggestion.outcome === null),
       );
       const card2 = waiting2.suggestions.find((suggestion) => suggestion.outcome === null);
+      if (card2 === undefined) throw new Error("Expected second open forward choice card");
       yield* call({
         _tag: "AnswerSuggestion",
         answer: { _tag: "KeepHere" },
-        suggestionId: card2?.id ?? ("" as never),
+        suggestionId: card2.id,
       });
       const done2 = yield* settle(borderlands.missionId, (detail) => detail.thread.state === "Resting");
-      expect(done2.suggestions.find((suggestion) => suggestion.id === card2?.id)?.outcome).toBe("KeptHere");
+      expect(done2.suggestions.find((suggestion) => suggestion.id === card2.id)?.outcome).toBe("KeptHere");
       const detailB = yield* read(questB.missionId);
       expect(detailB.messages.filter((message) => message.sender === "user")).toHaveLength(1);
     }).pipe(Effect.provide(live())),

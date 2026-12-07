@@ -30,13 +30,13 @@ describe("background work automatic replies rules (Task 42)", () => {
     expect(
       backgroundTasksOf({
         background: [questTask, errandTask],
-        thread: { id: ThreadId.make("t-quest"), parentId: null } as never,
+        thread: { id: ThreadId.make("t-quest"), parentId: null },
       }),
     ).toEqual([questTask]);
     expect(
       backgroundTasksOf({
         background: [questTask, errandTask],
-        thread: { id: ThreadId.make("t-errand"), parentId: ThreadId.make("t-quest") } as never,
+        thread: { id: ThreadId.make("t-errand"), parentId: ThreadId.make("t-quest") },
       }),
     ).toEqual([]);
   });

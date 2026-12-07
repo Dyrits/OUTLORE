@@ -45,6 +45,9 @@ export function ChipEditor({
       if (root.current !== null) root.current.textContent = "";
       report();
     },
+    focus: () => {
+      root.current?.focus();
+    },
     insertChip: (chip) => {
       const element = root.current;
       const at = triggered.current;

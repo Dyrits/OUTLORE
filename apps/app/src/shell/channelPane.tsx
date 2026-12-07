@@ -230,6 +230,7 @@ const ChannelBody = memo(function ChannelBody({
       }}
       onBack={onBack}
       onOpenMission={onOpenMission}
+      onOpenThread={onOpenThread}
       onOutpost={() => {}}
       onRevealTarget={revealConversation}
       outpostPath={null}

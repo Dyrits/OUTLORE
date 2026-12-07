@@ -1,20 +1,27 @@
 import { type BackgroundTaskView, ThreadId } from "@outlore/contracts";
-import { Context, Layer } from "effect";
-import type { BackgroundTask } from "../core/index.ts";
+import { Context, Effect, Layer } from "effect";
+import { SqlClient } from "effect/sql";
+import { type BackgroundTask, newId } from "../core/index.ts";
+import { relaxAfterBackground } from "./lifecycle.ts";
 
 // In-memory registry of background commands currently running on each thread's harness process (Task 41).
 // Lost at restart; start-up already returns Waiting threads to Resting.
+
+/** Exact notice written to a thread when its running background work is abandoned (Task 41). */
+export const backgroundAbandonedNotice = "Background work was abandoned.";
 
 type TrackedBackgroundTask = BackgroundTask & {
   readonly startedAt: number;
 };
 
+/** Result of updating one thread's tracked background tasks. */
 export type BackgroundWorkUpdate = {
-  readonly changed: boolean;
-  readonly hadTasks: boolean;
+  readonly hasChanged: boolean;
+  readonly hasPreviousTasks: boolean;
   readonly hasTasks: boolean;
 };
 
+/** In-memory registry of running background commands keyed by thread identifier. */
 export interface BackgroundWorkRegistry {
   readonly clear: (threadId: string) => boolean;
   readonly has: (threadId: string) => boolean;
@@ -23,7 +30,7 @@ export interface BackgroundWorkRegistry {
   readonly set: (threadId: string, tasks: ReadonlyArray<BackgroundTask>, now: number) => BackgroundWorkUpdate;
 }
 
-const sameTasks = (
+const hasSameTasks = (
   previous: ReadonlyArray<TrackedBackgroundTask>,
   next: ReadonlyArray<TrackedBackgroundTask>,
 ): boolean => {
@@ -82,13 +89,28 @@ export const makeBackgroundWork = (): BackgroundWorkRegistry => {
         ...task,
         startedAt: startedById.get(task.id) ?? now,
       }));
-      const changed = !sameTasks(previous, next);
+      const hasChanged = !hasSameTasks(previous, next);
       if (next.length === 0) byThread.delete(threadId);
       else byThread.set(threadId, next);
-      return { changed, hadTasks: previous.length > 0, hasTasks: next.length > 0 };
+      return { hasChanged, hasPreviousTasks: previous.length > 0, hasTasks: next.length > 0 };
     },
   };
 };
+
+/** Writes the abandonment notice when needed and relaxes a Waiting thread after its last background task ends. */
+export const finishBackgroundWork = Effect.fnUntraced(function* (
+  threadId: string,
+  now: number,
+  isAbandoned: boolean,
+  hasBackgroundWork: ((id: string) => boolean) | null = null,
+) {
+  if (isAbandoned) {
+    const sql = yield* SqlClient.SqlClient;
+    const id = yield* newId;
+    yield* sql`INSERT INTO handovers (id, thread_id, text, at) VALUES (${id}, ${threadId}, ${backgroundAbandonedNotice}, ${now})`;
+  }
+  yield* relaxAfterBackground(threadId, hasBackgroundWork);
+});
 
 /** The service's in-memory registry of running background commands per thread. */
 export class BackgroundWork extends Context.Service<BackgroundWork, BackgroundWorkRegistry>()(

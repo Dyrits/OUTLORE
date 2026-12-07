@@ -140,12 +140,12 @@ describe("channel requests and permission reach", () => {
           expect(tagsAndIds).not.toContain("Question:q-bl");
 
           // Verify Question.reach matches insertPermission for Outpost vs Borderlands vs no-pattern.
-          const openQ = yield* readQuestion("q-open");
-          expect(openQ?.reach).toBe("Always allow covers every quest in Forge.");
-          const withdrawnQ = yield* readQuestion("q-withdrawn");
-          expect(withdrawnQ?.reach).toBeNull();
-          const blQ = yield* readQuestion("q-bl");
-          expect(blQ?.reach).toBe("Always allow covers this quest only.");
+          const openQuestion = yield* readQuestion("q-open");
+          expect(openQuestion?.reach).toBe("Always allow covers every quest in Forge.");
+          const withdrawnQuestion = yield* readQuestion("q-withdrawn");
+          expect(withdrawnQuestion?.reach).toBeNull();
+          const borderlandsQuestion = yield* readQuestion("q-bl");
+          expect(borderlandsQuestion?.reach).toBe("Always allow covers this quest only.");
 
           yield* insertPermission(questA.threadId, "Run deploy", "deploy *");
           yield* insertPermission(borderlandsQuest.threadId, "Run b", "b *");
