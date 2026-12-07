@@ -21,7 +21,6 @@ export type SidebarProps = {
   readonly width: DimensionValue;
   /** Opens the page that lists all of an Outpost's quests, or the Borderlands' with null. */
   readonly onOpenChannel: (listing: OutpostListing | null) => void;
-  readonly onOpenChronicle: () => void;
   /** Opens the host's global Chronicler conversation, from the Workshop menu (task 25). */
   readonly onOpenChronicler: () => void;
   /** Opens the Realm's Inbox page (task 24). */
@@ -65,7 +64,6 @@ export const withSidebarClosed = (
     ...props,
     onOpenArchive: choosing(props.onOpenArchive),
     onOpenChannel: choosing(props.onOpenChannel),
-    onOpenChronicle: choosing(props.onOpenChronicle),
     onOpenChronicler: choosing(props.onOpenChronicler),
     onOpenInbox: choosing(props.onOpenInbox),
     onOpenLore: choosing(props.onOpenLore),
@@ -128,14 +126,7 @@ function SidebarOfRealm({
         activeChannelId={activeChannelId}
         activeMissionId={openMission}
         activeThreadId={openThread}
-        bottomSlot={
-          <CrestSwitcher
-            activeRealm={activeRealm}
-            onAddRealm={openRealmCreation}
-            realms={realms}
-            switchRealm={switchRealm}
-          />
-        }
+        bottomSlot={<CrestSwitcher activeRealm={activeRealm} isFlat realms={realms} switchRealm={switchRealm} />}
         client={client}
         crest={activeRealm.crest}
         frameStyle={[rail.sidebarDesktop, hasLeftDivider && rail.sidebarLeftDivider, islands?.island]}
@@ -147,6 +138,7 @@ function SidebarOfRealm({
         isWorkshopOpen={isWorkshopOpen}
         missions={missions}
         notice={failure}
+        onAddRealm={openRealmCreation}
         onNewOutpost={() => setIsCreating(true)}
         onOpenArchive={onOpenArchive}
         onOpenBorderlands={() => onOpenChannel(null)}

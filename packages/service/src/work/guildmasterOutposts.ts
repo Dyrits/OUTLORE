@@ -24,7 +24,8 @@ const countOutposts = Effect.gen(function* () {
 /** `create_outpost`: makes an outpost, tied to a folder or to none; refused for a name or a folder that an outpost already has. */
 export const createOutpostByGuildmaster = Effect.fnUntraced(
   function* (callerId: string, args: ArgumentsOf<"create_outpost">) {
-    return yield* Match.valueTags(yield* checkOutpostCreation(args), {
+    const channelRealmId = yield* readChannelRealm(callerId);
+    return yield* Match.valueTags(yield* checkOutpostCreation(args, channelRealmId), {
       Clear: Effect.fnUntraced(function* (checked) {
         const { folder, name } = checked;
         if (!(yield* consumeReceipt(callerId, "create_outpost", args))) return refused(notAuthorizedText);

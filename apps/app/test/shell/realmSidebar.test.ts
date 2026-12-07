@@ -15,8 +15,9 @@ import type { ServiceClient } from "../../src/foundation/client";
 import type { DeviceStorage } from "../../src/foundation/deviceStorage";
 import { ThemeProvider } from "../../src/foundation/theme";
 import { wideQuickOpenActions } from "../../src/shell/quickOpen/quickOpenActions";
-import { RealmSidebar, readSidebarView, saveSidebarView } from "../../src/shell/realmSidebar";
+import { RealmSidebar } from "../../src/shell/realmSidebar";
 import { ActivitySection } from "../../src/shell/realmSidebar/activitySection";
+import { readSidebarView, saveSidebarView } from "../../src/shell/realmSidebar/sidebarViewStore";
 import { WorkshopMenu } from "../../src/shell/realmSidebar/workshopMenu";
 
 const workspaceId = (value: string) => value as WorkspaceId;

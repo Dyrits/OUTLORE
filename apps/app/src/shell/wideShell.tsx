@@ -10,8 +10,6 @@ import {
   TopBarShown,
 } from "../foundation/shellContext";
 import { chooseSidebarPinned, useSidebarPreference } from "../foundation/sidebarPreference";
-import { useServiceQuery } from "../foundation/useServiceQuery";
-import { useRealms } from "../realms";
 import { dockFrom, shellSidebarOf, sidebarInputOf } from "./columns";
 import { DesktopQuickOpen } from "./desktopQuickOpen";
 import { EdgeResizer } from "./edgeResizer";
@@ -27,10 +25,11 @@ import { PanelIcon, TopBar } from "./topBar";
 import type { useDetailsColumn } from "./useDetailsColumn";
 import { useSidebarHotkey } from "./useSidebarHotkey";
 import { useSidebarOverlay } from "./useSidebarOverlay";
+import { useTuckedSidebarButton } from "./useTuckedSidebarButton";
 import { hasConversationPanes } from "./windowView";
 
 /** Props for the wide window's frame, which the Shell hands it once it knows the window is wide. */
-export type WideShellProps = Omit<ShellProps, "details" | "dispatch" | "rightPanel"> & {
+export type WideShellProps = Omit<ShellProps, "details" | "dispatch" | "onOpenChronicle" | "rightPanel"> & {
   /** Whether the page behind the app is cleared so the theme's Custom backdrop shows. */
   readonly clearGround: boolean;
   readonly column: ReturnType<typeof useDetailsColumn>;
@@ -48,7 +47,6 @@ export function WideShell({
   location,
   onOpenArchive,
   onOpenChannel,
-  onOpenChronicle,
   onOpenChronicler,
   onOpenInbox,
   onOpenLore,
@@ -61,7 +59,6 @@ export function WideShell({
 }: WideShellProps) {
   const local = useShellStyles();
   const { width } = useWindowDimensions();
-  const { activeRealm, activeRealmId } = useRealms();
   // The Islands layout floats the sidebar, each pane, the content, and the quest panel as panels on a canvas, in any
   // theme (CHG-0672).
   const islands = useIslandFrame();
@@ -113,13 +110,12 @@ export function WideShell({
   // another panel's change, such as the details column opening, leaves them as they are.
   const sidebarProps = useMemo(
     () => ({
-      activeChannelId: location.place === "Channel" ? (location.listedOutpost?.id ?? null) : undefined,
+      activeChannelId: location.place === "Channel" ? (location.listedOutpost?.id ?? null) : void 0,
       client,
       isInboxSelected: location.place === "Inbox",
       isWorkshopOpen,
       onOpenArchive,
       onOpenChannel,
-      onOpenChronicle,
       onOpenChronicler,
       onOpenInbox,
       onOpenLore,
@@ -139,7 +135,6 @@ export function WideShell({
       location.place,
       onOpenArchive,
       onOpenChannel,
-      onOpenChronicle,
       onOpenChronicler,
       onOpenInbox,
       onOpenLore,
@@ -154,24 +149,15 @@ export function WideShell({
   // Choosing something in the floating sidebar puts it away, so the panes are not left covered.
   const overlayProps = useMemo(() => withSidebarClosed(sidebarProps, closeSidebar), [closeSidebar, sidebarProps]);
   const isTucked = isFloating || (placement === "docked" && isHidden);
-  const { data: tuckedInbox } = useServiceQuery(
+  const topBarSidebar = useTuckedSidebarButton({
     client,
-    isTucked ? { _tag: "ReadInbox", realmId: activeRealmId } : null,
-  );
-  const tuckedInboxCount = tuckedInbox?.rows.length ?? 0;
-  const topBarSidebar = useMemo(() => {
-    if (isTucked) {
-      return {
-        crest: activeRealm.crest,
-        inboxCount: tuckedInboxCount,
-        isPinned: false,
-        label: tuckedInboxCount > 0 ? `Show sidebar, ${tuckedInboxCount} in Inbox (⌘B)` : "Show sidebar (⌘B)",
-        onToggle: hotkeyAction,
-        side,
-      };
-    }
-    return isOverlay ? { isPinned, onToggle: togglePin, side } : undefined;
-  }, [activeRealm.crest, hotkeyAction, isOverlay, isPinned, isTucked, side, togglePin, tuckedInboxCount]);
+    hotkeyAction,
+    isOverlay,
+    isPinned,
+    isTucked,
+    side,
+    togglePin,
+  });
   const { companionDock, isCompanionShown, pillId, questWidth } = column;
   // A docked or pinned sidebar stands in the frame, at the left, or at the window's right edge when pinned there.
   const hasLeftRail = placement === "docked" ? !isHidden : placement === "pinned" && side === "left";

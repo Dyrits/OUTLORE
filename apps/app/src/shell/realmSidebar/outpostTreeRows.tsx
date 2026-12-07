@@ -10,6 +10,7 @@ import { handCursor, isHovered } from "../../ui/pointer";
 import { StateIndicator } from "../../ui/stateMarks";
 import { DragSource } from "../questDrag";
 import { moveDestinationsOf } from "./outpostTreeRules";
+import { TreeActionMenu } from "./treeActionMenu";
 
 /** Props for one quest row and its lazily loaded errands inside an unfolded Outpost. */
 export type OutpostQuestRowProps = {
@@ -44,32 +45,12 @@ const useQuestRowStyles = makeThemedStyles((colors) => ({
     paddingHorizontal: 8,
   },
   errandTitle: { color: colors.textSecondary, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.xs },
-  menu: {
-    backgroundColor: colors.canvas,
-    borderColor: colors.edge,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    gap: 2,
-    marginLeft: 20,
-    marginTop: 2,
-    padding: 4,
-  },
   menuButton: {
     alignItems: "center",
     borderRadius: radii.sm,
     height: 22,
     justifyContent: "center",
     width: 22,
-  },
-  menuItem: { borderRadius: radii.sm, paddingHorizontal: 8, paddingVertical: 4 },
-  menuItemText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.xs },
-  menuTitle: {
-    color: colors.textMuted,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.xs,
-    fontWeight: "600",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
   },
   questMain: { alignItems: "center", flex: 1, flexDirection: "row", gap: 6, minWidth: 0, paddingVertical: 4 },
   questRow: {
@@ -155,29 +136,19 @@ export function OutpostQuestRow({
         </View>
       </DragSource>
       {isMenuOpen && destinations.length > 0 && (
-        <View accessibilityLabel={`Move ${mission.title} to`} accessibilityRole="menu" style={local.menu}>
-          <Text style={local.menuTitle}>Move to</Text>
-          {destinations.map((destination) => (
-            <Pressable
-              accessibilityLabel={`Move to ${destination.name}`}
-              accessibilityRole="menuitem"
-              key={destination.id ?? "borderlands"}
-              onPress={() => {
-                setIsMenuOpen(false);
-                onMoveTo(mission, destination);
-              }}
-              style={(state) => [
-                local.menuItem,
-                handCursor,
-                isHovered(state) && { backgroundColor: colors.controlHover },
-              ]}
-            >
-              <Text numberOfLines={1} style={local.menuItemText}>
-                {destination.name}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <TreeActionMenu
+          accessibilityLabel={`Move ${mission.title} to`}
+          items={destinations.map((destination) => ({
+            accessibilityLabel: `Move to ${destination.name}`,
+            key: destination.id ?? "borderlands",
+            label: destination.name,
+            onPress: () => {
+              setIsMenuOpen(false);
+              onMoveTo(mission, destination);
+            },
+          }))}
+          title="Move to"
+        />
       )}
       {hasErrands && isOpen && errands.length > 0 && (
         <View style={local.errandList}>

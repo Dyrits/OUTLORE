@@ -20,13 +20,15 @@ const duplicateNameNoteOf = (hasDuplicateName: boolean) =>
 /** Derives an outpost creation and its collision warning before provenance authorizes the exact action. */
 export const deriveOutpostCreation = Effect.fn("deriveOutpostCreation")(function* (
   args: ArgumentsOf<"create_outpost">,
+  callerId: string,
 ) {
-  const checked = yield* checkOutpostCreation(args);
+  const channelRealmId = yield* readChannelRealm(callerId);
+  const checked = yield* checkOutpostCreation(args, channelRealmId);
   // A genuinely refused action must not be offered as a question the owner could approve.
   return yield* Match.valueTags(checked, {
     Clear: (outpost) =>
       Effect.gen(function* () {
-        const existing = yield* listOutpostCollisions(outpost.name, outpost.real ?? "");
+        const existing = yield* listOutpostCollisions(outpost.name, outpost.real ?? "", null, channelRealmId);
         return {
           named: { operation: "CreateOutpost", targets: [outpost.name], value: outpost.folder },
           scoped: null,

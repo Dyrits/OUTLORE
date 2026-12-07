@@ -49,7 +49,10 @@ type RawThreadRow = {
  * and Chronicler channels are excluded.
  */
 export const readStatusRows = Effect.fnUntraced(function* (realmId: RealmId, statuses: ReadonlyArray<MissionState>) {
-  if (statuses.length === 0) return [] as ReadonlyArray<StatusRow>;
+  if (statuses.length === 0) {
+    const empty: ReadonlyArray<StatusRow> = [];
+    return empty;
+  }
   const sql = yield* SqlClient.SqlClient;
   const wanted = new Set<MissionState>(statuses);
   const shouldIncludeArchived = wanted.has("Archived");

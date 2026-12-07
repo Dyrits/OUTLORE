@@ -1,9 +1,10 @@
-import { RealmId, WorkspaceId } from "@outlore/contracts";
+import { MissionId, type MissionSummary, RealmId, ThreadId, WorkspaceId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
 import type { DeviceStorage } from "../../src/foundation/deviceStorage";
 import { movedOutpostIdsOf, outpostOrderOf, reorderedOutpostIdsOf } from "../../src/shell/realmSidebar/outpostOrder";
 import {
   moveDestinationsOf,
+  pendingQuestMoveOf,
   readOutpostFolds,
   saveOutpostFolds,
   toggledIdOf,
@@ -85,5 +86,36 @@ describe("Outpost fold memory and move destinations", () => {
       { id: idA, name: "Alpha" },
       { id: idB, name: "Beta" },
     ]);
+  });
+
+  it("builds a pending move when dropping a quest onto another Outpost or Borderlands, and ignores same-place drops", () => {
+    const zeroTokens = { cacheCreation: 0, cacheRead: 0, input: 0, output: 0 };
+    const quest: MissionSummary = {
+      budget: { limits: { cost: null, tokens: null }, spent: { cost: 0, tokens: 0 } },
+      consumption: { earlierTurns: 0, estimated: 0, reported: 0, tokens: zeroTokens, turns: 1, unpricedTurns: 0 },
+      harness: "claude",
+      id: MissionId.make("m1"),
+      isEmpty: false,
+      isTitleByUser: true,
+      lastActivityAt: 100,
+      lastExchange: { owner: null, reply: null },
+      model: "default",
+      prompt: null,
+      ritual: null,
+      runningCount: 0,
+      state: "Resting",
+      threadCount: 1,
+      title: "Ship sidebar",
+      topThreadId: ThreadId.make("t1"),
+      usage: zeroTokens,
+      workspaceId: idA,
+      workspaceName: "Alpha",
+    };
+    expect(pendingQuestMoveOf(quest, { id: idA, name: "Alpha" })).toBeNull();
+    const toBeta = pendingQuestMoveOf(quest, { id: idB, name: "Beta" });
+    expect(toBeta?.destination).toEqual({ id: idB, name: "Beta" });
+    expect(toBeta?.confirmation.title).toContain("Move");
+    const toBorderlands = pendingQuestMoveOf(quest, { id: null, name: "Borderlands" });
+    expect(toBorderlands?.destination).toEqual({ id: null, name: "Borderlands" });
   });
 });

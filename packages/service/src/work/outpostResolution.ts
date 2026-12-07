@@ -22,9 +22,9 @@ export const listOutpostCollisions = Effect.fnUntraced(function* (
     AND (${realmId} IS NULL OR realm_id = ${realmId}) ORDER BY id`;
 });
 
-/** Tells whether an active outpost other than the given one already uses the name. */
-export const hasActiveOutpostName = (name: string, exceptId: string | null = null) =>
-  listOutpostCollisions(name, null, exceptId).pipe(Effect.map((matches) => matches.length > 0));
+/** Tells whether an active outpost other than the given one already uses the name (scoped to one Realm when given). */
+export const hasActiveOutpostName = (name: string, exceptId: string | null = null, realmId: RealmId | null = null) =>
+  listOutpostCollisions(name, null, exceptId, realmId).pipe(Effect.map((matches) => matches.length > 0));
 
 /** Resolves an exact folder or ID first, then returns all eligible name matches for the caller to disambiguate. */
 export const findOutpostMatches = Effect.fnUntraced(function* (

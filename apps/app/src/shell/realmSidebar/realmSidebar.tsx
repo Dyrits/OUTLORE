@@ -45,6 +45,7 @@ export type RealmSidebarProps = {
   readonly isWorkshopOpen?: boolean | undefined;
   readonly missions: ReadonlyArray<MissionSummary>;
   readonly notice?: string | null | undefined;
+  readonly onAddRealm?: (() => void) | undefined;
   readonly onNewOutpost: () => void;
   readonly onOpenArchive: () => void;
   readonly onOpenBorderlands: () => void;
@@ -102,6 +103,7 @@ export function RealmSidebar({
   isWorkshopOpen = false,
   missions,
   notice = null,
+  onAddRealm,
   onNewOutpost,
   onOpenArchive,
   onOpenBorderlands,
@@ -232,6 +234,7 @@ export function RealmSidebar({
           crests={bottomSlot}
           hasChroniclerAttention={hasChroniclerAttention}
           isWorkshopOpen={isWorkshopOpen}
+          onAddRealm={onAddRealm}
           onOpenArchive={onOpenArchive}
           onOpenChronicler={onOpenChronicler}
           onOpenLore={onOpenLore}

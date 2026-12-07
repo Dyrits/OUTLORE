@@ -67,7 +67,6 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
     isErrandArchived: number;
     isQuestArchived: number;
     channel: string | null;
-    channelRealmId: string;
     workspaceId: string | null;
     isGuildmaster: number;
     parentId: string | null;
@@ -76,7 +75,7 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
       SELECT m.thread_id AS threadId, t.parent_id AS parentId, ${isErrandArchivedOf(sql)} AS isErrandArchived,
         ${isQuestStandingOf(sql, ["archived"], "q")} AS isQuestArchived,
         ${isQuestKindOf(sql, "chronicler", "q")} AS isGuildmaster, q.chronicler_channel AS channel,
-        q.realm_id AS channelRealmId, t.workspace_id AS workspaceId
+        t.workspace_id AS workspaceId
       FROM messages m JOIN threads t ON t.id = m.thread_id JOIN missions q ON q.id = t.mission_id
       WHERE m.id = ${input.messageId} AND ${isNotBeingDeletedOf(sql)}`;
   if (message === undefined) return yield* notFound("No such message.");

@@ -3,6 +3,8 @@ import { radii, useTheme } from "../foundation/theme";
 import {
   type DragSourceProps,
   type DropTargetProps,
+  hasOutpostDrag,
+  hasQuestDrag,
   type OutpostDragSourceProps,
   outpostDragType,
   questDragType,
@@ -73,14 +75,14 @@ export function DropTarget({ children, onDropOutpost, onDropQuest }: DropTargetP
         if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setOver(null);
       }}
       onDragOver={(event) => {
-        const isOutpost = event.dataTransfer.types.includes(outpostDragType);
-        if (isOutpost && onDropOutpost !== undefined) {
+        const types = Array.from(event.dataTransfer.types);
+        if (hasOutpostDrag(types) && onDropOutpost !== undefined) {
           event.preventDefault();
           event.dataTransfer.dropEffect = "move";
           setOver(sideOf(event));
           return;
         }
-        if (!event.dataTransfer.types.includes(questDragType)) return;
+        if (!hasQuestDrag(types)) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = "move";
         setOver("quest");

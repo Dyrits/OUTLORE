@@ -13,6 +13,7 @@ import { useErrandPanelButton } from "./columns/errandPanelButton";
 import { ErrandsMark } from "./notchMarks";
 import { PaneButton } from "./paneStrip";
 import { PhoneIcon } from "./phoneIcons";
+import { type TopBarSidebar, TopBarSidebarButton } from "./topBarSidebarButton";
 import { useTopBarStyles } from "./topBarStyles";
 import { dragRegion, noDragRegion } from "./windowRegions";
 
@@ -53,14 +54,7 @@ export const TopBar = memo(function TopBar({
   /** The icon that shows or hides the quest's side panel; none outside a quest. */
   details: DetailsToggle | null;
   /** The button that pins, unpins, or opens a tucked sidebar; carries the Realm Crest and Inbox count while tucked. */
-  sidebar?: {
-    readonly crest?: RealmCrest | undefined;
-    readonly inboxCount?: number | undefined;
-    readonly isPinned: boolean;
-    readonly label?: string | undefined;
-    readonly onToggle: () => void;
-    readonly side: "left" | "right";
-  };
+  sidebar?: TopBarSidebar;
 }) {
   const local = useTopBarStyles();
   const islands = useIslandFrame();
@@ -91,24 +85,12 @@ export const TopBar = memo(function TopBar({
     </Pressable>
   );
   const sidebarButton = sidebar !== undefined && (
-    <Pressable
-      accessibilityLabel={sidebar.label ?? (sidebar.isPinned ? "Unpin the sidebar (⌘B)" : "Pin the sidebar (⌘B)")}
-      accessibilityRole="button"
-      accessibilityState={{ selected: sidebar.isPinned }}
-      onPress={sidebar.onToggle}
-      style={({ pressed }) => [
-        local.topIcon,
-        sidebar.crest !== undefined && { flexDirection: "row", gap: 6, paddingHorizontal: 8, width: "auto" },
-        (pressed || sidebar.isPinned) && active,
-        noDragRegion,
-      ]}
-    >
-      <PanelIcon side={sidebar.side} />
-      {sidebar.crest !== undefined && <CrestView crest={sidebar.crest} isActive size={16} />}
-      {(sidebar.inboxCount ?? 0) > 0 && (
-        <Text style={{ color: colors.text, fontSize: 11, fontWeight: "600" }}>{sidebar.inboxCount}</Text>
-      )}
-    </Pressable>
+    <TopBarSidebarButton
+      activeStyle={active}
+      baseStyle={local.topIcon}
+      icon={<PanelIcon side={sidebar.side} />}
+      sidebar={sidebar}
+    />
   );
   return (
     // As the macOS title bar the bar drags the window, and leaves room for the traffic lights at its start.

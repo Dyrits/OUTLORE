@@ -9,6 +9,7 @@ import { resumeInTurn } from "./lifecycle.ts";
 import { findMissions, findMissionsTextOf, maxMatches } from "./matching.ts";
 import { insertErrandReply } from "./messaging.ts";
 import { placeQuestOrigin } from "./questOrigins.ts";
+import { readChannelRealm } from "./questPlacement.ts";
 import { isQuestKindOf, isVisibleQuestOf } from "./questVisibility.ts";
 import { carryOut } from "./suggestionAnswers.ts";
 import { openFromChannel, openWithoutAsking, type Resolution, withdrawn } from "./suggestionOutcomes.ts";
@@ -164,12 +165,14 @@ export const suggestionsLayer = Layer.effect(
               t.workspace_id AS outpostId
             FROM threads t JOIN missions m ON m.id = t.mission_id WHERE t.id = ${threadId}`;
         if (caller === undefined) return unchanged<Suggested>({ _tag: "UnknownThread" });
-        // Chronicler's own quest is never a place to continue (find_missions leaves it out too).
+        const channelRealmId = yield* readChannelRealm(threadId);
+        // Chronicler's own quest is never a place to continue (find_missions leaves it out too); channels stay in their Realm.
         const existing = new Set(
           (missions.length === 0
             ? []
             : yield* sql<{ id: string }>`SELECT m.id FROM missions m JOIN threads top ON top.id = m.top_thread_id
-                WHERE m.id IN ${sql.in([...missions])} AND ${isVisibleQuestOf(sql)}`
+                WHERE m.id IN ${sql.in([...missions])} AND ${isVisibleQuestOf(sql)}
+                  AND (${channelRealmId} IS NULL OR m.realm_id = ${channelRealmId})`
           ).map((row) => row.id),
         );
         const named = [...new Set(missions)]
@@ -185,7 +188,7 @@ export const suggestionsLayer = Layer.effect(
           return unchanged<Suggested>({ _tag: "UnknownOutpost", given: args.outpost?.trim() ?? "" });
         if (isChannel && named.length === 0) {
           // An outpost or Borderlands channel opens a quest directly under the owner's message with the channel's Companion.
-          const channelOpened = yield* openFromChannel(threadId, text, title, caller.outpostId).pipe(
+          const channelOpened = yield* openFromChannel(threadId, text, title, caller.outpostId, channelRealmId).pipe(
             Effect.catch(() => Effect.succeed(null)),
           );
           if (channelOpened !== null) {

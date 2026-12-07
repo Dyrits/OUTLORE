@@ -22,7 +22,7 @@ export const inboxTargetOf = (row: Pick<InboxRow, "messageId" | "questionId" | "
 
 /** What opening one Inbox row navigates to: a channel, a quest, or an errand. */
 export type InboxDestination =
-  | { readonly kind: "channel"; readonly outpostId: WorkspaceId | null }
+  | { readonly kind: "channel"; readonly outpostId: WorkspaceId | null; readonly target: ChronicleTarget | null }
   | { readonly kind: "quest"; readonly missionId: MissionId; readonly target: ChronicleTarget | null }
   | {
       readonly kind: "errand";
@@ -32,16 +32,12 @@ export type InboxDestination =
     };
 
 /**
- * Resolves where clicking an Inbox row goes from the Realm's listed quests: a row whose mission is not among the
- * Realm's owner quests belongs to an Outpost or Borderlands channel; otherwise it opens the quest or its errand.
+ * Resolves where clicking an Inbox row goes directly from its `targetKind` (channel, quest, or errand),
+ * so Rituals, Ritual runs, and channels route accurately without depending on `ListMissions`.
  */
-export const inboxDestinationOf = (
-  row: InboxRow,
-  ownerMissions: ReadonlyArray<{ readonly id: MissionId; readonly topThreadId: ThreadId }>,
-): InboxDestination => {
-  const mission = ownerMissions.find((candidate) => candidate.id === row.missionId);
-  if (mission === undefined) return { kind: "channel", outpostId: row.outpostId };
+export const inboxDestinationOf = (row: InboxRow): InboxDestination => {
   const target = inboxTargetOf(row);
-  if (mission.topThreadId === row.threadId) return { kind: "quest", missionId: row.missionId, target };
+  if (row.targetKind === "Channel") return { kind: "channel", outpostId: row.outpostId, target };
+  if (row.targetKind === "Quest") return { kind: "quest", missionId: row.missionId, target };
   return { kind: "errand", missionId: row.missionId, target, threadId: row.threadId };
 };

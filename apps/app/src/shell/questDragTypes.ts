@@ -36,7 +36,7 @@ export type DropTargetProps = {
 };
 
 /** Whether a drag in progress carries a quest, read from the types its data transfer lists. */
-export const dragCarriesQuest = (types: ReadonlyArray<string>): boolean => types.includes(questDragType);
+export const hasQuestDrag = (types: ReadonlyArray<string>): boolean => types.includes(questDragType);
 
 /** Whether a drag in progress carries an Outpost, read from the types its data transfer lists. */
-export const dragCarriesOutpost = (types: ReadonlyArray<string>): boolean => types.includes(outpostDragType);
+export const hasOutpostDrag = (types: ReadonlyArray<string>): boolean => types.includes(outpostDragType);

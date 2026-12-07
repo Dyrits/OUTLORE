@@ -5,10 +5,11 @@ import { SqlClient } from "effect/sql";
 import { readGuildmaster } from "../../src/work/guildmasterPlace.ts";
 import { readQuestAction } from "../../src/work/guildmasterPreflight.ts";
 import { findMissions } from "../../src/work/matching.ts";
-import { checkOutpostRename } from "../../src/work/outpostChecks.ts";
+import { checkOutpostCreation, checkOutpostRename } from "../../src/work/outpostChecks.ts";
 import { readChannelRealm } from "../../src/work/questPlacement.ts";
 import { mayMessage, mayReadJournal } from "../../src/work/reach.ts";
 import { prepareStartingContext } from "../../src/work/startingContext.ts";
+import { Suggestions } from "../../src/work/suggestions.ts";
 import { makeOutpost, makeQuest, makeRealm } from "../fixtures/realms.ts";
 import { call, withService } from "../fixtures/service.ts";
 
@@ -109,6 +110,35 @@ describe("channel Realm scoping", () => {
         expect(yield* mayReadJournal(channelA.threadId, questA.missionId)).toBe(true);
         expect(yield* mayReadJournal(channelA.threadId, questB.missionId)).toBe(false);
         expect(yield* mayReadJournal(global.threadId, questB.missionId)).toBe(true);
+
+        // 6. create_outpost & rename_outpost name collision checks stay within the caller's Realm.
+        const createSameAsOtherRealm = yield* checkOutpostCreation({ name: "beta-citadel" }, channelRealmA);
+        expect(createSameAsOtherRealm._tag).toBe("Clear");
+        if (createSameAsOtherRealm._tag === "Clear") expect(createSameAsOtherRealm.hasDuplicateName).toBe(false);
+        const renameSameAsOtherRealm = yield* checkOutpostRename(
+          { name: "beta-citadel", outpost: outpostA },
+          channelRealmA,
+        );
+        expect(renameSameAsOtherRealm._tag).toBe("Clear");
+        if (renameSameAsOtherRealm._tag === "Clear") expect(renameSameAsOtherRealm.hasDuplicateName).toBe(false);
+
+        // 7. suggest_mission from a non-default Realm's Borderlands places the new quest in that Realm
+        //    and ignores quest IDs from another Realm.
+        const borderlandsB = (yield* readGuildmaster(null, realmB.id)).value;
+        yield* sql`INSERT INTO messages (id, mission_id, thread_id, sender_kind, text, sequence, sent_at, is_conversation_only)
+          VALUES ('msg-borderlands-b', ${borderlandsB.missionId}, ${borderlandsB.threadId}, 'user', 'Start beta task', 1, 5000, 0)`;
+        const suggestions = yield* Suggestions;
+        const opened = (yield* suggestions.suggest(borderlandsB.threadId, {
+          missions: [questA.missionId],
+          text: "Start beta task",
+          title: "Beta borderlands task",
+        })).value;
+        expect(opened._tag).toBe("OpenedWithoutAsking");
+        if (opened._tag === "OpenedWithoutAsking") {
+          const [placed] = yield* sql<{ realmId: string }>`
+            SELECT realm_id AS realmId FROM missions WHERE id = ${opened.resolution.targetMissionId}`;
+          expect(placed?.realmId).toBe(realmB.id);
+        }
       }),
     ),
   );

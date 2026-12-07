@@ -57,15 +57,14 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
   const { data, error, refresh } = useServiceQuery(client, { _tag: "ReadInbox", realmId: activeRealmId });
   const { data: listing } = useRealmListing(client, listedMissions);
   const outpostsById = new Map((listing?.workspaces ?? []).map((outpost) => [outpost.id, outpost]));
-  const ownerMissions = listing?.missions ?? [];
   const rows = data?.rows ?? [];
   const now = Date.now();
 
   const openRow = (row: InboxRow) => {
-    const destination = inboxDestinationOf(row, ownerMissions);
+    const destination = inboxDestinationOf(row);
     if (destination.kind === "channel") {
-      const outpost = destination.outpostId === null ? undefined : outpostsById.get(destination.outpostId);
-      onOpenChannel(outpost === undefined ? null : { id: outpost.id, name: outpost.name });
+      const outpost = destination.outpostId === null ? null : (outpostsById.get(destination.outpostId) ?? null);
+      onOpenChannel(outpost === null ? null : { id: outpost.id, name: outpost.name });
       return;
     }
     if (destination.kind === "quest") {

@@ -24,14 +24,17 @@ const emptyFolds: OutpostFolds = {
   openQuests: [],
 };
 
-type StoredFoldsByRealm = Record<string, OutpostFolds>;
+type StoredFoldsByRealm = Record<string, unknown>;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const parseStoredFolds = (raw: string | null): StoredFoldsByRealm => {
   if (raw === null) return {};
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
-    return parsed as StoredFoldsByRealm;
+    if (!isRecord(parsed)) return {};
+    return Object.fromEntries(Object.entries(parsed));
   } catch {
     return {};
   }
@@ -40,8 +43,8 @@ const parseStoredFolds = (raw: string | null): StoredFoldsByRealm => {
 /** Reads the unfolded Outposts and quests for one Realm on this device; defaults to all folded. */
 export const readOutpostFolds = (realmId: RealmId, storage: DeviceStorage = deviceStorage): OutpostFolds => {
   const map = parseStoredFolds(storage.getItem(outpostFoldsStorageKey));
-  const entry = Object.hasOwn(map, realmId) ? map[realmId] : undefined;
-  if (entry === undefined) return emptyFolds;
+  const entry = Object.hasOwn(map, realmId) ? map[realmId] : null;
+  if (!isRecord(entry)) return emptyFolds;
   return {
     isBorderlandsOpen: entry.isBorderlandsOpen === true,
     openOutposts: Array.isArray(entry.openOutposts) ? entry.openOutposts.filter((id) => typeof id === "string") : [],

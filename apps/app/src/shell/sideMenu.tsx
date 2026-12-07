@@ -78,7 +78,7 @@ export function SideMenu({
     pinOutpost,
     realms,
     switchRealm,
-  } = useRealmSidebarData(client, isOpen);
+  } = useRealmSidebarData(client, isOpen, "narrow");
   const outpostRows = outpostOrderOf(outposts).map((outpost) => ({
     ...outpost,
     pinnedAt: outpost.pinnedAt ?? null,

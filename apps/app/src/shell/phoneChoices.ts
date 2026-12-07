@@ -2,7 +2,7 @@ import type { MissionState, ThreadState, ThreadSummary } from "@outlore/contract
 import { listedErrandsOf } from "../conversation/errandRoster";
 import { borderlandsName, type Choice, type ChoiceKind, type PhoneSelection } from "./phoneSelection";
 import type { Placements } from "./questTree";
-import { outpostOrderOf } from "./realmSidebar/outpostOrder";
+import { outpostOrderOf } from "./realmSidebar";
 
 /** One row of the phone's sheet: what it names, a line under it, its state, and what choosing it selects. */
 export type PhoneChoice = {

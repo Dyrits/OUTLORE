@@ -1,9 +1,8 @@
-import type { MissionId, MissionState, RealmId, ThreadId } from "@outlore/contracts";
+import type { MissionId, MissionState, RealmId, StatusRow, ThreadId } from "@outlore/contracts";
 import { useState } from "react";
 import type { ServiceClient } from "../../foundation/client";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
-import { PanelList } from "../panelList";
-import { defaultStatusChoices } from "../panelList/statusChoices";
+import { defaultStatusChoices, PanelList } from "../panelList";
 import { panelRowOfStatusRow } from "./statusViewRules";
 
 /** Props for the wide sidebar's Status view (task 23). */
@@ -26,7 +25,7 @@ export function StatusView({ activeThreadId, client, onOpenErrand, onOpenQuest, 
     shownStatuses.length === 0 ? null : { _tag: "ReadStatusRows", realmId, statuses: [...shownStatuses] },
   );
   const statusRows = rows ?? [];
-  const byThreadId = new Map(statusRows.map((row) => [row.threadId as string, row]));
+  const byThreadId = new Map<string, StatusRow>(statusRows.map((row) => [row.threadId, row]));
 
   return (
     <PanelList

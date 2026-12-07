@@ -13,12 +13,11 @@ describe("Inbox labels and navigation targets", () => {
     expect(inboxLabelOf({ count: 3, kind: "Unread" })).toBe("3 new");
   });
 
-  it("routes channel, quest, and errand rows to their exact destination and scroll target", () => {
+  it("routes channel, quest, Ritual run, and errand rows to their exact destination and scroll target", () => {
     const missionId = MissionId.make("m1");
     const topThreadId = ThreadId.make("t-top");
     const errandThreadId = ThreadId.make("t-errand");
     const outpostId = WorkspaceId.make("w1");
-    const ownerMissions = [{ id: missionId, topThreadId }];
 
     const questRow: InboxRow = {
       at: 100,
@@ -28,10 +27,11 @@ describe("Inbox labels and navigation targets", () => {
       missionId,
       outpostId,
       questionId: QuestionId.make("q1"),
+      targetKind: "Quest",
       threadId: topThreadId,
       title: "Deploy",
     };
-    expect(inboxDestinationOf(questRow, ownerMissions)).toEqual({
+    expect(inboxDestinationOf(questRow)).toEqual({
       kind: "quest",
       missionId,
       target: { messageId: null, questionId: QuestionId.make("q1"), threadId: topThreadId, waitingAt: null },
@@ -42,24 +42,45 @@ describe("Inbox labels and navigation targets", () => {
       kind: "Unread",
       messageId: MessageId.make("msg-9"),
       questionId: null,
+      targetKind: "Errand",
       threadId: errandThreadId,
     };
-    expect(inboxDestinationOf(errandRow, ownerMissions)).toEqual({
+    expect(inboxDestinationOf(errandRow)).toEqual({
       kind: "errand",
       missionId,
       target: { messageId: MessageId.make("msg-9"), questionId: null, threadId: errandThreadId, waitingAt: null },
       threadId: errandThreadId,
     });
 
+    const ritualRunRow: InboxRow = {
+      ...questRow,
+      kind: "Failure",
+      missionId: MissionId.make("ritual-1"),
+      questionId: null,
+      targetKind: "Errand",
+      threadId: ThreadId.make("run-1"),
+      title: "Nightly check",
+    };
+    expect(inboxDestinationOf(ritualRunRow)).toEqual({
+      kind: "errand",
+      missionId: MissionId.make("ritual-1"),
+      target: null,
+      threadId: ThreadId.make("run-1"),
+    });
+
     const channelRow: InboxRow = {
       ...questRow,
+      kind: "Unread",
+      messageId: MessageId.make("msg-ch"),
       missionId: MissionId.make("gm-channel"),
       questionId: null,
+      targetKind: "Channel",
     };
-    expect(inboxDestinationOf(channelRow, ownerMissions)).toEqual({
+    expect(inboxDestinationOf(channelRow)).toEqual({
       kind: "channel",
       outpostId,
+      target: { messageId: MessageId.make("msg-ch"), questionId: null, threadId: topThreadId, waitingAt: null },
     });
-    expect(inboxTargetOf(channelRow)).toBeNull();
+    expect(inboxTargetOf({ ...channelRow, messageId: null })).toBeNull();
   });
 });

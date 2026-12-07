@@ -13,6 +13,10 @@ export const InboxRowKind = Schema.Literals([
 ]);
 export type InboxRowKind = typeof InboxRowKind.Type;
 
+/** What kind of conversation an Inbox row opens. */
+export const InboxTargetKind = Schema.Literals(["Channel", "Quest", "Errand"]);
+export type InboxTargetKind = typeof InboxTargetKind.Type;
+
 /** One item that needs the owner in a Realm, with where to open it. */
 export const InboxRow = Schema.Struct({
   at: Schema.Number,
@@ -22,6 +26,7 @@ export const InboxRow = Schema.Struct({
   missionId: MissionId,
   outpostId: Schema.NullOr(WorkspaceId),
   questionId: Schema.NullOr(QuestionId),
+  targetKind: InboxTargetKind,
   threadId: ThreadId,
   title: Schema.String,
 });

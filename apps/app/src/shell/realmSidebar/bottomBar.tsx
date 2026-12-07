@@ -1,6 +1,6 @@
 import { type ComponentRef, type ReactNode, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
-import { makeThemedStyles, radii, useTheme } from "../../foundation/theme";
+import { Pressable, Text, View } from "react-native";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered, tooltipOf } from "../../ui/pointer";
 import { SettingsIcon } from "../../ui/settingsIcons";
 import { PanelIcon } from "../topBar";
@@ -8,10 +8,11 @@ import { WorkshopMenu } from "./workshopMenu";
 
 /** Props for the wide sidebar's flat bottom bar (task 26). */
 export type BottomBarProps = {
-  /** The Realm Crest switcher (`CrestSwitcher` with Icons or Dots and + New Realm). */
+  /** The flat Realm Crest switcher (`CrestSwitcher` with Icons or Dots, no nested pill). */
   readonly crests: ReactNode;
   readonly hasChroniclerAttention?: boolean | undefined;
   readonly isWorkshopOpen?: boolean | undefined;
+  readonly onAddRealm?: (() => void) | undefined;
   readonly onOpenArchive: () => void;
   readonly onOpenChronicler: () => void;
   readonly onOpenLore: () => void;
@@ -23,6 +24,13 @@ export type BottomBarProps = {
 const barControlSize = 32;
 
 const useBottomBarStyles = makeThemedStyles((colors) => ({
+  addLabel: {
+    color: colors.textSecondary,
+    fontFamily: fonts.sans,
+    fontSize: fontSizes.md,
+    fontWeight: "600",
+    lineHeight: 16,
+  },
   bar: {
     alignItems: "center",
     borderColor: colors.edge,
@@ -54,12 +62,13 @@ const useBottomBarStyles = makeThemedStyles((colors) => ({
 
 /**
  * One flat bottom bar for the wide sidebar (task 26): sidebar toggle, Workshop gear (with menu for Workshop,
- * Chronicler, and Lore), the Realm Crests with New Realm, and the Archive button, all on one baseline with equal gaps.
+ * Chronicler, and Lore), the Realm Crests, the Archive button, and New Realm (+), all on one baseline with equal gaps.
  */
 export function BottomBar({
   crests,
   hasChroniclerAttention = false,
   isWorkshopOpen = false,
+  onAddRealm,
   onOpenArchive,
   onOpenChronicler,
   onOpenLore,
@@ -129,6 +138,20 @@ export function BottomBar({
         >
           <SettingsIcon name="hourglass" size={16} tint={colors.textSecondary} />
         </Pressable>
+        {onAddRealm !== undefined && (
+          <Pressable
+            {...tooltipOf("New Realm")}
+            accessibilityLabel="New Realm"
+            accessibilityRole="button"
+            onPress={() => {
+              setIsMenuOpen(false);
+              onAddRealm();
+            }}
+            style={(state) => [local.button, handCursor, isHovered(state) && { backgroundColor: colors.controlHover }]}
+          >
+            <Text style={local.addLabel}>+</Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );

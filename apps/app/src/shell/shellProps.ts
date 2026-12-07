@@ -10,6 +10,8 @@ export type ShellProps = Omit<SidebarProps, "hasLeftDivider" | "onOpenQuickOpen"
   readonly location: Location;
   readonly dispatch: Dispatch<NavigationEvent>;
   readonly details: DetailsToggle | null;
+  /** Opens the Chronicle on narrow windows and phones (wide windows use Inbox + Archive History). */
+  readonly onOpenChronicle: () => void;
   readonly rightPanel: RightPanel;
 };
 

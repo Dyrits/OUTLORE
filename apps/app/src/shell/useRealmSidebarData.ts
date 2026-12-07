@@ -7,21 +7,23 @@ import { useRealmListing, useRealms } from "../realms";
 import { unreadCountOf } from "./chronicleFeed";
 import { emptyActivity, pinOutpostRequestOf } from "./realmSidebar";
 
-/** What one Realm's sidebar holds and asks, shared by the desktop sidebar and the phone's side menu, held until `isActive` puts it on show. */
-export function useRealmSidebarData(client: ServiceClient, isActive: boolean) {
+/** What one Realm's sidebar holds and asks, shared by the wide sidebar and the phone's side menu, held until `isActive` puts it on show. */
+export function useRealmSidebarData(client: ServiceClient, isActive: boolean, mode: "wide" | "narrow" = "wide") {
   const { activeRealm, activeRealmId, isUnreachable, realms, switchRealm } = useRealms();
+  const isWide = isActive && mode === "wide";
+  const isNarrow = isActive && mode === "narrow";
   const { data } = useRealmListing(client, isActive ? listedMissions : null);
   const { data: activityAnswer } = useServiceQuery(
     client,
-    isActive ? { _tag: "ReadRealmActivity", realmId: activeRealmId } : null,
+    isNarrow ? { _tag: "ReadRealmActivity", realmId: activeRealmId } : null,
   );
   const { data: chronicle } = useServiceQuery(
     client,
-    isActive ? { _tag: "ReadChronicle", realmId: activeRealmId } : null,
+    isNarrow ? { _tag: "ReadChronicle", realmId: activeRealmId } : null,
   );
-  const { data: inbox } = useServiceQuery(client, isActive ? { _tag: "ReadInbox", realmId: activeRealmId } : null);
-  const { data: openQuestions } = useServiceQuery(client, isActive ? { _tag: "ListOpenQuestions" } : null);
-  const { data: globalChronicler } = useServiceQuery(client, isActive ? { _tag: "ReadGuildmaster" } : null);
+  const { data: inbox } = useServiceQuery(client, isWide ? { _tag: "ReadInbox", realmId: activeRealmId } : null);
+  const { data: openQuestions } = useServiceQuery(client, isWide ? { _tag: "ListOpenQuestions" } : null);
+  const { data: globalChronicler } = useServiceQuery(client, isWide ? { _tag: "ReadGuildmaster" } : null);
   const hasChroniclerAttention =
     globalChronicler !== null &&
     (openQuestions ?? []).some((question) => question.threadId === globalChronicler.threadId);

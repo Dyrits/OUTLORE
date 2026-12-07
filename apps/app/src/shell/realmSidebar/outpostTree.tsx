@@ -7,9 +7,9 @@ import { MoveQuestModal } from "../../quests/moveQuestModal";
 import { type Destination, noOutpostDestination } from "../../quests/questMove";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { StateIndicator } from "../../ui/stateMarks";
-import { DropTarget, OutpostDragSource } from "../questDrag";
+import { DropTarget } from "../questDrag";
+import { OutpostHeadingRow } from "./outpostHeadingRow";
 import { movedOutpostIdsOf, outpostOrderOf, reorderedOutpostIdsOf } from "./outpostOrder";
-import { outpostPinLabelOf } from "./outpostPinRules";
 import { OutpostQuestRow } from "./outpostTreeRows";
 import {
   type OutpostFolds,
@@ -55,19 +55,6 @@ const useTreeStyles = makeThemedStyles((colors) => ({
   },
   headingMain: { alignItems: "center", flex: 1, flexDirection: "row", gap: 6, minWidth: 0, paddingVertical: 4 },
   list: { gap: 2 },
-  menu: {
-    backgroundColor: colors.canvas,
-    borderColor: colors.edge,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    gap: 2,
-    marginLeft: 20,
-    marginTop: 2,
-    padding: 4,
-  },
-  menuButton: { alignItems: "center", borderRadius: radii.sm, height: 22, justifyContent: "center", width: 22 },
-  menuItem: { borderRadius: radii.sm, paddingHorizontal: 8, paddingVertical: 4 },
-  menuItemText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.xs },
   name: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "500" },
   newRow: {
     alignItems: "center",
@@ -77,7 +64,6 @@ const useTreeStyles = makeThemedStyles((colors) => ({
     paddingHorizontal: 10,
   },
   newText: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  pinMark: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
   quests: { gap: 1, paddingLeft: 14 },
 }));
 
@@ -171,101 +157,22 @@ export function OutpostTree({
             }}
             onDropQuest={(missionId) => dropQuestOn(missionId, { id: outpost.id, name: outpost.name })}
           >
-            <OutpostDragSource outpostId={outpost.id}>
-              <View style={[local.heading, isSelected && { backgroundColor: colors.controlActive }]}>
-                <Pressable
-                  accessibilityLabel={`${isOpen ? "Collapse" : "Expand"} ${outpost.name}`}
-                  accessibilityRole="button"
-                  aria-expanded={isOpen}
-                  onPress={() => updateFolds({ ...folds, openOutposts: toggledIdOf(folds.openOutposts, outpost.id) })}
-                  style={(state) => [
-                    local.arrow,
-                    handCursor,
-                    isHovered(state) && { backgroundColor: colors.controlHover },
-                  ]}
-                >
-                  <Text style={local.arrowText}>{isOpen ? "▾" : "▸"}</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityLabel={outpost.name}
-                  accessibilityRole="button"
-                  onPress={() => onOpenOutpost(outpost)}
-                  style={(state) => [local.headingMain, handCursor, isHovered(state) && { opacity: 0.85 }]}
-                >
-                  {dot !== null && <StateIndicator state={dot} />}
-                  <Text numberOfLines={1} style={local.name}>
-                    {outpost.name}
-                  </Text>
-                  {isPinned && <Text style={local.pinMark}>•</Text>}
-                </Pressable>
-                <Pressable
-                  accessibilityLabel={`${outpost.name} actions`}
-                  accessibilityRole="button"
-                  aria-expanded={menuOutpostId === outpost.id}
-                  onPress={() => setMenuOutpostId((current) => (current === outpost.id ? null : outpost.id))}
-                  style={(state) => [
-                    local.menuButton,
-                    handCursor,
-                    isHovered(state) && { backgroundColor: colors.controlHover },
-                  ]}
-                >
-                  <Text style={local.arrowText}>⋯</Text>
-                </Pressable>
-              </View>
-            </OutpostDragSource>
-            {menuOutpostId === outpost.id && (
-              <View accessibilityLabel={`${outpost.name} menu`} accessibilityRole="menu" style={local.menu}>
-                <Pressable
-                  accessibilityLabel={outpostPinLabelOf(outpost.name, isPinned)}
-                  accessibilityRole="menuitem"
-                  onPress={() => {
-                    setMenuOutpostId(null);
-                    onPinOutpost(outpost.id, !isPinned);
-                  }}
-                  style={(state) => [
-                    local.menuItem,
-                    handCursor,
-                    isHovered(state) && { backgroundColor: colors.controlHover },
-                  ]}
-                >
-                  <Text style={local.menuItemText}>{isPinned ? "Unpin" : "Pin"}</Text>
-                </Pressable>
-                {moveUpIds !== null && (
-                  <Pressable
-                    accessibilityLabel={`Move ${outpost.name} up`}
-                    accessibilityRole="menuitem"
-                    onPress={() => {
-                      setMenuOutpostId(null);
-                      onReorderOutposts(moveUpIds);
-                    }}
-                    style={(state) => [
-                      local.menuItem,
-                      handCursor,
-                      isHovered(state) && { backgroundColor: colors.controlHover },
-                    ]}
-                  >
-                    <Text style={local.menuItemText}>Move up</Text>
-                  </Pressable>
-                )}
-                {moveDownIds !== null && (
-                  <Pressable
-                    accessibilityLabel={`Move ${outpost.name} down`}
-                    accessibilityRole="menuitem"
-                    onPress={() => {
-                      setMenuOutpostId(null);
-                      onReorderOutposts(moveDownIds);
-                    }}
-                    style={(state) => [
-                      local.menuItem,
-                      handCursor,
-                      isHovered(state) && { backgroundColor: colors.controlHover },
-                    ]}
-                  >
-                    <Text style={local.menuItemText}>Move down</Text>
-                  </Pressable>
-                )}
-              </View>
-            )}
+            <OutpostHeadingRow
+              dot={dot}
+              isMenuOpen={menuOutpostId === outpost.id}
+              isOpen={isOpen}
+              isPinned={isPinned}
+              isSelected={isSelected}
+              moveDownIds={moveDownIds}
+              moveUpIds={moveUpIds}
+              onCloseMenu={() => setMenuOutpostId(null)}
+              onOpenOutpost={onOpenOutpost}
+              onPinOutpost={onPinOutpost}
+              onReorderOutposts={onReorderOutposts}
+              onToggleMenu={() => setMenuOutpostId((current) => (current === outpost.id ? null : outpost.id))}
+              onToggleOpen={() => updateFolds({ ...folds, openOutposts: toggledIdOf(folds.openOutposts, outpost.id) })}
+              outpost={outpost}
+            />
             {isOpen && quests.length > 0 && renderQuestList(quests)}
           </DropTarget>
         );

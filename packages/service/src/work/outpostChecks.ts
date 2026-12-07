@@ -16,14 +16,17 @@ export type OutpostCheck<Clear> =
 const refused = (text: string) => ({ _tag: "Refused", text }) as const;
 
 /** `create_outpost` checks folder uniqueness and reports an active name collision for explicit confirmation. */
-export const checkOutpostCreation = Effect.fnUntraced(function* (given: {
-  readonly folder?: string | undefined;
-  readonly name: string;
-}) {
+export const checkOutpostCreation = Effect.fnUntraced(function* (
+  given: {
+    readonly folder?: string | undefined;
+    readonly name: string;
+  },
+  realmId: RealmId | null = null,
+) {
   const sql = yield* SqlClient.SqlClient;
   const name = outpostSlugOf(given.name);
   if (name === "") return refused("Not done: an outpost needs a name.");
-  const hasDuplicateName = yield* hasActiveOutpostName(name);
+  const hasDuplicateName = yield* hasActiveOutpostName(name, null, realmId);
   const folder = given.folder === undefined || given.folder.trim() === "" ? null : given.folder.trim();
   const real = folder === null ? null : ((yield* realFolderOf(folder)) ?? folder);
   if (real !== null) {
@@ -48,6 +51,6 @@ export const checkOutpostRename = Effect.fnUntraced(function* (
     return refused(`Not done: no outpost "${given.outpost}" matches uniquely. Use its id or folder when names repeat.`);
   const name = outpostSlugOf(given.name);
   if (name === "") return refused("Not done: an outpost needs a name.");
-  const hasDuplicateName = yield* hasActiveOutpostName(name, outpost.id);
+  const hasDuplicateName = yield* hasActiveOutpostName(name, outpost.id, realmId);
   return { _tag: "Clear", hasDuplicateName, name, outpost } as const;
 });
