@@ -25,6 +25,7 @@ export function ChroniclerConversation({
   onBack,
   onOpenMission,
   onOutpost,
+  onRevealTarget,
   outpostPath,
   tabs,
   viewing,
@@ -39,6 +40,8 @@ export function ChroniclerConversation({
   onBack?: (() => void) | undefined;
   onOpenMission: (id: MissionId) => void;
   onOutpost: (path: string | null) => void;
+  /** Called when a ChronicleTarget points at this channel's conversation so the pane can switch to its Missives tab. */
+  onRevealTarget?: (() => void) | undefined;
   outpostPath: string | null;
   /** The tabs under the header, which the pane that holds the conversation chooses. */
   tabs?: ReactNode;
@@ -74,6 +77,7 @@ export function ChroniclerConversation({
       onBack={onBack}
       onOpenMission={onOpenMission}
       onOutpost={onOutpost}
+      onRevealTarget={onRevealTarget}
       outpostPath={outpostPath}
       place={place}
       tabs={tabs}

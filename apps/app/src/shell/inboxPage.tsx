@@ -17,7 +17,7 @@ import type { OutpostListing } from "./questTree";
 /** Props for the wide window's Inbox destination (task 24). */
 export type InboxPageProps = {
   readonly client: ServiceClient;
-  readonly onOpenChannel: (outpost: OutpostListing | null) => void;
+  readonly onOpenChannel: (outpost: OutpostListing | null, target: ChronicleTarget | null) => void;
   readonly onOpenMission: (missionId: MissionId, target: ChronicleTarget | null) => void;
   readonly onOpenThread: (missionId: MissionId, threadId: ThreadId, target: ChronicleTarget | null) => void;
 };
@@ -63,8 +63,11 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
   const openRow = (row: InboxRow) => {
     const destination = inboxDestinationOf(row);
     if (destination.kind === "channel") {
-      const outpost = destination.outpostId === null ? null : (outpostsById.get(destination.outpostId) ?? null);
-      onOpenChannel(outpost === null ? null : { id: outpost.id, name: outpost.name });
+      const outpost =
+        destination.outpostId === null
+          ? null
+          : { id: destination.outpostId, name: outpostsById.get(destination.outpostId)?.name ?? row.title };
+      onOpenChannel(outpost, destination.target);
       return;
     }
     if (destination.kind === "quest") {
@@ -98,7 +101,7 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
                 <Pressable
                   accessibilityLabel={`${row.title}, ${label}`}
                   accessibilityRole="button"
-                  key={`${row.kind}:${row.threadId}:${row.questionId ?? row.messageId ?? ""}`}
+                  key={`${row.kind}:${row.threadId}:${row.questionId ?? row.suggestionId ?? row.messageId ?? ""}`}
                   onPress={() => openRow(row)}
                   style={(state) => [
                     local.row,

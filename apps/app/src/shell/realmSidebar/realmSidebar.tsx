@@ -14,6 +14,7 @@ import type { ServiceClient } from "../../foundation/client";
 import type { SidebarSide } from "../../foundation/sidebarPreferenceRules";
 import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
+import { checkboxSpacePropsOf } from "../panelList/checkboxKeys";
 import { quickOpenShortcutLabelOf, shortcutPlatformOf } from "../quickOpen";
 import { BottomBar } from "./bottomBar";
 import { InboxRow } from "./inboxRow";
@@ -179,6 +180,7 @@ export function RealmSidebar({
                 aria-selected={isActive}
                 key={mode}
                 onPress={() => chooseView(mode)}
+                {...checkboxSpacePropsOf(() => chooseView(mode))}
                 style={(state) => [
                   local.switchButton,
                   handCursor,
@@ -214,6 +216,7 @@ export function RealmSidebar({
         ) : (
           <View style={local.body}>
             <StatusView
+              activeMissionId={activeMissionId}
               activeThreadId={activeThreadId}
               client={client}
               onOpenErrand={onOpenErrand}

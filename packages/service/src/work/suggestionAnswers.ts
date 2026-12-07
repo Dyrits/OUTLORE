@@ -4,6 +4,7 @@ import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
 import { setCardBackups } from "./backups.ts";
 import { insertSuggestedMessage } from "./messageProvenance.ts";
+import { readChannelRealm } from "./questPlacement.ts";
 import { openMission, type ResolutionWithWakes } from "./suggestionOutcomes.ts";
 import { openAside } from "./tree.ts";
 
@@ -49,6 +50,7 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
         SELECT m.chronicler_channel AS channel, t.workspace_id AS outpostId
         FROM threads t JOIN missions m ON m.id = t.mission_id WHERE t.id = ${suggestion.threadId}`;
       const isChannel = source?.channel != null;
+      const channelRealmId = yield* readChannelRealm(suggestion.threadId);
       const outpostId =
         chosen.outpostId !== undefined
           ? chosen.outpostId
@@ -73,6 +75,7 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
         chosenPath,
         suggestion.isFromGuildmaster && !isChannel,
         outpostId,
+        outpostId === null ? channelRealmId : null,
       ).pipe(Effect.tap((opened) => setCardBackups(opened.targetThreadId, chosen.backups)));
     }),
   });

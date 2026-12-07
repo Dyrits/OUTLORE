@@ -146,4 +146,35 @@ describe("Realm attention items (ReadInbox)", () => {
         }),
       ),
   );
+
+  it.live("exposes distinct suggestionId values and classifies channel child threads as Errand", () =>
+    withService(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const outpostA = yield* makeOutpost(defaultRealmId, "harbor");
+        const channelA = (yield* readGuildmaster(outpostA)).value;
+        const quest = yield* makeQuest(defaultRealmId, outpostA);
+        yield* sql`INSERT INTO suggestions (id, mission_id, thread_id, text, title, matches, asked_at)
+          VALUES ('sug-1', ${quest.missionId}, ${quest.threadId}, 'First', 'One', '[]', 1000),
+                 ('sug-2', ${quest.missionId}, ${quest.threadId}, 'Second', 'Two', '[]', 1100)`;
+
+        // Open a child thread beneath the channel's top thread with an unread agent reply.
+        yield* sql`INSERT INTO threads (id, mission_id, parent_id, state, harness, model, effort, workspace_id, title)
+          VALUES ('t-channel-child', ${channelA.missionId}, ${channelA.threadId}, 'Resting', 'claude', 'default', 'default', ${outpostA}, 'Side errand')`;
+        yield* sql`INSERT INTO messages (id, mission_id, thread_id, sender_kind, text, sequence, sent_at, is_conversation_only)
+          VALUES ('msg-child-1', ${channelA.missionId}, 't-channel-child', 'agent', 'Done', 1, 2000, 0)`;
+
+        const inbox = yield* readInbox(defaultRealmId);
+        const suggestions = inbox.rows.filter((row) => row.kind === "Suggestion");
+        expect(suggestions.map((row) => row.suggestionId)).toEqual(["sug-2", "sug-1"]);
+
+        const childRow = inbox.rows.find((row) => row.threadId === "t-channel-child");
+        expect(childRow).toMatchObject({
+          kind: "Unread",
+          targetKind: "Errand",
+          title: "Side errand",
+        });
+      }),
+    ),
+  );
 });

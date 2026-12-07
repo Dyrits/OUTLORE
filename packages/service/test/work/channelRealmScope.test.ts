@@ -1,15 +1,18 @@
 import { describe, expect, it } from "@effect/vitest";
-import { defaultRealmId } from "@outlore/contracts";
+import { defaultRealmId, mentionTokenOf, SuggestionId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { readGuildmaster } from "../../src/work/guildmasterPlace.ts";
 import { readQuestAction } from "../../src/work/guildmasterPreflight.ts";
 import { findMissions } from "../../src/work/matching.ts";
+import { readTurnReach } from "../../src/work/mentions.ts";
 import { checkOutpostCreation, checkOutpostRename } from "../../src/work/outpostChecks.ts";
 import { readChannelRealm } from "../../src/work/questPlacement.ts";
 import { mayMessage, mayReadJournal } from "../../src/work/reach.ts";
 import { prepareStartingContext } from "../../src/work/startingContext.ts";
+import { carryOut } from "../../src/work/suggestionAnswers.ts";
 import { Suggestions } from "../../src/work/suggestions.ts";
+import { createOutpost, renameOutpost } from "../../src/work/workspaces.ts";
 import { makeOutpost, makeQuest, makeRealm } from "../fixtures/realms.ts";
 import { call, withService } from "../fixtures/service.ts";
 
@@ -111,19 +114,29 @@ describe("channel Realm scoping", () => {
         expect(yield* mayReadJournal(channelA.threadId, questB.missionId)).toBe(false);
         expect(yield* mayReadJournal(global.threadId, questB.missionId)).toBe(true);
 
-        // 6. create_outpost & rename_outpost name collision checks stay within the caller's Realm.
+        // Even when an owner message in channel A's current turn mentions a quest in Realm B, journal reach stays denied.
+        yield* sql`INSERT INTO turns (id, thread_id, status, started_at, harness, model, permission_mode)
+          VALUES ('turn-mention-b', ${channelA.threadId}, 'running', 4000, 'claude', 'default', 'Supervised')`;
+        yield* sql`INSERT INTO messages (id, mission_id, thread_id, sender_kind, text, sequence, sent_at, delivered_turn_id, is_conversation_only)
+          VALUES ('msg-mention-b', ${channelA.missionId}, ${channelA.threadId}, 'user', ${`Check ${mentionTokenOf({ id: questB.missionId, kind: "quest" })}`}, 1, 4000, 'turn-mention-b', 0)`;
+        expect((yield* readTurnReach(channelA.threadId)).readable.has(questB.missionId)).toBe(true);
+        expect(yield* mayReadJournal(channelA.threadId, questB.missionId)).toBe(false);
+
+        // 6. create_outpost & rename_outpost name collision checks and validation stay within the caller's Realm.
         const createSameAsOtherRealm = yield* checkOutpostCreation({ name: "beta-citadel" }, channelRealmA);
         expect(createSameAsOtherRealm._tag).toBe("Clear");
         if (createSameAsOtherRealm._tag === "Clear") expect(createSameAsOtherRealm.hasDuplicateName).toBe(false);
+        yield* createOutpost(null, "beta-citadel", false, defaultRealmId);
         const renameSameAsOtherRealm = yield* checkOutpostRename(
           { name: "beta-citadel", outpost: outpostA },
           channelRealmA,
         );
         expect(renameSameAsOtherRealm._tag).toBe("Clear");
-        if (renameSameAsOtherRealm._tag === "Clear") expect(renameSameAsOtherRealm.hasDuplicateName).toBe(false);
+        if (renameSameAsOtherRealm._tag === "Clear") expect(renameSameAsOtherRealm.hasDuplicateName).toBe(true);
+        yield* renameOutpost(outpostA, "beta-citadel", true);
 
-        // 7. suggest_mission from a non-default Realm's Borderlands places the new quest in that Realm
-        //    and ignores quest IDs from another Realm.
+        // 7. suggest_mission and NewMission suggestion answers from a non-default Realm's Borderlands stay in that Realm
+        //    and ignore quest IDs from another Realm.
         const borderlandsB = (yield* readGuildmaster(null, realmB.id)).value;
         yield* sql`INSERT INTO messages (id, mission_id, thread_id, sender_kind, text, sequence, sent_at, is_conversation_only)
           VALUES ('msg-borderlands-b', ${borderlandsB.missionId}, ${borderlandsB.threadId}, 'user', 'Start beta task', 1, 5000, 0)`;
@@ -139,6 +152,35 @@ describe("channel Realm scoping", () => {
             SELECT realm_id AS realmId FROM missions WHERE id = ${opened.resolution.targetMissionId}`;
           expect(placed?.realmId).toBe(realmB.id);
         }
+
+        const carried = yield* carryOut(
+          {
+            accountId: null,
+            askedAt: 5100,
+            backups: [],
+            effort: "default",
+            harness: "claude",
+            id: SuggestionId.make("sug-borderlands-b"),
+            isAutomatic: false,
+            isFromGuildmaster: true,
+            isRitual: false,
+            matches: [],
+            model: "default",
+            outcome: null,
+            outpostPath: null,
+            resolvedAt: null,
+            targetMissionId: null,
+            targetThreadId: null,
+            targetTitle: null,
+            text: "Fallback beta task",
+            threadId: borderlandsB.threadId,
+            title: "Fallback beta task",
+          },
+          { _tag: "NewMission", effort: "default", model: "default" },
+        );
+        const [carriedMission] = yield* sql<{ realmId: string }>`
+          SELECT realm_id AS realmId FROM missions WHERE id = ${carried.targetMissionId}`;
+        expect(carriedMission?.realmId).toBe(realmB.id);
       }),
     ),
   );

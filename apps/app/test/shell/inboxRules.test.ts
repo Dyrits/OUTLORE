@@ -27,6 +27,7 @@ describe("Inbox labels and navigation targets", () => {
       missionId,
       outpostId,
       questionId: QuestionId.make("q1"),
+      suggestionId: null,
       targetKind: "Quest",
       threadId: topThreadId,
       title: "Deploy",

@@ -15,6 +15,7 @@ import {
   makeQuestChronicler,
   readChroniclerPlace,
 } from "./questVisibility.ts";
+import { readRealm } from "./realms.ts";
 
 // Each Chronicler chat uses a hidden quest for turns, messages, usage and cards. The original chat keeps its existing
 // thread ID and history, and each channel has its own place.
@@ -24,7 +25,11 @@ import {
 export const guildmasterTitle = "Chronicler";
 
 /** Chronicler's quest and thread, made on first use. Callers run it in a transaction. */
-export const ensureGuildmaster = Effect.fnUntraced(function* (channelId?: string | null, realmId?: RealmId | null) {
+export const ensureGuildmaster = Effect.fnUntraced(function* (
+  channelId?: string | null,
+  realmId?: RealmId | null,
+  options?: { readonly allowArchivedRealm?: boolean },
+) {
   const outpostId = channelId ?? null;
   const channel = channelKeyOf(channelId, realmId);
   const sql = yield* SqlClient.SqlClient;
@@ -32,14 +37,17 @@ export const ensureGuildmaster = Effect.fnUntraced(function* (channelId?: string
   if (existing !== null) return { ...existing, isCreated: false } as const;
   if (outpostId !== null) yield* requireActiveOutpost(outpostId);
   const settings = yield* readSettings;
+  const allowArchivedRealm = options?.allowArchivedRealm === true;
+  const targetRealmId = channelId === null ? (realmId ?? defaultRealmId) : null;
   const started = yield* insertQuest(
     {
+      allowArchivedRealm,
       firstMessage: null,
       isChannel: channel !== null,
       isTitleByOwner: true,
       outpost: null,
       outpostId,
-      realmId: channelId === null ? (realmId ?? defaultRealmId) : null,
+      realmId: targetRealmId,
       shouldRememberChoices: false,
       // Chronicler runs on its own cheap Companion, never on a Realm's default.
       shouldUseRealmCompanion: false,
@@ -54,6 +62,12 @@ export const ensureGuildmaster = Effect.fnUntraced(function* (channelId?: string
   );
   // The default quest budget is for quests; Chronicler's own is the owner's to set (budget-control).
   yield* makeQuestChronicler(started.missionId, channel);
+  if (allowArchivedRealm && targetRealmId !== null) {
+    const targetRealm = yield* readRealm(targetRealmId);
+    if (targetRealm?.archivedAt != null) {
+      yield* sql`UPDATE missions SET ending = 'Archived' WHERE id = ${started.missionId}`;
+    }
+  }
   yield* sql`UPDATE missions SET budget_cost = NULL, budget_tokens = NULL WHERE id = ${started.missionId}`;
   return { isCreated: true, missionId: started.missionId, threadId: started.threadId } as const;
 });

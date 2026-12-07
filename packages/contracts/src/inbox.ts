@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { MessageId, MissionId, QuestionId, ThreadId, WorkspaceId } from "./ids.ts";
+import { MessageId, MissionId, QuestionId, SuggestionId, ThreadId, WorkspaceId } from "./ids.ts";
 
 /** Why an item waits in a Realm's Inbox (realm-workspaces, Batch 2). */
 export const InboxRowKind = Schema.Literals([
@@ -26,6 +26,7 @@ export const InboxRow = Schema.Struct({
   missionId: MissionId,
   outpostId: Schema.NullOr(WorkspaceId),
   questionId: Schema.NullOr(QuestionId),
+  suggestionId: Schema.NullOr(SuggestionId),
   targetKind: InboxTargetKind,
   threadId: ThreadId,
   title: Schema.String,

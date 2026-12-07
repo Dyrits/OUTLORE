@@ -61,5 +61,6 @@ export const deleteEmptyBorderlandsChannel = Effect.fnUntraced(function* (realmI
   yield* sql`DELETE FROM journal_entries WHERE mission_id = ${emptyBorderlands.id}`;
   yield* sql`DELETE FROM journals WHERE mission_id = ${emptyBorderlands.id}`;
   yield* sql`DELETE FROM threads WHERE mission_id = ${emptyBorderlands.id}`;
+  yield* sql`DELETE FROM budget_events WHERE mission_id = ${emptyBorderlands.id}`;
   yield* sql`DELETE FROM missions WHERE id = ${emptyBorderlands.id}`;
 });

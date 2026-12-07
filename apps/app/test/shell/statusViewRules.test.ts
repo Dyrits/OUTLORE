@@ -1,6 +1,10 @@
 import { MissionId, ThreadId, WorkspaceId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
-import { panelRowOfStatusRow, statusRowContextOf } from "../../src/shell/realmSidebar/statusViewRules";
+import {
+  panelRowOfStatusRow,
+  selectedStatusRowIdOf,
+  statusRowContextOf,
+} from "../../src/shell/realmSidebar/statusViewRules";
 
 describe("Status view row mapping", () => {
   it("names the Outpost for a quest and adds the quest title for an errand", () => {
@@ -35,5 +39,20 @@ describe("Status view row mapping", () => {
       status: "Attention",
       title: "Check layout",
     });
+  });
+
+  it("selects the active errand thread, or the matching non-errand quest row when activeThreadId is null", () => {
+    const m1 = MissionId.make("m1");
+    const m2 = MissionId.make("m2");
+    const tQuest = ThreadId.make("t-quest");
+    const tErrand = ThreadId.make("t-errand");
+    const rows = [
+      { isErrand: false, missionId: m1, threadId: tQuest },
+      { isErrand: true, missionId: m1, threadId: tErrand },
+    ];
+    expect(selectedStatusRowIdOf(rows, m1, tErrand)).toBe(tErrand);
+    expect(selectedStatusRowIdOf(rows, m1, null)).toBe(tQuest);
+    expect(selectedStatusRowIdOf(rows, m2, null)).toBeNull();
+    expect(selectedStatusRowIdOf(rows, null, null)).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import type { GuildmasterPlace, MessageId, MissionId, ThreadId, Viewing, WorkspaceId } from "@outlore/contracts";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useContext, useEffect, useRef } from "react";
 import { Text, View } from "react-native";
 import { BudgetScreen, BudgetStopCard } from "../editors/budgets";
 import { newRequestId, type ServiceClient } from "../foundation/client";
@@ -20,6 +20,7 @@ import {
 import { Composer } from "../ui/controls";
 import { ChannelHeader, ChroniclerHeader, OutpostNote } from "./chroniclerHeader";
 import { useChroniclerStyles } from "./chroniclerStyles";
+import { ChronicleTargetContext, matchesThread } from "./chronicleTarget";
 import { type CompanionsTab, CompanionsTabLayout } from "./companionsTabLayout";
 import { ConversationFailure, ConversationFeed } from "./conversationFeed";
 import { QueuedMessageTray } from "./queuedMessageTray";
@@ -37,6 +38,7 @@ export function ChroniclerChat({
   onBack,
   onOpenMission,
   onOutpost,
+  onRevealTarget,
   place,
   outpostPath,
   tabs,
@@ -50,6 +52,7 @@ export function ChroniclerChat({
   onBack?: (() => void) | undefined;
   onOpenMission: (id: MissionId) => void;
   onOutpost: (path: string | null) => void;
+  onRevealTarget?: (() => void) | undefined;
   place: GuildmasterPlace;
   outpostPath: string | null;
   tabs?: ReactNode;
@@ -73,11 +76,20 @@ export function ChroniclerChat({
     missionId: place.missionId,
     threadId: null,
   });
-  const conversation = useThreadConversation(client, detail, place.threadId, path, {
-    isChronicler: true,
-    outpostPath: path,
-    viewing,
-  });
+  const target = useContext(ChronicleTargetContext);
+  const matchingTarget = target !== null && matchesThread(target, place.threadId, true) ? target : null;
+  useEffect(() => {
+    if (matchingTarget !== null) onRevealTarget?.();
+  }, [matchingTarget, onRevealTarget]);
+  const conversation = useThreadConversation(
+    client,
+    detail,
+    place.threadId,
+    path,
+    { isChronicler: true, outpostPath: path, viewing },
+    undefined,
+    matchingTarget,
+  );
   const { draft, skills, terminal, actionError, entries, act, anchors, hasLoadedAnchors } = conversation;
   // Auto-open a quest pane when the outpost channel Companion opens a new quest directly under a message.
   const seenAnchors = useRef<Set<ThreadId> | null>(null);

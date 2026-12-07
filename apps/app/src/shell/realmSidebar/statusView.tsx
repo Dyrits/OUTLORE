@@ -3,10 +3,11 @@ import { useState } from "react";
 import type { ServiceClient } from "../../foundation/client";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
 import { defaultStatusChoices, PanelList } from "../panelList";
-import { panelRowOfStatusRow } from "./statusViewRules";
+import { panelRowOfStatusRow, selectedStatusRowIdOf } from "./statusViewRules";
 
 /** Props for the wide sidebar's Status view (task 23). */
 export type StatusViewProps = {
+  readonly activeMissionId: MissionId | null;
   readonly activeThreadId: ThreadId | null;
   readonly client: ServiceClient;
   readonly onOpenErrand: (missionId: MissionId, threadId: ThreadId) => void;
@@ -18,7 +19,14 @@ export type StatusViewProps = {
  * Lists the Realm's quests and errands grouped by status using `PanelList` (`sidebar` choices), requesting only the
  * statuses currently shown so Archived rows are read on demand.
  */
-export function StatusView({ activeThreadId, client, onOpenErrand, onOpenQuest, realmId }: StatusViewProps) {
+export function StatusView({
+  activeMissionId,
+  activeThreadId,
+  client,
+  onOpenErrand,
+  onOpenQuest,
+  realmId,
+}: StatusViewProps) {
   const [shownStatuses, setShownStatuses] = useState<ReadonlyArray<MissionState>>(defaultStatusChoices.shown);
   const { data: rows } = useServiceQuery(
     client,
@@ -39,7 +47,7 @@ export function StatusView({ activeThreadId, client, onOpenErrand, onOpenQuest, 
       }}
       onShownChange={setShownStatuses}
       rows={statusRows.map(panelRowOfStatusRow)}
-      selectedId={activeThreadId}
+      selectedId={selectedStatusRowIdOf(statusRows, activeMissionId, activeThreadId)}
     />
   );
 }

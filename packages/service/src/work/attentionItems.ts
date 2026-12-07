@@ -5,6 +5,7 @@ import {
   MissionId,
   QuestionId,
   type RealmId,
+  SuggestionId,
   ThreadId,
   WorkspaceId,
 } from "@outlore/contracts";
@@ -24,6 +25,7 @@ type RawInboxRow = {
   readonly missionId: string;
   readonly outpostId: string | null;
   readonly questionId: string | null;
+  readonly suggestionId: string | null;
   readonly targetKind: InboxRow["targetKind"];
   readonly threadId: string;
   readonly title: string;
@@ -44,7 +46,7 @@ const inboxScopeOf = (sql: SqlClient.SqlClient, realmId: RealmId) =>
 /** What kind of conversation an Inbox row opens: its channel, quest, or errand. */
 const inboxTargetKindOf = (sql: SqlClient.SqlClient) =>
   sql`CASE
-    WHEN ${isQuestKindOf(sql, "chronicler")} THEN 'Channel'
+    WHEN ${isQuestKindOf(sql, "chronicler")} AND t.id = m.top_thread_id THEN 'Channel'
     WHEN t.id = m.top_thread_id THEN 'Quest'
     ELSE 'Errand'
   END`;
@@ -52,7 +54,7 @@ const inboxTargetKindOf = (sql: SqlClient.SqlClient) =>
 /** The display title for an Inbox row: the Outpost or Borderlands name for a channel, else quest or errand title. */
 const inboxTitleOf = (sql: SqlClient.SqlClient) =>
   sql`CASE
-    WHEN ${isQuestKindOf(sql, "chronicler")} THEN COALESCE(w.name, 'Borderlands')
+    WHEN ${isQuestKindOf(sql, "chronicler")} AND t.id = m.top_thread_id THEN COALESCE(w.name, 'Borderlands')
     WHEN t.id = m.top_thread_id THEN m.title
     ELSE t.title
   END`;
@@ -65,7 +67,7 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
       SELECT 'Question' AS kind, q.asked_at AS at, ${inboxTitleOf(sql)} AS title,
         ${inboxTargetKindOf(sql)} AS targetKind,
         t.workspace_id AS outpostId, m.id AS missionId, t.id AS threadId,
-        q.id AS questionId, NULL AS messageId, 1 AS count
+        q.id AS questionId, NULL AS suggestionId, NULL AS messageId, 1 AS count
       FROM questions q
         JOIN threads t ON t.id = q.thread_id
         JOIN missions m ON m.id = t.mission_id
@@ -73,7 +75,7 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
       WHERE q.outcome IS NULL AND ${inboxScopeOf(sql, realmId)}
       UNION ALL
       SELECT 'Suggestion', s.asked_at, ${inboxTitleOf(sql)}, ${inboxTargetKindOf(sql)},
-        t.workspace_id, m.id, t.id, NULL, NULL, 1
+        t.workspace_id, m.id, t.id, NULL, s.id, NULL, 1
       FROM suggestions s
         JOIN threads t ON t.id = s.thread_id
         JOIN missions m ON m.id = t.mission_id
@@ -86,7 +88,7 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
           ELSE 'MissingFolder'
         END,
         ${sql.literal(lastThreadActivityAtOf())}, ${inboxTitleOf(sql)}, ${inboxTargetKindOf(sql)},
-        t.workspace_id, m.id, t.id, NULL, NULL, 1
+        t.workspace_id, m.id, t.id, NULL, NULL, NULL, 1
       FROM threads t
         JOIN missions m ON m.id = t.mission_id
         LEFT JOIN workspaces w ON w.id = t.workspace_id
@@ -94,14 +96,14 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
         AND ${inboxScopeOf(sql, realmId)}
       UNION ALL
       SELECT 'Failure', ${sql.literal(lastThreadActivityAtOf())}, ${inboxTitleOf(sql)}, ${inboxTargetKindOf(sql)},
-        t.workspace_id, m.id, t.id, NULL, NULL, 1
+        t.workspace_id, m.id, t.id, NULL, NULL, NULL, 1
       FROM threads t
         JOIN missions m ON m.id = t.mission_id
         LEFT JOIN workspaces w ON w.id = t.workspace_id
       WHERE t.state = 'Failed' AND ${inboxScopeOf(sql, realmId)}
       UNION ALL
       SELECT 'Unread', MAX(ms.sent_at), ${inboxTitleOf(sql)}, ${inboxTargetKindOf(sql)},
-        t.workspace_id, m.id, t.id, NULL,
+        t.workspace_id, m.id, t.id, NULL, NULL,
         (SELECT newest.id FROM messages newest
          WHERE newest.thread_id = t.id AND newest.sender_kind IN ('agent', 'thread')
            AND ${isUnreadAtOf(sql, "newest.sent_at", "r.read_at")}
@@ -116,9 +118,9 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
       WHERE ${inboxScopeOf(sql, realmId)}
       GROUP BY t.id
     )
-    SELECT kind, at, title, targetKind, outpostId, missionId, threadId, questionId, messageId, count
+    SELECT kind, at, title, targetKind, outpostId, missionId, threadId, questionId, suggestionId, messageId, count
     FROM items
-    ORDER BY at DESC, threadId ASC, kind ASC, COALESCE(questionId, '') ASC`;
+    ORDER BY at DESC, threadId ASC, kind ASC, COALESCE(questionId, '') ASC, COALESCE(suggestionId, '') ASC`;
   return {
     rows: rows.map(
       (row): InboxRow => ({
@@ -129,6 +131,7 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
         missionId: MissionId.make(row.missionId),
         outpostId: row.outpostId === null ? null : WorkspaceId.make(row.outpostId),
         questionId: row.questionId === null ? null : QuestionId.make(row.questionId),
+        suggestionId: row.suggestionId === null ? null : SuggestionId.make(row.suggestionId),
         targetKind: row.targetKind,
         threadId: ThreadId.make(row.threadId),
         title: row.title,

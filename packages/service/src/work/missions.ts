@@ -71,6 +71,8 @@ export const insertMission = Effect.fnUntraced(function* (
  */
 export const insertQuest = Effect.fnUntraced(function* (
   quest: {
+    /** Internal flag for historical origin repair: allows placing a channel inside an already-archived Realm. */
+    readonly allowArchivedRealm?: boolean;
     /** The files attached to the first message, added beforehand as drafts (message-attachments). */
     readonly attachmentIds?: ReadonlyArray<string>;
     readonly firstMessage: string | null;
@@ -115,7 +117,7 @@ export const insertQuest = Effect.fnUntraced(function* (
       : workspacePath === null
         ? null
         : yield* attachWorkspace(workspacePath, outpost, quest.realmId);
-  const realmId = yield* resolvePlacementRealm(workspaceId, quest.realmId);
+  const realmId = yield* resolvePlacementRealm(workspaceId, quest.realmId, quest.allowArchivedRealm ?? false);
   const realmCompanion = quest.shouldUseRealmCompanion ? yield* readRealmRunner(realmId) : null;
   // The request's account must exist only when its Companion starts the quest: the Realm's default replaces it unused.
   if (realmCompanion === null) yield* checkAccount(requested);

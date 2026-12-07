@@ -50,6 +50,10 @@ export interface Navigation {
   showDetails: (isOpen: boolean) => void;
 }
 
+type TargetSelection =
+  | { readonly kind: "mission"; readonly missionId: MissionId; readonly target: ChronicleTarget }
+  | { readonly kind: "channel"; readonly outpostId: string | null; readonly target: ChronicleTarget };
+
 /** Exhaustive destination rendering; adding a place requires choosing its screen at compile time. */
 export const AppScreen = memo(function AppScreen({
   client,
@@ -60,25 +64,45 @@ export const AppScreen = memo(function AppScreen({
   navigation: Navigation;
   view: Destination;
 }) {
-  const [selection, setSelection] = useState<{ missionId: MissionId; target: ChronicleTarget } | null>(null);
-  const opened = useRef<typeof selection>(null);
+  const [selection, setSelection] = useState<TargetSelection | null>(null);
+  const opened = useRef<TargetSelection | null>(null);
+  const openChannelId = view.channel?.id ?? null;
+  const isShowingChannel = view.place === "Channel" && view.openMission === null;
   useEffect(() => {
     if (selection === null) return;
-    if (view.errandsRequest !== null || (opened.current === selection && view.openMission !== selection.missionId)) {
+    if (selection.kind === "mission") {
+      if (view.errandsRequest !== null || (opened.current === selection && view.openMission !== selection.missionId)) {
+        opened.current = null;
+        setSelection(null);
+      } else if (view.openMission === selection.missionId) opened.current = selection;
+      return;
+    }
+    if (opened.current === selection && (!isShowingChannel || openChannelId !== selection.outpostId)) {
       opened.current = null;
       setSelection(null);
-    } else if (view.openMission === selection.missionId) opened.current = selection;
-  }, [selection, view.errandsRequest, view.openMission]);
+    } else if (isShowingChannel && openChannelId === selection.outpostId) {
+      opened.current = selection;
+    }
+  }, [isShowingChannel, openChannelId, selection, view.errandsRequest, view.openMission]);
   const target =
-    selection !== null && selection.missionId === view.openMission && view.errandsRequest === null
-      ? selection.target
-      : null;
+    selection === null
+      ? null
+      : selection.kind === "mission"
+        ? selection.missionId === view.openMission && view.errandsRequest === null
+          ? selection.target
+          : null
+        : isShowingChannel && openChannelId === selection.outpostId
+          ? selection.target
+          : null;
   return (
     <ChronicleTargetContext.Provider value={target}>
       <AppScreenContent
         client={client}
         navigation={navigation}
-        onTarget={(missionId, target) => setSelection(target === null ? null : { missionId, target })}
+        onChannelTarget={(outpostId, target) =>
+          setSelection(target === null ? null : { kind: "channel", outpostId, target })
+        }
+        onTarget={(missionId, target) => setSelection(target === null ? null : { kind: "mission", missionId, target })}
         view={view}
       />
     </ChronicleTargetContext.Provider>
@@ -89,11 +113,13 @@ function AppScreenContent({
   client,
   navigation,
   view,
+  onChannelTarget,
   onTarget,
 }: {
   client: ServiceClient;
   navigation: Navigation;
   view: Destination;
+  onChannelTarget: (outpostId: string | null, target: ChronicleTarget | null) => void;
   onTarget: (missionId: MissionId, target: ChronicleTarget | null) => void;
 }) {
   // The tab the channel's pane showed: the panes remount for each quest, and the channel stays on its tab.
@@ -125,7 +151,10 @@ function AppScreenContent({
   const inbox = (
     <InboxPage
       client={client}
-      onOpenChannel={(outpost) => navigation.openChannel(outpost, true)}
+      onOpenChannel={(outpost, target) => {
+        onChannelTarget(outpost?.id ?? null, target);
+        navigation.openChannel(outpost, true);
+      }}
       onOpenMission={(missionId, target) => {
         onTarget(missionId, target);
         navigation.openMission(missionId, "chronicle");

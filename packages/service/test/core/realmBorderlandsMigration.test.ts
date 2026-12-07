@@ -135,4 +135,38 @@ describe("per-Realm Borderlands channels in the service", () => {
       }),
     ),
   );
+
+  it.live("repairs a misplaced Borderlands origin for an archived Realm without reopening it", () =>
+    withService(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const archivedId = RealmId.make("archived-realm");
+        yield* sql`INSERT INTO realms (
+          id, name, crest_hue, crest_emblem, theme_json, look, position, default_companion_json, presets_json, archived_at, created_at
+        ) VALUES (${archivedId}, 'Old Realm', 180, 'shield', '{"_tag":"Classic","name":"Iskios"}', 'System', 2, NULL, NULL, 900, 2)`;
+
+        const iskiosBorderlands = (yield* readGuildmaster(null, defaultRealmId)).value;
+        yield* sql`INSERT INTO messages (id, mission_id, thread_id, sender_kind, text, sequence, sent_at, is_conversation_only)
+          VALUES ('msg-archived-origin', ${iskiosBorderlands.missionId}, ${iskiosBorderlands.threadId}, 'user', 'Legacy prompt', 1, 500, 1)`;
+        yield* sql`INSERT INTO missions (id, top_thread_id, title, is_title_by_user, created_at, last_activity_at, ending, realm_id)
+          VALUES ('m-archived-quest', 't-archived-quest', 'Archived quest', 1, 500, 500, 'Archived', ${archivedId})`;
+        yield* sql`INSERT INTO threads (id, mission_id, parent_id, state, harness, model, effort, title, anchor_message_id)
+          VALUES ('t-archived-quest', 'm-archived-quest', NULL, 'Resting', 'claude', 'default', 'default', 'Archived quest', 'msg-archived-origin')`;
+
+        yield* repairBorderlandsOrigins();
+
+        const [anchor] = yield* sql<{ channel: string | null; ending: string | null; realmId: string }>`
+          SELECT m.chronicler_channel AS channel, m.ending, m.realm_id AS realmId
+          FROM messages msg JOIN missions m ON m.id = msg.mission_id WHERE msg.id = 'msg-archived-origin'`;
+        expect(anchor).toEqual({
+          channel: borderlandsChannelOf(archivedId),
+          ending: "Archived",
+          realmId: archivedId,
+        });
+        const [realm] = yield* sql<{ archivedAt: number | null }>`
+          SELECT archived_at AS archivedAt FROM realms WHERE id = ${archivedId}`;
+        expect(realm?.archivedAt).toBe(900);
+      }),
+    ),
+  );
 });

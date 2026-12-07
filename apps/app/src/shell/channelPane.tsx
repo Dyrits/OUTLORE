@@ -196,6 +196,7 @@ const ChannelBody = memo(function ChannelBody({
         outpost={outpost}
       />
     );
+  const revealConversation = useCallback(() => setTab("Missives"), []);
   return (
     <ChroniclerConversation
       alternateBody={
@@ -230,6 +231,7 @@ const ChannelBody = memo(function ChannelBody({
       onBack={onBack}
       onOpenMission={onOpenMission}
       onOutpost={() => {}}
+      onRevealTarget={revealConversation}
       outpostPath={null}
       tabs={
         <PaneTabs

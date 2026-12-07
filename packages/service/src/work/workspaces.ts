@@ -32,6 +32,7 @@ export const createOutpost = Effect.fnUntraced(function* (
     name.trim() || (folder === null ? "" : basename(folder)),
     existing?.id ?? null,
     shouldAllowDuplicateName,
+    targetRealmId,
   );
   if (folder !== null) return yield* attachWorkspace(folder, { name: trimmed }, targetRealmId).pipe(Effect.as(null));
   const now = yield* Clock.currentTimeMillis;
@@ -48,9 +49,10 @@ export const renameOutpost = Effect.fnUntraced(function* (
   shouldAllowDuplicateName = false,
 ) {
   const sql = yield* SqlClient.SqlClient;
-  const [row] = yield* sql<{ id: string }>`SELECT id FROM workspaces WHERE id = ${workspaceId}`;
+  const [row] = yield* sql<{ id: string; realmId: RealmId }>`
+    SELECT id, realm_id AS realmId FROM workspaces WHERE id = ${workspaceId}`;
   if (row === undefined) return yield* invalid("No such outpost.");
-  const trimmed = yield* validateOutpostName(name, workspaceId, shouldAllowDuplicateName);
+  const trimmed = yield* validateOutpostName(name, workspaceId, shouldAllowDuplicateName, row.realmId);
   yield* sql`UPDATE workspaces SET name = ${trimmed} WHERE id = ${workspaceId}`;
   return null;
 });

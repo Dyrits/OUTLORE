@@ -4,6 +4,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { deleteRealm, previewRealmDelete } from "../../src/work/realmLifecycle.ts";
 import { listArchivedRealms, listRealms } from "../../src/work/realms.ts";
+import { admitTurn } from "../../src/work/turnAdmission.ts";
 import { journalOf, listBoard, makeOutpost, makeQuest, makeRealm, startWork } from "../fixtures/realms.ts";
 import { call, read, send, settle, withService } from "../fixtures/service.ts";
 
@@ -374,6 +375,38 @@ describe("restoring a Realm", () => {
         yield* call({ _tag: "DeleteRealm", realmId: pro.id });
         const failure = yield* call({ _tag: "ReopenMission", missionId: quest.missionId }).pipe(Effect.flip);
         expect(failure.message).toContain("Restore the Realm");
+      }),
+    ),
+  );
+
+  it.live("deletes an empty Realm whose Borderlands channel recorded a default budget event", () =>
+    withService(
+      Effect.gen(function* () {
+        const settings = yield* call({ _tag: "ReadSettings" });
+        yield* call({
+          _tag: "UpdateSettings",
+          settings: { ...settings, defaultMissionBudget: { cost: 5, tokens: null } },
+        });
+        const pro = yield* makeRealm("Pro");
+        yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: pro.id });
+        const preview = yield* previewRealmDelete(pro.id);
+        expect(preview).toEqual({ borderlandsMessageCount: 0, loreCount: 0, outpostCount: 0, questCount: 0 });
+        yield* deleteRealm(pro.id, preview);
+        expect((yield* listRealms).map((realm) => realm.id)).not.toContain(pro.id);
+      }),
+    ),
+  );
+
+  it.live("refuses turn admission for a Borderlands thread once its Realm is archived", () =>
+    withService(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const pro = yield* makeRealm("Pro");
+        const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: pro.id });
+        yield* sql`INSERT INTO messages (id, mission_id, thread_id, sender_kind, text, sequence, sent_at, is_conversation_only)
+          VALUES ('msg-pending-borderlands', ${borderlands.missionId}, ${borderlands.threadId}, 'user', 'Pending', 1, 1000, 0)`;
+        yield* call({ _tag: "DeleteRealm", realmId: pro.id });
+        expect(yield* admitTurn(borderlands.threadId)).toBeNull();
       }),
     ),
   );

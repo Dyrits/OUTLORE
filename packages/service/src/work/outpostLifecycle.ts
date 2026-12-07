@@ -168,6 +168,7 @@ export const restoreOutpost = Effect.fn("restoreOutpost")(function* (given: type
     given.appearance?.name ?? current.outpost.name,
     given.workspaceId,
     given.allowDuplicateName ?? false,
+    current.outpost.realmId,
   );
   if (given.appearance !== null) {
     yield* renameOutpost(current.outpost.id, given.appearance.name, given.allowDuplicateName ?? false);

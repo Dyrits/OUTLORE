@@ -19,6 +19,7 @@ import { RealmSidebar } from "../../src/shell/realmSidebar";
 import { ActivitySection } from "../../src/shell/realmSidebar/activitySection";
 import { readSidebarView, saveSidebarView } from "../../src/shell/realmSidebar/sidebarViewStore";
 import { WorkshopMenu } from "../../src/shell/realmSidebar/workshopMenu";
+import { hasChroniclerAttentionOf } from "../../src/shell/useRealmSidebarData";
 
 const workspaceId = (value: string) => value as WorkspaceId;
 const missionId = (value: string) => value as MissionId;
@@ -148,6 +149,16 @@ describe("wide RealmSidebar (task 26)", () => {
     expect(html).toContain("Workshop");
     expect(html).toContain("Chronicler, needs you");
     expect(html).toContain("Lore");
+  });
+
+  it("derives global Chronicler attention only when an open question matches the global Chronicler thread", () => {
+    const gm = { threadId: threadId("t-global-gm") };
+    expect(hasChroniclerAttentionOf(null, [{ threadId: threadId("t-global-gm") }])).toBe(false);
+    expect(hasChroniclerAttentionOf(gm, null)).toBe(false);
+    expect(hasChroniclerAttentionOf(gm, [{ threadId: threadId("t-other") }])).toBe(false);
+    expect(
+      hasChroniclerAttentionOf(gm, [{ threadId: threadId("t-other") }, { threadId: threadId("t-global-gm") }]),
+    ).toBe(true);
   });
 
   it("keeps ActivitySection rendering cleanly for the phone side menu", () => {

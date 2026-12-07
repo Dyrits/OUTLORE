@@ -46,8 +46,7 @@ export const mayMessage = Effect.fnUntraced(function* (fromId: string, toId: str
  * its current turn received.
  */
 export const mayReadJournal = Effect.fnUntraced(function* (threadId: string, missionId: string) {
-  if ((yield* readTurnReach(threadId)).readable.has(missionId)) return true;
-  if (!(yield* isGuildmasterThread(threadId))) return false;
+  if (!(yield* isGuildmasterThread(threadId))) return (yield* readTurnReach(threadId)).readable.has(missionId);
   const channelRealmId = yield* readChannelRealm(threadId);
   if (channelRealmId === null) return true;
   const target = yield* readQuestPlacement(missionId);

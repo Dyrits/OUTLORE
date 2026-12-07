@@ -1,6 +1,6 @@
 import type { MissionId, OutpostArchivePreview } from "@outlore/contracts";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
 import { agoOf } from "../foundation/formatting";
@@ -15,8 +15,12 @@ import { isInRealm, useRealms } from "../realms";
 import { Button } from "../ui/button";
 import { handCursor, isHovered } from "../ui/pointer";
 import { chroniclePhrases, historyOf } from "./chronicleFeed";
+import { checkboxSpacePropsOf } from "./panelList/checkboxKeys";
 
 type ArchiveTab = "Archived" | "History";
+
+const archiveTabIdOf = (name: ArchiveTab) => `archive-tab-${name.toLowerCase()}`;
+const archivePanelIdOf = (name: ArchiveTab) => `archive-panel-${name.toLowerCase()}`;
 
 /** Archived outposts, archived quests, and the Realm's Chronicle history share the Archive destination (task 25). */
 export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpen: (id: MissionId) => void }) {
@@ -59,8 +63,11 @@ export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpe
                 accessibilityLabel={name}
                 accessibilityRole="tab"
                 aria-selected={isActive}
+                id={archiveTabIdOf(name)}
                 key={name}
                 onPress={() => setTab(name)}
+                {...(Platform.OS === "web" ? { "aria-controls": archivePanelIdOf(name) } : {})}
+                {...checkboxSpacePropsOf(() => setTab(name))}
                 style={(state) => [
                   local.tab,
                   handCursor,
@@ -74,7 +81,12 @@ export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpe
           })}
         </View>
         {tab === "History" ? (
-          <View style={local.history}>
+          <View
+            accessibilityRole="tabpanel"
+            id={archivePanelIdOf("History")}
+            style={local.history}
+            {...(Platform.OS === "web" ? { "aria-labelledby": archiveTabIdOf("History") } : {})}
+          >
             {chronicle.error !== null && (
               <View style={styles.inlineRow}>
                 <Text accessibilityRole="alert" style={styles.error}>
@@ -114,7 +126,12 @@ export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpe
             ))}
           </View>
         ) : (
-          <>
+          <View
+            accessibilityRole="tabpanel"
+            id={archivePanelIdOf("Archived")}
+            style={local.history}
+            {...(Platform.OS === "web" ? { "aria-labelledby": archiveTabIdOf("Archived") } : {})}
+          >
             <TextInput
               accessibilityLabel="Search archive"
               onChangeText={setSearch}
@@ -181,7 +198,7 @@ export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpe
                 {search.trim() === "" ? "No archived outposts or quests." : "No matching outposts or quests."}
               </Text>
             )}
-          </>
+          </View>
         )}
       </ScrollView>
       {restoring !== null && (

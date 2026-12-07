@@ -9,7 +9,7 @@ import { markContextDelivered, readCompanionContext, refuseExchanges } from "./c
 import { type CompanionThread, readCompanionOfThread } from "./companionThreads.ts";
 import { recordPendingHandover } from "./handover.ts";
 import { holdThread, mayTakeTurn, startRunning } from "./lifecycle.ts";
-import { isQuestOutpostArchived } from "./outpostAccess.ts";
+import { isQuestOutpostArchived, isQuestRealmArchived } from "./outpostAccess.ts";
 import { readOwnCopy } from "./ownCopies.ts";
 import { deliverMessages, listPending } from "./pendingMessages.ts";
 import { isErrandShownOf, isQuestStandingOf } from "./questVisibility.ts";
@@ -97,7 +97,7 @@ const admit = Effect.fnUntraced(function* (threadId: string, isBackgroundWake: b
             AND (${!isBackgroundWake} OR ${isQuestStandingOf(sql, ["open"])})`;
   // Attention can hold a turn still running in its harness; Stopped always needs an explicit resume.
   if (thread === undefined || !mayTakeTurn(thread.state)) return null;
-  if (yield* isQuestOutpostArchived(thread.missionId)) return null;
+  if ((yield* isQuestRealmArchived(thread.missionId)) || (yield* isQuestOutpostArchived(thread.missionId))) return null;
   const pending = yield* listPending(threadId, false);
   if (pending.length === 0 && !isBackgroundWake) return null;
   if ((yield* runningCountOf(thread.missionId)) >= maxRunning) return null;

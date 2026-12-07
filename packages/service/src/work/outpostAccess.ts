@@ -11,6 +11,14 @@ export const requireActiveOutpost = Effect.fn("requireActiveOutpost")(function* 
   if (outpost.archivedAt !== null) return yield* invalid("Restore this archived outpost before using it.");
 });
 
+/** Whether a quest's Realm is archived (including Borderlands channels, which have no Outpost). */
+export const isQuestRealmArchived = Effect.fn("isQuestRealmArchived")(function* (missionId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql`SELECT r.id FROM missions m JOIN realms r ON r.id = m.realm_id
+    WHERE m.id = ${missionId} AND r.archived_at IS NOT NULL`;
+  return rows.length > 0;
+});
+
 /** Whether a quest's containing outpost is archived, independent of an errand's own attachment. */
 export const isQuestOutpostArchived = Effect.fn("isQuestOutpostArchived")(function* (missionId: string) {
   const sql = yield* SqlClient.SqlClient;
