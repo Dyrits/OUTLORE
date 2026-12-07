@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid } from "../core/index.ts";
 import { removeAttachmentFiles } from "./attachments.ts";
+import { removeQuestRequest } from "./questRequestsStore.ts";
 
 /** The inbox still owns the message. A release for steering and a turn admission both end this window. */
 const isEditable = (sql: SqlClient.SqlClient, messageId: string) =>
@@ -26,6 +27,7 @@ export const removeQueuedMessage = Effect.fnUntraced(function* (messageId: strin
   const [message] = yield* sql<{ id: string }>`SELECT id FROM messages WHERE ${isEditable(sql, messageId)}`;
   if (message === undefined) return yield* invalid("This message is no longer queued.");
   const files = yield* sql<{ file: string }>`DELETE FROM attachments WHERE message_id = ${messageId} RETURNING file`;
+  yield* removeQuestRequest(messageId);
   yield* sql`DELETE FROM messages WHERE id = ${messageId}`;
   if (files.length > 0) {
     yield* sql.afterCommit(

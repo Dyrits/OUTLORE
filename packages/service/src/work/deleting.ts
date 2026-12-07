@@ -10,6 +10,7 @@ import { listCompanionThreadIds } from "./companionThreads.ts";
 import { changed, type WithFollowUps } from "./followUps.ts";
 import { refuseGuildmaster } from "./guildmasterPlace.ts";
 import { haltThreads, releaseResolvedChatter } from "./lifecycle.ts";
+import { deleteQuestRequestsAndAnswers } from "./questRequestsStore.ts";
 import { isCompanionThread, isNotBeingDeletedOf } from "./questVisibility.ts";
 
 const readSubtree = Effect.fn("readSubtree")(function* (threadId: string, shouldAllowChronicler = false) {
@@ -86,6 +87,7 @@ const eraseRecords = Effect.fn("eraseRecords")(function* (rows: Subtree, root: S
     yield* sql`DELETE FROM standing_permissions WHERE mission_id = ${root.missionId}`;
     yield* sql`DELETE FROM budget_events WHERE mission_id = ${root.missionId}`;
     yield* sql`DELETE FROM budget_stops WHERE mission_id = ${root.missionId}`;
+    yield* deleteQuestRequestsAndAnswers(root.missionId);
     yield* sql`DELETE FROM missions WHERE id = ${root.missionId}`;
     return changed(null);
   }

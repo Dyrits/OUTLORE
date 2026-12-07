@@ -6,6 +6,7 @@ import { attachToMessage } from "./attachments.ts";
 import { resetOwnerChatter, resetResultChatter } from "./chatter.ts";
 import { appendMessage } from "./messageStorage.ts";
 import { requireActiveQuestOutpost } from "./outpostAccess.ts";
+import { recordQuestRequest } from "./questRequestsStore.ts";
 import { isErrandArchivedOf, isNotBeingDeletedOf } from "./questVisibility.ts";
 
 // The thread inbox routes messages and tracks what still waits for delivery (thread-messaging).
@@ -121,6 +122,9 @@ export const insertMessage = Effect.fnUntraced(function* (message: NewMessage) {
     senderKind: message.fromThreadId === null ? "user" : "thread",
   });
   yield* attachToMessage(messageId, attachmentIds);
+  if (message.fromThreadId === null && message.isConversationOnly !== true) {
+    yield* recordQuestRequest(messageId, thread.missionId, message.threadId);
+  }
   // A new message continues a Fulfilled thread even if it has to wait for a running slot.
   // The write is guarded so an ordinary message never touches the threads row: a threads write during a running turn can let a connector tool switched off in that turn run after all (gatewayCalls).
   if (message.isConversationOnly !== true && thread.state === "Fulfilled") {
