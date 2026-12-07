@@ -1,5 +1,13 @@
 # Work in progress
 
+## Crest foundation (0.3.1-Experimental) · 2026-12-07 · Tasks 45 and 47 built and checked; task 46 waits for the owner's go-ahead
+
+CHG-0981 and CHG-0982 on `iterate/realm-crests` (from `iterate/realm-channel` at `13c5ec0`, pull request 30; pull requests 29 and 30 are still in review): the import script and the Crest gallery of batch 4, as new files only, so they do not meet the files of the open pull requests ([proof](verification/2026-12-07-crest-foundation.md)).
+The gallery takes `entries` and `renderCrest` as props because the generated index and the art view come with task 46; nothing uses it yet.
+Held back, with the reason: task 44 (about 90 app files, runs alone) and tasks 48 to 52 follow it; task 49 (migration `0089`) needs `0088` merged and changes the Realm contracts, store and sidebar files; batch 5 touches `serviceHandler.ts`, the Crest pill and the bottom bar, which pull requests 29 and 30 change.
+For the owner: the go-ahead to publish the 500 Crests in the public repository (task 46, cannot be undone), and the run of the script on the real set (`bun apps/app/scripts/importCrests.ts ~/Downloads/gild-500-crests "$TMPDIR/crests"`), which this session could not reach; the one failing test of the suite here is a root-user artifact.
+Next: task 46 once both are done, then rebase on `main` when pull requests 29 and 30 merge and approve the rest of batch 4.
+
 ## Update fixes (0.3.1-Experimental) · 2026-12-04 · Built, tested and merged; the owner's real-device checks are pending
 
 CHG-0970 to CHG-0973 (the last two apply the findings of two reviews): a failed update shows in the phone's top bar, the apps look again on return after half an hour, a newer release replaces a waiting one on phone and computer, and the release workflow refuses renamed, repeated or mismatched releases ([proof](verification/2026-12-04-update-fixes/README.md)). The version number is not set and no release is cut.
