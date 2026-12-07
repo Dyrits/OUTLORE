@@ -166,16 +166,24 @@ const readEarlierConversation = Effect.fnUntraced(function* (
   const rows = yield* sql<{
     fromTitle: string | null;
     id: string;
+    isQuestAnswer: number;
     isResult: number;
+    questAnswerTitle: string | null;
     sender: "user" | "agent" | "thread";
     text: string;
   }>`
-      SELECT m.id, m.sender_kind AS sender, COALESCE(s.title, m.sender_title) AS fromTitle, m.is_result AS isResult, m.text
-      FROM messages m LEFT JOIN threads s ON s.id = m.sender_thread_id
+      SELECT m.id, m.sender_kind AS sender, COALESCE(s.title, m.sender_title) AS fromTitle, m.is_result AS isResult, m.text,
+        (qa.message_id IS NOT NULL) AS isQuestAnswer, qam.title AS questAnswerTitle
+      FROM messages m
+        LEFT JOIN threads s ON s.id = m.sender_thread_id
+        LEFT JOIN quest_answers qa ON qa.message_id = m.id
+        LEFT JOIN missions qam ON qam.id = qa.mission_id
       WHERE m.thread_id = ${threadId}
         AND (
           (${!isAfterInterrupt} AND
-            (m.sender_kind = 'agent' OR (m.delivered_turn_id IS NOT NULL AND m.delivered_turn_id != ${turnId}))
+            (m.sender_kind = 'agent'
+              OR (m.delivered_turn_id IS NOT NULL AND m.delivered_turn_id != ${turnId})
+              OR (qa.message_id IS NOT NULL AND qa.read_turn_id IS NOT NULL AND qa.read_turn_id != ${turnId}))
             AND NOT EXISTS (SELECT 1 FROM companion_exchanges e WHERE e.reply_message_id = m.id))
           OR (${isAfterInterrupt} AND m.delivered_turn_id IN (
             SELECT id FROM turns
@@ -189,11 +197,13 @@ const readEarlierConversation = Effect.fnUntraced(function* (
   const attachments = yield* readStoredAttachments(rows.map((row) => row.id));
   const lines = rows.map((row) => {
     const speaker =
-      row.sender === "agent"
-        ? "You"
-        : row.sender === "user"
-          ? "The owner"
-          : `${row.isResult ? "Result from thread" : "Thread"} "${row.fromTitle ?? "a thread"}"`;
+      row.isQuestAnswer === 1
+        ? `Quest "${row.questAnswerTitle ?? row.fromTitle ?? "Quest"}"`
+        : row.sender === "agent"
+          ? "You"
+          : row.sender === "user"
+            ? "The owner"
+            : `${row.isResult ? "Result from thread" : "Thread"} "${row.fromTitle ?? "a thread"}"`;
     const images = (attachments.get(row.id) ?? []).map((file) => `image: ${file.name}`);
     return [`${speaker}: ${row.text}`, ...images].join("\n");
   });

@@ -16,6 +16,22 @@ import { Workspace } from "./workspaces.ts";
 export const CompanionFrameContext = Schema.Literals(["None", "Shared", "Outdated"]);
 export type CompanionFrameContext = typeof CompanionFrameContext.Type;
 
+/** The follow-up message a quest answer responds to (ADR 0033). */
+export const QuestAnswerTarget = Schema.Struct({
+  excerpt: Schema.String,
+  messageId: MessageId,
+});
+export type QuestAnswerTarget = typeof QuestAnswerTarget.Type;
+
+/** Metadata on a quest's answer posted into its Outpost or Borderlands channel (ADR 0033). */
+export const QuestAnswer = Schema.Struct({
+  /** The follow-up owner message this answer responds to, or null when answering the quest's opening request. */
+  answers: Schema.NullOr(QuestAnswerTarget),
+  missionId: MissionId,
+  title: Schema.String,
+});
+export type QuestAnswer = typeof QuestAnswer.Type;
+
 /** One message in a thread's conversation. */
 export const Message = Schema.Struct({
   /** The files attached to it, in the order the owner added them (message-attachments). */
@@ -49,6 +65,8 @@ export const Message = Schema.Struct({
   isResult: Schema.Boolean,
   /** The model that wrote an agent reply, as its harness named it (such as `claude-sonnet-5-5`); null when unreported. */
   model: Schema.NullOr(Schema.String),
+  /** Metadata when this message is a quest's settled answer posted to its channel (ADR 0033). */
+  questAnswer: Schema.optionalKey(Schema.NullOr(QuestAnswer)),
   /** Message this agent reply answers, when it creates an anchor. */
   replyToMessageId: Schema.optionalKey(Schema.NullOr(MessageId)),
   sender: SenderKind,

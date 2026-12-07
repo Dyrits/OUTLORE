@@ -28,6 +28,7 @@ import {
   SetAccountBudget,
   SwitchAtBudget,
 } from "./budgetRequests.ts";
+import { channelRequests } from "./channelRequests.ts";
 import { connectorRequests } from "./connectorRequests.ts";
 import { controlRequests } from "./controlRequests.ts";
 import { inboxRequests } from "./inboxRequests.ts";
@@ -115,6 +116,7 @@ export const Request = Schema.Union([
   ...outpostRequests,
   ...realmRequests,
   ...inboxRequests,
+  ...channelRequests,
   ...connectorRequests,
   ...threadAnchorRequests,
   ...vaultRequests,

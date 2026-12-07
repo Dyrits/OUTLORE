@@ -18,6 +18,7 @@ export const shortened = (title: string) => (title.length > 60 ? `${title.slice(
  */
 export function AgentReply({
   harness,
+  header,
   isDraft = false,
   label,
   messageId = null,
@@ -29,6 +30,8 @@ export function AgentReply({
   usage = null,
 }: {
   harness: HarnessName;
+  /** Optional one-line header above the sender row, such as a quest answer's link in a channel. */
+  header?: ReactNode;
   isDraft?: boolean;
   label: string;
   /** The message this reply is, which the owner can comment on; null for a draft, which is not a message yet. */
@@ -56,6 +59,7 @@ export function AgentReply({
           <View style={styles.medallion}>
             <ProviderMark harness={harness} size={20} />
           </View>
+          {header}
           <View style={styles.senderHeader}>
             <Text style={styles.senderName}>{label}</Text>
             {time !== null && <Text style={styles.senderTime}>{time}</Text>}

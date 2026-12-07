@@ -17,6 +17,7 @@ import { insertThreadLine, isRunnerChangedSince, isSessionOfThread } from "./han
 import { endTurn, failTurn } from "./lifecycle.ts";
 import { insertReply } from "./messaging.ts";
 import { deliverMessages, listThreadsWithPending } from "./pendingMessages.ts";
+import { answerRequests, releaseQuestAnswers } from "./questAnswers.ts";
 import { finishRitualRun } from "./rituals.ts";
 import { readThreadKind, threadKindRules } from "./threadKind.ts";
 import { type Admitted, isCurrentTurn } from "./turnAdmission.ts";
@@ -161,6 +162,10 @@ export const completeTurn = Effect.fnUntraced(function* (
   yield* touchMission(turn.missionId, now);
   // Spending is known at the turn's end: a reached budget stops the work under it.
   const halted = usage === null ? [] : yield* enforceBudgets(turn.missionId, threadId);
+  // A settled owner quest posts its latest reply once to its Outpost or Borderlands channel (ADR 0033).
+  if (!isInterrupted && kind === "quest" && scope.kind === "main") {
+    yield* answerRequests(turn.missionId);
+  }
   yield* resetBackupStep(threadId);
   return changed(null, {
     threadsToWake: yield* listThreadsWithPending(turn.missionId, threadId),
@@ -182,8 +187,9 @@ export const recordTurnFailure = Effect.fnUntraced(function* (
   const now = yield* Clock.currentTimeMillis;
   yield* sql`UPDATE turns SET status = 'failed', ended_at = ${now} WHERE id = ${turn.turnId}`;
   yield* sql`UPDATE messages SET delivered_turn_id = NULL WHERE delivered_turn_id = ${turn.turnId}`;
-  // What the turn was told of Companions' answers waits for the next turn; a Companion that failed says so.
+  // What the turn was told of Companions' and quests' answers waits for the next turn; a Companion that failed says so.
   yield* releaseContext(turn.turnId);
+  yield* releaseQuestAnswers(turn.turnId);
   const kind = yield* readThreadKind(threadId);
   const turnEnd = kind === null ? "none" : threadKindRules[kind].turnEnd;
   if (turnEnd === "answerExchanges") {

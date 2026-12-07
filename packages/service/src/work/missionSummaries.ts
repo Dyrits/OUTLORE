@@ -37,6 +37,7 @@ type MissionRow = {
   otherStates: string | null;
   threadCount: number;
   ending: MissionEnding | null;
+  isAnsweringChannel: number;
   isEmpty: number;
   isTitleByUser: number;
   isAskingDone: number;
@@ -86,6 +87,7 @@ const summaryOf = (row: MissionRow): MissionSummary => {
     consumption: consumptionOf(row),
     harness: row.harness,
     id: MissionId.make(row.id),
+    isAnsweringChannel: row.isAnsweringChannel === 1,
     isEmpty: row.isEmpty === 1,
     isTitleByUser: row.isTitleByUser === 1,
     lastActivityAt: row.lastActivityAt,
@@ -125,7 +127,7 @@ const missionRowsOf = (sql: SqlClient.SqlClient, where: Statement.Fragment) =>
         AND ${isNotArchivedErrandOf(sql)}) AS otherStates,
       (SELECT COUNT(*) FROM threads t WHERE t.mission_id = m.id AND ${isNotArchivedErrandOf(sql)}) AS threadCount,
       ${sql.literal(emptyQuestCondition("m.id"))} AS isEmpty,
-      m.ending, m.is_title_by_user AS isTitleByUser, m.is_asking_done AS isAskingDone,
+      m.ending, m.is_answering_channel AS isAnsweringChannel, m.is_title_by_user AS isTitleByUser, m.is_asking_done AS isAskingDone,
       ${sql.literal(consumptionColumns)},
       m.budget_cost AS budgetCost, m.budget_tokens AS budgetTokens, COALESCE(SUM(${sql.literal(costSum)}), 0) AS spentCost,
       COALESCE(SUM(${sql.literal(tokenSum)}), 0) AS spentTokens,

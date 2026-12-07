@@ -18,6 +18,7 @@ import {
 } from "../ui/questHeaderButtons";
 import { ErrandHeaderActions, hasErrandActions } from "./errandHeaderActions";
 import { headerIconTarget, MobileHeader } from "./mobileHeader";
+import { QuestAnswersMenuButton } from "./threadActions";
 import { ThreadTitle } from "./threadTitle";
 
 function RitualRunAction({
@@ -188,6 +189,7 @@ export function ThreadPaneHeader({
               )}
               {doneAction}
               {archiveAction}
+              {isOwnQuest && <QuestAnswersMenuButton client={client} mission={detail.mission} />}
               {errandActions}
               {ritualRunAction}
               {ritualRunAction !== null && chrome != null && <HeaderSeparator />}

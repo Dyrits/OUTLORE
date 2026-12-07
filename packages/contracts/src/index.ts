@@ -9,6 +9,7 @@ export * from "./attachmentRequests.ts";
 export * from "./attachments.ts";
 export * from "./budgetRequests.ts";
 export * from "./budgets.ts";
+export * from "./channelRequests.ts";
 export * from "./chronicle.ts";
 export * from "./companionMentions.ts";
 export * from "./companions.ts";
@@ -84,6 +85,7 @@ export {
   ReadThreadTree,
   RenameMission,
   ReopenMission,
+  SetQuestAnswers,
   StartEmptyQuest,
   StartMission,
 } from "./questRequests.ts";

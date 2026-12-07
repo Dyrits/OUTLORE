@@ -1,13 +1,20 @@
-import type { MissionDetail } from "@outlore/contracts";
-import { useState } from "react";
+import type { ChannelRequestItem, MissionDetail } from "@outlore/contracts";
+import { useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { makeThemedStyles } from "../foundation/theme";
+import {
+  type ChannelFeedItem,
+  channelRequestKeyOf,
+  isOpenChannelRequest,
+  mergeChannelFeed,
+  newestRequestAnnouncementOf,
+} from "./channelFeed";
+import { ChannelRequestCard, ChannelWaitingBar } from "./channelRequests";
 import { EntryView } from "./conversationEntries";
 import { ConversationFooter } from "./conversationFooter";
 import { ConversationSearchBar } from "./conversationSearchBar";
-import type { Entry } from "./entries";
 import type { useThreadConversation } from "./useThreadConversation";
 
 type Navigation = Pick<
@@ -20,16 +27,22 @@ type Conversation = ReturnType<typeof useThreadConversation>;
 /** The conversation list and its inverted footer, with navigation supplied by the host. */
 export function ConversationFeed({
   canRunCommands = true,
+  channelRequests = [],
   client,
   conversation,
+  isOffline = false,
   thread,
   workspacePath,
   ...navigation
 }: Navigation & {
   /** False in conversations with no composer (such as a Ritual's own history thread), hiding the Run button. */
   canRunCommands?: boolean;
+  /** Quest and errand request cards merged by time in a channel conversation (ADR 0033). */
+  channelRequests?: ReadonlyArray<ChannelRequestItem>;
   client: ServiceClient;
   conversation: Conversation;
+  /** Disables channel request buttons while the host connection is down. */
+  isOffline?: boolean;
   thread: Thread;
   workspacePath: string | null;
 }) {
@@ -38,37 +51,67 @@ export function ConversationFeed({
   const footer = <ConversationFooter draft={conversation.draft} thread={thread} />;
   const hasPendingMessages = conversation.entries.some((entry) => entry._tag === "LiveFooter");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const feedItems = mergeChannelFeed(conversation.entries, channelRequests);
+  const invertedFeed = [...feedItems].reverse();
+  const openRequests = channelRequests.filter(isOpenChannelRequest);
+  const oldestOpen = openRequests[0] ?? null;
+  const seenRequestKeys = useRef<Set<string> | null>(null);
+  const [announcement, setAnnouncement] = useState<string | null>(null);
+  useEffect(() => {
+    if (seenRequestKeys.current === null) {
+      seenRequestKeys.current = new Set(channelRequests.map(channelRequestKeyOf));
+      return;
+    }
+    const nextAnnouncement = newestRequestAnnouncementOf(seenRequestKeys.current, channelRequests);
+    for (const item of channelRequests) seenRequestKeys.current.add(channelRequestKeyOf(item));
+    if (nextAnnouncement !== null) setAnnouncement(nextAnnouncement);
+  }, [channelRequests]);
+  const listProps = conversation.followNewest.listPropsOf(
+    <View>
+      {!hasPendingMessages && footer}
+      {conversation.terminal.panel}
+    </View>,
+  );
+  const { data: _ignoredData, ref: _ignoredRef, ...sharedListProps } = listProps;
+  const channelListRef = useRef<FlatList<ChannelFeedItem>>(null);
+  const revealIndex = (index: number | null) => {
+    if (index !== null) channelListRef.current?.scrollToIndex({ animated: false, index, viewPosition: 0.5 });
+  };
   return (
     <View style={styles.flex}>
       {conversation.entries.some((entry) => entry._tag === "Message") && (
         <ConversationSearchBar
           entries={conversation.entries}
           onSelect={(match) => {
-            if (match !== null || selectedKey !== null) conversation.followNewest.reveal(match?.index ?? null);
+            if (match !== null || selectedKey !== null) revealIndex(match?.index ?? null);
             setSelectedKey(match?.key ?? null);
           }}
           selectedKey={selectedKey}
         />
       )}
-      <FlatList<Entry>
-        {...conversation.followNewest.listPropsOf(
-          <View>
-            {!hasPendingMessages && footer}
-            {conversation.terminal.panel}
-          </View>,
-        )}
+      <FlatList<ChannelFeedItem>
+        {...sharedListProps}
         contentContainerStyle={styles.feed}
+        data={invertedFeed}
         keyboardShouldPersistTaps="handled"
-        keyExtractor={(entry) => entry.key}
+        keyExtractor={(item) => item.key}
+        ref={channelListRef}
         renderItem={({ item }) =>
-          item._tag === "LiveFooter" ? (
+          item._tag === "ChannelRequest" ? (
+            <ChannelRequestCard
+              client={client}
+              isOffline={isOffline}
+              item={item.item}
+              onOpenMission={navigation.onOpenMission}
+            />
+          ) : item.entry._tag === "LiveFooter" ? (
             footer
           ) : (
             <View>
               <EntryView
                 {...navigation}
                 client={client}
-                entry={item}
+                entry={item.entry}
                 harness={thread.harness}
                 onRunCommand={canRunCommands ? conversation.runCommand : null}
                 skills={conversation.skills}
@@ -82,6 +125,18 @@ export function ConversationFeed({
         }
         style={styles.flex}
       />
+      {(openRequests.length > 0 || announcement !== null) && (
+        <ChannelWaitingBar
+          announcement={announcement}
+          onJumpToOldest={() => {
+            if (oldestOpen === null) return;
+            const targetKey = channelRequestKeyOf(oldestOpen);
+            const targetIndex = invertedFeed.findIndex((row) => row.key === targetKey);
+            if (targetIndex >= 0) revealIndex(targetIndex);
+          }}
+          waitingCount={openRequests.length}
+        />
+      )}
     </View>
   );
 }

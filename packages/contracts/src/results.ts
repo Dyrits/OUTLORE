@@ -3,6 +3,7 @@ import { SignInResult } from "./accountRequests.ts";
 import { FileDiff } from "./activities.ts";
 import { AttachmentCard, AttachmentContent } from "./attachments.ts";
 import { AccountBudget, BudgetWindow, PriceStatus } from "./budgets.ts";
+import { channelRequestResults } from "./channelRequests.ts";
 import { ChronicleItem } from "./chronicle.ts";
 import { CompanionChoice } from "./companionMentions.ts";
 import { connectorResults } from "./connectorRequests.ts";
@@ -58,6 +59,7 @@ export const Results = {
   ...outpostResults,
   ...realmResults,
   ...inboxResults,
+  ...channelRequestResults,
   ...connectorResults,
   ...threadAnchorResults,
   ...vaultResults,
@@ -163,6 +165,7 @@ export const Results = {
   SetAccountBudget: Schema.Null,
   SetMissionBudget: Schema.Null,
   SetPhoneTools: Schema.Null,
+  SetQuestAnswers: Schema.Null,
   SetRemoteAccess: RemoteAccessView,
   SetThreadBackups: Schema.Null,
   SetThreadPermissionMode: Schema.Null,

@@ -15,6 +15,8 @@ import { SentComments } from "./commentViews";
 import type { AnchoredReply, QuestLink } from "./entries";
 import { type CommandRunner, Markdown } from "./markdown";
 import { MessageActions } from "./messageActions";
+import { QuestAnswerHeader } from "./questAnswerHeader";
+import { isQuestAnswerMessage } from "./questAnswerRules";
 import { QuestReplyLine, ReplyLine } from "./replyLine";
 
 /** The small button at a card's top right corner that opens the quest or Ritual the card speaks of. */
@@ -134,12 +136,18 @@ export function MessageBubble({
       />
     ) : null;
   // A reply keeps the provider and model that wrote it, whatever the thread runs on now (thread-handover); a
-  // reply from before the harness was recorded is the thread's own.
-  if (message.sender === "agent") {
+  // reply from before the harness was recorded is the thread's own. A quest's settled answer draws the same way
+  // under a small header naming the quest (ADR 0033).
+  if (message.sender === "agent" || isQuestAnswerMessage(message)) {
     const writer = replyWriterOf(message, harness);
     return (
       <AgentReply
         harness={writer.harness}
+        header={
+          isQuestAnswerMessage(message) ? (
+            <QuestAnswerHeader answer={message.questAnswer} onOpenMission={onOpenMission} />
+          ) : undefined
+        }
         label={writer.label}
         messageId={message.id}
         onRunCommand={onRunCommand}

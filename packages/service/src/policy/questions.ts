@@ -1,28 +1,35 @@
 import { Choice, Question } from "@outlore/contracts";
 import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
+import { permissionReachOf } from "./permissions.ts";
 
 /** A stored row: the choices and answers are JSON text. */
-type QuestionRow = Omit<Question, "answers" | "choices"> & {
+type QuestionRow = Omit<Question, "answers" | "choices" | "reach"> & {
   readonly answers: string | null;
   readonly choices: string | null;
+  readonly workspaceName: string | null;
 };
 
 const decodeChoices = Schema.decodeUnknownSync(Schema.NullOr(Schema.Array(Choice)));
 const decodeAnswers = Schema.decodeUnknownSync(Question.fields.answers);
 
-const toQuestion = (row: QuestionRow): Question => ({
-  ...row,
-  answers: row.answers === null ? null : decodeAnswers(JSON.parse(row.answers)),
-  choices: row.choices === null ? null : decodeChoices(JSON.parse(row.choices)),
-});
+const toQuestion = ({ workspaceName, ...row }: QuestionRow): Question => {
+  const choices = row.choices === null ? null : decodeChoices(JSON.parse(row.choices));
+  return {
+    ...row,
+    answers: row.answers === null ? null : decodeAnswers(JSON.parse(row.answers)),
+    choices,
+    reach: permissionReachOf(workspaceName, row.pattern, row.permission, choices),
+  };
+};
 
-// Every read joins the quest and thread titles, which a question shows outside its thread.
+// Every read joins the quest, thread, and workspace names, which a question shows outside its thread.
 const selectQuestions = (sql: SqlClient.SqlClient) => sql`
   SELECT q.id, q.mission_id AS missionId, m.title AS missionTitle, q.thread_id AS threadId, t.title AS threadTitle, q.source,
     q.summary, q.details, q.pattern, q.permission, q.asked_at AS askedAt, q.outcome, q.message, q.device,
-    q.resolved_at AS resolvedAt, q.choices, q.answers
-  FROM questions q JOIN missions m ON m.id = q.mission_id JOIN threads t ON t.id = q.thread_id`;
+    q.resolved_at AS resolvedAt, q.choices, q.answers, w.name AS workspaceName
+  FROM questions q JOIN missions m ON m.id = q.mission_id JOIN threads t ON t.id = q.thread_id
+    LEFT JOIN workspaces w ON w.id = t.workspace_id`;
 
 /** A thread's questions, open and recorded, in the order asked. */
 export const listThreadQuestions = Effect.fnUntraced(function* (threadId: string) {

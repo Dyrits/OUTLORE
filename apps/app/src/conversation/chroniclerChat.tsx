@@ -76,6 +76,15 @@ export function ChroniclerChat({
     missionId: place.missionId,
     threadId: null,
   });
+  const activeRealmId = detail?.mission.realmId ?? realms.activeRealmId;
+  const { data: channelRequestsView, error: channelRequestsError } = useServiceQuery(
+    client,
+    channel === undefined || activeRealmId === null
+      ? null
+      : { _tag: "ReadChannelRequests", outpostId: channel.id, realmId: activeRealmId },
+  );
+  const channelRequests = channelRequestsView?.items ?? [];
+  const isOffline = error !== null || channelRequestsError !== null;
   const target = useContext(ChronicleTargetContext);
   const matchingTarget = target !== null && matchesThread(target, place.threadId, true) ? target : null;
   useEffect(() => {
@@ -222,7 +231,7 @@ export function ChroniclerChat({
             )}
             conversation={conversation}
             feed={
-              entries.length === 0 && draft === "" && terminal.panel === null ? (
+              entries.length === 0 && channelRequests.length === 0 && draft === "" && terminal.panel === null ? (
                 <View style={local.empty}>
                   <Text style={local.emptyTitle}>Tell Chronicler what you need.</Text>
                   <Text style={local.emptyText}>
@@ -233,8 +242,10 @@ export function ChroniclerChat({
               ) : (
                 <ConversationFeed
                   channel={channel}
+                  channelRequests={channelRequests}
                   client={client}
                   conversation={conversation}
+                  isOffline={isOffline}
                   onOpenMission={onOpenMission}
                   onSelectThread={() => {}}
                   thread={thread}

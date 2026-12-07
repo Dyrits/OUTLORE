@@ -39,6 +39,7 @@ export const queryTopics = {
   ReadAccountBudgets: ["spend"],
   ReadAttachment: [],
   ReadBudget: ["spend"],
+  ReadChannelRequests: ["work"],
   ReadChronicle: ["work"],
   ReadConnectorChoices: [],
   ReadDictation: [],

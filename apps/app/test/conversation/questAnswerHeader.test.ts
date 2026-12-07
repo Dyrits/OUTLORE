@@ -1,0 +1,67 @@
+import { MessageId, MissionId, type MissionSummary, type QuestAnswer } from "@outlore/contracts";
+import { describe, expect, it } from "vitest";
+import {
+  isQuestAnswerMessage,
+  questAnswerHeaderOf,
+  sendAnswersSwitchOf,
+} from "../../src/conversation/questAnswerRules";
+
+// Task 31: quest answer header formatting and the per-quest "Send answers to the Outpost" switch rules.
+
+describe("quest answer header and switch rules", () => {
+  it("formats a plain quest answer header without a follow-up excerpt", () => {
+    const answer: QuestAnswer = {
+      answers: null,
+      missionId: MissionId.make("m-1"),
+      title: "Fix deploy",
+    };
+    expect(questAnswerHeaderOf(answer)).toEqual({
+      followUp: null,
+      missionId: MissionId.make("m-1"),
+      title: "Fix deploy",
+    });
+  });
+
+  it("formats a follow-up quest answer header with its excerpt and target message id", () => {
+    const answer: QuestAnswer = {
+      answers: { excerpt: "Check the logs too", messageId: MessageId.make("msg-9") },
+      missionId: MissionId.make("m-1"),
+      title: "Fix deploy",
+    };
+    expect(questAnswerHeaderOf(answer)).toEqual({
+      followUp: {
+        excerpt: "Check the logs too",
+        label: ' · answers "Check the logs too"',
+        messageId: MessageId.make("msg-9"),
+      },
+      missionId: MissionId.make("m-1"),
+      title: "Fix deploy",
+    });
+  });
+
+  it("identifies quest answer messages and derives the per-quest switch visibility and default", () => {
+    expect(isQuestAnswerMessage({})).toBe(false);
+    expect(isQuestAnswerMessage({ questAnswer: null })).toBe(false);
+    expect(
+      isQuestAnswerMessage({
+        questAnswer: { answers: null, missionId: MissionId.make("m-1"), title: "Quest" },
+      }),
+    ).toBe(true);
+
+    const openQuest = { ritual: null, state: "Resting" } as Pick<
+      MissionSummary,
+      "isAnsweringChannel" | "ritual" | "state"
+    >;
+    expect(sendAnswersSwitchOf(openQuest)).toEqual({
+      isOn: true,
+      isVisible: true,
+      label: "Send answers to the Outpost",
+    });
+    expect(sendAnswersSwitchOf({ ...openQuest, isAnsweringChannel: false })).toEqual({
+      isOn: false,
+      isVisible: true,
+      label: "Send answers to the Outpost",
+    });
+    expect(sendAnswersSwitchOf({ ...openQuest, state: "Archived" }).isVisible).toBe(false);
+  });
+});
