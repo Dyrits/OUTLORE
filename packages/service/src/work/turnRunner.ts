@@ -100,6 +100,8 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
     turn: Admitted,
     awaitSettlement: Effect.Effect<void>,
   ): Effect.fn.Return<true | null | undefined, unknown> {
+    // Bound first, before any setup step: a harness change after this point abandons what the turn reports, even if the thread later returns to this harness.
+    const backgroundEpoch = dependencies.backgroundWork.epochOf(threadId);
     if (!(yield* isCurrent(turn.turnId))) return;
     const removed = yield* local(removedAccountReasonOf(turn));
     if (removed !== null) {
@@ -118,8 +120,6 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
         ? yield* local(readConversationSoFar(threadId, turn.turnId, turn.model))
         : (interrupted?.text ?? null);
     const mcpUrl = yield* endpoints.urlFor(threadId);
-    // Background work this turn reports belongs to the epoch it began in: a harness change since abandons it, even if the thread later returns to this harness.
-    const backgroundEpoch = dependencies.backgroundWork.epochOf(threadId);
     const onEvent = (event: HarnessEvent) =>
       Match.valueTags(event, {
         Background: (background) =>
