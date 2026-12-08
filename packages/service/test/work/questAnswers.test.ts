@@ -16,7 +16,7 @@ import {
   readUnreadQuestAnswers,
   releaseQuestAnswers,
 } from "../../src/work/questAnswers.ts";
-import { call, read, settle } from "../fixtures/service.ts";
+import { call, open, read, settle } from "../fixtures/service.ts";
 
 // Tasks 29 & 30: settled quest answers posted once to the channel, read-mark sync, and channel Companion context.
 
@@ -173,6 +173,27 @@ describe("posting settled quest answers to the channel", () => {
       const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: defaultRealmId });
       const answers = questAnswersIn((yield* read(borderlands.missionId)).messages);
       expect(answers).toHaveLength(1);
+    }).pipe(Effect.provide(live())),
+  );
+
+  it.live("posts the quest's answer once when an errand that reported ends its turn after the quest replied", () =>
+    Effect.gen(function* () {
+      const started = yield* start("wait 600");
+      yield* settle(started.missionId, (detail) => detail.thread.state === "Underway");
+      // The errand reports at once, waking the quest, and its own turn ends well after the quest has replied.
+      const report = `call report_result ${JSON.stringify({ journal: "done", result: "Errand done" })}`;
+      const errand = yield* open(started.threadId, `${report}\nwait 1500`);
+      // Fulfilled is written when the errand's turn ends.
+      const quest = yield* settle(
+        started.missionId,
+        (detail) =>
+          isRestingWithReplies(1)(detail) &&
+          detail.threads.find((thread) => thread.id === errand.threadId)?.state === "Fulfilled",
+      );
+      const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: defaultRealmId });
+      const answers = questAnswersIn((yield* read(borderlands.missionId)).messages);
+      expect(answers).toHaveLength(1);
+      expect(answers[0]?.text).toBe(quest.messages.filter((message) => message.sender === "agent").at(-1)?.text);
     }).pipe(Effect.provide(live())),
   );
 });
