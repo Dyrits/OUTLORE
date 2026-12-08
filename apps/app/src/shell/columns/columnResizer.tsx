@@ -56,6 +56,6 @@ export function ColumnResizer({
 }
 
 const local = StyleSheet.create({
-  // Below straddling notches (zIndex 2), so presses on a notch icon reach the notch while the rest of the edge drags.
+  // Below straddling notches (zIndex 2, their slot unstacked), so presses on a notch reach it while the rest of the edge drags.
   resizer: { bottom: 0, position: "absolute", top: 0, width: 8, zIndex: 1 },
 });
