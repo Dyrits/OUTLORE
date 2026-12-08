@@ -92,15 +92,16 @@ function openedToSaveOf(earlier: OutpostView, open: OpenedOfPlace, isOwned: bool
 
 /**
  * The errand a quest opens on: the last one its owner opened on this device, dropped when it is no longer one of the
- * quest's threads, so a vanished errand leaves the list to show.
+ * quest's threads or was archived, so a vanished or put-away errand leaves the list to show.
  */
 export function restoredErrandOf(
   view: OutpostView,
   questId: MissionId,
-  threadIds: ReadonlySet<string>,
+  threads: ReadonlyArray<{ readonly id: string; readonly isArchived?: boolean | undefined }>,
 ): ThreadId | null {
   const errand = view.errandByQuest[`${questId}`];
-  return errand !== undefined && threadIds.has(errand) ? ThreadId.make(errand) : null;
+  const isListed = threads.some((thread) => thread.id === errand && thread.isArchived !== true);
+  return errand !== undefined && isListed ? ThreadId.make(errand) : null;
 }
 
 /** What a place shows of the quest and errand open in it, and of its tabs, when its view is saved. */
