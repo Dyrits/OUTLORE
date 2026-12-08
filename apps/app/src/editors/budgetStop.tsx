@@ -10,10 +10,12 @@ import { useServiceQuery } from "../foundation/useServiceQuery";
 /** The quick raises of an account's budget: +25%, +50%, and double, as the quest's budget offers them (budget-control). */
 function AccountRaises({
   client,
+  isDisabled,
   onError,
   stop,
 }: {
   client: ServiceClient;
+  isDisabled: boolean;
   onError: (message: string | null) => void;
   stop: BudgetStop;
 }) {
@@ -32,6 +34,7 @@ function AccountRaises({
     <>
       {raises.map(([label, factor]) => (
         <Pressable
+          disabled={isDisabled}
           key={label}
           onPress={() =>
             client
@@ -60,10 +63,13 @@ function AccountRaises({
 /** The reached-budget question: Raise budget opens the budget window; Stop (or Stop all) keeps the threads stopped. */
 export function BudgetStopCard({
   client,
+  isDisabled = false,
   stop,
   onRaise,
 }: {
   client: ServiceClient;
+  /** Disables the card's answers while the host link is down (Task 33). */
+  isDisabled?: boolean;
   stop: BudgetStop;
   onRaise: () => void;
 }) {
@@ -88,18 +94,23 @@ export function BudgetStopCard({
       <Text style={styles.muted}>Reached {timeOf(stop.reachedAt)}</Text>
       <View style={styles.chips}>
         {isAccount ? (
-          <AccountRaises client={client} onError={setError} stop={stop} />
+          <AccountRaises client={client} isDisabled={isDisabled} onError={setError} stop={stop} />
         ) : (
-          <Pressable onPress={onRaise} style={[styles.answer, styles.answerPrimary]}>
+          <Pressable disabled={isDisabled} onPress={onRaise} style={[styles.answer, styles.answerPrimary]}>
             <Text style={[styles.answerText, styles.answerTextPrimary]}>Raise budget</Text>
           </Pressable>
         )}
         {isAccount && (
-          <Pressable onPress={() => answer({ _tag: "SwitchAtBudget", stopId: stop.id })} style={styles.answer}>
+          <Pressable
+            disabled={isDisabled}
+            onPress={() => answer({ _tag: "SwitchAtBudget", stopId: stop.id })}
+            style={styles.answer}
+          >
             <Text style={styles.answerText}>Switch to a backup Companion</Text>
           </Pressable>
         )}
         <Pressable
+          disabled={isDisabled}
           onPress={() =>
             client.request({ _tag: "StopAtBudget", stopId: stop.id }).then(
               () => setError(null),

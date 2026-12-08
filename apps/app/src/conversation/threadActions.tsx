@@ -77,7 +77,16 @@ export function DeleteThreadAction({
 }
 
 /** Each chatter pause offers the owner's two choices in either participant's conversation. */
-export function ChatterNotices({ client, notices }: { client: ServiceClient; notices: ReadonlyArray<ChatterNotice> }) {
+export function ChatterNotices({
+  client,
+  isDisabled = false,
+  notices,
+}: {
+  client: ServiceClient;
+  /** Disables the two choices while the host link is down (Task 33). */
+  isDisabled?: boolean;
+  notices: ReadonlyArray<ChatterNotice>;
+}) {
   const styles = useStyles();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
@@ -101,10 +110,10 @@ export function ChatterNotices({ client, notices }: { client: ServiceClient; not
             {notice.firstTitle} and {notice.secondTitle} exchanged {notice.count} messages without you
           </Text>
           <View style={styles.inlineRow}>
-            <Pressable disabled={pending !== null} onPress={() => decide(notice.id, "Continue")}>
+            <Pressable disabled={isDisabled || pending !== null} onPress={() => decide(notice.id, "Continue")}>
               <Text style={styles.link}>Let them continue</Text>
             </Pressable>
-            <Pressable disabled={pending !== null} onPress={() => decide(notice.id, "Stop")}>
+            <Pressable disabled={isDisabled || pending !== null} onPress={() => decide(notice.id, "Stop")}>
               <Text style={styles.link}>Stop both</Text>
             </Pressable>
           </View>
