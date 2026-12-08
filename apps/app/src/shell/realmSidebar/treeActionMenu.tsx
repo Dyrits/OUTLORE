@@ -1,6 +1,8 @@
 import { Pressable, Text, View } from "react-native";
 import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
+import { useFocusReturn } from "./useFocusReturn";
+import { useMenuKeys } from "./useMenuKeys";
 
 /** One item in a sidebar tree inline menu. */
 export type TreeActionItem = {
@@ -43,15 +45,23 @@ const useMenuStyles = makeThemedStyles((colors, { fonts, radii }) => ({
 export function TreeActionMenu({ accessibilityLabel, items, title }: Props) {
   const { colors } = useTheme();
   const styles = useMenuStyles();
+  // Declared before the menu's keys, so it notes the control that opened the menu before the focus moves in.
+  const { frameRef, returnFocus } = useFocusReturn(accessibilityLabel);
+  const entryRef = useMenuKeys();
   return (
-    <View accessibilityLabel={accessibilityLabel} accessibilityRole="menu" style={styles.menu}>
+    <View accessibilityLabel={accessibilityLabel} accessibilityRole="menu" ref={frameRef} style={styles.menu}>
       {title !== undefined && <Text style={styles.title}>{title}</Text>}
-      {items.map((item) => (
+      {items.map((item, index) => (
         <Pressable
           accessibilityLabel={item.accessibilityLabel}
           accessibilityRole="menuitem"
           key={item.key}
-          onPress={item.onPress}
+          onPress={() => {
+            // The chosen entry leaves with the menu, which would drop the focus to the page.
+            returnFocus();
+            item.onPress();
+          }}
+          ref={entryRef(index)}
           style={(state) => [styles.item, handCursor, isHovered(state) && { backgroundColor: colors.controlHover }]}
         >
           <Text numberOfLines={1} style={styles.itemText}>
