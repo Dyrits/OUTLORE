@@ -16,8 +16,14 @@ describe("the link to a paired host", () => {
   });
 
   it("names the path of the link that updates a host of another release", () => {
-    expect(hostEndpointOf("ws://127.0.0.1:5123/?token=abc", "7f0c-12", true)).toBe(
+    expect(hostEndpointOf("ws://127.0.0.1:5123/?token=abc", "7f0c-12", "update")).toBe(
       "ws://127.0.0.1:5123/host/7f0c-12/update?token=abc",
+    );
+  });
+
+  it("names the path of the watch link, which asks a host only how much its Realms need the owner", () => {
+    expect(hostEndpointOf("ws://127.0.0.1:5123/?token=abc", "7f0c-12", "watch")).toBe(
+      "ws://127.0.0.1:5123/host/7f0c-12/watch?token=abc",
     );
   });
 

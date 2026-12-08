@@ -19,6 +19,17 @@ const sameToken = (given: string | null, expected: string) => {
 const tokenOf = (request: IncomingMessage) => new URL(request.url ?? "/", "http://127.0.0.1").searchParams.get("token");
 
 /**
+ * What a link to a paired host is asked to be, by the last part of its loopback path: `/host/<id>/update` keeps the
+ * link to a host of another release, where the plain one would end with the release mismatch, for the link that updates
+ * it; `/host/<id>/watch` is a watch link (realm-workspaces, Batch 5), on the relay alone and pinging it slowly.
+ */
+const bridgeOptionsOf = (kind: string | undefined): ResumeOptions => {
+  if (kind === "update") return { shouldAcceptOtherRelease: true };
+  if (kind === "watch") return { isWatching: true };
+  return {};
+};
+
+/**
  * Serves the owner on one loopback WebSocket. The per-launch token in the
  * connection URL is the owner's credential; any other connection is refused.
  */
@@ -112,13 +123,11 @@ export const serveLoopback = (options: {
     };
 
     wss.on("connection", (socket, request) => {
-      const hostPath = /^\/host\/([A-Za-z0-9-]+)(\/update)?$/.exec(
+      const hostPath = /^\/host\/([A-Za-z0-9-]+)(?:\/(update|watch))?$/.exec(
         new URL(request.url ?? "/", "http://127.0.0.1").pathname,
       );
       if (hostPath?.[1] !== undefined) {
-        // `/host/<id>/update` is the link that updates a host of another release: it keeps that link where the plain one
-        // would end with the release mismatch.
-        bridgeToHost(socket, hostPath[1], hostPath[2] === undefined ? {} : { shouldAcceptOtherRelease: true });
+        bridgeToHost(socket, hostPath[1], bridgeOptionsOf(hostPath[2]));
         return;
       }
       const screen = openScreen({

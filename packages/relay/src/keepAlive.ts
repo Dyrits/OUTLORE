@@ -3,6 +3,12 @@ import { Deferred, Effect, Fiber } from "effect";
 /** A text frame the relay answers without waking its room: it keeps a path through a mobile network or a NAT open. */
 export const keepAliveMillis = 25_000;
 
+/**
+ * How often a watch link pings (realm-workspaces, Batch 5, ADR 0034): it only learns how much another host's Realms need
+ * the owner, so it keeps its path open at a fifth of a full link's cost to the shared relay (ADR 0016).
+ */
+export const watchKeepAliveMillis = 120_000;
+
 /** How long a scheduled ping waits for a pong or any frame before treating the socket as half-open and closing it. */
 export const pongTimeoutMillis = 10_000;
 
@@ -19,10 +25,15 @@ export type KeepAliveSocket = Pick<WebSocket, "addEventListener" | "readyState" 
 };
 
 /**
- * Runs periodic ping/pong liveness checks on an open relay socket and exposes `probe` to check liveness immediately.
- * A half-open socket that stops answering is reported through `onTimeout` and closed right away instead of hanging.
+ * Runs periodic ping/pong liveness checks on an open relay socket, one every `intervalMillis`, and exposes `probe` to
+ * check liveness immediately. A half-open socket that stops answering is reported through `onTimeout` and closed right
+ * away instead of hanging.
  */
-export const createKeepAlive = (socket: KeepAliveSocket, onTimeout?: () => void) => {
+export const createKeepAlive = (
+  socket: KeepAliveSocket,
+  onTimeout?: () => void,
+  intervalMillis: number = keepAliveMillis,
+) => {
   let wake: (() => void) | null = null;
   let isProbePending = false;
   let pong: (() => void) | null = null;
@@ -69,7 +80,7 @@ export const createKeepAlive = (socket: KeepAliveSocket, onTimeout?: () => void)
       return Effect.sync(() => {
         wake = null;
       });
-    }).pipe(Effect.raceFirst(Effect.sleep(keepAliveMillis)));
+    }).pipe(Effect.raceFirst(Effect.sleep(intervalMillis)));
 
     const pingAndWaitPong = Effect.gen(function* () {
       const isProbe = isProbePending;

@@ -167,7 +167,7 @@ export interface ClientConnection {
 }
 
 /** The client's side of an open socket. */
-const clientConnectionOf = (socket: WebSocket) => {
+const clientConnectionOf = (socket: WebSocket, keepAliveMillis: number | undefined) => {
   const messages: Array<(data: Uint8Array) => void> = [];
   const closed: Array<() => void> = [];
   const early: Uint8Array[] = [];
@@ -179,7 +179,7 @@ const clientConnectionOf = (socket: WebSocket) => {
     code = endCode;
     for (const listener of closed) listener();
   };
-  const alive = createKeepAlive(socket, () => end(1006));
+  const alive = createKeepAlive(socket, () => end(1006), keepAliveMillis);
 
   socket.addEventListener("message", (event) => {
     if (typeof event.data === "string") {
@@ -249,11 +249,16 @@ export const connectHost = Effect.fnUntraced(function* (options: {
 
 /**
  * Connects to the host of `room` as a client; the relay closes it with `closeCodes.hostOffline` if no host is there.
- * An unreachable relay is the typed failure. The keep-alive runs until the socket closes.
+ * An unreachable relay is the typed failure. The keep-alive runs until the socket closes, pinging every
+ * `keepAliveMillis` (25 s unless a watch link asks for its slower pace).
  */
-export const connectClient = Effect.fnUntraced(function* (options: { relayOrigin: string; room: string }) {
+export const connectClient = Effect.fnUntraced(function* (options: {
+  keepAliveMillis?: number;
+  relayOrigin: string;
+  room: string;
+}) {
   const socket = yield* open(socketUrl(options.relayOrigin, options.room, { role: "client" }));
-  const { connection, keepAliveEffect } = clientConnectionOf(socket);
+  const { connection, keepAliveEffect } = clientConnectionOf(socket, options.keepAliveMillis);
   yield* Effect.forkDetach(keepAliveEffect);
   return connection;
 });

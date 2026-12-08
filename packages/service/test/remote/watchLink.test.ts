@@ -50,4 +50,25 @@ describe("watching a paired host through the relay", () => {
       }),
     ),
   );
+
+  it.live("opens the desktop's watch link on its own loopback path and watches through it", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const world = yield* makeWorld();
+        yield* world.allowPairing;
+        const host = yield* world.pair(yield* world.newCode());
+        const link = yield* world.watch(host.id);
+        expect(yield* world.ask(link, "1", { _tag: "WatchRealms" })).toMatchObject({
+          _tag: "Success",
+          value: { realms: [{ id: "iskios", needsOwner: 0 }] },
+        });
+        expect(yield* world.ask(link, "2", { _tag: "ReadHostName" })).toMatchObject({
+          _tag: "Failure",
+          error: { kind: "AccessRefused" },
+        });
+        expect((yield* world.accessOf()).devices).toMatchObject([{ isConnected: true, isDirect: false }]);
+        link.socket.close();
+      }),
+    ),
+  );
 });

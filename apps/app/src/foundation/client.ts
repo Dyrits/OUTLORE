@@ -13,7 +13,7 @@ import {
 import { Schema } from "effect";
 import type { DesktopBridge } from "./desktopBridge";
 import { advanceHostLink, initialHostLink } from "./hostStatus";
-import { hostEndpointOf, linkFailureOf, retryDelayOf } from "./hosts";
+import { type HostLinkKind, hostEndpointOf, linkFailureOf, retryDelayOf } from "./hosts";
 import { RequestSharing, requestKeyOf } from "./requestSharing";
 import { type OpenTransport, socketTransport, type Transport } from "./transport";
 
@@ -52,14 +52,14 @@ export class ServiceClient {
   ) {}
 
   /**
-   * Connects to the local service, or to a paired host's service through it. `isForUpdate` connects to a host of another
-   * release, for the two requests that update it (app-updates).
+   * Connects to the local service, or to a paired host's service through it. An `update` link connects to a host of
+   * another release, for the two requests that update it (app-updates); a `watch` link only watches its Realms.
    */
-  static async connect(hostId: string | null = null, isForUpdate = false): Promise<ServiceClient> {
+  static async connect(hostId: string | null = null, kind: HostLinkKind = "full"): Promise<ServiceClient> {
     if (window.outlore === undefined) return Promise.reject(new Error("Open Outlore through the desktop app."));
     const endpoint = await window.outlore.endpoint();
     return ServiceClient.connectThrough(
-      socketTransport(hostId === null ? endpoint : hostEndpointOf(endpoint, hostId, isForUpdate)),
+      socketTransport(hostId === null ? endpoint : hostEndpointOf(endpoint, hostId, kind)),
       hostId,
     );
   }

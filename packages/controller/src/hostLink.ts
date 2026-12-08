@@ -15,7 +15,7 @@ import {
   runDeviceUpgrade,
   type SecureChannel,
 } from "@outlore/channel";
-import { connectClient } from "@outlore/relay/browser";
+import { connectClient, watchKeepAliveMillis } from "@outlore/relay/browser";
 import { Clock, Deferred, Effect, type Fiber } from "effect";
 import type { HostLinkRecord, PairedHostStore } from "./hostStore.ts";
 import {
@@ -97,14 +97,21 @@ const tapChannel = (channel: SecureChannel) => {
 
 type Hello = Parameters<typeof encodeClientHello>[0];
 
-/** Opens the secure channel to a host, saying who this controller is with `hello`, and reads its answer. The relay connection and the channel close when the fiber is interrupted or anything below fails; once the answer is read, the caller owns the channel. */
+/**
+ * Opens the secure channel to a host, saying who this controller is with `hello`, and reads its answer. The relay
+ * connection and the channel close when the fiber is interrupted or anything below fails; once the answer is read, the
+ * caller owns the channel. A watch link pings the relay at its slower pace.
+ */
 const openToHost = Effect.fnUntraced(function* (
   link: Omit<HostLinkRecord, "deviceId" | "deviceToken" | "hostName">,
   hello: Hello,
+  isWatching = false,
 ) {
-  const connection = yield* connectClient({ relayOrigin: link.relayOrigin, room: link.room }).pipe(
-    Effect.mapError(() => new LinkFailure("couldNotOpen", linkTexts.unreachable)),
-  );
+  const connection = yield* connectClient({
+    ...(isWatching ? { keepAliveMillis: watchKeepAliveMillis } : {}),
+    relayOrigin: link.relayOrigin,
+    room: link.room,
+  }).pipe(Effect.mapError(() => new LinkFailure("couldNotOpen", linkTexts.unreachable)));
   const secure = yield* openInitiator(connection.carrier, link.hostPublicKey, roomPrologue(link.room), {
     handshakeTimeoutMs: linkMillis,
   }).pipe(
@@ -212,6 +219,11 @@ export type ResumeOptions = {
    * it (app-updates, Updating a host from a paired device): it sends the two requests about updating and nothing else.
    */
   readonly shouldAcceptOtherRelease?: boolean;
+  /**
+   * Open a watch link (realm-workspaces, Batch 5, ADR 0034): it asks the host only how much its Realms need the owner,
+   * so it stays on the relay with no direct channel and pings it every 120 s instead of every 25 s.
+   */
+  readonly isWatching?: boolean;
 };
 
 /** Opens a link to a kept host: the secure channel, resumed, or the reason it could not be. */
@@ -225,11 +237,12 @@ export const resumeHost = Effect.fnUntraced(function* (
   if (stored === null) {
     return yield* new LinkFailure("noSuchHost", `This ${controllerWords[settings.kind].self} has no such host.`);
   }
-  const { channel, listen, probe, reply } = yield* openToHost(stored, {
-    deviceId: stored.deviceId,
-    t: "resume",
-    token: stored.deviceToken,
-  });
+  const isWatching = options.isWatching === true;
+  const { channel, listen, probe, reply } = yield* openToHost(
+    stored,
+    { deviceId: stored.deviceId, t: "resume", token: stored.deviceToken },
+    isWatching,
+  );
   // From here the channel closes unless the link is handed over: on a refusal, another release, a failed store, or
   // an interruption (the owning fiber was canceled).
   return yield* Effect.gen(function* () {
@@ -241,8 +254,10 @@ export const resumeHost = Effect.fnUntraced(function* (
     if (mismatch !== null && options.shouldAcceptOtherRelease !== true) {
       return yield* new LinkFailure("otherRelease", mismatch);
     }
-    // Only a host of this very release is known to speak frames and to make direct channels.
-    if (mismatch === null && settings.direct !== undefined) yield* startUpgrade(channel, stored, settings.direct);
+    // Only a host of this very release is known to speak frames and to make direct channels; a watch link wants none.
+    if (mismatch === null && settings.direct !== undefined && !isWatching) {
+      yield* startUpgrade(channel, stored, settings.direct);
+    }
     // Noting the answer may take a while (the service writes it to its database); `listen` keeps what arrives meanwhile.
     const now = yield* Clock.currentTimeMillis;
     yield* Effect.tryPromise({ catch: linkFailureOf, try: () => store.touch(hostId, reply.hostName, now) });

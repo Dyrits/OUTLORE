@@ -4,6 +4,7 @@ import { TestClock } from "effect/testing";
 import { afterEach, beforeEach, describe, expect, vi } from "vitest";
 import { WebSocketServer } from "ws";
 import { connectClient as clientEffect, connectHost as hostEffect, keepAlive } from "../src/client.ts";
+import { watchKeepAliveMillis } from "../src/keepAlive.ts";
 import { closingFrame } from "../src/roomFrames.ts";
 import { claimProtocolOf, relayProtocol } from "../src/route.ts";
 import { room } from "./fixtures/wsClient.ts";
@@ -272,6 +273,30 @@ describe("keeping a connection alive", () => {
       yield* TestClock.adjust(100_000);
       yield* Effect.promise(() => new Promise((resolve) => setImmediate(resolve)));
       expect(pings).toEqual(["ping"]);
+    }),
+  );
+
+  it.effect("pings a watch link every 120 s, not every 25 s", () =>
+    Effect.gen(function* () {
+      const pings: string[] = [];
+      const relayOrigin = yield* Effect.promise(() =>
+        serve((socket) =>
+          socket.on("message", (data) => {
+            pings.push(data.toString());
+            socket.send("pong");
+          }),
+        ),
+      );
+      const connection = yield* clientEffect({ keepAliveMillis: watchKeepAliveMillis, relayOrigin, room });
+      yield* TestClock.adjust(25_000);
+      yield* TestClock.adjust(94_999);
+      yield* Effect.promise(() => new Promise((resolve) => setImmediate(resolve)));
+      expect(pings).toEqual([]);
+      yield* TestClock.adjust(1);
+      yield* pingsOf(pings, 1);
+      yield* TestClock.adjust(120_000);
+      yield* pingsOf(pings, 2);
+      connection.carrier.close();
     }),
   );
 

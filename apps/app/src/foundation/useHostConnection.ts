@@ -136,7 +136,7 @@ export function useHostConnection() {
       hostId === null
         ? Promise.reject(new Error("No host is selected."))
         : pairedHosts === null
-          ? ServiceClient.connect(hostId, true)
+          ? ServiceClient.connect(hostId, "update")
           : ServiceClient.connectThrough(
               openBrowserTransport(pairedHosts, hostId, pageSettings(), { shouldAcceptOtherRelease: true }),
               hostId,

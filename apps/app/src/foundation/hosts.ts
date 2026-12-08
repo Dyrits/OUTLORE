@@ -4,12 +4,19 @@
 import { hostLinkCodes } from "@outlore/controller";
 
 /**
- * The loopback server's address for the link to one paired host; the token and the port stay those of the window's.
- * `isForUpdate` names the link that updates a host of another release, which the plain link would end.
+ * What a link to a paired host is for: the window's full link, the link that updates a host of another release (which
+ * the full link would end), or a watch link that asks the host only how much its Realms need the owner (realm-workspaces,
+ * Batch 5).
  */
-export const hostEndpointOf = (endpoint: string, hostId: string, isForUpdate = false) => {
+export type HostLinkKind = "full" | "update" | "watch";
+
+/** The last part of each kind of link's loopback path. */
+const hostPathSuffixes = { full: "", update: "/update", watch: "/watch" } satisfies Record<HostLinkKind, string>;
+
+/** The loopback server's address for the link to one paired host; the token and the port stay those of the window's. */
+export const hostEndpointOf = (endpoint: string, hostId: string, kind: HostLinkKind = "full") => {
   const url = new URL(endpoint);
-  url.pathname = `/host/${hostId}${isForUpdate ? "/update" : ""}`;
+  url.pathname = `/host/${hostId}${hostPathSuffixes[kind]}`;
   return url.toString();
 };
 

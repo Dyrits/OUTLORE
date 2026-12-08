@@ -119,6 +119,8 @@ export const makeWorld = (options: { controllerRelay?: string; controllerRelease
     const pair = (code: string, deviceName = "Laptop") =>
       controller({ _tag: "AddHost", code, deviceName }) as Effect.Effect<{ id: string; name: string }, unknown>;
     const bridge = (hostId: string) => connect(`ws://127.0.0.1:${port}/host/${hostId}?token=${TOKEN}`);
+    /** The desktop's watch link to a host (realm-workspaces, Batch 5): its own loopback path, with no direct channel. */
+    const watch = (hostId: string) => connect(`ws://127.0.0.1:${port}/host/${hostId}/watch?token=${TOKEN}`);
     const ask = (link: Link, id: string, request: object) =>
       Effect.gen(function* () {
         link.socket.send(JSON.stringify({ id, request }));
@@ -144,6 +146,7 @@ export const makeWorld = (options: { controllerRelay?: string; controllerRelease
       open,
       pair,
       presence: HostPresence.pipe(Effect.provideContext(hostContext)),
+      watch,
     };
   });
 

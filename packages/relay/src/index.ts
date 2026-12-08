@@ -5,6 +5,7 @@ export {
   connectHost,
   type HostConnection,
 } from "./client.ts";
+export { watchKeepAliveMillis } from "./keepAlive.ts";
 export { type NodeRelay, NodeRelayFailure, type NodeRelayOptions, startNodeRelay } from "./nodeRelay.ts";
 export { closeCodes, closeWithReason, closingFrame, readClosingFrame } from "./roomFrames.ts";
 export { claimProtocolOf, legacyClaimUntil, relayProtocol } from "./route.ts";
