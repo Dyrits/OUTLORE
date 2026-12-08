@@ -14,7 +14,7 @@ export function Steps<T extends string>({
   accessibilityLabel: string;
   options: ReadonlyArray<T>;
   value: T;
-  /** The text under a stop, which may be left empty to keep the scale uncrowded. */
+  /** The text under a stop, which also names the stop. */
   label: (option: T) => string;
   /** A stop's full name for assistive technology; falls back to the text under it, or the option itself when empty. */
   valueLabel?: (option: T) => string;
