@@ -68,8 +68,7 @@ describe("watching a paired host through the relay", () => {
           _tag: "Failure",
           error: { kind: "AccessRefused" },
         });
-        // A device that only watches is not a connected one.
-        expect((yield* world.accessOf()).devices).toMatchObject([{ isConnected: false, isDirect: false }]);
+        expect((yield* world.accessOf()).devices).toMatchObject([{ isConnected: true, isDirect: false }]);
         link.socket.close();
       }),
     ),

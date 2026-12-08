@@ -34,7 +34,7 @@ export class HostPresence extends Context.Service<
     readonly statusChanges: Stream.Stream<RelayStatus>;
     /** Ends one device's connection and watch links, whichever it has. */
     readonly closeDevice: (deviceId: string) => void;
-    /** The devices with a full connection now; a device that only watches is left out. */
+    /** The devices connected now, by a full connection or by watching. */
     readonly connectedDevices: () => ReadonlySet<string>;
     /** The connected devices whose messages travel on a direct channel now. */
     readonly directDevices: () => ReadonlySet<string>;
@@ -120,7 +120,7 @@ export const hostPresenceLayer = Layer.effect(
       },
       closeAll,
       closeDevice,
-      connectedDevices: () => new Set(devices.keys()),
+      connectedDevices: () => new Set([...devices.keys(), ...watchLinks.values()]),
       directDevices: () => new Set([...paths].filter(([, path]) => path === "direct").map(([deviceId]) => deviceId)),
       generation: () => generation,
       onPoke: (listener: () => void) => {
