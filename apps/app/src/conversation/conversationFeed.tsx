@@ -11,6 +11,7 @@ import {
   mergeChannelFeed,
   newestRequestAnnouncementOf,
   outOfViewOpenRequestsOf,
+  type RequestBudget,
 } from "./channelFeed";
 import { ChannelRequestCard, ChannelWaitingBar } from "./channelRequests";
 import { EntryView } from "./conversationEntries";
@@ -23,6 +24,7 @@ type Navigation = Pick<
   "canOpenAside" | "channel" | "onOpenMission" | "onSelectThread"
 >;
 type Thread = MissionDetail["thread"];
+const ignore = () => {};
 type Conversation = ReturnType<typeof useThreadConversation>;
 
 /** The conversation list and its inverted footer, with navigation supplied by the host. */
@@ -33,6 +35,7 @@ export function ConversationFeed({
   conversation,
   isOffline = false,
   onOpenThread,
+  onRaiseBudget = ignore,
   thread,
   workspacePath,
   ...navigation
@@ -47,6 +50,8 @@ export function ConversationFeed({
   isOffline?: boolean;
   /** Opens a quest's specific errand when pressing an errand request card header. */
   onOpenThread?: ((missionId: MissionId, threadId: ThreadId) => void) | undefined;
+  /** Opens the budget editor a channel request card asks to raise; given wherever there are request cards. */
+  onRaiseBudget?: (budget: RequestBudget) => void;
   thread: Thread;
   workspacePath: string | null;
 }) {
@@ -121,6 +126,7 @@ export function ConversationFeed({
               item={item.item}
               onOpenMission={navigation.onOpenMission}
               {...(onOpenThread === undefined ? {} : { onOpenThread })}
+              onRaiseBudget={onRaiseBudget}
             />
           ) : item.entry._tag === "LiveFooter" ? (
             footer

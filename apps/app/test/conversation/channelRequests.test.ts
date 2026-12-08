@@ -1,4 +1,13 @@
-import { type ChannelRequestItem, MessageId, MissionId, type Question, QuestionId, ThreadId } from "@outlore/contracts";
+import {
+  type BudgetStop,
+  BudgetStopId,
+  type ChannelRequestItem,
+  MessageId,
+  MissionId,
+  type Question,
+  QuestionId,
+  ThreadId,
+} from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
 import {
   channelRequestKeyOf,
@@ -6,6 +15,7 @@ import {
   mergeChannelFeed,
   newestRequestAnnouncementOf,
   outOfViewOpenRequestsOf,
+  requestBudgetOf,
   requestOriginLabelOf,
   waitingButtonLabelOf,
 } from "../../src/conversation/channelFeed";
@@ -58,6 +68,39 @@ const makeMessageEntry = (id: string, at: number, text: string): Entry => ({
     threadId: ThreadId.make("t-chan"),
     usage: null,
   },
+});
+
+const budgetRequestOf = (scope: BudgetStop["scope"]) =>
+  ({
+    _tag: "BudgetStop",
+    at: 20,
+    budgetStop: {
+      account: null,
+      accountLabel: null,
+      id: BudgetStopId.make("stop-1"),
+      missionId: scope === "Mission" ? MissionId.make("m-1") : null,
+      missionTitle: scope === "Mission" ? "Ship release" : null,
+      reachedAt: 20,
+      scope,
+      threadId: ThreadId.make("t-2"),
+    },
+    errandTitle: "Deploy step",
+    missionId: MissionId.make("m-1"),
+    questTitle: "Ship release",
+    threadId: ThreadId.make("t-2"),
+  }) satisfies ChannelRequestItem;
+
+describe("channel budget requests", () => {
+  it("opens the quest's budget editor for a quest budget that was reached", () => {
+    expect(requestBudgetOf(budgetRequestOf("Mission"))).toEqual({
+      missionId: MissionId.make("m-1"),
+      title: "Budget · Ship release",
+    });
+  });
+
+  it("opens the global budget editor for a global budget that was reached", () => {
+    expect(requestBudgetOf(budgetRequestOf("Global"))).toEqual({ missionId: null, title: "Global budget" });
+  });
 });
 
 describe("channel feed and request card rules", () => {
