@@ -6,7 +6,7 @@ CHG-0986 to CHG-0992: tasks 44 and 46 to 57, built on `iterate/realm-columns` wi
 For the owner:
 
 1. The live checks of both proofs: the Crests and the dot on desktop and Android, and two paired computers.
-2. CodeRabbit's review of the pull request: nothing from it is fixed until asked.
+2. CodeRabbit's review of the pull request: its findings are not to be fixed until asked. To weigh before a release: a watch link counts as the device's connection (`remote/hostAuthentication.ts`, `remote/presence.ts`), so a second web window sharing the pairing and selecting another computer can close the first window's connection. Read in the code, not reproduced.
 3. Later: sort the themes and the Crests, after the next release.
 4. Decide: icon colors per theme on the desktop (not built).
 
