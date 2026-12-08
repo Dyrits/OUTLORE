@@ -14,3 +14,8 @@ export const subscribeConnectivityWake = (wake: () => void): (() => void) => {
     networkSubscription.remove();
   };
 };
+
+/** The phone app holds no watch link (realm-workspaces, Batch 5), so nothing follows whether it is hidden. */
+export const subscribeWindowHidden =
+  (_onChange: (isHidden: boolean) => void): (() => void) =>
+  () => {};

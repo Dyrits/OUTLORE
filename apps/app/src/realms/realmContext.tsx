@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useContext, useEffect, useRef, useSyncEx
 import type { ServiceClient } from "../foundation/client";
 import { type CardStorage, defaultRealmCard, deviceCardStorage } from "./realmCards";
 import { createRealmStore, type RealmContextValue, type RealmStore } from "./realmStore";
+import { type HostWatchSource, useHostWatch } from "./useHostWatch";
 
 // Active Realm context wrapping the plain-TS RealmStore (realm-workspaces, ADR 0030).
 
@@ -11,10 +12,12 @@ const defaultRealmContextValue: RealmContextValue = {
   activeRealmId: defaultRealmId,
   appearanceFailure: null,
   hasActiveRealmCard: false,
+  hostFailures: new Map(),
   isActiveRealmListed: false,
   isActiveRealmStandIn: false,
   isUnreachable: false,
   markActiveRealm: () => () => true,
+  needsOwner: new Map(),
   realms: [defaultRealmCard],
   rereadRealms: () => {},
   switchRealm: () => {},
@@ -41,6 +44,8 @@ export type RealmProviderProps =
       readonly readChosenHostId?: () => string | null;
       readonly storage?: CardStorage;
       readonly store?: undefined;
+      /** The window's hosts, for the watch links to every other paired host (realm-workspaces, Batch 5). */
+      readonly watch?: HostWatchSource | null;
     };
 
 /** Provides the active Realm, merged Realm cards across known hosts, and in-place or cross-host switching. */
@@ -80,6 +85,7 @@ export function RealmProvider(props: RealmProviderProps) {
   const knownHostKeys = props.store === undefined ? (props.knownHostKeys ?? null) : null;
   const onChooseHost = props.store === undefined ? props.onChooseHost : null;
   const readChosenHostId = props.store === undefined ? (props.readChosenHostId ?? null) : null;
+  useHostWatch(activeStore, props.store === undefined ? (props.watch ?? null) : null, hostId);
 
   useEffect(() => {
     if (externalStore !== undefined || onChooseHost === null) return;

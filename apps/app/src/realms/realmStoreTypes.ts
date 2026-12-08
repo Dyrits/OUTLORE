@@ -1,6 +1,7 @@
 import type { Realm, RealmId, RealmLook, RealmTheme } from "@outlore/contracts";
 import type { ServiceClient } from "../foundation/client";
 import { defaultRealmCard, hostKeyOf, mergeRealmCards, type RealmCard, realmKeyOf } from "./realmCards";
+import { needsOwnerOf, type RealmWatchUpdate, type WatchedHostsState } from "./realmWatchState";
 
 // Types and pure helpers for the Realm store (ADR 0030).
 
@@ -12,6 +13,8 @@ export type RealmContextValue = {
   readonly appearanceFailure: string | null;
   /** Whether a live or cached Realm card exists for the active host; false lets ThemeProvider keep its device fallback. */
   readonly hasActiveRealmCard: boolean;
+  /** Why each watched host that is not reached is not, by its host key; its Crests are dimmed (realm-workspaces, Batch 5). */
+  readonly hostFailures: ReadonlyMap<string, string>;
   /** Whether the connected host has listed the active Realm; until then it may stand in for the one remembered. */
   readonly isActiveRealmListed: boolean;
   /** Whether the Realm in view stands in for a remembered one this device holds no card of, until the host lists its Realms. */
@@ -19,6 +22,8 @@ export type RealmContextValue = {
   readonly isUnreachable: boolean;
   /** Notes the Realm in view and returns a check of whether it is in view, on the chosen host, when asked later. */
   readonly markActiveRealm: () => () => boolean;
+  /** How many items need the owner in each Realm of a watched host, by its card key; kept in memory only. */
+  readonly needsOwner: ReadonlyMap<string, number>;
   readonly realms: ReadonlyArray<RealmCard>;
   /** Asks the connected host for its Realms again, for a read it refused, which nothing else repeats. */
   readonly rereadRealms: () => void;
@@ -44,6 +49,8 @@ export type HostRealms = { readonly hostKey: string; readonly realms: ReadonlyAr
 
 /** Subscribable Realm store owned by RealmProvider and driven directly in tests. */
 export interface RealmStore {
+  /** Shows what a watch link learned of another host: its cards and counts, or that it is not reached and why. */
+  readonly applyWatch: (update: RealmWatchUpdate) => void;
   readonly dispose: () => void;
   readonly getSnapshot: () => RealmContextValue;
   readonly setConnection: (next: RealmStoreConnection) => void;
@@ -138,6 +145,17 @@ export const appearanceAfterFailure = (
   return confirmed === undefined ? liveRealms : replaceRealm(liveRealms, confirmed);
 };
 
+/** The live Realms of `hostKey` after its latest appearance update failed: the Realm restored from what the host confirmed. */
+export const liveAfterFailure = (
+  liveState: HostRealms | null,
+  confirmedState: HostRealms | null,
+  hostKey: string,
+  realmId: RealmId,
+): HostRealms | null => {
+  if (liveState?.hostKey !== hostKey || confirmedState?.hostKey !== hostKey) return liveState;
+  return { hostKey, realms: appearanceAfterFailure(liveState.realms, confirmedState.realms, realmId, true) };
+};
+
 /** Computes the immutable RealmContextValue snapshot for the store's current connection, cards, and active selections. */
 export function realmSnapshotOf(input: {
   readonly activeByHost: Readonly<Record<string, RealmId>>;
@@ -151,6 +169,7 @@ export function realmSnapshotOf(input: {
   readonly switchRealm: (card: RealmCard) => void;
   readonly updateActiveLook: (look: RealmLook) => void;
   readonly updateActiveTheme: (theme: RealmTheme) => void;
+  readonly watched: WatchedHostsState;
 }): RealmContextValue {
   const { connection } = input;
   const liveHostKey = hostKeyOf(connection.hostId);
@@ -178,10 +197,12 @@ export function realmSnapshotOf(input: {
     appearanceFailure:
       input.appearanceFailure?.realmKey === realmKeyOf(activeRealm) ? input.appearanceFailure.message : null,
     hasActiveRealmCard: matchedCard !== null,
+    hostFailures: input.watched.failures,
     isActiveRealmListed: input.liveRealms?.some((realm) => realm.id === activeRealm.id) ?? false,
     isActiveRealmStandIn: rememberedId !== null && rememberedCard === null && input.liveRealms === null,
     isUnreachable: !connection.isReachable || !activeRealm.isReachable,
     markActiveRealm: input.markActiveRealm,
+    needsOwner: needsOwnerOf(input.watched),
     realms,
     rereadRealms: input.rereadRealms,
     switchRealm: input.switchRealm,

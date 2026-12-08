@@ -72,6 +72,7 @@ export function App() {
       knownHostKeys={knownHostKeys}
       onChooseHost={hostMenu.onChoose}
       readChosenHostId={connection.readHostId}
+      watch={connection}
     >
       <RealmThemeBridge>
         <RealmCreationProvider>

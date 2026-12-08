@@ -109,8 +109,11 @@ const storedCardOf = (card: RealmCard): StoredRealmCard => ({
   theme: card.theme,
 });
 
-/** Projects a full host Realm record down to a RealmCard without content or companion configuration. */
-export function cardOfRealm(realm: Realm, hostId: string, hostName: string, isReachable: boolean): RealmCard {
+/** What a Realm card is made from: a host's full Realm record, or what a watch link tells of it. */
+export type RealmCardSource = Pick<Realm, "crest" | "id" | "look" | "name" | "position" | "theme">;
+
+/** Projects a host Realm down to a RealmCard without content or companion configuration. */
+export function cardOfRealm(realm: RealmCardSource, hostId: string, hostName: string, isReachable: boolean): RealmCard {
   return {
     crest: realm.crest,
     hostId,
@@ -150,7 +153,7 @@ export function readCachedRealmCards(storage: CardStorage = deviceCardStorage): 
 export function saveHostRealmCards(
   hostId: string,
   hostName: string,
-  realms: ReadonlyArray<Realm>,
+  realms: ReadonlyArray<RealmCardSource>,
   storage: CardStorage = deviceCardStorage,
   current: ReadonlyArray<RealmCard> | null = null,
 ): ReadonlyArray<RealmCard> {
