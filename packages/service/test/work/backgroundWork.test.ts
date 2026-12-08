@@ -8,6 +8,15 @@ import { idleWith } from "../fixtures/standIns.ts";
 /** The stand-in Claude Code's process id, which each of its replies names. */
 const pidOf = (text: string) => Number(/pid (\d+)/.exec(text)?.[1]);
 
+const isAlive = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 describe("background commands keep a quest Waiting and delay channel answers (Task 41)", () => {
   it.live(
     "holds Waiting with background task details and posts the channel answer only after the wake finishes",
@@ -99,6 +108,30 @@ describe("background commands keep a quest Waiting and delay channel answers (Ta
           detail.handovers.some((line) => line.text === "Background work was abandoned."),
       );
       expect(abandoned.background).toEqual([]);
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.live("ends the process, its tasks and its wake when the owner stops the thread", () => {
+    const { layer } = withClaude();
+    return Effect.gen(function* () {
+      const started = yield* startMission({ effort: "low", model: "haiku", text: "background 1500" });
+      const waiting = yield* settle(
+        started.missionId,
+        (detail) =>
+          detail.thread.state === "Waiting" &&
+          detail.messages.filter((message) => message.sender === "agent").length >= 1,
+      );
+      const pid = pidOf(waiting.messages.find((message) => message.sender === "agent")?.text ?? "");
+      yield* call({ _tag: "StopThread", threadId: started.threadId });
+      const stopped = yield* read(started.missionId);
+      expect(stopped.thread.state).toBe("Resting");
+      expect(stopped.background).toEqual([]);
+      expect(stopped.handovers.map((line) => line.text)).toContain("Background work was abandoned.");
+      // Past the moment the command would have ended: nothing woke the thread for a new turn.
+      yield* Effect.sleep("2500 millis");
+      expect(isAlive(pid)).toBe(false);
+      const later = yield* read(started.missionId);
+      expect(later.messages.filter((message) => message.sender === "agent")).toHaveLength(1);
     }).pipe(Effect.provide(layer));
   });
 

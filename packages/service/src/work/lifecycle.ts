@@ -1,6 +1,7 @@
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { touchMission } from "../core/index.ts";
+import { abandonBackgroundWork } from "./backgroundWork.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { isNotBeingDeletedOf } from "./questVisibility.ts";
 import { hasWorkBeneath, relaxAncestors } from "./relaxation.ts";
@@ -144,7 +145,8 @@ export const recoverThreadStates = Effect.gen(function* () {
 });
 
 /**
- * Invalidates active turns before cancellation so late output cannot change a paused or stopped thread.
+ * Invalidates active turns before cancellation so late output cannot change a paused or stopped thread, and abandons
+ * the background work of the halted threads' processes.
  * Stopping also returns each parent left Waiting with nothing at work beneath it to Resting (thread-tree,
  * Thread states), whichever path stops the threads. The command that halts threads returns them as turns to
  * cancel.
@@ -161,6 +163,8 @@ export const haltThreads = Effect.fn("haltThreads")(function* (
     WHERE thread_id IN ${sql.in(ids)} AND status = 'running'`;
   yield* sql`UPDATE threads SET state = ${state}, generation = generation + 1,
     blocker = ${state === "Attention" ? attentionBlocker : null} WHERE id IN ${sql.in(ids)}`;
+  // A halted thread's process may still run background work, which would wake it for a new turn: it ends with the halt.
+  for (const id of ids) yield* abandonBackgroundWork(id, now);
   if (state !== "Attention") for (const id of ids) yield* relaxAncestors(id);
 });
 

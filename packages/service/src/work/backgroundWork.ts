@@ -1,7 +1,7 @@
 import { type BackgroundTaskView, ThreadId } from "@outlore/contracts";
 import { Context, Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
-import { type BackgroundTask, newId } from "../core/index.ts";
+import { type BackgroundTask, Harness, newId } from "../core/index.ts";
 import { relaxAfterBackground } from "./lifecycle.ts";
 
 // In-memory registry of background commands currently running on each thread's harness process (Task 41).
@@ -124,6 +124,20 @@ export const finishBackgroundWork = Effect.fnUntraced(function* (
     yield* sql`INSERT INTO handovers (id, thread_id, text, at) VALUES (${id}, ${threadId}, ${backgroundAbandonedNotice}, ${now})`;
   }
   yield* relaxAfterBackground(threadId, hasBackgroundWork);
+});
+
+/**
+ * A halted thread's background work is abandoned: its harness process is retired, closed now when idle and else when
+ * its turn ends, so the work can neither run on nor wake the thread for a new turn; its tasks clear and the
+ * abandonment line is written. Nothing happens for a thread with no registered work. Callers run it in a transaction.
+ */
+export const abandonBackgroundWork = Effect.fnUntraced(function* (threadId: string, now: number) {
+  const registry = yield* Effect.serviceOption(BackgroundWork);
+  if (registry._tag === "None" || !registry.value.has(threadId)) return;
+  // The process is retired first, so what it still reports cannot bring the abandoned work back.
+  const harness = yield* Effect.serviceOption(Harness);
+  if (harness._tag === "Some") harness.value.retireBackgroundWork?.(threadId);
+  if (registry.value.clear(threadId)) yield* finishBackgroundWork(threadId, now, true, registry.value.has);
 });
 
 /** The service's in-memory registry of running background commands per thread. */
