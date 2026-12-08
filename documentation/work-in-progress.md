@@ -1,5 +1,15 @@
 # Work in progress
 
+## Sidebar row anatomy, audit P5 (0.3.1-Experimental) · 2026-12-08 · Built, reviewed and tested on `worktree/row-anatomy` (starting revision `ca0b9844`); no live app or Android check
+
+CHG-0985: the History tab's quest, errand and Ritual rows use one row ([`ui/listRow.tsx`](../apps/app/src/ui/listRow.tsx)) that holds no button inside another ([proof](verification/2026-12-08-row-anatomy.md), overall not proven: see the two points below).
+For the owner:
+
+1. While an Archive or Delete is at work, the web no longer shades the row under that button, and on Android a tap on its icon would now do nothing instead of opening the quest. Keep that, or ask for the old behaviour back.
+2. Look at the History tab on the desktop and on a phone: fold, Archive, Delete a Ritual, open a row.
+
+Next: the pull request's review; CodeRabbit's findings are not to be fixed until the owner says so.
+
 ## Update fixes (0.3.1-Experimental) · 2026-12-04 · Built, tested and merged; the owner's real-device checks are pending
 
 CHG-0970 to CHG-0973 (the last two apply the findings of two reviews): a failed update shows in the phone's top bar, the apps look again on return after half an hour, a newer release replaces a waiting one on phone and computer, and the release workflow refuses renamed, repeated or mismatched releases ([proof](verification/2026-12-04-update-fixes/README.md)). The version number is not set and no release is cut.
