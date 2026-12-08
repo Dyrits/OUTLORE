@@ -116,6 +116,8 @@ const claudeProtocolOf = (
         if (change === "tasks") signals.backgroundWork(background.tasks);
         else if (change === "wake") signals.resume();
       },
+      // Between turns nothing reads the process either: its own exit tells the pool, which abandons its background work.
+      onExited: signals.exited,
     });
     return {
       background,

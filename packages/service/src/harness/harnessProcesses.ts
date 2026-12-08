@@ -132,6 +132,12 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
           if (current !== undefined && current === owner && current.turn === null && !current.isRetired)
             notifyBackgroundWork(runKey, request.threadId, tasks);
         },
+        // A process that dies between turns is closed at once, not when its hold ends: an hour, with background work.
+        exited: () => {
+          const current = entries.get(runKey);
+          if (current !== undefined && current === owner && current.turn === null && !starting.has(runKey))
+            close(runKey);
+        },
         resume: () => resume(runKey, request.threadId),
       }),
       idleTimer: null,
