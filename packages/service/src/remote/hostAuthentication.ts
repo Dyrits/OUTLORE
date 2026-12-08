@@ -42,8 +42,8 @@ export type DeviceSession = { readonly handle: (message: string) => void };
 
 /** What serving paired devices needs from the rest of the service. */
 export type DeviceServerParts = {
-  /** Registers a connected device so Disconnect can reach it; the returned function removes it. */
-  readonly admitDevice: (deviceId: string, close: () => void) => Promise<(() => void) | null>;
+  /** Registers a device's link, full or watching, so Disconnect can reach it; the returned function removes it. */
+  readonly admitDevice: (deviceId: string, close: () => void, isWatching: boolean) => Promise<(() => void) | null>;
   /** Tells the screens that something they show changed, such as a device connecting. */
   readonly announce: () => void;
   /** How this host makes direct channels; null where it makes none (device-pairing, Direct path). */
@@ -122,8 +122,9 @@ export const authenticateDevice = async (
     await parts.runInTransaction(abandonPairing(redeemedCodeId, deviceId)).catch(reportFailure);
   };
 
+  const isWatching = hello.t === "resume" && hello.isWatching === true;
   // Registered before the answer, then checked: a Disconnect that came in between would otherwise leave this device connected with the authority of an owner it no longer has.
-  const removeConnection = await parts.admitDevice(deviceId, () => channel.close());
+  const removeConnection = await parts.admitDevice(deviceId, () => channel.close(), isWatching);
   if (removeConnection === null) {
     await abandon();
     return refuse(parts.isAccepting() ? "disconnected" : "disabled");
@@ -148,7 +149,7 @@ export const authenticateDevice = async (
   );
 
   const send = (frame: ServerFrame) => channel.sendText(encodeServerFrame(frame));
-  const screen = parts.openScreen(send, deviceId, hello.t === "resume" && hello.isWatching === true);
+  const screen = parts.openScreen(send, deviceId, isWatching);
   channel.onClose(() => {
     screen.remove();
     removeConnection();
@@ -156,10 +157,13 @@ export const authenticateDevice = async (
   });
   parts.announce();
 
-  channel.onPath((path) => {
-    parts.onPath(deviceId, path);
-    parts.announce();
-  });
+  // The path shown for a device is its full connection's: a watch link says nothing of it.
+  if (!isWatching) {
+    channel.onPath((path) => {
+      parts.onPath(deviceId, path);
+      parts.announce();
+    });
+  }
 
   let lastTouch = now;
   return {

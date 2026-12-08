@@ -21,22 +21,26 @@ export class HostPresence extends Context.Service<
     readonly refresh: (defaultRelayOrigin: string) => Effect.Effect<void, SqlError.SqlError, SqlClient.SqlClient>;
     /** Adopts a relay only if its settings are still current. */
     readonly attachRelay: (connection: HostConnection, generation: number) => boolean;
-    /** Registers and rechecks an authenticated device within the current access generation. */
+    /**
+     * Registers and rechecks an authenticated device's link within the current access generation. A full connection
+     * replaces the device's earlier full one; a watch link replaces nothing.
+     */
     readonly admitDevice: (
       deviceId: string,
       close: () => void,
+      isWatching: boolean,
     ) => Effect.Effect<(() => void) | null, SqlError.SqlError, SqlClient.SqlClient>;
     /** Current status followed by later transitions, without polling. */
     readonly statusChanges: Stream.Stream<RelayStatus>;
-    /** Ends one device's connection, if it has one. */
+    /** Ends one device's connection and watch links, whichever it has. */
     readonly closeDevice: (deviceId: string) => void;
-    /** The devices connected now. */
+    /** The devices with a full connection now; a device that only watches is left out. */
     readonly connectedDevices: () => ReadonlySet<string>;
     /** The connected devices whose messages travel on a direct channel now. */
     readonly directDevices: () => ReadonlySet<string>;
     /** Notes which path a connected device's messages leave on. */
     readonly setDevicePath: (deviceId: string, path: PathKind) => void;
-    /** Closes every device's connection, as turning "Allow paired devices" off does. */
+    /** Closes every connection and watch link, as turning "Allow paired devices" off does. */
     readonly closeAll: () => void;
     /** Subscribes to committed access or relay changes, waking the connection loop. */
     readonly onPoke: (listener: () => void) => () => void;
@@ -55,10 +59,17 @@ export const hostPresenceLayer = Layer.effect(
     let generation = 0;
     let relay: HostConnection | null = null;
     const devices = new Map<string, () => void>();
+    // The watch links, each with its device, held apart from the full connections: windows that share one pairing each
+    // watch, so a watch link that replaced another would be replaced back at its next try (ADR 0034).
+    const watchLinks = new Map<() => void, string>();
     const paths = new Map<string, PathKind>();
     const pokes = new Set<() => void>();
     const closeAll = () => {
-      for (const close of [...devices.values()]) close();
+      for (const close of [...devices.values(), ...watchLinks.keys()]) close();
+    };
+    const closeDevice = (deviceId: string) => {
+      devices.get(deviceId)?.();
+      for (const [close, owner] of [...watchLinks]) if (owner === deviceId) close();
     };
     const connected = (deviceId: string, close: () => void) => {
       devices.get(deviceId)?.();
@@ -69,6 +80,10 @@ export const hostPresenceLayer = Layer.effect(
         paths.delete(deviceId);
       };
     };
+    const watching = (deviceId: string, close: () => void) => {
+      watchLinks.set(close, deviceId);
+      return () => void watchLinks.delete(close);
+    };
     const setStatus = (next: RelayStatus) => {
       const value = record?.isEnabled ? next : "Off";
       return SubscriptionRef.getAndSet(status, value).pipe(
@@ -76,10 +91,10 @@ export const hostPresenceLayer = Layer.effect(
       );
     };
     return {
-      admitDevice: Effect.fnUntraced(function* (deviceId: string, close: () => void) {
+      admitDevice: Effect.fnUntraced(function* (deviceId: string, close: () => void, isWatching: boolean) {
         if (!record?.isEnabled) return null;
         const expected = generation;
-        const remove = connected(deviceId, close);
+        const remove = (isWatching ? watching : connected)(deviceId, close);
         const isPaired = yield* isDevicePaired(deviceId).pipe(
           Effect.onError(() =>
             Effect.sync(() => {
@@ -104,7 +119,7 @@ export const hostPresenceLayer = Layer.effect(
         return true;
       },
       closeAll,
-      closeDevice: (deviceId: string) => devices.get(deviceId)?.(),
+      closeDevice,
       connectedDevices: () => new Set(devices.keys()),
       directDevices: () => new Set([...paths].filter(([, path]) => path === "direct").map(([deviceId]) => deviceId)),
       generation: () => generation,
