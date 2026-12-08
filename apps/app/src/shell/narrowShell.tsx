@@ -39,7 +39,6 @@ export function NarrowShell({
   client,
   details,
   dispatch,
-  hasBackdrop = false,
   location,
   panelColumn,
   showsDetails,
@@ -48,8 +47,6 @@ export function NarrowShell({
   client: ServiceClient;
   details: DetailsToggle | null;
   dispatch: Dispatch<NavigationEvent>;
-  /** Whether a Custom theme backdrop is drawn behind the page on web, keeping the narrow shell's ground clear. */
-  hasBackdrop?: boolean;
   location: Location;
   /** The quest panel, shown in the content's place while it is open. */
   panelColumn: ReactNode;
@@ -134,7 +131,7 @@ export function NarrowShell({
   return (
     <PhoneHeaderSetter.Provider value={setHeader}>
       <BarClearanceContext.Provider value={isBarShown && !shell.isClearOfBar ? clearance : 0}>
-        <View style={hasBackdrop ? local.narrowClear : local.narrow}>
+        <View style={local.narrow}>
           <NarrowTopBar
             details={
               location.ritualForm === null && !location.isErrandStarterOpen && location.openThread === null
@@ -148,7 +145,7 @@ export function NarrowShell({
               if (!location.isMenuOpen) setChooser(null);
               dispatch({ isOpen: !location.isMenuOpen, type: "menu" });
             }}
-            realmCrest={activeRealm.crest}
+            realm={activeRealm}
             title={shell.title}
           />
           <View style={local.body}>
@@ -228,5 +225,4 @@ const useLocalStyles = makeThemedStyles((colors) => ({
   content: { flex: 1 },
   hidden: { display: "none" },
   narrow: { backgroundColor: colors.page, flex: 1 },
-  narrowClear: { flex: 1 },
 }));

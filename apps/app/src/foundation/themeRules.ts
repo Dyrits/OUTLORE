@@ -1,10 +1,10 @@
-import { type ClassicThemeName, RealmTheme } from "@outlore/contracts";
-import { Option, Schema } from "effect";
+import { ClassicThemeName, RealmTheme } from "@outlore/contracts";
+import { Option, Schema, SchemaGetter } from "effect";
 import type { Theme } from "./themeName";
 
 export type { Theme };
 
-/** The seven Classic themes offered in the Workshop, each with a light and a dark look (CHG-0868). */
+/** The ready-made themes offered in the Workshop, each with a light and a dark look (CHG-0868, CHG-0954). */
 export const themes = [
   "one",
   "iskios",
@@ -13,47 +13,42 @@ export const themes = [
   "rose-pine",
   "flexoki",
   "tokyo-night",
+  "deep-night",
+  "tide",
+  "parchment",
 ] as const satisfies ReadonlyArray<Theme>;
 
 // Fails to compile when a theme is named in `Theme` and missing from the list.
 const everyThemeIsListed: Exclude<Theme, (typeof themes)[number]> extends never ? true : never = true;
 void everyThemeIsListed;
 
-/** The angle of a Linear or Angular gradient that saved none, in the editor and the backdrop alike. */
-export const defaultGradientAngle = 135;
-
 /** Maps each contract Classic theme name to its local theme slug. */
 const slugByClassic = {
   BlackAndWhite: "mono",
   Catppuccin: "catppuccin",
+  DeepNight: "deep-night",
   Flexoki: "flexoki",
   Iskios: "iskios",
   One: "one",
+  Parchment: "parchment",
   RosePine: "rose-pine",
+  Tide: "tide",
   TokyoNight: "tokyo-night",
 } as const satisfies Record<ClassicThemeName, Theme>;
 
 /** Maps each local theme slug to its contract Classic theme name. */
 const classicBySlug = {
   catppuccin: "Catppuccin",
+  "deep-night": "DeepNight",
   flexoki: "Flexoki",
   iskios: "Iskios",
   mono: "BlackAndWhite",
   one: "One",
+  parchment: "Parchment",
   "rose-pine": "RosePine",
+  tide: "Tide",
   "tokyo-night": "TokyoNight",
 } as const satisfies Record<Theme, ClassicThemeName>;
-
-/** The display label of each Classic theme. */
-export const themeLabels = {
-  catppuccin: "Catppuccin",
-  flexoki: "Flexoki",
-  iskios: "Iskios",
-  mono: "Black & white",
-  one: "One",
-  "rose-pine": "Rosé Pine",
-  "tokyo-night": "Tokyo Night",
-} as const satisfies Record<Theme, string>;
 
 /** Returns the local theme slug for a contract ClassicThemeName. */
 export const themeSlugOf = (name: ClassicThemeName): Theme => slugByClassic[name];
@@ -71,10 +66,24 @@ export const themeOf = (stored: string | null): Theme => {
   return themes.find((theme) => theme === stored) ?? "one";
 };
 
-const decodeTheme = Schema.decodeUnknownOption(Schema.fromJsonString(RealmTheme));
+/** The ready-made theme a Realm theme shows. */
+export const paletteNameOf = (theme: RealmTheme): ClassicThemeName => theme.name;
+
+// An older build kept a Custom theme on the device; it shows as its base, as migration 0089 does on the host.
+const FormerCustomTheme = Schema.Struct({ _tag: Schema.Literal("Custom"), base: ClassicThemeName });
+const StoredTheme = Schema.Union([
+  RealmTheme,
+  FormerCustomTheme.pipe(
+    Schema.decodeTo(RealmTheme, {
+      decode: SchemaGetter.transform(({ base }) => ({ _tag: "Classic" as const, name: base })),
+      encode: SchemaGetter.transform(({ name }) => ({ _tag: "Custom" as const, base: name })),
+    }),
+  ),
+]);
+const decodeTheme = Schema.decodeUnknownOption(Schema.fromJsonString(StoredTheme));
 
 /**
- * The theme kept on the device: one record holds the whole theme, Classic or Custom, so a single write decides it. The
+ * The theme kept on the device: one record holds the whole theme, Classic or the Custom of an older build, so a single write decides it. The
  * Classic slug beside it is kept for older builds; when it names another palette than the record, an older build chose
  * since, and the slug wins.
  */
@@ -82,6 +91,7 @@ export const storedThemeOf = (themeRecord: string | null, slugRecord: string | n
   const classic: RealmTheme = { _tag: "Classic", name: classicNameOf(themeOf(slugRecord)) };
   const stored = themeRecord === null ? Option.none() : decodeTheme(themeRecord);
   if (Option.isNone(stored)) return classic;
-  const palette = stored.value._tag === "Classic" ? stored.value.name : stored.value.base;
-  return slugRecord === null || themeSlugOf(palette) === themeOf(slugRecord) ? stored.value : classic;
+  return slugRecord === null || themeSlugOf(paletteNameOf(stored.value)) === themeOf(slugRecord)
+    ? stored.value
+    : classic;
 };

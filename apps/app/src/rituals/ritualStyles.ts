@@ -1,13 +1,13 @@
-import { fontSizes, fonts, makeThemedStyles, outlineOf, round } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, roundOf } from "../foundation/theme";
 
 /** The styles the Ritual's rows and panel, its form, and its controls share. */
-export const useRitualStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+export const useRitualStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     actions: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 12 },
     card: {
       ...outline,
-      ...round,
+      ...roundOf(radii),
       backgroundColor: colors.canvas,
       borderColor: colors.violet,
       borderStyle: "dashed",
@@ -37,7 +37,7 @@ export const useRitualStyles = makeThemedStyles((colors) => {
     facts: { gap: 2 },
     form: {
       ...outline,
-      ...round,
+      ...roundOf(radii),
       alignSelf: "stretch",
       backgroundColor: colors.canvas,
       gap: 16,
@@ -71,7 +71,13 @@ export const useRitualStyles = makeThemedStyles((colors) => {
     part: { borderTopColor: colors.border, borderTopWidth: 1, gap: 8, paddingTop: 10 },
     partName: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: 14 },
     remove: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "500" },
-    runButton: { ...outline, ...round, backgroundColor: colors.edge, paddingHorizontal: 14, paddingVertical: 6 },
+    runButton: {
+      ...outline,
+      ...roundOf(radii),
+      backgroundColor: colors.edge,
+      paddingHorizontal: 14,
+      paddingVertical: 6,
+    },
     runButtonText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "700" },
     runNow: { alignItems: "flex-start", gap: 4 },
     seal: {

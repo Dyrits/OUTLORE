@@ -29,7 +29,7 @@ const sampleTier = {
 const makeRealm = (overrides: Partial<Realm> & { readonly id: RealmId; readonly name: string }): Realm => ({
   archivedAt: null,
   createdAt: 1_700_000_000_000,
-  crest: { emblem: "compass", hue: 38 },
+  crest: { number: 6 },
   defaultCompanion: null,
   look: "System",
   position: 0,
@@ -43,28 +43,20 @@ describe("projecting Realm records into Realm cards", () => {
     const realm = makeRealm({
       archivedAt: 1_700_000_000_500,
       createdAt: 1_700_000_000_000,
-      crest: { emblem: "anvil", hue: 210 },
+      crest: { number: 210 },
       defaultCompanion: sampleTier,
       id: RealmId.make("forge"),
       look: "Dark",
       name: "Forge",
       position: 2,
       presets: { custom: [{ name: "Builder", stack: sampleTier }], tierNames: {} },
-      theme: {
-        _tag: "Custom",
-        base: "TokyoNight",
-        contrast: 0.7,
-        gradient: null,
-        hue: 220,
-        intensity: 0.5,
-        texture: 0.2,
-      },
+      theme: { _tag: "Classic", name: "TokyoNight" },
     });
 
     const card = cardOfRealm(realm, "host-a", "Studio Mac", true);
 
     expect(card).toEqual({
-      crest: { emblem: "anvil", hue: 210 },
+      crest: { number: 210 },
       hostId: "host-a",
       hostName: "Studio Mac",
       id: RealmId.make("forge"),
@@ -89,6 +81,27 @@ describe("projecting Realm records into Realm cards", () => {
 });
 
 describe("caching Realm cards in device storage", () => {
+  it("keeps the cards under the key of Crest numbers, and drops the cards of drawn Crests", () => {
+    const formerCards = JSON.stringify([
+      {
+        ...cardOfRealm(makeRealm({ id: RealmId.make("old"), name: "Old" }), "host-a", "Studio Mac", true),
+        crest: { emblem: "compass", hue: 38 },
+      },
+    ]);
+    const storage = createMemoryCardStorage({ "outlore:realm-cards-1": formerCards });
+    expect(realmCardsStorageKey).toBe("outlore:realm-cards-2");
+    expect(readCachedRealmCards(storage)).toEqual([]);
+    expect(storage.getItem("outlore:realm-cards-1")).toBeNull();
+  });
+
+  it("reads no card whose Crest is not a number", () => {
+    const card = cardOfRealm(makeRealm({ id: RealmId.make("drawn"), name: "Drawn" }), "host-a", "Studio Mac", true);
+    const storage = createMemoryCardStorage({
+      [realmCardsStorageKey]: JSON.stringify([{ ...card, crest: { emblem: "compass", hue: 38 } }]),
+    });
+    expect(readCachedRealmCards(storage)).toEqual([]);
+  });
+
   it("round-trips saved host cards and marks cached cards unreachable on read", () => {
     const storage = createMemoryCardStorage();
     const alpha = makeRealm({ id: RealmId.make("alpha"), name: "Alpha", position: 1 });

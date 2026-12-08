@@ -1,6 +1,6 @@
 import type { ElementRef } from "react";
 import { Pressable, Text, View } from "react-native";
-import { CrestView } from "../../crest";
+import { CrestArtView } from "../../crest";
 import { stateLabels } from "../../foundation/theme";
 import { StateBadge } from "../../ui/stateMarks";
 import type { QuickOpenEntry } from "./quickOpenEntries";
@@ -60,7 +60,9 @@ export function QuickOpenRow({
           </Text>
         )}
       </View>
-      {entry._tag === "Quest" && entry.crest !== undefined && <CrestView crest={entry.crest} size={18} />}
+      {entry._tag === "Quest" && entry.crest !== undefined && (
+        <CrestArtView name={entry.realmName ?? ""} number={entry.crest.number} size={18} />
+      )}
       {entry._tag !== "Action" &&
         entry.realmName !== undefined &&
         (entry._tag !== "Quest" || entry.crest === undefined) && (

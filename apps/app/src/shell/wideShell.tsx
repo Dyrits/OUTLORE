@@ -30,8 +30,6 @@ import { hasConversationPanes } from "./windowView";
 
 /** Props for the wide window's frame, which the Shell hands it once it knows the window is wide. */
 export type WideShellProps = Omit<ShellProps, "details" | "dispatch" | "onOpenChronicle" | "rightPanel"> & {
-  /** Whether the page behind the app is cleared so the theme's Custom backdrop shows. */
-  readonly clearGround: boolean;
   readonly column: ReturnType<typeof useDetailsColumn>;
   /** Quick open's window, which the Shell owns so crossing the width breakpoint keeps it open. */
   readonly quickOpen: QuickOpenWindowState;
@@ -40,7 +38,6 @@ export type WideShellProps = Omit<ShellProps, "details" | "dispatch" | "onOpenCh
 /** The wide window's frame: the sidebar floating over the panes or docked beside them, under a top bar, with Quick open over both. */
 export function WideShell({
   children,
-  clearGround,
   client,
   column,
   isWorkshopOpen,
@@ -197,7 +194,7 @@ export function WideShell({
           <CompanionTabOf.Provider value={isCompanionShown ? pillId : null}>
             <TopBarShown.Provider value={true}>
               <QuestTabButtonContext.Provider value={column.questTabButton}>
-                <View style={[local.window, (islands !== null || clearGround) && local.islandWindow]}>
+                <View style={[local.window, islands !== null && local.islandWindow]}>
                   <TopBar details={null} sidebar={topBarSidebar} />
                   <View
                     style={[
@@ -205,13 +202,7 @@ export function WideShell({
                       islands !== null && { gap: frameGap, paddingBottom: frameGap, paddingHorizontal: frameGap },
                     ]}
                   >
-                    <View
-                      style={[
-                        local.frame,
-                        clearGround && local.islandWindow,
-                        islands !== null && [local.islandFrame, { gap: frameGap }],
-                      ]}
-                    >
+                    <View style={[local.frame, islands !== null && [local.islandFrame, { gap: frameGap }]]}>
                       {hasLeftRail && sidebar}
                       {hasLeftRail && (
                         <EdgeResizer

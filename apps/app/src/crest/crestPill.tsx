@@ -2,11 +2,11 @@ import type { RealmCrest } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { isMobileApp } from "../foundation/browser/page";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { handCursor, isHovered } from "../ui/pointer";
+import { CrestArtView } from "./crestArtView";
 import { type CrestPillStyle, useCrestPillStyle } from "./crestPillPreference";
 import { crestLabelOf, crestTargetSize, phoneHitSlopOf } from "./crestPillRealms";
-import { CrestView } from "./crestView";
 
 // Floating pill switcher showing known Realms as Icons or Dots with horizontal overflow scrolling (CHG-0866).
 // react-native-web drops `title` on a Pressable, so the pill draws its own hover label above itself (CHG-0881).
@@ -40,7 +40,7 @@ export type CrestPillProps = {
 
 const hitSlop = phoneHitSlopOf(isMobileApp);
 
-const useStyles = makeThemedStyles((colors) => ({
+const useStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   addButton: {
     alignItems: "center",
     backgroundColor: colors.control,
@@ -168,7 +168,13 @@ export function CrestPill({ activeKey, isFlat = false, onAddRealm, onSelectRealm
                   style={[styles.dot, isActive ? styles.dotActive : styles.dotInactive, isDimmed && styles.dotDimmed]}
                 />
               ) : (
-                <CrestView crest={realm.crest} isActive={isActive} isDimmed={isDimmed} size={24} />
+                <CrestArtView
+                  isActive={isActive}
+                  isDimmed={isDimmed}
+                  name={realm.name}
+                  number={realm.crest.number}
+                  size={24}
+                />
               )}
               {isDimmed && <View style={styles.unreachableMark} testID="crest-unreachable" />}
               {realm.hasAttention === true && <View style={styles.attentionMark} testID="crest-needs-owner" />}

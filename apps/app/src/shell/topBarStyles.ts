@@ -1,10 +1,10 @@
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 
 // Reactive styles for the window's top bars and the quest panel's column: the wide window's bar over the content,
 // the narrow window's bar, and the quest column's own header and edge.
 
 /** Reactive styles for the wide and narrow top bars, their icons, and the quest panel's column. */
-export const useTopBarStyles = makeThemedStyles((colors) => ({
+export const useTopBarStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   crumbCurrent: { color: colors.onGround },
   crumbPinned: { paddingLeft: 6 },
   crumbText: { fontFamily: fonts.sans, fontSize: fontSizes.lg },

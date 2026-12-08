@@ -1,7 +1,7 @@
 import type { Realm, RealmCrest } from "@outlore/contracts";
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
-import { CrestEditor } from "../crest";
+import { CrestSetGallery } from "../crest";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
@@ -57,7 +57,7 @@ export function RealmIdentityCard({ client, realm }: { client: ServiceClient; re
         </Text>
       )}
       <SettingsRule />
-      <CrestEditor crest={realm.crest} onChange={changeCrest} />
+      <CrestSetGallery onSelect={(number) => changeCrest({ number })} selected={realm.crest.number} />
       {crestError !== null && (
         <Text accessibilityRole="alert" style={styles.error}>
           {crestError}

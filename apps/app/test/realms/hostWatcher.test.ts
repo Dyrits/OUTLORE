@@ -9,7 +9,7 @@ import { createHostWatcher, type HostWatchReport } from "../../src/realms/hostWa
 // tries are paced on fake timers.
 
 const cardOf = (id: string, needsOwner: number): RealmWatchCard => ({
-  crest: { emblem: "shield", hue: 210 },
+  crest: { number: 21 },
   id: RealmId.make(id),
   look: "Dark",
   name: id,

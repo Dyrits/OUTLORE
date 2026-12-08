@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { samePath } from "../foundation/paths";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { isHovered } from "../ui/pointer";
 import { FolderPicker } from "./folderPicker";
 import { type NewOutpost, NewOutpostModal } from "./newOutpostModal";
@@ -130,7 +130,7 @@ export function MissingFolderNotice({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   chip: {
     alignItems: "center",
     backgroundColor: colors.control,

@@ -6,7 +6,7 @@ import type { ServiceClient } from "../foundation/client";
 import { agoOf } from "../foundation/formatting";
 import { listedMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useRealmListing, useRealms } from "../realms";
 import { Button } from "../ui/button";
@@ -22,8 +22,8 @@ export type InboxPageProps = {
   readonly onOpenThread: (missionId: MissionId, threadId: ThreadId, target: ChronicleTarget | null) => void;
 };
 
-const useInboxStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useInboxStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     age: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
     body: { flex: 1, gap: 2, minWidth: 0 },

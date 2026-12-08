@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, outlineOf, round, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, roundOf, useTheme } from "../foundation/theme";
 import { noFocusRing } from "../ui/pointer";
 import { type ChosenFilter, filterTextOf } from "./usageLabels";
 import { periodOfRange } from "./usageScale";
@@ -108,16 +108,22 @@ export function Estimates() {
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     caption: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },
-    chip: { ...round, ...outline, backgroundColor: colors.accentSoft, paddingHorizontal: 10, paddingVertical: 5 },
+    chip: {
+      ...roundOf(radii),
+      ...outline,
+      backgroundColor: colors.accentSoft,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+    },
     chipPlain: { paddingHorizontal: 6, paddingVertical: 5 },
     chips: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
     chipText: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.md },
     dateField: {
-      ...round,
+      ...roundOf(radii),
       ...outline,
       backgroundColor: colors.canvas,
       color: colors.text,

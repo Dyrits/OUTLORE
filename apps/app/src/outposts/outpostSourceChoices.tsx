@@ -1,5 +1,5 @@
 import { Pressable, Text } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf } from "../foundation/theme";
 
 const sources = [
   { detail: "Start a new Git repository", id: "Project", title: "New project" },
@@ -28,8 +28,8 @@ export function OutpostSourceChoices({ onChoose }: { onChoose: (source: OutpostS
   ));
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     choice: {
       ...outline,

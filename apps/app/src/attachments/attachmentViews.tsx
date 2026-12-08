@@ -2,7 +2,7 @@ import type { AttachmentCard } from "@outlore/contracts";
 import { memo, useEffect, useMemo, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { ImageLightbox } from "./imageLightbox";
 import type { LightboxImage } from "./imageLightboxLogic";
 import { loadSentImage, type SentImage, sentImages } from "./sentImage";
@@ -186,7 +186,7 @@ export const MessageImages = memo(function MessageImages({
   );
 });
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   failure: { gap: 2, padding: 4 },
   failureText: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   image: { borderRadius: radii.md, height: thumbnail, width: thumbnail },

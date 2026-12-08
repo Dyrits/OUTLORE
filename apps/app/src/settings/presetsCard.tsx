@@ -5,7 +5,7 @@ import type { ServiceClient } from "../foundation/client";
 import { effortLabel, harnessLabels, modelLabelOf } from "../foundation/formatting";
 import { countedOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { Row } from "../quests/questPanel";
 import { CompanionTable } from "./companionTable";
 import { AddPreset } from "./presetActions";
@@ -171,7 +171,7 @@ export function PresetsCard({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   tier: { gap: 8, paddingVertical: 6 },
   tierHead: { alignItems: "center", flexDirection: "row", gap: 12 },
   tierName: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "700" },

@@ -12,12 +12,12 @@ const isTable = (token: Token): token is Tokens.Table => token.type === "table";
 import { Fragment, type ReactNode, useMemo } from "react";
 import { Linking, Text, type TextStyle, View } from "react-native";
 import { channelTextOf } from "../foundation/colorMix";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { CopyButton } from "../ui/copyButton";
 import { RunButton } from "../ui/runButton";
 import { linkTargetOf, listMarkerOf, runnableCommandOf } from "./markdownRules";
 
-const useLocalStyles = makeThemedStyles((colors) => {
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => {
   // A veil of the text color over whatever the message sits on, so code reads apart from prose in every theme.
   const codeVeil = `rgba(${channelTextOf(colors.text).replaceAll(" ", ", ")}, 0.08)`;
   return {

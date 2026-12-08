@@ -1,7 +1,7 @@
 import type { HarnessList, Tier } from "@outlore/contracts";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf } from "../foundation/theme";
 import { PresetChainEditor } from "./presetChainEditor";
 import { ownValue } from "./presetDrafts";
 import { PresetManagement } from "./presetManagement";
@@ -146,8 +146,8 @@ export function ThreadPresetCard({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     card: {
       ...outline,

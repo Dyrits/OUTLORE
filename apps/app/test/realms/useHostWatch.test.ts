@@ -13,7 +13,7 @@ import { createStandInRoot, type StandInRoot } from "../fixtures/standInRoot";
 // show, and that an unreachable host never leads to a request to another host.
 
 const cardOf = (id: string, needsOwner: number): RealmWatchCard => ({
-  crest: { emblem: "tower", hue: 20 },
+  crest: { number: 20 },
   id: RealmId.make(id),
   look: "Dark",
   name: `Realm ${id}`,

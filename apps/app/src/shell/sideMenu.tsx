@@ -1,7 +1,7 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { CrestSwitcher, CrestView } from "../crest";
+import { CrestArtView, CrestSwitcher } from "../crest";
 import type { ServiceClient } from "../foundation/client";
 import { useTheme } from "../foundation/theme";
 import { useRealmCreation } from "../realmManagement";
@@ -127,7 +127,12 @@ export function SideMenu({
       >
         <ScrollView contentContainerStyle={local.scrollContent} showsVerticalScrollIndicator={false}>
           <View style={local.header}>
-            <CrestView crest={activeRealm.crest} isDimmed={isUnreachable} size={20} />
+            <CrestArtView
+              isDimmed={isUnreachable}
+              name={activeRealm.name}
+              number={activeRealm.crest.number}
+              size={20}
+            />
             <View style={local.headerText}>
               <Text numberOfLines={1} style={local.realmName}>
                 {activeRealm.name}

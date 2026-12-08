@@ -44,7 +44,7 @@ describe("switching Realms and hosts across fake host links", () => {
     const hostA = await connectFakeHost("host-a", [
       makeRealm({ id: "iskios", look: "Dark", name: "Iskios", position: 0, theme: { _tag: "Classic", name: "One" } }),
       makeRealm({
-        crest: { emblem: "castle", hue: 210 },
+        crest: { number: 210 },
         id: "work",
         look: "Light",
         name: "Work",

@@ -48,6 +48,7 @@ export function useTuckedSidebarButton({
         isPinned: false,
         label: tuckedSidebarLabelOf(activeRealm.name, tuckedInboxCount, hasAttention),
         onToggle: hotkeyAction,
+        realmName: activeRealm.name,
         side,
       };
     }

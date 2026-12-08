@@ -3,7 +3,7 @@ import { Text, TextInput, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useActiveHost } from "../foundation/hostContext";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
 import { SettingsRule } from "../ui/settingsRule";
@@ -88,7 +88,7 @@ export function BrowsableRootsCard({ client }: { client: ServiceClient }) {
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   input: {
     backgroundColor: colors.page,
     borderColor: colors.edge,

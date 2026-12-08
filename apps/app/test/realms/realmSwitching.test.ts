@@ -17,7 +17,7 @@ import { quickOpenKeyActionOf, trappedFocusIndex } from "../../src/shell/quickOp
 const realmOf = (id: string, name: string, position = 0): Realm => ({
   archivedAt: null,
   createdAt: 1_700_000_000_000,
-  crest: { emblem: "compass", hue: 38 },
+  crest: { number: 6 },
   defaultCompanion: null,
   id: RealmId.make(id),
   look: "System",
@@ -104,7 +104,7 @@ describe("the hosts card", () => {
 
 describe("keeping the device's Realm choices on a phone", () => {
   it("names each record with characters the phone's store accepts", () => {
-    expect(secureKeyOf("outlore:realm-cards-1")).toBe("outlore.realm-cards-1");
+    expect(secureKeyOf("outlore:realm-cards-2")).toBe("outlore.realm-cards-2");
   });
 });
 

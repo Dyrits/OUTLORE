@@ -8,7 +8,7 @@ import { call, open, settle } from "./service.ts";
 export const makeRealm = (name: string) =>
   createRealm({
     _tag: "CreateRealm",
-    crest: { emblem: "shield", hue: 210 },
+    crest: { number: 21 },
     look: "Dark",
     name,
     theme: { _tag: "Classic", name: "TokyoNight" },

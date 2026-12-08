@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useActiveHost } from "../foundation/hostContext";
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { parentLabelOf } from "./folderPickerLabels";
 
@@ -210,8 +210,8 @@ function Row({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     backdrop: {
       alignItems: "center",

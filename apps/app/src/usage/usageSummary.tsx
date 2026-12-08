@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { exactCountOf } from "../foundation/formatting";
 import { countedOf } from "../foundation/labels";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Count } from "../ui/count";
 import { handCursor, tooltipOf } from "../ui/pointer";
@@ -182,7 +182,7 @@ export function UsageAllowances({ client }: { client: ServiceClient }) {
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   allowance: { gap: 2 },
   allowanceName: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
   allowanceText: { fontFamily: fonts.sans, fontSize: fontSizes.md },

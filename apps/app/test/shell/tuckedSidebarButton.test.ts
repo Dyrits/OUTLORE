@@ -17,7 +17,7 @@ const render = (hasAttention: boolean) =>
         baseStyle: {},
         icon: null,
         sidebar: {
-          crest: { emblem: "compass", hue: 38 },
+          crest: { number: 6 },
           hasAttention,
           isPinned: false,
           onToggle: () => {},

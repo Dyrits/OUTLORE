@@ -17,7 +17,7 @@ const renderThemed = (element: ReturnType<typeof createElement>): string =>
 
 describe("marking the Realms that need the owner", () => {
   const card = {
-    crest: { emblem: "compass", hue: 38 },
+    crest: { number: 6 },
     hostId: "local",
     hostName: "Local",
     id: RealmId.make("iskios"),

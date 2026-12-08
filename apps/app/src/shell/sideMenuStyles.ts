@@ -1,9 +1,9 @@
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 
 // Reactive styles for the phone's side menu (realm-workspaces): the sliding panel with its header, rows, and footer.
 
 /** Reactive styles for the phone's side menu panel, rows, headings, and footer. */
-export const useSideMenuStyles = makeThemedStyles((colors) => ({
+export const useSideMenuStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   attention: {
     color: colors.textMuted,
     fontFamily: fonts.sans,

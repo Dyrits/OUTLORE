@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { ChipIcon, type ChipKind } from "../ui/chips";
 
 /** Slack-like "Also send to <parent>" checkbox with a message-only vs. full-context toggle. */
@@ -64,7 +64,7 @@ export function SendToParentControl({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   box: {
     alignItems: "center",
     borderColor: colors.edge,

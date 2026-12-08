@@ -6,7 +6,7 @@ import { paneGutter } from "../../conversation/paneTabs";
 import { PaneThread } from "../../conversation/paneThread";
 import type { ServiceClient } from "../../foundation/client";
 import { useStyles } from "../../foundation/styles";
-import { makeThemedStyles, radii, useTheme } from "../../foundation/theme";
+import { makeThemedStyles, useTheme } from "../../foundation/theme";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
 import { ClosePaneButton, ExpandPaneButton, FoldPaneButton, ShrinkPaneButton } from "../../ui/questHeaderButtons";
 import { PanelList } from "../panelList";
@@ -184,7 +184,7 @@ const local = StyleSheet.create({
   head: { alignItems: "center", flexDirection: "row", gap: 8, justifyContent: "flex-end", paddingBottom: 8 },
 });
 
-const useBackStyles = makeThemedStyles((colors) => ({
+const useBackStyles = makeThemedStyles((colors, { radii }) => ({
   control: { alignItems: "center", borderRadius: radii.sm, height: 28, justifyContent: "center", width: 28 },
   controlPressed: { backgroundColor: colors.controlHover },
 }));

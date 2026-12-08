@@ -1,8 +1,8 @@
 import type { RealmCrest } from "@outlore/contracts";
 import { Pressable, Text, View, type ViewStyle } from "react-native";
-import { CrestView } from "../crest";
+import { CrestArtView } from "../crest";
 import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { noDragRegion } from "./windowRegions";
 
 /** Sidebar toggle descriptor shown in the wide window's top bar. */
@@ -16,6 +16,8 @@ export type TopBarSidebar = {
   readonly isPinned: boolean;
   readonly label?: string | undefined;
   readonly onToggle: () => void;
+  /** The current Realm's name, drawn as its initial when the app holds no art for its Crest. */
+  readonly realmName?: string | undefined;
   readonly side: SidebarSide;
 };
 
@@ -26,7 +28,7 @@ type Props = {
   readonly sidebar: TopBarSidebar;
 };
 
-const useButtonStyles = makeThemedStyles((colors) => ({
+const useButtonStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   attentionMark: {
     backgroundColor: colors.warning,
     borderColor: colors.page,
@@ -71,7 +73,7 @@ export function TopBarSidebarButton({ activeStyle, baseStyle, icon, sidebar }: P
       {icon}
       {sidebar.crest !== undefined && (
         <View>
-          <CrestView crest={sidebar.crest} isActive size={16} />
+          <CrestArtView isActive name={sidebar.realmName ?? ""} number={sidebar.crest.number} size={16} />
           {sidebar.hasAttention === true && <View style={styles.attentionMark} testID="crest-needs-owner" />}
         </View>
       )}

@@ -53,7 +53,7 @@ describe("watching this host's Realms", () => {
         expect(view.realms).toEqual([
           expect.objectContaining({ id: defaultRealmId, needsOwner: 0, position: 0 }),
           {
-            crest: { emblem: "shield", hue: 220 },
+            crest: work.crest,
             id: work.id,
             look: "Dark",
             name: "Work",

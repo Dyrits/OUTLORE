@@ -1,6 +1,6 @@
 import { type ComponentRef, type RefObject, useEffect, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { useEscapeDismissal } from "./useEscapeKey";
 
@@ -20,7 +20,7 @@ export type WorkshopMenuProps = {
   readonly trigger: RefObject<{ readonly focus: () => void } | null>;
 };
 
-const useWorkshopMenuStyles = makeThemedStyles((colors) => ({
+const useWorkshopMenuStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   dot: {
     backgroundColor: colors.warning,
     borderRadius: radii.pill,

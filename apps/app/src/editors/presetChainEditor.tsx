@@ -1,7 +1,7 @@
 import type { HarnessList, Tier } from "@outlore/contracts";
 import { Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { FoldGroup } from "../ui/fold";
 import { afterSaveAs, chainOf, footerOf, stackOf } from "./presetChain";
@@ -135,7 +135,7 @@ export function PresetChainEditor({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   body: { gap: 12 },
   footer: { borderColor: colors.border, borderTopWidth: 1, gap: 10, paddingTop: 12 },
   footerActions: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },

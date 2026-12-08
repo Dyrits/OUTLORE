@@ -3,7 +3,7 @@ import { Animated, Easing, Pressable, ScrollView, type ScrollViewInstance, Text,
 import Svg, { Path } from "react-native-svg";
 import { crossedSwordsPaths } from "../foundation/emblems";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { chipIcons } from "../ui/chips";
 import { errandsIconPath } from "../ui/composerIcons";
 
@@ -170,7 +170,7 @@ export function PaneTabs<Name extends TabName>({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   // Reaches past the pane's side padding to the window's edges, over a hairline that closes the header.
   bar: {
     borderBottomColor: colors.edge,

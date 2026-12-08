@@ -9,10 +9,10 @@ import type {
 } from "@outlore/contracts";
 import { type ReactNode, useMemo, useState } from "react";
 import { Pressable, ScrollView, type StyleProp, Text, View, type ViewStyle } from "react-native";
-import { CrestView } from "../../crest";
+import { CrestArtView } from "../../crest";
 import type { ServiceClient } from "../../foundation/client";
 import type { SidebarSide } from "../../foundation/sidebarPreferenceRules";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { checkboxSpacePropsOf } from "../panelList/checkboxKeys";
 import { quickOpenShortcutLabelOf, shortcutPlatformOf } from "../quickOpen";
@@ -68,7 +68,7 @@ export type RealmSidebarProps = {
   readonly usageSlot?: ReactNode;
 };
 
-const useSwitchStyles = makeThemedStyles((colors) => ({
+const useSwitchStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   body: { flex: 1, minHeight: 0 },
   bodyContent: { gap: 4, paddingBottom: 8, paddingHorizontal: 4 },
   switchBar: {
@@ -140,7 +140,7 @@ export function RealmSidebar({
     <View style={styles.root}>
       <View style={[styles.container, frameStyle]}>
         <View style={styles.header}>
-          {crest === undefined ? null : <CrestView crest={crest} isActive size={22} />}
+          {crest === undefined ? null : <CrestArtView isActive name={realmName} number={crest.number} size={22} />}
           <View style={styles.headerIdentity}>
             <Text numberOfLines={1} style={styles.realmName}>
               {realmName}

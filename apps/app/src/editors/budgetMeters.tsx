@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { Emblem, type EmblemName } from "../foundation/emblems";
 import { budgetUseTextOf, meterLevelOf, reserveOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
-import { fonts, radii, useTheme } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 
 /** One meter per set limit, orange from 80% and red at 100%; nothing when the budget is empty. */
 export function BudgetMeters({ use, onPress }: { use: BudgetUse; onPress?: () => void }) {
@@ -50,7 +50,10 @@ export function BudgetMeters({ use, onPress }: { use: BudgetUse; onPress?: () =>
  * spent, turning orange from 80% spent and red when spent. Only what Outlore counts is shown, not the harnesses' plans.
  */
 export function ReserveRows({ use }: { use: BudgetUse }) {
-  const { colors } = useTheme();
+  const {
+    colors,
+    style: { fonts, radii },
+  } = useTheme();
   const levelColors = { normal: colors.textMuted, reached: colors.danger, warning: colors.warning } as const;
   const reserveKinds = {
     cost: { color: colors.warning, emblem: "gem", name: "Gold" },

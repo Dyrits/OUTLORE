@@ -9,7 +9,7 @@ import { connectFakeHost, type FakeHost, flush, makeRealm } from "../fixtures/fa
 // saved as today, their counts kept in memory only, and an unreachable host's Crests dimmed with the reason.
 
 const watchedCard = (id: string, needsOwner: number, position = 0): RealmWatchCard => ({
-  crest: { emblem: "tower", hue: 120 },
+  crest: { number: 12 },
   id: RealmId.make(id),
   look: "Light",
   name: `Realm ${id}`,

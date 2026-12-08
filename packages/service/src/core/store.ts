@@ -7,6 +7,7 @@ import { inactivityMissiveMigrations } from "./inactivityMissiveMigrations.ts";
 import { lateStoreMigrations } from "./lateStoreMigrations.ts";
 import { latestStoreMigrations } from "./latestStoreMigrations.ts";
 import { midStoreMigrations } from "./midStoreMigrations.ts";
+import { realmGalleryMigrations } from "./realmGalleryMigrations.ts";
 import { realmStoreMigrations } from "./realmStoreMigrations.ts";
 import { recentStoreMigrations } from "./recentStoreMigrations.ts";
 import { protectStore } from "./storeProtection.ts";
@@ -22,6 +23,7 @@ export const migrations = {
   ...contextReadingsMigrations,
   ...realmStoreMigrations,
   ...channelStoreMigrations,
+  ...realmGalleryMigrations,
 };
 
 /**

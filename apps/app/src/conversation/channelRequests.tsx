@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { BudgetStopCard } from "../editors/budgets";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { makeThemedStyles, radii } from "../foundation/theme";
+import { makeThemedStyles } from "../foundation/theme";
 import { QuestionCard, QuestionLine } from "../ui/questions";
 import { requestOriginLabelOf, waitingButtonLabelOf } from "./channelFeed";
 import { SuggestionCard, SuggestionLine } from "./suggestions";
@@ -143,7 +143,7 @@ export function ChannelWaitingBar({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
   bar: { alignItems: "center", paddingVertical: 4 },
   cardWrap: { gap: 4 },
   offline: { opacity: 0.45 },

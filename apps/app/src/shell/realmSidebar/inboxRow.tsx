@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { SettingsIcon } from "../../ui/settingsIcons";
 
@@ -10,7 +10,7 @@ export type InboxRowProps = {
   readonly onPress: () => void;
 };
 
-const useInboxRowStyles = makeThemedStyles((colors) => ({
+const useInboxRowStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   badge: {
     alignItems: "center",
     backgroundColor: colors.warningSoft,
