@@ -13,13 +13,14 @@ export type CrestFrameProps = {
 
 const ringWidth = 1;
 
-const useStyles = makeThemedStyles((colors, { radii }) => ({
+const useStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   active: { borderColor: crestRingColorsOf(colors).active },
   dimmed: { opacity: 0.45 },
   initial: {
     alignItems: "center",
     backgroundColor: colors.control,
     borderRadius: radii.pill,
+    fontFamily: fonts.sans,
     justifyContent: "center",
   },
   letter: { color: colors.text, fontWeight: "600" },

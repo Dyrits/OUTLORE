@@ -48,7 +48,7 @@ export function ThemeGalleryRows({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors, { outlineWidth, radii }) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => ({
   accent: { borderRadius: radii.pill, height: 10, width: 28 },
   card: {
     alignItems: "center",
@@ -62,10 +62,10 @@ const useLocalStyles = makeThemedStyles((colors, { outlineWidth, radii }) => ({
   // The accent is faint against the surfaces of some dark themes; the highlight is held to 3:1 in every one.
   chosen: { borderColor: colors.highlight },
   chosenName: { color: colors.text, fontWeight: "600" },
-  name: { color: colors.textSecondary, fontSize: fontSizes.sm, textAlign: "center" },
+  name: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.sm, textAlign: "center" },
   // The edge keeps a preview apart from the card it lies on when their backgrounds are close.
   preview: { ...outlineOf(colors, outlineWidth), ...roundOf(radii), padding: 8, width: 96 },
-  sample: { fontSize: fontSizes.lg, fontWeight: "600" },
+  sample: { fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "600" },
 }));
 
 const fixed = StyleSheet.create({

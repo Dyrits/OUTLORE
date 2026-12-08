@@ -158,17 +158,16 @@ Whom a thread may message and whose journal it may read beyond its own tree: wha
 _Avoid_: Permission, access, scope
 
 **Theme**:
-The owner chooses a **Classic** preset or a **Custom** OKLCH theme in the Workshop, each with a dark and a light **Look** (CHG-0868, CHG-0872).
+Each Realm has its own theme on its host, picked from a gallery of ready-made **Classic** themes, each with a dark and a light **Look** (CHG-0868, CHG-0933, CHG-0988).
 One is the default, and any former Slate or Islands theme choice maps to One.
-Every Classic and Custom theme stays contrast-clamped for readability, and state colors never take a tint.
-From 0.3.0-Experimental each Realm has its own theme on its host. From 0.3.1-Experimental (agreed, not built) a theme is picked from a gallery of ready-made ones and **Custom** is withdrawn.
+Every theme stays contrast-clamped for readability, and state colors never take a tint.
 _Avoid_: Skin, style
 
 **Classic**:
-One of the seven ready-to-pick themes with official dark and light pairs: **One**, **Iskios**, **Black & white**, **Catppuccin** (Latte/Mocha), **Rosé Pine** (Dawn/Main), **Flexoki** (Light/Dark), and **Tokyo Night** (Day/Night).
+One of the ten ready-made themes with dark and light pairs: **One**, **Iskios**, **Black & white**, **Catppuccin** (Latte/Mocha), **Rosé Pine** (Dawn/Main), **Flexoki** (Light/Dark), **Tokyo Night** (Day/Night), **Deep Night**, **Tide**, and **Parchment**. The last three are the owner's to keep or drop.
 
 **Custom**:
-An OKLCH theme built from one of the seven Classic base palettes with chosen hue, intensity, contrast, optional 2-to-3 stop gradient (Linear, Radial, or Angular with angle and per-stop hue and lightness), and optional grain texture, clamped to WCAG 2.1 contrast floors (CHG-0868, CHG-0877, CHG-0880). Withdrawn on 2026-12-03 (CHG-0933), still in 0.3.0-Experimental.
+An OKLCH theme the owner built from a Classic palette in 0.3.0-Experimental. Withdrawn on 2026-12-03 (CHG-0933) and removed in 0.3.1-Experimental, where a Realm that had one takes its base theme (CHG-0988).
 
 **Look**:
 A theme's dark or light variant; the owner may follow the system's. Called the color scheme in code. From 0.3.0-Experimental it is set for each Realm.
@@ -261,8 +260,12 @@ _Avoid_: Domain, project, folder
 _Why_: Domain is too abstract and clashes with web and DDD domains; an Outpost is a place held inside a Realm.
 
 **Crest**:
-A Realm's emblem, picked from the owner's set of heraldic crests and keeping its own colors, shown in the row of Crests at the bottom of the sidebar to switch Realm (CHG-0933; 0.3.0-Experimental draws a shield from the Realm's hue). Crest Browser, the product, is always named in full.
+A Realm's emblem, picked from the owner's set of heraldic crests and keeping its own colors, shown in the row of Crests at the bottom of the sidebar to switch Realm (CHG-0933). A Realm stores only its Crest's number; until the set is in the app, a Crest draws as the Realm's first letter (CHG-0988). Crest Browser, the product, is always named in full.
 _Avoid_: Badge, avatar, icon
+
+**Watch link**:
+The light link the desktop and web apps hold to each other paired computer. It brings that computer's Realm cards and how much each needs the owner, and nothing else (CHG-0987).
+_Avoid_: Background connection, subscription
 
 **Arrangement**:
 Withdrawn on 2026-12-03 (CHG-0933), deleted in 0.3.1-Experimental (CHG-0974); 0.3.0-Experimental still has it. The panes a quest has open and how they are split (up to 4 columns and 2 rows), remembered for each quest on each device and restored when the quest is opened.

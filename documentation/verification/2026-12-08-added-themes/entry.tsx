@@ -4,7 +4,7 @@ import { createElement as h } from "react";
 import { createRoot } from "react-dom/client";
 import { Text, View } from "react-native";
 import { deriveTokens, ThemeProvider, useTheme } from "app-source/foundation/theme";
-import { galleryThemeOf } from "app-source/foundation/themes/themeGallery";
+import { galleryThemeOf } from "app-source/foundation/themeGallery";
 import { RealmAppearanceRows } from "app-source/realms/appearance/realmAppearanceRows";
 
 const query = new URLSearchParams(location.search);

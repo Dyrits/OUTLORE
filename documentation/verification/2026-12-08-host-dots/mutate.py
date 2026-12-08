@@ -6,13 +6,13 @@ import sys
 
 root = sys.argv[1]
 mutations = [
-  ("count includes Unread", "apps/app/src/realms/liveNeedsOwner.ts", 'inbox.rows.filter((row) => row.kind !== "Unread").length', 'inbox.rows.length', "apps/app/test/realms/liveNeedsOwner.test.ts"),
+  ("count includes Unread", "packages/contracts/src/inbox.ts", 'inbox.rows.filter((row) => row.kind !== "Unread").length', 'inbox.rows.length', "apps/app/test/realms/liveNeedsOwner.test.ts"),
   ("phone app reads Inboxes", "apps/app/src/realms/liveNeedsOwner.ts", 'input.isMobileApp || !input.isReachable', '!input.isReachable', "apps/app/test/realms/liveNeedsOwner.test.ts"),
   ("no reread after a change", "apps/app/src/realms/liveNeedsOwner.ts", 'const unsubscribe = client.subscribe(readAll, "ReadInbox");', 'const unsubscribe = () => {};', "apps/app/test/realms/liveNeedsOwner.test.ts"),
   ("other client's counts kept", "apps/app/src/realms/useLiveNeedsOwner.ts", 'followed === null || live.client !== followed', 'followed === null', "apps/app/test/realms/liveNeedsOwner.test.ts"),
   ("watched count kept for the selected host", "apps/app/src/realms/realmWatchState.ts", '  counts.delete(hostKey);\n  failures.delete(hostKey);\n  return {\n    failedHosts: failedHostsWith(state.failedHosts, hostKey', '  failures.delete(hostKey);\n  return {\n    failedHosts: failedHostsWith(state.failedHosts, hostKey', "apps/app/test/realms/realmStoreWatch.test.ts"),
-  ("no reason in the label", "apps/app/src/crest/crestPillRealms.ts", '...(failure === void 0 ? {} : { failure }),', '', "apps/app/test/crest/crestAttention.test.ts"),
-  ("dot never drawn on the pill", "apps/app/src/crest/crestPill.tsx", 'realm.hasAttention === true && <View', 'false && <View', "apps/app/test/crest/crestAttention.test.ts"),
+  ("no reason in the label", "apps/app/src/crest/crestPillRealms.ts", '...(failure === null ? {} : { failure }),', '', "apps/app/test/crest/crestAttention.test.ts"),
+  ("dot never drawn on the pill", "apps/app/src/crest/crestPill.tsx", 'realm.hasAttention === true && <AttentionMark', 'false && <AttentionMark', "apps/app/test/crest/crestAttention.test.ts"),
 ]
 for name, path, old, new, test in mutations:
     full = f"{root}/{path}"

@@ -40,8 +40,8 @@ State colors are the existing set Black & white draws (`stateColors.ts`); as in 
 
 ## Evidence
 
-- **C1:** `bun run test apps/app/test/foundation/themes apps/app/test/foundation/themeRules.test.ts apps/app/test/realms/appearance` and `sh documentation/verification/2026-12-08-added-themes/host.sh` (the host's Realm record tests, 17 per theme, with a real store). Before the change the gallery order tests failed; with Parchment dropped from the contract, its host run fails.
-- **C2:** `bun run test apps/app/test/foundation/themeReadability.test.ts apps/app/test/foundation/themes`. A faint dim text in Tide fails `addedThemes.test.ts`; a faint accent under a white label in Deep Night fails the known-failures list, which names no added theme.
+- **C1:** `bun run test apps/app/test/foundation/addedThemes.test.ts apps/app/test/foundation/themeGallery.test.ts apps/app/test/foundation/themeRules.test.ts apps/app/test/realms/appearance` and `sh documentation/verification/2026-12-08-added-themes/host.sh` (the host's Realm record tests, 17 per theme, with a real store). Before the change the gallery order tests failed; with Parchment dropped from the contract, its host run fails.
+- **C2:** `bun run test apps/app/test/foundation/themeReadability.test.ts apps/app/test/foundation/addedThemes.test.ts apps/app/test/foundation/themeGallery.test.ts`. A faint dim text in Tide fails `addedThemes.test.ts`; a faint accent under a white label in Deep Night fails the known-failures list, which names no added theme.
 - **C3:** `addedThemes.test.ts`; a Parchment danger of its own fails it.
 - **C4:** no existing palette file is in the diff; `sh documentation/verification/2026-12-08-theme-gallery/tokens.sh e3db590a` still derives the seven as the base did.
 

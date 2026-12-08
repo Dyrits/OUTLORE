@@ -24,7 +24,7 @@ def run(name, file, changes, command):
         path.write_text(original)
 
 
-added = "bun run test apps/app/test/foundation/themes"
+added = "bun run test apps/app/test/foundation/addedThemes.test.ts apps/app/test/foundation/themeGallery.test.ts"
 run("Tide's dim text is faint", F + "tidePalettes.ts", [('textDim: "#8fb6b7"', 'textDim: "#3f6668"')], added)
 run("Parchment tints a state color", F + "parchmentPalettes.ts", [("...stateColors.light,", '...stateColors.light, danger: "#a0522d",')], added)
 run(

@@ -17,8 +17,8 @@ def run(name, file, old, new, command):
         path.write_text(original)
 t = 'bun run test '
 run('preview ignores the Look', 'apps/app/src/realms/appearance/themePreviews.ts', 'derive(theme, look)', 'derive(theme, "Dark")', t + 'apps/app/test/realms/appearance')
-run('no preview is chosen', 'apps/app/src/realms/appearance/themePreviews.ts', 'isChosen: name === paletteNameOf(chosen)', 'isChosen: false', t + 'apps/app/test/realms/appearance')
-run('registry gives Flexoki the One colors', 'apps/app/src/foundation/themes/themeGallery.ts', 'palettes: palettes.flexoki', 'palettes: palettes.one', t + 'apps/app/test/foundation/themes')
+run('no preview is chosen', 'apps/app/src/realms/appearance/themePreviews.ts', 'isChosen: name === chosen.name', 'isChosen: false', t + 'apps/app/test/realms/appearance')
+run('registry gives Flexoki the One colors', 'apps/app/src/foundation/themeGallery.ts', 'palettes: palettes.flexoki', 'palettes: palettes.one', t + 'apps/app/test/foundation/themeGallery.test.ts')
 run('graphic pairs are not tightened', 'apps/app/src/foundation/readableTokens.ts', '  tighten(graphicPairs, graphicFloor);\n', '', t + 'apps/app/test/foundation/themeReadability.test.ts')
 run('neutral ring takes the hairline', 'apps/app/src/crest/crestArtRules.ts', 'neutral: colors.edge', 'neutral: colors.border', t + 'apps/app/test/foundation/themeReadability.test.ts')
 run('active ring takes the readable accent', 'apps/app/src/crest/crestArtRules.ts', 'active: colors.accent', 'active: colors.accentText', t + 'apps/app/test/foundation/themeReadability.test.ts')

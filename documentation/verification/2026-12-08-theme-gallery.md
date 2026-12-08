@@ -36,7 +36,7 @@
 ### C4: nothing recolored
 
 - **Check:** `sh documentation/verification/2026-12-08-theme-gallery/tokens.sh e3db590a`, which derives every theme with the base's code and with this one.
-- **Shown able to fail:** a registry entry given another theme's palette fails `foundation/themes/themeGallery.test.ts`.
+- **Shown able to fail:** a registry entry given another theme's palette fails `foundation/themeGallery.test.ts`.
 - **Result:** equal for 7 themes, 2 Looks, 2 contrast settings.
 - **Reproduced:** see Reproduce.
 
