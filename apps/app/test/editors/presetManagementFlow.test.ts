@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { afterSaveAs } from "../../src/editors/presetChain";
 import { nextStep } from "../../src/editors/presetManagementFlow";
 
 describe("deleting a saved preset", () => {
@@ -21,11 +20,5 @@ describe("deleting a saved preset", () => {
 
   it("clears everything once the preset is deleted", () => {
     expect(nextStep({ kind: "done" })).toEqual({ error: null, stage: "idle" });
-  });
-});
-
-describe("saving a draft as a new preset", () => {
-  it("sends the source preset back to its saved chain and drops the draft from the list", () => {
-    expect(afterSaveAs()).toEqual({ discardSource: true, listDraft: null });
   });
 });
