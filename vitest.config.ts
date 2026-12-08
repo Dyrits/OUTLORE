@@ -6,8 +6,13 @@ const timing = ["packages/service/test/harness/**/*.test.ts", "packages/service/
 
 export default defineConfig({
   // A screen renders in a test as web markup: react-native is react-native-web, and the vector drawing renders nothing.
+  // The phone's secure store, which only the device's own modules import, is held in memory.
   resolve: {
     alias: [
+      {
+        find: "expo-secure-store",
+        replacement: fileURLToPath(new URL("apps/app/test/fixtures/secureStoreStandIn.ts", import.meta.url)),
+      },
       {
         find: "react-native-svg",
         replacement: fileURLToPath(new URL("apps/app/test/fixtures/svgStandIn.ts", import.meta.url)),
