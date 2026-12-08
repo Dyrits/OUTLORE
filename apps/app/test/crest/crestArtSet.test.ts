@@ -3,8 +3,8 @@ import { crestSvgPartsOf } from "../../scripts/crestSvg";
 import { crestArt } from "../../src/crest/art/crestArt.generated";
 import { crestIndex } from "../../src/crest/art/crestIndex.generated";
 
-// These run over the generated modules the app ships, so they check the owner's set once the import has written it
-// (decision record 0035); until then the set is empty and they hold trivially.
+// These run over the generated modules the app ships, so they check the owner's set as the import wrote it
+// (decision record 0035).
 
 /** The elements a shipped Crest may hold: the import's allow list without the title and the blur it removes. */
 const shippedElements: ReadonlySet<string> = new Set([
@@ -27,6 +27,12 @@ const shippedElements: ReadonlySet<string> = new Set([
 const artEntries = Object.entries(crestArt).map(([key, svg]) => ({ number: Number(key), svg }));
 
 describe("checking the shipped Crest set", () => {
+  // Crest 6 is the one Iskios and every migrated Realm wear, so an empty or partial import must fail here.
+  it("ships the owner's 500 Crests, Crest 6 among them", () => {
+    expect(crestIndex).toHaveLength(500);
+    expect(crestArt[6]).toContain("<svg");
+  });
+
   it("numbers each Crest of the index once, as a positive whole number", () => {
     const numbers = crestIndex.map((entry) => entry.number);
     for (const number of numbers) expect(Number.isInteger(number) && number > 0, `Crest ${number}`).toBe(true);

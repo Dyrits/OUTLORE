@@ -16,7 +16,8 @@ import { ThemeProvider } from "../../src/foundation/themeContext";
 
 const sampleRealms: ReadonlyArray<CrestPillRealm> = [
   { crest: { number: 6 }, id: "iskios", isReachable: true, key: "local/iskios", name: "Iskios" },
-  { crest: { number: 210 }, id: "work", isReachable: true, key: "local/work", name: "Work" },
+  // A number no set holds, so Work draws its initial whatever the app's art contains.
+  { crest: { number: 987_654 }, id: "work", isReachable: true, key: "local/work", name: "Work" },
   { crest: { number: 145 }, id: "remote", isReachable: false, key: "lab/remote", name: "Remote Lab" },
 ];
 
