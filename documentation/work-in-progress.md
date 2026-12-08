@@ -1,5 +1,15 @@
 # Work in progress
 
+## Sidebar row anatomy, audit P5 (0.3.1-Experimental) · 2026-12-08 · Built, reviewed and tested on `worktree/row-anatomy` (starting revision `ca0b9844`); no live app or Android check
+
+CHG-0985: the History tab's quest, errand and Ritual rows use one row ([`ui/listRow.tsx`](../apps/app/src/ui/listRow.tsx)) that holds no button inside another ([proof](verification/2026-12-08-row-anatomy.md), overall not proven: see the two points below).
+For the owner:
+
+1. While an Archive or Delete is at work, the web no longer shades the row under that button, and on Android a tap on its icon would now do nothing instead of opening the quest. Keep that, or ask for the old behaviour back.
+2. Look at the History tab on the desktop and on a phone: fold, Archive, Delete a Ritual, open a row.
+
+Next: the pull request's review; CodeRabbit's findings are not to be fixed until the owner says so.
+
 ## Crest foundation (0.3.1-Experimental) · 2026-12-07 · Tasks 45 and 47 built and checked; task 46 waits for the owner's go-ahead
 
 CHG-0981 and CHG-0982 on `iterate/realm-crests` (from `iterate/realm-channel` at `13c5ec0`, pull request 30; pull requests 29 and 30 are still in review): the import script and the Crest gallery of batch 4, as new files only, so they do not meet the files of the open pull requests ([proof](verification/2026-12-07-crest-foundation-wrap-up.md); the wrap-up review is applied, CHG-0983).
@@ -527,7 +537,6 @@ CHG-0571 (window review pending): a quest's Messages tab is **Missives**; a repl
 ## Conversation panes · 2026-11-20 · desktop revision
 
 The desktop build (CHG-0565 to CHG-0567) is integrated on `main`; CHG-0570 repairs a development store that left the panes blank. The [verification note](verification/2026-11-19-conversation-panes.md) records the automated checks and the blocked window check. The [Chronicle follow-up](capabilities/conversation-panes/specifications.md#main-conversations-and-channels) adds an unread badge, filters, direct links, and History (CHG-0569). Its first slice is built (CHG-0586): the Chronicle screen reads as two views — **Needs attention** (failures first, then requests, latest first, counted on its tab) and **History** (routine events grouped under Today, Yesterday and the months), entries as cards or quiet lines, empty and failing states said in words; checks pass (Biome, typecheck, full suite), the owner's look in a window pending. Still open from CHG-0569: the sidebar's unread badge, the Unread filter, and clearing an approval's unread when read (the service has no read record yet). Phone navigation and pane identity are deferred. See the [handoff](../.agents/handoffs/2026-11-20-0847-conversation-panes-blank-panel-fix.md).
-
 
 ## Connector Charter controls · 2026-11-19 · built on the Charter errand branch; review pending
 
@@ -1471,7 +1480,6 @@ Thread handover batch (CHG-0096): the owner changes a quest's harness, account, 
 Rituals batch (CHG-0098): scheduled runs in a quest of their own, with an ordered list of fallback Companions, a card of its own on the board, Run now, and an edit panel; typecheck, lint, and 496 tests pass; driven in the web export on the fake harness; the look and a Ritual firing on a live harness await the owner ([proof](verification/2026-11-10-rituals.md), [specification](capabilities/rituals/specifications.md)).
 
 Rituals place (CHG-0100): Rituals leave the quest board for a place of their own, with a rail category, a screen of cards, and a compact form; typecheck, lint, and 500 tests pass; driven in the web export on the fake harness; the look awaits the owner ([proof](verification/2026-11-10-rituals.md)).
-
 
 Workshop batch (CHG-0101): the settings page as the owner's mockup, with provider logos and a pinned Settings guide; format, typecheck, lint, and 505 tests pass; driven in the web export on the fake harness; the look awaits the owner ([proof](verification/2026-11-10-workshop.md)).
 
