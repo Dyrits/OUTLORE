@@ -145,6 +145,3 @@ export const footerOf = ({
   isDirty: isChanged || isNew,
   status: isNew ? "Not saved yet." : isChanged ? "You changed this companion." : "Nothing changed yet.",
 });
-
-/** What follows a successful Save as new: the draft became the new preset, so the source preset goes back to its saved chain and the list drops the draft. */
-export const afterSaveAs = (): { discardSource: true; listDraft: null } => ({ discardSource: true, listDraft: null });

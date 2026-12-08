@@ -4,7 +4,7 @@ import type { ServiceClient } from "../foundation/client";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { FoldGroup } from "../ui/fold";
-import { afterSaveAs, chainOf, footerOf, stackOf } from "./presetChain";
+import { chainOf, footerOf, stackOf } from "./presetChain";
 import { ChainRows } from "./presetChainRows";
 import { PresetNameForm } from "./presetNameForm";
 import { PresetOverwrite } from "./presetOverwrite";
@@ -50,7 +50,7 @@ export function PresetChainEditor({
   onDraft?: (stack: Tier | null) => void;
   /** Replaces the saved stack with the whole draft; omitted when the caller cannot overwrite a preset. */
   onSave?: (stack: Tier) => Promise<unknown>;
-  /** Saves the draft as a new companion under a name. */
+  /** Saves the draft as a new companion under a name, dropping whatever the caller kept of the draft. */
   onSaveAs?: (name: string, stack: Tier) => Promise<unknown>;
   stack: Tier;
 }) {
@@ -107,9 +107,8 @@ export function PresetChainEditor({
                   onSave={async (nextName) => {
                     if (isSaving) return;
                     await onSaveAs(nextName, shown);
-                    const outcome = afterSaveAs();
-                    if (outcome.discardSource) discard();
-                    onDraft?.(outcome.listDraft);
+                    // Not through `onDraft`, which would still name the preset as it was called before a rename.
+                    discard();
                   }}
                 />
               )}
