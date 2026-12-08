@@ -55,7 +55,9 @@ export type LayerServices =
   | ScratchRoot
   | HarnessTools
   | AccountsRoot
-  | BackgroundWork;
+  | BackgroundWork
+  // A halt inside a turn's step, such as at a reached budget, retires the thread's harness process.
+  | Harness;
 
 /** What a turn runs with, taken from the Threads layer that owns the thread's state. */
 export type TurnRunnerDependencies = {
