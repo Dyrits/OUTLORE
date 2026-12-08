@@ -61,6 +61,19 @@ describe("adopting the device's stored theme into the default Realm once", () =>
     host.client.close();
   });
 
+  it("adopts the base of an older build's Custom theme when the device stored no slug or Look", () => {
+    const storage = createMemoryCardStorage({
+      [themeStorageKeys.themeRecord]: '{"_tag":"Custom","base":"Flexoki","contrast":0.5,"hue":210,"intensity":0.7}',
+    });
+    const seeded = makeRealm({ id: defaultRealmId, look: "System", name: "Iskios" });
+    expect(deviceAppearanceToAdopt(localHostKey, [seeded], storage)).toEqual({
+      kind: "adopt",
+      look: "System",
+      realmId: defaultRealmId,
+      theme: { _tag: "Classic", name: "Flexoki" },
+    });
+  });
+
   it("leaves a non-seeded Iskios alone and skips when the device stored nothing", () => {
     const withDeviceChoice = createMemoryCardStorage({ [themeStorageKeys.theme]: "flexoki" });
     const customized = makeRealm({
