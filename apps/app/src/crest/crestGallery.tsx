@@ -4,7 +4,7 @@ import { useStyles } from "../foundation/styles";
 import { makeThemedStyles, useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { handCursor } from "../ui/pointer";
-import { type CrestSearchEntry, crestMatchesOf, noCrestMessage, shuffledCrestOf } from "./crestSearch";
+import { type CrestSearchEntry, crestGalleryNoticeOf, crestMatchesOf, shuffledCrestOf } from "./crestSearch";
 
 const columns = 5;
 
@@ -28,6 +28,7 @@ export function CrestGallery({
   const { colors } = useTheme();
   const [query, setQuery] = useState("");
   const matches = crestMatchesOf(entries, query);
+  const notice = crestGalleryNoticeOf(entries, matches);
   const hasOtherCrest = matches.some((entry) => entry.number !== selected);
   const shuffle = () => {
     const next = shuffledCrestOf(matches, selected);
@@ -46,8 +47,8 @@ export function CrestGallery({
         />
         <Button isDisabled={!hasOtherCrest} isPrimary={false} label="Shuffle" onPress={shuffle} />
       </View>
-      {matches.length === 0 ? (
-        <Text style={styles.muted}>{noCrestMessage}</Text>
+      {notice !== null ? (
+        <Text style={styles.muted}>{notice}</Text>
       ) : (
         <FlatList
           columnWrapperStyle={fixed.row}

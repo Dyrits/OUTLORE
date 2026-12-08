@@ -214,3 +214,14 @@ export const cleanCrestSvg = (svg: string, number: number): string => {
   assertReferencesDeclared(cleaned, new Set(idsOf(cleaned)), "the cleaning removed");
   return serialize(rebuilt(cleaned, withPrefix(`c${number}-`)));
 };
+
+/** The elements and ids of a Crest's SVG after the import's safety check, which throws on what the import refuses; the app's tests read the shipped set with it. */
+export const crestSvgPartsOf = (
+  svg: string,
+): { readonly elements: ReadonlyArray<string>; readonly ids: ReadonlyArray<string> } => {
+  const root = parseSvg(svg);
+  checkSafe(root);
+  const elements: string[] = [];
+  walk(root, (node) => elements.push(node.name));
+  return { elements, ids: idsOf(root) };
+};

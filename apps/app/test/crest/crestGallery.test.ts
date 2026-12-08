@@ -1,8 +1,16 @@
 import { createElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { crestIndex } from "../../src/crest/art/crestIndex.generated";
 import { CrestGallery } from "../../src/crest/crestGallery";
-import { crestMatchesOf, noCrestMessage, shuffledCrestOf } from "../../src/crest/crestSearch";
+import {
+  crestGalleryNoticeOf,
+  crestMatchesOf,
+  noCrestMessage,
+  noCrestSetMessage,
+  shuffledCrestOf,
+} from "../../src/crest/crestSearch";
+import { CrestSetGallery, renderCrestArt } from "../../src/crest/crestSetGallery";
 import { ThemeProvider } from "../../src/foundation/themeContext";
 
 // Hand-written entries: the gallery holds no artwork, so a test needs none of the owner's set.
@@ -113,7 +121,51 @@ describe("browsing the Crest gallery", () => {
     expect(renderGallery(1)).not.toMatch(/<[^>]*disabled[^>]*>[^<]*(<[^>]*>)*Shuffle/);
   });
 
-  it("says no Crest matches when there are no entries", () => {
-    expect(renderGallery(1, [])).toContain(noCrestMessage);
+  it("says no Crest matches a search that finds none", () => {
+    expect(crestGalleryNoticeOf(entries, [])).toBe(noCrestMessage);
+  });
+
+  it("says the build holds no Crests when the set is empty", () => {
+    expect(crestGalleryNoticeOf([], [])).toBe(noCrestSetMessage);
+    const markup = renderGallery(6, []);
+    expect(markup).toContain(noCrestSetMessage);
+    expect(markup).not.toContain(noCrestMessage);
+  });
+
+  it("says nothing while some Crest matches", () => {
+    expect(crestGalleryNoticeOf(entries, entries)).toBeNull();
+  });
+
+  it("disables Shuffle when the set is empty", () => {
+    expect(renderGallery(6, [])).toMatch(/<[^>]*disabled[^>]*>[^<]*(<[^>]*>)*Shuffle/);
+  });
+});
+
+// Numbers no set holds, so each cell draws its Crest's initial whatever art the app ships.
+const unheldEntries = [
+  { family: "Beasts", name: "Gilded Stag", number: 987_651, shape: "Shield", symbol: "Stag" },
+  { family: "Stars", name: "Morning Star", number: 987_652, shape: "Shield", symbol: "Star" },
+];
+
+describe("binding the gallery to the Crests the app holds", () => {
+  it("draws each cell with the Crest view, named after its Crest", () => {
+    const markup = render(
+      createElement(CrestGallery, {
+        entries: unheldEntries,
+        onSelect: () => void 0,
+        renderCrest: renderCrestArt,
+        selected: 987_651,
+      }),
+    );
+    expect(markup).toContain('aria-label="Gilded Stag"');
+    expect(markup).toContain(">G<");
+    expect(markup).toContain(">M<");
+  });
+
+  it("shows the shipped set, or says it is empty", () => {
+    const markup = render(createElement(CrestSetGallery, { onSelect: () => void 0, selected: 6 }));
+    const [first] = crestIndex;
+    if (first === undefined) expect(markup).toContain(noCrestSetMessage);
+    else expect(markup).toContain(`aria-label="${first.name}"`);
   });
 });
