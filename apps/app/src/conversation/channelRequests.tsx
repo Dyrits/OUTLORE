@@ -6,7 +6,7 @@ import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { makeThemedStyles } from "../foundation/theme";
 import { QuestionCard, QuestionLine } from "../ui/questions";
-import { requestOriginLabelOf, waitingButtonLabelOf } from "./channelFeed";
+import { type RequestBudget, requestBudgetOf, requestOriginLabelOf, waitingButtonLabelOf } from "./channelFeed";
 import { SuggestionCard, SuggestionLine } from "./suggestions";
 import { ChatterNotices } from "./threadActions";
 
@@ -17,6 +17,7 @@ export function ChannelRequestCard({
   item,
   onOpenMission,
   onOpenThread,
+  onRaiseBudget,
 }: {
   client: ServiceClient;
   /** Disables action buttons while the host connection is down. */
@@ -24,6 +25,8 @@ export function ChannelRequestCard({
   item: ChannelRequestItem;
   onOpenMission: (missionId: MissionId) => void;
   onOpenThread?: (missionId: MissionId, threadId: ThreadId) => void;
+  /** Opens the budget editor over the channel. */
+  onRaiseBudget: (budget: RequestBudget) => void;
 }) {
   const styles = useStyles();
   const local = useLocalStyles();
@@ -76,7 +79,7 @@ export function ChannelRequestCard({
     return (
       <View pointerEvents={isOffline ? "none" : "auto"} style={[local.cardWrap, isOffline && local.offline]}>
         {header}
-        <BudgetStopCard client={client} onRaise={openOrigin} stop={item.budgetStop} />
+        <BudgetStopCard client={client} onRaise={() => onRaiseBudget(requestBudgetOf(item))} stop={item.budgetStop} />
       </View>
     );
   }
