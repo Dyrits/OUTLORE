@@ -1,7 +1,8 @@
 import { WorkspaceId } from "@outlore/contracts";
-import { memo, useLayoutEffect, useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { OpenPanes } from "../../conversation/replyLine";
+import { ComposerRevealProvider } from "../../conversation/useComments";
 import { useShownThreadsRead } from "../../conversation/useShownThreadsRead";
 import { useIslandFrame } from "../../foundation/islands";
 import { ChannelPane, QuestStartFailure } from "../channelPane";
@@ -14,7 +15,7 @@ import type { ColumnKind } from "./columnPlan";
 import { ColumnSlot } from "./columnSlot";
 import { type ColumnState, initialColumnState } from "./columnState";
 import { ErrandColumn } from "./errandColumn";
-import { publishErrandPanelButton } from "./errandPanelButton";
+import { usePublishedErrandPanelButton } from "./errandPanelButton";
 import { QuestColumn } from "./questColumn";
 import { questStatesOf } from "./questColumnRows";
 import { useChannelChrome } from "./useChannelChrome";
@@ -23,6 +24,7 @@ import { useColumnMemory } from "./useColumnMemory";
 import { useColumnPlan } from "./useColumnPlan";
 import { useColumnShares } from "./useColumnShares";
 import { useOpenQuestFacts } from "./useOpenQuestFacts";
+import { useQuestComposerReveal } from "./useQuestComposerReveal";
 import { useQuestPanes } from "./useQuestPanes";
 
 /**
@@ -126,19 +128,15 @@ export const ColumnHost = memo(function ColumnHost({
   const shownQuestId = isQuestListShown ? null : missionId;
   const { columnQuest, errands, isErrandUrgent, isQuestUrgent } = useOpenQuestFacts(quest, shownQuestId);
   // The top bar's errand and Equal widths buttons stand beside the columns; hidden while the host is parked.
-  useLayoutEffect(() => {
-    if (isParked) {
-      publishErrandPanelButton(null);
-      return;
-    }
-    publishErrandPanelButton({
-      isShown: isErrandShown,
-      needsOwner: isErrandUrgent,
-      onEqualizeWidths: isFoldShown && islands !== null ? equalizeWidths : void 0,
-      onToggle: toggleErrandPanel,
-    });
-    return () => publishErrandPanelButton(null);
-  }, [equalizeWidths, isErrandShown, isErrandUrgent, isFoldShown, isParked, islands, toggleErrandPanel]);
+  usePublishedErrandPanelButton({
+    isParked,
+    isShown: isErrandShown,
+    needsOwner: isErrandUrgent,
+    onEqualizeWidths: isFoldShown && islands !== null ? equalizeWidths : void 0,
+    onToggle: toggleErrandPanel,
+  });
+  const questThreadId = shownQuestId === null ? null : topThreadId;
+  const revealComposer = useQuestComposerReveal({ isQuestShown, questThreadId, setColumns });
 
   // The notches come only from the plan (task 61's rules): the host adds none of its own.
   const notchesAt = columnNotchesOf({
@@ -170,13 +168,10 @@ export const ColumnHost = memo(function ColumnHost({
       new Set(
         shownThreadIdsOf(
           plan.columns.map((column) => column.kind),
-          {
-            errandThreadId: openThread,
-            questThreadId: shownQuestId === null ? null : topThreadId,
-          },
+          { errandThreadId: openThread, questThreadId },
         ),
       ),
-    [openThread, plan.columns, shownQuestId, topThreadId],
+    [openThread, plan.columns, questThreadId],
   );
   // Only conversations in shown columns are read (CHG-0569); a parked host is out of sight and marks nothing.
   useShownThreadsRead(client, shownThreadIds, !isParked, detail);
@@ -239,23 +234,25 @@ export const ColumnHost = memo(function ColumnHost({
   const lastKind = shownKinds[shownKinds.length - 1];
   return (
     <OpenPanes.Provider value={shownThreadIds}>
-      {isFoldShown && islands === null && <EqualWidthsBar onPress={equalizeWidths} />}
-      <View style={[local.stage, { gap: plan.gap }]}>
-        {mounted.map((kind) => (
-          <ColumnSlot
-            gap={plan.gap}
-            isLastShown={kind === lastKind}
-            islands={islands}
-            key={kind}
-            kind={kind}
-            notches={notchesAt(kind)}
-            planned={plan.columns.find((column) => column.kind === kind)}
-          >
-            {contentOf(kind)}
-          </ColumnSlot>
-        ))}
-        <ColumnResizers onDrag={dragEdge} onEnd={endDrag} onStart={() => startDrag(plan.columns)} plan={plan} />
-      </View>
+      <ComposerRevealProvider value={revealComposer}>
+        {isFoldShown && islands === null && <EqualWidthsBar onPress={equalizeWidths} />}
+        <View style={[local.stage, { gap: plan.gap }]}>
+          {mounted.map((kind) => (
+            <ColumnSlot
+              gap={plan.gap}
+              isLastShown={kind === lastKind}
+              islands={islands}
+              key={kind}
+              kind={kind}
+              notches={notchesAt(kind)}
+              planned={plan.columns.find((column) => column.kind === kind)}
+            >
+              {contentOf(kind)}
+            </ColumnSlot>
+          ))}
+          <ColumnResizers onDrag={dragEdge} onEnd={endDrag} onStart={() => startDrag(plan.columns)} plan={plan} />
+        </View>
+      </ComposerRevealProvider>
     </OpenPanes.Provider>
   );
 });
