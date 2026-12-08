@@ -154,8 +154,8 @@ export const isChroniclerChannelThread = Effect.fnUntraced(function* (threadId: 
 });
 
 /**
- * Chronicler's quest and top thread in one conversation: the global one for a null channel, an outpost's for its id, the
- * Borderlands' for "borderlands". Null before it has been made.
+ * Chronicler's quest and top thread in one conversation: the global one for a null channel, an outpost's for its id, or
+ * a Realm's Borderlands for `borderlands:<realmId>`. Null before it has been made.
  */
 export const readChroniclerPlace = Effect.fnUntraced(function* (channel: string | null) {
   const sql = yield* SqlClient.SqlClient;
@@ -165,17 +165,17 @@ export const readChroniclerPlace = Effect.fnUntraced(function* (channel: string 
   return place ?? null;
 });
 
-/** Makes a quest Chronicler's own, for a conversation channel: null for the global one, an outpost's id, or "borderlands". */
+/** Makes a quest Chronicler's own, for a conversation channel: null for the global one, an outpost's id, or `borderlands:<realmId>`. */
 export const makeQuestChronicler = Effect.fnUntraced(function* (missionId: string, channel: string | null) {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`UPDATE missions SET is_guildmaster = 1, chronicler_channel = ${channel} WHERE id = ${missionId}`;
 });
 
-/** Chronicler quest `m` is the host's, tied to no Outpost: the global conversation or the Borderlands', as SQL. */
+/** Chronicler quest `m` is the host's global conversation, outside every Realm and Outpost, as SQL. */
 export const isHostChroniclerOf = (sql: SqlClient.SqlClient, quest = "m") =>
-  sql`${isQuestKindOf(sql, "chronicler", quest)} AND ${sql.literal(`COALESCE(${quest}.chronicler_channel, 'borderlands') = 'borderlands'`)}`;
+  sql`${isQuestKindOf(sql, "chronicler", quest)} AND ${sql.literal(`${quest}.chronicler_channel IS NULL`)}`;
 
-/** Files the host's Chronicler conversations that are under one Realm under another. */
+/** Files the host's global Chronicler conversation that is under one Realm under another. */
 export const moveHostChroniclers = Effect.fnUntraced(function* (fromRealmId: string, toRealmId: string) {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`UPDATE missions SET realm_id = ${toRealmId}

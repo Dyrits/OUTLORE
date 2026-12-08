@@ -10,6 +10,7 @@ import { settingWriterOfCaller } from "./guildmasterPlace.ts";
 import { readRitualPreflight, readRitualRealm, readSettingChange } from "./guildmasterPreflight.ts";
 import { placeOf, threadsLineOf } from "./guildmasterText.ts";
 import { deriveOutpostCreation, deriveOutpostRename } from "./outpostActions.ts";
+import { readChannelRealm } from "./questPlacement.ts";
 import { isVisibleQuestOf, questsFrom } from "./questVisibility.ts";
 import { readSettingsInRealm } from "./realmCompanions.ts";
 import { readRitualEdit } from "./ritualEdits.ts";
@@ -89,16 +90,18 @@ type StructuralSpec<Tool extends StructuralTool> = {
 };
 
 /** `act_on_mission` as a structural action: the quest by its id, and what Stop or an ending would stop. */
-const deriveQuestAction = Effect.fnUntraced(function* (args: ArgumentsOf<"act_on_mission">) {
+const deriveQuestAction = Effect.fnUntraced(function* (args: ArgumentsOf<"act_on_mission">, callerId: string) {
   const sql = yield* SqlClient.SqlClient;
+  const channelRealmId = yield* readChannelRealm(callerId);
   const [quest] = yield* sql<{ id: string; title: string; ending: string | null }>`
       SELECT m.id, m.title, m.ending FROM missions m JOIN threads top ON top.id = m.top_thread_id
-      WHERE m.id = ${args.mission} AND ${isVisibleQuestOf(sql)}`;
+      WHERE m.id = ${args.mission} AND ${isVisibleQuestOf(sql)}
+        AND (${channelRealmId} IS NULL OR m.realm_id = ${channelRealmId})`;
   if (quest === undefined) return null;
   const rivals = (yield* sql<{ title: string }>`
-      SELECT m.title FROM ${questsFrom(sql)} WHERE ${isVisibleQuestOf(sql)} AND m.id <> ${quest.id}`).map(
-    (row) => row.title,
-  );
+      SELECT m.title FROM ${questsFrom(sql)}
+      WHERE ${isVisibleQuestOf(sql)} AND m.id <> ${quest.id}
+        AND (${channelRealmId} IS NULL OR m.realm_id = ${channelRealmId})`).map((row) => row.title);
   const targets = [quest.title];
   const scopeTargets = [quest.id, quest.title];
   if (args.action === "Rename") {

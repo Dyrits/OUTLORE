@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   type AttachmentCard,
@@ -180,4 +180,36 @@ export const forgetAttachmentsOf = Effect.fnUntraced(function* (threadIds: Reado
 export const removeAttachmentFiles = Effect.fnUntraced(function* (files: ReadonlyArray<string>) {
   const root = yield* AttachmentsRoot;
   yield* Effect.promise(() => Promise.all(files.map((file) => rm(join(root, file), { force: true }))));
+});
+
+/** Copies all files attached to `sourceMessageId` onto `targetMessageId`, keeping each copy independent on disk. */
+export const copyAttachmentsToMessage = Effect.fnUntraced(function* (sourceMessageId: string, targetMessageId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const root = yield* AttachmentsRoot;
+  const rows = yield* sql<{
+    file: string;
+    mediaType: AttachmentMediaType;
+    name: string;
+    position: number;
+    sha256: string;
+    size: number;
+  }>`SELECT file, name, media_type AS mediaType, size, sha256, position
+    FROM attachments WHERE message_id = ${sourceMessageId} ORDER BY position ASC`;
+  if (rows.length === 0) return;
+  const now = yield* Clock.currentTimeMillis;
+  for (const row of rows) {
+    const id = AttachmentId.make(yield* newId);
+    const file = `${id}.${extensionOf[row.mediaType]}`;
+    yield* Effect.tryPromise({
+      catch: failed("copy the attached file"),
+      try: async () => {
+        await mkdir(root, { recursive: true });
+        await copyFile(join(root, row.file), join(root, file));
+      },
+    });
+    yield* sql`INSERT INTO attachments (id, file, name, media_type, size, sha256, created_at, message_id, position)
+      VALUES (${id}, ${file}, ${row.name}, ${row.mediaType}, ${row.size}, ${row.sha256}, ${now}, ${targetMessageId}, ${row.position})`.pipe(
+      Effect.onError(() => Effect.promise(() => rm(join(root, file), { force: true }))),
+    );
+  }
 });

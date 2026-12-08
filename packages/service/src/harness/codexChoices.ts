@@ -32,13 +32,20 @@ export const codexChoicesOf = (input: unknown) => {
   }));
 };
 
-/** Codex answers are keyed by question id, each containing a list of the owner's answers. */
+/**
+ * Codex answers are keyed by question id, each containing a list of the owner's answers.
+ * With no answers but a `refusal` (a redirect to the parent quest, say), each question is answered with that text, the only
+ * way this protocol lets Codex be told why and what to do next.
+ */
 export const codexAnswersOf = (
   questions: ReadonlyArray<{ readonly id: string }>,
   answers: ReadonlyArray<ReadonlyArray<string>> | null,
+  refusal: string | null = null,
 ) => ({
   answers:
     answers === null
-      ? {}
+      ? refusal === null || refusal === ""
+        ? {}
+        : Object.fromEntries(questions.map((question) => [question.id, { answers: [refusal] }]))
       : Object.fromEntries(questions.map((question, index) => [question.id, { answers: answers[index] ?? [] }])),
 });

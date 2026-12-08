@@ -9,9 +9,10 @@ import { markContextDelivered, readCompanionContext, refuseExchanges } from "./c
 import { type CompanionThread, readCompanionOfThread } from "./companionThreads.ts";
 import { recordPendingHandover } from "./handover.ts";
 import { holdThread, mayTakeTurn, startRunning } from "./lifecycle.ts";
-import { isQuestOutpostArchived } from "./outpostAccess.ts";
+import { isQuestOutpostArchived, isQuestRealmArchived } from "./outpostAccess.ts";
 import { readOwnCopy } from "./ownCopies.ts";
 import { deliverMessages, listPending } from "./pendingMessages.ts";
+import { markQuestAnswersRead, readUnreadQuestAnswers } from "./questAnswers.ts";
 import { isErrandShownOf, isQuestStandingOf } from "./questVisibility.ts";
 import { readThreadKind, threadKindRules } from "./threadKind.ts";
 import { effectiveModeOf } from "./threadPermissionMode.ts";
@@ -97,7 +98,7 @@ const admit = Effect.fnUntraced(function* (threadId: string, isBackgroundWake: b
             AND (${!isBackgroundWake} OR ${isQuestStandingOf(sql, ["open"])})`;
   // Attention can hold a turn still running in its harness; Stopped always needs an explicit resume.
   if (thread === undefined || !mayTakeTurn(thread.state)) return null;
-  if (yield* isQuestOutpostArchived(thread.missionId)) return null;
+  if ((yield* isQuestRealmArchived(thread.missionId)) || (yield* isQuestOutpostArchived(thread.missionId))) return null;
   const pending = yield* listPending(threadId, false);
   if (pending.length === 0 && !isBackgroundWake) return null;
   if ((yield* runningCountOf(thread.missionId)) >= maxRunning) return null;
@@ -139,6 +140,9 @@ const admit = Effect.fnUntraced(function* (threadId: string, isBackgroundWake: b
   // only, so it never starts one (thread-messaging, Mentioning a Companion with @).
   const asked = isBackgroundWake ? { ids: [], text: "" } : yield* readCompanionContext(threadId);
   yield* markContextDelivered(asked.ids, turnId);
+  // Unread quest answers posted to this channel ride on the next turn as quoted quest words (ADR 0033).
+  const questAnswers = isBackgroundWake ? { ids: [], text: "" } : yield* readUnreadQuestAnswers(threadId);
+  yield* markQuestAnswersRead(questAnswers.ids, turnId);
   yield* startRunning(threadId);
   yield* touchMission(thread.missionId, now);
   yield* sql.afterCommit(changes.publishTopics(["work"]));
@@ -148,7 +152,11 @@ const admit = Effect.fnUntraced(function* (threadId: string, isBackgroundWake: b
     effort: thread.effort,
     harness: thread.harness,
     isBackgroundWake,
-    messages: [...taken.map((message) => message.text), ...(asked.text === "" ? [] : [asked.text])],
+    messages: [
+      ...taken.map((message) => message.text),
+      ...(asked.text === "" ? [] : [asked.text]),
+      ...(questAnswers.text === "" ? [] : [questAnswers.text]),
+    ],
     missionId: thread.missionId,
     model: thread.model,
     sessionId: thread.sessionId,

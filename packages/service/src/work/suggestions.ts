@@ -2,6 +2,8 @@ import { type Suggestion, type SuggestionAnswer, withoutReachMarks } from "@outl
 import { Clock, Context, Effect, Layer } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 import { Changes, invalid, notFound, readSettings, type ServiceFailure, toolText } from "../core/index.ts";
+import { HarnessTools } from "../harness/index.ts";
+import { AttachmentsRoot } from "./attachments.ts";
 import { makeOwnerWaits } from "./attention.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { readOptionalOutpost } from "./guildmasterPlace.ts";
@@ -9,11 +11,16 @@ import { resumeInTurn } from "./lifecycle.ts";
 import { findMissions, findMissionsTextOf, maxMatches } from "./matching.ts";
 import { insertErrandReply } from "./messaging.ts";
 import { placeQuestOrigin } from "./questOrigins.ts";
+import { readChannelRealm } from "./questPlacement.ts";
 import { isQuestKindOf, isVisibleQuestOf } from "./questVisibility.ts";
 import { carryOut } from "./suggestionAnswers.ts";
+import { type Forwarded, makeForwardHandler } from "./suggestionForward.ts";
 import { openFromChannel, openWithoutAsking, type Resolution, withdrawn } from "./suggestionOutcomes.ts";
 import { readSuggestion } from "./suggestionStore.ts";
+import { AccountsRoot } from "./threads.ts";
 import type { ArgumentsOf, ToolHandlers } from "./threadTools.ts";
+
+export type { Forwarded };
 
 /** What a thread's off-topic suggestion came to; what the thread is told is the tool's concern. */
 export type Suggested =
@@ -39,6 +46,11 @@ export class Suggestions extends Context.Service<
       given: SuggestionAnswer,
     ) => Effect.Effect<WithFollowUps<Suggestion>, ServiceFailure | SqlError.SqlError>;
     readonly findMissions: ToolHandlers["find_missions"];
+    /** Forwards an owner channel message verbatim to 1 quest, or asks the owner to pick among 2–3 quests (ADR 0033). */
+    readonly forward: (
+      threadId: string,
+      args: ArgumentsOf<"forward_message">,
+    ) => Effect.Effect<WithFollowUps<Forwarded>>;
     /**
      * Carries out `suggest_mission` and commits it, asking the owner when needed; the follow-ups, which wake
      * a mission opened without asking, are the caller's to apply.
@@ -56,7 +68,11 @@ export const suggestionsLayer = Layer.effect(
   Suggestions,
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
+    const attachmentsRoot = yield* AttachmentsRoot;
     const changes = yield* Changes;
+    // Forwarding judges the target quest's runner for images, as sending to it would.
+    const harnessTools = yield* HarnessTools;
+    const accountsRoot = yield* AccountsRoot;
     const waits = makeOwnerWaits<Resolution>(sql, changes);
 
     // Provisional until recovery is settled (work-in-progress, Open questions: recovery of interrupted turns),
@@ -120,6 +136,9 @@ export const suggestionsLayer = Layer.effect(
         return changed(answered, { threadsToWake });
       },
       Effect.provideService(SqlClient.SqlClient, sql),
+      Effect.provideService(AttachmentsRoot, attachmentsRoot),
+      Effect.provideService(HarnessTools, harnessTools),
+      Effect.provideService(AccountsRoot, accountsRoot),
     );
 
     /**
@@ -135,6 +154,7 @@ export const suggestionsLayer = Layer.effect(
       outpostPath: string | null,
       tier: string | null,
       isGuildmaster: boolean,
+      forwardMessageId: string | null = null,
     ) =>
       waits.ask({
         // A caller that gave up leaves nobody to carry on: the suggestion is withdrawn.
@@ -143,8 +163,8 @@ export const suggestionsLayer = Layer.effect(
         record: (id, now) =>
           Effect.gen(function* () {
             const proposal = isGuildmaster ? yield* insertErrandReply(threadId, text, null).pipe(Effect.orDie) : null;
-            yield* sql`INSERT INTO suggestions (id, mission_id, thread_id, text, title, matches, asked_at, outpost_path, tier, proposal_message_id)
-              VALUES (${id}, ${missionId}, ${threadId}, ${text}, ${title}, ${JSON.stringify(matches)}, ${now}, ${outpostPath}, ${tier}, ${proposal})`;
+            yield* sql`INSERT INTO suggestions (id, mission_id, thread_id, text, title, matches, asked_at, outpost_path, tier, proposal_message_id, forward_message_id)
+              VALUES (${id}, ${missionId}, ${threadId}, ${text}, ${title}, ${JSON.stringify(matches)}, ${now}, ${outpostPath}, ${tier}, ${proposal}, ${forwardMessageId})`;
           }),
         threadId,
       });
@@ -164,12 +184,14 @@ export const suggestionsLayer = Layer.effect(
               t.workspace_id AS outpostId
             FROM threads t JOIN missions m ON m.id = t.mission_id WHERE t.id = ${threadId}`;
         if (caller === undefined) return unchanged<Suggested>({ _tag: "UnknownThread" });
-        // Chronicler's own quest is never a place to continue (find_missions leaves it out too).
+        const channelRealmId = yield* readChannelRealm(threadId);
+        // Chronicler's own quest is never a place to continue (find_missions leaves it out too); channels stay in their Realm.
         const existing = new Set(
           (missions.length === 0
             ? []
             : yield* sql<{ id: string }>`SELECT m.id FROM missions m JOIN threads top ON top.id = m.top_thread_id
-                WHERE m.id IN ${sql.in([...missions])} AND ${isVisibleQuestOf(sql)}`
+                WHERE m.id IN ${sql.in([...missions])} AND ${isVisibleQuestOf(sql)}
+                  AND (${channelRealmId} IS NULL OR m.realm_id = ${channelRealmId})`
           ).map((row) => row.id),
         );
         const named = [...new Set(missions)]
@@ -185,7 +207,7 @@ export const suggestionsLayer = Layer.effect(
           return unchanged<Suggested>({ _tag: "UnknownOutpost", given: args.outpost?.trim() ?? "" });
         if (isChannel && named.length === 0) {
           // An outpost or Borderlands channel opens a quest directly under the owner's message with the channel's Companion.
-          const channelOpened = yield* openFromChannel(threadId, text, title, caller.outpostId).pipe(
+          const channelOpened = yield* openFromChannel(threadId, text, title, caller.outpostId, channelRealmId).pipe(
             Effect.catch(() => Effect.succeed(null)),
           );
           if (channelOpened !== null) {
@@ -242,6 +264,8 @@ export const suggestionsLayer = Layer.effect(
       }
     }, Effect.orDie);
 
-    return { answer, findMissions: findMissionsAnswer, suggest, withdraw };
+    const forward = makeForwardHandler(sql, attachmentsRoot, ask, { accountsRoot, harnessTools });
+
+    return { answer, findMissions: findMissionsAnswer, forward, suggest, withdraw };
   }),
 );

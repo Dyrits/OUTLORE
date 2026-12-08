@@ -83,6 +83,12 @@ export const ReadMission = Schema.TaggedStruct("ReadMission", {
 /** Reads a mission's thread tree alone, without any conversation: what the sidebar and the quest list show. */
 export const ReadThreadTree = Schema.TaggedStruct("ReadThreadTree", { missionId: MissionId });
 
+/** Switches whether a quest posts its settled replies to its Outpost or Borderlands channel (ADR 0033). */
+export const SetQuestAnswers = Schema.TaggedStruct("SetQuestAnswers", {
+  isOn: Schema.Boolean,
+  missionId: MissionId,
+});
+
 /** Every quest-level request schema. */
 export const questRequests = [
   StartMission,
@@ -95,4 +101,5 @@ export const questRequests = [
   MoveQuest,
   ReadMission,
   ReadThreadTree,
+  SetQuestAnswers,
 ] as const;

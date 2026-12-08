@@ -3,6 +3,8 @@ import { SqlClient } from "effect/sql";
 import { HarnessFailure, type HarnessPrompt, type PromptAnswer, textFieldOf } from "../core/index.ts";
 import type { ChoiceDecision } from "./approvalContracts.ts";
 import type { Approvals } from "./approvals.ts";
+import type { CommandRunner } from "./commands.ts";
+import { redirectErrandChoices } from "./errandQuestions.ts";
 import { readThreadKindAndBlocker, threadToolRefusalOf } from "./threadKind.ts";
 
 // Asking the owner for a thread that cannot use a tool: Claude Code's permission prompts and the harnesses' own questions.
@@ -23,7 +25,13 @@ export const readCallerRefusal = Effect.fnUntraced(function* (threadId: string, 
  * without MCP. A store that cannot answer fails the turn rather than leave the harness waiting.
  */
 export const askOwnerFor =
-  (approvals: Approvals["Service"], sql: SqlClient.SqlClient, threadId: string, runKey: string = threadId) =>
+  (
+    approvals: Approvals["Service"],
+    sql: SqlClient.SqlClient,
+    threadId: string,
+    runKey: string = threadId,
+    commands?: Pick<CommandRunner, "run">,
+  ) =>
   (prompt: HarnessPrompt) =>
     Effect.gen(function* () {
       const refusal = yield* readCallerRefusal(threadId, "answer_prompt");
@@ -38,7 +46,14 @@ export const askOwnerFor =
         });
         return { isAllowed: answered.isAllowed, text: answered.text } satisfies PromptAnswer;
       }
-      if (prompt.choices !== undefined) return promptAnswerOf(yield* approvals.askChoices(threadId, prompt.choices));
+      if (prompt.choices !== undefined) {
+        return yield* askOrRedirectChoices(
+          threadId,
+          prompt.choices,
+          approvals,
+          commands === undefined ? null : (operation) => commands.run(operation),
+        );
+      }
       const decision = yield* approvals.answerPrompt(threadId, prompt, null, runKey);
       return {
         isAllowed: decision.isAllowed,
@@ -55,6 +70,26 @@ export const askOwnerFor =
         ),
       ),
     );
+
+/** Redirects an errand's multiple-choice prompt to its parent quest when possible, else asks the owner. */
+export const askOrRedirectChoices = Effect.fnUntraced(function* <E>(
+  threadId: string,
+  choices: NonNullable<HarnessPrompt["choices"]>,
+  approvals: Pick<Approvals["Service"], "askChoices">,
+  runRedirect:
+    | ((
+        operation: ReturnType<typeof redirectErrandChoices>,
+      ) => Effect.Effect<{ readonly _tag: "AskOwner" } | { readonly _tag: "Redirected"; readonly text: string }, E>)
+    | null,
+) {
+  if (runRedirect !== null) {
+    const redirected = yield* runRedirect(redirectErrandChoices(threadId, choices));
+    if (redirected._tag === "Redirected") {
+      return { isAllowed: false, text: redirected.text } satisfies PromptAnswer;
+    }
+  }
+  return promptAnswerOf(yield* approvals.askChoices(threadId, choices));
+});
 
 /** What a harness is told of the owner's choice: the answers, or why there are none. */
 export const promptAnswerOf = (chosen: ChoiceDecision): PromptAnswer =>

@@ -65,7 +65,14 @@ const answerRequest = Effect.fnUntraced(function* (
       input: params,
       toolName: "request_user_input",
     });
-    return rpc.respond(id, codexAnswersOf(questions, answer.isAllowed ? (answer.answers ?? null) : null));
+    return rpc.respond(
+      id,
+      codexAnswersOf(
+        questions,
+        answer.isAllowed ? (answer.answers ?? null) : null,
+        answer.isAllowed ? null : answer.text,
+      ),
+    );
   }
   return rpc.respondError(id, `Outlore does not answer ${method}.`);
 });

@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { Activity } from "./activities.ts";
 import { AttachmentCard } from "./attachments.ts";
 import { BudgetEvent, BudgetStop, ReplyUsage } from "./budgets.ts";
+import { BackgroundTaskView, ForwardedFrom, ForwardedTo, QuestAnswer, QuestAnswerTarget } from "./channelMessages.ts";
 import { ModelChoice } from "./companions.ts";
 import { LastExchange } from "./exchanges.ts";
 import { EffortChoice, HarnessName } from "./harnesses.ts";
@@ -11,6 +12,8 @@ import { Question, ThreadPermissionMode } from "./questions.ts";
 import { MissionSummary, SenderKind, ThreadState } from "./records.ts";
 import { Suggestion } from "./suggestions.ts";
 import { Workspace } from "./workspaces.ts";
+
+export { BackgroundTaskView, ForwardedFrom, ForwardedTo, QuestAnswer, QuestAnswerTarget };
 
 /** Whether a Companion frame's answered exchanges have been shared as context with the main Companion (CHG-0787). */
 export const CompanionFrameContext = Schema.Literals(["None", "Shared", "Outdated"]);
@@ -24,6 +27,10 @@ export const Message = Schema.Struct({
   companionFrameContext: Schema.optionalKey(CompanionFrameContext),
   /** On a follow-up or Companion answer inside a frame, the id of the frame's opening message (CHG-0787). */
   companionFrameId: Schema.optionalKey(MessageId),
+  /** Metadata when this message was forwarded verbatim from its channel (ADR 0033). */
+  forwardedFrom: Schema.optionalKey(Schema.NullOr(ForwardedFrom)),
+  /** Metadata when this channel message was forwarded verbatim to a quest (ADR 0033). */
+  forwardedTo: Schema.optionalKey(Schema.NullOr(ForwardedTo)),
   /**
    * The quest the sending thread belongs to, for a thread message, so a conversation can link to it; null otherwise and
    * for a message from the Chronicler, whose quest has no page of its own.
@@ -49,6 +56,8 @@ export const Message = Schema.Struct({
   isResult: Schema.Boolean,
   /** The model that wrote an agent reply, as its harness named it (such as `claude-sonnet-5-5`); null when unreported. */
   model: Schema.NullOr(Schema.String),
+  /** Metadata when this message is a quest's settled answer posted to its channel (ADR 0033). */
+  questAnswer: Schema.optionalKey(Schema.NullOr(QuestAnswer)),
   /** Message this agent reply answers, when it creates an anchor. */
   replyToMessageId: Schema.optionalKey(Schema.NullOr(MessageId)),
   sender: SenderKind,
@@ -211,6 +220,8 @@ export type Handover = typeof Handover.Type;
 export const MissionDetail = Schema.Struct({
   /** The selected thread's tool calls its harness reported, oldest first, without those that were asked about as actions. */
   activities: Schema.Array(Activity),
+  /** Running background commands reported by the mission's harnesses, in memory; absent from older hosts (Task 41). */
+  background: Schema.optionalKey(Schema.Array(BackgroundTaskView)),
   /** Budget lines, shown in the top thread only. */
   budgetEvents: Schema.Array(BudgetEvent),
   /** The mission's open budget stop when the selected thread holds its question. */

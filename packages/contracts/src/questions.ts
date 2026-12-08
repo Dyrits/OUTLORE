@@ -79,6 +79,8 @@ export const Question = Schema.Struct({
   pattern: Schema.NullOr(Schema.String),
   /** The short sentence Always allow would save, such as "Push code to GitHub". */
   permission: Schema.NullOr(Schema.String),
+  /** How far Always allow reaches, matching what saving the permission covers; null when Always allow is not offered. */
+  reach: Schema.optionalKey(Schema.NullOr(Schema.String)),
   resolvedAt: Schema.NullOr(Schema.Number),
   source: QuestionSource,
   /** One natural-language sentence: what the thread wants to do and why. */

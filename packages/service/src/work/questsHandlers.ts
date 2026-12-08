@@ -16,6 +16,7 @@ import { readGuildmaster } from "./guildmasterPlace.ts";
 import { readMission, readThreadTree } from "./missionDetail.ts";
 import { insertMission, insertQuest } from "./missions.ts";
 import type { PhoneLink } from "./phoneLink.ts";
+import { setQuestAnswers } from "./questAnswers.ts";
 import { moveQuest } from "./questMoves.ts";
 import { placeQuestOrigin } from "./questOrigins.ts";
 import { resolvePlacementRealm } from "./questPlacement.ts";
@@ -86,7 +87,7 @@ export const questsHandlers = (
     ReadChronicle: (given) => readChronicle(given.realmId ?? null),
     ReadFileDiff: (read) => readFileDiff(read.threadId, read.activityId),
     ReadGuildHallRecap: (read) => readGuildHallRecap(read.since),
-    ReadGuildmaster: ({ channelId }) => commands.run(readGuildmaster(channelId)),
+    ReadGuildmaster: ({ channelId, realmId }) => commands.run(readGuildmaster(channelId, realmId)),
     ReadMission: (read) => readMission(read.missionId, read.threadId),
     ReadThreadAnchors: (read) => readThreadAnchors(read.threadId),
     ReadThreadPanel: (read) => readThreadPanel(read.threadId, connectors, phone),
@@ -114,6 +115,7 @@ export const questsHandlers = (
     RestoreThread: (given) => commands.run(restoreThread(given.threadId)),
     ResumeThread: (resume) => threads.resume(resume.threadId).pipe(Effect.as(null)),
     RetryThread: (retry) => threads.retry(retry.threadId).pipe(Effect.as(null)),
+    SetQuestAnswers: (given) => commands.run(setQuestAnswers(given.missionId, given.isOn)),
     SetThreadBackups: (given) => commands.run(setThreadBackups(given.threadId, given.backups)),
     SetThreadPermissionMode: (given) => commands.run(setThreadPermissionMode(given.threadId, given.mode)),
     StartEmptyQuest: (start) =>
@@ -217,6 +219,7 @@ export const questsHandlers = (
     | "ReplyToMessage"
     | "ResumeThread"
     | "RetryThread"
+    | "SetQuestAnswers"
     | "SetThreadBackups"
     | "SetThreadPermissionMode"
     | "StartEmptyQuest"

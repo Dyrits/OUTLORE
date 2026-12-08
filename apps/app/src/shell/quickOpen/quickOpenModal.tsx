@@ -1,6 +1,7 @@
 import { type ElementRef, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTheme } from "../../foundation/theme";
+import { quickOpenActions, wideQuickOpenActions } from "./quickOpenActions";
 import { clampQuickOpenIndex, indexOnHoverOf } from "./quickOpenKeys";
 import { QuickOpenRow } from "./quickOpenRow";
 import {
@@ -65,6 +66,7 @@ export function QuickOpenModal({
 
   const input = useMemo<QuickOpenInput>(
     () => ({
+      actions: isNarrow ? quickOpenActions : wideQuickOpenActions,
       currentRealmId,
       ...(errands !== undefined ? { errands } : {}),
       ...(isChoosingOutpost ? { isChoosingOutpost: true } : {}),
@@ -74,7 +76,7 @@ export function QuickOpenModal({
       quests,
       recentQuestIds,
     }),
-    [currentRealmId, errands, isChoosingOutpost, otherHostRealms, outposts, query, quests, recentQuestIds],
+    [currentRealmId, errands, isChoosingOutpost, isNarrow, otherHostRealms, outposts, query, quests, recentQuestIds],
   );
   const entries = useMemo(() => rankQuickOpen(input), [input]);
   const groups = useMemo(() => groupQuickOpenEntries(entries), [entries]);

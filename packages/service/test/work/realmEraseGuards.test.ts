@@ -122,21 +122,23 @@ describe("the host's Chronicler when its Realm goes", () => {
     return { borderlands, global };
   });
 
-  it.live("moves to another Realm and survives the erasing of the Realm it was filed under", () =>
-    withService(
-      Effect.gen(function* () {
-        const pro = yield* makeRealm("Pro");
-        const { borderlands, global } = yield* openHostChroniclers;
-        yield* makeQuest(defaultRealmId, null);
-        yield* call({ _tag: "DeleteRealm", realmId: defaultRealmId });
-        expect(yield* readQuestRealm(global.missionId)).toBe(pro.id);
-        expect(yield* readQuestRealm(borderlands.missionId)).toBe(pro.id);
-        yield* eraseArchivedRealm(defaultRealmId);
-        expect((yield* read(global.missionId)).messages).toHaveLength(2);
-        expect(yield* readQuestRealm(borderlands.missionId)).toBe(pro.id);
-        expect(yield* call({ _tag: "ReadGuildmaster" })).toEqual(global);
-      }),
-    ),
+  it.live(
+    "moves to another Realm and survives the erasing of the Realm it was filed under, while that Realm's Borderlands is erased with it",
+    () =>
+      withService(
+        Effect.gen(function* () {
+          const pro = yield* makeRealm("Pro");
+          const { borderlands, global } = yield* openHostChroniclers;
+          yield* makeQuest(defaultRealmId, null);
+          yield* call({ _tag: "DeleteRealm", realmId: defaultRealmId });
+          expect(yield* readQuestRealm(global.missionId)).toBe(pro.id);
+          expect(yield* readQuestRealm(borderlands.missionId)).toBe(defaultRealmId);
+          yield* eraseArchivedRealm(defaultRealmId);
+          expect((yield* read(global.missionId)).messages).toHaveLength(2);
+          expect(yield* readQuestRealm(borderlands.missionId)).toBeNull();
+          expect(yield* call({ _tag: "ReadGuildmaster" })).toEqual(global);
+        }),
+      ),
   );
 
   it.live("does not count as content: a Realm holding nothing else is deleted at once", () =>
@@ -147,6 +149,24 @@ describe("the host's Chronicler when its Realm goes", () => {
         yield* call({ _tag: "DeleteRealm", realmId: defaultRealmId });
         expect(yield* listArchivedRealms).toEqual([]);
         expect((yield* read(global.missionId)).messages).toHaveLength(2);
+      }),
+    ),
+  );
+
+  it.live("archives a Realm whose Borderlands conversation holds a message", () =>
+    withService(
+      Effect.gen(function* () {
+        const pro = yield* makeRealm("Pro");
+        const proBorderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: pro.id });
+        yield* send(proBorderlands.threadId, "Keep this Borderlands note");
+        yield* settle(
+          proBorderlands.missionId,
+          (detail) => detail.thread.state === "Resting" && detail.messages.length === 2,
+        );
+        const preview = yield* call({ _tag: "PreviewRealmDelete", realmId: pro.id });
+        expect(preview.borderlandsMessageCount).toBe(2);
+        yield* call({ _tag: "DeleteRealm", counts: preview, realmId: pro.id });
+        expect((yield* listArchivedRealms).map((realm) => realm.id)).toEqual([pro.id]);
       }),
     ),
   );

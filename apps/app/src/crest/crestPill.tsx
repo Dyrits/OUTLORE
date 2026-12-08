@@ -26,6 +26,8 @@ export type CrestPillRealm = {
 /** Props for the floating Crest pill Realm switcher. */
 export type CrestPillProps = {
   readonly activeKey: string | null;
+  /** When true, draws Crests directly on the bar with no nested rounded pill frame. */
+  readonly isFlat?: boolean | undefined;
   readonly onAddRealm?: () => void;
   readonly onSelectRealm: (key: string) => void;
   readonly realms: ReadonlyArray<CrestPillRealm>;
@@ -64,6 +66,7 @@ const useStyles = makeThemedStyles((colors) => ({
   },
   dotDimmed: { opacity: 0.4 },
   dotInactive: { borderColor: colors.textSecondary, borderWidth: 1.5 },
+  flat: { alignItems: "center", flexDirection: "row", gap: 6, maxWidth: "100%" },
   hoverLabel: {
     backgroundColor: colors.bubble,
     borderColor: colors.edge,
@@ -106,15 +109,15 @@ const useStyles = makeThemedStyles((colors) => ({
   },
 }));
 
-/** Renders the floating Realm switcher pill in Icons or Dots style with an optional Add Realm action. */
-export function CrestPill({ activeKey, onAddRealm, onSelectRealm, realms, style }: CrestPillProps) {
+/** Renders the Realm switcher in Icons or Dots style, either in a floating pill or flat on the bottom bar. */
+export function CrestPill({ activeKey, isFlat = false, onAddRealm, onSelectRealm, realms, style }: CrestPillProps) {
   const styles = useStyles();
   const preferredStyle = useCrestPillStyle();
   const displayStyle = style ?? preferredStyle;
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
 
   return (
-    <View style={styles.pill}>
+    <View style={isFlat ? styles.flat : styles.pill}>
       {hoveredLabel !== null && (
         <View pointerEvents="none" style={styles.hoverLabel}>
           <Text numberOfLines={1} style={styles.hoverText}>

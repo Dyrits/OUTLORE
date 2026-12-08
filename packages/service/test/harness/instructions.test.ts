@@ -99,7 +99,7 @@ describe("telling a thread how the threads around it work", () => {
     expect(threadInstructionsOf(top)).toContain("You are the quest's top thread");
     expect(threadInstructionsOf(top)).toContain("call set_mission_title with a short title");
     expect(threadInstructionsOf(child)).toContain(
-      "Thread t-top opened you. When your work is done, call report_result",
+      "Thread t-top opened you. You cannot talk to the owner. Ask your parent with send_thread_message. When your work is done, call report_result",
     );
     expect(threadInstructionsOf(child)).toContain(
       'If your title is still "Errand", call set_mission_title on your first turn',

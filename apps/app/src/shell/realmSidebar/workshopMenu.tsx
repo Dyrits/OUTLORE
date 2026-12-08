@@ -4,11 +4,15 @@ import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../found
 import { handCursor, isHovered } from "../../ui/pointer";
 import { useEscapeDismissal } from "./useEscapeKey";
 
-/** Props for the menu the dock's gear opens: the Workshop itself, then Lore and the Archive (D1). */
+/** Props for the menu the dock's gear opens: the Workshop itself, Chronicler, Lore, and optionally the Archive. */
 export type WorkshopMenuProps = {
+  /** Whether the host's global Chronicler thread has an open question waiting on the owner. */
+  readonly hasChroniclerAttention?: boolean | undefined;
   readonly onClose: () => void;
   /** Opens the Archive; its entry is left out while it is not given. */
   readonly onOpenArchive?: (() => void) | undefined;
+  /** Opens the host's global Chronicler conversation; left out while not given. */
+  readonly onOpenChronicler?: (() => void) | undefined;
   /** Opens Lore; its entry is left out while it is not given. */
   readonly onOpenLore?: (() => void) | undefined;
   readonly onOpenWorkshop: () => void;
@@ -17,6 +21,13 @@ export type WorkshopMenuProps = {
 };
 
 const useWorkshopMenuStyles = makeThemedStyles((colors) => ({
+  dot: {
+    backgroundColor: colors.warning,
+    borderRadius: radii.pill,
+    height: 7,
+    marginLeft: "auto",
+    width: 7,
+  },
   item: {
     alignItems: "center",
     borderRadius: radii.md,
@@ -43,8 +54,16 @@ const useWorkshopMenuStyles = makeThemedStyles((colors) => ({
   },
 }));
 
-/** The menu above the floating dock: the Workshop's own entry first, then Lore and the Archive, closed by Escape. */
-export function WorkshopMenu({ onClose, onOpenArchive, onOpenLore, onOpenWorkshop, trigger }: WorkshopMenuProps) {
+/** The menu above the bottom bar: the Workshop's own entry first, then Chronicler, Lore and optionally Archive, closed by Escape. */
+export function WorkshopMenu({
+  hasChroniclerAttention,
+  onClose,
+  onOpenArchive,
+  onOpenChronicler,
+  onOpenLore,
+  onOpenWorkshop,
+  trigger,
+}: WorkshopMenuProps) {
   const { colors } = useTheme();
   const local = useWorkshopMenuStyles();
   useEscapeDismissal(onClose, trigger);
@@ -58,15 +77,18 @@ export function WorkshopMenu({ onClose, onOpenArchive, onOpenLore, onOpenWorksho
     onClose();
   };
   const entries = [
-    { label: "Workshop", onPress: onOpenWorkshop },
-    ...(onOpenLore === undefined ? [] : [{ label: "Lore", onPress: onOpenLore }]),
-    ...(onOpenArchive === undefined ? [] : [{ label: "Archive", onPress: onOpenArchive }]),
+    { hasDot: false, label: "Workshop", onPress: onOpenWorkshop },
+    ...(onOpenChronicler === undefined
+      ? []
+      : [{ hasDot: hasChroniclerAttention === true, label: "Chronicler", onPress: onOpenChronicler }]),
+    ...(onOpenLore === undefined ? [] : [{ hasDot: false, label: "Lore", onPress: onOpenLore }]),
+    ...(onOpenArchive === undefined ? [] : [{ hasDot: false, label: "Archive", onPress: onOpenArchive }]),
   ];
   return (
     <View accessibilityLabel="Workshop menu" accessibilityRole="menu" style={local.panel}>
       {entries.map((entry, index) => (
         <Pressable
-          accessibilityLabel={entry.label}
+          accessibilityLabel={entry.hasDot ? `${entry.label}, needs you` : entry.label}
           accessibilityRole="menuitem"
           key={entry.label}
           onPress={done(entry.onPress)}
@@ -76,6 +98,7 @@ export function WorkshopMenu({ onClose, onOpenArchive, onOpenLore, onOpenWorksho
           <Text numberOfLines={1} style={local.itemText}>
             {entry.label}
           </Text>
+          {entry.hasDot && <View style={local.dot} />}
         </Pressable>
       ))}
     </View>

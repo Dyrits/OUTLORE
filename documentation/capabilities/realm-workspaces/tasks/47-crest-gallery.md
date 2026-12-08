@@ -1,6 +1,6 @@
 # 47 · A searchable Crest picker with Shuffle
 
-Status: **Proposed, awaiting the owner's approval.**
+Status: **Built** (approved in CHG-0981, delivered in CHG-0982) with `entries` and `renderCrest` as props, since task 46 has not landed; task 46 binds the generated index and the art view.
 Batch 4 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Balanced**.
 Blocked by: Task 46.

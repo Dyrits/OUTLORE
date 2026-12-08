@@ -2,7 +2,7 @@ import type { MissionState, ThreadState, ThreadSummary } from "@outlore/contract
 import { listedErrandsOf } from "../conversation/errandRoster";
 import { borderlandsName, type Choice, type ChoiceKind, type PhoneSelection } from "./phoneSelection";
 import type { Placements } from "./questTree";
-import { orderOutpostLine } from "./realmSidebar";
+import { outpostOrderOf } from "./realmSidebar";
 
 /** One row of the phone's sheet: what it names, a line under it, its state, and what choosing it selects. */
 export type PhoneChoice = {
@@ -18,38 +18,27 @@ export type PhoneChoice = {
 
 const countOf = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
-/** The most recent activity among a placement's quests, or 0 when it holds none. */
-const latestActivityOf = (quests: Placements["borderlands"]): number =>
-  quests.reduce((latest, quest) => Math.max(latest, quest.lastActivityAt), 0);
-
-/** The outposts pinned first, then the most recently active as the sidebar's line orders them, then the Borderlands, each with how many quests it holds. */
+/** The outposts pinned first, then the host's list order as the sidebar orders them, then the Borderlands, each with how many quests it holds. */
 export const outpostChoicesOf = (placements: Placements, selection: PhoneSelection): ReadonlyArray<PhoneChoice> => {
-  const placed = new Map(placements.outposts.map((placement) => [placement.workspace.id, placement] as const));
-  const ordered = orderOutpostLine(
+  const ordered = outpostOrderOf(
     placements.outposts.map(({ quests, workspace }) => ({
       id: workspace.id,
-      lastActivityAt: latestActivityOf(quests),
-      name: workspace.name,
       pinnedAt: workspace.pinnedAt ?? null,
+      quests,
+      workspace,
     })),
-    placements.outposts.length,
-  ).all;
+  );
   return [
-    ...ordered.flatMap(({ id, pinnedAt }): ReadonlyArray<PhoneChoice> => {
-      const placement = placed.get(id);
-      if (placement === undefined) return [];
-      const { quests, workspace } = placement;
+    ...ordered.map(({ pinnedAt, quests, workspace }): PhoneChoice => {
       const count = countOf(quests.length, "quest");
-      return [
-        {
-          choice: { kind: "outpost", outpost: { id: workspace.id, name: workspace.name } },
-          isSelected: selection.outpost?.id === workspace.id,
-          key: workspace.id,
-          name: workspace.name,
-          note: pinnedAt === null ? count : `Pinned · ${count}`,
-          state: null,
-        },
-      ];
+      return {
+        choice: { kind: "outpost", outpost: { id: workspace.id, name: workspace.name } },
+        isSelected: selection.outpost?.id === workspace.id,
+        key: workspace.id,
+        name: workspace.name,
+        note: pinnedAt === null ? count : `Pinned · ${count}`,
+        state: null,
+      };
     }),
     {
       choice: { kind: "outpost", outpost: { id: null, name: borderlandsName } },

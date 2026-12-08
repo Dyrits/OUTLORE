@@ -27,6 +27,8 @@ export type QuickOpenInput = {
   readonly currentRealmId: string;
   /** The current Realm's errands the host found for the query. */
   readonly errands?: readonly QuickOpenErrandItem[];
+  /** Built-in actions to include; defaults to `quickOpenActions` (narrow/phone). */
+  readonly actions?: readonly QuickOpenActionDefinition[];
   /** Whether the list is the Outposts to start a quest in, after "New quest in an Outpost". */
   readonly isChoosingOutpost?: boolean;
   readonly otherHostRealms: readonly QuickOpenOtherHostRealm[];
@@ -96,6 +98,7 @@ const outpostEntriesOf = (input: QuickOpenInput, needle: string): QuickOpenEntry
 
 /** Ranks Quick open entries for the current query across recent quests, current Realm, other Realms, other hosts, and actions. */
 export function rankQuickOpen(input: QuickOpenInput): readonly QuickOpenEntry[] {
+  const actions = input.actions ?? quickOpenActions;
   const needle = input.query.trim().toLowerCase();
   if (input.isChoosingOutpost === true) return outpostEntriesOf(input, needle);
   if (needle.length === 0) {
@@ -110,7 +113,7 @@ export function rankQuickOpen(input: QuickOpenInput): readonly QuickOpenEntry[] 
         recentEntries.push(questEntryOf(quest, "recent", quest.realmId === input.currentRealmId));
       }
     }
-    return [...recentEntries, ...quickOpenActions.map(actionEntryOf)];
+    return [...recentEntries, ...actions.map(actionEntryOf)];
   }
 
   const currentQuests: QuickOpenEntry[] = [];
@@ -151,7 +154,7 @@ export function rankQuickOpen(input: QuickOpenInput): readonly QuickOpenEntry[] 
       title: realm.realmName,
     }));
 
-  const matchingActions = quickOpenActions.filter((action) => matchesQuery(action.label, needle)).map(actionEntryOf);
+  const matchingActions = actions.filter((action) => matchesQuery(action.label, needle)).map(actionEntryOf);
 
   return [
     ...currentQuests,

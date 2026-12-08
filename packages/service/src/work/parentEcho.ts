@@ -1,4 +1,4 @@
-import type { SendToParentScope } from "@outlore/contracts";
+import { RealmId, type SendToParentScope } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { ensureGuildmaster } from "./guildmasterPlace.ts";
@@ -62,9 +62,11 @@ export const echoUserMessageToParent = Effect.fnUntraced(function* (
   const [thread] = yield* sql<{
     parentId: string | null;
     workspaceId: string | null;
+    realmId: string;
     isGuildmaster: number;
   }>`
-    SELECT t.parent_id AS parentId, t.workspace_id AS workspaceId, ${isQuestKindOf(sql, "chronicler")} AS isGuildmaster
+    SELECT t.parent_id AS parentId, t.workspace_id AS workspaceId, m.realm_id AS realmId,
+      ${isQuestKindOf(sql, "chronicler")} AS isGuildmaster
     FROM threads t JOIN missions m ON m.id = t.mission_id
     WHERE t.id = ${threadId} AND ${isNotBeingDeletedOf(sql)}`;
   if (thread === undefined || thread.isGuildmaster === 1) return noWakes;
@@ -80,7 +82,7 @@ export const echoUserMessageToParent = Effect.fnUntraced(function* (
     });
     return threadsToWake;
   }
-  const channel = yield* ensureGuildmaster(thread.workspaceId);
+  const channel = yield* ensureGuildmaster(thread.workspaceId, RealmId.make(thread.realmId));
   yield* insertMessage({
     fromThreadId: threadId,
     isConversationOnly: true,

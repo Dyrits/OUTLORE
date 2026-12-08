@@ -1,5 +1,5 @@
 import type { AttachmentId, Skill } from "@outlore/contracts";
-import { type ReactNode, useRef, useState } from "react";
+import { type MutableRefObject, type ReactNode, useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { AttachButton } from "../attachments/attachButton";
 import { AttachmentStrip } from "../attachments/attachmentViews";
@@ -37,6 +37,7 @@ export function Composer({
   skills = [],
   mentions,
   dictation: dictable,
+  focusRef,
   onBang,
   hasContent = false,
 }: {
@@ -81,12 +82,21 @@ export function Composer({
   };
   /** A microphone that puts spoken words in the box, transcribed by the host (voice-input); shown only where it can record. */
   dictation?: { readonly client: ServiceClient };
+  /** Receives a callback that focuses this message box from another pane (such as commenting on an errand). */
+  focusRef?: MutableRefObject<(() => void) | null>;
   onBang?: () => void;
   /** Whether an attached terminal can be sent without typed text. */
   hasContent?: boolean;
 }) {
   const styles = useStyles();
   const editor = useRef<ChipEditorHandle>(null);
+  useEffect(() => {
+    if (focusRef === undefined) return;
+    focusRef.current = () => editor.current?.focus();
+    return () => {
+      focusRef.current = null;
+    };
+  }, [focusRef]);
   // What the box left unsent, read once as it opens; what the owner types afterwards is the box's own.
   const { latestText, left } = useDraftText(draftKey, editor);
   const [text, setText] = useState(left);

@@ -112,10 +112,12 @@ export const Realm = Schema.Struct({
 export type Realm = typeof Realm.Type;
 
 /**
- * Counts shown in the confirmation warning before deleting a non-empty Realm (CHG-0865): every Outpost and quest the
- * Realm keeps, Rituals and archived ones included, and the lore of the Realm and its Outposts.
+ * Counts shown in the confirmation warning before deleting a non-empty Realm (CHG-0865, CHG-0954): every Outpost and
+ * quest the Realm keeps, Rituals and archived ones included, the lore of the Realm and its Outposts, and any messages
+ * in the Realm's Borderlands conversation.
  */
 export const RealmDeletePreview = Schema.Struct({
+  borderlandsMessageCount: Schema.Number,
   loreCount: Schema.Number,
   outpostCount: Schema.Number,
   questCount: Schema.Number,

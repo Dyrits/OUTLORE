@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { RequestFailed } from "../../src/foundation/client";
 import { confirmRealmDeletion, startRealmDeletion } from "../../src/settings/realmDeletion";
 
-const counted = (questCount: number) => ({ loreCount: 0, outpostCount: 0, questCount });
+const counted = (questCount: number) => ({
+  borderlandsMessageCount: 0,
+  loreCount: 0,
+  outpostCount: 0,
+  questCount,
+});
 
 const hostHolding = (questCount: number) => {
   const deletions: string[] = [];

@@ -25,17 +25,24 @@ function OriginLink({ onPress, question }: { onPress: () => void; question: Ques
 }
 
 function AnswerButton({
+  isDisabled = false,
   label,
   onPress,
   isPrimary = false,
 }: {
+  isDisabled?: boolean;
   label: string;
   onPress: () => void;
   isPrimary?: boolean;
 }) {
   const styles = useStyles();
   return (
-    <Pressable onPress={onPress} style={[styles.answer, isPrimary && styles.answerPrimary]}>
+    <Pressable
+      accessibilityState={{ disabled: isDisabled }}
+      disabled={isDisabled}
+      onPress={onPress}
+      style={[styles.answer, isPrimary && styles.answerPrimary, isDisabled && { opacity: 0.4 }]}
+    >
       <Text style={[styles.answerText, isPrimary && styles.answerTextPrimary]}>{label}</Text>
     </Pressable>
   );
@@ -102,11 +109,13 @@ function ChoiceInput({
 function ChoiceCard({
   choices,
   client,
+  isDisabled = false,
   question,
   onOpenMission,
 }: {
   choices: ReadonlyArray<Choice>;
   client: ServiceClient;
+  isDisabled?: boolean;
   question: Question;
   onOpenMission?: () => void;
 }) {
@@ -119,6 +128,7 @@ function ChoiceCard({
     (answers) => client.request({ _tag: "AnswerChoices", answers, questionId: question.id }),
     setError,
   );
+  const isSendDisabled = isDisabled || actions.isSendDisabled;
   return (
     <View style={styles.question}>
       {onOpenMission !== void 0 && <OriginLink onPress={onOpenMission} question={question} />}
@@ -132,14 +142,14 @@ function ChoiceCard({
       ))}
       <View style={styles.chips}>
         <Pressable
-          accessibilityState={{ disabled: actions.isSendDisabled }}
-          disabled={actions.isSendDisabled}
+          accessibilityState={{ disabled: isSendDisabled }}
+          disabled={isSendDisabled}
           onPress={actions.send}
-          style={[styles.answer, styles.answerPrimary, actions.isSendDisabled && { opacity: 0.4 }]}
+          style={[styles.answer, styles.answerPrimary, isSendDisabled && { opacity: 0.4 }]}
         >
           <Text style={[styles.answerText, styles.answerTextPrimary]}>Send</Text>
         </Pressable>
-        <AnswerButton label="Skip" onPress={actions.skip} />
+        <AnswerButton isDisabled={isDisabled} label="Skip" onPress={actions.skip} />
       </View>
       {error !== null && <Text style={styles.error}>{error}</Text>}
     </View>
@@ -149,32 +159,42 @@ function ChoiceCard({
 /** An open question: its choices to answer, or an action with its buttons; outside its thread it also names its mission. */
 export function QuestionCard({
   client,
+  isDisabled = false,
   question,
   onOpenMission,
 }: {
   client: ServiceClient;
+  /** Disables answer controls while the host link is down (Task 33). */
+  isDisabled?: boolean;
   question: Question;
   onOpenMission?: () => void;
 }) {
   return question.choices === null ? (
-    <ActionCard client={client} onOpenMission={onOpenMission} question={question} />
+    <ActionCard client={client} isDisabled={isDisabled} onOpenMission={onOpenMission} question={question} />
   ) : (
-    <ChoiceCard choices={question.choices} client={client} onOpenMission={onOpenMission} question={question} />
+    <ChoiceCard
+      choices={question.choices}
+      client={client}
+      isDisabled={isDisabled}
+      onOpenMission={onOpenMission}
+      question={question}
+    />
   );
 }
 
-/** An open approval question with its buttons. */
+/** An open approval question with its buttons, separating the quest's quoted summary from the exact command. */
 function ActionCard({
   client,
+  isDisabled = false,
   question,
   onOpenMission,
 }: {
   client: ServiceClient;
+  isDisabled?: boolean;
   question: Question;
   onOpenMission?: () => void;
 }) {
   const styles = useStyles();
-  const [isShowingDetails, setIsShowingDetails] = useState(false);
   const [denial, setDenial] = useState("");
   const [error, setError] = useState<string | null>(null);
   const send = (answer: Answer, message: string | null = null) =>
@@ -182,15 +202,15 @@ function ActionCard({
       () => setError(null),
       (reason) => setError(messageOf(reason)),
     );
+  const canAlwaysAllow = answersOf(question).includes("AlwaysAllow");
   return (
     <View style={styles.question}>
       {onOpenMission !== void 0 && <OriginLink onPress={onOpenMission} question={question} />}
-      <Text style={styles.questionText}>{question.summary}</Text>
-      <Pressable onPress={() => setIsShowingDetails(!isShowingDetails)}>
-        <Text style={styles.link}>{isShowingDetails ? "Hide details" : "Show details"}</Text>
-      </Pressable>
-      {isShowingDetails && (
+      <Text style={styles.muted}>The quest says</Text>
+      <Text style={styles.questionText}>“{question.summary}”</Text>
+      {question.details !== "" && (
         <View style={styles.details}>
+          <Text style={styles.muted}>Exactly</Text>
           <Text style={styles.code}>{question.details}</Text>
           {question.permission !== null && (
             <Text style={styles.muted}>
@@ -201,13 +221,19 @@ function ActionCard({
         </View>
       )}
       <View style={styles.chips}>
-        <AnswerButton isPrimary label="Allow" onPress={() => send("Allow")} />
-        {answersOf(question).includes("AlwaysAllow") && (
-          <AnswerButton label="Always allow" onPress={() => send("AlwaysAllow")} />
+        <AnswerButton isDisabled={isDisabled} isPrimary label="Allow" onPress={() => send("Allow")} />
+        {canAlwaysAllow && (
+          <AnswerButton isDisabled={isDisabled} label="Always allow" onPress={() => send("AlwaysAllow")} />
         )}
-        <AnswerButton label="Deny" onPress={() => send("Deny", denial.trim() === "" ? null : denial)} />
+        <AnswerButton
+          isDisabled={isDisabled}
+          label="Deny"
+          onPress={() => send("Deny", denial.trim() === "" ? null : denial)}
+        />
       </View>
+      {canAlwaysAllow && question.reach != null && <Text style={styles.muted}>{question.reach}</Text>}
       <TextInput
+        editable={!isDisabled}
         onChangeText={setDenial}
         placeholder="Optional, with Deny: why, or what to do instead"
         style={styles.input}

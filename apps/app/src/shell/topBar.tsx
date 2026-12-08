@@ -13,6 +13,7 @@ import { useErrandPanelButton } from "./columns/errandPanelButton";
 import { ErrandsMark } from "./notchMarks";
 import { PaneButton } from "./paneStrip";
 import { PhoneIcon } from "./phoneIcons";
+import { type TopBarSidebar, TopBarSidebarButton } from "./topBarSidebarButton";
 import { useTopBarStyles } from "./topBarStyles";
 import { dragRegion, noDragRegion } from "./windowRegions";
 
@@ -52,8 +53,8 @@ export const TopBar = memo(function TopBar({
 }: {
   /** The icon that shows or hides the quest's side panel; none outside a quest. */
   details: DetailsToggle | null;
-  /** The button that pins or unpins the overlay sidebar, on the side the sidebar belongs to; none when it is docked. */
-  sidebar?: { isPinned: boolean; onToggle: () => void; side: "left" | "right" };
+  /** The button that pins, unpins, or opens a tucked sidebar; carries the Realm Crest and Inbox count while tucked. */
+  sidebar?: TopBarSidebar;
 }) {
   const local = useTopBarStyles();
   const islands = useIslandFrame();
@@ -84,15 +85,12 @@ export const TopBar = memo(function TopBar({
     </Pressable>
   );
   const sidebarButton = sidebar !== undefined && (
-    <Pressable
-      accessibilityLabel={sidebar.isPinned ? "Unpin the sidebar (⌘B)" : "Pin the sidebar (⌘B)"}
-      accessibilityRole="button"
-      accessibilityState={{ selected: sidebar.isPinned }}
-      onPress={sidebar.onToggle}
-      style={({ pressed }) => [local.topIcon, (pressed || sidebar.isPinned) && active, noDragRegion]}
-    >
-      <PanelIcon side={sidebar.side} />
-    </Pressable>
+    <TopBarSidebarButton
+      activeStyle={active}
+      baseStyle={local.topIcon}
+      icon={<PanelIcon side={sidebar.side} />}
+      sidebar={sidebar}
+    />
   );
   return (
     // As the macOS title bar the bar drags the window, and leaves room for the traffic lights at its start.

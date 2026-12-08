@@ -1,0 +1,103 @@
+import { describe, expect, it } from "@effect/vitest";
+import { RealmId } from "@outlore/contracts";
+import { Effect } from "effect";
+import { withClaude } from "../fixtures/claude.ts";
+import { call, read, settle, startMission } from "../fixtures/service.ts";
+import { idleWith } from "../fixtures/standIns.ts";
+
+describe("background commands keep a quest Waiting and delay channel answers (Task 41)", () => {
+  it.live(
+    "holds Waiting with background task details and posts the channel answer only after the wake finishes",
+    () => {
+      const { layer } = withClaude();
+      return Effect.gen(function* () {
+        const started = yield* startMission({ effort: "low", model: "haiku", text: "background 450" });
+        const waiting = yield* settle(
+          started.missionId,
+          (detail) =>
+            detail.thread.state === "Waiting" &&
+            detail.messages.filter((message) => message.sender === "agent").length >= 1,
+        );
+        expect(waiting.background).toEqual([
+          expect.objectContaining({
+            command: "sleep 6 && echo done",
+            description: "Sleep",
+            id: "bg1",
+            output: null,
+            threadId: started.threadId,
+          }),
+        ]);
+        const channelRef = yield* call({
+          _tag: "ReadGuildmaster",
+          channelId: null,
+          realmId: RealmId.make("iskios"),
+        });
+        const channelWhileWaiting = yield* read(channelRef.missionId);
+        expect(channelWhileWaiting.messages.filter((message) => message.questAnswer != null)).toEqual([]);
+
+        const done = yield* settle(started.missionId, idleWith(2));
+        expect(done.thread.state).toBe("Resting");
+        expect(done.background).toEqual([]);
+        const channelAfterWake = yield* read(channelRef.missionId);
+        const answers = channelAfterWake.messages.filter((message) => message.questAnswer != null);
+        expect(answers).toHaveLength(1);
+        expect(answers[0]?.text).toMatch(/^Woken 2 .* after the background command$/);
+      }).pipe(Effect.provide(layer));
+    },
+  );
+
+  it.live(
+    "records an abandoned line and posts nothing to the channel when an idle process closes with tasks left",
+    () => {
+      const { layer } = withClaude({ backgroundHold: "120 millis", idleTimeout: "80 millis" });
+      return Effect.gen(function* () {
+        const started = yield* startMission({ effort: "low", model: "haiku", text: "background 5000" });
+        yield* settle(
+          started.missionId,
+          (detail) =>
+            detail.thread.state === "Waiting" &&
+            detail.messages.filter((message) => message.sender === "agent").length >= 1,
+        );
+        const abandoned = yield* settle(
+          started.missionId,
+          (detail) =>
+            detail.thread.state === "Resting" &&
+            detail.handovers.some((line) => line.text === "Background work was abandoned."),
+        );
+        expect(abandoned.background).toEqual([]);
+        const channelRef = yield* call({
+          _tag: "ReadGuildmaster",
+          channelId: null,
+          realmId: RealmId.make("iskios"),
+        });
+        const channel = yield* read(channelRef.missionId);
+        expect(channel.messages.filter((message) => message.questAnswer != null)).toEqual([]);
+      }).pipe(Effect.provide(layer));
+    },
+  );
+
+  it.live("records an abandoned line and relaxes Waiting when the owner changes the thread's harness", () => {
+    const { layer } = withClaude();
+    return Effect.gen(function* () {
+      const started = yield* startMission({ effort: "low", model: "haiku", text: "background 5000" });
+      yield* settle(
+        started.missionId,
+        (detail) =>
+          detail.thread.state === "Waiting" &&
+          detail.messages.filter((message) => message.sender === "agent").length >= 1,
+      );
+      yield* call({
+        _tag: "ChangeThreadRunner",
+        accountId: null,
+        effort: "low",
+        harness: "codex",
+        model: "default",
+        threadId: started.threadId,
+      });
+      const after = yield* read(started.missionId);
+      expect(after.thread.state).toBe("Resting");
+      expect(after.background).toEqual([]);
+      expect(after.handovers.map((line) => line.text)).toContain("Background work was abandoned.");
+    }).pipe(Effect.provide(layer));
+  });
+});

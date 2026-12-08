@@ -3,6 +3,7 @@ import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { dayMillis, readSettings, wordsOf } from "../core/index.ts";
 import { listMissionSummaries } from "./missionSummaries.ts";
+import { readChannelRealm } from "./questPlacement.ts";
 import { isQuestStandingOf, isVisibleQuestOf } from "./questVisibility.ts";
 
 /** The dashboard summaries of the missions, by mission id; a mission that no longer stands has none. */
@@ -43,6 +44,7 @@ const identifierScore = 20;
 export const findMissions = Effect.fnUntraced(function* (callerId: string, request: string) {
   const sql = yield* SqlClient.SqlClient;
   const staleBefore = (yield* Clock.currentTimeMillis) - (yield* readSettings).endedQuestMatchDays * dayMillis;
+  const channelRealmId = yield* readChannelRealm(callerId);
   const wanted = wordsOf(request);
   const wantedKeys = identifiersOf(request);
   const rows = yield* sql<{
@@ -55,6 +57,7 @@ export const findMissions = Effect.fnUntraced(function* (callerId: string, reque
       SELECT m.id, m.title, j.briefing, m.last_activity_at AS lastActivityAt, ${openingRequestOf(sql)} AS opening
       FROM missions m JOIN threads top ON top.id = m.top_thread_id LEFT JOIN journals j ON j.mission_id = m.id
       WHERE ${isVisibleQuestOf(sql)}
+        AND (${channelRealmId} IS NULL OR m.realm_id = ${channelRealmId})
         AND NOT EXISTS (SELECT 1 FROM rituals r WHERE r.mission_id = m.id)
         AND (${isQuestStandingOf(sql, ["open"])} OR COALESCE(m.done_at, m.last_activity_at) >= ${staleBefore})
         AND m.id <> (SELECT mission_id FROM threads WHERE id = ${callerId})`;

@@ -1,4 +1,4 @@
-import { useImperativeHandle, useState } from "react";
+import { type ComponentRef, useImperativeHandle, useRef, useState } from "react";
 import { TextInput } from "react-native";
 import { spacedTranscriptOf } from "../dictation/dictation";
 import { useStyles } from "../foundation/styles";
@@ -9,6 +9,7 @@ import { type ChipEditorProps, triggerLengthOf, triggerOfEnd } from "./chipEdito
 export function ChipEditor({ initialText = "", onChange, onKeyDown, placeholder, ref }: ChipEditorProps) {
   const { colors } = useTheme();
   const styles = useStyles();
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [text, setText] = useState(initialText);
   const change = (value: string) => {
     setText(value);
@@ -16,6 +17,7 @@ export function ChipEditor({ initialText = "", onChange, onKeyDown, placeholder,
   };
   useImperativeHandle(ref, () => ({
     clear: () => change(""),
+    focus: () => input.current?.focus(),
     insertChip: (chip) => {
       const typed = triggerOfEnd(text);
       change(`${text.slice(0, text.length - (typed === null ? 0 : triggerLengthOf(typed)))}${chip.token} `);
@@ -35,6 +37,7 @@ export function ChipEditor({ initialText = "", onChange, onKeyDown, placeholder,
       }}
       placeholder={placeholder}
       placeholderTextColor={colors.placeholder}
+      ref={input}
       style={styles.composerInput}
       value={text}
     />

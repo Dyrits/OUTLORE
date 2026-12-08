@@ -16,7 +16,9 @@ export {
 } from "./execution.ts";
 export {
   type ApprovalTerms,
+  type BackgroundTask,
   type BackgroundWakeListener,
+  type BackgroundWorkListener,
   type Containment,
   type HarnessEvent,
   HarnessFailure,

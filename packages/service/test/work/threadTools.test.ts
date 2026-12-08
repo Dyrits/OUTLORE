@@ -78,6 +78,7 @@ describe("listing the thread tools", () => {
     const direct = Object.keys(threadTools).filter((name) => !isCoveredByCodeMode(name));
     expect(direct.sort()).toEqual([
       "answer_prompt",
+      "forward_message",
       "report_result",
       "request_approval",
       "set_mission_title",
@@ -87,6 +88,7 @@ describe("listing the thread tools", () => {
 
   it("counts only the tools that start or redirect other threads' work", () => {
     expect(Object.keys(threadTools).filter(startsWork).sort()).toEqual([
+      "forward_message",
       "interrupt_thread",
       "open_thread",
       "send_thread_message",

@@ -10,13 +10,7 @@ import { PhoneOutpostRow } from "./phoneOutpostRow";
 import { borderlandsName } from "./phoneSelection";
 import { menuPlaces, type Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
-import {
-  ActivitySection,
-  openActivityRow,
-  orderOutpostLine,
-  outpostLineItemsOf,
-  realmUnreachableNoteOf,
-} from "./realmSidebar";
+import { ActivitySection, openActivityRow, outpostOrderOf, realmUnreachableNoteOf } from "./realmSidebar";
 import { useSideMenuStyles } from "./sideMenuStyles";
 import { useRealmSidebarData } from "./useRealmSidebarData";
 
@@ -84,8 +78,11 @@ export function SideMenu({
     pinOutpost,
     realms,
     switchRealm,
-  } = useRealmSidebarData(client, isOpen);
-  const outpostRows = orderOutpostLine(outpostLineItemsOf(outposts, missions)).all;
+  } = useRealmSidebarData(client, isOpen, "narrow");
+  const outpostRows = outpostOrderOf(outposts).map((outpost) => ({
+    ...outpost,
+    pinnedAt: outpost.pinnedAt ?? null,
+  }));
   if (!isMounted) return null;
   const renderPlaces = (isWanted: (place: Place) => boolean) =>
     menuPlaces

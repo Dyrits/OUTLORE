@@ -7,6 +7,7 @@ import { listThreadQuestions } from "../policy/index.ts";
 import { ownAccountLabelOf } from "../remote/index.ts";
 import { listThreadActivities } from "./activities.ts";
 import { readCards } from "./attachments.ts";
+import { BackgroundWork } from "./backgroundWork.ts";
 import { listBudgetEvents, readHeldStop } from "./budgetViews.ts";
 import { readChatter } from "./chatter.ts";
 import { listCompanionQuestions } from "./companionThreads.ts";
@@ -163,8 +164,10 @@ export const readMission = Effect.fnUntraced(function* (missionId: string, threa
     ...(yield* listCompanionQuestions(selected.id)),
   ].sort((current, next) => current.askedAt - next.askedAt);
   const suggestions = yield* listThreadSuggestions(selected.id);
+  const backgroundWork = yield* Effect.serviceOption(BackgroundWork);
   return {
     activities: yield* listThreadActivities(selected.id),
+    background: backgroundWork._tag === "Some" ? [...backgroundWork.value.list(threads.map((item) => item.id))] : [],
     budgetEvents: selected.parentId === null ? yield* listBudgetEvents(missionId) : [],
     budgetStop: yield* readHeldStop(selected.id),
     chatter: yield* readChatter(selected.id),

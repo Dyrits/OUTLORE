@@ -8,6 +8,7 @@ import { settledSuggestionLabelOf } from "../foundation/labels";
 import { allMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { ForwardChoiceCard } from "./forwardChoiceCard";
 import { companionChoicesOf, hasTiers, outpostOptionsOf, selectedChoiceOf } from "./suggestionChoices";
 import {
   ChangeLink,
@@ -73,6 +74,9 @@ export function SuggestionCard({
   client: ServiceClient;
   suggestion: Suggestion;
 }) {
+  if (suggestion.forwardMessageId != null) {
+    return <ForwardChoiceCard client={client} suggestion={suggestion} />;
+  }
   return suggestion.isFromGuildmaster ? (
     <ProposalCard channel={channel} client={client} suggestion={suggestion} />
   ) : (

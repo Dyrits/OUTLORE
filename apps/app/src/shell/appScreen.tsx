@@ -1,7 +1,8 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
-import { memo, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { type ChronicleTarget, ChronicleTargetContext } from "../conversation/chronicleTarget";
+import { ChronicleJumpContext, type ChronicleTarget, ChronicleTargetContext } from "../conversation/chronicleTarget";
+import { ChroniclerConversation } from "../conversation/guildmaster";
 import type { QuestTabMemory } from "../conversation/questTabMemory";
 import { PermissionsScreen } from "../editors/permissions";
 import type { ServiceClient } from "../foundation/client";
@@ -16,6 +17,7 @@ import type { ChannelTabMemory } from "./channelPane";
 import { ChronicleActivity } from "./chronicleActivity";
 import { ColumnHost } from "./columns";
 import { HomeScreen } from "./homeScreen";
+import { InboxPage } from "./inboxPage";
 import type { QuestOrigin } from "./location";
 import { NarrowAppScreen } from "./narrowAppScreen";
 import type { Place } from "./placeCatalog";
@@ -48,6 +50,10 @@ export interface Navigation {
   showDetails: (isOpen: boolean) => void;
 }
 
+type TargetSelection =
+  | { readonly kind: "mission"; readonly missionId: MissionId; readonly target: ChronicleTarget }
+  | { readonly kind: "channel"; readonly outpostId: string | null; readonly target: ChronicleTarget };
+
 /** Exhaustive destination rendering; adding a place requires choosing its screen at compile time. */
 export const AppScreen = memo(function AppScreen({
   client,
@@ -58,28 +64,60 @@ export const AppScreen = memo(function AppScreen({
   navigation: Navigation;
   view: Destination;
 }) {
-  const [selection, setSelection] = useState<{ missionId: MissionId; target: ChronicleTarget } | null>(null);
-  const opened = useRef<typeof selection>(null);
+  const [selection, setSelection] = useState<TargetSelection | null>(null);
+  const opened = useRef<TargetSelection | null>(null);
+  const openChannelId = view.channel?.id ?? null;
+  const isShowingChannel = view.place === "Channel" && view.openMission === null;
   useEffect(() => {
     if (selection === null) return;
-    if (view.errandsRequest !== null || (opened.current === selection && view.openMission !== selection.missionId)) {
+    if (selection.kind === "mission") {
+      if (view.errandsRequest !== null || (opened.current === selection && view.openMission !== selection.missionId)) {
+        opened.current = null;
+        setSelection(null);
+      } else if (view.openMission === selection.missionId) opened.current = selection;
+      return;
+    }
+    if (opened.current === selection && (!isShowingChannel || openChannelId !== selection.outpostId)) {
       opened.current = null;
       setSelection(null);
-    } else if (view.openMission === selection.missionId) opened.current = selection;
-  }, [selection, view.errandsRequest, view.openMission]);
+    } else if (isShowingChannel && openChannelId === selection.outpostId) {
+      opened.current = selection;
+    }
+  }, [isShowingChannel, openChannelId, selection, view.errandsRequest, view.openMission]);
   const target =
-    selection !== null && selection.missionId === view.openMission && view.errandsRequest === null
-      ? selection.target
-      : null;
+    selection === null
+      ? null
+      : selection.kind === "mission"
+        ? selection.missionId === view.openMission && view.errandsRequest === null
+          ? selection.target
+          : null
+        : isShowingChannel && openChannelId === selection.outpostId
+          ? selection.target
+          : null;
+  const jumpToMissionTarget = useCallback(
+    (missionId: MissionId, nextTarget: ChronicleTarget) => {
+      setSelection({ kind: "mission", missionId, target: nextTarget });
+      // An excerpt jump starts in a channel, so Back returns there like any quest link from it.
+      navigation.openMission(missionId, "channel");
+    },
+    [navigation],
+  );
   return (
-    <ChronicleTargetContext.Provider value={target}>
-      <AppScreenContent
-        client={client}
-        navigation={navigation}
-        onTarget={(missionId, target) => setSelection(target === null ? null : { missionId, target })}
-        view={view}
-      />
-    </ChronicleTargetContext.Provider>
+    <ChronicleJumpContext.Provider value={jumpToMissionTarget}>
+      <ChronicleTargetContext.Provider value={target}>
+        <AppScreenContent
+          client={client}
+          navigation={navigation}
+          onChannelTarget={(outpostId, nextTarget) =>
+            setSelection(nextTarget === null ? null : { kind: "channel", outpostId, target: nextTarget })
+          }
+          onTarget={(missionId, nextTarget) =>
+            setSelection(nextTarget === null ? null : { kind: "mission", missionId, target: nextTarget })
+          }
+          view={view}
+        />
+      </ChronicleTargetContext.Provider>
+    </ChronicleJumpContext.Provider>
   );
 });
 
@@ -87,11 +125,13 @@ function AppScreenContent({
   client,
   navigation,
   view,
+  onChannelTarget,
   onTarget,
 }: {
   client: ServiceClient;
   navigation: Navigation;
   view: Destination;
+  onChannelTarget: (outpostId: string | null, target: ChronicleTarget | null) => void;
   onTarget: (missionId: MissionId, target: ChronicleTarget | null) => void;
 }) {
   // The tab the channel's pane showed: the panes remount for each quest, and the channel stays on its tab.
@@ -120,12 +160,41 @@ function AppScreenContent({
       }}
     />
   );
+  const inbox = (
+    <InboxPage
+      client={client}
+      onOpenChannel={(outpost, target) => {
+        onChannelTarget(outpost?.id ?? null, target);
+        navigation.openChannel(outpost, true);
+      }}
+      onOpenMission={(missionId, target) => {
+        onTarget(missionId, target);
+        navigation.openMission(missionId, "chronicle");
+      }}
+      onOpenThread={(missionId, threadId, target) => {
+        onTarget(missionId, target);
+        navigation.openThread(missionId, threadId, "chronicle");
+      }}
+    />
+  );
   const screens = {
     Archived: <ArchiveScreen client={client} onOpen={navigation.openMission} />,
     Channel: home,
     Chronicle: chronicle,
+    Chronicler: (
+      <ChroniclerConversation
+        chrome={null}
+        client={client}
+        onBack={leave}
+        onOpenMission={navigation.openMission}
+        onOutpost={() => {}}
+        outpostPath={null}
+        viewing={{ missionId: null, screen: "Chronicler" }}
+      />
+    ),
     // The phone's first screen is its Chronicle tab (CHG-0761); the wide window's Home is the columns (task 09).
     Home: chronicle,
+    Inbox: inbox,
     Lore: <LoreScreen client={client} onBack={leave} threadId={null} title="All lore" />,
     Reserves: <UsageScreen client={client} />,
     Settings: view.isPermissionsOpen ? (

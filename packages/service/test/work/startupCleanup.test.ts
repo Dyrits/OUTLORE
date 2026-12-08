@@ -93,23 +93,26 @@ describe("startup reconciliation before any upload can start", () => {
     }),
   );
 
-  it.live.skipIf(process.platform === "win32")("starts despite an unremovable file and retries on the next start", () =>
-    Effect.gen(function* () {
-      const value = register(fixture());
-      yield* createQuest.pipe(Effect.provide(value.layer));
-      const root = join(value.directory, "attachments");
-      const orphan = join(root, `${crypto.randomUUID()}.png`);
-      writeFileSync(orphan, png);
-      chmodSync(root, 0o500);
-      try {
+  // Root ignores directory permissions, so nothing is unremovable to it.
+  it.live.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "starts despite an unremovable file and retries on the next start",
+    () =>
+      Effect.gen(function* () {
+        const value = register(fixture());
+        yield* createQuest.pipe(Effect.provide(value.layer));
+        const root = join(value.directory, "attachments");
+        const orphan = join(root, `${crypto.randomUUID()}.png`);
+        writeFileSync(orphan, png);
+        chmodSync(root, 0o500);
+        try {
+          yield* call({ _tag: "ListOpenQuestions" }).pipe(Effect.provide(restart(value.directory)));
+          expect(existsSync(orphan)).toBe(true);
+        } finally {
+          chmodSync(root, 0o700);
+        }
         yield* call({ _tag: "ListOpenQuestions" }).pipe(Effect.provide(restart(value.directory)));
-        expect(existsSync(orphan)).toBe(true);
-      } finally {
-        chmodSync(root, 0o700);
-      }
-      yield* call({ _tag: "ListOpenQuestions" }).pipe(Effect.provide(restart(value.directory)));
-      expect(existsSync(orphan)).toBe(false);
-    }),
+        expect(existsSync(orphan)).toBe(false);
+      }),
   );
 
   for (const stage of ["before scratch", "after scratch", "after marker", "before commit"] as const) {

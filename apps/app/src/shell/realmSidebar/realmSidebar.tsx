@@ -1,137 +1,141 @@
 import type {
   MissionId,
+  MissionList,
   MissionSummary,
-  RealmActivity,
-  RealmActivityRow,
   RealmCrest,
+  RealmId,
   ThreadId,
-  WorkspaceChoice,
   WorkspaceId,
 } from "@outlore/contracts";
-import { type ElementRef, type ReactNode, useMemo, useRef, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { Pressable, ScrollView, type StyleProp, Text, View, type ViewStyle } from "react-native";
 import { CrestView } from "../../crest";
+import type { ServiceClient } from "../../foundation/client";
 import type { SidebarSide } from "../../foundation/sidebarPreferenceRules";
-import { useTheme } from "../../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
-import { SettingsIcon } from "../../ui/settingsIcons";
+import { checkboxSpacePropsOf } from "../panelList/checkboxKeys";
 import { quickOpenShortcutLabelOf, shortcutPlatformOf } from "../quickOpen";
-import { ActivitySection } from "./activitySection";
-import { type FlyoutTarget, flyoutActionsOf, flyoutTitleOf, isSameFlyoutTarget } from "./flyoutRules";
-import { OutpostFlyout } from "./outpostFlyout";
-import { OutpostLine } from "./outpostLine";
-import { outpostLineItemsOf } from "./outpostLineRules";
+import { BottomBar } from "./bottomBar";
+import { InboxRow } from "./inboxRow";
+import { OutpostTree } from "./outpostTree";
 import { useRealmSidebarStyles } from "./realmSidebarStyles";
-import { WorkshopMenu } from "./workshopMenu";
+import { readSidebarView, type SidebarViewMode, saveSidebarView } from "./sidebarViewStore";
+import { StatusView } from "./statusView";
+
+type ListedOutpost = MissionList["workspaces"][number];
 
 /** What the sidebar says when the Realm's host cannot be reached. */
 export const realmUnreachableNoteOf = (hostName: string) => `${hostName} is unreachable.`;
 
-/** Props for the Realm sidebar composing header, search, activity, the Outposts line, and the floating dock. */
+/** Props for the rewritten wide Realm sidebar (task 26). */
 export type RealmSidebarProps = {
-  readonly activity: RealmActivity;
-  /** The Realm's Crest pill, docked at the foot beside the Workshop's gear. */
+  readonly activeChannelId?: string | null | undefined;
+  readonly activeMissionId?: MissionId | null | undefined;
+  readonly activeThreadId?: ThreadId | null | undefined;
+  /** The Realm Crests switcher (`CrestSwitcher` with + New Realm) mounted in the bottom bar. */
   readonly bottomSlot?: ReactNode;
-  readonly chronicleAttentionCount?: number;
-  /** The active Realm's Crest, drawn beside its name in the header. */
+  readonly client: ServiceClient;
   readonly crest?: RealmCrest;
+  readonly frameStyle?: StyleProp<ViewStyle>;
+  readonly hasChroniclerAttention?: boolean | undefined;
   readonly hostName: string;
-  /** Whether the Realm's host cannot be reached, which the sidebar says under its header. */
-  readonly isUnreachable?: boolean;
-  readonly isWorkshopOpen?: boolean;
+  readonly inboxCount?: number | undefined;
+  readonly isInboxSelected?: boolean | undefined;
+  readonly isUnreachable?: boolean | undefined;
+  readonly isWorkshopOpen?: boolean | undefined;
   readonly missions: ReadonlyArray<MissionSummary>;
-  readonly now?: number;
-  /** A refusal to tell above the dock, such as a quest start the host refused; null shows nothing. */
-  readonly notice?: string | null;
-  /** Starts a quest in the Borderlands; the flyout's button is left out when it is not given. */
-  readonly onNewQuestInBorderlands?: (() => void) | undefined;
-  readonly onNewQuestInOutpost: (outpostId: WorkspaceId) => void;
-  /** Starts a Ritual in an Outpost; the flyout's button is left out when it is not given. */
-  readonly onNewRitualInOutpost?: ((outpostId: WorkspaceId) => void) | undefined;
-  readonly onNewOutpost?: (() => void) | undefined;
+  readonly notice?: string | null | undefined;
+  readonly onAddRealm?: (() => void) | undefined;
+  readonly onNewOutpost: () => void;
   readonly onOpenArchive: () => void;
   readonly onOpenBorderlands: () => void;
-  readonly onOpenChannel: (outpostId: WorkspaceId) => void;
-  readonly onOpenChronicle: () => void;
+  readonly onOpenChronicler: () => void;
+  readonly onOpenErrand: (missionId: MissionId, threadId: ThreadId) => void;
+  readonly onOpenInbox: () => void;
   readonly onOpenLore: () => void;
-  readonly onOpenMission: (missionId: MissionId) => void;
-  /** Opens Quick open from the search field. */
+  readonly onOpenOutpost: (outpost: ListedOutpost) => void;
+  readonly onOpenQuest: (missionId: MissionId) => void;
   readonly onOpenQuickOpen: () => void;
-  readonly onOpenRow: (row: RealmActivityRow) => void;
   readonly onOpenWorkshop: () => void;
-  /** Pins or unpins an Outpost on the host. */
-  readonly onPinOutpost?: ((outpostId: WorkspaceId, isPinned: boolean) => void) | undefined;
-  readonly outposts: ReadonlyArray<WorkspaceChoice>;
+  readonly onPinOutpost: (outpostId: WorkspaceId, isPinned: boolean) => void;
+  readonly onReorderOutposts: (workspaceIds: ReadonlyArray<WorkspaceId>) => void;
+  readonly onToggleSidebar?: (() => void) | undefined;
+  readonly outposts: ReadonlyArray<ListedOutpost>;
+  readonly realmId: RealmId;
   readonly realmName: string;
-  readonly selectedOutpostId?: WorkspaceId | null;
-  readonly selectedThreadId?: ThreadId | null;
-  /** The window edge the sidebar stands at, away from which its flyouts open. */
-  readonly side?: SidebarSide;
-  /** The style that frames the sidebar, such as an island's. */
-  readonly frameStyle?: StyleProp<ViewStyle>;
-  /** The usage ring in the header, which opens the host's usage details. */
+  readonly side?: SidebarSide | undefined;
   readonly usageSlot?: ReactNode;
 };
 
-/** Renders a Realm's full sidebar: header, Quick open search, Needs you, Running, the Outposts line, and the floating dock. */
+const useSwitchStyles = makeThemedStyles((colors) => ({
+  body: { flex: 1, minHeight: 0 },
+  bodyContent: { gap: 4, paddingBottom: 8, paddingHorizontal: 4 },
+  switchBar: {
+    backgroundColor: colors.control,
+    borderRadius: radii.md,
+    flexDirection: "row",
+    gap: 2,
+    marginHorizontal: 8,
+    padding: 2,
+  },
+  switchButton: { alignItems: "center", borderRadius: radii.sm, flex: 1, justifyContent: "center", paddingVertical: 4 },
+  switchLabel: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "500" },
+  switchLabelActive: { color: colors.text, fontWeight: "600" },
+}));
+
+/**
+ * The wide Realm sidebar (task 26): Realm & host, search, Inbox with count, Outposts/Status view switch, scrolling
+ * view, usage meters & provider marks, and the flat bottom bar.
+ */
 export function RealmSidebar({
-  activity,
+  activeChannelId,
+  activeMissionId = null,
+  activeThreadId = null,
   bottomSlot = null,
-  chronicleAttentionCount = 0,
+  client,
   crest,
   frameStyle,
+  hasChroniclerAttention = false,
   hostName,
+  inboxCount = 0,
+  isInboxSelected = false,
   isUnreachable = false,
   isWorkshopOpen = false,
   missions,
   notice = null,
-  now = Date.now(),
+  onAddRealm,
   onNewOutpost,
-  onNewQuestInBorderlands,
-  onNewQuestInOutpost,
-  onNewRitualInOutpost,
   onOpenArchive,
   onOpenBorderlands,
-  onOpenChannel,
-  onOpenChronicle,
+  onOpenChronicler,
+  onOpenErrand,
+  onOpenInbox,
   onOpenLore,
-  onOpenMission,
+  onOpenOutpost,
+  onOpenQuest,
   onOpenQuickOpen,
-  onOpenRow,
   onOpenWorkshop,
   onPinOutpost,
+  onReorderOutposts,
+  onToggleSidebar,
   outposts,
+  realmId,
   realmName,
-  selectedOutpostId = null,
-  selectedThreadId = null,
   side = "left",
   usageSlot = null,
 }: RealmSidebarProps) {
   const { colors } = useTheme();
   const styles = useRealmSidebarStyles();
-  const outpostItems = outpostLineItemsOf(outposts, missions);
-  const [flyout, setFlyout] = useState<FlyoutTarget | null>(null);
-  const [isWorkshopMenuOpen, setIsWorkshopMenuOpen] = useState(false);
-  const gear = useRef<ElementRef<typeof View>>(null);
+  const local = useSwitchStyles();
+  const [viewMode, setViewMode] = useState<SidebarViewMode>(() => readSidebarView());
   const platform = useMemo(shortcutPlatformOf, []);
-  const chooseFlyout = (target: FlyoutTarget) => {
-    setIsWorkshopMenuOpen(false);
-    setFlyout((current) => (current !== null && isSameFlyoutTarget(current, target) ? null : target));
-  };
-  const chronicleLabel = chronicleAttentionCount > 0 ? `Chronicle, ${chronicleAttentionCount} unread` : "Chronicle";
 
-  const isFlyoutPinned =
-    flyout?.kind === "outpost" && (outpostItems.find((item) => item.id === flyout.id)?.pinnedAt ?? null) !== null;
-  const flyoutHandlers = {
-    onNewQuestInBorderlands,
-    onNewQuestInOutpost,
-    onNewRitualInOutpost,
-    onOpenBorderlands,
-    onOpenChannel,
-    onPinOutpost,
-    // The Workshop is a toggle: from it, the Rituals' card is already one scroll away, so a second press must not close it.
-    onSeeRituals: isWorkshopOpen ? () => setFlyout(null) : onOpenWorkshop,
+  const chooseView = (next: SidebarViewMode) => {
+    setViewMode(next);
+    saveSidebarView(next);
   };
+
   return (
     <View style={styles.root}>
       <View style={[styles.container, frameStyle]}>
@@ -145,19 +149,6 @@ export function RealmSidebar({
               {hostName}
             </Text>
           </View>
-          {usageSlot}
-          <Pressable
-            accessibilityLabel={chronicleLabel}
-            accessibilityRole="button"
-            onPress={() => {
-              setIsWorkshopMenuOpen(false);
-              onOpenChronicle();
-            }}
-            style={(state) => [styles.chronicleTag, handCursor, isHovered(state) && styles.hovered]}
-          >
-            <SettingsIcon name="scroll" size={13} tint={colors.textSecondary} />
-            <Text style={styles.chronicleTagText}>{chronicleAttentionCount}</Text>
-          </Pressable>
         </View>
         {isUnreachable ? (
           <Text accessibilityRole="alert" style={styles.notice}>
@@ -168,79 +159,93 @@ export function RealmSidebar({
         <Pressable
           accessibilityLabel="Search"
           accessibilityRole="button"
-          onPress={() => {
-            setIsWorkshopMenuOpen(false);
-            onOpenQuickOpen();
-          }}
+          onPress={onOpenQuickOpen}
           style={(state) => [styles.search, handCursor, isHovered(state) && styles.hovered]}
         >
           <Text style={styles.searchLabel}>Search…</Text>
           <Text style={styles.searchShortcut}>{quickOpenShortcutLabelOf("quick-open", platform)}</Text>
         </Pressable>
 
-        <ScrollView contentContainerStyle={styles.bodyContent} style={styles.body}>
-          <ActivitySection activity={activity} now={now} onOpenRow={onOpenRow} selectedThreadId={selectedThreadId} />
-
-          <OutpostLine
-            flyout={flyout}
-            onChooseFlyout={chooseFlyout}
-            onNewOutpost={onNewOutpost}
-            outposts={outpostItems}
-            selectedOutpostId={selectedOutpostId}
-          />
-          <View style={styles.dockSpace} />
-        </ScrollView>
-
-        <View style={styles.dock}>
-          {notice !== null && (
-            <Text accessibilityRole="alert" style={styles.bottomNotice}>
-              {notice}
-            </Text>
-          )}
-          <View style={styles.dockPill}>
-            <Pressable
-              accessibilityLabel="Workshop and its menu"
-              accessibilityRole="button"
-              accessibilityState={{ expanded: isWorkshopMenuOpen, selected: isWorkshopOpen }}
-              onPress={() => {
-                setFlyout(null);
-                setIsWorkshopMenuOpen((open) => !open);
-              }}
-              ref={gear}
-              style={(state) => [
-                styles.dockGear,
-                handCursor,
-                (isWorkshopMenuOpen || isWorkshopOpen) && styles.dockGearActive,
-                isHovered(state) && styles.hovered,
-              ]}
-            >
-              <SettingsIcon name="gear" size={16} tint={colors.onGround} />
-            </Pressable>
-            {bottomSlot}
-          </View>
+        <View style={{ paddingHorizontal: 8 }}>
+          <InboxRow count={inboxCount} isSelected={isInboxSelected} onPress={onOpenInbox} />
         </View>
-        {isWorkshopMenuOpen ? (
-          <WorkshopMenu
-            onClose={() => setIsWorkshopMenuOpen(false)}
-            onOpenArchive={onOpenArchive}
-            onOpenLore={onOpenLore}
-            onOpenWorkshop={onOpenWorkshop}
-            trigger={gear}
-          />
-        ) : null}
-      </View>
-      {flyout === null ? null : (
-        <OutpostFlyout
-          {...flyoutActionsOf(flyout, flyoutHandlers, isFlyoutPinned)}
-          isPinned={isFlyoutPinned}
-          missions={missions}
-          onClose={() => setFlyout(null)}
-          onOpenMission={onOpenMission}
+
+        <View accessibilityRole="tablist" style={local.switchBar}>
+          {(["Outposts", "Status"] as const).map((mode) => {
+            const isActive = viewMode === mode;
+            return (
+              <Pressable
+                accessibilityLabel={mode}
+                accessibilityRole="tab"
+                aria-selected={isActive}
+                key={mode}
+                onPress={() => chooseView(mode)}
+                {...checkboxSpacePropsOf(() => chooseView(mode))}
+                style={(state) => [
+                  local.switchButton,
+                  handCursor,
+                  isActive && { backgroundColor: colors.canvas },
+                  !isActive && isHovered(state) && { backgroundColor: colors.controlHover },
+                ]}
+              >
+                <Text style={[local.switchLabel, isActive && local.switchLabelActive]}>{mode}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {viewMode === "Outposts" ? (
+          <ScrollView contentContainerStyle={local.bodyContent} style={local.body}>
+            <OutpostTree
+              activeChannelId={activeChannelId}
+              activeMissionId={activeMissionId}
+              activeThreadId={activeThreadId}
+              client={client}
+              missions={missions}
+              onNewOutpost={onNewOutpost}
+              onOpenBorderlands={onOpenBorderlands}
+              onOpenErrand={onOpenErrand}
+              onOpenOutpost={onOpenOutpost}
+              onOpenQuest={onOpenQuest}
+              onPinOutpost={onPinOutpost}
+              onReorderOutposts={onReorderOutposts}
+              outposts={outposts}
+              realmId={realmId}
+            />
+          </ScrollView>
+        ) : (
+          <View style={local.body}>
+            <StatusView
+              activeMissionId={activeMissionId}
+              activeThreadId={activeThreadId}
+              client={client}
+              onOpenErrand={onOpenErrand}
+              onOpenQuest={onOpenQuest}
+              realmId={realmId}
+            />
+          </View>
+        )}
+
+        {usageSlot}
+        {notice !== null && (
+          <Text accessibilityRole="alert" style={styles.notice}>
+            {notice}
+          </Text>
+        )}
+
+        <BottomBar
+          crests={bottomSlot}
+          hasChroniclerAttention={hasChroniclerAttention}
+          isWorkshopOpen={isWorkshopOpen}
+          onAddRealm={onAddRealm}
+          onOpenArchive={onOpenArchive}
+          onOpenChronicler={onOpenChronicler}
+          onOpenLore={onOpenLore}
+          onOpenWorkshop={onOpenWorkshop}
+          onToggleSidebar={onToggleSidebar}
           side={side}
-          target={flyout}
-          title={flyoutTitleOf(flyout, outpostItems)}
         />
-      )}
+      </View>
     </View>
   );
 }

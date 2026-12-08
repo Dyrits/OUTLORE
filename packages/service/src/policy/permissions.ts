@@ -43,6 +43,19 @@ export const findCoveringPermission = (threadId: string, target: string, kind: s
     ),
   );
 
+/** The sentence saying how far Always allow reaches for a question, matching `insertPermission`; null when Always allow is not offered. */
+export const permissionReachOf = (
+  workspaceName: string | null,
+  pattern: string | null,
+  permission: string | null,
+  choices: unknown,
+): string | null => {
+  if (choices !== null || pattern === null || permission === null) return null;
+  return workspaceName !== null
+    ? `Always allow covers every quest in ${workspaceName}.`
+    : "Always allow covers this quest only.";
+};
+
 /** Saves a standing permission for the thread's workspace, or its mission when it has none. Callers run it in a transaction. */
 export const insertPermission = Effect.fnUntraced(function* (threadId: string, sentence: string, pattern: string) {
   const sql = yield* SqlClient.SqlClient;

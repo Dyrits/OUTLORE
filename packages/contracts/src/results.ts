@@ -3,6 +3,7 @@ import { SignInResult } from "./accountRequests.ts";
 import { FileDiff } from "./activities.ts";
 import { AttachmentCard, AttachmentContent } from "./attachments.ts";
 import { AccountBudget, BudgetWindow, PriceStatus } from "./budgets.ts";
+import { channelRequestResults } from "./channelRequests.ts";
 import { ChronicleItem } from "./chronicle.ts";
 import { CompanionChoice } from "./companionMentions.ts";
 import { connectorResults } from "./connectorRequests.ts";
@@ -10,6 +11,7 @@ import { DictationStatus, Transcript } from "./dictation.ts";
 import { EffortChoice, HarnessList } from "./harnesses.ts";
 import { HostUpdate } from "./hostUpdate.ts";
 import { LoreEntryId, MessageId, MissionId, ThreadId } from "./ids.ts";
+import { inboxResults } from "./inboxRequests.ts";
 import { JournalView } from "./journal.ts";
 import { LoreHistory, LoreView } from "./lore.ts";
 import { Mentionable } from "./mentions.ts";
@@ -56,6 +58,8 @@ export type OpenThreadResult = typeof OpenThreadResult.Type;
 export const Results = {
   ...outpostResults,
   ...realmResults,
+  ...inboxResults,
+  ...channelRequestResults,
   ...connectorResults,
   ...threadAnchorResults,
   ...vaultResults,
@@ -161,6 +165,7 @@ export const Results = {
   SetAccountBudget: Schema.Null,
   SetMissionBudget: Schema.Null,
   SetPhoneTools: Schema.Null,
+  SetQuestAnswers: Schema.Null,
   SetRemoteAccess: RemoteAccessView,
   SetThreadBackups: Schema.Null,
   SetThreadPermissionMode: Schema.Null,

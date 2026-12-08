@@ -1,9 +1,10 @@
 import type { GuildmasterPlace, MessageId, MissionId, ThreadId, Viewing, WorkspaceId } from "@outlore/contracts";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { BudgetScreen, BudgetStopCard } from "../editors/budgets";
 import { newRequestId, type ServiceClient } from "../foundation/client";
 import { companionLabelOf, harnessLabels } from "../foundation/formatting";
+import { HostMenuContext } from "../foundation/hostContext";
 import { outpostMarkOf } from "../foundation/outpostMark";
 import { usePageNavigation } from "../foundation/pageNavigation";
 import { allMissions } from "../foundation/queries";
@@ -20,6 +21,7 @@ import {
 import { Composer } from "../ui/controls";
 import { ChannelHeader, ChroniclerHeader, OutpostNote } from "./chroniclerHeader";
 import { useChroniclerStyles } from "./chroniclerStyles";
+import { ChronicleTargetContext, matchesThread } from "./chronicleTarget";
 import { type CompanionsTab, CompanionsTabLayout } from "./companionsTabLayout";
 import { ConversationFailure, ConversationFeed } from "./conversationFeed";
 import { QueuedMessageTray } from "./queuedMessageTray";
@@ -36,7 +38,9 @@ export function ChroniclerChat({
   companions,
   onBack,
   onOpenMission,
+  onOpenThread,
   onOutpost,
+  onRevealTarget,
   place,
   outpostPath,
   tabs,
@@ -49,7 +53,9 @@ export function ChroniclerChat({
   companions?: CompanionsTab | undefined;
   onBack?: (() => void) | undefined;
   onOpenMission: (id: MissionId) => void;
+  onOpenThread?: ((missionId: MissionId, threadId: ThreadId) => void) | undefined;
   onOutpost: (path: string | null) => void;
+  onRevealTarget?: (() => void) | undefined;
   place: GuildmasterPlace;
   outpostPath: string | null;
   tabs?: ReactNode;
@@ -73,11 +79,42 @@ export function ChroniclerChat({
     missionId: place.missionId,
     threadId: null,
   });
-  const conversation = useThreadConversation(client, detail, place.threadId, path, {
-    isChronicler: true,
-    outpostPath: path,
-    viewing,
-  });
+  const activeRealmId = detail?.mission.realmId ?? realms.activeRealmId;
+  const { data: channelRequestsView, error: channelRequestsError } = useServiceQuery(
+    client,
+    channel === undefined || activeRealmId === null
+      ? null
+      : { _tag: "ReadChannelRequests", outpostId: channel.id, realmId: activeRealmId },
+  );
+  const channelRequests = channelRequestsView?.items ?? [];
+  const hostMenu = useContext(HostMenuContext);
+  const [hasLinkFailure, setHasLinkFailure] = useState(() => client.failure !== null);
+  useEffect(() => {
+    const sync = () => setHasLinkFailure(client.failure !== null);
+    sync();
+    const stopFailure = client.subscribeFailure(sync);
+    const stopOpen = client.subscribeOpen(sync);
+    return () => {
+      stopFailure();
+      stopOpen();
+    };
+  }, [client]);
+  const isOffline =
+    error !== null || channelRequestsError !== null || hasLinkFailure || hostMenu?.isActiveReachable === false;
+  const target = useContext(ChronicleTargetContext);
+  const matchingTarget = target !== null && matchesThread(target, place.threadId, true) ? target : null;
+  useEffect(() => {
+    if (matchingTarget !== null) onRevealTarget?.();
+  }, [matchingTarget, onRevealTarget]);
+  const conversation = useThreadConversation(
+    client,
+    detail,
+    place.threadId,
+    path,
+    { isChronicler: true, outpostPath: path, viewing },
+    undefined,
+    matchingTarget,
+  );
   const { draft, skills, terminal, actionError, entries, act, anchors, hasLoadedAnchors } = conversation;
   // Auto-open a quest pane when the outpost channel Companion opens a new quest directly under a message.
   const seenAnchors = useRef<Set<ThreadId> | null>(null);
@@ -210,7 +247,7 @@ export function ChroniclerChat({
             )}
             conversation={conversation}
             feed={
-              entries.length === 0 && draft === "" && terminal.panel === null ? (
+              entries.length === 0 && channelRequests.length === 0 && draft === "" && terminal.panel === null ? (
                 <View style={local.empty}>
                   <Text style={local.emptyTitle}>Tell Chronicler what you need.</Text>
                   <Text style={local.emptyText}>
@@ -221,9 +258,12 @@ export function ChroniclerChat({
               ) : (
                 <ConversationFeed
                   channel={channel}
+                  channelRequests={channelRequests}
                   client={client}
                   conversation={conversation}
+                  isOffline={isOffline}
                   onOpenMission={onOpenMission}
+                  {...(onOpenThread === undefined ? {} : { onOpenThread })}
                   onSelectThread={() => {}}
                   thread={thread}
                   workspacePath={outpost?.path ?? null}

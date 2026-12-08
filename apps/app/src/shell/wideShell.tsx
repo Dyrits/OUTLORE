@@ -25,10 +25,11 @@ import { PanelIcon, TopBar } from "./topBar";
 import type { useDetailsColumn } from "./useDetailsColumn";
 import { useSidebarHotkey } from "./useSidebarHotkey";
 import { useSidebarOverlay } from "./useSidebarOverlay";
+import { useTuckedSidebarButton } from "./useTuckedSidebarButton";
 import { hasConversationPanes } from "./windowView";
 
 /** Props for the wide window's frame, which the Shell hands it once it knows the window is wide. */
-export type WideShellProps = Omit<ShellProps, "details" | "dispatch" | "rightPanel"> & {
+export type WideShellProps = Omit<ShellProps, "details" | "dispatch" | "onOpenChronicle" | "rightPanel"> & {
   /** Whether the page behind the app is cleared so the theme's Custom backdrop shows. */
   readonly clearGround: boolean;
   readonly column: ReturnType<typeof useDetailsColumn>;
@@ -46,7 +47,8 @@ export function WideShell({
   location,
   onOpenArchive,
   onOpenChannel,
-  onOpenChronicle,
+  onOpenChronicler,
+  onOpenInbox,
   onOpenLore,
   onOpenMission,
   onOpenThread,
@@ -95,29 +97,46 @@ export function WideShell({
     if (ritualForm !== null) closeSidebar();
   }, [closeSidebar, ritualForm]);
   const hasPanes = hasConversationPanes(location);
+  // Below 1400 px the key floats the sidebar; from there it pins or hides the rail.
+  const hotkeyAction = useMemo(
+    () =>
+      ({ "toggle-floating": overlay.toggle, "toggle-pin": togglePin, "toggle-rail": toggleDockedRail })[
+        sidebarHotkeyOf({ mode, windowWidth: width })
+      ],
+    [mode, overlay.toggle, togglePin, width],
+  );
+  useSidebarHotkey(hotkeyAction);
   // The sidebar and the top bar are panels of their own: they get only what they show, each with one identity, so
   // another panel's change, such as the details column opening, leaves them as they are.
   const sidebarProps = useMemo(
     () => ({
+      activeChannelId: location.place === "Channel" ? (location.listedOutpost?.id ?? null) : void 0,
       client,
+      isInboxSelected: location.place === "Inbox",
       isWorkshopOpen,
       onOpenArchive,
       onOpenChannel,
-      onOpenChronicle,
+      onOpenChronicler,
+      onOpenInbox,
       onOpenLore,
       onOpenMission,
       onOpenQuickOpen: openQuickOpen,
       onOpenThread,
+      onToggleSidebar: hotkeyAction,
       onWorkshop,
       openMission,
       openThread,
     }),
     [
       client,
+      hotkeyAction,
       isWorkshopOpen,
+      location.listedOutpost?.id,
+      location.place,
       onOpenArchive,
       onOpenChannel,
-      onOpenChronicle,
+      onOpenChronicler,
+      onOpenInbox,
       onOpenLore,
       onOpenMission,
       onOpenThread,
@@ -129,13 +148,16 @@ export function WideShell({
   );
   // Choosing something in the floating sidebar puts it away, so the panes are not left covered.
   const overlayProps = useMemo(() => withSidebarClosed(sidebarProps, closeSidebar), [closeSidebar, sidebarProps]);
-  const topBarSidebar = useMemo(
-    () => (isOverlay ? { isPinned, onToggle: togglePin, side } : undefined),
-    [isOverlay, isPinned, side, togglePin],
-  );
-  // Below 1400 px the key floats the sidebar, which has no other button; from there it pins or hides the rail.
-  const hotkeyActions = { "toggle-floating": overlay.toggle, "toggle-pin": togglePin, "toggle-rail": toggleDockedRail };
-  useSidebarHotkey(hotkeyActions[sidebarHotkeyOf({ mode, windowWidth: width })]);
+  const isTucked = isFloating || (placement === "docked" && isHidden);
+  const topBarSidebar = useTuckedSidebarButton({
+    client,
+    hotkeyAction,
+    isOverlay,
+    isPinned,
+    isTucked,
+    side,
+    togglePin,
+  });
   const { companionDock, isCompanionShown, pillId, questWidth } = column;
   // A docked or pinned sidebar stands in the frame, at the left, or at the window's right edge when pinned there.
   const hasLeftRail = placement === "docked" ? !isHidden : placement === "pinned" && side === "left";
@@ -259,7 +281,7 @@ export function WideShell({
                       onOpen={openQuickOpen}
                       onOpenArchive={onOpenArchive}
                       onOpenChannel={onOpenChannel}
-                      onOpenChronicle={onOpenChronicle}
+                      onOpenChronicle={onOpenInbox}
                       onOpenLore={onOpenLore}
                       onOpenMission={onOpenMission}
                       onOpenThread={onOpenThread}
