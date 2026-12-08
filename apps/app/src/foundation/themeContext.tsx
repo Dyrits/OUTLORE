@@ -2,18 +2,13 @@ import type { RealmLook, RealmTheme } from "@outlore/contracts";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Appearance, type ImageStyle, Platform, StyleSheet, type TextStyle, type ViewStyle } from "react-native";
 import { type ColorScheme, type ColorSchemePreference, preferenceOf } from "./colorSchemeRules";
-import {
-  type AccessibilityFloors,
-  type DerivedTheme,
-  defaultAccessibilityFloors,
-  deriveTokens,
-  type StateTones,
-} from "./deriveTokens";
+import { type AccessibilityFloors, type DerivedTheme, defaultAccessibilityFloors, deriveTokens } from "./deriveTokens";
 import { syncDesktopTheme } from "./desktopTheme";
 import { deviceStorage } from "./deviceStorage";
 import type { Palette } from "./palettes";
 import { useSystemAccessibility } from "./systemAccessibility";
 import { paletteNameOf, storedThemeOf, type Theme, themeSlugOf } from "./themeRules";
+import type { ThemeStyle } from "./themeStyle";
 
 // Reactive theme provider and hook factory so switching Realms or themes recolors in place with no reload (ADR 0031).
 
@@ -180,24 +175,24 @@ export function ThemeProvider({
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
-/** Reads the active reactive theme tokens, scheme, state tones, and setters from ThemeProvider. */
+/** Reads the active reactive theme tokens, scheme, state tones, style, and setters from ThemeProvider. */
 export function useTheme(): ThemeContextValue {
   return useContext(ThemeContext);
 }
 
 type NamedStyles<T> = { readonly [Key in keyof T]: ViewStyle | TextStyle | ImageStyle };
 
-/** Creates a hook that builds and WeakMap-caches a StyleSheet per active Palette, recoloring instantly on theme switch. */
+/** Creates a hook that builds and WeakMap-caches a StyleSheet per active Palette and style, restyling on theme switch. */
 export function makeThemedStyles<const T extends NamedStyles<T>>(
-  factory: (colors: Palette, stateTones: StateTones) => T,
+  factory: (colors: Palette, style: ThemeStyle) => T,
 ): () => T {
-  const cache = new WeakMap<Palette, T>();
+  const cache = new WeakMap<Palette, { readonly sheet: T; readonly style: ThemeStyle }>();
   return () => {
-    const { colors, stateTones } = useTheme();
+    const { colors, style } = useTheme();
     const cached = cache.get(colors);
-    if (cached !== undefined) return cached;
-    const created = StyleSheet.create(factory(colors, stateTones));
-    cache.set(colors, created);
-    return created;
+    if (cached !== void 0 && cached.style === style) return cached.sheet;
+    const sheet = StyleSheet.create(factory(colors, style));
+    cache.set(colors, { sheet, style });
+    return sheet;
   };
 }
