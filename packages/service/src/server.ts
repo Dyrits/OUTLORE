@@ -29,6 +29,9 @@ const bridgeOptionsOf = (kind: string | undefined): ResumeOptions => {
   return {};
 };
 
+/** The loopback path of the window's watch link to this computer's own service (realm-workspaces, Batch 5, ADR 0034). */
+const watchPath = "/watch";
+
 /**
  * Serves the owner on one loopback WebSocket. The per-launch token in the
  * connection URL is the owner's credential; any other connection is refused.
@@ -123,15 +126,15 @@ export const serveLoopback = (options: {
     };
 
     wss.on("connection", (socket, request) => {
-      const hostPath = /^\/host\/([A-Za-z0-9-]+)(?:\/(update|watch))?$/.exec(
-        new URL(request.url ?? "/", "http://127.0.0.1").pathname,
-      );
+      const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
+      const hostPath = /^\/host\/([A-Za-z0-9-]+)(?:\/(update|watch))?$/.exec(pathname);
       if (hostPath?.[1] !== undefined) {
         bridgeToHost(socket, hostPath[1], bridgeOptionsOf(hostPath[2]));
         return;
       }
       const screen = openScreen({
         handle: service.handle,
+        isWatching: pathname === watchPath,
         send: sendTo(socket),
         sessions,
         source: { isPairedDevice: false },

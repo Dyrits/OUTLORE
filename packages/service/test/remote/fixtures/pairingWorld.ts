@@ -3,9 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Request, type ServerFrame, ServerFrameJson } from "@outlore/contracts";
 import { startNodeRelay } from "@outlore/relay";
-import { Effect, Layer, Schema, Stream } from "effect";
+import { Effect, Layer, PubSub, Schema, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 import { afterEach } from "vitest";
+import { Changes } from "../../../src/core/index.ts";
 import { fakeHarnessLayer, Service, serveLoopback, serviceLayer } from "../../../src/index.ts";
 import { openHostChannel } from "../../../src/remote/index.ts";
 import { HostPresence } from "../../../src/remote/presence.ts";
@@ -121,6 +122,14 @@ export const makeWorld = (options: { controllerRelay?: string; controllerRelease
     const bridge = (hostId: string) => connect(`ws://127.0.0.1:${port}/host/${hostId}?token=${TOKEN}`);
     /** The desktop's watch link to a host (realm-workspaces, Batch 5): its own loopback path, with no direct channel. */
     const watch = (hostId: string) => connect(`ws://127.0.0.1:${port}/host/${hostId}/watch?token=${TOKEN}`);
+    /** The window's watch link to this computer's own service, on the loopback watch path. */
+    const watchOwn = () => connect(`ws://127.0.0.1:${port}/watch?token=${TOKEN}`);
+    /** Makes one service hold a reply being written, as a harness streaming it would. */
+    const writeReply = (on: "controller" | "host", text: string) =>
+      Effect.gen(function* () {
+        const changes = yield* Changes;
+        yield* PubSub.publish(changes.drafts, { text, threadId: "11111111-1111-4111-8111-111111111111" });
+      }).pipe(Effect.provideContext(on === "host" ? hostContext : controllerContext));
     const ask = (link: Link, id: string, request: object) =>
       Effect.gen(function* () {
         link.socket.send(JSON.stringify({ id, request }));
@@ -147,6 +156,8 @@ export const makeWorld = (options: { controllerRelay?: string; controllerRelease
       pair,
       presence: HostPresence.pipe(Effect.provideContext(hostContext)),
       watch,
+      watchOwn,
+      writeReply,
     };
   });
 

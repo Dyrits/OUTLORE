@@ -17,6 +17,12 @@ export class Sessions extends Context.Service<
      * none: a frame for one device (`sendTo`) reaches no other screen.
      */
     readonly add: (send: SessionSend, deviceId?: string | null) => () => void;
+    /**
+     * Registers a screen that declared itself a watch link when it opened (realm-workspaces, Batch 5, ADR 0034): a
+     * watch session from the start, sent no reply being written and never counted among the full screens or `devices`.
+     * The returned function removes it.
+     */
+    readonly addWatcher: (send: SessionSend) => () => void;
     /** Sends one frame to every connected screen but the watch sessions, whichever way each connected. */
     readonly broadcast: (frame: ServerFrame) => void;
     /** Sends one RealmWatch frame to every watch session, and to no other screen. */
@@ -183,6 +189,10 @@ export const sessionsLayer = Layer.effect(
           watchers.delete(send);
           if (sinks.delete(send)) announceLeaveOf(deviceId);
         };
+      },
+      addWatcher: (send: SessionSend) => {
+        watchers.add(send);
+        return () => void watchers.delete(send);
       },
       broadcast: (frame: ServerFrame) => broadcast(frame),
       broadcastWatch: (frame: RealmWatch) => {

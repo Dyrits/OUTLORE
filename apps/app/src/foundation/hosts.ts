@@ -20,6 +20,16 @@ export const hostEndpointOf = (endpoint: string, hostId: string, kind: HostLinkK
   return url.toString();
 };
 
+/**
+ * The loopback server's address for the window's watch link to this computer's own service: the service registers it as
+ * a watch session from the start (realm-workspaces, Batch 5, ADR 0034).
+ */
+export const ownWatchEndpointOf = (endpoint: string) => {
+  const url = new URL(endpoint);
+  url.pathname = "/watch";
+  return url.toString();
+};
+
 export { hostLinkCodes };
 
 /** The words for a link to a host that closed with `code`, or null when the close says nothing about the host. */

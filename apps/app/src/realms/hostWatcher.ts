@@ -1,5 +1,6 @@
 import { type RealmWatchCard, RealmWatchView, ServerFrameJson } from "@outlore/contracts";
 import { Option, Schema } from "effect";
+import { hostLinkCodes } from "../foundation/hosts";
 import type { OpenTransport, Transport } from "../foundation/transport";
 import {
   answeredWatchLink,
@@ -75,7 +76,9 @@ export function createHostWatcher(options: {
     const frame = Option.getOrNull(decodeFrame(data));
     if (frame === null) return;
     if (frame._tag === "Failure" && frame.id === watchRequestId) {
-      fail(hostKey, entry, 1000, frame.error.message);
+      // The host's own words are the reason; a refusal ends the link as a refused pairing does, anything else is tried again.
+      const code = frame.error.kind === "AccessRefused" ? hostLinkCodes.refused : hostLinkCodes.couldNotOpen;
+      fail(hostKey, entry, code, frame.error.message);
       return;
     }
     const isAnswer = frame._tag === "Success" && frame.id === watchRequestId;

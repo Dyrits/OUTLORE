@@ -65,9 +65,10 @@ export const remoteHostLayer = Layer.effectDiscard(
       direct: config.direct,
       isAccepting: () => state.record()?.isEnabled ?? false,
       onPath: state.setDevicePath,
-      openScreen: (send, deviceId) => {
+      openScreen: (send, deviceId, isWatching) => {
         const screen = openScreen({
           handle: service.handle,
+          isWatching,
           send,
           sessions,
           source: { deviceId, isPairedDevice: true },

@@ -16,7 +16,7 @@ import {
   type SecureChannel,
 } from "@outlore/channel";
 import { connectClient, watchKeepAliveMillis } from "@outlore/relay/browser";
-import { Clock, Deferred, Effect, type Fiber } from "effect";
+import { Clock, Deferred, Effect, type Fiber, Schema } from "effect";
 import type { HostLinkRecord, PairedHostStore } from "./hostStore.ts";
 import {
   type ControllerKind,
@@ -97,16 +97,19 @@ const tapChannel = (channel: SecureChannel) => {
 
 type Hello = Parameters<typeof encodeClientHello>[0];
 
+/** A host closed the channel on a watch hello without answering, as one of an earlier release does on a field it cannot read. */
+class WatchHelloUnread extends Schema.TaggedError<WatchHelloUnread>()("WatchHelloUnread", {}) {}
+
 /**
  * Opens the secure channel to a host, saying who this controller is with `hello`, and reads its answer. The relay
  * connection and the channel close when the fiber is interrupted or anything below fails; once the answer is read, the
- * caller owns the channel. A watch link pings the relay at its slower pace.
+ * caller owns the channel. A watch link (a resume hello that says `isWatching`) pings the relay at its slower pace.
  */
 const openToHost = Effect.fnUntraced(function* (
   link: Omit<HostLinkRecord, "deviceId" | "deviceToken" | "hostName">,
   hello: Hello,
-  isWatching = false,
 ) {
+  const isWatching = hello.t === "resume" && hello.isWatching === true;
   const connection = yield* connectClient({
     ...(isWatching ? { keepAliveMillis: watchKeepAliveMillis } : {}),
     relayOrigin: link.relayOrigin,
@@ -126,12 +129,17 @@ const openToHost = Effect.fnUntraced(function* (
     const first = yield* tap.first;
     const reply = typeof first === "string" ? null : parseHostReply(first.text);
     if (reply === null || !reply.ok) {
+      if (first === "closed" && isWatching) return yield* new WatchHelloUnread();
       const isUnread = first === "closed" && hello.t === "pair";
       return yield* new LinkFailure("couldNotOpen", isUnread ? linkTexts.unreadablePairing : linkTexts.timedOut);
     }
     return { channel, listen: tap.listen, probe: connection.probe, reply: reply.value satisfies HostReply };
   }).pipe(Effect.onError(() => Effect.sync(() => channel.close())));
 });
+
+/** Opens a link whose hello does not watch, so the host cannot have closed on a watch hello it could not read. */
+const openUnwatched = (link: Omit<HostLinkRecord, "deviceId" | "deviceToken" | "hostName">, hello: Hello) =>
+  openToHost(link, hello).pipe(Effect.catchTag("WatchHelloUnread", (unread) => Effect.die(unread)));
 
 /** Pairs with the host that made `code`, a raw pairing code or a pairing link; keeps the host and returns it for the host menu. */
 export const pairWithCode = Effect.fnUntraced(function* (
@@ -159,7 +167,7 @@ export const pairWithCode = Effect.fnUntraced(function* (
       `Name this ${controllerWords[settings.kind].self} in 1 to ${maxDeviceNameLength} characters.`,
     );
   }
-  const { channel, reply } = yield* openToHost(pairing, {
+  const { channel, reply } = yield* openUnwatched(pairing, {
     deviceKind: settings.kind,
     deviceName: name,
     release: settings.release,
@@ -226,6 +234,24 @@ export type ResumeOptions = {
   readonly isWatching?: boolean;
 };
 
+/**
+ * Why a watch link could not open on a host that closed on its hello: a host of an earlier release cannot read it, so a
+ * plain resume, closed once its answer is read, learns the host's release and ends the link as another release, as
+ * before the hello said it watches. A host of this release that closed it was only a dropped link, tried again later.
+ */
+const watchUnreadFailure = (stored: HostLinkRecord, settings: LinkSettings) =>
+  Effect.gen(function* () {
+    const { channel, reply } = yield* openUnwatched(stored, {
+      deviceId: stored.deviceId,
+      t: "resume",
+      token: stored.deviceToken,
+    });
+    channel.close();
+    if (reply.t === "refused") return yield* new LinkFailure("refused", refusalText[reply.reason]);
+    const mismatch = reply.t === "resumed" ? releaseProblemOf(reply.release, settings.release, settings.kind) : null;
+    return yield* new LinkFailure(mismatch === null ? "couldNotOpen" : "otherRelease", mismatch ?? linkTexts.timedOut);
+  });
+
 /** Opens a link to a kept host: the secure channel, resumed, or the reason it could not be. */
 export const resumeHost = Effect.fnUntraced(function* (
   store: PairedHostStore,
@@ -238,11 +264,12 @@ export const resumeHost = Effect.fnUntraced(function* (
     return yield* new LinkFailure("noSuchHost", `This ${controllerWords[settings.kind].self} has no such host.`);
   }
   const isWatching = options.isWatching === true;
-  const { channel, listen, probe, reply } = yield* openToHost(
-    stored,
-    { deviceId: stored.deviceId, t: "resume", token: stored.deviceToken },
-    isWatching,
-  );
+  const { channel, listen, probe, reply } = yield* openToHost(stored, {
+    deviceId: stored.deviceId,
+    t: "resume",
+    token: stored.deviceToken,
+    ...(isWatching ? { isWatching } : {}),
+  }).pipe(Effect.catchTag("WatchHelloUnread", () => watchUnreadFailure(stored, settings)));
   // From here the channel closes unless the link is handed over: on a refusal, another release, a failed store, or
   // an interruption (the owning fiber was canceled).
   return yield* Effect.gen(function* () {

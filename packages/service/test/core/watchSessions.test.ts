@@ -47,6 +47,25 @@ describe("the frames a watch session is sent", () => {
     }).pipe(Effect.provide(layer)),
   );
 
+  it.effect("registers a declared watch link as a watcher at once, with no reply so far and no device", () =>
+    Effect.gen(function* () {
+      const sessions = yield* Sessions;
+      const changes = yield* Changes;
+      yield* PubSub.publish(changes.drafts, { text: "Half a reply", threadId: thread });
+      yield* flush;
+      const watcher = screen();
+      const remove = sessions.addWatcher(watcher.send);
+      yield* changes.publish;
+      yield* flush;
+      sessions.broadcastWatch(realmWatch);
+      expect(watcher.frames).toEqual([realmWatch]);
+      expect(sessions.devices()).toEqual([]);
+      expect(sessions.watcherCount()).toBe(1);
+      remove();
+      expect(sessions.watcherCount()).toBe(0);
+    }).pipe(Effect.provide(layer)),
+  );
+
   it.effect("gives a watcher that joined mid-reply nothing of the reply after it watches", () =>
     Effect.gen(function* () {
       const sessions = yield* Sessions;

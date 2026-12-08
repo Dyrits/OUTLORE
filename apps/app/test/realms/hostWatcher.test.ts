@@ -151,6 +151,32 @@ describe("watching other hosts", () => {
     ]);
   });
 
+  it("says what the host answered when it could not count, and tries it again later", async () => {
+    const { hosts } = watching(["studio"]);
+    await settle();
+    hosts.push("studio", {
+      _tag: "Failure",
+      error: { kind: "ExecutionFailure", message: "The Realms could not be counted." },
+      id: "watch",
+    });
+    expect(reports).toEqual([{ failure: "The Realms could not be counted.", hostKey: "studio", isReachable: false }]);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(hosts.opened("studio")).toBe(2);
+  });
+
+  it("stops trying a host that refused the watch request, saying why in its words", async () => {
+    const { hosts } = watching(["studio"]);
+    await settle();
+    hosts.push("studio", {
+      _tag: "Failure",
+      error: { kind: "AccessRefused", message: "A watching link can only watch." },
+      id: "watch",
+    });
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(hosts.opened("studio")).toBe(1);
+    expect(reports).toEqual([{ failure: "A watching link can only watch.", hostKey: "studio", isReachable: false }]);
+  });
+
   it("tries a waiting host at once when the network returns", async () => {
     const { hosts, watcher } = watching(["studio"]);
     await settle();

@@ -5,6 +5,7 @@ import {
   isFinalLinkClose,
   isRefusedLinkClose,
   linkFailureOf,
+  ownWatchEndpointOf,
   retryDelayOf,
 } from "../../src/foundation/hosts";
 
@@ -25,6 +26,10 @@ describe("the link to a paired host", () => {
     expect(hostEndpointOf("ws://127.0.0.1:5123/?token=abc", "7f0c-12", "watch")).toBe(
       "ws://127.0.0.1:5123/host/7f0c-12/watch?token=abc",
     );
+  });
+
+  it("names the loopback path of the watch link to this computer's own service", () => {
+    expect(ownWatchEndpointOf("ws://127.0.0.1:5123/?token=abc")).toBe("ws://127.0.0.1:5123/watch?token=abc");
   });
 
   it("tells a link that could not open, or that the host ended, from any other close", () => {

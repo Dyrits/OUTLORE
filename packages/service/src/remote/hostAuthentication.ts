@@ -53,9 +53,10 @@ export type DeviceServerParts = {
   readonly onPath: (deviceId: string, path: PathKind) => void;
   /**
    * Registers a device's screen for what is sent to screens, and answers its request frames through the service, as a
-   * watch session once it asks to watch (remote/screens.ts), whether the relay or a direct channel carries it.
+   * watch session once it asks to watch, or from the start when its hello said it watches (remote/screens.ts), whether
+   * the relay or a direct channel carries it.
    */
-  readonly openScreen: (send: (frame: ServerFrame) => void, deviceId: string) => DeviceScreen;
+  readonly openScreen: (send: (frame: ServerFrame) => void, deviceId: string, isWatching: boolean) => DeviceScreen;
   readonly run: RunWork;
   /** Runs work in one transaction, as redeeming a pairing code must. */
   readonly runInTransaction: RunWork;
@@ -147,7 +148,7 @@ export const authenticateDevice = async (
   );
 
   const send = (frame: ServerFrame) => channel.sendText(encodeServerFrame(frame));
-  const screen = parts.openScreen(send, deviceId);
+  const screen = parts.openScreen(send, deviceId, hello.t === "resume" && hello.isWatching === true);
   channel.onClose(() => {
     screen.remove();
     removeConnection();

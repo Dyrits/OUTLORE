@@ -30,11 +30,13 @@ export type RefusalReason = keyof typeof refusalText;
 /**
  * The first message a paired device sends inside the secure channel. `secret` and `token` are base64url. A pairing
  * says the release the device runs, so the host can refuse a device of another release before it spends the code or
- * keeps the device (device-pairing, Releases); a hello without it, or with an unknown field, is "malformed".
+ * keeps the device (device-pairing, Releases); a hello without it, or with an unknown field, is "malformed". A resume
+ * that says `isWatching` opens a watch link (realm-workspaces, Batch 5, ADR 0034): the host serves it as a watch session
+ * from the start, so it is sent nothing a full screen gets. A host of an earlier release reads it as "malformed".
  */
 export type ClientHello =
   | { t: "pair"; secret: string; deviceName: string; deviceKind: DeviceKind; release: string }
-  | { t: "resume"; deviceId: string; token: string };
+  | { t: "resume"; deviceId: string; token: string; isWatching?: true };
 
 /**
  * The host's answer to a ClientHello. `token` is base64url of 32 random bytes. `release` is the release the host runs,
@@ -73,10 +75,14 @@ export function parseClientHello(text: string): Result<ClientHello, ProtocolErro
     }
     return fail("malformed");
   }
-  if (value.t === "resume" && hasExactKeys(value, ["deviceId", "t", "token"])) {
-    const { deviceId, token } = value;
-    if (isText(deviceId, maxNameLength) && isBase64UrlOfLength(token, deviceTokenBytes)) {
-      return succeed({ deviceId, t: "resume", token });
+  if (value.t === "resume" && hasKeys(value, ["deviceId", "t", "token"], ["isWatching"])) {
+    const { deviceId, isWatching, token } = value;
+    if (
+      isText(deviceId, maxNameLength) &&
+      isBase64UrlOfLength(token, deviceTokenBytes) &&
+      (isWatching === undefined || isWatching === true)
+    ) {
+      return succeed({ deviceId, t: "resume", token, ...(isWatching === true ? { isWatching } : {}) });
     }
   }
   return fail("malformed");

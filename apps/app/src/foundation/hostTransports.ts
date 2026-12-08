@@ -2,13 +2,13 @@ import type { PairedHosts } from "@outlore/controller";
 import { openBrowserTransport } from "@outlore/controller/browser";
 import { pageSettings } from "./browser/page";
 import { ServiceClient } from "./client";
-import { hostEndpointOf } from "./hosts";
+import { hostEndpointOf, ownWatchEndpointOf } from "./hosts";
 import { deferredTransport, type OpenTransport, socketTransport } from "./transport";
 
 /**
  * How the app opens a watch link (realm-workspaces, Batch 5) to a paired host, or to this computer's service when
  * `hostId` is null: a browser opens its own, on the relay alone; the desktop window goes through its service, at
- * `/host/<id>/watch` for a paired host and at the service itself for this computer.
+ * `/host/<id>/watch` for a paired host and at `/watch` for this computer.
  */
 export const watchTransportOf =
   (pairedHosts: PairedHosts | null) =>
@@ -21,7 +21,9 @@ export const watchTransportOf =
     return deferredTransport(
       bridge
         .endpoint()
-        .then((endpoint) => socketTransport(hostId === null ? endpoint : hostEndpointOf(endpoint, hostId, "watch"))),
+        .then((endpoint) =>
+          socketTransport(hostId === null ? ownWatchEndpointOf(endpoint) : hostEndpointOf(endpoint, hostId, "watch")),
+        ),
     );
   };
 
