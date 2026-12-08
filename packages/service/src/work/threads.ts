@@ -92,13 +92,22 @@ export const threadsLayer = Layer.effectContext(
       Context.add(HarnessTools, harnessTools),
       Context.add(AccountsRoot, accountsRoot),
       Context.add(BackgroundWork, backgroundWork),
+      // Halting a thread inside a turn's step, such as at a reached budget, retires its harness process.
+      Context.add(Harness, harness),
     );
     /** Runs a step over the store, the change feed, and the scratch root this layer was built with. */
     const local = <A, E>(
       step: Effect.Effect<
         A,
         E,
-        SqlClient.SqlClient | Changes | PriceTable | ScratchRoot | HarnessTools | AccountsRoot | BackgroundWork
+        | SqlClient.SqlClient
+        | Changes
+        | PriceTable
+        | ScratchRoot
+        | HarnessTools
+        | AccountsRoot
+        | BackgroundWork
+        | Harness
       >,
     ) => Effect.provideContext(step, services);
     const turns = yield* FiberMap.make<string>();
