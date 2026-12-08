@@ -63,7 +63,7 @@ export function TopBarSidebarButton({ activeStyle, baseStyle, icon, sidebar }: P
       {sidebar.crest !== undefined && (
         <View>
           <CrestArtView isActive name={sidebar.realmName ?? ""} number={sidebar.crest.number} size={16} />
-          {sidebar.hasAttention === true && <AttentionMark place="tucked" />}
+          {sidebar.hasAttention === true && <AttentionMark place="small" />}
         </View>
       )}
       {(sidebar.inboxCount ?? 0) > 0 && <Text style={styles.badge}>{sidebar.inboxCount}</Text>}

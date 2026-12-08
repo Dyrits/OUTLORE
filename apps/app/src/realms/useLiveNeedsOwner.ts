@@ -1,6 +1,5 @@
 import { RealmId } from "@outlore/contracts";
 import { useEffect, useMemo, useState } from "react";
-import { isMobileApp } from "../foundation/browser/page";
 import type { ServiceClient } from "../foundation/client";
 import { followedClientOf, followNeedsOwner, needsOwnerWithLive } from "./liveNeedsOwner";
 import type { RealmContextValue } from "./realmStoreTypes";
@@ -17,7 +16,7 @@ export function useLiveNeedsOwner(
   isReachable: boolean,
 ): RealmContextValue {
   const hostKey = value.activeRealm.hostId;
-  const followed = followedClientOf({ client, hostKey, isMobileApp, isReachable });
+  const followed = followedClientOf({ client, hostKey, isReachable });
   const realmIds = value.realms
     .filter((card) => card.hostId === hostKey)
     .map((card) => card.id)

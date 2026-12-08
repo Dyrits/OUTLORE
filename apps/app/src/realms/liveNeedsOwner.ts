@@ -7,17 +7,16 @@ import { needsOwnerOf } from "./realmWatchState";
 // its Inbox rows other than Unread, the count a watch link tells of another host.
 
 /**
- * The client whose Inboxes feed the dots: the selected host's, while its link works. The phone app shows no dot, as its
- * design is unchanged and dots are the desktop and web apps' (CHG-0948), so it reads nothing for them.
+ * The client whose Inboxes feed the dots: the selected host's, while its link works. The phone app reads them too
+ * (CHG-0990), though it holds no watch link, so it marks only the Realms of the computer it is connected to.
  */
 export const followedClientOf = (input: {
   readonly client: ServiceClient | null;
   readonly hostKey: string;
-  readonly isMobileApp: boolean;
   readonly isReachable: boolean;
 }): ServiceClient | null => {
   const { client } = input;
-  if (input.isMobileApp || !input.isReachable || client === null) return null;
+  if (!input.isReachable || client === null) return null;
   return hostKeyOf(client.hostId) === input.hostKey ? client : null;
 };
 

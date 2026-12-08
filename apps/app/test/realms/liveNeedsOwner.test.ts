@@ -29,7 +29,6 @@ describe("counting what needs the owner on the connected host", () => {
     const studio = await hostOf("studio", ["iskios"]);
     const window = await mountRealmWindow({ client: studio.client, hostId: "studio" }, noExtra);
     await window.perform();
-    console.log("DBG", [...window.viewOf().realms.needsOwner]);
     expect(window.viewOf().realms.needsOwner.get("studio/iskios")).toBe(0);
     studio.setInbox("iskios", ["Suggestion"]);
     await window.perform(() => studio.pushChange());
@@ -66,11 +65,10 @@ describe("counting what needs the owner on the connected host", () => {
     await window.unmount();
   });
 
-  it("reads no Inbox in the phone app, over a dropped link, or from a client still on another host", async () => {
+  it("reads no Inbox over a dropped link, or from a client still on another host", async () => {
     const studio = await hostOf("studio", ["iskios"]);
-    const input = { client: studio.client, hostKey: "studio", isMobileApp: false, isReachable: true };
+    const input = { client: studio.client, hostKey: "studio", isReachable: true };
     expect(followedClientOf(input)).toBe(studio.client);
-    expect(followedClientOf({ ...input, isMobileApp: true })).toBeNull();
     expect(followedClientOf({ ...input, isReachable: false })).toBeNull();
     expect(followedClientOf({ ...input, hostKey: "laptop" })).toBeNull();
   });

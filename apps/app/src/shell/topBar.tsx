@@ -2,7 +2,7 @@ import type { RealmCrest } from "@outlore/contracts";
 import { memo, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { headerIconTarget } from "../conversation/mobileHeader";
-import { CrestArtView } from "../crest";
+import { AttentionMark, CrestArtView } from "../crest";
 import { useIslandFrame } from "../foundation/islands";
 import type { PhoneHeader } from "../foundation/shellContext";
 import { useTheme } from "../foundation/theme";
@@ -133,7 +133,7 @@ export const TopBar = memo(function TopBar({
  * The narrow window's top bar (CHG-0773): the side menu's button at its start, then the name of the screen or, in a
  * conversation, the title it handed over, and at its end the actions the desktop's pane header carries (new quest or
  * errand, mark as done, archive) and the quest panel's sword. The current Realm's Crest (realm-workspaces) stands
- * beside the title, dimmed when its host cannot be reached.
+ * beside the title, dimmed when its host cannot be reached and dotted when the Realm needs the owner (CHG-0990).
  */
 export function NarrowTopBar({
   details,
@@ -151,8 +151,8 @@ export function NarrowTopBar({
   /** Whether the current Realm's host cannot be reached, which dims its Crest. */
   isRealmUnreachable?: boolean;
   onMenu: () => void;
-  /** The current Realm's Crest and name, or null while no Realm card is known. */
-  realm?: { readonly crest: RealmCrest; readonly name: string } | null;
+  /** The current Realm's Crest, name, and whether it needs the owner, or null while no Realm card is known. */
+  realm?: { readonly crest: RealmCrest; readonly hasAttention?: boolean; readonly name: string } | null;
   /** What the bar names where the screen has no header of its own. */
   title: string | null;
 }) {
@@ -171,7 +171,16 @@ export function NarrowTopBar({
       </Pressable>
       <View style={local.narrowTitleBox}>
         {realm !== null && (
-          <CrestArtView isDimmed={isRealmUnreachable} name={realm.name} number={realm.crest.number} size={16} />
+          <View
+            {...(realm.hasAttention === true && {
+              accessibilityLabel: `${realm.name}, needs you`,
+              accessibilityRole: "image",
+              accessible: true,
+            })}
+          >
+            <CrestArtView isDimmed={isRealmUnreachable} name={realm.name} number={realm.crest.number} size={16} />
+            {realm.hasAttention === true && <AttentionMark place="small" />}
+          </View>
         )}
         {header !== null ? (
           header.title

@@ -9,7 +9,7 @@ import { type PhoneHeader, PhoneHeaderSetter } from "../foundation/shellContext"
 import { makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
-import { useRealms } from "../realms";
+import { hasAttentionOf, useRealms } from "../realms";
 import type { Location, NavigationEvent } from "./location";
 import { barBottom, PhoneBar } from "./phoneBar";
 import { choiceTitleOf, creationOf } from "./phoneChoices";
@@ -57,7 +57,7 @@ export function NarrowShell({
   const isKeyboardOpen = useKeyboardHeight() > 0;
   const isBarShown = shell.hasBar && !isKeyboardOpen;
   const clearance = barClearanceOf(barBottom);
-  const { activeRealm, activeRealmId, isUnreachable } = useRealms();
+  const { activeRealm, activeRealmId, isUnreachable, needsOwner } = useRealms();
   // The outpost, quest and errand the bar holds follow the screen on show, and stay while another screen shows.
   const { data: listed } = useServiceQuery(client, listedMissions);
   const [memory, setMemory] = useState<PhoneBarMemory>(() => ({ realmId: activeRealmId, selection: emptySelection }));
@@ -145,7 +145,7 @@ export function NarrowShell({
               if (!location.isMenuOpen) setChooser(null);
               dispatch({ isOpen: !location.isMenuOpen, type: "menu" });
             }}
-            realm={activeRealm}
+            realm={{ ...activeRealm, hasAttention: hasAttentionOf(needsOwner, activeRealm) }}
             title={shell.title}
           />
           <View style={local.body}>
