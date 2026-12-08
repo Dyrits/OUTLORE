@@ -19,9 +19,6 @@ export const themes = [
 const everyThemeIsListed: Exclude<Theme, (typeof themes)[number]> extends never ? true : never = true;
 void everyThemeIsListed;
 
-/** The angle of a Linear or Angular gradient that saved none, in the editor and the backdrop alike. */
-export const defaultGradientAngle = 135;
-
 /** Maps each contract Classic theme name to its local theme slug. */
 const slugByClassic = {
   BlackAndWhite: "mono",
@@ -71,10 +68,14 @@ export const themeOf = (stored: string | null): Theme => {
   return themes.find((theme) => theme === stored) ?? "one";
 };
 
+/** The ready-made theme a Realm theme shows: its own name, or the base of a Custom theme, which no longer exists. */
+export const paletteNameOf = (theme: RealmTheme): ClassicThemeName =>
+  theme._tag === "Classic" ? theme.name : theme.base;
+
 const decodeTheme = Schema.decodeUnknownOption(Schema.fromJsonString(RealmTheme));
 
 /**
- * The theme kept on the device: one record holds the whole theme, Classic or Custom, so a single write decides it. The
+ * The theme kept on the device: one record holds the whole theme, Classic or the Custom of an older build, so a single write decides it. The
  * Classic slug beside it is kept for older builds; when it names another palette than the record, an older build chose
  * since, and the slug wins.
  */
@@ -82,6 +83,7 @@ export const storedThemeOf = (themeRecord: string | null, slugRecord: string | n
   const classic: RealmTheme = { _tag: "Classic", name: classicNameOf(themeOf(slugRecord)) };
   const stored = themeRecord === null ? Option.none() : decodeTheme(themeRecord);
   if (Option.isNone(stored)) return classic;
-  const palette = stored.value._tag === "Classic" ? stored.value.name : stored.value.base;
-  return slugRecord === null || themeSlugOf(palette) === themeOf(slugRecord) ? stored.value : classic;
+  return slugRecord === null || themeSlugOf(paletteNameOf(stored.value)) === themeOf(slugRecord)
+    ? stored.value
+    : classic;
 };

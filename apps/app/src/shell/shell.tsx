@@ -1,10 +1,9 @@
 import { useCallback, useState } from "react";
-import { Platform, useWindowDimensions } from "react-native";
-import { backdropImageOf, pageBackdropOf } from "../foundation/backdrop";
+import { useWindowDimensions } from "react-native";
+import { pageBackdropOf } from "../foundation/backdrop";
 import { useActiveHost } from "../foundation/hostContext";
 import { useIslandFrame } from "../foundation/islands";
 import { QuestPanelSetter, TopBarShown } from "../foundation/shellContext";
-import { useTheme } from "../foundation/themeContext";
 import { NarrowShell } from "./narrowShell";
 import type { QuickOpenWindowState, ShellProps } from "./shellProps";
 import { useDetailsColumn } from "./useDetailsColumn";
@@ -26,17 +25,8 @@ export function Shell(props: ShellProps) {
   // The Islands layout floats the sidebar, each pane, the content, and the quest panel as panels on a canvas, in any
   // theme (CHG-0672); the narrow window below keeps its flat frame.
   const islands = useIslandFrame();
-  // A Custom theme's gradient and grain (CHG-0877) are drawn as the page behind the app, under the Islands glow when
-  // there is one; the window and frame then stay clear so the backdrop shows where they would paint the ground.
-  const backdrop = backdropImageOf(useTheme());
-  const pageImage = pageBackdropOf({
-    backdrop,
-    hasRail,
-    islandBase: islands?.base ?? null,
-    islandGlow: islands?.glow ?? null,
-  });
-  usePageBackdrop(pageImage);
-  const clearGround = backdrop !== null && Platform.OS === "web";
+  // The Islands canvas and its glow are the page behind the app.
+  usePageBackdrop(pageBackdropOf({ hasRail, islandBase: islands?.base ?? null, islandGlow: islands?.glow ?? null }));
   // Quick open is a window over the panes of a wide window: the search field and its chords show it; the Shell holds its
   // state, so crossing the width breakpoint keeps the window as it was.
   const [isQuickOpenShown, setIsQuickOpenShown] = useState(false);
@@ -67,7 +57,6 @@ export function Shell(props: ShellProps) {
             client={props.client}
             details={details}
             dispatch={props.dispatch}
-            hasBackdrop={clearGround}
             // The bar's choices belong to one computer: another host starts with none.
             key={hostId ?? "this-computer"}
             location={props.location}
@@ -80,5 +69,5 @@ export function Shell(props: ShellProps) {
       </QuestPanelSetter.Provider>
     );
   }
-  return <WideShell {...props} clearGround={clearGround} column={column} quickOpen={quickOpen} />;
+  return <WideShell {...props} column={column} quickOpen={quickOpen} />;
 }

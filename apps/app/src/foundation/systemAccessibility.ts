@@ -2,13 +2,12 @@ import { useEffect, useState } from "react";
 import { AccessibilityInfo, Platform } from "react-native";
 import { type AccessibilityFloors, defaultAccessibilityFloors } from "./deriveTokens";
 
-// The system's Increased Contrast and Reduce Transparency settings, read where the platform reports them: the browser's
-// media queries on web and the desktop, Android's high text contrast on a phone (it reports no transparency setting).
+// The system's Increased Contrast setting, read where the platform reports it: the browser's media query on web and the
+// desktop, Android's high text contrast on a phone.
 
-/** The media queries the browser answers for each setting. */
+/** The media query the browser answers for each setting. */
 export const accessibilityQueries = {
   increasedContrast: "(prefers-contrast: more)",
-  reduceTransparency: "(prefers-reduced-transparency: reduce)",
 } as const;
 
 type MatchMedia = (query: string) => { readonly matches: boolean };
@@ -16,7 +15,6 @@ type MatchMedia = (query: string) => { readonly matches: boolean };
 /** The settings as the browser's media queries report them. */
 export const readWebAccessibility = (matchMedia: MatchMedia): AccessibilityFloors => ({
   increasedContrast: matchMedia(accessibilityQueries.increasedContrast).matches,
-  reduceTransparency: matchMedia(accessibilityQueries.reduceTransparency).matches,
 });
 
 const browserMatchMedia = (): ((query: string) => MediaQueryList) | null =>
@@ -44,7 +42,7 @@ export function useSystemAccessibility(): AccessibilityFloors {
       };
     }
     if (Platform.OS !== "android") return;
-    const apply = (increasedContrast: boolean) => setFloors({ increasedContrast, reduceTransparency: false });
+    const apply = (increasedContrast: boolean) => setFloors({ increasedContrast });
     AccessibilityInfo.isHighTextContrastEnabled().then(apply, () => {});
     const subscription = AccessibilityInfo.addEventListener("highTextContrastChanged", apply);
     return () => subscription.remove();

@@ -1,4 +1,3 @@
-import { backdropImageOf, pageBackdropOf } from "./backdrop";
 import { channelTextOf, contrastOf, luminanceOf, mixColors } from "./colorMix";
 import type { ColorScheme } from "./colorSchemeRules";
 import type { DerivedTheme } from "./deriveTokens";
@@ -84,7 +83,7 @@ export function canvasColorOf(tones: Pick<CanvasTones, "ground" | "page">, schem
 /** How much of the theme's glow tint the canvas takes at its brightest, in each look. */
 const glowShares = { dark: 0.09, light: 0.07 } as const satisfies Record<ColorScheme, number>;
 
-/** The glow's tint at its peak share, as an 8-digit hex color: translucent, so a Custom backdrop shows through the glow's center. */
+/** The glow's tint at its peak share, as an 8-digit hex color: translucent, so it composes over the layers under it. */
 const glowStartOf = (tint: string, scheme: ColorScheme): string =>
   `${tint}${Math.round(glowShares[scheme] * 255)
     .toString(16)
@@ -94,8 +93,7 @@ const glowStartOf = (tint: string, scheme: ColorScheme): string =>
  * The canvas's plain color, and the CSS background image that draws it with its glow spreading from the lower right.
  * The plain color is a layer of the image, so it needs no background color of its own beside it. A `shade` tints the
  * canvas's colors before they are drawn (the gap's, see `shadedCanvasOf`). The glow starts at the tint's peak share
- * and fades out, so over the plain canvas it composes to the same color an opaque glow drew while a Custom backdrop
- * shows through it.
+ * and fades out, so over the plain canvas it composes to the same color an opaque glow drew.
  */
 export function canvasOf(
   canvas: IslandCanvas,
@@ -187,22 +185,6 @@ export function shadedByIslandsOf(
   return mixColors(color, shadowInkOf(scheme, ink), shadowCoverOf(gap / 2, neighbours, lift, scheme));
 }
 
-/** What the shadows over the gap depend on: the islands beside it and how they are drawn. */
-type GapShadow = {
-  readonly gap: number;
-  readonly ink: string;
-  readonly lift: number;
-  readonly neighbours: number;
-  readonly scheme: ColorScheme;
-};
-
-/** The same shadows as one translucent CSS layer, for a backdrop whose colors cannot be shaded one by one. */
-const shadowVeilOf = ({ gap, ink, lift, neighbours, scheme }: GapShadow): string => {
-  const cover = shadowCoverOf(gap / 2, neighbours, lift, scheme).toFixed(3);
-  const veil = `rgb(${channelTextOf(shadowInkOf(scheme, ink))} / ${cover})`;
-  return `linear-gradient(${veil}, ${veil})`;
-};
-
 /**
  * A background drawn as the page behind the app draws its own: the same image, fixed to the window so it lines up
  * with it wherever the view stands.
@@ -214,8 +196,7 @@ export type GapBackground = {
 };
 
 /**
- * The page as it shows in the gap beside `neighbours` islands: the canvas shaded by their shadows, or, under a Custom
- * backdrop, the page's own layers with the shadows laid over them.
+ * The page as it shows in the gap beside `neighbours` islands: the canvas shaded by their shadows.
  */
 export function gapBackgroundOf(
   { canvas, gap, lift }: Pick<Islands, "canvas" | "gap" | "lift">,
@@ -225,11 +206,5 @@ export function gapBackgroundOf(
   const { colors, scheme } = theme;
   const shadow = { gap, ink: colors.text, lift, neighbours, scheme };
   const shaded = canvasOf(canvas, colors, scheme, (plain) => shadedByIslandsOf(plain, shadow));
-  const backdrop = backdropImageOf(theme);
-  const plain = canvasOf(canvas, colors, scheme);
-  const image =
-    backdrop === null
-      ? shaded.background
-      : `${shadowVeilOf(shadow)}, ${pageBackdropOf({ backdrop, hasRail: true, islandBase: plain.base, islandGlow: plain.glow })}`;
-  return { backgroundAttachment: "fixed", backgroundColor: shaded.color, backgroundImage: image };
+  return { backgroundAttachment: "fixed", backgroundColor: shaded.color, backgroundImage: shaded.background };
 }

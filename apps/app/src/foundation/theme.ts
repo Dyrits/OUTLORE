@@ -2,7 +2,7 @@ import type { MissionState, ThreadState } from "@outlore/contracts";
 import { Platform } from "react-native";
 import type { Palette } from "./palettes";
 
-export { deriveTokens, shuffleCustomTheme, stateTonesOf } from "./deriveTokens";
+export { deriveTokens, stateTonesOf } from "./deriveTokens";
 export { makeThemedStyles, ThemeProvider, useTheme } from "./themeContext";
 
 /** The hairline control border drawn around boxes, cards, and buttons in the active palette. */

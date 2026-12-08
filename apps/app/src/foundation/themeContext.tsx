@@ -13,9 +13,9 @@ import { syncDesktopTheme } from "./desktopTheme";
 import { deviceStorage } from "./deviceStorage";
 import type { Palette } from "./palettes";
 import { useSystemAccessibility } from "./systemAccessibility";
-import { storedThemeOf, type Theme, themeSlugOf } from "./themeRules";
+import { paletteNameOf, storedThemeOf, type Theme, themeSlugOf } from "./themeRules";
 
-// Reactive theme provider and hook factory so switching Realms or editing a theme recolors in place with no reload (ADR 0031).
+// Reactive theme provider and hook factory so switching Realms or themes recolors in place with no reload (ADR 0031).
 
 /** Device storage keys holding the device-level theme and Look fallback. */
 export const themeStorageKeys = {
@@ -67,7 +67,7 @@ const buildValue = (
   setLook: (next: RealmLook) => void,
 ): ThemeContextValue => {
   const derived = deriveTokens(realmTheme, look, systemScheme, accessibility);
-  const classicSlug = realmTheme._tag === "Classic" ? themeSlugOf(realmTheme.name) : themeSlugOf(realmTheme.base);
+  const classicSlug = themeSlugOf(paletteNameOf(realmTheme));
   return {
     ...derived,
     classicSlug,
@@ -137,7 +137,7 @@ export function ThemeProvider({
       if (controlledTheme === undefined) {
         setLocalTheme(next);
         deviceStorage.setItem(storageCustomKey, JSON.stringify(next));
-        deviceStorage.setItem(storageThemeKey, themeSlugOf(next._tag === "Classic" ? next.name : next.base));
+        deviceStorage.setItem(storageThemeKey, themeSlugOf(paletteNameOf(next)));
       }
       onThemeChange?.(next);
     },

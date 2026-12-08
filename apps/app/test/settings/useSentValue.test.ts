@@ -2,8 +2,6 @@ import type { Realm, RealmTheme } from "@outlore/contracts";
 import { act, createElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ServiceClient } from "../../src/foundation/client";
-import { type CustomTheme, defaultCustomThemeOf } from "../../src/realms/appearance/themeEditorRules";
-import { useThemeUndo } from "../../src/realms/appearance/useThemeUndo";
 import { useSentValue } from "../../src/settings/useSentValue";
 import { connectFakeHost, flush, makeRealm } from "../fixtures/fakeRealmHost";
 import { createStandInRoot, type StandInRoot } from "../fixtures/standInRoot";
@@ -14,17 +12,12 @@ afterEach(() => {
   for (const root of roots.splice(0)) root.unmount();
 });
 
-const themeHued = (hue: number): CustomTheme => ({ ...defaultCustomThemeOf("One"), hue });
-const first = themeHued(10);
-const second = themeHued(20);
-const third = themeHued(30);
+const first: RealmTheme = { _tag: "Classic", name: "One" };
+const second: RealmTheme = { _tag: "Classic", name: "Iskios" };
+const third: RealmTheme = { _tag: "Classic", name: "Flexoki" };
 
-const useThemeEditing = (client: ServiceClient, realm: Realm) => {
-  const save = useSentValue(realm.theme, (theme: RealmTheme) =>
-    client.request({ _tag: "UpdateRealm", realmId: realm.id, theme }),
-  );
-  return { save, undo: useThemeUndo(realm.id, save.value, save.save) };
-};
+const useThemeEditing = (client: ServiceClient, realm: Realm) =>
+  useSentValue(realm.theme, (theme: RealmTheme) => client.request({ _tag: "UpdateRealm", realmId: realm.id, theme }));
 
 type Handle = ReturnType<typeof useThemeEditing>;
 
@@ -68,44 +61,32 @@ const mountEditing = async () => {
 describe("editing a Realm's value before the host's answer shows", () => {
   it("shows the latest sent and bases the next edit on it", async () => {
     const { handleOf } = await mountEditing();
-    act(() => handleOf().undo.changeTheme(second));
-    expect(handleOf().save.value).toBe(second);
-    expect(handleOf().save.latest()).toBe(second);
-  });
-
-  it("undoes to the theme requested before, not to the one the host still shows", async () => {
-    const { handleOf } = await mountEditing();
-    act(() => handleOf().undo.changeTheme(second));
-    act(() => handleOf().undo.changeTheme(third));
-    act(() => handleOf().undo.undo());
-    expect(handleOf().save.value).toBe(second);
-    act(() => handleOf().undo.undo());
-    expect(handleOf().save.value).toBe(first);
-  });
-
-  it("keeps the undo history as the host's answers arrive between changes", async () => {
-    const { handleOf, host, realm, render, settle } = await mountEditing();
-    act(() => handleOf().undo.changeTheme(second));
-    await settle(() => host.deferredUpdates[0]?.resolve());
-    render({ ...realm, theme: themeHued(20) });
-    act(() => handleOf().undo.changeTheme(third));
-    act(() => handleOf().undo.undo());
-    expect(handleOf().save.value).toEqual(second);
+    act(() => handleOf().save(second));
+    expect(handleOf().value).toBe(second);
+    expect(handleOf().latest()).toBe(second);
   });
 
   it("goes back to the host's value when the latest save is refused and says why", async () => {
     const { handleOf, host, settle } = await mountEditing();
-    act(() => handleOf().undo.changeTheme(second));
+    act(() => handleOf().save(second));
     await settle(() => host.deferredUpdates[0]?.reject("Read-only host"));
-    expect(handleOf().save.value).toBe(first);
-    expect(handleOf().save.error).toBe("Read-only host");
+    expect(handleOf().value).toBe(first);
+    expect(handleOf().error).toBe("Read-only host");
   });
 
   it("keeps the latest sent when an earlier save is refused", async () => {
     const { handleOf, host, settle } = await mountEditing();
-    act(() => handleOf().undo.changeTheme(second));
-    act(() => handleOf().undo.changeTheme(third));
+    act(() => handleOf().save(second));
+    act(() => handleOf().save(third));
     await settle(() => host.deferredUpdates[0]?.reject("Read-only host"));
-    expect(handleOf().save.value).toBe(third);
+    expect(handleOf().value).toBe(third);
+  });
+
+  it("shows the host's value again once its answer reaches the screen", async () => {
+    const { handleOf, host, realm, render, settle } = await mountEditing();
+    act(() => handleOf().save(second));
+    await settle(() => host.deferredUpdates[0]?.resolve());
+    render({ ...realm, theme: third });
+    expect(handleOf().value).toBe(third);
   });
 });

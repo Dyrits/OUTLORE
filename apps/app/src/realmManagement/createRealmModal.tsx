@@ -5,7 +5,7 @@ import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { makeThemedStyles, useTheme } from "../foundation/theme";
 import { cardOfRealm, hostIdFromKey, hostKeyOf, realmNameLimit, realmNameProblemOf, useRealms } from "../realms";
-import { RealmAppearanceRows, useThemeUndo } from "../realms/appearance";
+import { RealmAppearanceRows } from "../realms/appearance";
 import { Button } from "../ui/button";
 import { OutpostDialog } from "../ui/outpostDialog";
 import {
@@ -67,7 +67,6 @@ export function CreateRealmModal({
   const keepDraft = (change: Partial<RealmCreationDraft>) => {
     if (!isBusy) keep({ ...creation, draft: { ...draft, ...change } });
   };
-  const themeUndo = useThemeUndo("draft", draft.theme, (theme) => keepDraft({ theme }));
   const nameProblem = realmNameProblemOf(draft.name);
   const chosenHostName = hosts.find((host) => host.key === hostKey)?.name ?? "the host";
   const isChosenHostLive = client !== null && hostKeyOf(client.hostId) === hostKey;
@@ -128,11 +127,9 @@ export function CreateRealmModal({
       <View style={local.fields}>
         <Text style={styles.body}>Theme and Look</Text>
         <RealmAppearanceRows
-          canUndo={themeUndo.canUndo}
           look={draft.look}
           onChangeLook={(look) => keepDraft({ look })}
-          onChangeTheme={themeUndo.changeTheme}
-          onUndo={themeUndo.undo}
+          onChangeTheme={(theme) => keepDraft({ theme })}
           theme={draft.theme}
         />
       </View>

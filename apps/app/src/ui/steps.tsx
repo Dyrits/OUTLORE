@@ -8,7 +8,6 @@ export function Steps<T extends string>({
   options,
   value,
   label,
-  valueLabel = label,
   onChange,
 }: {
   accessibilityLabel: string;
@@ -16,8 +15,6 @@ export function Steps<T extends string>({
   value: T;
   /** The text under a stop, which may be left empty to keep the scale uncrowded. */
   label: (option: T) => string;
-  /** A stop's full name for assistive technology; the text under it by default. */
-  valueLabel?: (option: T) => string;
   onChange: (option: T) => void;
 }) {
   const local = useLocalStyles();
@@ -34,7 +31,7 @@ export function Steps<T extends string>({
           const isSelected = option === value;
           return (
             <Pressable
-              accessibilityLabel={valueLabel(option)}
+              accessibilityLabel={label(option)}
               accessibilityRole="radio"
               accessibilityState={{ checked: isSelected }}
               aria-checked={isSelected}
