@@ -89,6 +89,17 @@ describe("showing what the watch links learn", () => {
     expect(snapshot.needsOwner.size).toBe(0);
   });
 
+  it("drops what a watch link said of a host once that host is selected", async () => {
+    const { host, store } = await started();
+    store.applyWatch({ hostKey: "laptop", hostName: "Laptop", isReachable: true, realms: [watchedCard("a", 2)] });
+    store.applyWatch({ failure: "Gone", hostKey: "local", isReachable: false });
+    store.setConnection({ ...connectionTo(host), client: null, hostId: "laptop" });
+    store.setConnection(connectionTo(host));
+    // Back on the first host, the count from before the visit is not shown as if it were known now.
+    expect(store.getSnapshot().needsOwner.has("laptop/a")).toBe(false);
+    expect(store.getSnapshot().hostFailures.get("local")).toBe("Gone");
+  });
+
   it("ignores a report about a host no longer paired", async () => {
     const { store } = await started();
     store.applyWatch({ hostKey: "gone", hostName: "Gone", isReachable: true, realms: [watchedCard("a", 1)] });

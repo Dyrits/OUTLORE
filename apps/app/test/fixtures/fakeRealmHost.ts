@@ -1,4 +1,4 @@
-import { type Realm, RealmId, type Request } from "@outlore/contracts";
+import { type InboxRowKind, type Realm, RealmId, type Request } from "@outlore/contracts";
 import type { OpenTransport, TransportHandlers } from "@outlore/controller";
 import { ServiceClient } from "../../src/foundation/client";
 
@@ -18,6 +18,20 @@ export const makeRealm = (
   id: RealmId.make(overrides.id),
 });
 
+const inboxRowOf = (kind: InboxRowKind, index: number) => ({
+  at: 1_700_000_000_000,
+  count: 1,
+  kind,
+  messageId: null,
+  missionId: `quest-${index}`,
+  outpostId: null,
+  questionId: null,
+  suggestionId: null,
+  targetKind: "Quest",
+  threadId: `thread-${index}`,
+  title: `Item ${index}`,
+});
+
 /** A fake host: its client, the requests it received, and the answers a test releases by hand. */
 export type FakeHost = {
   readonly client: ServiceClient;
@@ -32,6 +46,8 @@ export type FakeHost = {
   /** Announces a change, so the client asks for what it subscribed to again. */
   readonly pushChange: () => void;
   readonly requests: Request[];
+  /** Sets what waits in one Realm's Inbox, one row per kind; a Realm never set has an empty one. */
+  readonly setInbox: (realmId: string, kinds: ReadonlyArray<InboxRowKind>) => void;
   readonly setRealms: (next: ReadonlyArray<Realm>) => void;
 };
 
@@ -52,6 +68,7 @@ export async function connectFakeHost(
 ): Promise<FakeHost> {
   let realms = [...initialRealms];
   const requests: Request[] = [];
+  const inboxes = new Map<string, ReadonlyArray<InboxRowKind>>();
   let handlers: TransportHandlers | null = null;
 
   const deferredUpdates: Array<{
@@ -84,6 +101,11 @@ export async function connectFakeHost(
           const answer = () => handlers?.onText(JSON.stringify({ _tag: "Success", id: frame.id, value: listed }));
           if (options.shouldDeferList === true) deferredLists.push(answer);
           else queueMicrotask(answer);
+          return;
+        }
+        if (frame.request._tag === "ReadInbox") {
+          const rows = (inboxes.get(frame.request.realmId) ?? []).map(inboxRowOf);
+          queueMicrotask(() => handlers?.onText(JSON.stringify({ _tag: "Success", id: frame.id, value: { rows } })));
           return;
         }
         if (frame.request._tag === "StartEmptyQuest") {
@@ -148,6 +170,9 @@ export async function connectFakeHost(
       handlers?.onText(JSON.stringify({ _tag: "Changed", sequence }));
     },
     requests,
+    setInbox: (realmId, kinds) => {
+      inboxes.set(realmId, kinds);
+    },
     setRealms: (next) => {
       realms = [...next];
     },

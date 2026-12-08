@@ -22,7 +22,10 @@ export type RealmContextValue = {
   readonly isUnreachable: boolean;
   /** Notes the Realm in view and returns a check of whether it is in view, on the chosen host, when asked later. */
   readonly markActiveRealm: () => () => boolean;
-  /** How many items need the owner in each Realm of a watched host, by its card key; kept in memory only. */
+  /**
+   * How many items need the owner in each Realm, by its card key: the watched hosts' from the store, and the selected
+   * host's added by RealmProvider. Kept in memory only.
+   */
   readonly needsOwner: ReadonlyMap<string, number>;
   readonly realms: ReadonlyArray<RealmCard>;
   /** Asks the connected host for its Realms again, for a read it refused, which nothing else repeats. */

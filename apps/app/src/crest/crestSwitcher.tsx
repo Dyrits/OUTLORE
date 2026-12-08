@@ -1,4 +1,4 @@
-import type { RealmCard } from "../realms";
+import { type RealmCard, useRealms } from "../realms";
 import { CrestPill } from "./crestPill";
 import { useCrestPillStyle } from "./crestPillPreference";
 import { crestKeyOf, crestPillRealmsOf, realmCardOfKey } from "./crestPillRealms";
@@ -28,6 +28,7 @@ export function CrestSwitcher({
   switchRealm,
 }: CrestSwitcherProps) {
   const style = useCrestPillStyle();
+  const { hostFailures, needsOwner } = useRealms();
   return (
     <CrestPill
       activeKey={crestKeyOf(activeRealm)}
@@ -45,7 +46,7 @@ export function CrestSwitcher({
         if (target !== null) switchRealm(target);
         onSettle?.();
       }}
-      realms={crestPillRealmsOf(realms)}
+      realms={crestPillRealmsOf(realms, { hostFailures, needsOwner })}
       style={style}
     />
   );

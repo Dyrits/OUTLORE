@@ -4,6 +4,7 @@ import type { ServiceClient } from "../foundation/client";
 import { type CardStorage, defaultRealmCard, deviceCardStorage } from "./realmCards";
 import { createRealmStore, type RealmContextValue, type RealmStore } from "./realmStore";
 import { type HostWatchSource, useHostWatch } from "./useHostWatch";
+import { useLiveNeedsOwner } from "./useLiveNeedsOwner";
 
 // Active Realm context wrapping the plain-TS RealmStore (realm-workspaces, ADR 0030).
 
@@ -110,7 +111,9 @@ export function RealmProvider(props: RealmProviderProps) {
     readChosenHostId,
   ]);
 
-  const value = useSyncExternalStore(activeStore.subscribe, activeStore.getSnapshot, activeStore.getSnapshot);
+  const stored = useSyncExternalStore(activeStore.subscribe, activeStore.getSnapshot, activeStore.getSnapshot);
+  // The store knows the watched hosts' counts; the selected host's come from its own Inboxes.
+  const value = useLiveNeedsOwner(stored, client, isReachable);
   return <RealmContext.Provider value={value}>{props.children}</RealmContext.Provider>;
 }
 

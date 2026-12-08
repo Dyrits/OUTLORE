@@ -1,14 +1,16 @@
 import type { RealmCrest } from "@outlore/contracts";
-import { Pressable, Text, type ViewStyle } from "react-native";
+import { Pressable, Text, View, type ViewStyle } from "react-native";
 import { CrestView } from "../crest";
 import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
-import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
+import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
 import { noDragRegion } from "./windowRegions";
 
 /** Sidebar toggle descriptor shown in the wide window's top bar. */
 export type TopBarSidebar = {
   /** Shown on the tucked toggle below 1400 px beside the sidebar icon (task 26). */
   readonly crest?: RealmCrest | undefined;
+  /** Whether the Realm of that Crest needs the owner, marked by a dot on it (realm-workspaces, Batch 5). */
+  readonly hasAttention?: boolean | undefined;
   /** Shown beside the Crest on the tucked toggle when items wait in the Inbox. */
   readonly inboxCount?: number | undefined;
   readonly isPinned: boolean;
@@ -25,6 +27,17 @@ type Props = {
 };
 
 const useButtonStyles = makeThemedStyles((colors) => ({
+  attentionMark: {
+    backgroundColor: colors.warning,
+    borderColor: colors.page,
+    borderRadius: radii.pill,
+    borderWidth: 1.5,
+    height: 7,
+    position: "absolute",
+    right: -2,
+    top: -2,
+    width: 7,
+  },
   badge: {
     color: colors.text,
     fontFamily: fonts.sans,
@@ -56,7 +69,12 @@ export function TopBarSidebarButton({ activeStyle, baseStyle, icon, sidebar }: P
       ]}
     >
       {icon}
-      {sidebar.crest !== undefined && <CrestView crest={sidebar.crest} isActive size={16} />}
+      {sidebar.crest !== undefined && (
+        <View>
+          <CrestView crest={sidebar.crest} isActive size={16} />
+          {sidebar.hasAttention === true && <View style={styles.attentionMark} testID="crest-needs-owner" />}
+        </View>
+      )}
       {(sidebar.inboxCount ?? 0) > 0 && <Text style={styles.badge}>{sidebar.inboxCount}</Text>}
     </Pressable>
   );

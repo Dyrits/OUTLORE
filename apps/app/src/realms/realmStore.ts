@@ -28,8 +28,8 @@ import {
   replaceRealm,
 } from "./realmStoreTypes";
 import {
+  connectedHostAfter,
   emptyWatchedHosts,
-  failedHostsWith,
   isWatchedHost,
   type WatchedHostsState,
   watchedAfter,
@@ -211,7 +211,8 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
   };
 
   const syncFailedHosts = () => {
-    failedHosts = failedHostsWith(failedHosts, hostKeyOf(connection.hostId), connection.isReachable);
+    const hostKey = hostKeyOf(connection.hostId);
+    ({ failedHosts, watched } = connectedHostAfter({ failedHosts, watched }, hostKey, connection.isReachable));
   };
 
   return {

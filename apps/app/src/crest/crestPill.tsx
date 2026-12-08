@@ -14,6 +14,10 @@ import { CrestView } from "./crestView";
 /** A Realm entry displayed inside the floating Crest pill. */
 export type CrestPillRealm = {
   readonly crest: RealmCrest;
+  /** Why the Realm's host is not reached, where a watch link told it. */
+  readonly failure?: string;
+  /** Whether something in the Realm needs the owner, which its Crest marks with a dot. */
+  readonly hasAttention?: boolean;
   /** Shown beside the Realm name when the pill holds Realms from more than one host. */
   readonly hostName?: string;
   readonly id: string;
@@ -54,6 +58,18 @@ const useStyles = makeThemedStyles((colors) => ({
     fontSize: fontSizes.md,
     fontWeight: "600",
     lineHeight: 16,
+  },
+  // At the top corner, apart from the unreachable mark at the bottom one.
+  attentionMark: {
+    backgroundColor: colors.warning,
+    borderColor: colors.surface,
+    borderRadius: radii.pill,
+    borderWidth: 1.5,
+    height: 9,
+    position: "absolute",
+    right: 0,
+    top: 0,
+    width: 9,
   },
   dot: { borderRadius: radii.pill, height: 8, width: 8 },
   dotActive: { backgroundColor: colors.text, borderColor: colors.text, borderWidth: 1.5 },
@@ -120,7 +136,7 @@ export function CrestPill({ activeKey, isFlat = false, onAddRealm, onSelectRealm
     <View style={isFlat ? styles.flat : styles.pill}>
       {hoveredLabel !== null && (
         <View pointerEvents="none" style={styles.hoverLabel}>
-          <Text numberOfLines={1} style={styles.hoverText}>
+          <Text numberOfLines={3} style={styles.hoverText}>
             {hoveredLabel}
           </Text>
         </View>
@@ -155,6 +171,7 @@ export function CrestPill({ activeKey, isFlat = false, onAddRealm, onSelectRealm
                 <CrestView crest={realm.crest} isActive={isActive} isDimmed={isDimmed} size={24} />
               )}
               {isDimmed && <View style={styles.unreachableMark} testID="crest-unreachable" />}
+              {realm.hasAttention === true && <View style={styles.attentionMark} testID="crest-needs-owner" />}
             </Pressable>
           );
         })}

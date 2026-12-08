@@ -65,6 +65,25 @@ export const watchedAfter = (
   };
 };
 
+/**
+ * The state with `hostKey` as the selected host: its own link tells whether it is reached, and what a watch link last
+ * said of it is dropped, so that leaving it again shows no count or reason from before the visit.
+ */
+export const connectedHostAfter = (
+  state: { readonly failedHosts: ReadonlySet<string>; readonly watched: WatchedHostsState },
+  hostKey: string,
+  isReachable: boolean,
+) => {
+  const counts = new Map(state.watched.counts);
+  const failures = new Map(state.watched.failures);
+  counts.delete(hostKey);
+  failures.delete(hostKey);
+  return {
+    failedHosts: failedHostsWith(state.failedHosts, hostKey, isReachable),
+    watched: { counts, failures },
+  };
+};
+
 /** Each watched Realm's needs-you count by its card key (`hostId/realmId`). */
 export const needsOwnerOf = (watched: WatchedHostsState): ReadonlyMap<string, number> =>
   new Map(
