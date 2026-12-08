@@ -83,10 +83,16 @@ describe("drawing a Crest", () => {
     expect(borderColorOf(true)).not.toBe(borderColorOf(false));
   });
 
-  it("dims an unreachable Crest", () => {
+  it.each([
+    ["art", fakeSvg],
+    ["initial", null],
+  ])("dims the %s of an unreachable Crest and keeps its ring whole", (_drawn, svg) => {
     const drawn = (isDimmed: boolean) =>
-      render(createElement(CrestDrawing, { isDimmed, name: "Iskios", size: 24, svg: null }));
+      render(createElement(CrestDrawing, { isActive: true, isDimmed, name: "Iskios", size: 24, svg }));
+    // The ring is the first element drawn, and the art or the initial lies inside it.
+    const ringClassesOf = (markup: string) => /^<div class="([^"]*)"/.exec(markup)?.[1];
     expect(drawn(false)).not.toContain("r-opacity-");
+    expect(ringClassesOf(drawn(true))).toBe(ringClassesOf(drawn(false)));
     expect(drawn(true)).toContain("r-opacity-");
   });
 });
