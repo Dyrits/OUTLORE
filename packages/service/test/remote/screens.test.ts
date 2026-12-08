@@ -40,6 +40,7 @@ const screenOver = (
   source: RequestSource,
   gate: Deferred.Deferred<void> | null = null,
   counted: ReadonlyArray<ReadonlyArray<RealmWatchCard>> = [],
+  isWatching = false,
 ) =>
   Effect.gen(function* () {
     const sessions = yield* Sessions;
@@ -55,6 +56,7 @@ const screenOver = (
       });
     const screen = openScreen({
       handle: handle as never,
+      isWatching,
       send: (frame) => void frames.push(frame),
       sessions,
       source,
@@ -144,6 +146,19 @@ describe.each(sources)("a watch session of %s", (_name, source) => {
       sessions.broadcastWatch({ _tag: "RealmWatch", realms: [card(1)] });
       expect(frames).toEqual([]);
       expect(sessions.watcherCount()).toBe(0);
+    }).pipe(Effect.provide(layer)),
+  );
+});
+
+describe("a link declared as a watch link when it opened", () => {
+  it.effect("is never among the devices connected, and is sent nothing before it asks", () =>
+    Effect.gen(function* () {
+      const source = { deviceId: "laptop", isPairedDevice: true };
+      const { frames, sessions } = yield* screenOver(source, null, [], true);
+      sessions.broadcast({ _tag: "Changed", sequence: 1 });
+      expect(frames).toEqual([]);
+      expect(sessions.devices()).toEqual([]);
+      expect(sessions.watcherCount()).toBe(1);
     }).pipe(Effect.provide(layer)),
   );
 });
