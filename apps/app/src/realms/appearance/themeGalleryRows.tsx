@@ -1,7 +1,7 @@
 import type { RealmLook, RealmTheme } from "@outlore/contracts";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useStyles } from "../../foundation/styles";
-import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, roundOf, useTheme } from "../../foundation/theme";
 import { handCursor } from "../../ui/pointer";
 import { themePreviewsOf } from "./themePreviews";
 
@@ -48,7 +48,7 @@ export function ThemeGalleryRows({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
+const useLocalStyles = makeThemedStyles((colors, { outlineWidth, radii }) => ({
   accent: { borderRadius: radii.pill, height: 10, width: 28 },
   card: {
     alignItems: "center",
@@ -64,7 +64,7 @@ const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
   chosenName: { color: colors.text, fontWeight: "600" },
   name: { color: colors.textSecondary, fontSize: fontSizes.sm, textAlign: "center" },
   // The edge keeps a preview apart from the card it lies on when their backgrounds are close.
-  preview: { borderColor: colors.edge, borderRadius: radii.md, borderWidth: 1, padding: 8, width: 96 },
+  preview: { ...outlineOf(colors, outlineWidth), ...roundOf(radii), padding: 8, width: 96 },
   sample: { fontSize: fontSizes.lg, fontWeight: "600" },
 }));
 

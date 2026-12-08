@@ -29,10 +29,23 @@ describe("counting what needs the owner on the connected host", () => {
     const studio = await hostOf("studio", ["iskios"]);
     const window = await mountRealmWindow({ client: studio.client, hostId: "studio" }, noExtra);
     await window.perform();
+    console.log("DBG", [...window.viewOf().realms.needsOwner]);
     expect(window.viewOf().realms.needsOwner.get("studio/iskios")).toBe(0);
     studio.setInbox("iskios", ["Suggestion"]);
     await window.perform(() => studio.pushChange());
     expect(window.viewOf().realms.needsOwner.get("studio/iskios")).toBe(1);
+    await window.unmount();
+  });
+
+  it("stops showing a Realm's count once the host fails to read its Inbox", async () => {
+    const studio = await hostOf("studio", ["iskios"]);
+    studio.setInbox("iskios", ["Question"]);
+    const window = await mountRealmWindow({ client: studio.client, hostId: "studio" }, noExtra);
+    await window.perform();
+    expect(window.viewOf().realms.needsOwner.get("studio/iskios")).toBe(1);
+    studio.setInbox("iskios", null);
+    await window.perform(() => studio.pushChange());
+    expect(window.viewOf().realms.needsOwner.has("studio/iskios")).toBe(false);
     await window.unmount();
   });
 

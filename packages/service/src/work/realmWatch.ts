@@ -14,13 +14,13 @@ export const watchRecountMillis = 5_000;
  * What this host tells the devices that watch it (realm-workspaces, Batch 5, ADR 0034): its active Realms' cards, each
  * with how many items need the owner there.
  */
-export class RealmWatch extends Context.Service<
-  RealmWatch,
+export class RealmWatchCounts extends Context.Service<
+  RealmWatchCounts,
   {
     /** The view a watch session is answered with: the last count when it is under 5 s old, else a new one. */
     readonly read: Effect.Effect<RealmWatchView, SqlError.SqlError>;
   }
->()("outlore/RealmWatch") {}
+>()("outlore/RealmWatchCounts") {}
 
 /** Counts every active Realm's needs-you items, in display order; unread messages are not counted (CHG-0954). */
 const countRealms = Effect.gen(function* () {
@@ -45,7 +45,7 @@ const countRealms = Effect.gen(function* () {
  * differs from the one last sent, so a quiet host sends nothing.
  */
 export const realmWatchLayer = Layer.effect(
-  RealmWatch,
+  RealmWatchCounts,
   Effect.gen(function* () {
     const sessions = yield* Sessions;
     const changes = yield* Changes;

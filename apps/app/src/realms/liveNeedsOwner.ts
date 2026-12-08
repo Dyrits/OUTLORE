@@ -1,12 +1,10 @@
-import type { InboxView, RealmId } from "@outlore/contracts";
-import type { ServiceClient } from "../foundation/client";
-import { hostKeyOf, realmKeyOf } from "./realmCards";
+import { needsOwnerCountOf, type RealmId } from "@outlore/contracts";
+import { RequestFailed, type ServiceClient } from "../foundation/client";
+import { hostKeyOf } from "./realmCards";
+import { needsOwnerOf } from "./realmWatchState";
 
 // How much each Realm of the connected host needs the owner, for the dots on its Crests (realm-workspaces, Batch 5):
 // its Inbox rows other than Unread, the count a watch link tells of another host.
-
-/** How many rows of an Inbox need the owner: all but the unread messages (CHG-0954). */
-export const needsOwnerCountOf = (inbox: InboxView): number => inbox.rows.filter((row) => row.kind !== "Unread").length;
 
 /**
  * The client whose Inboxes feed the dots: the selected host's, while its link works. The phone app shows no dot, as its
@@ -25,13 +23,14 @@ export const followedClientOf = (input: {
 
 /**
  * Reads each Realm's Inbox over `client` now and after each change that may alter it, telling `onCount` how many rows
- * need the owner, until the returned function is called. One read of a Realm is in flight at a time, so a burst of
+ * need the owner, or null once the host failed to read it so that no stale count stays shown, until the returned
+ * function is called. One read of a Realm is in flight at a time, so a burst of
  * changes asks once more, not once each (the shared relay's allowance, ADR 0016).
  */
 export function followNeedsOwner(
   client: ServiceClient,
   realmIds: ReadonlyArray<RealmId>,
-  onCount: (realmId: RealmId, count: number) => void,
+  onCount: (realmId: RealmId, count: number | null) => void,
 ): () => void {
   const reading = new Set<RealmId>();
   const stale = new Set<RealmId>();
@@ -48,8 +47,10 @@ export function followNeedsOwner(
         (inbox) => {
           if (!isStopped) onCount(realmId, needsOwnerCountOf(inbox));
         },
-        () => {
-          // A dropped link is the host connection's to report; the next change or reconnect reads again.
+        (reason: unknown) => {
+          // A dropped link is the host connection's to report, and the next change or reconnect reads again; a host
+          // that answered with a failure no longer vouches for the count it gave before.
+          if (reason instanceof RequestFailed && !isStopped) onCount(realmId, null);
         },
       )
       .finally(() => {
@@ -73,8 +74,4 @@ export const needsOwnerWithLive = (
   watched: ReadonlyMap<string, number>,
   hostKey: string,
   live: ReadonlyMap<RealmId, number>,
-): ReadonlyMap<string, number> =>
-  new Map([
-    ...watched,
-    ...[...live].map(([id, count]): [string, number] => [realmKeyOf({ hostId: hostKey, id }), count]),
-  ]);
+): ReadonlyMap<string, number> => new Map([...watched, ...needsOwnerOf(new Map([[hostKey, live]]))]);

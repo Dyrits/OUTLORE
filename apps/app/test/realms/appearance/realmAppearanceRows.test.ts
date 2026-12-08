@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ThemeProvider } from "../../../src/foundation/themeContext";
-import { themeGallery } from "../../../src/foundation/themes/themeGallery";
+import { themeGallery } from "../../../src/foundation/themeGallery";
 import { RealmAppearanceRows } from "../../../src/realms/appearance";
 
 const markupOf = (theme: RealmTheme) =>

@@ -29,7 +29,7 @@ export { priceRefreshLayer } from "./priceRefresh.ts";
 export { questsHandlers } from "./questsHandlers.ts";
 export { folderOfRequest } from "./reachedFolders.ts";
 export { realmHandlers } from "./realmHandlers.ts";
-export { RealmWatch, realmWatchLayer } from "./realmWatch.ts";
+export { RealmWatchCounts, realmWatchLayer } from "./realmWatch.ts";
 export { remoteHandlers } from "./remoteHandlers.ts";
 export { admitRequestSource } from "./requestAuthority.ts";
 export type { OwnerHandlers, RequestServices } from "./requestContext.ts";

@@ -48,12 +48,12 @@ const failureOf = (failure: LinkFailure) =>
   });
 
 /**
- * The link settings both controller calls send: this desktop's release, local relay left to the origin. A watch link
- * makes no direct channel, so it is given none.
+ * The link settings both controller calls send: this desktop's release, local relay left to the origin. Whether a link
+ * makes a direct channel is the controller's rule (`resumeHost`): a watch link makes none.
  */
-const linkOptionsOf = (config: RemoteSettings, isWatching = false): LinkSettings => ({
+const linkOptionsOf = (config: RemoteSettings): LinkSettings => ({
   shouldAllowLocalRelay: isLocalOrigin(config.relayOrigin),
-  ...(config.direct === null || isWatching ? {} : { direct: config.direct }),
+  ...(config.direct === null ? {} : { direct: config.direct }),
   kind: "desktop",
   release: config.release,
 });
@@ -72,7 +72,7 @@ export const pairWithHost = Effect.fn("pairWithHost")(function* (code: string, d
 export const openHostChannel = Effect.fn("openHostChannel")(function* (hostId: string, options: ResumeOptions = {}) {
   const config = yield* RemoteConfig;
   const store = yield* storedHosts;
-  const opened = yield* resumeHost(store, hostId, linkOptionsOf(config, options.isWatching === true), options);
+  const opened = yield* resumeHost(store, hostId, linkOptionsOf(config), options);
   return {
     close: () => opened.channel.close(),
     hostName: opened.hostName,

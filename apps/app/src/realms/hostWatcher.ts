@@ -1,4 +1,4 @@
-import { type RealmWatchCard, RealmWatchView, ServerFrameJson } from "@outlore/contracts";
+import { ClientFrameJson, type RealmWatchCard, RealmWatchView, ServerFrameJson } from "@outlore/contracts";
 import { Option, Schema } from "effect";
 import { hostLinkCodes } from "../foundation/hosts";
 import type { OpenTransport, Transport } from "../foundation/transport";
@@ -17,7 +17,7 @@ import {
 const decodeFrame = Schema.decodeUnknownOption(ServerFrameJson);
 /** The identifier of the one request a watch link sends. */
 const watchRequestId = "watch";
-const watchRequest = JSON.stringify({ id: watchRequestId, request: { _tag: "WatchRealms" } });
+const watchRequest = Schema.encodeSync(ClientFrameJson)({ id: watchRequestId, request: { _tag: "WatchRealms" } });
 
 /** What a watch link learned of its host: its Realms with their counts when it answered, or why it is not reached. */
 export type HostWatchReport =

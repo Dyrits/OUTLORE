@@ -2,7 +2,8 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { crestArtOf, crestDataAddressOf, crestInitialOf } from "../../src/crest/crestArtRules";
-import { CrestArtView, CrestDrawing } from "../../src/crest/crestArtView";
+import { CrestArtView } from "../../src/crest/crestArtView";
+import { CrestDrawing } from "../../src/crest/crestDrawing";
 import { ThemeProvider } from "../../src/foundation/themeContext";
 
 // A hand-written Crest: the owner's set is not needed to test the drawing.

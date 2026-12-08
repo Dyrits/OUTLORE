@@ -66,9 +66,6 @@ export const themeOf = (stored: string | null): Theme => {
   return themes.find((theme) => theme === stored) ?? "one";
 };
 
-/** The ready-made theme a Realm theme shows. */
-export const paletteNameOf = (theme: RealmTheme): ClassicThemeName => theme.name;
-
 // An older build kept a Custom theme on the device; it shows as its base, as migration 0089 does on the host.
 const FormerCustomTheme = Schema.Struct({ _tag: Schema.Literal("Custom"), base: ClassicThemeName });
 const StoredTheme = Schema.Union([
@@ -91,7 +88,5 @@ export const storedThemeOf = (themeRecord: string | null, slugRecord: string | n
   const classic: RealmTheme = { _tag: "Classic", name: classicNameOf(themeOf(slugRecord)) };
   const stored = themeRecord === null ? Option.none() : decodeTheme(themeRecord);
   if (Option.isNone(stored)) return classic;
-  return slugRecord === null || themeSlugOf(paletteNameOf(stored.value)) === themeOf(slugRecord)
-    ? stored.value
-    : classic;
+  return slugRecord === null || themeSlugOf(stored.value.name) === themeOf(slugRecord) ? stored.value : classic;
 };

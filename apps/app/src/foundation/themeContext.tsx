@@ -7,21 +7,22 @@ import { syncDesktopTheme } from "./desktopTheme";
 import { deviceStorage } from "./deviceStorage";
 import type { Palette } from "./palettes";
 import { useSystemAccessibility } from "./systemAccessibility";
-import { paletteNameOf, storedThemeOf, type Theme, themeSlugOf } from "./themeRules";
+import { storedThemeOf, type Theme, themeSlugOf } from "./themeRules";
 import type { ThemeStyle } from "./themeStyle";
 
 // Reactive theme provider and hook factory so switching Realms or themes recolors in place with no reload (ADR 0031).
 
 /** Device storage keys holding the device-level theme and Look fallback. */
 export const themeStorageKeys = {
-  custom: "outlore.customTheme",
   look: "outlore.colorScheme",
   theme: "outlore.theme",
+  // The whole theme record; the stored name is kept from when it held only a Custom theme, so a saved one still reads.
+  themeRecord: "outlore.customTheme",
 } as const;
 
 const storageLookKey = themeStorageKeys.look;
 const storageThemeKey = themeStorageKeys.theme;
-const storageCustomKey = themeStorageKeys.custom;
+const storageThemeRecordKey = themeStorageKeys.themeRecord;
 
 /** Maps a stored color-scheme preference to its Realm Look literal. */
 export const lookByPreference = {
@@ -40,7 +41,7 @@ const readSystemScheme = (): ColorScheme => (Appearance.getColorScheme() === "li
 
 // Kept in the device's own store, the phone's secure store included, so the theme outlives a restart everywhere.
 const readStoredTheme = (): RealmTheme =>
-  storedThemeOf(deviceStorage.getItem(storageCustomKey), deviceStorage.getItem(storageThemeKey));
+  storedThemeOf(deviceStorage.getItem(storageThemeRecordKey), deviceStorage.getItem(storageThemeKey));
 
 const readStoredLook = (): RealmLook => lookByPreference[preferenceOf(deviceStorage.getItem(storageLookKey))];
 
@@ -64,7 +65,7 @@ const buildValue = (
   setLook: (next: RealmLook) => void,
 ): ThemeContextValue => {
   const derived = deriveTokens(realmTheme, look, systemScheme, accessibility);
-  const classicSlug = themeSlugOf(paletteNameOf(realmTheme));
+  const classicSlug = themeSlugOf(realmTheme.name);
   return {
     ...derived,
     classicSlug,
@@ -134,8 +135,8 @@ export function ThemeProvider({
     (next: RealmTheme) => {
       if (controlledTheme === undefined) {
         setLocalTheme(next);
-        deviceStorage.setItem(storageCustomKey, JSON.stringify(next));
-        deviceStorage.setItem(storageThemeKey, themeSlugOf(paletteNameOf(next)));
+        deviceStorage.setItem(storageThemeRecordKey, JSON.stringify(next));
+        deviceStorage.setItem(storageThemeKey, themeSlugOf(next.name));
       }
       onThemeChange?.(next);
     },

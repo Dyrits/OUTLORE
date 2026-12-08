@@ -23,11 +23,14 @@ const tokenOf = (request: IncomingMessage) => new URL(request.url ?? "/", "http:
  * link to a host of another release, where the plain one would end with the release mismatch, for the link that updates
  * it; `/host/<id>/watch` is a watch link (realm-workspaces, Batch 5), on the relay alone and pinging it slowly.
  */
-const bridgeOptionsOf = (kind: string | undefined): ResumeOptions => {
-  if (kind === "update") return { shouldAcceptOtherRelease: true };
-  if (kind === "watch") return { isWatching: true };
-  return {};
-};
+const bridgeOptions = {
+  full: {},
+  update: { shouldAcceptOtherRelease: true },
+  watch: { isWatching: true },
+} as const satisfies Record<"full" | "update" | "watch", ResumeOptions>;
+
+/** Whether the last part of a loopback path names a kind of link to a paired host. */
+const isBridgeKind = (kind: string): kind is keyof typeof bridgeOptions => Object.hasOwn(bridgeOptions, kind);
 
 /** The loopback path of the window's watch link to this computer's own service (realm-workspaces, Batch 5, ADR 0034). */
 const watchPath = "/watch";
@@ -129,7 +132,8 @@ export const serveLoopback = (options: {
       const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
       const hostPath = /^\/host\/([A-Za-z0-9-]+)(?:\/(update|watch))?$/.exec(pathname);
       if (hostPath?.[1] !== undefined) {
-        bridgeToHost(socket, hostPath[1], bridgeOptionsOf(hostPath[2]));
+        const kind = hostPath[2] ?? "full";
+        bridgeToHost(socket, hostPath[1], bridgeOptions[isBridgeKind(kind) ? kind : "full"]);
         return;
       }
       const screen = openScreen({

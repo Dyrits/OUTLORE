@@ -1,5 +1,4 @@
-import { type RealmCard, realmKeyOf } from "../realms";
-import type { RealmContextValue } from "../realms/realmStoreTypes";
+import { hasAttentionOf, type RealmCard, type RealmContextValue, realmKeyOf } from "../realms";
 import type { CrestPillRealm } from "./crestPill";
 
 // The Crest pill's entries for the Realm cards of every known host, keyed by host and Realm together.
@@ -28,11 +27,11 @@ export const crestPillRealmsOf = (
 ): ReadonlyArray<CrestPillRealm> => {
   const hasMultipleHosts = new Set(cards.map((card) => card.hostId)).size > 1;
   return cards.map((card) => {
-    const failure = card.isReachable ? void 0 : signals.hostFailures.get(card.hostId);
+    const failure = card.isReachable ? null : (signals.hostFailures.get(card.hostId) ?? null);
     return {
       crest: card.crest,
-      ...(failure === void 0 ? {} : { failure }),
-      hasAttention: (signals.needsOwner.get(realmKeyOf(card)) ?? 0) > 0,
+      ...(failure === null ? {} : { failure }),
+      hasAttention: hasAttentionOf(signals.needsOwner, card),
       ...(hasMultipleHosts ? { hostName: card.hostName } : {}),
       id: card.id,
       isReachable: card.isReachable,

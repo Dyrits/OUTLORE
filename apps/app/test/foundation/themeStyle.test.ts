@@ -5,8 +5,8 @@ import { Text } from "react-native";
 import { describe, expect, it } from "vitest";
 import { deriveTokens } from "../../src/foundation/deriveTokens";
 import { makeThemedStyles, ThemeProvider } from "../../src/foundation/themeContext";
+import { themeGallery } from "../../src/foundation/themeGallery";
 import { outlineOf, roundOf } from "../../src/foundation/themeStyle";
-import { themeGallery } from "../../src/foundation/themes/themeGallery";
 
 // The corner radii, outline width and typefaces the app drew with before the theme held them (task 44).
 const drawnSoFar = {

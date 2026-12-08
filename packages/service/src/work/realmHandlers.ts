@@ -19,11 +19,11 @@ import { pinOutpost } from "./pins.ts";
 import { readRealmActivity } from "./realmActivity.ts";
 import { deleteRealm, eraseRealm, previewRealmDelete, restoreRealm } from "./realmLifecycle.ts";
 import { createRealm, listArchivedRealms, listRealms, reorderRealms, updateRealm } from "./realms.ts";
-import type { RealmWatch } from "./realmWatch.ts";
+import type { RealmWatchCounts } from "./realmWatch.ts";
 import { readStatusRows } from "./statusRows.ts";
 
 /** Top-level Realm, Pin, and Realm-activity handlers wired into the service handler table. */
-export const realmHandlers = (commands: CommandRunner, realmWatch: RealmWatch["Service"]) => {
+export const realmHandlers = (commands: CommandRunner, realmWatch: RealmWatchCounts["Service"]) => {
   const runChanged = <Value, Failure, Services>(effect: Effect.Effect<Value, Failure, Services>) =>
     commands.run(effect.pipe(Effect.map(changed)));
   return {

@@ -1,6 +1,6 @@
 import type { RealmCrest } from "@outlore/contracts";
 import { Pressable, Text, View, type ViewStyle } from "react-native";
-import { CrestArtView } from "../crest";
+import { AttentionMark, CrestArtView } from "../crest";
 import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { noDragRegion } from "./windowRegions";
@@ -28,18 +28,7 @@ type Props = {
   readonly sidebar: TopBarSidebar;
 };
 
-const useButtonStyles = makeThemedStyles((colors, { fonts, radii }) => ({
-  attentionMark: {
-    backgroundColor: colors.warning,
-    borderColor: colors.page,
-    borderRadius: radii.pill,
-    borderWidth: 1.5,
-    height: 7,
-    position: "absolute",
-    right: -2,
-    top: -2,
-    width: 7,
-  },
+const useButtonStyles = makeThemedStyles((colors, { fonts }) => ({
   badge: {
     color: colors.text,
     fontFamily: fonts.sans,
@@ -74,7 +63,7 @@ export function TopBarSidebarButton({ activeStyle, baseStyle, icon, sidebar }: P
       {sidebar.crest !== undefined && (
         <View>
           <CrestArtView isActive name={sidebar.realmName ?? ""} number={sidebar.crest.number} size={16} />
-          {sidebar.hasAttention === true && <View style={styles.attentionMark} testID="crest-needs-owner" />}
+          {sidebar.hasAttention === true && <AttentionMark place="tucked" />}
         </View>
       )}
       {(sidebar.inboxCount ?? 0) > 0 && <Text style={styles.badge}>{sidebar.inboxCount}</Text>}

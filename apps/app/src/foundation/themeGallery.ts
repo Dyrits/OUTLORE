@@ -1,7 +1,7 @@
 import { ClassicThemeName } from "@outlore/contracts";
-import type { ColorScheme } from "../colorSchemeRules";
-import { type Palette, palettes } from "../palettes";
-import { sharedThemeStyle, type ThemeStyle } from "../themeStyle";
+import type { ColorScheme } from "./colorSchemeRules";
+import { type Palette, palettes } from "./palettes";
+import { sharedThemeStyle, type ThemeStyle } from "./themeStyle";
 
 // The registry of ready-made themes (decision record 0035): what each is called, its colors in both Looks, and its style.
 

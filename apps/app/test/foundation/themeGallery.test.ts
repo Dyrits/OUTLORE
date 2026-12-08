@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { deriveTokens } from "../../../src/foundation/deriveTokens";
-import { galleryThemeOf, themeGallery } from "../../../src/foundation/themes/themeGallery";
+import { deriveTokens } from "../../src/foundation/deriveTokens";
+import { galleryThemeOf, themeGallery } from "../../src/foundation/themeGallery";
 
 describe("listing the ready-made themes", () => {
   it("names them in the order the specification lists them", () => {

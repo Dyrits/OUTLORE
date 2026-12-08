@@ -1,4 +1,5 @@
 export { crestIndex } from "./art/crestIndex.generated";
+export { AttentionMark } from "./attentionMark";
 export { CrestArtView } from "./crestArtView";
 export { CrestPill } from "./crestPill";
 export {

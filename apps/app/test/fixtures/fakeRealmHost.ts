@@ -46,8 +46,11 @@ export type FakeHost = {
   /** Announces a change, so the client asks for what it subscribed to again. */
   readonly pushChange: () => void;
   readonly requests: Request[];
-  /** Sets what waits in one Realm's Inbox, one row per kind; a Realm never set has an empty one. */
-  readonly setInbox: (realmId: string, kinds: ReadonlyArray<InboxRowKind>) => void;
+  /**
+   * Sets what waits in one Realm's Inbox, one row per kind; a Realm never set has an empty one, and one set to null is
+   * an Inbox the host fails to read.
+   */
+  readonly setInbox: (realmId: string, kinds: ReadonlyArray<InboxRowKind> | null) => void;
   readonly setRealms: (next: ReadonlyArray<Realm>) => void;
 };
 
@@ -68,7 +71,7 @@ export async function connectFakeHost(
 ): Promise<FakeHost> {
   let realms = [...initialRealms];
   const requests: Request[] = [];
-  const inboxes = new Map<string, ReadonlyArray<InboxRowKind>>();
+  const inboxes = new Map<string, ReadonlyArray<InboxRowKind> | null>();
   let handlers: TransportHandlers | null = null;
 
   const deferredUpdates: Array<{
@@ -104,7 +107,13 @@ export async function connectFakeHost(
           return;
         }
         if (frame.request._tag === "ReadInbox") {
-          const rows = (inboxes.get(frame.request.realmId) ?? []).map(inboxRowOf);
+          const kinds = inboxes.has(frame.request.realmId) ? (inboxes.get(frame.request.realmId) ?? null) : [];
+          if (kinds === null) {
+            const error = { kind: "ExecutionFailure", message: "The Inbox could not be read" };
+            queueMicrotask(() => handlers?.onText(JSON.stringify({ _tag: "Failure", error, id: frame.id })));
+            return;
+          }
+          const rows = kinds.map(inboxRowOf);
           queueMicrotask(() => handlers?.onText(JSON.stringify({ _tag: "Success", id: frame.id, value: { rows } })));
           return;
         }

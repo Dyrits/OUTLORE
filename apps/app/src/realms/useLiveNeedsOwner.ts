@@ -33,9 +33,11 @@ export function useLiveNeedsOwner(
       (realmId, count) =>
         setLive((previous) => {
           const counts = previous.client === followed ? previous.counts : noCounts.counts;
-          return counts.get(realmId) === count
-            ? previous
-            : { client: followed, counts: new Map(counts).set(realmId, count) };
+          if (counts.get(realmId) === (count ?? undefined)) return previous;
+          const next = new Map(counts);
+          if (count === null) next.delete(realmId);
+          else next.set(realmId, count);
+          return { client: followed, counts: next };
         }),
     );
   }, [followed, realmIds]);

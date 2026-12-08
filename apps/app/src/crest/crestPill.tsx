@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { isMobileApp } from "../foundation/browser/page";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { handCursor, isHovered } from "../ui/pointer";
+import { AttentionMark } from "./attentionMark";
 import { CrestArtView } from "./crestArtView";
 import { type CrestPillStyle, useCrestPillStyle } from "./crestPillPreference";
 import { crestLabelOf, crestTargetSize, phoneHitSlopOf } from "./crestPillRealms";
@@ -58,18 +59,6 @@ const useStyles = makeThemedStyles((colors, { fonts, radii }) => ({
     fontSize: fontSizes.md,
     fontWeight: "600",
     lineHeight: 16,
-  },
-  // At the top corner, apart from the unreachable mark at the bottom one.
-  attentionMark: {
-    backgroundColor: colors.warning,
-    borderColor: colors.surface,
-    borderRadius: radii.pill,
-    borderWidth: 1.5,
-    height: 9,
-    position: "absolute",
-    right: 0,
-    top: 0,
-    width: 9,
   },
   dot: { borderRadius: radii.pill, height: 8, width: 8 },
   dotActive: { backgroundColor: colors.text, borderColor: colors.text, borderWidth: 1.5 },
@@ -177,7 +166,7 @@ export function CrestPill({ activeKey, isFlat = false, onAddRealm, onSelectRealm
                 />
               )}
               {isDimmed && <View style={styles.unreachableMark} testID="crest-unreachable" />}
-              {realm.hasAttention === true && <View style={styles.attentionMark} testID="crest-needs-owner" />}
+              {realm.hasAttention === true && <AttentionMark place="pill" />}
             </Pressable>
           );
         })}

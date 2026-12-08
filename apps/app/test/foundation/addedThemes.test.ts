@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { monoPalettes } from "../../../src/foundation/monoPalettes";
-import type { Palette } from "../../../src/foundation/palettes";
-import { graphicPairs, keepReadable, textPairs } from "../../../src/foundation/readableTokens";
-import { galleryThemeOf } from "../../../src/foundation/themes/themeGallery";
+import { monoPalettes } from "../../src/foundation/monoPalettes";
+import type { Palette } from "../../src/foundation/palettes";
+import { graphicPairs, keepReadable, textPairs } from "../../src/foundation/readableTokens";
+import { galleryThemeOf } from "../../src/foundation/themeGallery";
 
 const added = (["DeepNight", "Tide", "Parchment"] as const).flatMap((name) =>
   (["dark", "light"] as const).map((scheme) => [name, scheme] as const),
@@ -28,6 +28,7 @@ const stateTokens = [
   "yellow",
   "yellowSoft",
 ] as const satisfies ReadonlyArray<keyof Palette>;
+const stateTokenSet: ReadonlySet<string> = new Set(stateTokens);
 
 describe.each(added)("the added %s theme, %s look", (name, scheme) => {
   const palette = galleryThemeOf(name).palettes[scheme];
@@ -41,6 +42,6 @@ describe.each(added)("the added %s theme, %s look", (name, scheme) => {
     const drawn = keepReadable(palette, 4.5, 3).colors;
     const inks = [...textPairs, ...graphicPairs].map(([ink]) => ink);
     for (const token of [...inks, "accent", "onAccent"] as const)
-      if (!(stateTokens as ReadonlyArray<string>).includes(token)) expect(drawn[token], token).toBe(palette[token]);
+      if (!stateTokenSet.has(token)) expect(drawn[token], token).toBe(palette[token]);
   });
 });

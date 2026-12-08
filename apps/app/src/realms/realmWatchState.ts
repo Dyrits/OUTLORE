@@ -1,18 +1,14 @@
-import type { RealmId, RealmWatchCard } from "@outlore/contracts";
+import type { RealmId } from "@outlore/contracts";
+import type { HostWatchReport } from "./hostWatcher";
 import { type CardStorage, type RealmCard, realmKeyOf, saveHostRealmCards } from "./realmCards";
 
 // What the Realm store keeps of the hosts it watches (realm-workspaces, Batch 5, ADR 0034): their cards, saved as the
 // selected host's are, and their needs-you counts and failures, kept in memory only.
 
-/** What a watch link learned of one host, with the name its cards carry. */
+/** What a watch link learned of one host, with the name its cards carry when it answered. */
 export type RealmWatchUpdate =
-  | {
-      readonly hostKey: string;
-      readonly hostName: string;
-      readonly isReachable: true;
-      readonly realms: ReadonlyArray<RealmWatchCard>;
-    }
-  | { readonly failure: string; readonly hostKey: string; readonly isReachable: false };
+  | (Extract<HostWatchReport, { readonly isReachable: true }> & { readonly hostName: string })
+  | Extract<HostWatchReport, { readonly isReachable: false }>;
 
 /** The watched hosts' counts by host and Realm, and why each unreachable one is not reached. */
 export type WatchedHostsState = {
@@ -84,13 +80,19 @@ export const connectedHostAfter = (
   };
 };
 
-/** Each watched Realm's needs-you count by its card key (`hostId/realmId`). */
-export const needsOwnerOf = (watched: WatchedHostsState): ReadonlyMap<string, number> =>
+/** Each Realm's needs-you count by its card key (`hostId/realmId`), from the counts of each host by Realm. */
+export const needsOwnerOf = (counts: ReadonlyMap<string, ReadonlyMap<RealmId, number>>): ReadonlyMap<string, number> =>
   new Map(
-    [...watched.counts].flatMap(([hostId, realms]) =>
+    [...counts].flatMap(([hostId, realms]) =>
       [...realms].map(([id, count]): [string, number] => [realmKeyOf({ hostId, id }), count]),
     ),
   );
+
+/** Whether a Realm needs the owner, which its Crest marks with a dot: anything counted for it in `needsOwner`. */
+export const hasAttentionOf = (
+  needsOwner: ReadonlyMap<string, number>,
+  card: Pick<RealmCard, "hostId" | "id">,
+): boolean => (needsOwner.get(realmKeyOf(card)) ?? 0) > 0;
 
 /** The watched state of the hosts still paired only, so a host removed leaves no count or failure behind. */
 export const watchedWithin = (watched: WatchedHostsState, known: ReadonlySet<string>): WatchedHostsState => ({

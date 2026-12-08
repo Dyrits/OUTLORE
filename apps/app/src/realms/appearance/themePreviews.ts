@@ -1,8 +1,7 @@
 import type { RealmLook, RealmTheme } from "@outlore/contracts";
 import type { DerivedTheme } from "../../foundation/deriveTokens";
 import type { Palette } from "../../foundation/palettes";
-import { paletteNameOf } from "../../foundation/themeRules";
-import { themeGallery } from "../../foundation/themes/themeGallery";
+import { themeGallery } from "../../foundation/themeGallery";
 
 /** What the gallery draws for one ready-made theme, and the theme that pressing it chooses. */
 export type ThemePreview = {
@@ -21,5 +20,5 @@ export const themePreviewsOf = (
   themeGallery.map(({ label, name }) => {
     const theme: RealmTheme = { _tag: "Classic", name };
     const { accent, page, surface, text } = derive(theme, look).colors;
-    return { colors: { accent, page, surface, text }, isChosen: name === paletteNameOf(chosen), label, theme };
+    return { colors: { accent, page, surface, text }, isChosen: name === chosen.name, label, theme };
   });

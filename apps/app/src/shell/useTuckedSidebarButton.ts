@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { ServiceClient } from "../foundation/client";
 import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { realmKeyOf, useRealms } from "../realms";
+import { hasAttentionOf, useRealms } from "../realms";
 import type { TopBarSidebar } from "./topBarSidebarButton";
 
 type Input = {
@@ -33,7 +33,7 @@ export function useTuckedSidebarButton({
   togglePin,
 }: Input): TopBarSidebar | undefined {
   const { activeRealm, activeRealmId, needsOwner } = useRealms();
-  const hasAttention = (needsOwner.get(realmKeyOf(activeRealm)) ?? 0) > 0;
+  const hasAttention = hasAttentionOf(needsOwner, activeRealm);
   const { data: tuckedInbox } = useServiceQuery(
     client,
     isTucked ? { _tag: "ReadInbox", realmId: activeRealmId } : null,

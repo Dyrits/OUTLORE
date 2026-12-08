@@ -6,7 +6,7 @@ import { controlStylesOf } from "../../src/foundation/controlStyles";
 import { type AccessibilityFloors, type DerivedTheme, deriveTokens } from "../../src/foundation/deriveTokens";
 import { messageStylesOf } from "../../src/foundation/messageStyles";
 import type { Palette } from "../../src/foundation/palettes";
-import { themeGallery } from "../../src/foundation/themes/themeGallery";
+import { themeGallery } from "../../src/foundation/themeGallery";
 
 // Realm workspaces, acceptance 12: for every ready-made theme and Look, each text color reaches 4.5:1 on its surfaces and
 // each icon, control border and Crest ring 3:1.

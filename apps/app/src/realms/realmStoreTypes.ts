@@ -205,7 +205,7 @@ export function realmSnapshotOf(input: {
     isActiveRealmStandIn: rememberedId !== null && rememberedCard === null && input.liveRealms === null,
     isUnreachable: !connection.isReachable || !activeRealm.isReachable,
     markActiveRealm: input.markActiveRealm,
-    needsOwner: needsOwnerOf(input.watched),
+    needsOwner: needsOwnerOf(input.watched.counts),
     realms,
     rereadRealms: input.rereadRealms,
     switchRealm: input.switchRealm,
