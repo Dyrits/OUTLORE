@@ -21,6 +21,7 @@ import { refuseUnansweredExchanges } from "./companionExchanges.ts";
 import { changed } from "./followUps.ts";
 import { makeLifecycle, recoverThreadStates, stopThread } from "./lifecycle.ts";
 import { listPending, listThreadsWithPending } from "./pendingMessages.ts";
+import { releaseQuestAnswersOfRunningTurns } from "./questAnswerContext.ts";
 import { finishRitualRun } from "./rituals.ts";
 import { Suggestions } from "./suggestions.ts";
 import { resumeThread, retryThread } from "./threadRecovery.ts";
@@ -110,6 +111,7 @@ export const threadsLayer = Layer.effectContext(
     // ended mid-turn leaves no trustworthy Underway state, and nothing is replayed.
     // With nothing running, no thread is left waiting on a thread beneath it.
     const startedAt = yield* Clock.currentTimeMillis;
+    yield* releaseQuestAnswersOfRunningTurns;
     yield* sql`UPDATE turns SET status = 'interrupted', ended_at = ${startedAt} WHERE status = 'running'`;
     yield* recoverThreadStates;
     yield* sql.withTransaction(refuseUnansweredExchanges);
