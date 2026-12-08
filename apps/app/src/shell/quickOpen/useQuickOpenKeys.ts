@@ -3,6 +3,7 @@ import { type ElementRef, useEffect, useRef } from "react";
 import { Platform, type TextInput, type View } from "react-native";
 import {
   clampQuickOpenIndex,
+  focusableSelector,
   isQuickOpenRowTarget,
   isQuickOpenSearchTarget,
   nextQuickOpenIndex,
@@ -11,8 +12,6 @@ import {
 } from "./quickOpenKeys";
 import { offeredActionOf, type QuickOpenEntry, type QuickOpenInput } from "./quickOpenRules";
 import { quickOpenShortcutOf, type shortcutPlatformOf } from "./quickOpenShortcuts";
-
-const focusableSelector = 'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])';
 
 /** What the window's key handler needs of the Quick open window around it. */
 export type QuickOpenKeysInput = {

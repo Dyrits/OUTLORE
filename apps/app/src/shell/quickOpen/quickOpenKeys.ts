@@ -65,6 +65,9 @@ export function quickOpenKeyActionOf(
   return "open";
 }
 
+/** The controls Tab reaches inside a window that keeps the focus. */
+export const focusableSelector = 'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])';
+
 /** Where Tab moves the focus to stay inside the window, from the focused control's index, or null to let it move. */
 export function trappedFocusIndex(focusedIndex: number, count: number, isBackward: boolean): number | null {
   if (count === 0) return null;
