@@ -19,6 +19,8 @@ export type LineProcessOptions = {
   readonly onEnded?: () => Promise<ReadonlyArray<number>>;
   /** Called with each message the moment it is read, whether or not anything has taken it from `incoming` yet. */
   readonly observe?: (message: unknown) => void;
+  /** Called once the process has ended, after its end is queued, whether or not anything reads `incoming` now. */
+  readonly onExited?: () => void;
 };
 
 /** The environment of a child process the service starts: Outlore's own variables, and any scrubbed prefixes, left out before extras apply. */
@@ -146,7 +148,10 @@ export interface StreamJsonProcess {
 export const startStreamJsonProcess = Effect.fnUntraced(function* (options: LineProcessOptions) {
   const incoming = yield* Queue.unbounded<StreamItem>();
   const child = spawnLineProcess(options, {
-    onExit: (reason) => Queue.offerUnsafe(incoming, { _tag: "Exit", reason }),
+    onExit: (reason) => {
+      Queue.offerUnsafe(incoming, { _tag: "Exit", reason });
+      options.onExited?.();
+    },
     onMessage: (message) => {
       Queue.offerUnsafe(incoming, { _tag: "Message", message });
       options.observe?.(message);

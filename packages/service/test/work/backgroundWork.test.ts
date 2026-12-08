@@ -5,6 +5,9 @@ import { withClaude } from "../fixtures/claude.ts";
 import { call, read, settle, startMission } from "../fixtures/service.ts";
 import { idleWith } from "../fixtures/standIns.ts";
 
+/** The stand-in Claude Code's process id, which each of its replies names. */
+const pidOf = (text: string) => Number(/pid (\d+)/.exec(text)?.[1]);
+
 describe("background commands keep a quest Waiting and delay channel answers (Task 41)", () => {
   it.live(
     "holds Waiting with background task details and posts the channel answer only after the wake finishes",
@@ -75,6 +78,29 @@ describe("background commands keep a quest Waiting and delay channel answers (Ta
       }).pipe(Effect.provide(layer));
     },
   );
+
+  it.live("records an abandoned line and relaxes Waiting when an idle process exits on its own", () => {
+    const { layer } = withClaude();
+    return Effect.gen(function* () {
+      const started = yield* startMission({ effort: "low", model: "haiku", text: "background 60000" });
+      const waiting = yield* settle(
+        started.missionId,
+        (detail) =>
+          detail.thread.state === "Waiting" &&
+          detail.messages.filter((message) => message.sender === "agent").length >= 1,
+      );
+      const reply = waiting.messages.find((message) => message.sender === "agent")?.text ?? "";
+      yield* Effect.sync(() => process.kill(pidOf(reply), "SIGKILL"));
+      // Long before the hour a process with background work is kept.
+      const abandoned = yield* settle(
+        started.missionId,
+        (detail) =>
+          detail.thread.state === "Resting" &&
+          detail.handovers.some((line) => line.text === "Background work was abandoned."),
+      );
+      expect(abandoned.background).toEqual([]);
+    }).pipe(Effect.provide(layer));
+  });
 
   it.live("records an abandoned line and relaxes Waiting when the owner changes the thread's harness", () => {
     const { layer } = withClaude();
