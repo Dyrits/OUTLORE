@@ -1,5 +1,5 @@
-import { type ClassicThemeName, RealmTheme } from "@outlore/contracts";
-import { Option, Schema } from "effect";
+import { ClassicThemeName, RealmTheme } from "@outlore/contracts";
+import { Option, Schema, SchemaGetter } from "effect";
 import type { Theme } from "./themeName";
 
 export type { Theme };
@@ -68,11 +68,21 @@ export const themeOf = (stored: string | null): Theme => {
   return themes.find((theme) => theme === stored) ?? "one";
 };
 
-/** The ready-made theme a Realm theme shows: its own name, or the base of a Custom theme, which no longer exists. */
-export const paletteNameOf = (theme: RealmTheme): ClassicThemeName =>
-  theme._tag === "Classic" ? theme.name : theme.base;
+/** The ready-made theme a Realm theme shows. */
+export const paletteNameOf = (theme: RealmTheme): ClassicThemeName => theme.name;
 
-const decodeTheme = Schema.decodeUnknownOption(Schema.fromJsonString(RealmTheme));
+// An older build kept a Custom theme on the device; it shows as its base, as migration 0089 does on the host.
+const FormerCustomTheme = Schema.Struct({ _tag: Schema.Literal("Custom"), base: ClassicThemeName });
+const StoredTheme = Schema.Union([
+  RealmTheme,
+  FormerCustomTheme.pipe(
+    Schema.decodeTo(RealmTheme, {
+      decode: SchemaGetter.transform(({ base }) => ({ _tag: "Classic" as const, name: base })),
+      encode: SchemaGetter.transform(({ name }) => ({ _tag: "Custom" as const, base: name })),
+    }),
+  ),
+]);
+const decodeTheme = Schema.decodeUnknownOption(Schema.fromJsonString(StoredTheme));
 
 /**
  * The theme kept on the device: one record holds the whole theme, Classic or the Custom of an older build, so a single write decides it. The

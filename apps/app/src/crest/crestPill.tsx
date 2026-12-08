@@ -4,9 +4,9 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { isMobileApp } from "../foundation/browser/page";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { handCursor, isHovered } from "../ui/pointer";
+import { CrestArtView } from "./crestArtView";
 import { type CrestPillStyle, useCrestPillStyle } from "./crestPillPreference";
 import { crestLabelOf, crestTargetSize, phoneHitSlopOf } from "./crestPillRealms";
-import { CrestView } from "./crestView";
 
 // Floating pill switcher showing known Realms as Icons or Dots with horizontal overflow scrolling (CHG-0866).
 // react-native-web drops `title` on a Pressable, so the pill draws its own hover label above itself (CHG-0881).
@@ -152,7 +152,13 @@ export function CrestPill({ activeKey, isFlat = false, onAddRealm, onSelectRealm
                   style={[styles.dot, isActive ? styles.dotActive : styles.dotInactive, isDimmed && styles.dotDimmed]}
                 />
               ) : (
-                <CrestView crest={realm.crest} isActive={isActive} isDimmed={isDimmed} size={24} />
+                <CrestArtView
+                  isActive={isActive}
+                  isDimmed={isDimmed}
+                  name={realm.name}
+                  number={realm.crest.number}
+                  size={24}
+                />
               )}
               {isDimmed && <View style={styles.unreachableMark} testID="crest-unreachable" />}
             </Pressable>

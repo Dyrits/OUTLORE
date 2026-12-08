@@ -42,7 +42,7 @@ const missionFixture = (id: string, realmId: string | undefined): MissionSummary
 });
 
 const card = (id: string, hostId: string, name: string): RealmCard => ({
-  crest: { emblem: "compass", hue: 38 },
+  crest: { number: 6 },
   hostId,
   hostName: `Host of ${name}`,
   id: id as RealmCard["id"],
@@ -62,7 +62,7 @@ describe("building Quick open items", () => {
     );
     expect(quests).toEqual([
       {
-        crest: { emblem: "compass", hue: 38 },
+        crest: { number: 6 },
         id: "m-cur",
         outpostName: "Garden",
         realmId: "realm-personal",

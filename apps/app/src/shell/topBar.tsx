@@ -2,7 +2,7 @@ import type { RealmCrest } from "@outlore/contracts";
 import { memo, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { headerIconTarget } from "../conversation/mobileHeader";
-import { CrestView } from "../crest";
+import { CrestArtView } from "../crest";
 import { useIslandFrame } from "../foundation/islands";
 import type { PhoneHeader } from "../foundation/shellContext";
 import { useTheme } from "../foundation/theme";
@@ -141,7 +141,7 @@ export function NarrowTopBar({
   isMenuOpen,
   isRealmUnreachable = false,
   onMenu,
-  realmCrest = null,
+  realm = null,
   title,
 }: {
   details: DetailsToggle | null;
@@ -151,8 +151,8 @@ export function NarrowTopBar({
   /** Whether the current Realm's host cannot be reached, which dims its Crest. */
   isRealmUnreachable?: boolean;
   onMenu: () => void;
-  /** The current Realm's Crest, or null while no Realm card is known. */
-  realmCrest?: RealmCrest | null;
+  /** The current Realm's Crest and name, or null while no Realm card is known. */
+  realm?: { readonly crest: RealmCrest; readonly name: string } | null;
   /** What the bar names where the screen has no header of its own. */
   title: string | null;
 }) {
@@ -170,7 +170,9 @@ export function NarrowTopBar({
         <PhoneIcon color={colors.onGround} name="menu" size={20} />
       </Pressable>
       <View style={local.narrowTitleBox}>
-        {realmCrest !== null && <CrestView crest={realmCrest} isDimmed={isRealmUnreachable} size={16} />}
+        {realm !== null && (
+          <CrestArtView isDimmed={isRealmUnreachable} name={realm.name} number={realm.crest.number} size={16} />
+        )}
         {header !== null ? (
           header.title
         ) : (

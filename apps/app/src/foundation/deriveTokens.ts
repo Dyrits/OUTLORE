@@ -41,7 +41,7 @@ export const stateTonesOf = (palette: Palette): StateTones => ({
   Waiting: { color: palette.violet, soft: palette.violetSoft },
 });
 
-/** Derives a complete, WCAG-verified palette from a Realm theme and Look; a Custom theme derives as its base. */
+/** Derives a complete, WCAG-verified palette from a Realm theme and Look. */
 export function deriveTokens(
   realmTheme: RealmTheme,
   look: RealmLook,

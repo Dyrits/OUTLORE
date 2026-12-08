@@ -25,7 +25,7 @@ const folder = (directory: string, name: string) => {
 /** A second Realm on the host. */
 const createWorkRealm = call({
   _tag: "CreateRealm",
-  crest: { emblem: "shield", hue: 210 },
+  crest: { number: 21 },
   look: "Dark",
   name: "Work",
   theme: { _tag: "Classic", name: "TokyoNight" },

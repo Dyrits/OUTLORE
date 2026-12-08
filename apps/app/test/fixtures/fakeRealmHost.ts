@@ -8,7 +8,7 @@ export const makeRealm = (
 ): Realm => ({
   archivedAt: null,
   createdAt: 1_700_000_000_000,
-  crest: { emblem: "compass", hue: 38 },
+  crest: { number: 6 },
   defaultCompanion: null,
   look: "System",
   position: 0,

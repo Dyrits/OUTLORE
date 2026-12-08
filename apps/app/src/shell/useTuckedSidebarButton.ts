@@ -39,9 +39,20 @@ export function useTuckedSidebarButton({
         isPinned: false,
         label: tuckedInboxCount > 0 ? `Show sidebar, ${tuckedInboxCount} in Inbox (⌘B)` : "Show sidebar (⌘B)",
         onToggle: hotkeyAction,
+        realmName: activeRealm.name,
         side,
       };
     }
     return isOverlay ? { isPinned, onToggle: togglePin, side } : void 0;
-  }, [activeRealm.crest, hotkeyAction, isOverlay, isPinned, isTucked, side, togglePin, tuckedInboxCount]);
+  }, [
+    activeRealm.crest,
+    activeRealm.name,
+    hotkeyAction,
+    isOverlay,
+    isPinned,
+    isTucked,
+    side,
+    togglePin,
+    tuckedInboxCount,
+  ]);
 }

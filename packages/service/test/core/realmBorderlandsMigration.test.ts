@@ -72,6 +72,8 @@ describe("migrating the Borderlands channel per Realm (0086)", () => {
           { channel: borderlandsChannelOf(defaultRealmId) },
         ]);
 
+        // The repair runs at start-up, once every migration has run, so it reads Realms as the current store holds them.
+        yield* SqliteMigrator.run({ loader: SqliteMigrator.fromRecord(migrations) });
         // Run the repair twice to prove it is safe to repeat.
         yield* repairBorderlandsOrigins();
         yield* repairBorderlandsOrigins();
@@ -105,8 +107,8 @@ describe("per-Realm Borderlands channels in the service", () => {
         const sql = yield* SqlClient.SqlClient;
         const proId = RealmId.make("pro-realm");
         yield* sql`INSERT INTO realms (
-          id, name, crest_hue, crest_emblem, theme_json, look, position, default_companion_json, presets_json, archived_at, created_at
-        ) VALUES (${proId}, 'Pro', 210, 'shield', '{"_tag":"Classic","name":"Iskios"}', 'System', 1, NULL, NULL, NULL, 2)`;
+          id, name, crest_number, theme_json, look, position, default_companion_json, presets_json, archived_at, created_at
+        ) VALUES (${proId}, 'Pro', 21, '{"_tag":"Classic","name":"Iskios"}', 'System', 1, NULL, NULL, NULL, 2)`;
 
         const iskiosBorderlands = (yield* readGuildmaster(null, defaultRealmId)).value;
         const proBorderlands = (yield* readGuildmaster(null, proId)).value;
@@ -142,8 +144,8 @@ describe("per-Realm Borderlands channels in the service", () => {
         const sql = yield* SqlClient.SqlClient;
         const archivedId = RealmId.make("archived-realm");
         yield* sql`INSERT INTO realms (
-          id, name, crest_hue, crest_emblem, theme_json, look, position, default_companion_json, presets_json, archived_at, created_at
-        ) VALUES (${archivedId}, 'Old Realm', 180, 'shield', '{"_tag":"Classic","name":"Iskios"}', 'System', 2, NULL, NULL, 900, 2)`;
+          id, name, crest_number, theme_json, look, position, default_companion_json, presets_json, archived_at, created_at
+        ) VALUES (${archivedId}, 'Old Realm', 18, '{"_tag":"Classic","name":"Iskios"}', 'System', 2, NULL, NULL, 900, 2)`;
 
         const iskiosBorderlands = (yield* readGuildmaster(null, defaultRealmId)).value;
         yield* sql`INSERT INTO messages (id, mission_id, thread_id, sender_kind, text, sequence, sent_at, is_conversation_only)

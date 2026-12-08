@@ -1,12 +1,13 @@
 import {
   type CreateRealm,
+  defaultRealmCrest,
   defaultRealmLook,
   defaultRealmTheme,
   type RealmCrest,
   type RealmLook,
   type RealmTheme,
 } from "@outlore/contracts";
-import { shuffleCrest } from "../crest";
+import { type CrestSearchEntry, shuffledCrestOf } from "../crest";
 import { localHostKey } from "../realms";
 
 // The Create Realm form's pure side (realm-workspaces, Realms): the draft it edits and the request it stands for.
@@ -19,9 +20,12 @@ export type RealmCreationDraft = {
   readonly theme: RealmTheme;
 };
 
-/** The draft a Create Realm form starts from: a shuffled Crest on the seeded theme and Look. */
-export const initialRealmCreationDraftOf = (seed = Math.random()): RealmCreationDraft => ({
-  crest: shuffleCrest(seed),
+/** The draft a Create Realm form starts from: a Crest picked at random from `entries`, or Iskios's when there is none, on the seeded theme and Look. */
+export const initialRealmCreationDraftOf = (
+  entries: ReadonlyArray<CrestSearchEntry>,
+  random: () => number = Math.random,
+): RealmCreationDraft => ({
+  crest: { number: shuffledCrestOf(entries, defaultRealmCrest.number, random) ?? defaultRealmCrest.number },
   look: defaultRealmLook,
   name: "",
   theme: defaultRealmTheme,

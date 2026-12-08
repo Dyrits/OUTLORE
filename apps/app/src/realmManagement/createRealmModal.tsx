@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import { Text, TextInput, View } from "react-native";
-import { CrestEditor } from "../crest";
+import { CrestSetGallery } from "../crest";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { makeThemedStyles, useTheme } from "../foundation/theme";
@@ -122,7 +122,7 @@ export function CreateRealmModal({
       </View>
       <View style={local.fields}>
         <Text style={styles.body}>Crest, the shield every device knows this Realm by</Text>
-        <CrestEditor crest={draft.crest} isDisabled={isBusy} onChange={(crest) => keepDraft({ crest })} />
+        <CrestSetGallery onSelect={(number) => keepDraft({ crest: { number } })} selected={draft.crest.number} />
       </View>
       <View style={local.fields}>
         <Text style={styles.body}>Theme and Look</Text>

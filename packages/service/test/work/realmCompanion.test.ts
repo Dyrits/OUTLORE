@@ -21,7 +21,7 @@ const realmCompanion = {
 const makeRealmWithCompanion = Effect.gen(function* () {
   const realm = yield* call({
     _tag: "CreateRealm",
-    crest: { emblem: "shield", hue: 210 },
+    crest: { number: 21 },
     look: "Dark",
     name: "Pro",
     theme: { _tag: "Classic", name: "TokyoNight" },
@@ -200,7 +200,7 @@ describe("choosing a tier for Chronicler in a Realm", () => {
     });
     const realm = yield* call({
       _tag: "CreateRealm",
-      crest: { emblem: "shield", hue: 210 },
+      crest: { number: 21 },
       look: "Dark",
       name: "Pro",
       theme: { _tag: "Classic", name: "TokyoNight" },

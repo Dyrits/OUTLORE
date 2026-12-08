@@ -1,6 +1,6 @@
 import type { RealmCrest } from "@outlore/contracts";
 import { Pressable, Text, type ViewStyle } from "react-native";
-import { CrestView } from "../crest";
+import { CrestArtView } from "../crest";
 import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { noDragRegion } from "./windowRegions";
@@ -14,6 +14,8 @@ export type TopBarSidebar = {
   readonly isPinned: boolean;
   readonly label?: string | undefined;
   readonly onToggle: () => void;
+  /** The current Realm's name, drawn as its initial when the app holds no art for its Crest. */
+  readonly realmName?: string | undefined;
   readonly side: SidebarSide;
 };
 
@@ -56,7 +58,9 @@ export function TopBarSidebarButton({ activeStyle, baseStyle, icon, sidebar }: P
       ]}
     >
       {icon}
-      {sidebar.crest !== undefined && <CrestView crest={sidebar.crest} isActive size={16} />}
+      {sidebar.crest !== undefined && (
+        <CrestArtView isActive name={sidebar.realmName ?? ""} number={sidebar.crest.number} size={16} />
+      )}
       {(sidebar.inboxCount ?? 0) > 0 && <Text style={styles.badge}>{sidebar.inboxCount}</Text>}
     </Pressable>
   );

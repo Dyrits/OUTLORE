@@ -28,7 +28,7 @@ const hasCalendar = (threadId: ThreadId) =>
 /** A second Realm next to the default one. */
 const createWorkRealm = call({
   _tag: "CreateRealm",
-  crest: { emblem: "shield", hue: 220 },
+  crest: { number: 12 },
   look: "Dark",
   name: "Work",
   theme: { _tag: "Classic", name: "Flexoki" },

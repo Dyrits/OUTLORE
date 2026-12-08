@@ -9,7 +9,7 @@ import type {
 } from "@outlore/contracts";
 import { type ReactNode, useMemo, useState } from "react";
 import { Pressable, ScrollView, type StyleProp, Text, View, type ViewStyle } from "react-native";
-import { CrestView } from "../../crest";
+import { CrestArtView } from "../../crest";
 import type { ServiceClient } from "../../foundation/client";
 import type { SidebarSide } from "../../foundation/sidebarPreferenceRules";
 import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
@@ -140,7 +140,7 @@ export function RealmSidebar({
     <View style={styles.root}>
       <View style={[styles.container, frameStyle]}>
         <View style={styles.header}>
-          {crest === undefined ? null : <CrestView crest={crest} isActive size={22} />}
+          {crest === undefined ? null : <CrestArtView isActive name={realmName} number={crest.number} size={22} />}
           <View style={styles.headerIdentity}>
             <Text numberOfLines={1} style={styles.realmName}>
               {realmName}

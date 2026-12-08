@@ -1,7 +1,7 @@
 import type { Realm } from "@outlore/contracts";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-import { CrestView } from "../crest";
+import { CrestArtView } from "../crest";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { handCursor } from "../ui/pointer";
 
@@ -49,7 +49,7 @@ export function RealmRow({
         onPress={onChoose}
         style={({ pressed }) => [local.choose, (pressed || isChosen) && local.chosen, handCursor]}
       >
-        <CrestView crest={realm.crest} isActive={isActive} size={22} />
+        <CrestArtView isActive={isActive} name={realm.name} number={realm.crest.number} size={22} />
         <View style={local.names}>
           <Text style={local.name}>{realm.name}</Text>
           <Text style={local.detail}>{isActive ? "The Realm you are in" : "Choose to manage it below"}</Text>

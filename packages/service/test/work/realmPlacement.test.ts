@@ -14,7 +14,7 @@ import { setUp } from "../fixtures/workspaces.ts";
 const makeRealm = (name: string) =>
   call({
     _tag: "CreateRealm",
-    crest: { emblem: "shield", hue: 210 },
+    crest: { number: 21 },
     look: "Dark",
     name,
     theme: { _tag: "Classic", name: "TokyoNight" },

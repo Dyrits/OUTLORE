@@ -8,7 +8,7 @@ import { createRealm } from "../../src/work/realms.ts";
 /** Makes a second active Realm named Work, beside the default one. */
 export const makeWorkRealm = createRealm({
   _tag: "CreateRealm",
-  crest: { emblem: "shield", hue: 220 },
+  crest: { number: 12 },
   look: "Dark",
   name: "Work",
   theme: { _tag: "Classic", name: "Flexoki" },

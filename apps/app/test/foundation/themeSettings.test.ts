@@ -32,20 +32,22 @@ afterEach(() => vi.unstubAllGlobals());
 const Probe = () => createElement(Text, null, `edge:${useTheme().colors.edge}`);
 
 describe("reading the theme kept on the device", () => {
-  it("keeps a whole Custom theme", () => {
-    expect(storedThemeOf(JSON.stringify(custom), null)).toEqual(custom);
+  it("reads an older build's Custom theme as its base", () => {
+    expect(storedThemeOf(JSON.stringify({ ...custom, base: "Flexoki" }), null)).toEqual({
+      _tag: "Classic",
+      name: "Flexoki",
+    });
   });
 
   it("keeps a Classic choice in the same record, and lets a newer slug from an older build win", () => {
     const classic = { _tag: "Classic", name: "TokyoNight" } as const;
     expect(storedThemeOf(JSON.stringify(classic), "tokyo-night")).toEqual(classic);
-    expect(storedThemeOf(JSON.stringify(custom), "one")).toEqual(custom);
+    expect(storedThemeOf(JSON.stringify(custom), "one")).toEqual({ _tag: "Classic", name: "One" });
     expect(storedThemeOf(JSON.stringify(custom), "flexoki")).toEqual({ _tag: "Classic", name: "Flexoki" });
   });
 
   it("falls back to the Classic theme for a record that cannot be a theme", () => {
-    const { gradient: _gradient, ...withoutGradient } = custom;
-    const broken = ["not json", JSON.stringify(withoutGradient), JSON.stringify({ ...custom, base: "Nope" })];
+    const broken = ["not json", JSON.stringify({ _tag: "Custom" }), JSON.stringify({ ...custom, base: "Nope" })];
     for (const record of broken) expect(storedThemeOf(record, "flexoki")).toEqual({ _tag: "Classic", name: "Flexoki" });
   });
 });

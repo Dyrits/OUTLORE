@@ -1,3 +1,4 @@
+import { crestIndex } from "../crest";
 import { messageOf } from "../foundation/client";
 import { initialRealmCreationDraftOf, type RealmCreationDraft } from "./realmCreationRules";
 
@@ -8,7 +9,7 @@ export type HeldCreation = {
   readonly hostKey: string | null;
 };
 
-const freshCreationOf = (): HeldCreation => ({ draft: initialRealmCreationDraftOf(), hostKey: null });
+const freshCreationOf = (): HeldCreation => ({ draft: initialRealmCreationDraftOf(crestIndex), hostKey: null });
 
 // Held outside the tree, as the Workshop's preset session is: a host switch unmounts the dialog and remounts it.
 let held = freshCreationOf();

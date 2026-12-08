@@ -145,7 +145,7 @@ export function NarrowShell({
               if (!location.isMenuOpen) setChooser(null);
               dispatch({ isOpen: !location.isMenuOpen, type: "menu" });
             }}
-            realmCrest={activeRealm.crest}
+            realm={activeRealm}
             title={shell.title}
           />
           <View style={local.body}>
