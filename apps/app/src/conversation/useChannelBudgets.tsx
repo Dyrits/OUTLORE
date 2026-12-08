@@ -10,17 +10,22 @@ import type { RequestBudget } from "./channelFeed";
  * so the owner comes back to the channel from it.
  */
 export function useChannelBudgets(client: ServiceClient, chroniclerMissionId: MissionId) {
-  // The Guildmaster can have a budget of its own, set on its own screen like a quest's (budget-control).
+  // The window holds whether an editor covers the channel, so the phone's Back closes it and leaving drops it.
   const { isChroniclerBudgetOpen, onChroniclerBudget } = usePageNavigation();
+  // The Guildmaster can have a budget of its own, set on its own screen like a quest's (budget-control).
   const [requested, setRequested] = useState<RequestBudget | null>(null);
-  const own: RequestBudget | null = isChroniclerBudgetOpen
-    ? { missionId: chroniclerMissionId, title: "Budget · Chronicler" }
-    : null;
-  const shown = requested ?? own;
-  const close = () => (requested === null ? onChroniclerBudget(false) : setRequested(null));
-  const screen: ReactNode =
-    shown === null ? null : (
-      <BudgetScreen client={client} missionId={shown.missionId} onBack={close} title={shown.title} />
-    );
-  return { raiseOwn: () => onChroniclerBudget(true), raiseRequest: setRequested, screen };
+  const open = (budget: RequestBudget | null) => {
+    setRequested(budget);
+    onChroniclerBudget(true);
+  };
+  const shown = requested ?? { missionId: chroniclerMissionId, title: "Budget · Chronicler" };
+  const screen: ReactNode = isChroniclerBudgetOpen ? (
+    <BudgetScreen
+      client={client}
+      missionId={shown.missionId}
+      onBack={() => onChroniclerBudget(false)}
+      title={shown.title}
+    />
+  ) : null;
+  return { raiseOwn: () => open(null), raiseRequest: open, screen };
 }
