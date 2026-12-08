@@ -1,5 +1,5 @@
 import type { MissionId, Suggestion, SuggestionAnswer } from "@outlore/contracts";
-import { type ReactNode, useState } from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { Runner } from "../editors/runners";
 import { messageOf, type ServiceClient } from "../foundation/client";
@@ -7,6 +7,9 @@ import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles, outlineOf, roundOf } from "../foundation/theme";
 
 // The pieces a suggestion card is built from (conversation panes): its frame, its rows, and the answer it sends.
+
+/** Whether a suggestion's answers are off, for a host that cannot take one; every answer is a row, which reads it. */
+export const SuggestionAnswersOff = createContext(false);
 
 /** A labelled row of exclusive choices, shown as chips that wrap, read by a screen reader as a radio group. */
 export function ChoiceRow({
@@ -101,9 +104,10 @@ export function DestinationRow({
 }) {
   const styles = useStyles();
   const local = useSuggestionStyles();
+  const isDisabled = useContext(SuggestionAnswersOff);
   return (
     <View style={[local.row, isPrimary && local.rowPrimary]}>
-      <Pressable accessibilityRole="button" onPress={onPress} style={local.rowMain}>
+      <Pressable accessibilityRole="button" disabled={isDisabled} onPress={onPress} style={local.rowMain}>
         <Text style={local.glyph}>{glyph}</Text>
         <View style={local.rowText}>
           <Text numberOfLines={2} style={styles.answerText}>
