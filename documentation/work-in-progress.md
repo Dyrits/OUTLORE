@@ -1,15 +1,14 @@
 # Work in progress
 
-## Realm interface batches 4 and 5 (0.3.1-Experimental) · 2026-12-08 · Built, reviewed and tested; not seen on a live app, the Crest artwork is missing
+## Realm interface batches 4 and 5 (0.3.1-Experimental) · 2026-12-08 · Built, reviewed and tested; not seen on a live app
 
-CHG-0986 to CHG-0989: tasks 44, 46 (code only) and 48 to 57, built on `iterate/realm-columns` with `main` merged in (starting revision `14a3c479`) and pushed to `claude/project-thread-6cu04u` ([proof](verification/2026-12-08-themes-and-crests.md): the automated claims are proven, overall not proven). Migration `0089_realm_gallery` is a breaking change that cannot be undone on a database it has run on.
-Not to be merged for a release before the Crests are added: until then every Crest draws as its Realm's first letter and the Crest gallery is empty.
+CHG-0986 to CHG-0992: tasks 44 and 46 to 57, built on `iterate/realm-columns` with `main` merged in (starting revision `14a3c479`) and pushed to `claude/project-thread-6cu04u`, in [pull request 34](https://github.com/Dyrits/OUTLORE/pull/34) against `iterate/realm-columns`. The owner's 500 Crests are in, and the phone and narrow header carry the needs-you dot. Proofs: [batches 4 and 5](verification/2026-12-08-themes-and-crests.md), then [the dot and the Crests](verification/2026-12-08-dot-and-crests.md); overall not proven. Migration `0089_realm_gallery` is a breaking change that cannot be undone on a database it has run on.
 For the owner:
 
-1. The Crest set: its folder (it is not in `~/Downloads/gild-500-crests` on the Mac), and a typed go-ahead to publish the 500 Crests, which cannot be undone. Then `bun apps/app/scripts/importCrests.ts <folder> apps/app/src/crest/art`, `bun run test apps/app/test/crest` and `bun run typecheck`; check that number 6 exists in the set.
-2. Open the pull request, if it is not open yet.
-3. The live checks of the proof, and keep or drop Deep Night, Tide and Parchment.
-4. Decide: a dot on the narrow header's Crest and on the phone's Crests; icon colors per theme on the desktop (not built).
+1. The live checks of both proofs: the Crests and the dot on desktop and Android, and two paired computers.
+2. CodeRabbit's review of the pull request: nothing from it is fixed until asked.
+3. Later: sort the themes and the Crests, after the next release.
+4. Decide: icon colors per theme on the desktop (not built).
 
 Batches 2 and 3 and tasks 45 and 47 are not on `main`: pull requests 29 to 31 were merged into each other and end on `iterate/realm-columns`.
 

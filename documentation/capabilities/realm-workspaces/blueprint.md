@@ -211,7 +211,7 @@ The specification has no numbered criterion for requests, quest answers, forward
 | Requirement | How the design meets it |
 | --- | --- |
 | A Realm stays on its host | Only the selected host's content is shown; a watch link brings cards and counts. |
-| Same features in every app | Columns degrade to the narrow view; themes, Crests, request cards and quest answers are shared code. Dots for other hosts are desktop and web (CHG-0948). |
+| Same features in every app | Columns degrade to the narrow view; themes, Crests, request cards and quest answers are shared code. Dots for other hosts are desktop and web (CHG-0948); the phone's Crests carry the dot for the connected host's Realms (CHG-0990). |
 | Local data | The device keeps cards, views and list choices. |
 | Approval per action | Cards answer the one stored question; forwarding grants no permission of its own. |
 | Nearly free to run | Watch links are frugal; their cost is measured before release. |

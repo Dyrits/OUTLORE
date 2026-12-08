@@ -164,7 +164,7 @@ Every theme stays contrast-clamped for readability, and state colors never take 
 _Avoid_: Skin, style
 
 **Classic**:
-One of the ten ready-made themes with dark and light pairs: **One**, **Iskios**, **Black & white**, **Catppuccin** (Latte/Mocha), **Rosé Pine** (Dawn/Main), **Flexoki** (Light/Dark), **Tokyo Night** (Day/Night), **Deep Night**, **Tide**, and **Parchment**. The last three are the owner's to keep or drop.
+One of the ten ready-made themes with dark and light pairs: **One**, **Iskios**, **Black & white**, **Catppuccin** (Latte/Mocha), **Rosé Pine** (Dawn/Main), **Flexoki** (Light/Dark), **Tokyo Night** (Day/Night), **Deep Night**, **Tide**, and **Parchment**. The owner keeps all ten, and will sort them after the next release.
 
 **Custom**:
 An OKLCH theme the owner built from a Classic palette in 0.3.0-Experimental. Withdrawn on 2026-12-03 (CHG-0933) and removed in 0.3.1-Experimental, where a Realm that had one takes its base theme (CHG-0988).
