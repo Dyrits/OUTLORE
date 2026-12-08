@@ -204,6 +204,8 @@ export class ServiceClient {
       for (const listener of this.terminalListeners) listener(frame);
       return;
     }
+    // Only a watch session is sent these (realm-workspaces, Batch 5); a full link never asks to watch.
+    if (frame._tag === "RealmWatch") return;
     this.sharing.answer(frame);
   }
 

@@ -145,6 +145,27 @@ export const RealmActivity = Schema.Struct({
 });
 export type RealmActivity = typeof RealmActivity.Type;
 
+/**
+ * One Realm as a watching device sees it (realm-workspaces, Batch 5, ADR 0034): its card, and how many items need the
+ * owner there, unread messages left out (CHG-0954).
+ */
+export const RealmWatchCard = Schema.Struct({
+  crest: RealmCrest,
+  id: RealmId,
+  look: RealmLook,
+  name: Schema.String,
+  needsOwner: Schema.Number,
+  position: Schema.Number,
+  theme: RealmTheme,
+});
+export type RealmWatchCard = typeof RealmWatchCard.Type;
+
+/** What a watched host tells a watching device: its active Realms in display order, each with its needs-you count. */
+export const RealmWatchView = Schema.Struct({
+  realms: Schema.Array(RealmWatchCard),
+});
+export type RealmWatchView = typeof RealmWatchView.Type;
+
 /** One errand found by name for Quick open: where to open it, and the quest and Outpost it belongs to. */
 export const ErrandMatch = Schema.Struct({
   missionId: MissionId,

@@ -92,7 +92,7 @@ export { type RpcIncoming, type RpcProcess, startRpcProcess } from "./rpcProcess
 export { sandboxProblem } from "./sandbox.ts";
 export { removeScratch } from "./scratch.ts";
 export { Service } from "./serviceTag.ts";
-export { Sessions, sessionsLayer } from "./sessions.ts";
+export { type SessionSend, Sessions, sessionsLayer } from "./sessions.ts";
 export {
   isSettingName,
   mayWriteSetting,

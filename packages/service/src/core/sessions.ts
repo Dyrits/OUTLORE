@@ -1,4 +1,4 @@
-import type { ServerFrame, ThreadId, Topic } from "@outlore/contracts";
+import type { RealmWatch, ServerFrame, ThreadId, Topic } from "@outlore/contracts";
 import { Context, Effect, Layer, PubSub } from "effect";
 import { Changes } from "./changes.ts";
 
@@ -17,14 +17,23 @@ export class Sessions extends Context.Service<
      * none: a frame for one device (`sendTo`) reaches no other screen.
      */
     readonly add: (send: SessionSend, deviceId?: string | null) => () => void;
-    /** Sends one frame to every connected screen, whichever way each connected. */
+    /** Sends one frame to every connected screen but the watch sessions, whichever way each connected. */
     readonly broadcast: (frame: ServerFrame) => void;
-    /** The paired devices connected now, each once. */
+    /** Sends one RealmWatch frame to every watch session, and to no other screen. */
+    readonly broadcastWatch: (frame: RealmWatch) => void;
+    /** The paired devices connected now with a full screen, each once; a device that only watches is left out. */
     readonly devices: () => ReadonlyArray<string>;
     /** Hears of each paired device whose last screen is removed; the returned function stops listening. */
     readonly onLeave: (listener: (deviceId: string) => void) => () => void;
     /** Sends one frame to the screens of one paired device only; false when none is connected, so the frame went nowhere. */
     readonly sendTo: (deviceId: string, frame: ServerFrame) => boolean;
+    /**
+     * Turns a registered screen into a watch session (realm-workspaces, Batch 5, ADR 0034): from then on it is sent no
+     * Changed, Draft, terminal or phone frame, only RealmWatch frames. A screen not registered is ignored.
+     */
+    readonly watch: (send: SessionSend) => void;
+    /** How many watch sessions are connected now. */
+    readonly watcherCount: () => number;
   }
 >()("outlore/Sessions") {}
 
@@ -60,11 +69,18 @@ export const sessionsLayer = Layer.effect(
     const scope = yield* Effect.scope;
     // Each connected screen with its device's identity; null for the host's own window.
     const sinks = new Map<SessionSend, string | null>();
+    // The watch sessions, moved out of `sinks` so that nothing sent to every screen or to one device reaches them.
+    const watchers = new Set<SessionSend>();
     const leaveListeners = new Set<(deviceId: string) => void>();
     const broadcast = (frame: ServerFrame) => {
       for (const send of sinks.keys()) send(frame);
     };
     const devices = () => [...new Set([...sinks.values()].filter((deviceId) => deviceId !== null))];
+    /** Tells the listeners a device has no full screen left, when that is so. */
+    const announceLeaveOf = (deviceId: string | null) => {
+      if (deviceId === null || devices().includes(deviceId)) return;
+      for (const listener of leaveListeners) listener(deviceId);
+    };
 
     /** Carries every value of `pubsub` to `send` on a fiber of its own, for the layer's lifetime. */
     const relay = <Value>(pubsub: PubSub.PubSub<Value>, send: (value: Value) => Effect.Effect<void>) =>
@@ -164,11 +180,14 @@ export const sessionsLayer = Layer.effect(
         }
         sinks.set(send, deviceId);
         return () => {
-          if (!sinks.delete(send) || deviceId === null) return;
-          if (!devices().includes(deviceId)) for (const listener of leaveListeners) listener(deviceId);
+          watchers.delete(send);
+          if (sinks.delete(send)) announceLeaveOf(deviceId);
         };
       },
       broadcast: (frame: ServerFrame) => broadcast(frame),
+      broadcastWatch: (frame: RealmWatch) => {
+        for (const send of watchers) send(frame);
+      },
       devices,
       onLeave: (listener: (deviceId: string) => void) => {
         leaveListeners.add(listener);
@@ -183,6 +202,15 @@ export const sessionsLayer = Layer.effect(
         }
         return isSent;
       },
+      watch: (send: SessionSend) => {
+        if (!sinks.has(send)) return;
+        const deviceId = sinks.get(send) ?? null;
+        sinks.delete(send);
+        watchers.add(send);
+        // A device whose only screen now watches is no longer one to send phone frames to.
+        announceLeaveOf(deviceId);
+      },
+      watcherCount: () => watchers.size,
     };
   }),
 );

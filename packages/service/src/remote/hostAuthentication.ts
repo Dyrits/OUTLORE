@@ -34,24 +34,28 @@ export type RunWork = <Value, Failure>(
   effect: Effect.Effect<Value, Failure, SqlClient.SqlClient | RemoteConfig>,
 ) => Promise<Value>;
 
+/** A device's screen as its link serves it: each request frame it sends, and its leaving. */
+export type DeviceScreen = { readonly answer: (message: string) => void; readonly remove: () => void };
+
 /** A device the host accepted, as the rest of the host sees it. */
 export type DeviceSession = { readonly handle: (message: string) => void };
 
 /** What serving paired devices needs from the rest of the service. */
 export type DeviceServerParts = {
-  /** Registers a device's screen for committed changes, drafts and calls addressed to it; the returned function removes it. */
-  readonly addSession: (send: (frame: ServerFrame) => void, deviceId: string) => () => void;
   /** Registers a connected device so Disconnect can reach it; the returned function removes it. */
   readonly admitDevice: (deviceId: string, close: () => void) => Promise<(() => void) | null>;
   /** Tells the screens that something they show changed, such as a device connecting. */
   readonly announce: () => void;
-  /** Answers a request frame from a paired device through the service. */
-  readonly answer: (message: string, send: (frame: ServerFrame) => void, deviceId: string) => void;
   /** How this host makes direct channels; null where it makes none (device-pairing, Direct path). */
   readonly direct: DirectSettings | null;
   readonly isAccepting: () => boolean;
   /** A device's messages moved to the relay or to a direct channel. */
   readonly onPath: (deviceId: string, path: PathKind) => void;
+  /**
+   * Registers a device's screen for what is sent to screens, and answers its request frames through the service, as a
+   * watch session once it asks to watch (remote/screens.ts), whether the relay or a direct channel carries it.
+   */
+  readonly openScreen: (send: (frame: ServerFrame) => void, deviceId: string) => DeviceScreen;
   readonly run: RunWork;
   /** Runs work in one transaction, as redeeming a pairing code must. */
   readonly runInTransaction: RunWork;
@@ -143,9 +147,9 @@ export const authenticateDevice = async (
   );
 
   const send = (frame: ServerFrame) => channel.sendText(encodeServerFrame(frame));
-  const removeSession = parts.addSession(send, deviceId);
+  const screen = parts.openScreen(send, deviceId);
   channel.onClose(() => {
-    removeSession();
+    screen.remove();
     removeConnection();
     parts.announce();
   });
@@ -170,7 +174,7 @@ export const authenticateDevice = async (
           ),
         )
         .catch(reportFailure);
-      parts.answer(message, send, deviceId);
+      screen.answer(message);
     },
   };
 };

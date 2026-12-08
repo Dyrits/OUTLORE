@@ -6,7 +6,7 @@ import { Effect, FiberSet } from "effect";
 import { SqlClient } from "effect/sql";
 import { WebSocket, WebSocketServer } from "ws";
 import { Sessions } from "./core/index.ts";
-import { answerText, encodeServerFrame, type HostChannel, openHostChannel, RemoteConfig } from "./remote/index.ts";
+import { encodeServerFrame, type HostChannel, openHostChannel, openScreen, RemoteConfig } from "./remote/index.ts";
 import { Service } from "./service.ts";
 
 const sameToken = (given: string | null, expected: string) => {
@@ -121,11 +121,15 @@ export const serveLoopback = (options: {
         bridgeToHost(socket, hostPath[1], hostPath[2] === undefined ? {} : { shouldAcceptOtherRelease: true });
         return;
       }
-      const send = sendTo(socket);
-      const remove = sessions.add(send);
-      socket.on("close", remove);
+      const screen = openScreen({
+        handle: service.handle,
+        send: sendTo(socket),
+        sessions,
+        source: { isPairedDevice: false },
+      });
+      socket.on("close", screen.remove);
       socket.on("message", (data) => {
-        void run(answerText(service.handle, data.toString(), send, { isPairedDevice: false })).catch(() => {
+        void run(screen.answer(data.toString())).catch(() => {
           if (socket.readyState === WebSocket.OPEN) socket.close(1011, "The local service could not answer.");
         });
       });

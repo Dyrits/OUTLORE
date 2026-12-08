@@ -199,6 +199,8 @@ export const requestSourceRules = {
   UseSharedRelay: hostOnly,
   VerifyClaudeVaultDenial: shared,
   VisitGuildHall: shared,
+  // The loopback window asks it for this computer's Realms while a remote host is selected; a paired device for its host's.
+  WatchRealms: shared,
   WidenPermission: shared,
   WriteTerminalInput: shared,
 } satisfies SourceRules;

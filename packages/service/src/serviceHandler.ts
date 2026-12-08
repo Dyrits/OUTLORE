@@ -34,6 +34,7 @@ import {
   PhoneLink,
   phoneHandlers,
   questsHandlers,
+  RealmWatch,
   type RequestServices,
   realmHandlers,
   remoteHandlers,
@@ -70,6 +71,7 @@ export const makeService = Effect.gen(function* () {
   const suggestions = yield* Suggestions;
   const prices = yield* PriceTable;
   const hostUpdate = yield* HostUpdate;
+  const realmWatch = yield* RealmWatch;
   /** Runs storage work as a command whose only follow-up is announcing the change. */
   const change = <Value, Failure, Requirements>(work: Effect.Effect<Value, Failure, Requirements>) =>
     commands.run(Effect.map(work, (value) => changed(value)));
@@ -107,7 +109,7 @@ export const makeService = Effect.gen(function* () {
         ...connectorHandlers(commands, connectors),
         ...vaultHandlers(commands, vault, connectors),
         ...outpostHandlers(commands, folderAccess),
-        ...realmHandlers(commands),
+        ...realmHandlers(commands, realmWatch),
         ...inboxHandlers(),
         ...approvalsHandlers(dependencies, approvals, suggestions, chatterDecisions, deviceLabel),
         ...budgetsHandlers(dependencies, prices),

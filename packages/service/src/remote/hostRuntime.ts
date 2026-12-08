@@ -3,11 +3,11 @@ import { Clock, Deferred, Effect, Layer, Schedule, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { Changes, Service, Sessions } from "../core/index.ts";
 import { RemoteConfig } from "./config.ts";
-import { answerText } from "./frames.ts";
 import { type HostRecord, relayOriginOf } from "./hostAccess.ts";
 import { createDeviceServer, type RunWork, reportFailure } from "./hostSession.ts";
 import { failuresBeforeFallback, mayFallBackToLegacyClaim, originKey } from "./legacyClaim.ts";
 import { HostPresence } from "./presence.ts";
+import { openScreen } from "./screens.ts";
 
 const firstRetryMillis = 1_000;
 const longestRetryMillis = 30_000;
@@ -59,17 +59,24 @@ export const remoteHostLayer = Layer.effectDiscard(
     const runInTransaction: RunWork = (effect) => runPlain(withParts(sql.withTransaction(effect)));
 
     const devices = createDeviceServer({
-      addSession: (send, deviceId) => sessions.add(send, deviceId),
       admitDevice: (id, close) =>
         runPlain(state.admitDevice(id, close).pipe(Effect.provideService(SqlClient.SqlClient, sql))),
       announce: () => void runPlain(changes.publish).catch(reportFailure),
-      answer: (message, send, deviceId) =>
-        void runPlain(answerText(service.handle, message, send, { deviceId, isPairedDevice: true })).catch(
-          reportFailure,
-        ),
       direct: config.direct,
       isAccepting: () => state.record()?.isEnabled ?? false,
       onPath: state.setDevicePath,
+      openScreen: (send, deviceId) => {
+        const screen = openScreen({
+          handle: service.handle,
+          send,
+          sessions,
+          source: { deviceId, isPairedDevice: true },
+        });
+        return {
+          answer: (message) => void runPlain(screen.answer(message)).catch(reportFailure),
+          remove: screen.remove,
+        };
+      },
       run,
       runInTransaction,
     });
