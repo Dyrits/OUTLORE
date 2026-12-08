@@ -41,17 +41,6 @@ const classicBySlug = {
   "tokyo-night": "TokyoNight",
 } as const satisfies Record<Theme, ClassicThemeName>;
 
-/** The display label of each Classic theme. */
-export const themeLabels = {
-  catppuccin: "Catppuccin",
-  flexoki: "Flexoki",
-  iskios: "Iskios",
-  mono: "Black & white",
-  one: "One",
-  "rose-pine": "Rosé Pine",
-  "tokyo-night": "Tokyo Night",
-} as const satisfies Record<Theme, string>;
-
 /** Returns the local theme slug for a contract ClassicThemeName. */
 export const themeSlugOf = (name: ClassicThemeName): Theme => slugByClassic[name];
 

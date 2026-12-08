@@ -1,9 +1,10 @@
 import type { MissionState, RealmLook, RealmTheme, ThreadState } from "@outlore/contracts";
 import { type ColorScheme, schemeOf } from "./colorSchemeRules";
-import { type Palette, palettes } from "./palettes";
+import type { Palette } from "./palettes";
 import { keepReadable } from "./readableTokens";
-import { paletteNameOf, themeSlugOf } from "./themeRules";
-import { sharedThemeStyle, type ThemeStyle } from "./themeStyle";
+import { paletteNameOf } from "./themeRules";
+import type { ThemeStyle } from "./themeStyle";
+import { galleryThemeOf } from "./themes/themeGallery";
 
 // Pure token derivation for the ready-made Realm themes, held to WCAG 2.1 contrast (CHG-0868, ADR 0031).
 
@@ -51,7 +52,7 @@ export function deriveTokens(
   const scheme = schemeOf(look, systemScheme);
   const textFloor = accessibility.increasedContrast ? 7.0 : 4.5;
   const controlFloor = accessibility.increasedContrast ? 4.5 : 3.0;
-  const palette = palettes[themeSlugOf(paletteNameOf(realmTheme))][scheme];
-  const { colors } = keepReadable(palette, textFloor, controlFloor);
-  return { colors, scheme, stateTones: stateTonesOf(colors), style: sharedThemeStyle };
+  const { palettes, style } = galleryThemeOf(paletteNameOf(realmTheme));
+  const { colors } = keepReadable(palettes[scheme], textFloor, controlFloor);
+  return { colors, scheme, stateTones: stateTonesOf(colors), style };
 }

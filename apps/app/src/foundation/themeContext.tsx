@@ -48,6 +48,8 @@ const readStoredLook = (): RealmLook => lookByPreference[preferenceOf(deviceStor
 export type ThemeContextValue = DerivedTheme & {
   readonly classicSlug: Theme;
   readonly look: RealmLook;
+  /** The tokens another theme and Look would give on this device, for a preview of them. */
+  readonly previewTheme: (theme: RealmTheme, look: RealmLook) => DerivedTheme;
   readonly realmTheme: RealmTheme;
   readonly setLook: (next: RealmLook) => void;
   readonly setRealmTheme: (next: RealmTheme) => void;
@@ -67,6 +69,7 @@ const buildValue = (
     ...derived,
     classicSlug,
     look,
+    previewTheme: (theme, next) => deriveTokens(theme, next, systemScheme, accessibility),
     realmTheme,
     setLook,
     setRealmTheme,

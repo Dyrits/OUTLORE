@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { makeThemedStyles } from "../foundation/theme";
-import { crestInitialOf } from "./crestArtRules";
+import { crestInitialOf, crestRingColorsOf } from "./crestArtRules";
 
 /** What every drawing of a Crest takes: the Realm's name for its initial, the art's size, and its active and unreachable states. */
 export type CrestFrameProps = {
@@ -14,7 +14,7 @@ export type CrestFrameProps = {
 const ringWidth = 1;
 
 const useStyles = makeThemedStyles((colors, { radii }) => ({
-  active: { borderColor: colors.accent },
+  active: { borderColor: crestRingColorsOf(colors).active },
   dimmed: { opacity: 0.45 },
   initial: {
     alignItems: "center",
@@ -23,10 +23,9 @@ const useStyles = makeThemedStyles((colors, { radii }) => ({
     justifyContent: "center",
   },
   letter: { color: colors.text, fontWeight: "600" },
-  // A neutral ring in the theme's edge color keeps a dark Crest visible on a dark surface.
   ring: {
     alignItems: "center",
-    borderColor: colors.edge,
+    borderColor: crestRingColorsOf(colors).neutral,
     borderRadius: radii.pill,
     borderWidth: ringWidth,
     justifyContent: "center",

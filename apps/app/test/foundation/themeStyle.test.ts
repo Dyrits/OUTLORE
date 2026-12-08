@@ -1,4 +1,4 @@
-import type { ClassicThemeName, RealmLook } from "@outlore/contracts";
+import type { RealmLook } from "@outlore/contracts";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Text } from "react-native";
@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { deriveTokens } from "../../src/foundation/deriveTokens";
 import { makeThemedStyles, ThemeProvider } from "../../src/foundation/themeContext";
 import { outlineOf, roundOf } from "../../src/foundation/themeStyle";
+import { themeGallery } from "../../src/foundation/themes/themeGallery";
 
 // The corner radii, outline width and typefaces the app drew with before the theme held them (task 44).
 const drawnSoFar = {
@@ -17,15 +18,6 @@ const drawnSoFar = {
   radii: { lg: 8, md: 6, pill: 999, sm: 4, xl: 12 },
 };
 
-const names: ReadonlyArray<ClassicThemeName> = [
-  "One",
-  "Iskios",
-  "BlackAndWhite",
-  "Catppuccin",
-  "RosePine",
-  "Flexoki",
-  "TokyoNight",
-];
 const looks: ReadonlyArray<RealmLook> = ["Dark", "Light"];
 
 const useProbeStyles = makeThemedStyles((_colors, style) => ({
@@ -39,7 +31,7 @@ const Probe = () => {
 
 describe("a theme's style", () => {
   it("is the same in every theme and Look as the app has always drawn", () => {
-    for (const name of names)
+    for (const { name } of themeGallery)
       for (const look of looks)
         for (const increasedContrast of [false, true])
           expect(deriveTokens({ _tag: "Classic", name }, look, "dark", { increasedContrast }).style).toEqual(

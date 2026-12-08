@@ -1,16 +1,9 @@
 import type { RealmLook, RealmTheme } from "@outlore/contracts";
 import { StyleSheet, Text, View } from "react-native";
 import { useStyles } from "../../foundation/styles";
-import {
-  classicNameOf,
-  paletteNameOf,
-  type Theme,
-  themeLabels,
-  themeSlugOf,
-  themes,
-} from "../../foundation/themeRules";
 import { Choice } from "../../ui/pickers";
 import { SettingsRule } from "../../ui/settingsRule";
+import { ThemeGalleryRows } from "./themeGalleryRows";
 
 const lookOptions: ReadonlyArray<RealmLook> = ["System", "Light", "Dark"];
 
@@ -24,21 +17,12 @@ export type RealmAppearanceRowsProps = {
   readonly theme: RealmTheme;
 };
 
-/** The theme and Look rows of one Realm: a ready-made theme, and the light, dark, or system Look. */
+/** The theme and Look rows of one Realm: the gallery of ready-made themes, and the light, dark, or system Look. */
 export function RealmAppearanceRows({ look, onChangeLook, onChangeTheme, theme }: RealmAppearanceRowsProps) {
   const styles = useStyles();
   return (
     <>
-      <View style={local.row}>
-        <Text style={[styles.body, local.label]}>Theme</Text>
-        <Choice
-          accessibilityLabel="Theme"
-          label={(name: Theme) => themeLabels[name]}
-          onChange={(slug: Theme) => onChangeTheme({ _tag: "Classic", name: classicNameOf(slug) })}
-          options={themes}
-          value={themeSlugOf(paletteNameOf(theme))}
-        />
-      </View>
+      <ThemeGalleryRows look={look} onChange={onChangeTheme} theme={theme} />
       <SettingsRule />
       <View style={local.row}>
         <Text style={[styles.body, local.label]}>Appearance · light, dark, or the system's</Text>
