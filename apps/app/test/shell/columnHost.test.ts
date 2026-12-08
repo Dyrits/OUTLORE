@@ -1,6 +1,8 @@
 import { ThreadId, type ThreadState } from "@outlore/contracts";
+import { act } from "react";
 import { Dimensions } from "react-native";
 import { describe, expect, it } from "vitest";
+import type { ColumnHostProps } from "../../src/shell/columns";
 import {
   errandNeedsOwnerOf,
   isSidebarDockedOf,
@@ -10,7 +12,6 @@ import {
 } from "../../src/shell/columns/columnHostRules";
 import { columnPlanOf, shellSidebarOf } from "../../src/shell/columns/columnPlan";
 import { closedColumn, initialColumnState } from "../../src/shell/columns/columnState";
-import { rememberUnsentText } from "../../src/ui/unsentText";
 import {
   busy,
   calm,
@@ -18,11 +19,14 @@ import {
   connectHost,
   errandOne,
   errandTwo,
+  hostElementOf,
   markupOf,
   prime,
   requestsOf,
   wideWindow,
 } from "../fixtures/columnHostFixtures";
+import { flush } from "../fixtures/fakeRealmHost";
+import { createStandInPage, typeInto } from "../fixtures/standInPage";
 
 // What the column host mounts and draws; the notches and folds are in columnHostNotches.test.ts, the last Outpost in
 // columnHostMemory.test.ts, resizing and expanding in columnHostResizing.test.ts and the keyboard in columnHostKeyboard.test.ts.
@@ -110,38 +114,49 @@ describe("the columns the wide window draws", () => {
     client.close();
   });
 
-  it("keeps the text typed in the channel's composer while the quest switches", async () => {
+  it("keeps the text typed in the channel's and the quest's composers on one host through quest and errand switches", async () => {
     Dimensions.set({ window: wideWindow });
-    rememberUnsentText("gm-thread-a", "words for the channel");
     const { client } = await connectHost();
     await prime(client, [...requestsOf(calm), ...requestsOf(busy)]);
-    const withCalm = markupOf(client, { missionId: calm.id, openCount: 1 });
-    expect(withCalm).toContain("words for the channel");
-    expect(withCalm).toContain("Quest calm");
-    // The other quest opens in the same Outpost: the channel's composer holds the same words.
-    const withBusy = markupOf(client, { missionId: busy.id, openCount: 2 });
-    expect(withBusy).toContain("words for the channel");
-    expect(withBusy).toContain("Quest busy");
-    client.close();
-  });
+    const page = createStandInPage();
+    const settle = () =>
+      act(async () => {
+        await flush();
+      });
+    const draw = async (overrides: Partial<ColumnHostProps>) => {
+      page.render(hostElementOf(client, overrides));
+      await settle();
+    };
+    /** The message box of one column, as it stands after the last commit. */
+    const composerOf = (kind: "channel" | "quest") =>
+      page
+        .byId(`column-${kind}`)
+        ?.elements()
+        .find((element) => element.tagName === "TEXTAREA");
+    const textOf = (kind: "channel" | "quest") => composerOf(kind)?.value;
 
-  it("keeps the text typed in the quest's composer while the errand switches", async () => {
-    Dimensions.set({ window: wideWindow });
-    rememberUnsentText("thread:top-calm", "words for the quest");
-    const { client } = await connectHost();
-    await prime(client, requestsOf(calm));
-    const firstErrand = markupOf(client, {
-      missionId: calm.id,
-      openCount: 1,
-      openThread: errandOne.id,
-    });
-    expect(firstErrand).toContain("words for the quest");
-    const secondErrand = markupOf(client, {
-      missionId: calm.id,
-      openCount: 1,
-      openThread: errandTwo.id,
-    });
-    expect(secondErrand).toContain("words for the quest");
+    await draw({ missionId: calm.id, openCount: 1 });
+    const channelBox = composerOf("channel");
+    const questBox = composerOf("quest");
+    if (channelBox === undefined || questBox === undefined) throw new Error("A composer did not draw.");
+    typeInto(channelBox, "words for the channel");
+    typeInto(questBox, "words for the quest");
+
+    await draw({ missionId: calm.id, openCount: 1, openThread: errandOne.id });
+    await draw({ missionId: calm.id, openCount: 1, openThread: errandTwo.id });
+    expect(textOf("quest")).toBe("words for the quest");
+    expect(composerOf("quest")).toBe(questBox);
+
+    await draw({ missionId: busy.id, openCount: 2 });
+    expect(page.byId("column-quest")?.textContent).toContain("Quest busy");
+    expect(textOf("channel")).toBe("words for the channel");
+    expect(composerOf("channel")).toBe(channelBox);
+    // The other quest has a message box of its own, and the first one's words return with it.
+    expect(textOf("quest")).toBe("");
+    await draw({ missionId: calm.id, openCount: 3 });
+    expect(textOf("quest")).toBe("words for the quest");
+
+    page.unmount();
     client.close();
   });
 });
