@@ -196,7 +196,11 @@ export function useColumnMemory({
   // A quest chosen shows the errand its owner last opened for it on this device, else its errand list; a closed errand
   // panel stays closed. The quest's own read carries its errands, so the restore waits for it.
   const errandRestoredAt = useRef<{ missionId: MissionId | null; openCount: number } | null>(null);
-  const threadIds = useMemo(() => new Set(quest.threads.map((thread) => `${thread.id}`)), [quest.threads]);
+  // The errands a restore may open: an archived one is still listed, and was put away.
+  const threadIds = useMemo(
+    () => new Set(quest.threads.filter((thread) => thread.isArchived !== true).map((thread) => `${thread.id}`)),
+    [quest.threads],
+  );
   useEffect(() => {
     if (missionId === null) return;
     if (openThread !== null) {
