@@ -6,6 +6,7 @@ export {
   quickOpenOutpostItemsOf,
   quickOpenQuestItemsOf,
 } from "./quickOpenItems";
+export { focusableSelector, trappedFocusIndex } from "./quickOpenKeys";
 export { QuickOpenModal } from "./quickOpenModal";
 export {
   commandOfEntry,

@@ -161,7 +161,9 @@ describe("rendering the phone's sheet", () => {
         title: "Choose an outpost",
       }),
     );
-    expect(markup).toContain("Choose an outpost");
+    expect(markup).toMatch(
+      /<div[^>]*(aria-label="Choose an outpost"[^>]*role="dialog"|role="dialog"[^>]*aria-label="Choose an outpost")/,
+    );
     expect(markup).toContain("New outpost");
     expect(markup).toContain("2 quests");
     expect(markup).toContain("Borderlands");

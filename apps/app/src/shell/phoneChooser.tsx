@@ -1,18 +1,29 @@
 import { useEffect, useRef } from "react";
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  Animated,
+  Easing,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { StateBadge } from "../ui/stateMarks";
 import { barBottom } from "./phoneBar";
 import type { PhoneChoice, PhoneCreation } from "./phoneChoices";
 import type { Choice } from "./phoneSelection";
 import { barHeight, withOpacity } from "./phoneShell";
+import { usePhoneSheetDialog } from "./usePhoneSheetDialog";
 
 /** The gap between the sheet and the bar beneath it. */
 const sheetGap = 10;
 
 /**
  * The floating sheet above the bar (CHG-0773) where the owner chooses an outpost, a quest, or an errand; choosing lands in
- * that one's chat. A press outside the sheet closes it.
+ * that one's chat. A press outside the sheet closes it, as Escape does on the web, where the sheet is a dialog.
  */
 export function PhoneChooser({
   choices,
@@ -36,6 +47,7 @@ export function PhoneChooser({
   const local = useLocalStyles();
   const { height } = useWindowDimensions();
   const appear = useRef(new Animated.Value(0)).current;
+  const sheet = usePhoneSheetDialog(onClose);
   useEffect(() => {
     Animated.timing(appear, {
       duration: 220,
@@ -49,6 +61,9 @@ export function PhoneChooser({
       <Pressable accessibilityLabel="Close" accessibilityRole="button" onPress={onClose} style={local.scrim} />
       <Animated.View
         accessibilityLabel={title}
+        // The web only: on a device the sheet reads as before, and the phone's Back closes it.
+        {...(Platform.OS === "web" ? { role: "dialog" as const } : {})}
+        ref={sheet}
         style={[
           local.sheet,
           {
