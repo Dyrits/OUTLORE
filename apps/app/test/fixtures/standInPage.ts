@@ -181,6 +181,37 @@ export const typeInto = (field: PageElement, text: string): void => {
   });
 };
 
+/** Presses a button as the owner would, through the handler the web gives it. */
+export const press = (button: PageElement): void => {
+  const { onClick } = propsOf(button);
+  const event = {
+    // The web leaves a click with Alt to the browser, so the press says it has none.
+    altKey: false,
+    currentTarget: button,
+    nativeEvent: {},
+    preventDefault: ignore,
+    stopPropagation: ignore,
+    target: button,
+  };
+  act(() => {
+    if (typeof onClick === "function") onClick(event);
+  });
+};
+
+type Fiber = { readonly memoizedProps: unknown; readonly return: Fiber | null };
+
+/** The value of the nearest context around an element that passes a test, for what only a gesture on the page reaches. */
+export const contextValueAround = <Value>(element: PageElement, matches: (value: object) => boolean): Value | null => {
+  const key = Object.keys(element).find((name) => name.startsWith("__reactFiber"));
+  let fiber = key === undefined ? null : (element as unknown as Record<string, Fiber | null>)[key];
+  while (fiber !== null && fiber !== undefined) {
+    const { value } = (fiber.memoizedProps ?? {}) as { readonly value?: unknown };
+    if (typeof value === "object" && value !== null && matches(value)) return value as Value;
+    fiber = fiber.return;
+  }
+  return null;
+};
+
 /** One tree mounted on a stand-in page. */
 export type StandInPage = {
   /** The element with this id, or null. */

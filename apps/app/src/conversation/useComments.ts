@@ -3,6 +3,8 @@ import { type Comment, type CommentStorage, readComments, rememberComments } fro
 
 const commentListeners = new Map<string, Set<(comments: ReadonlyArray<Comment>) => void>>();
 const composerFocusListeners = new Map<string, Set<() => void>>();
+// The box asked for before it was drawn: a column shown for the first time reads its conversation before it has one.
+let awaitedComposer: string | null = null;
 
 /** Publishes the committed list itself: storage is best-effort and may be missing or stale, so it is never reread here. */
 const notifyComments = (threadId: string, comments: ReadonlyArray<Comment>) => {
@@ -16,6 +18,10 @@ export const registerComposerFocus = (threadId: string, focus: () => void): (() 
   const listeners = composerFocusListeners.get(threadId) ?? new Set<() => void>();
   listeners.add(focus);
   composerFocusListeners.set(threadId, listeners);
+  if (awaitedComposer === threadId) {
+    awaitedComposer = null;
+    focus();
+  }
   return () => {
     listeners.delete(focus);
     if (listeners.size === 0) composerFocusListeners.delete(threadId);
@@ -24,10 +30,21 @@ export const registerComposerFocus = (threadId: string, focus: () => void): (() 
 
 /** Focuses every mounted composer registered for `threadId`. */
 export const focusThreadComposer = (threadId: string) => {
+  awaitedComposer = null;
   const listeners = composerFocusListeners.get(threadId);
   if (listeners === undefined) return;
   for (const focus of listeners) focus();
 };
+
+/** Focuses the composers of `threadId`, or the first to be drawn when none is mounted yet. */
+export const focusThreadComposerOnceDrawn = (threadId: string) => {
+  if (composerFocusListeners.has(threadId)) focusThreadComposer(threadId);
+  else awaitedComposer = threadId;
+};
+
+// How a comment focuses its message box: a host that can hide the box brings it into sight first.
+const ComposerRevealContext = createContext<(threadId: string) => void>(focusThreadComposer);
+export const ComposerRevealProvider = ComposerRevealContext.Provider;
 
 /** What a conversation offers for commenting on its messages, and the comments waiting to be sent. */
 export type CommentsApi = {
@@ -60,6 +77,7 @@ export function useThreadComments(threadId: string): CommentsApi {
   const [items, setItems] = useState<ReadonlyArray<Comment>>(() => readComments(storageOf(), threadId));
   // Several changes can land before a render; each builds on the latest list, not on the one its closure saw.
   const latest = useRef(items);
+  const focusComposer = useContext(ComposerRevealContext);
   useEffect(() => {
     const sync = (comments: ReadonlyArray<Comment>) => {
       latest.current = comments;
@@ -84,7 +102,7 @@ export function useThreadComments(threadId: string): CommentsApi {
   return {
     add: (comment) => {
       commit([...latest.current, { ...comment, id: newCommentId() }]);
-      focusThreadComposer(threadId);
+      focusComposer(threadId);
     },
     clear: () => commit([]),
     countOf: (messageId) => items.filter((comment) => comment.messageId === messageId).length,
