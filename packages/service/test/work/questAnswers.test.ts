@@ -221,6 +221,37 @@ describe("channel Companion reading quest answers", () => {
         expect(sql).toBeDefined();
       }).pipe(Effect.provide(live())),
   );
+  it.live("gives the answers a turn cut off by a restart had read to the channel's next turn", () => {
+    const directory = mkdtempSync(join(tmpdir(), "outlore-quest-answers-"));
+    directories.push(directory);
+    const open = () =>
+      serviceLayer({
+        filename: join(directory, "outlore.sqlite"),
+        harness: fakeHarnessLayer("10 millis"),
+        homeFolder: directory,
+        scratchRoot: join(directory, "missions"),
+      });
+    return Effect.gen(function* () {
+      const channel = yield* Effect.gen(function* () {
+        const started = yield* start("First question");
+        yield* settle(started.missionId, isRestingWithReplies(1));
+        const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: defaultRealmId });
+        // The channel's turn reads the answer, then Outlore stops before the turn ends.
+        yield* send(borderlands.threadId, "wait 5000");
+        yield* settle(borderlands.missionId, (detail) => detail.thread.state === "Underway");
+        const sql = yield* SqlClient.SqlClient;
+        const [marked] = yield* sql<{ count: number }>`
+          SELECT COUNT(*) AS count FROM quest_answers WHERE read_turn_id IS NOT NULL`;
+        expect(marked?.count).toBe(1);
+        return borderlands;
+      }).pipe(Effect.provide(open()));
+      yield* Effect.gen(function* () {
+        const unread = yield* readUnreadQuestAnswers(channel.threadId);
+        expect(unread.ids).toHaveLength(1);
+      }).pipe(Effect.provide(open()));
+    });
+  });
+
   it.live("marks read only the answers the 12,000-character budget let through", () =>
     Effect.gen(function* () {
       const missions: Array<string> = [];
