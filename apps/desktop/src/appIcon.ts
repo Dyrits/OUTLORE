@@ -3,11 +3,14 @@ import type { Theme } from "../../app/src/foundation/themeName.ts";
 /** The icon file of each theme, in the desktop app's `assets`. */
 export const iconFiles = {
   catppuccin: "icon.png",
+  "deep-night": "icon.png",
   flexoki: "icon.png",
   iskios: "icon.png",
   mono: "icon.png",
   one: "icon.png",
+  parchment: "icon.png",
   "rose-pine": "icon.png",
+  tide: "icon.png",
   "tokyo-night": "icon.png",
 } as const satisfies Record<Theme, string>;
 

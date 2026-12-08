@@ -4,7 +4,7 @@ import type { Theme } from "./themeName";
 
 export type { Theme };
 
-/** The seven Classic themes offered in the Workshop, each with a light and a dark look (CHG-0868). */
+/** The ready-made themes offered in the Workshop, each with a light and a dark look (CHG-0868, CHG-0954). */
 export const themes = [
   "one",
   "iskios",
@@ -13,6 +13,9 @@ export const themes = [
   "rose-pine",
   "flexoki",
   "tokyo-night",
+  "deep-night",
+  "tide",
+  "parchment",
 ] as const satisfies ReadonlyArray<Theme>;
 
 // Fails to compile when a theme is named in `Theme` and missing from the list.
@@ -23,21 +26,27 @@ void everyThemeIsListed;
 const slugByClassic = {
   BlackAndWhite: "mono",
   Catppuccin: "catppuccin",
+  DeepNight: "deep-night",
   Flexoki: "flexoki",
   Iskios: "iskios",
   One: "one",
+  Parchment: "parchment",
   RosePine: "rose-pine",
+  Tide: "tide",
   TokyoNight: "tokyo-night",
 } as const satisfies Record<ClassicThemeName, Theme>;
 
 /** Maps each local theme slug to its contract Classic theme name. */
 const classicBySlug = {
   catppuccin: "Catppuccin",
+  "deep-night": "DeepNight",
   flexoki: "Flexoki",
   iskios: "Iskios",
   mono: "BlackAndWhite",
   one: "One",
+  parchment: "Parchment",
   "rose-pine": "RosePine",
+  tide: "Tide",
   "tokyo-night": "TokyoNight",
 } as const satisfies Record<Theme, ClassicThemeName>;
 

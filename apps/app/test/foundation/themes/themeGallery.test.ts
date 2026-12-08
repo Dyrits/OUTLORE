@@ -12,6 +12,9 @@ describe("listing the ready-made themes", () => {
       "Rosé Pine",
       "Flexoki",
       "Tokyo Night",
+      "Deep Night",
+      "Tide",
+      "Parchment",
     ]);
   });
 

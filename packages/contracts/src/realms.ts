@@ -20,7 +20,7 @@ export const RealmCrest = Schema.Struct({
 });
 export type RealmCrest = typeof RealmCrest.Type;
 
-/** The seven built-in / MIT-licensed Classic themes with official Light and Dark pairs (CHG-0868). */
+/** The ready-made themes, in the gallery's order, each with a Light and a Dark look (CHG-0868, CHG-0954). */
 export const ClassicThemeName = Schema.Literals([
   "One",
   "Iskios",
@@ -29,6 +29,9 @@ export const ClassicThemeName = Schema.Literals([
   "RosePine",
   "Flexoki",
   "TokyoNight",
+  "DeepNight",
+  "Tide",
+  "Parchment",
 ]);
 export type ClassicThemeName = typeof ClassicThemeName.Type;
 

@@ -41,6 +41,9 @@ describe("previewing the ready-made themes", () => {
       "RosePine",
       "Flexoki",
       "TokyoNight",
+      "DeepNight",
+      "Tide",
+      "Parchment",
     ]);
   });
 });

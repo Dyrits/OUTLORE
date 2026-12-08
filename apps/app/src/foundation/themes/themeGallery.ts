@@ -16,10 +16,13 @@ export type GalleryTheme = {
 const entries = {
   BlackAndWhite: { label: "Black & white", palettes: palettes.mono, style: sharedThemeStyle },
   Catppuccin: { label: "Catppuccin", palettes: palettes.catppuccin, style: sharedThemeStyle },
+  DeepNight: { label: "Deep Night", palettes: palettes["deep-night"], style: sharedThemeStyle },
   Flexoki: { label: "Flexoki", palettes: palettes.flexoki, style: sharedThemeStyle },
   Iskios: { label: "Iskios", palettes: palettes.iskios, style: sharedThemeStyle },
   One: { label: "One", palettes: palettes.one, style: sharedThemeStyle },
+  Parchment: { label: "Parchment", palettes: palettes.parchment, style: sharedThemeStyle },
   RosePine: { label: "Rosé Pine", palettes: palettes["rose-pine"], style: sharedThemeStyle },
+  Tide: { label: "Tide", palettes: palettes.tide, style: sharedThemeStyle },
   TokyoNight: { label: "Tokyo Night", palettes: palettes["tokyo-night"], style: sharedThemeStyle },
 } as const satisfies Record<ClassicThemeName, Omit<GalleryTheme, "name">>;
 
