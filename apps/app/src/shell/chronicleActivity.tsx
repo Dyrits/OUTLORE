@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { type ChronicleTarget, targetOf } from "../conversation/chronicleTarget";
 import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useRealms } from "../realms";
 import {
@@ -211,7 +211,7 @@ function FilterButton({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   content: { alignSelf: "stretch", gap: 16, maxWidth: 760, paddingHorizontal: 28, paddingVertical: 24, width: "100%" },
   conversation: { gap: 6 },
   conversationTitle: {

@@ -1,8 +1,8 @@
-import { fontSizes, fonts, makeThemedStyles, radii } from "../../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../../foundation/theme";
 import { handCursor } from "../../ui/pointer";
 
 /** Reactive styles for the Quick open modal and narrow phone sheet. */
-export const useQuickOpenStyles = makeThemedStyles((colors) => ({
+export const useQuickOpenStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   backdrop: { backgroundColor: colors.shadow, opacity: 0.45 },
   cancelButton: { paddingHorizontal: 10, paddingVertical: 6, ...handCursor },
   cancelText: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },

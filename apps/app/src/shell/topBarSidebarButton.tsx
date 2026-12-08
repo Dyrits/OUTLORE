@@ -2,7 +2,7 @@ import type { RealmCrest } from "@outlore/contracts";
 import { Pressable, Text, type ViewStyle } from "react-native";
 import { CrestView } from "../crest";
 import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
-import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { noDragRegion } from "./windowRegions";
 
 /** Sidebar toggle descriptor shown in the wide window's top bar. */
@@ -24,7 +24,7 @@ type Props = {
   readonly sidebar: TopBarSidebar;
 };
 
-const useButtonStyles = makeThemedStyles((colors) => ({
+const useButtonStyles = makeThemedStyles((colors, { fonts }) => ({
   badge: {
     color: colors.text,
     fontFamily: fonts.sans,

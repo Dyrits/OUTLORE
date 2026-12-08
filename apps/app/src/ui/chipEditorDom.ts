@@ -1,4 +1,4 @@
-import { radii } from "../foundation/theme";
+import type { ThemeStyle } from "../foundation/themeStyle";
 import { type Chip, triggerLengthOf, triggerOfEnd } from "./chipEditorTypes";
 import { chipIcons } from "./chips";
 
@@ -11,7 +11,7 @@ const SVG = "http://www.w3.org/2000/svg";
 export const chipPaint = { ink: "var(--outlore-accentText)", surface: "var(--outlore-accentSoft)" } as const;
 
 /** The chip as it sits in the text: not editable, so the caret moves across it and Backspace removes it whole. */
-export const chipElementOf = (chip: Chip) => {
+export const chipElementOf = (chip: Chip, radii: ThemeStyle["radii"]) => {
   const element = document.createElement("span");
   element.contentEditable = "false";
   element.dataset.token = chip.token;

@@ -1,9 +1,12 @@
 import { ScrollView, Text, View } from "react-native";
-import { fonts, useTheme } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 
 /** A frozen terminal block in the owner's message, backed by the same text the Companion receives. */
 export function TerminalMessage({ cwd, output }: { cwd: string; output: string }) {
-  const { colors } = useTheme();
+  const {
+    colors,
+    style: { fonts },
+  } = useTheme();
   return (
     <View
       accessibilityLabel="Terminal snapshot"

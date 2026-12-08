@@ -1,6 +1,6 @@
 import type { UsageBreakdown, UsageDimension, UsageFilter, UsageRecord } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { Count } from "../ui/count";
 import { handCursor, isHovered } from "../ui/pointer";
 import { ProviderMark } from "../ui/providerMarks";
@@ -168,7 +168,7 @@ export function RecordsTable({ hiddenCount, rows }: { hiddenCount: number; rows:
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   cell: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base },
   detail: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   empty: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md, paddingVertical: 12 },

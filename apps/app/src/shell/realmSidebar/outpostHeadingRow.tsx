@@ -1,7 +1,7 @@
 import type { MissionList, WorkspaceId } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
 import type { OutpostMark } from "../../foundation/outpostMark";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { StateIndicator } from "../../ui/stateMarks";
 import { OutpostDragSource } from "../questDrag";
@@ -27,7 +27,7 @@ type Props = {
   readonly outpost: ListedOutpost;
 };
 
-const useHeadingStyles = makeThemedStyles((colors) => ({
+const useHeadingStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   arrow: { alignItems: "center", borderRadius: radii.sm, height: 22, justifyContent: "center", width: 20 },
   arrowText: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
   heading: {

@@ -1,7 +1,7 @@
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 
 /** The look of the Workshop's Companions tab: its tabs, preset rows, and notes. */
-export const useCompanionStyles = makeThemedStyles((colors) => ({
+export const useCompanionStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   backups: { gap: 8, paddingTop: 8 },
   custom: { gap: 4 },
   customName: { color: colors.textSecondary, flexShrink: 0, fontSize: 13, fontWeight: "500", maxWidth: "50%" },

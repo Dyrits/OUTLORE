@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { allMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
-import { makeThemedStyles, outlineOf, radii } from "../foundation/theme";
+import { makeThemedStyles, outlineOf } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { OutpostDialog } from "../ui/outpostDialog";
 import { hasOutpostNameCollision } from "./outpostLabels";
@@ -174,8 +174,8 @@ export function OutpostRecoveryModal({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     column: { flex: 1, gap: 12, minWidth: 0 },
     columns: { flexDirection: "row", gap: 16 },

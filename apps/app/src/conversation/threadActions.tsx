@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { deletionQuestionOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
-import { makeThemedStyles, radii } from "../foundation/theme";
+import { makeThemedStyles } from "../foundation/theme";
 import { sendAnswersSwitchOf } from "./questAnswerRules";
 
 /** One confirmation names the entire subtree the owner is about to delete permanently. */
@@ -166,7 +166,7 @@ export function QuestAnswersMenuButton({ client, mission }: { client: ServiceCli
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
   menu: {
     backgroundColor: colors.surface,
     borderColor: colors.border,

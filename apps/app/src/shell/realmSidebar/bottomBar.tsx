@@ -1,6 +1,6 @@
 import { type ComponentRef, type ReactNode, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered, tooltipOf } from "../../ui/pointer";
 import { SettingsIcon } from "../../ui/settingsIcons";
 import { PanelIcon } from "../topBar";
@@ -23,7 +23,7 @@ export type BottomBarProps = {
 
 const barControlSize = 32;
 
-const useBottomBarStyles = makeThemedStyles((colors) => ({
+const useBottomBarStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   addLabel: {
     color: colors.textSecondary,
     fontFamily: fonts.sans,

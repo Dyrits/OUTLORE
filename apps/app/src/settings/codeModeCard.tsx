@@ -1,7 +1,7 @@
 import type { Settings, SettingsChange } from "@outlore/contracts";
 import { Text, View } from "react-native";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { ToggleRow } from "../ui/toggleRow";
 import { codeModeExplanation, codeModeLabel, codeModeStateOf, experimentalLabel } from "./codeMode";
 import { SettingsCard } from "./settingsParts";
@@ -31,7 +31,7 @@ export function CodeModeCard({ onSave, settings }: { onSave: (change: SettingsCh
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   explanation: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.base },
   switchRow: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 12 },
   tag: { backgroundColor: colors.controlActive, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 3 },

@@ -1,7 +1,7 @@
 import type { RealmActivity, RealmActivityRow, ThreadId } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
 import { agoOf } from "../../foundation/formatting";
-import { fontSizes, fonts, makeThemedStyles, radii, stateLabels } from "../../foundation/theme";
+import { fontSizes, makeThemedStyles, stateLabels } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { StateIndicator } from "../../ui/stateMarks";
 
@@ -13,7 +13,7 @@ export type ActivitySectionProps = {
   readonly selectedThreadId?: ThreadId | null;
 };
 
-const useActivityStyles = makeThemedStyles((colors) => ({
+const useActivityStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   badge: {
     alignItems: "center",
     backgroundColor: colors.controlActive,

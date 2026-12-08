@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, type StyleProp, View, type ViewStyle } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
 import { emblemPaths } from "../foundation/emblems";
-import { makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { makeThemedStyles, useTheme } from "../foundation/theme";
 import { errandIconPath } from "./composerIcons";
 
 // The icons at the right of a quest's header, after its title: Archive, Mark as done, a separator, the quest's panel.
@@ -290,7 +290,7 @@ export function FoldPaneButton({ label, onPress }: { label: string; onPress: () 
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
   needsOwnerDot: {
     borderColor: colors.page,
     borderRadius: radii.pill,

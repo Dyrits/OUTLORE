@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 
 /** One item in a sidebar tree inline menu. */
@@ -16,7 +16,7 @@ type Props = {
   readonly title?: string | undefined;
 };
 
-const useMenuStyles = makeThemedStyles((colors) => ({
+const useMenuStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   item: { borderRadius: radii.sm, paddingHorizontal: 8, paddingVertical: 4 },
   itemText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.xs },
   menu: {

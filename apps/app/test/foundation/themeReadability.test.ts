@@ -72,12 +72,17 @@ const failuresOf = (name: string, theme: DerivedTheme, accessibility: Accessibil
   for (const [ink, surfaces] of graphicPairs)
     for (const surface of surfaces)
       check(`${ink} on ${surface}`, theme.colors[ink], theme.colors[surface], graphicFloor);
-  const styles = controlStylesOf(theme.colors);
+  const styles = controlStylesOf(theme.colors, theme.style);
   check("chosen answer", styles.answerTextPrimary.color, styles.answerPrimary.backgroundColor, textFloor);
   if ("borderColor" in styles.answerPrimary) failures.push(`${name}: answerPrimary overrides edge border`);
   check("primary button", styles.buttonText.color, styles.button.backgroundColor, textFloor);
   check("primary button outline", styles.button.borderColor, theme.colors.page, graphicFloor);
-  check("send button outline", messageStylesOf(theme.colors).sendButton.borderColor, theme.colors.canvas, graphicFloor);
+  check(
+    "send button outline",
+    messageStylesOf(theme.colors, theme.style).sendButton.borderColor,
+    theme.colors.canvas,
+    graphicFloor,
+  );
   return failures;
 };
 

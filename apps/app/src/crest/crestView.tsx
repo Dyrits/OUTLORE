@@ -2,7 +2,7 @@ import type { RealmCrest } from "@outlore/contracts";
 import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { Emblem, isEmblemName } from "../foundation/emblems";
-import { makeThemedStyles, radii } from "../foundation/theme";
+import { makeThemedStyles } from "../foundation/theme";
 import { crestColorsOf, shieldPath } from "./crestRules";
 
 // Renders a Realm's Crest as a hue-colored SVG shield carrying a centered emblem (CHG-0866).
@@ -15,7 +15,7 @@ export type CrestViewProps = {
   readonly size?: number;
 };
 
-const useStyles = makeThemedStyles((colors) => ({
+const useStyles = makeThemedStyles((colors, { radii }) => ({
   activeRing: {
     borderColor: colors.accent,
     borderRadius: radii.pill,

@@ -1,14 +1,15 @@
 import type { Palette } from "./palettes";
-import { fontSizes, fonts, outlineOf, radii, round } from "./theme";
+import { fontSizes, outlineOf, roundOf } from "./theme";
+import type { ThemeStyle } from "./themeStyle";
 import { webStyleOf } from "./webStyle";
 
 /** Builds the shared look of controls from a reactive palette. */
-export const controlStylesOf = (colors: Palette) => {
-  const outline = outlineOf(colors);
+export const controlStylesOf = (colors: Palette, { fonts, outlineWidth, radii }: ThemeStyle) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     answer: {
       ...outline,
-      ...round,
+      ...roundOf(radii),
       backgroundColor: colors.control,
       paddingHorizontal: 12,
       paddingVertical: 5,
@@ -32,7 +33,7 @@ export const controlStylesOf = (colors: Palette) => {
       alignItems: "center",
       alignSelf: "flex-end",
       ...outline,
-      ...round,
+      ...roundOf(radii),
       backgroundColor: colors.accent,
       justifyContent: "center",
       paddingHorizontal: 14,
@@ -41,7 +42,7 @@ export const controlStylesOf = (colors: Palette) => {
     buttonDisabled: { opacity: 0.45 },
     buttonSecondary: {
       ...outline,
-      ...round,
+      ...roundOf(radii),
       backgroundColor: colors.control,
       paddingHorizontal: 12,
       paddingVertical: 6,
@@ -65,7 +66,7 @@ export const controlStylesOf = (colors: Palette) => {
     details: { backgroundColor: colors.surface, borderRadius: radii.md, gap: 4, padding: 10 },
     draft: { opacity: 0.7 },
     error: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.md },
-    failure: { ...outline, ...round, backgroundColor: colors.dangerSoft, gap: 6, padding: 12 },
+    failure: { ...outline, ...roundOf(radii), backgroundColor: colors.dangerSoft, gap: 6, padding: 12 },
     field: { gap: 5 },
     fieldName: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
     fields: { alignSelf: "stretch", gap: 14 },
@@ -76,7 +77,7 @@ export const controlStylesOf = (colors: Palette) => {
     inlineRow: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 12 },
     input: {
       ...outline,
-      ...round,
+      ...roundOf(radii),
       backgroundColor: colors.control,
       color: colors.text,
       fontFamily: fonts.sans,
@@ -132,7 +133,7 @@ export const controlStylesOf = (colors: Palette) => {
     menuItemText: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.md },
     menuList: {
       ...outline,
-      ...round,
+      ...roundOf(radii),
       backgroundColor: colors.canvas,
       left: 0,
       // A long list, such as OpenCode's models, scrolls inside the menu.
@@ -169,6 +170,6 @@ export const controlStylesOf = (colors: Palette) => {
     split: { flexDirection: "row", gap: 20 },
     title: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "500" },
     toggle: { alignItems: "center", flexDirection: "row", gap: 10, marginTop: 8 },
-    trimPanel: { ...outline, ...round, height: 420, padding: 8 },
+    trimPanel: { ...outline, ...roundOf(radii), height: 420, padding: 8 },
   } as const;
 };

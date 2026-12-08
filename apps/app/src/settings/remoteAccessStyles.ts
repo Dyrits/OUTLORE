@@ -1,7 +1,7 @@
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 
 /** The look of the Remote access card and its relay choice. */
-export const useRemoteAccessStyles = makeThemedStyles((colors) => ({
+export const useRemoteAccessStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   codeBox: {
     backgroundColor: colors.page,
     borderColor: colors.edge,

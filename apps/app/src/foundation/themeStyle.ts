@@ -27,7 +27,7 @@ export const sharedThemeStyle: ThemeStyle = {
 };
 
 /** The hairline control border drawn around boxes, cards, and buttons in the active palette. */
-export const outlineOf = (colors: Palette, outlineWidth: number = sharedThemeStyle.outlineWidth) =>
+export const outlineOf = (colors: Palette, outlineWidth: number) =>
   ({ borderColor: colors.edge, borderWidth: outlineWidth }) as const;
 
 /** The rounded corner of boxes, cards, and buttons. */

@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, outlineOf } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf } from "../foundation/theme";
 import { radioGroupKeysOf, radioTabStopOf } from "./radioKeys";
 
 /** One step on an ordered scale, such as effort: a line with a stop per option and the chosen one filled. */
@@ -52,8 +52,8 @@ export function Steps<T extends string>({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     knob: {
       ...outline,

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, roundOf, useTheme } from "../foundation/theme";
 import { SettingsIcon, type SettingsIconName } from "../ui/settingsIcons";
 import { SettingsRule } from "../ui/settingsRule";
 import { type SettingsSectionId, settingsSections } from "./settingsSections";
@@ -124,11 +124,11 @@ export function SettingsHeading({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     body: { gap: 12, paddingBottom: 16, paddingHorizontal: 18 },
-    card: { ...outline, ...round, backgroundColor: colors.canvas },
+    card: { ...outline, ...roundOf(radii), backgroundColor: colors.canvas },
     chevron: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: 22 },
     chip: {
       alignItems: "center",
@@ -163,7 +163,7 @@ const useLocalStyles = makeThemedStyles((colors) => {
       fontWeight: "700",
     },
     headLeft: { alignItems: "center", flexDirection: "row", flexGrow: 1, flexShrink: 1, gap: 12 },
-    menu: { ...outline, ...round, backgroundColor: colors.canvas, gap: 4, padding: 12, width: 210 },
+    menu: { ...outline, ...roundOf(radii), backgroundColor: colors.canvas, gap: 4, padding: 12, width: 210 },
     menuRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
     menuTitle: {
       color: colors.text,

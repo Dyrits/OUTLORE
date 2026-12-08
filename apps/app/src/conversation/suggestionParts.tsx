@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import type { Runner } from "../editors/runners";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, roundOf } from "../foundation/theme";
 
 // The pieces a suggestion card is built from (conversation panes): its frame, its rows, and the answer it sends.
 
@@ -39,16 +39,16 @@ export function ChoiceRow({
 }
 
 /** The styles of the card, shared with the two cards that draw it. */
-export const useSuggestionStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+export const useSuggestionStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
-    card: { ...outline, ...round, backgroundColor: colors.surface, gap: 10, padding: 14 },
+    card: { ...outline, ...roundOf(radii), backgroundColor: colors.surface, gap: 10, padding: 14 },
     change: { justifyContent: "center", paddingHorizontal: 12 },
     chip: { alignSelf: "flex-start" },
     chips: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
     choice: { gap: 6 },
     glyph: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "700", width: 22 },
-    list: { ...outline, ...round, backgroundColor: colors.edge, gap: 1, overflow: "hidden" },
+    list: { ...outline, ...roundOf(radii), backgroundColor: colors.edge, gap: 1, overflow: "hidden" },
     quote: { borderLeftColor: colors.edge, borderLeftWidth: 3, paddingLeft: 10 },
     row: { alignItems: "stretch", backgroundColor: colors.surface, flexDirection: "row" },
     rowMain: {

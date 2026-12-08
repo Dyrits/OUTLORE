@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { planLimitTextOf } from "../foundation/labels";
 import type { Palette } from "../foundation/palettes";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { ProviderMark } from "../ui/providerMarks";
 import { type DotLevel, planUsageOf, type RowLevel, type UsageRow } from "./planUsage";
@@ -139,7 +139,7 @@ export function PlanUsageDots({ client }: { client: ServiceClient }) {
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   badge: {
     borderColor: colors.ground,
     borderWidth: 2,

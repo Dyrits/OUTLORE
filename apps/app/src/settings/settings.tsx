@@ -8,7 +8,7 @@ import { messageOf, type ServiceClient } from "../foundation/client";
 import { HostMenuContext } from "../foundation/hostContext";
 import { useHasSidebar, useHasTopBar } from "../foundation/shellContext";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { localHostKey } from "../realms";
 import { SettingsRule } from "../ui/settingsRule";
@@ -240,7 +240,7 @@ export function SettingsScreen({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   back: { color: colors.highlight },
   content: { gap: 18, paddingHorizontal: 28, paddingVertical: 20 },
   error: { color: colors.highlight, fontFamily: fonts.sans, fontSize: fontSizes.md },

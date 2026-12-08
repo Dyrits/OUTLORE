@@ -1,8 +1,8 @@
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf } from "../foundation/theme";
 
 /** Layout and theme tokens for the outpost creation dialog. */
-export const useOutpostModalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+export const useOutpostModalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     backdrop: {
       alignItems: "center",

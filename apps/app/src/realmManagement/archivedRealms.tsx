@@ -4,7 +4,7 @@ import { Text, TextInput, View } from "react-native";
 import { CrestView } from "../crest";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { makeThemedStyles, outlineOf, radii, useTheme } from "../foundation/theme";
+import { makeThemedStyles, outlineOf, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { realmNameLimit } from "../realms";
 import { Button } from "../ui/button";
@@ -139,8 +139,8 @@ function ArchivedRealmRow({ client, realm }: { client: ServiceClient; realm: Rea
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     actions: { flexDirection: "row", gap: 8 },
     block: { gap: 10 },

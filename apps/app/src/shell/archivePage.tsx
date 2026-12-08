@@ -5,7 +5,7 @@ import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
 import { agoOf } from "../foundation/formatting";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { matchingArchivedOutpostsOf } from "../outposts/outpostArchive";
 import { OutpostRecoveryModal } from "../outposts/outpostRecoveryModal";
@@ -214,8 +214,8 @@ export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpe
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     content: { gap: 18, paddingHorizontal: 28, paddingVertical: 20 },
     day: { gap: 8 },

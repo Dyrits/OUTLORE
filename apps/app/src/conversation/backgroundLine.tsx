@@ -1,12 +1,12 @@
 import type { BackgroundTaskView } from "@outlore/contracts";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { makeThemedStyles, radii } from "../foundation/theme";
+import { makeThemedStyles } from "../foundation/theme";
 import { automaticRepliesLabelOf, backgroundSinceLabelOf, backgroundTaskDetailsOf } from "./backgroundRules";
 
 // Read-only `N automatic replies` line above a quest's message box while background commands run (Task 42).
 
-const useLineStyles = makeThemedStyles((colors) => ({
+const useLineStyles = makeThemedStyles((colors, { radii }) => ({
   box: {
     backgroundColor: colors.surface,
     borderColor: colors.border,

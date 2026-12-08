@@ -2,7 +2,7 @@ import type { Realm } from "@outlore/contracts";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { CrestView } from "../crest";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { handCursor } from "../ui/pointer";
 
 /** One Realm of the Workshop's list: its Crest and name, chosen by a press, with its drag grip and move buttons. */
@@ -61,7 +61,7 @@ export function RealmRow({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   choose: {
     alignItems: "center",
     borderRadius: radii.sm,

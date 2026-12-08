@@ -1,8 +1,8 @@
-import { fontSizes, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { handCursor } from "../ui/pointer";
 
 /** The styles of the reply lines and cards, which the card and the compact bar share. */
-export const useReplyLineStyles = makeThemedStyles((colors) => ({
+export const useReplyLineStyles = makeThemedStyles((colors, { radii }) => ({
   actionCard: { alignItems: "flex-start", flexDirection: "row", gap: 12 },
   actions: { alignItems: "center", flexDirection: "row", gap: 12 },
   compactBadge: { flexShrink: 0, fontSize: fontSizes.xs, fontWeight: "600" },

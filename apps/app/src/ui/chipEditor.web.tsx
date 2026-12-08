@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { spacedTranscriptOf } from "../dictation/dictation";
-import { fontSizes, fonts, useTheme } from "../foundation/theme";
+import { fontSizes, useTheme } from "../foundation/theme";
 import { bulkPasteLength, insertBulkText } from "./bulkPaste";
 import { chipElementOf, textAroundOf, textOf, triggerBeforeCaret } from "./chipEditorDom";
 import type { ChipEditorProps } from "./chipEditorTypes";
@@ -18,7 +18,10 @@ export function ChipEditor({
   placeholder,
   ref,
 }: ChipEditorProps) {
-  const { colors } = useTheme();
+  const {
+    colors,
+    style: { fonts, radii },
+  } = useTheme();
   const root = useRef<HTMLDivElement>(null);
   const [isEmpty, setIsEmpty] = useState(initialText === "");
   // The trigger as last read, kept because choosing from the list takes the focus and the caret with it.
@@ -58,7 +61,7 @@ export function ChipEditor({
       range.deleteContents();
       const after = document.createTextNode(" ");
       range.insertNode(after);
-      range.insertNode(chipElementOf(chip));
+      range.insertNode(chipElementOf(chip, radii));
       element.focus();
       const caret = document.createRange();
       caret.setStart(after, 1);

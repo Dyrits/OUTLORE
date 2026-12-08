@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, View, type ViewStyle } from "react-native";
-import { fonts, makeThemedStyles } from "../foundation/theme";
+import { makeThemedStyles } from "../foundation/theme";
 import { indentOf } from "./listRowRules";
 import { isHovered } from "./pointer";
 
@@ -95,7 +95,7 @@ const frame = {
   paddingVertical: 6,
 } satisfies ViewStyle;
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   action: { alignItems: "center", height: 18, justifyContent: "center", width: 18 },
   actionAtEnd: { marginLeft: "auto" },
   fold: { alignItems: "center", height: 20, justifyContent: "center", width: 14 },

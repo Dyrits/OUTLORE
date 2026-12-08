@@ -9,7 +9,7 @@ import { NewReplyCard } from "../../conversation/replyCard";
 import { messageOf, type ServiceClient } from "../../foundation/client";
 import { archivedMissions, listedMissions } from "../../foundation/queries";
 import { useStyles } from "../../foundation/styles";
-import { makeThemedStyles, radii, useTheme } from "../../foundation/theme";
+import { makeThemedStyles, useTheme } from "../../foundation/theme";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
 import { useChannelListing } from "../../realms";
 import { ClosePaneButton, ExpandPaneButton, FoldPaneButton, ShrinkPaneButton } from "../../ui/questHeaderButtons";
@@ -273,7 +273,7 @@ const local = StyleSheet.create({
   head: { alignItems: "center", flexDirection: "row", gap: 8, paddingBottom: 8 },
 });
 
-const useBackStyles = makeThemedStyles((colors) => ({
+const useBackStyles = makeThemedStyles((colors, { radii }) => ({
   control: { alignItems: "center", borderRadius: radii.sm, height: 28, justifyContent: "center", width: 28 },
   controlPressed: { backgroundColor: colors.controlHover },
 }));

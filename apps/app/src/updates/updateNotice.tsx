@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, Text } from "react-native";
 import { messageOf } from "../foundation/client";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { canCheckNow } from "../foundation/updateText";
 import { useAppUpdates } from "../foundation/useAppUpdates";
 import { type Dismissals, updateNoticeOf } from "./noticeRules";
@@ -103,7 +103,7 @@ export function UpdateNotice({ hasReleaseMismatch = false }: { hasReleaseMismatc
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   error: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   failure: { borderColor: colors.dangerText, borderWidth: 1 },
   failureText: { color: colors.dangerText },

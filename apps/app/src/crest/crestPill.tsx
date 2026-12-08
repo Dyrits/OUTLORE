@@ -2,7 +2,7 @@ import type { RealmCrest } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { isMobileApp } from "../foundation/browser/page";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { handCursor, isHovered } from "../ui/pointer";
 import { type CrestPillStyle, useCrestPillStyle } from "./crestPillPreference";
 import { crestLabelOf, crestTargetSize, phoneHitSlopOf } from "./crestPillRealms";
@@ -36,7 +36,7 @@ export type CrestPillProps = {
 
 const hitSlop = phoneHitSlopOf(isMobileApp);
 
-const useStyles = makeThemedStyles((colors) => ({
+const useStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   addButton: {
     alignItems: "center",
     backgroundColor: colors.control,

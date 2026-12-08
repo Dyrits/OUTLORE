@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useStyles } from "../foundation/styles";
-import { makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { makeThemedStyles, useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { handCursor } from "../ui/pointer";
 import { type CrestSearchEntry, crestMatchesOf, noCrestMessage, shuffledCrestOf } from "./crestSearch";
@@ -78,7 +78,7 @@ export function CrestGallery({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
   cell: {
     alignItems: "center",
     borderColor: "transparent",

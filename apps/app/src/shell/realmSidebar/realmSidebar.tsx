@@ -12,7 +12,7 @@ import { Pressable, ScrollView, type StyleProp, Text, View, type ViewStyle } fro
 import { CrestView } from "../../crest";
 import type { ServiceClient } from "../../foundation/client";
 import type { SidebarSide } from "../../foundation/sidebarPreferenceRules";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { checkboxSpacePropsOf } from "../panelList/checkboxKeys";
 import { quickOpenShortcutLabelOf, shortcutPlatformOf } from "../quickOpen";
@@ -68,7 +68,7 @@ export type RealmSidebarProps = {
   readonly usageSlot?: ReactNode;
 };
 
-const useSwitchStyles = makeThemedStyles((colors) => ({
+const useSwitchStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   body: { flex: 1, minHeight: 0 },
   bodyContent: { gap: 4, paddingBottom: 8, paddingHorizontal: 4 },
   switchBar: {
