@@ -40,17 +40,20 @@ const errandOf = (id: string, parentId: string) =>
     waitingCount: 0,
   });
 
-// The quest detail the phone reads, with the errands its quests still list.
-const detailOf = (id: string, errands: ReadonlyArray<string>) => ({
+// The quest detail the phone reads, with the errands its quests still list, archived ones among them.
+const detailOf = (id: string, errands: ReadonlyArray<string>, archived: ReadonlyArray<string> = []) => ({
   mission: { id: MissionId.make(id), title: id, topThreadId: ThreadId.make(`top-${id}`) },
-  threads: errands.map((errand) => errandOf(errand, `top-${id}`)),
+  threads: [
+    ...errands.map((errand) => errandOf(errand, `top-${id}`)),
+    ...archived.map((errand) => ({ ...errandOf(errand, `top-${id}`), isArchived: true })),
+  ],
 });
 
 const details = new Map(
-  [detailOf("quest-one", ["errand-one", "errand-two"]), detailOf("quest-borders", ["errand-three"])].map((entry) => [
-    `${entry.mission.id}`,
-    entry,
-  ]),
+  [
+    detailOf("quest-one", ["errand-one", "errand-two"], ["errand-old"]),
+    detailOf("quest-borders", ["errand-three"]),
+  ].map((entry) => [`${entry.mission.id}`, entry]),
 );
 
 // The listing, which names each quest's Outpost; the Borderlands' quest belongs to none.
@@ -137,6 +140,15 @@ describe("a quest opening on the errand its owner last opened in it", () => {
   it("opens on the quest itself when the view's errand is one the quest no longer lists, and drops it", async () => {
     const { mounted, openQuest, savedViewOf } = await mountViews(() =>
       saveOutpostView(outpostPlace, viewWithErrand({ "quest-one": "errand-gone" })),
+    );
+    await openQuest("quest-one", null);
+    expect(mounted.viewOf().location.openThread).toBeNull();
+    expect(savedViewOf(outpostPlace).errandByQuest).toEqual({});
+  });
+
+  it("opens on the quest itself when the view's errand is archived", async () => {
+    const { mounted, openQuest, savedViewOf } = await mountViews(() =>
+      saveOutpostView(outpostPlace, viewWithErrand({ "quest-one": "errand-old" })),
     );
     await openQuest("quest-one", null);
     expect(mounted.viewOf().location.openThread).toBeNull();

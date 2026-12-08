@@ -81,7 +81,8 @@ export function usePhoneViews({
     steppedRef.current = { missionId: openMission, openCount };
     const errand = loadOutpostView(place).errandByQuest[`${openMission}`];
     if (errand === undefined) return;
-    if (!detail.threads.some((thread) => `${thread.id}` === errand)) return;
+    // An archived errand is still listed, and was put away: the quest itself opens instead.
+    if (!detail.threads.some((thread) => `${thread.id}` === errand && thread.isArchived !== true)) return;
     // The quest itself only stands in until the restored errand lands, so it is never recorded over it.
     recordedRef.current = `${place.outpostId}:${openMission}:${detail.mission.topThreadId}`;
     dispatch({ id: ThreadId.make(errand), missionId: openMission, type: "thread" });
