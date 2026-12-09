@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { CompanionPanel, CompanionPicker } from "../../src/editors/companionPicker";
 import { PresetEditor } from "../../src/editors/presetEditor";
-import { RunnerPickers } from "../../src/editors/runners";
+import { RunnerPickers } from "../../src/editors/runnerPickers";
 
 // The picker is drawn with react-native, which loads only on a device or in a browser; react-native-web renders the
 // same tree to static markup, and the drawn shapes of the provider marks are nothing this test reads.

@@ -1,6 +1,6 @@
 import { type MissionDetail, ThreadPermissionMode } from "@outlore/contracts";
 import { permissionModeLabels } from "../editors/permissionModes";
-import { RunnerPickers } from "../editors/runners";
+import { RunnerPickers } from "../editors/runnerPickers";
 import type { ServiceClient } from "../foundation/client";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Menu } from "../ui/pickers";

@@ -14,8 +14,8 @@ vi.mock("react-native-svg", () => ({ default: () => null, Path: () => null }));
 
 // The pickers stand in as markers of what they were given, so the layout is checked on its own: which picker sits
 // where, and whether the compact one is the selected tab's own.
-vi.mock("../../src/editors/runners", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../src/editors/runners")>();
+vi.mock("../../src/editors/runnerPickers", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/editors/runnerPickers")>();
   return {
     ...actual,
     RunnerPickers: (props: { isFullPanel?: boolean; isTabOpen?: boolean; value: Runner }) =>

@@ -2,7 +2,8 @@ import type { BackupCompanion, Realm, Settings, Tier } from "@outlore/contracts"
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BackupsEditor } from "../editors/backupsEditor";
-import { type Runner, RunnerPickers, useHarnesses } from "../editors/runners";
+import { RunnerPickers } from "../editors/runnerPickers";
+import { type Runner, useHarnesses } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";

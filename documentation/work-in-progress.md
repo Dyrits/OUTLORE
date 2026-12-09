@@ -1,5 +1,10 @@
 # Work in progress
 
+## Task 58, the editors' import cycle (0.3.1-Experimental) · 2026-12-09 · Built and tested on `worktree/task-58` (from `origin/main` `7e522c3a`, not stacked on pull request 36)
+
+CHG-0999: the preset chain rows draw `editors/runnerPanel.tsx` instead of `RunnerPickers`, which reached the Companion picker and so back to the preset editor; a test fails on any import cycle in `editors/`. The task's own plan (a move) would not have broken the cycle.
+The warning was seen on Metro's web server before the change and not after it; `bun run dev` itself was not run. For the owner: run `OUTLORE_DATA_DIR="$(mktemp -d)" bun run dev` and see no `Require cycle` line naming these files.
+
 ## Realm interface batches 4 and 5 (0.3.1-Experimental) · 2026-12-08 · Built, reviewed and tested; not seen on a live app
 
 CHG-0986 to CHG-0992: tasks 44 and 46 to 57, built on `iterate/realm-columns` with `main` merged in (starting revision `14a3c479`) and pushed to `claude/project-thread-6cu04u`, in [pull request 34](https://github.com/Dyrits/OUTLORE/pull/34) against `iterate/realm-columns`. The owner's 500 Crests are in, and the phone and narrow header carry the needs-you dot. Proofs: [batches 4 and 5](verification/2026-12-08-themes-and-crests.md), then [the dot and the Crests](verification/2026-12-08-dot-and-crests.md); overall not proven. Migration `0089_realm_gallery` is a breaking change that cannot be undone on a database it has run on.

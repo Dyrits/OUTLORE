@@ -1,7 +1,8 @@
 import type { HarnessList } from "@outlore/contracts";
 import { type ReactNode, useEffect } from "react";
 import { Pressable, View } from "react-native";
-import { type Runner, RunnerPickers } from "../editors/runners";
+import { RunnerPickers } from "../editors/runnerPickers";
+import type { Runner } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
 import { makeThemedStyles, useTheme } from "../foundation/theme";
 import { RowChevron } from "../ui/rowIcons";
