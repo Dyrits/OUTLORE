@@ -1,6 +1,6 @@
 # 58 · Optional: stop the development server's require cycle warning
 
-Status: **Proposed, awaiting the owner's approval.**
+Status: **Built** (CHG-0999), chosen by the owner on 2026-12-09. The move this task describes does not break the cycle: see Result.
 Optional cleanup of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Light**.
 Blocked by: None.
@@ -24,6 +24,12 @@ Specification line numbers are those of [the specification](../specifications.md
 ## Decisions already taken
 
 - A move only: no change of behaviour or style.
+
+## Result
+
+- Moving `RunnerPickers` alone leaves the cycle: `RunnerPickers` itself imports `companionPicker.tsx`. The preset chain rows draw it only as `isPanel`, which needs `CompanionBody` and nothing of the picker.
+- Built instead: `editors/useRunnerPicker.ts` (what the pickers decide with), `editors/runnerPanel.tsx` (the `isPanel` content, drawn by `presetChainRows.tsx`) and `editors/runnerPickers.tsx` (`RunnerPickers`, now using the hook); `editors/runners.ts` keeps `Runner` and `useHarnesses` for the other folders. The five callers of `RunnerPickers` and one test's mock import it from `runnerPickers`.
+- `test/scripts/editorImports.test.ts` fails on any import cycle among the files of `editors/`; it found exactly this one before the change.
 
 ## Do not touch
 

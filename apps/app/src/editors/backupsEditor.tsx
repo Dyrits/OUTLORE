@@ -7,7 +7,7 @@ import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { Fold, useOpenFold } from "../ui/fold";
 import { SortableItem } from "../ui/sortable";
 import { chainLabelOf } from "./presetChain";
-import { RunnerPickers } from "./runners";
+import { RunnerPickers } from "./runnerPickers";
 
 /** A bin: removes a backup. A line drawing in the sidebar's style, in the danger color. */
 function BinIcon({ color }: { color: string }) {

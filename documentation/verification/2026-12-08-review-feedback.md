@@ -112,6 +112,8 @@ env -u ELECTRON_RUN_AS_NODE node_modules/.bin/electron documentation/verificatio
 
 No mutation script covers a file these fixes touched, so the mutation scripts were not run again. F6 was also mutated (the draft dropped whatever the source) and both its tests failed. The four new test files and the five browser pages were run a second time by the same author and matched; no fresh-context reviewer reran them.
 
+`origin/main` then moved to `a86b6a1c` (pull request 37, task 58). It was merged into the branch, with conflicts only in the changelog and the work-in-progress file, and the merged tree was checked again: Biome exit 0, typecheck 7 of 7, 644 files and 5,350 tests passed with 28 skipped, both bundles export, and the five browser pages pass.
+
 Limits: the stand-in Claude Code cannot call a tool, so `questAnswersWake.test.ts` writes the errand's report as `report_result` records it. The answer is not rechecked when background work ends with no wake (a process that exits, a Stop, a harness change): the agreed rule posts no answer after a halt.
 
 ## Regressions

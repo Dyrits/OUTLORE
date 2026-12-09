@@ -1,22 +1,17 @@
-import type { AccountId, EffortChoice, HarnessList, HarnessName, ModelChoice } from "@outlore/contracts";
+import type { AccountId, EffortChoice, HarnessList, ModelChoice } from "@outlore/contracts";
 import type { ComponentProps, ReactElement } from "react";
 import { Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { effortName, harnessLabels, modelLabelOf } from "../foundation/formatting";
+import { effortName, modelLabelOf } from "../foundation/formatting";
 import { useStyles } from "../foundation/styles";
 import { Choice, Menu } from "../ui/pickers";
 import { Steps } from "../ui/steps";
-import { harnessNames, harnessOfAccount } from "./accountModels";
+import { harnessNames } from "./accountModels";
 import { CompanionBody } from "./companionBody";
 import { CompanionPanel, CompanionPicker } from "./companionPicker";
 import type { PresetChoice } from "./presets";
 import type { Runner } from "./runner";
-import { changedHarnessOf, companionOf, keptOptionsOf } from "./runnerChoices";
-import { effortsOf, useModelEfforts } from "./useModelEfforts";
-
-// The runner type and the harness list hook are defined in their own files; they are re-exported so other folders keep importing them from here.
-export type { Runner } from "./runner";
-export { useHarnesses } from "./useHarnesses";
+import { useRunnerPicker } from "./useRunnerPicker";
 
 /**
  * Pickers for a runner: harness, account when the harness has more than one, model, and effort. Choosing
@@ -73,51 +68,20 @@ export function RunnerPickers({
   value: Runner;
 }) {
   const styles = useStyles();
-  const harnessInfo = harnesses?.harnesses.find((candidate) => candidate.name === value.harness);
-  // The harness as the chosen account sees it: its models are that account's own.
-  const harness = harnessOfAccount(harnessInfo, value.accountId);
-  const models = harness?.models ?? [];
-  const accounts = harnessInfo?.accounts ?? [];
-  const accountIds = accounts.map((account) => account.id);
-  const harnessLabel = (name: HarnessName) => {
-    const problem = harnesses?.harnesses.find((candidate) => candidate.name === name)?.problem ?? null;
-    return problem === null ? harnessLabels[name] : `${harnessLabels[name]} (not installed)`;
-  };
-  const chooseHarness = (harness: HarnessName) => onChange(changedHarnessOf(harnesses, value, harness));
-  const chooseCompanion = (harness: HarnessName, accountId: AccountId | null, model: ModelChoice) =>
-    onChange(companionOf(harnesses, value, harness, accountId, model));
-  const chooseModel = (model: ModelChoice) => chooseCompanion(value.harness, value.accountId, model);
-  const effortOptions = effortsOf(useModelEfforts(client, harness, value), value.effort);
-  // A model that offers no level of effort has nothing to choose.
-  const isEffortChosen = effortOptions.length > 1;
-  const accountLabel = (id: AccountId | null) => {
-    const account = accounts.find((candidate) => candidate.id === id);
-    return account === undefined
-      ? "Removed account"
-      : account.signIn === "SignedOut"
-        ? `${account.label} (signed out)`
-        : account.label;
-  };
-  const accountOptions = keptOptionsOf(accountIds, value.accountId);
-  const isAccountChosen = isAccountShown && accountIds.length > 1;
-  const modelOptions = keptOptionsOf(
-    models.map((model) => model.id),
-    value.model,
-  );
+  const {
+    accountLabel,
+    accountOptions,
+    chooseHarness,
+    chooseModel,
+    effortOptions,
+    harnessLabel,
+    isAccountChosen,
+    isEffortChosen,
+    modelOptions,
+    models,
+    picker,
+  } = useRunnerPicker({ client, harnesses, isAccountShown, onChange, presetChoice, value });
   if (isCompact || isPanel || isFullPanel) {
-    const picker = {
-      accountId: value.accountId,
-      effort: value.effort,
-      effortOptions,
-      harness: value.harness,
-      harnesses,
-      isAccountShown,
-      model: value.model,
-      onEffort: (effort: EffortChoice) => onChange({ ...value, effort }),
-      onModel: chooseCompanion,
-      // A preset must never fall back to a primary-only change.
-      ...(presetChoice == null ? {} : { presetChoice }),
-    };
     // In a fold of the Companions tab, the picker's own content; in a composer, one button for the whole runner,
     // which opens that tab with harness tabs, a model search, and effort.
     if (isPanel) return <CompanionBody {...picker} />;

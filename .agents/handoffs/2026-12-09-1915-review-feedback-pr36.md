@@ -14,6 +14,7 @@ Bring the fixes of the open review findings to `main`. Done means pull request 3
 - **Built** (verified): the fixes of the superseded handoff, and CodeRabbit's seven findings and one nitpick on the pull request (CHG-1001), all of which held.
 - **Checks** (verified by running): Biome exit 0; typecheck 7 of 7; `bun run test` 643 files and 5,348 tests passed, 28 skipped; web and Android bundles export; 48 checks pass in Chromium. Details in [the proof](../../documentation/verification/2026-12-08-review-feedback.md).
 - **Publication**: at the time of writing the CHG-1001 commit is local. Check `git log origin/claude/review-fixes-1796828244..HEAD` before saying it is published.
+- **Main**: `origin/main` at `a86b6a1c` (pull request 37, task 58, merged) is merged into the branch; its two conflicts were in the changelog and `work-in-progress.md`.
 - **Not done**: any live run, two windows or computers, Android, a screen reader, a real Claude Code process; replies on the review comments; the owner checks 18#4768258995, 18#4768259064, 18#4769848057.
 
 ## Decisions
@@ -28,7 +29,7 @@ Bring the fixes of the open review findings to `main`. Done means pull request 3
 2. The owner's say on merging.
 3. The replies, after the merge.
 4. Split `harnessProcesses.ts`, `presetSession.test.ts` and `questAnswers.test.ts` (past 256 lines; none grew in CHG-1001).
-5. Change numbers: CHG-0999 is on the task 58 branch (pull request 37), CHG-1000 on `claude/project-thread-gsthbm`; the next free one is CHG-1002.
+5. Change numbers: CHG-1000 is on `claude/project-thread-gsthbm`, not yet merged; the next free one is CHG-1002.
 
 ## Open questions
 

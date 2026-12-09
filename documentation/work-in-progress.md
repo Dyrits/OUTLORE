@@ -12,7 +12,12 @@ For the owner:
 3. Accepted on 2026-12-09: every halt ends background work, not only Stop; each window's watch link coexists with the others.
 4. Not fixed, not in the plan: connector removal erases the Vault entry before marking the connector forgotten (`packages/service/src/work/connectorHandlers.ts:51-56`); three files grew past 256 lines (`harnessProcesses.ts`, `presetSession.test.ts`, `questAnswers.test.ts`).
 
-Next: tasks 58 and 59 (the only Proposed ones; 59 closes the Realm revision) when you approve them.
+Next: task 59 (the only Proposed one; it closes the Realm revision) when you approve it.
+
+## Task 58, the editors' import cycle (0.3.1-Experimental) · 2026-12-09 · Built and tested on `worktree/task-58` (from `origin/main` `7e522c3a`, not stacked on pull request 36)
+
+CHG-0999: the preset chain rows draw `editors/runnerPanel.tsx` instead of `RunnerPickers`, which reached the Companion picker and so back to the preset editor; a test fails on any import cycle in `editors/`. The task's own plan (a move) would not have broken the cycle.
+The warning was seen on Metro's web server before the change and not after it; `bun run dev` itself was not run. For the owner: run `OUTLORE_DATA_DIR="$(mktemp -d)" bun run dev` and see no `Require cycle` line naming these files.
 
 ## Realm interface batches 4 and 5 (0.3.1-Experimental) · 2026-12-08 · Built, reviewed and tested; not seen on a live app
 
