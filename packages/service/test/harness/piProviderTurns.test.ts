@@ -4,8 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Fiber } from "effect";
 import type { HarnessEvent } from "../../src/core/index.ts";
-import { makePiHarness } from "../../src/harness/pi.ts";
-import type { PiProvider } from "../../src/harness/piModels.ts";
+import { makePiHarness, type PiProvider } from "../../src/harness/index.ts";
 import { turnRequestOf } from "../fixtures/turns.ts";
 
 // Checks of the Pi harness (`makePiHarness`) against its stand-in, `piProviderFake.mjs` in turn mode: one kept

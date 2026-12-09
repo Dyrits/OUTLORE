@@ -3,7 +3,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { type AccountId, keyProviders } from "@outlore/contracts";
 import { Effect, Redacted } from "effect";
 import { forgetKeyEnvironment } from "../../src/harness/index.ts";
-import { AccountsRoot } from "../../src/work/accountsRoot.ts";
+import { AccountsRoot } from "../../src/work/index.ts";
 import { withClaude } from "../fixtures/claude.ts";
 import { call, read, sendTo, settle } from "../fixtures/service.ts";
 import { idleWith } from "../fixtures/standIns.ts";

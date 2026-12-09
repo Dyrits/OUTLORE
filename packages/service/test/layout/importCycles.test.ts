@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -22,8 +22,7 @@ const importsOf = (path: string) =>
     const specifier = statement.moduleSpecifier;
     if (specifier === void 0 || !ts.isStringLiteral(specifier) || isErased(statement)) return [];
     if (!specifier.text.startsWith(".")) return [];
-    const target = resolve(dirname(path), specifier.text);
-    return existsSync(target) ? [target] : [];
+    return [resolve(dirname(path), specifier.text)];
   });
 
 /** The groups of files that reach each other through their imports (Tarjan's strongly connected components). */
@@ -53,12 +52,17 @@ const cyclesOf = (graph: ReadonlyMap<string, ReadonlyArray<string>>) => {
 
 const graph = new Map(sources.map((path) => [path, importsOf(path)]));
 
-describe("the service's imports", () => {
+describe("checking the service's imports", () => {
   it("reads the files each file imports, so the graph is not empty", () => {
     expect(graph.get(join(sourceFolder, "work/threads.ts"))).toContain(join(sourceFolder, "work/turnRunner.ts"));
   });
 
-  it("form no cycle", () => {
+  // A specifier that is not a source file as written (`./x.js`, a folder) would end the walk there and hide a cycle.
+  it("reads every relative import as a source file", () => {
+    expect([...graph.values()].flat().filter((target) => !graph.has(target))).toEqual([]);
+  });
+
+  it("finds no cycle between files", () => {
     expect(cyclesOf(graph)).toEqual([]);
   });
 });

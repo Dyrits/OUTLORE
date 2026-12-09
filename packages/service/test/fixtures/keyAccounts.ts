@@ -4,7 +4,7 @@ import { Effect, Layer, Redacted } from "effect";
 import { Harness } from "../../src/core/index.ts";
 import { fakeHarnessLayer, type fakeHarnessToolsLayer } from "../../src/harness/index.ts";
 import { serviceLayer } from "../../src/index.ts";
-import { AccountsRoot } from "../../src/work/accountsRoot.ts";
+import { AccountsRoot } from "../../src/work/index.ts";
 import { call, temporary } from "./service.ts";
 import { fakeCustody } from "./vault.ts";
 

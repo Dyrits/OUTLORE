@@ -10,6 +10,8 @@ import { invalid } from "../core/index.ts";
 //
 // A quest is the row `m` of `missions`; its top thread is `top`, and the quest is being deleted when that thread is.
 // A thread of any depth is `t`. Callers whose tables carry other names pass them.
+//
+// The guard that keeps Chronicler's quest permanent sits here too: a leaf that titles, endings and deleting share.
 
 /**
  * What a quest is for: the owner's own, Chronicler's own (permanent, one global and one per outpost channel), or a
