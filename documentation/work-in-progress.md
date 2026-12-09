@@ -1,12 +1,24 @@
 # Work in progress
 
+## Review findings of pull requests 1 to 34 (0.3.1-Experimental) · 2026-12-09 · Fixed on top of `main`, tested and checked in Chromium; not seen on a live app
+
+CHG-0993 to CHG-0998: the 120 findings left open were checked (76 already addressed, 27 accepted, 6 adjusted, 8 declined, 3 checks for the owner) and the accepted ones fixed test-first on `origin/claude/review-fixes-1796828244`, rebased onto `main` at `7e522c3a`, in a pull request against `main` ([proof](verification/2026-12-08-review-feedback.md), overall not proven live). The owner's own `ba1236f6` and `1e443006` made some of the same fixes first and were kept.
+For the owner:
+
+1. The pull request's CodeRabbit review, and my replies on the review comments, which are shown to you before they are posted.
+2. Live checks: two windows on one pairing (a watch link no longer closes the other's connection); a Stop on a quest running a background command; the budget editor and its Back on a phone; the phone's chooser and the sidebar menus by keyboard; Android's cross-host Realm pick, Quick open's focus return, and the arrow keys then Enter (the three checks left to you).
+3. Accepted on 2026-12-09: every halt ends background work, not only Stop; each window's watch link coexists with the others.
+4. Not fixed, not in the plan: connector removal erases the Vault entry before marking the connector forgotten (`packages/service/src/work/connectorHandlers.ts:51-56`); three files grew past 256 lines (`harnessProcesses.ts`, `presetSession.test.ts`, `questAnswers.test.ts`).
+
+Next: tasks 58 and 59 (the only Proposed ones; 59 closes the Realm revision) when you approve them.
+
 ## Realm interface batches 4 and 5 (0.3.1-Experimental) · 2026-12-08 · Built, reviewed and tested; not seen on a live app
 
 CHG-0986 to CHG-0992: tasks 44 and 46 to 57, built on `iterate/realm-columns` with `main` merged in (starting revision `14a3c479`) and pushed to `claude/project-thread-6cu04u`, in [pull request 34](https://github.com/Dyrits/OUTLORE/pull/34) against `iterate/realm-columns`. The owner's 500 Crests are in, and the phone and narrow header carry the needs-you dot. Proofs: [batches 4 and 5](verification/2026-12-08-themes-and-crests.md), then [the dot and the Crests](verification/2026-12-08-dot-and-crests.md); overall not proven. Migration `0089_realm_gallery` is a breaking change that cannot be undone on a database it has run on.
 For the owner:
 
 1. The live checks of both proofs: the Crests and the dot on desktop and Android, and two paired computers.
-2. CodeRabbit's review of the pull request: its findings are not to be fixed until asked. To weigh before a release: a watch link counts as the device's connection (`remote/hostAuthentication.ts`, `remote/presence.ts`), so a second web window sharing the pairing and selecting another computer can close the first window's connection. Read in the code, not reproduced.
+2. CodeRabbit's review of pull request 34 (merged): its open findings and those of the earlier pull requests are fixed in the entry above; the watch link that closed another window's connection is fixed there too.
 3. Later: sort the themes and the Crests, after the next release.
 4. Decide: icon colors per theme on the desktop (not built).
 
