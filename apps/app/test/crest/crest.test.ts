@@ -12,16 +12,13 @@ import {
   useCrestPillStyle,
 } from "../../src/crest/crestPillPreference";
 import { crestLabelOf, crestPillRealmsOf, crestTargetSize, phoneHitSlopOf } from "../../src/crest/crestPillRealms";
-import { crestColorsOf, shieldPath, shuffleCrest } from "../../src/crest/crestRules";
-import { CrestView } from "../../src/crest/crestView";
-import { contrastOf } from "../../src/foundation/colorMix";
-import { emblemPaths, isEmblemName } from "../../src/foundation/emblems";
 import { ThemeProvider } from "../../src/foundation/themeContext";
 
 const sampleRealms: ReadonlyArray<CrestPillRealm> = [
-  { crest: { emblem: "compass", hue: 38 }, id: "iskios", isReachable: true, key: "local/iskios", name: "Iskios" },
-  { crest: { emblem: "castle", hue: 210 }, id: "work", isReachable: true, key: "local/work", name: "Work" },
-  { crest: { emblem: "anchor", hue: 145 }, id: "remote", isReachable: false, key: "lab/remote", name: "Remote Lab" },
+  { crest: { number: 6 }, id: "iskios", isReachable: true, key: "local/iskios", name: "Iskios" },
+  // A number no set holds, so Work draws its initial whatever the app's art contains.
+  { crest: { number: 987_654 }, id: "work", isReachable: true, key: "local/work", name: "Work" },
+  { crest: { number: 145 }, id: "remote", isReachable: false, key: "lab/remote", name: "Remote Lab" },
 ];
 
 const renderThemed = (element: ReturnType<typeof createElement>): string =>
@@ -39,54 +36,6 @@ function StyleProbe() {
   return createElement("span", null, useCrestPillStyle());
 }
 
-describe("shuffling Realm Crests and computing shield colors", () => {
-  it("shuffles to a valid emblem and hue with deterministic seeding", () => {
-    const seededFirst = shuffleCrest(0.25);
-    const seededAgain = shuffleCrest(0.25);
-    const seededOther = shuffleCrest(0.75);
-    expect(seededFirst).toEqual(seededAgain);
-    expect(seededFirst).not.toEqual(seededOther);
-    expect(isEmblemName(seededFirst.emblem)).toBe(true);
-    expect(seededFirst.hue).toBeGreaterThanOrEqual(0);
-    expect(seededFirst.hue).toBeLessThan(360);
-  });
-
-  it("keeps emblem ink at or above 4.5:1 WCAG contrast against the shield fill across twelve hues", () => {
-    for (let hue = 0; hue < 360; hue += 30) {
-      const { fill, ink, stroke } = crestColorsOf(hue);
-      expect(fill).toMatch(/^#[0-9a-f]{6}$/);
-      expect(ink).toMatch(/^#[0-9a-f]{6}$/);
-      expect(stroke).toMatch(/^#[0-9a-f]{6}$/);
-      expect(contrastOf(ink, fill)).toBeGreaterThanOrEqual(4.5);
-    }
-  });
-});
-
-describe("rendering CrestView", () => {
-  it("draws the shield plate in the hue colors with its centered emblem", () => {
-    const crest = { emblem: "crown", hue: 220 };
-    const { fill, ink, stroke } = crestColorsOf(crest.hue);
-    const markup = renderThemed(createElement(CrestView, { crest, isActive: true, size: 28 }));
-    expect(markup).toContain(`d="${shieldPath}"`);
-    expect(markup).toContain(`fill="${fill}"`);
-    expect(markup).toContain(`stroke="${stroke}"`);
-    expect(markup).toContain(`stroke="${ink}"`);
-    expect(markup).toContain(`d="${emblemPaths.crown[0]}"`);
-  });
-
-  it("falls back to the compass emblem when the stored emblem name is unknown or inherited", () => {
-    const markup = renderThemed(createElement(CrestView, { crest: { emblem: "constructor", hue: 90 } }));
-    expect(markup).toContain(`d="${emblemPaths.compass[0]}"`);
-  });
-
-  it("dims the shield when marked unreachable", () => {
-    const normal = renderThemed(createElement(CrestView, { crest: { emblem: "star", hue: 300 }, isDimmed: false }));
-    const dimmed = renderThemed(createElement(CrestView, { crest: { emblem: "star", hue: 300 }, isDimmed: true }));
-    expect(normal).not.toContain("r-opacity-");
-    expect(dimmed).toContain("r-opacity-");
-  });
-});
-
 describe("rendering CrestPill", () => {
   it("names unreachable Realms and expands touch targets to 44 points on a phone", () => {
     expect(crestTargetSize).toBe(24);
@@ -103,7 +52,7 @@ describe("rendering CrestPill", () => {
   it("includes the host name in Crest labels only when Realms span more than one host", () => {
     const singleHostCards = [
       {
-        crest: { emblem: "compass", hue: 38 },
+        crest: { number: 6 },
         hostId: "local",
         hostName: "Local",
         id: RealmId.make("iskios"),
@@ -114,7 +63,7 @@ describe("rendering CrestPill", () => {
         theme: { _tag: "Classic" as const, name: "Iskios" as const },
       },
       {
-        crest: { emblem: "castle", hue: 210 },
+        crest: { number: 210 },
         hostId: "local",
         hostName: "Local",
         id: RealmId.make("work"),
@@ -165,9 +114,13 @@ describe("rendering CrestPill", () => {
     expect(markup).toContain('aria-label="Work"');
     expect(markup).toContain('aria-label="Remote Lab (unreachable)"');
     expect(markup).toContain('aria-label="Add Realm"');
-    expect(markup).toContain(`d="${shieldPath}"`);
+    // Crests the app does not hold draw as their Realm's initial.
+    expect(markup).toContain(">W<");
     expect(markup).toContain('data-testid="crest-unreachable"');
-    expect(markup).toContain("r-opacity-");
+    // Dimming applies to the inner artwork only, so the ring around an unreachable Crest keeps its full contrast.
+    expect(markup).toMatch(
+      /aria-label="Remote Lab \(unreachable\)"[^>]*><div class="(?![^"]*r-opacity-)[^"]*r-borderWidth-[^"]*"[^>]*><div class="[^"]*r-opacity-/,
+    );
   });
 
   it("renders Realms as dots with active filled, inactive outlined, unreachable dimmed and marked, and hover handlers", () => {
@@ -183,7 +136,7 @@ describe("rendering CrestPill", () => {
     expect(markup).toContain('aria-label="Work"');
     expect(markup).toContain('aria-label="Remote Lab (unreachable)"');
     expect(markup).not.toContain('aria-label="Add Realm"');
-    expect(markup).not.toContain(`d="${shieldPath}"`);
+    expect(markup).not.toContain(">W<");
     expect(markup).toContain('data-testid="crest-unreachable"');
     expect(markup).toMatch(/aria-label="Iskios"[^>]*><div[^>]*r-backgroundColor-/);
     expect(markup).toMatch(/aria-label="Work"[^>]*><div(?![^>]*r-backgroundColor-)[^>]*r-borderWidth-/);

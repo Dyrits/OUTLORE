@@ -3,7 +3,7 @@ import { PanResponder, Pressable, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useIsRemoteHost } from "../foundation/hostContext";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, roundOf } from "../foundation/theme";
 import { rowResizeCursor as resizeCursor } from "../ui/pointer";
 import { TerminalPanel } from "./terminalPanel";
 import type { TerminalPanelHandle } from "./terminalPanelTypes";
@@ -156,10 +156,10 @@ export function InlineTerminal({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
-    card: { ...outline, ...round, backgroundColor: colors.surface, flex: 1, gap: 8, padding: 10 },
+    card: { ...outline, ...roundOf(radii), backgroundColor: colors.surface, flex: 1, gap: 8, padding: 10 },
     grip: { backgroundColor: colors.edge, borderRadius: radii.pill, height: 3, width: 36 },
     handle: { alignItems: "center", justifyContent: "center", marginBottom: -4, paddingVertical: 4 },
     head: { alignItems: "center", flexDirection: "row", gap: 10 },

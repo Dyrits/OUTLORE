@@ -19,8 +19,7 @@ import { invalid, notFound } from "../core/index.ts";
 type RealmRow = {
   readonly archivedAt: number | null;
   readonly createdAt: number;
-  readonly crestEmblem: string;
-  readonly crestHue: number;
+  readonly crestNumber: number;
   readonly defaultCompanionJson: string | null;
   readonly id: string;
   readonly look: RealmLook;
@@ -30,7 +29,7 @@ type RealmRow = {
   readonly themeJson: string;
 };
 
-const selectRealmColumns = `id, name, crest_hue AS crestHue, crest_emblem AS crestEmblem,
+const selectRealmColumns = `id, name, crest_number AS crestNumber,
   theme_json AS themeJson, look, position, default_companion_json AS defaultCompanionJson,
   presets_json AS presetsJson, archived_at AS archivedAt, created_at AS createdAt`;
 
@@ -45,7 +44,7 @@ const savedOrNull = <A>(raw: string | null, decode: (text: string) => Option.Opt
 const toRealm = (row: RealmRow): Realm => ({
   archivedAt: row.archivedAt,
   createdAt: row.createdAt,
-  crest: { emblem: row.crestEmblem, hue: row.crestHue },
+  crest: { number: row.crestNumber },
   defaultCompanion: savedOrNull(row.defaultCompanionJson, decodeTier),
   id: RealmId.make(row.id),
   look: row.look,
@@ -119,9 +118,9 @@ export const createRealm = Effect.fnUntraced(function* (given: typeof CreateReal
     SELECT COALESCE(MAX(position), -1) + 1 AS nextPosition FROM realms WHERE archived_at IS NULL`;
   const id = RealmId.make(randomUUID());
   yield* sql`INSERT INTO realms (
-    id, name, crest_hue, crest_emblem, theme_json, look, position, default_companion_json, presets_json, archived_at, created_at
+    id, name, crest_number, theme_json, look, position, default_companion_json, presets_json, archived_at, created_at
   ) VALUES (
-    ${id}, ${name}, ${given.crest.hue}, ${given.crest.emblem}, ${JSON.stringify(given.theme)},
+    ${id}, ${name}, ${given.crest.number}, ${JSON.stringify(given.theme)},
     ${given.look}, ${order?.nextPosition ?? 0}, NULL, NULL, NULL, ${now}
   )`;
   return yield* requireActiveRealm(id);
@@ -142,8 +141,7 @@ export const updateRealm = Effect.fnUntraced(function* (given: typeof UpdateReal
   const nextPresets = given.presets === undefined ? current.presets : given.presets;
   yield* sql`UPDATE realms SET
     name = ${nextName},
-    crest_hue = ${nextCrest.hue},
-    crest_emblem = ${nextCrest.emblem},
+    crest_number = ${nextCrest.number},
     theme_json = ${JSON.stringify(nextTheme)},
     look = ${nextLook},
     default_companion_json = ${nextDefaultCompanion === null ? null : JSON.stringify(nextDefaultCompanion)},

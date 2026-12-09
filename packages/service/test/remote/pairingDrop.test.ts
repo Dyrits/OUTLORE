@@ -41,17 +41,16 @@ const droppedPairing = (dropAt: DropPoint) =>
       const runInTransaction: RunWork = (work) => runWork(sql.withTransaction(work));
       let admitted = false;
       const server = createDeviceServer({
-        addSession: () => () => {},
         admitDevice: async () => {
           admitted = true;
           if (dropAt === "admission") server.left("client");
           return () => {};
         },
         announce: () => {},
-        answer: () => {},
         direct: null,
         isAccepting: () => true,
         onPath: () => {},
+        openScreen: () => ({ answer: () => {}, remove: () => {} }),
         run,
         runInTransaction,
       });

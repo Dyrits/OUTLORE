@@ -38,3 +38,9 @@ export const InboxView = Schema.Struct({
   rows: Schema.Array(InboxRow),
 });
 export type InboxView = typeof InboxView.Type;
+
+/**
+ * How many rows of an Inbox need the owner: all but the unread messages (CHG-0954). The count a Realm's Crest dot shows,
+ * whether the host counts it for a watch link or the app reads it from the selected host's Inbox (realm-workspaces, Batch 5).
+ */
+export const needsOwnerCountOf = (inbox: InboxView): number => inbox.rows.filter((row) => row.kind !== "Unread").length;

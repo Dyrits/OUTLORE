@@ -19,7 +19,7 @@ import {
 // Realm workspaces, acceptance 12: the readability pass holds the accent only to its own label, so under Increased
 // Contrast a mark on it takes onAccent, and an outline against another surface takes a token checked there.
 const theme = { _tag: "Classic", name: "Iskios" } as const;
-const accessibility = { increasedContrast: true, reduceTransparency: false } as const;
+const accessibility = { increasedContrast: true } as const;
 const { colors } = deriveTokens(theme, "Dark", "dark", accessibility);
 
 const markupOf = (child: ReactElement) =>

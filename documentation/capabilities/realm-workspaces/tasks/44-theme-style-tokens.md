@@ -1,6 +1,6 @@
 # 44 · Corner radii, outlines and fonts come from the theme
 
-Status: **Proposed, awaiting the owner's approval.**
+Status: **Approved** (CHG-0986).
 Batch 4 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Balanced**.
 Blocked by: None. Schedule when no other app task is running.

@@ -1,8 +1,9 @@
 import type { Palette } from "./palettes";
-import { fontSizes, fonts, radii } from "./theme";
+import { fontSizes } from "./theme";
+import type { ThemeStyle } from "./themeStyle";
 
 /** Builds the shared look of the quest tree and quest page layout from a reactive palette. */
-export const treeStylesOf = (colors: Palette) =>
+export const treeStylesOf = (colors: Palette, { fonts, radii }: ThemeStyle) =>
   ({
     missionRowMain: { gap: 2 },
     questButtonPressed: { backgroundColor: colors.sidebar },

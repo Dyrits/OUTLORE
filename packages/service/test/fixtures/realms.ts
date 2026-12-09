@@ -4,15 +4,18 @@ import { SqlClient } from "effect/sql";
 import { createRealm, listArchivedRealms } from "../../src/work/realms.ts";
 import { call, open, settle } from "./service.ts";
 
-/** Creates an active Realm with the given name. */
-export const makeRealm = (name: string) =>
-  createRealm({
+/** Default CreateRealm request for tests that only need a named Realm. */
+export const createRealmRequestOf = (name: string) =>
+  ({
     _tag: "CreateRealm",
-    crest: { emblem: "shield", hue: 210 },
+    crest: { number: 21 },
     look: "Dark",
     name,
     theme: { _tag: "Classic", name: "TokyoNight" },
-  });
+  }) as const;
+
+/** Creates an active Realm with the given name. */
+export const makeRealm = (name: string) => createRealm(createRealmRequestOf(name));
 
 /** Asks to erase the archived Realm as the owner who sees its archive does. */
 export const eraseArchivedRealm = (realmId: RealmId) =>

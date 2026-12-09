@@ -1,7 +1,7 @@
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { CompanionPanel } from "../editors/companionPicker";
-import { makeThemedStyles, radii } from "../foundation/theme";
+import { makeThemedStyles } from "../foundation/theme";
 import type { RightPanel } from "../foundation/useRightPanel";
 import { EdgeResizer } from "./edgeResizer";
 import { isQuestTabOpen, panelAfterQuestIcon } from "./questTab";
@@ -131,7 +131,7 @@ export function useDetailsColumn(input: {
   };
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
   chroniclerMark: { color: colors.accentText },
   hidden: { display: "none" },
   noCompanion: { color: colors.textMuted, padding: 16 },

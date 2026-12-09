@@ -2,7 +2,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { useEffect, useRef, useState } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
 import { messageOf } from "../foundation/client";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { cameraAccessOf } from "./cameraAccess";
 import { scanStep, startScan } from "./qrScan";
@@ -92,7 +92,7 @@ export function QrScanner({ onCancel, onScanned }: QrScannerProps) {
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   aim: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   bottom: {
     backgroundColor: colors.sidebar,

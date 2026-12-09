@@ -41,7 +41,7 @@ const settledQuestion: Question = {
 describe("rendering settled choice answers", () => {
   it("paints chosen options and own-words answers with onAccent while unchosen options keep body text color", () => {
     const theme = { _tag: "Classic", name: "BlackAndWhite" } as const;
-    const accessibility = { increasedContrast: true, reduceTransparency: false } as const;
+    const accessibility = { increasedContrast: true } as const;
     const derived = deriveTokens(theme, "Dark", "dark", accessibility);
     const markup = renderToStaticMarkup(
       createElement(

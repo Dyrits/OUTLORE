@@ -4,7 +4,7 @@ import { BackupsEditor } from "../editors/backupsEditor";
 import { type Runner, RunnerPickers, useHarnesses } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
 import { tierStackOf, withoutTierStackOf, withTierStackOf } from "./realmPresetRules";
@@ -92,7 +92,7 @@ export function RealmPresetsCard({ client, realm }: { client: ServiceClient; rea
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   tier: { gap: 8, paddingVertical: 6 },
   tierName: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "700" },
 }));

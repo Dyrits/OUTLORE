@@ -1,8 +1,8 @@
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, roundOf } from "../foundation/theme";
 
 /** The look of the Providers section: cards, account rows, and status pills. */
-export const useProviderStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+export const useProviderStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     account: { alignItems: "center", flexDirection: "row", gap: 14, minHeight: 36 },
     accountBlock: { gap: 4 },
@@ -13,7 +13,7 @@ export const useProviderStyles = makeThemedStyles((colors) => {
     accounts: { borderColor: colors.edge, borderTopWidth: 1, gap: 6, paddingHorizontal: 16, paddingVertical: 12 },
     addInput: { minWidth: 180 },
     addRow: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 12, paddingTop: 4 },
-    card: { ...outline, ...round, backgroundColor: colors.canvas, overflow: "hidden" },
+    card: { ...outline, ...roundOf(radii), backgroundColor: colors.canvas, overflow: "hidden" },
     head: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 14, padding: 14 },
     intro: { alignItems: "flex-start", flexDirection: "row", gap: 16 },
     keyForm: { gap: 8, paddingTop: 4 },

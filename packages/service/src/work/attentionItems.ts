@@ -3,6 +3,7 @@ import {
   type InboxView,
   MessageId,
   MissionId,
+  needsOwnerCountOf,
   QuestionId,
   type RealmId,
   SuggestionId,
@@ -142,6 +143,5 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
 
 /** Counts how many items in one Realm need the owner right now, excluding Unread messages (used by Crest dots in task 53). */
 export const readNeedsOwnerCount = Effect.fnUntraced(function* (realmId: RealmId) {
-  const { rows } = yield* readInbox(realmId);
-  return rows.filter((row) => row.kind !== "Unread").length;
+  return needsOwnerCountOf(yield* readInbox(realmId));
 });

@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { ServiceClient } from "../foundation/client";
 import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { useRealms } from "../realms";
+import { hasAttentionOf, useRealms } from "../realms";
 import type { TopBarSidebar } from "./topBarSidebarButton";
 
 type Input = {
@@ -15,6 +15,13 @@ type Input = {
   readonly togglePin: () => void;
 };
 
+/** What the tucked toggle says: what waits in the Inbox, and that the Realm whose Crest it shows needs the owner. */
+export const tuckedSidebarLabelOf = (realmName: string, inboxCount: number, hasAttention: boolean): string => {
+  const waiting = inboxCount > 0 ? `, ${inboxCount} in Inbox` : "";
+  const attention = hasAttention ? `, ${realmName}, needs you` : "";
+  return `Show sidebar${waiting}${attention} (⌘B)`;
+};
+
 /** Computes the wide top bar's sidebar toggle button, carrying the Realm Crest and Inbox count while tucked. */
 export function useTuckedSidebarButton({
   client,
@@ -25,7 +32,8 @@ export function useTuckedSidebarButton({
   side,
   togglePin,
 }: Input): TopBarSidebar | undefined {
-  const { activeRealm, activeRealmId } = useRealms();
+  const { activeRealm, activeRealmId, needsOwner } = useRealms();
+  const hasAttention = hasAttentionOf(needsOwner, activeRealm);
   const { data: tuckedInbox } = useServiceQuery(
     client,
     isTucked ? { _tag: "ReadInbox", realmId: activeRealmId } : null,
@@ -35,13 +43,26 @@ export function useTuckedSidebarButton({
     if (isTucked) {
       return {
         crest: activeRealm.crest,
+        hasAttention,
         inboxCount: tuckedInboxCount,
         isPinned: false,
-        label: tuckedInboxCount > 0 ? `Show sidebar, ${tuckedInboxCount} in Inbox (⌘B)` : "Show sidebar (⌘B)",
+        label: tuckedSidebarLabelOf(activeRealm.name, tuckedInboxCount, hasAttention),
         onToggle: hotkeyAction,
+        realmName: activeRealm.name,
         side,
       };
     }
     return isOverlay ? { isPinned, onToggle: togglePin, side } : void 0;
-  }, [activeRealm.crest, hotkeyAction, isOverlay, isPinned, isTucked, side, togglePin, tuckedInboxCount]);
+  }, [
+    activeRealm.crest,
+    activeRealm.name,
+    hasAttention,
+    hotkeyAction,
+    isOverlay,
+    isPinned,
+    isTucked,
+    side,
+    togglePin,
+    tuckedInboxCount,
+  ]);
 }

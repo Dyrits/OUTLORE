@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { listedErrandsOf } from "../../conversation/errandRoster";
 import type { ServiceClient } from "../../foundation/client";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
 import type { Destination } from "../../quests/questMove";
 import { handCursor, isHovered } from "../../ui/pointer";
@@ -26,7 +26,7 @@ export type OutpostQuestRowProps = {
   readonly outposts: ReadonlyArray<{ readonly id: WorkspaceId; readonly name: string }>;
 };
 
-const useQuestRowStyles = makeThemedStyles((colors) => ({
+const useQuestRowStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   arrow: {
     alignItems: "center",
     borderRadius: radii.sm,

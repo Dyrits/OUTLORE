@@ -2,7 +2,7 @@ import type { MissionId, MissionList, MissionSummary, RealmId, ThreadId, Workspa
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../../foundation/client";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { MoveQuestModal } from "../../quests/moveQuestModal";
 import { type Destination, noOutpostDestination } from "../../quests/questMove";
 import { handCursor, isHovered } from "../../ui/pointer";
@@ -41,7 +41,7 @@ export type OutpostTreeProps = {
   readonly realmId: RealmId;
 };
 
-const useTreeStyles = makeThemedStyles((colors) => ({
+const useTreeStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   arrow: { alignItems: "center", borderRadius: radii.sm, height: 22, justifyContent: "center", width: 20 },
   arrowText: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
   divider: { backgroundColor: colors.edge, height: 1, marginHorizontal: 8, marginVertical: 6 },

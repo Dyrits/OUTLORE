@@ -10,6 +10,18 @@ export type CrestSearchEntry = {
 /** What the gallery says when a search matches no Crest. */
 export const noCrestMessage = "No Crest by that name.";
 
+/** What the gallery says when the app holds no Crest at all: each Realm then shows its initial. */
+export const noCrestSetMessage = "No Crests in this build yet.";
+
+/** What the gallery says in place of its grid, or null while some Crest matches. */
+export function crestGalleryNoticeOf(
+  entries: ReadonlyArray<CrestSearchEntry>,
+  matches: ReadonlyArray<CrestSearchEntry>,
+): string | null {
+  if (entries.length === 0) return noCrestSetMessage;
+  return matches.length === 0 ? noCrestMessage : null;
+}
+
 /** The Crests whose name, family or symbol holds every word of the query, ignoring case; an empty query keeps them all. */
 export function crestMatchesOf(
   entries: ReadonlyArray<CrestSearchEntry>,

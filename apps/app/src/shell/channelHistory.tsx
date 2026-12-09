@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { archivedMissions, listedMissions } from "../foundation/queries";
-import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useChannelListing } from "../realms";
 import { EmptyBoard } from "../ui/brand";
@@ -73,7 +73,7 @@ export function ChannelHistory({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   content: { gap: 22, paddingHorizontal: 8, paddingVertical: 12 },
   group: { gap: 2 },
   heading: {

@@ -1,6 +1,6 @@
 import { type HarnessName, harnessNames, type UsageDay } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { handCursor, tooltipOf } from "../ui/pointer";
 import { harnessColorOf } from "./usageColors";
 import { axisTextOf, metricNames, metricValueOf, type UsageMetric } from "./usageFormat";
@@ -107,7 +107,7 @@ export function UsageChart({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   axis: { height: plotHeight, width: axisWidth },
   axisText: {
     color: colors.textMuted,

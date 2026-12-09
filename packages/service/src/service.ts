@@ -53,6 +53,7 @@ import {
   planLimitsLayer,
   priceRefreshLayer,
   questMaintenanceLayer,
+  realmWatchLayer,
   ritualsLayer,
   ScratchRoot,
   startupCleanupLayer,
@@ -198,6 +199,8 @@ export const serviceLayer = (options: ServiceOptions) => {
           Layer.provide(sessionsLayer),
         ),
         sessionsLayer,
+        // What the devices that watch this host are told of its Realms (realm-workspaces, Batch 5).
+        realmWatchLayer.pipe(Layer.provide(sessionsLayer)),
         phoneLink,
         toolServerLayer.pipe(Layer.provide(phoneLink)),
       ),

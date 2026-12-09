@@ -45,7 +45,7 @@ export function ConnectingScreen({
   status,
 }: ConnectingScreenProps) {
   const styles = useAppStyles();
-  const { activeRealm, isUnreachable, realms, switchRealm } = useRealms();
+  const { activeRealm, hostFailures, isUnreachable, needsOwner, realms, switchRealm } = useRealms();
   const { open: openRealmCreation } = useRealmCreation();
   const headline = isUnreachable ? `${activeRealm.name}'s host is unreachable` : status.message;
 
@@ -92,7 +92,7 @@ export function ConnectingScreen({
               const target = realmCardOfKey(realms, key);
               if (target !== null) switchRealm(target);
             }}
-            realms={crestPillRealmsOf(realms)}
+            realms={crestPillRealmsOf(realms, { hostFailures, needsOwner })}
           />
         </View>
       )}

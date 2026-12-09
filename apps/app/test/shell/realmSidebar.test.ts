@@ -74,7 +74,7 @@ describe("wide RealmSidebar (task 26)", () => {
         null,
         createElement(RealmSidebar, {
           client: fakeClient,
-          crest: { emblem: "compass", hue: 38 },
+          crest: { number: 6 },
           hostName: "Mac Studio",
           inboxCount: 4,
           missions: [missionFixture("m1", "Fix sidebar", { id: "w1", name: "Outlore" }, 500)],

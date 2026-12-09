@@ -47,7 +47,10 @@ const failureOf = (failure: LinkFailure) =>
     message: failure.message,
   });
 
-/** The link settings both controller calls send: this desktop's release, local relay left to the origin. */
+/**
+ * The link settings both controller calls send: this desktop's release, local relay left to the origin. Whether a link
+ * makes a direct channel is the controller's rule (`resumeHost`): a watch link makes none.
+ */
 const linkOptionsOf = (config: RemoteSettings): LinkSettings => ({
   shouldAllowLocalRelay: isLocalOrigin(config.relayOrigin),
   ...(config.direct === null ? {} : { direct: config.direct }),
@@ -64,7 +67,7 @@ export const pairWithHost = Effect.fn("pairWithHost")(function* (code: string, d
 
 /**
  * Resumes a desktop link, retaining host frames until the loopback bridge listens. `shouldAcceptOtherRelease` keeps the link
- * to a host of another release, for the one that updates it.
+ * to a host of another release, for the one that updates it; `isWatching` opens a watch link, with no direct channel.
  */
 export const openHostChannel = Effect.fn("openHostChannel")(function* (hostId: string, options: ResumeOptions = {}) {
   const config = yield* RemoteConfig;

@@ -6,8 +6,8 @@ import { chooseSidebarMode, chooseSidebarSide, useSidebarPreference } from "../f
 import { type SidebarMode, type SidebarSide, sidebarModes, sidebarSides } from "../foundation/sidebarPreferenceRules";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
-import { realmKeyOf, useRealms } from "../realms";
-import { RealmAppearanceRows, useThemeUndo } from "../realms/appearance";
+import { useRealms } from "../realms";
+import { RealmAppearanceRows } from "../realms/appearance";
 import { Choice } from "../ui/pickers";
 import { SettingsRule } from "../ui/settingsRule";
 import { IslandRows } from "./islandRows";
@@ -23,8 +23,7 @@ const sidebarSideLabels = { left: "Left", right: "Right" } as const satisfies Re
 export function LookCard() {
   const styles = useStyles();
   const { look, realmTheme, setLook, setRealmTheme } = useTheme();
-  const { activeRealm, appearanceFailure } = useRealms();
-  const { canUndo, changeTheme, undo } = useThemeUndo(realmKeyOf(activeRealm), realmTheme, setRealmTheme);
+  const { appearanceFailure } = useRealms();
   const { mode, side } = useSidebarPreference();
   const crestPillStyle = useCrestPillStyle();
   const { layout } = useIslands();
@@ -36,14 +35,7 @@ export function LookCard() {
           {appearanceFailure}
         </Text>
       )}
-      <RealmAppearanceRows
-        canUndo={canUndo}
-        look={look}
-        onChangeLook={setLook}
-        onChangeTheme={changeTheme}
-        onUndo={undo}
-        theme={realmTheme}
-      />
+      <RealmAppearanceRows look={look} onChangeLook={setLook} onChangeTheme={setRealmTheme} theme={realmTheme} />
       <SettingsRule />
       <View style={local.row}>
         <Text style={[styles.body, local.label]}>Layout · floating islands on a canvas, or one flat frame</Text>

@@ -57,6 +57,13 @@ describe("handling a client hello", () => {
     expect(parseClientHello(asText({ ...resume, token: 5 })).ok).toBe(false);
   });
 
+  it("reads a resume hello that says it watches, and only with the value true", () => {
+    const watching = { ...resume, isWatching: true } as const;
+    expect(parseClientHello(encodeClientHello(watching))).toEqual({ ok: true, value: watching });
+    expect(parseClientHello(asText({ ...resume, isWatching: false })).ok).toBe(false);
+    expect(parseClientHello(asText({ ...resume, isWatching: "yes" })).ok).toBe(false);
+  });
+
   it("rejects a resume hello without a device id", () => {
     expect(parseClientHello(asText({ ...resume, deviceId: "" })).ok).toBe(false);
     expect(parseClientHello(asText({ t: "resume", token })).ok).toBe(false);

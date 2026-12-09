@@ -1,15 +1,16 @@
 import type { Palette } from "./palettes";
-import { fontSizes, fonts, outlineOf, radii, round } from "./theme";
+import { fontSizes, outlineOf, roundOf } from "./theme";
+import type { ThemeStyle } from "./themeStyle";
 import { webStyleOf } from "./webStyle";
 
 /** Builds the shared look of conversations from a reactive palette. */
-export const messageStylesOf = (colors: Palette) => {
-  const outline = outlineOf(colors);
+export const messageStylesOf = (colors: Palette, { fonts, outlineWidth, radii }: ThemeStyle) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     anchoredReplies: { marginTop: 6 },
     /** The small gold button at a card's top right corner that opens the quest it speaks of. */
     cardCornerButton: {
-      ...round,
+      ...roundOf(radii),
       alignItems: "center",
       backgroundColor: colors.cornerButton,
       height: 34,
@@ -89,7 +90,7 @@ export const messageStylesOf = (colors: Palette) => {
     /** A conversation card: a thin outline, with a background that tells who wrote it. */
     messageCard: {
       ...outline,
-      ...round,
+      ...roundOf(radii),
       flexShrink: 1,
       gap: 4,
       paddingHorizontal: 14,
@@ -125,7 +126,7 @@ export const messageStylesOf = (colors: Palette) => {
     },
     noticeMetadata: { columnGap: 8, flex: 1, flexWrap: "wrap", rowGap: 2 },
     question: {
-      ...round,
+      ...roundOf(radii),
       backgroundColor: colors.warningSoft,
       borderColor: colors.danger,
       borderWidth: 1,

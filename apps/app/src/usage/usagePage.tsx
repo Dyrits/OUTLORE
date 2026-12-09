@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Choice } from "../ui/pickers";
 import { BreakdownTable, BreakdownTabs, RecordsTable } from "./usageBreakdown";
@@ -151,7 +151,7 @@ export function UsageScreen({ client, isEmbedded = false }: { client: ServiceCli
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   caption: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },
   chart: { flex: 2, gap: 8, minWidth: 320 },
   chartTitle: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },

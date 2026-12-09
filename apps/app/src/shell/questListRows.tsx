@@ -8,12 +8,12 @@ import type {
   WorkspaceChoice,
 } from "@outlore/contracts";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { Emblem } from "../foundation/emblems";
 import { harnessLabels, modelLabelOf } from "../foundation/formatting";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, radii, stateLabels, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, stateLabels, useTheme } from "../foundation/theme";
 import { useEnding } from "../foundation/useEnding";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { EndingConfirmation } from "../quests/missionActions";
@@ -21,6 +21,8 @@ import { DeleteRitualButton, outpostArchivedNotice } from "../rituals/ritualCard
 import { nextRunLabelOf, scheduleLabelOf } from "../rituals/ritualLabels";
 import { isOutpostArchivedOf } from "../rituals/ritualRow";
 import { DeleteIcon } from "../ui/archiveButton";
+import { type ListAction, ListRow } from "../ui/listRow";
+import { indentOf } from "../ui/listRowRules";
 import { ArchiveIcon } from "../ui/questIcons";
 import { agoOf } from "./questRecency";
 import { questListRowsOf } from "./questTree";
@@ -49,7 +51,7 @@ function QuestLine({
   model: MissionSummary["model"];
   now: number;
   /** The quest's archive (or delete) button at the row's end; null on an errand's row. */
-  onArchive: { isBusy: boolean; isEmpty: boolean; label: string; press: () => void } | null;
+  onArchive: (Omit<ListAction, "children"> & { isEmpty: boolean }) | null;
   onOpen: () => void;
   onToggle: (() => void) | null;
   state: ThreadState | MissionState;
@@ -59,33 +61,24 @@ function QuestLine({
   const local = useLocalStyles();
   const tone = stateTones[state];
   return (
-    <Pressable
-      accessibilityLabel={title}
-      accessibilityRole="button"
+    <ListRow
+      action={
+        onArchive === null || isArchived
+          ? null
+          : {
+              ...onArchive,
+              children: onArchive.isEmpty ? (
+                <DeleteIcon color={colors.textMuted} />
+              ) : (
+                <ArchiveIcon color={colors.textMuted} />
+              ),
+            }
+      }
+      depth={depth}
+      fold={{ isOpen, onToggle }}
+      label={title}
       onPress={onOpen}
-      style={(pressed: { pressed: boolean; hovered?: boolean }) => [
-        local.line,
-        { paddingLeft: 4 + depth * 18 },
-        (pressed.pressed || pressed.hovered) && local.lineHovered,
-      ]}
     >
-      {onToggle === null ? (
-        <View style={local.fold} />
-      ) : (
-        <Pressable
-          accessibilityLabel={`${isOpen ? "Collapse" : "Expand"} ${title}`}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: isOpen }}
-          hitSlop={6}
-          onPress={(event) => {
-            event.stopPropagation();
-            onToggle();
-          }}
-          style={local.fold}
-        >
-          <Text style={[local.foldMark, isOpen && local.foldMarkOpen]}>›</Text>
-        </Pressable>
-      )}
       <View accessibilityLabel={stateLabels[state]} style={[local.dot, { backgroundColor: tone.color }]} />
       <Text numberOfLines={1} style={local.title}>
         {title}
@@ -94,31 +87,14 @@ function QuestLine({
         {isArchived && "Archived · "}
         {harnessLabels[harness]} · {modelLabelOf(model)} · {agoOf(lastActivityAt, now)}
       </Text>
-      {onArchive !== null && !isArchived && (
-        <Pressable
-          accessibilityLabel={onArchive.label}
-          accessibilityRole="button"
-          disabled={onArchive.isBusy}
-          hitSlop={6}
-          onPress={(event) => {
-            event.stopPropagation();
-            onArchive.press();
-          }}
-          style={local.archive}
-        >
-          {onArchive.isEmpty ? <DeleteIcon color={colors.textMuted} /> : <ArchiveIcon color={colors.textMuted} />}
-        </Pressable>
-      )}
-    </Pressable>
+    </ListRow>
   );
 }
 
-/**
- * A Ritual's line on a list of an outpost's things (CHG-0616): the moon and its schedule, a dot while a run is
- * underway, dimmed while off, and its runs beneath it as errands. Its only mark is Delete, whose one confirmation
- * names what is lost; a Ritual archives nothing.
- */
-function RitualLine({
+/** A Ritual's line on a list of an outpost's things (CHG-0616), with its runs beneath it as errands. */
+// It shows the moon and its schedule, a dot while a run is underway, dimmed while off. Its only mark is Delete, whose
+// one confirmation names what is lost; a Ritual archives nothing. Exported for its test, which draws it with runs read.
+export function RitualLine({
   client,
   collapsed,
   isOutpostArchived,
@@ -151,15 +127,14 @@ function RitualLine({
   if (ritual === null) return null;
   return (
     <>
-      <Pressable
-        accessibilityLabel={mission.title}
-        accessibilityRole="button"
+      <ListRow
+        action={{
+          children: <DeleteIcon color={colors.textMuted} />,
+          label: `Delete ${mission.title}`,
+          onPress: () => setIsDeleting(true),
+        }}
+        label={mission.title}
         onPress={() => onOpen(mission.id)}
-        style={(pressed: { pressed: boolean; hovered?: boolean }) => [
-          local.line,
-          { paddingLeft: 4 },
-          (pressed.pressed || pressed.hovered) && local.lineHovered,
-        ]}
       >
         <View style={local.ritualMoon}>
           <Emblem name="moon" size={14} tint={colors.highlight} />
@@ -176,25 +151,13 @@ function RitualLine({
             {agoOf(mission.lastActivityAt, now)}
           </Text>
         </View>
-        <Pressable
-          accessibilityLabel={`Delete ${mission.title}`}
-          accessibilityRole="button"
-          hitSlop={6}
-          onPress={(event) => {
-            event.stopPropagation();
-            setIsDeleting(true);
-          }}
-          style={local.archive}
-        >
-          <DeleteIcon color={colors.textMuted} />
-        </Pressable>
-      </Pressable>
+      </ListRow>
       {isDeleting && (
-        <View style={{ paddingLeft: 22 }}>
+        <View style={{ paddingLeft: indentOf(1) }}>
           <DeleteRitualButton client={client} onError={setError} ritualId={ritual.id} title={mission.title} />
         </View>
       )}
-      {isOutpostArchived && <Text style={[local.meta, { paddingLeft: 22 }]}>{outpostArchivedNotice}</Text>}
+      {isOutpostArchived && <Text style={[local.meta, { paddingLeft: indentOf(1) }]}>{outpostArchivedNotice}</Text>}
       {questListRowsOf(mission, threads, collapsed, shouldShowAgentThreads)
         // The Ritual's own row is drawn above; only its runs' errand rows follow beneath it.
         .flatMap(({ depth, hasChildren, id, thread }) =>
@@ -284,10 +247,10 @@ export function QuestTreeLines({
           onArchive={
             row.thread === null
               ? {
-                  isBusy: ending.isBusy,
+                  isDisabled: ending.isBusy,
                   isEmpty: mission.isEmpty,
                   label: `${mission.isEmpty ? "Delete" : "Archive"} ${mission.title}`,
-                  press: () => ending.start("Archived"),
+                  onPress: () => ending.start("Archived"),
                 }
               : null
           }
@@ -304,24 +267,9 @@ export function QuestTreeLines({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
-  archive: { alignItems: "center", height: 18, justifyContent: "center", width: 18 },
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   dot: { borderRadius: radii.pill, height: 8, width: 8 },
   error: { color: colors.dangerText },
-  fold: { alignItems: "center", height: 20, justifyContent: "center", width: 14 },
-  foldMark: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: 16, lineHeight: 18 },
-  foldMarkOpen: { transform: [{ rotate: "90deg" }] },
-  line: {
-    alignItems: "center",
-    borderBottomColor: colors.border,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 36,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-  },
-  lineHovered: { backgroundColor: colors.controlHover },
   meta: { color: colors.textMuted, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   // A Ritual's line: the moon in the quest's state-dot place, its dot while a run is underway, dimmed while off.
   ritualMoon: { alignItems: "center", height: 20, justifyContent: "center", width: 20 },

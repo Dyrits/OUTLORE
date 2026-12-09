@@ -1,12 +1,11 @@
-import {
-  defaultRealmCrest,
-  defaultRealmId,
-  defaultRealmLook,
-  defaultRealmName,
-  defaultRealmTheme,
-} from "@outlore/contracts";
+import { defaultRealmId, defaultRealmLook, defaultRealmName, defaultRealmTheme } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
+
+// The drawn Crest Iskios was seeded with before Crests came from the owner's set (ADR 0035); 0089 drops both columns.
+// Kept as literals so this migration writes exactly what it always wrote.
+const seededCrestHue = 38;
+const seededCrestEmblem = "compass";
 
 /** Schema migrations for top-level Realm workspaces, host-side Pins, and Realm scopes (ADR 0030, Batch 2). */
 export const realmStoreMigrations = {
@@ -34,8 +33,8 @@ export const realmStoreMigrations = {
     ) VALUES (
       ${defaultRealmId},
       ${defaultRealmName},
-      ${defaultRealmCrest.hue},
-      ${defaultRealmCrest.emblem},
+      ${seededCrestHue},
+      ${seededCrestEmblem},
       ${JSON.stringify(defaultRealmTheme)},
       ${defaultRealmLook},
       0,

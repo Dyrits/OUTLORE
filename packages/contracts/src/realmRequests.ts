@@ -10,6 +10,7 @@ import {
   RealmLook,
   RealmName,
   RealmTheme,
+  RealmWatchView,
 } from "./realms.ts";
 import { StatusRow } from "./statusRows.ts";
 import { MissionState } from "./suggestions.ts";
@@ -97,6 +98,12 @@ export const SearchErrands = Schema.TaggedStruct("SearchErrands", {
   search: Schema.String,
 });
 
+/**
+ * Turns the session that asks into a watch session (realm-workspaces, Batch 5, ADR 0034): it is answered with every
+ * active Realm's card and needs-you count, then sent only RealmWatch frames when that differs, and may ask nothing else.
+ */
+export const WatchRealms = Schema.TaggedStruct("WatchRealms", {});
+
 /** Every Realm and Pin request, spread into the main Request union. */
 export const realmRequests = [
   ListRealms,
@@ -112,6 +119,7 @@ export const realmRequests = [
   ReadRealmActivity,
   ReadStatusRows,
   SearchErrands,
+  WatchRealms,
 ] as const;
 
 /** Result schemas for every Realm and Pin request, spread into Results. */
@@ -129,4 +137,5 @@ export const realmResults = {
   RestoreRealm: Realm,
   SearchErrands: Schema.Array(ErrandMatch),
   UpdateRealm: Realm,
+  WatchRealms: RealmWatchView,
 } as const;

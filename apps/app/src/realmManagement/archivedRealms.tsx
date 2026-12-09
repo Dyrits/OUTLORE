@@ -1,10 +1,10 @@
 import type { Realm } from "@outlore/contracts";
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
-import { CrestView } from "../crest";
+import { CrestArtView } from "../crest";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { makeThemedStyles, outlineOf, radii, useTheme } from "../foundation/theme";
+import { makeThemedStyles, outlineOf, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { realmNameLimit } from "../realms";
 import { Button } from "../ui/button";
@@ -74,7 +74,7 @@ function ArchivedRealmRow({ client, realm }: { client: ServiceClient; realm: Rea
   return (
     <View style={local.realm}>
       <View style={local.head}>
-        <CrestView crest={realm.crest} isDimmed size={28} />
+        <CrestArtView isDimmed name={realm.name} number={realm.crest.number} size={28} />
         <View style={styles.flex}>
           <Text style={styles.body}>{realm.name}</Text>
           <Text style={styles.muted}>
@@ -139,8 +139,8 @@ function ArchivedRealmRow({ client, realm }: { client: ServiceClient; realm: Rea
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     actions: { flexDirection: "row", gap: 8 },
     block: { gap: 10 },

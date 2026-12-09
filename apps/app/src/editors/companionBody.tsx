@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { effortName, harnessLabels, modelLabelOf } from "../foundation/formatting";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, roundOf, useTheme } from "../foundation/theme";
 import { EffortBar } from "../ui/effortBar";
 import { modelsMatching } from "../ui/modelSearch";
 import { ProviderMark } from "../ui/providerMarks";
@@ -148,8 +148,8 @@ export function CompanionBody(props: CompanionBodyProps) {
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     dimmed: { opacity: 0.45 },
     empty: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md, padding: 10 },
@@ -161,7 +161,7 @@ const useLocalStyles = makeThemedStyles((colors) => {
     list: { flexGrow: 0, maxHeight: 320 },
     search: {
       ...outline,
-      ...round,
+      ...roundOf(radii),
       backgroundColor: colors.control,
       color: colors.text,
       fontFamily: fonts.sans,

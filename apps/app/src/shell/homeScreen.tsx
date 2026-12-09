@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useOpenInStartingRealm, useStartEmptyQuest } from "../realms";
 import { Button } from "../ui/button";
 
@@ -35,7 +35,7 @@ export function HomeScreen({ client, onOpen }: { client: ServiceClient; onOpen: 
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   page: { alignItems: "center", backgroundColor: colors.page, flex: 1, gap: 14, justifyContent: "center", padding: 28 },
   title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md },
 }));

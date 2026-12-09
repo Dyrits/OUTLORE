@@ -2,7 +2,7 @@ import type { PairingCode } from "@outlore/contracts";
 import { Text, View } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { pairingQrOf } from "./pairingQr";
 import { codeLifeOf, pairingHelp, pairingSecrecyNotice } from "./remoteAccess";
@@ -86,7 +86,7 @@ function LinkRow({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   box: {
     backgroundColor: colors.page,
     borderColor: colors.edge,

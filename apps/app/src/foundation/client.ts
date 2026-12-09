@@ -1,8 +1,7 @@
 import {
   ClientFrameJson,
-  draftAfter,
   isQueryTag,
-  PhoneCall,
+  type PhoneCall,
   type Request,
   type RequestTag,
   type ResultOf,
@@ -13,8 +12,9 @@ import {
 import { Schema } from "effect";
 import type { DesktopBridge } from "./desktopBridge";
 import { advanceHostLink, initialHostLink } from "./hostStatus";
-import { hostEndpointOf, linkFailureOf, retryDelayOf } from "./hosts";
+import { type HostLinkKind, hostEndpointOf, linkFailureOf, retryDelayOf } from "./hosts";
 import { RequestSharing, requestKeyOf } from "./requestSharing";
+import { ServerFrames } from "./serverFrames";
 import { type OpenTransport, socketTransport, type Transport } from "./transport";
 
 export { RequestFailed } from "./requestSharing";
@@ -26,7 +26,6 @@ declare global {
 }
 
 const decodeFrame = Schema.decodeUnknownSync(ServerFrameJson);
-const isPhoneCall = Schema.is(PhoneCall);
 
 /** One connection to the local service, or through it to a paired host: requests with replies, and change announcements. */
 export class ServiceClient {
@@ -37,13 +36,10 @@ export class ServiceClient {
   private link = initialHostLink;
   /** The requests in flight and the changes' listeners, with equal queries shared so each runs once (idle traffic). */
   private readonly sharing = new RequestSharing();
-  /** The reply each thread is writing, as far as this connection has been told: appended frames continue it. */
-  private readonly drafts = new Map<string, string>();
-  private readonly draftListeners = new Set<(threadId: string, text: string) => void>();
-  private readonly terminalListeners = new Set<(frame: TerminalData | TerminalExit) => void>();
+  /** What the service sends besides answers: changes, replies being written, shells and phone calls. */
+  private readonly frames = new ServerFrames(this.sharing);
   private readonly failureListeners = new Set<() => void>();
   private readonly openListeners = new Set<() => void>();
-  private readonly phoneCallListeners = new Set<(call: PhoneCall) => void>();
 
   private constructor(
     private readonly openTransport: OpenTransport,
@@ -52,14 +48,14 @@ export class ServiceClient {
   ) {}
 
   /**
-   * Connects to the local service, or to a paired host's service through it. `isForUpdate` connects to a host of another
-   * release, for the two requests that update it (app-updates).
+   * Connects to the local service, or to a paired host's service through it. An `update` link connects to a host of
+   * another release, for the two requests that update it (app-updates); a `watch` link only watches its Realms.
    */
-  static async connect(hostId: string | null = null, isForUpdate = false): Promise<ServiceClient> {
+  static async connect(hostId: string | null = null, kind: HostLinkKind = "full"): Promise<ServiceClient> {
     if (window.outlore === undefined) return Promise.reject(new Error("Open Outlore through the desktop app."));
     const endpoint = await window.outlore.endpoint();
     return ServiceClient.connectThrough(
-      socketTransport(hostId === null ? endpoint : hostEndpointOf(endpoint, hostId, isForUpdate)),
+      socketTransport(hostId === null ? endpoint : hostEndpointOf(endpoint, hostId, kind)),
       hostId,
     );
   }
@@ -139,8 +135,7 @@ export class ServiceClient {
         onClose: (code, reason) => {
           if (this.attempt === socket) this.attempt = null;
           // What a dropped link was told of replies in progress is not carried over: the next link starts with the text so far.
-          for (const threadId of this.drafts.keys()) for (const listener of this.draftListeners) listener(threadId, "");
-          this.drafts.clear();
+          this.frames.dropDrafts();
           const failure = linkFailureOf(code, reason);
           if (failure !== null) this.setFailure(failure);
           this.link = advanceHostLink(this.link, { code, type: "close" });
@@ -176,35 +171,12 @@ export class ServiceClient {
         onText: (data) => {
           this.link = advanceHostLink(this.link, { type: "message" });
           this.setFailure(null);
-          this.receive(data);
+          this.frames.receive(decodeFrame(data));
         },
       });
       socket = transport;
       this.attempt = transport;
     });
-  }
-
-  private receive(data: unknown) {
-    const frame = decodeFrame(data);
-    if (isPhoneCall(frame)) {
-      for (const listener of this.phoneCallListeners) listener(frame);
-      return;
-    }
-    if (frame._tag === "Changed") return this.sharing.notify(frame.topics);
-    if (frame._tag === "Draft") {
-      // A frame that continues text this connection does not hold is a missed one: the whole text comes again soon.
-      const text = draftAfter(this.drafts.get(frame.threadId) ?? "", frame);
-      if (text === null) return;
-      if (text === "") this.drafts.delete(frame.threadId);
-      else this.drafts.set(frame.threadId, text);
-      for (const listener of this.draftListeners) listener(frame.threadId, text);
-      return;
-    }
-    if (frame._tag === "TerminalData" || frame._tag === "TerminalExit") {
-      for (const listener of this.terminalListeners) listener(frame);
-      return;
-    }
-    this.sharing.answer(frame);
   }
 
   /**
@@ -217,13 +189,12 @@ export class ServiceClient {
 
   /** The reply a thread is writing as far as this connection has been told; empty when it writes none. */
   draftOf(threadId: string) {
-    return this.drafts.get(threadId) ?? "";
+    return this.frames.draftOf(threadId);
   }
 
   /** Calls the listener with each thread's reply in progress, whole each time; empty text ends it. */
   subscribeDrafts(listener: (threadId: string, text: string) => void) {
-    this.draftListeners.add(listener);
-    return () => this.draftListeners.delete(listener);
+    return this.frames.subscribeDrafts(listener);
   }
 
   /** Calls the listener each time the link opens, the first time and after each reconnect (phone-control). */
@@ -234,14 +205,12 @@ export class ServiceClient {
 
   /** Calls the listener with each tool call the host sends this phone (phone-control). */
   subscribePhoneCalls(listener: (call: PhoneCall) => void) {
-    this.phoneCallListeners.add(listener);
-    return () => void this.phoneCallListeners.delete(listener);
+    return this.frames.subscribePhoneCalls(listener);
   }
 
   /** Calls the listener with each open shell's output and exit, whichever screen it runs on. */
   subscribeTerminals(listener: (frame: TerminalData | TerminalExit) => void) {
-    this.terminalListeners.add(listener);
-    return () => this.terminalListeners.delete(listener);
+    return this.frames.subscribeTerminals(listener);
   }
 
   request<R extends Request>(request: R): Promise<ResultOf<R["_tag"]>> {

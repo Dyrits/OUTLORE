@@ -5,7 +5,7 @@ import { BackupsEditor } from "../editors/backupsEditor";
 import { useHarnesses } from "../editors/runners";
 import { useOwnBackups } from "../editors/useOwnBackups";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 
 /**
@@ -40,7 +40,7 @@ export function ThreadBackups({ client, threadId }: { client: ServiceClient; thr
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   backups: { gap: 8, paddingTop: 8 },
   error: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   note: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },

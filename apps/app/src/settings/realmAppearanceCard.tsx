@@ -5,7 +5,7 @@ import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
 import { useRealms } from "../realms";
-import { RealmAppearanceRows, useThemeUndo } from "../realms/appearance";
+import { RealmAppearanceRows } from "../realms/appearance";
 import { SettingsRule } from "../ui/settingsRule";
 import { SettingsCard } from "./settingsParts";
 import { useSentValue } from "./useSentValue";
@@ -19,7 +19,7 @@ export function RealmAppearanceCard({ client, realm }: { client: ServiceClient; 
   const isActive = realm.id === activeRealmId;
   const update = (change: { readonly look?: RealmLook; readonly theme?: RealmTheme }) =>
     client.request({ _tag: "UpdateRealm", realmId: realm.id, ...change });
-  // Another Realm's editor edits from the theme last sent, as its Undo remembers it, while the host still shows the old.
+  // Another Realm's card shows the theme last sent while the host still shows the old.
   const sentTheme = useSentValue(realm.theme, (theme: RealmTheme) => update({ theme }));
   // The Realm you are in shows its choices before the host confirms them, as the Look card does.
   const look = isActive ? activeLook : realm.look;
@@ -30,7 +30,6 @@ export function RealmAppearanceCard({ client, realm }: { client: ServiceClient; 
     update({ look }).catch((reason) => setError(messageOf(reason)));
   };
   const changeTheme = (theme: RealmTheme) => (isActive ? updateActiveTheme(theme) : sentTheme.save(theme));
-  const themeUndo = useThemeUndo(realm.id, theme, changeTheme);
   const failure = error ?? sentTheme.error ?? (isActive ? appearanceFailure : null);
   return (
     <SettingsCard
@@ -43,14 +42,7 @@ export function RealmAppearanceCard({ client, realm }: { client: ServiceClient; 
           {failure}
         </Text>
       )}
-      <RealmAppearanceRows
-        canUndo={themeUndo.canUndo}
-        look={look}
-        onChangeLook={changeLook}
-        onChangeTheme={themeUndo.changeTheme}
-        onUndo={themeUndo.undo}
-        theme={theme}
-      />
+      <RealmAppearanceRows look={look} onChangeLook={changeLook} onChangeTheme={changeTheme} theme={theme} />
       <SettingsRule />
       <Text style={styles.muted}>
         {isActive

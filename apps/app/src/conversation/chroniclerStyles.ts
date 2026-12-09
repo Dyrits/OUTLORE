@@ -1,7 +1,7 @@
-import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 
 /** Styles shared by the Chronicler conversation shell, header, and chat pane. */
-export const useChroniclerStyles = makeThemedStyles((colors) => ({
+export const useChroniclerStyles = makeThemedStyles((colors, { fonts }) => ({
   body: { flex: 1 },
   chat: { flex: 1, gap: 8 },
   empty: { alignItems: "center", flex: 1, gap: 8, justifyContent: "center", paddingHorizontal: 24 },

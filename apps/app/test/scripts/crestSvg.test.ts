@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CrestSvgError, cleanCrestSvg } from "../../scripts/crestSvg";
+import { CrestSvgError, cleanCrestSvg, crestSvgPartsOf } from "../../scripts/crestSvg";
 
 // Hand-written samples: no artwork of the owner's set is in the repository (decision record 0035).
 const sample = `<?xml version="1.0"?>
@@ -153,5 +153,21 @@ describe("refusing an SVG", () => {
   it("refuses a file that is not one svg element", () => {
     expect(failureOf("<g/>")).toContain("one svg element");
     expect(failureOf("<svg/><svg/>")).toContain("one svg element");
+  });
+});
+
+describe("reading the parts of a cleaned Crest", () => {
+  it("lists its elements and ids", () => {
+    const { elements, ids } = crestSvgPartsOf(cleanCrestSvg(sample, 7));
+    expect(new Set(elements)).toEqual(
+      new Set(["svg", "defs", "linearGradient", "stop", "clipPath", "circle", "g", "path"]),
+    );
+    expect(ids).toEqual(["c7-fill", "c7-clip"]);
+  });
+
+  it("refuses what the import refuses", () => {
+    expect(() => crestSvgPartsOf("<svg><script/></svg>")).toThrow(CrestSvgError);
+    expect(() => crestSvgPartsOf('<svg><path id="a"/><path id="a"/></svg>')).toThrow("declared twice");
+    expect(() => crestSvgPartsOf('<svg><path fill="url(#elsewhere)"/></svg>')).toThrow("does not declare");
   });
 });

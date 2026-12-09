@@ -11,3 +11,4 @@ export {
   HostPresence as RemoteState,
   hostPresenceLayer as remoteStateLayer,
 } from "./presence.ts";
+export { openScreen } from "./screens.ts";

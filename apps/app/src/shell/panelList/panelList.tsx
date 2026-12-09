@@ -3,16 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { agoOf } from "../../foundation/formatting";
-import {
-  fontSizes,
-  fonts,
-  makeThemedStyles,
-  outlineOf,
-  radii,
-  round,
-  stateLabels,
-  useTheme,
-} from "../../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, roundOf, stateLabels, useTheme } from "../../foundation/theme";
 import { Button } from "../../ui/button";
 import { FoldChevron } from "../../ui/foldChevron";
 import { handCursor, isHovered, tooltipOf } from "../../ui/pointer";
@@ -205,10 +196,10 @@ function Row({
   );
 }
 
-const usePanelListStyles = makeThemedStyles((colors) => {
+const usePanelListStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
   const text = { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md };
   const muted = { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm };
-  const field = { ...outlineOf(colors), ...round, backgroundColor: colors.control };
+  const field = { ...outlineOf(colors, outlineWidth), ...roundOf(radii), backgroundColor: colors.control };
   return {
     bar: { flexDirection: "row", gap: 6, paddingHorizontal: 8, paddingVertical: 6 },
     check: { ...text, width: 14 },

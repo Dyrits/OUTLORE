@@ -1,8 +1,8 @@
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf } from "../foundation/theme";
 
 /** The look shared by the dialogs about updates. */
-export const useUpdateModalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+export const useUpdateModalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     backdrop: {
       alignItems: "center",

@@ -7,7 +7,7 @@ import {
   sandboxNoteOf,
 } from "../editors/permissionModes";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { Choice } from "../ui/pickers";
 import { SettingsCard } from "./settingsParts";
 
@@ -62,7 +62,7 @@ export function PermissionModeCard({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   chevron: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: 22 },
   row: { alignItems: "center", flexDirection: "row", gap: 12 },
   rowTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },

@@ -1,19 +1,23 @@
 import type { RealmCrest } from "@outlore/contracts";
-import { Pressable, Text, type ViewStyle } from "react-native";
-import { CrestView } from "../crest";
+import { Pressable, Text, View, type ViewStyle } from "react-native";
+import { AttentionMark, CrestArtView } from "../crest";
 import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
-import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { noDragRegion } from "./windowRegions";
 
 /** Sidebar toggle descriptor shown in the wide window's top bar. */
 export type TopBarSidebar = {
   /** Shown on the tucked toggle below 1400 px beside the sidebar icon (task 26). */
   readonly crest?: RealmCrest | undefined;
+  /** Whether the Realm of that Crest needs the owner, marked by a dot on it (realm-workspaces, Batch 5). */
+  readonly hasAttention?: boolean | undefined;
   /** Shown beside the Crest on the tucked toggle when items wait in the Inbox. */
   readonly inboxCount?: number | undefined;
   readonly isPinned: boolean;
   readonly label?: string | undefined;
   readonly onToggle: () => void;
+  /** The current Realm's name, drawn as its initial when the app holds no art for its Crest. */
+  readonly realmName?: string | undefined;
   readonly side: SidebarSide;
 };
 
@@ -24,7 +28,7 @@ type Props = {
   readonly sidebar: TopBarSidebar;
 };
 
-const useButtonStyles = makeThemedStyles((colors) => ({
+const useButtonStyles = makeThemedStyles((colors, { fonts }) => ({
   badge: {
     color: colors.text,
     fontFamily: fonts.sans,
@@ -56,7 +60,12 @@ export function TopBarSidebarButton({ activeStyle, baseStyle, icon, sidebar }: P
       ]}
     >
       {icon}
-      {sidebar.crest !== undefined && <CrestView crest={sidebar.crest} isActive size={16} />}
+      {sidebar.crest !== undefined && (
+        <View>
+          <CrestArtView isActive name={sidebar.realmName ?? ""} number={sidebar.crest.number} size={16} />
+          {sidebar.hasAttention === true && <AttentionMark place="small" />}
+        </View>
+      )}
       {(sidebar.inboxCount ?? 0) > 0 && <Text style={styles.badge}>{sidebar.inboxCount}</Text>}
     </Pressable>
   );

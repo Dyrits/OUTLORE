@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { BorderlandsConnectorsCard } from "./borderlandsConnectorsCard";
 import { CodeModeCard } from "./codeModeCard";
@@ -77,7 +77,7 @@ export function ConnectorsSection({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   section: { gap: 14 },
   tab: {
     borderColor: "transparent",

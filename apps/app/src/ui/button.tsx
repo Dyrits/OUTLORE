@@ -1,5 +1,5 @@
 import { Pressable, Text } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { handCursor } from "./pointer";
 
 /** A button: the accent fill for the main action, an outline for the others. */
@@ -32,7 +32,7 @@ export function Button({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   button: {
     alignItems: "center",
     borderRadius: radii.md,

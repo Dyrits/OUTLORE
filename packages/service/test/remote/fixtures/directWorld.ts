@@ -171,8 +171,11 @@ export const directWorld = Effect.gen(function* () {
       ),
     );
   });
-  /** Pairs, then opens a link; `linkRelease` makes the link's page run another release than the host (the update link). */
-  const pairedLink = Effect.fnUntraced(function* (options: { linkRelease?: string } = {}) {
+  /**
+   * Pairs, then opens a link; `linkRelease` makes the link's page run another release than the host (the update link),
+   * and `isWatching` opens a watch link (realm-workspaces, Batch 5).
+   */
+  const pairedLink = Effect.fnUntraced(function* (options: { isWatching?: boolean; linkRelease?: string } = {}) {
     yield* allowPairing;
     const code = ((yield* host({ _tag: "CreatePairingCode" })) as { code: string }).code;
     const hosts = createPairedHosts(memoryStorage());
@@ -183,6 +186,7 @@ export const directWorld = Effect.gen(function* () {
       shouldAllowLocalRelay: true,
     };
     const known = yield* Effect.promise(() => pairFromBrowser(code, "Firefox", hosts, page));
+    if (options.isWatching === true) return driven(openBrowserTransport(hosts, known.id, page, { isWatching: true }));
     if (options.linkRelease === void 0) return driven(openBrowserTransport(hosts, known.id, page));
     const other = { ...page, release: options.linkRelease };
     return driven(openBrowserTransport(hosts, known.id, other, { shouldAcceptOtherRelease: true }));

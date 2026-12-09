@@ -2,7 +2,7 @@ import type { HarnessList, Tier } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
 import { runnerSummaryOf } from "../foundation/formatting";
 import { countedOf } from "../foundation/labels";
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf } from "../foundation/theme";
 import { handCursor } from "../ui/pointer";
 import { ProviderMark } from "../ui/providerMarks";
 import { chainOf, chainPartsOf } from "./presetChain";
@@ -129,8 +129,8 @@ export function PresetChooser({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     addButton: {
       alignItems: "center",

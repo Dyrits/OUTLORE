@@ -1,12 +1,26 @@
 # Work in progress
 
-## Crest foundation (0.3.1-Experimental) · 2026-12-07 · Tasks 45 and 47 built and checked; task 46 waits for the owner's go-ahead
+## Realm interface batches 4 and 5 (0.3.1-Experimental) · 2026-12-08 · Built, reviewed and tested; not seen on a live app
 
-CHG-0981 and CHG-0982 on `iterate/realm-crests` (from `iterate/realm-channel` at `13c5ec0`, pull request 30; pull requests 29 and 30 are still in review): the import script and the Crest gallery of batch 4, as new files only, so they do not meet the files of the open pull requests ([proof](verification/2026-12-07-crest-foundation-wrap-up.md); the wrap-up review is applied, CHG-0983).
-The gallery takes `entries` and `renderCrest` as props because the generated index and the art view come with task 46; nothing uses it yet.
-Held back, with the reason: task 44 (about 90 app files, runs alone) and tasks 48 to 52 follow it; task 49 (migration `0089`) needs `0088` merged and changes the Realm contracts, store and sidebar files; batch 5 touches `serviceHandler.ts`, the Crest pill and the bottom bar, which pull requests 29 and 30 change.
-For the owner: the go-ahead to publish the 500 Crests in the public repository (task 46, cannot be undone), and the run of the script on the real set (`bun apps/app/scripts/importCrests.ts ~/Downloads/gild-500-crests "${TMPDIR:-/tmp}/crests"`), which this session could not reach; the one failing test of the suite here is a root-user artifact.
-Next: task 46 once both are done, then rebase on `main` when pull requests 29 and 30 merge and approve the rest of batch 4.
+CHG-0986 to CHG-0992: tasks 44 and 46 to 57, built on `iterate/realm-columns` with `main` merged in (starting revision `14a3c479`) and pushed to `claude/project-thread-6cu04u`, in [pull request 34](https://github.com/Dyrits/OUTLORE/pull/34) against `iterate/realm-columns`. The owner's 500 Crests are in, and the phone and narrow header carry the needs-you dot. Proofs: [batches 4 and 5](verification/2026-12-08-themes-and-crests.md), then [the dot and the Crests](verification/2026-12-08-dot-and-crests.md); overall not proven. Migration `0089_realm_gallery` is a breaking change that cannot be undone on a database it has run on.
+For the owner:
+
+1. The live checks of both proofs: the Crests and the dot on desktop and Android, and two paired computers.
+2. CodeRabbit's review of the pull request: its findings are not to be fixed until asked. To weigh before a release: a watch link counts as the device's connection (`remote/hostAuthentication.ts`, `remote/presence.ts`), so a second web window sharing the pairing and selecting another computer can close the first window's connection. Read in the code, not reproduced.
+3. Later: sort the themes and the Crests, after the next release.
+4. Decide: icon colors per theme on the desktop (not built).
+
+Batches 2 and 3 and tasks 45 and 47 are not on `main`: pull requests 29 to 31 were merged into each other and end on `iterate/realm-columns`.
+
+## Sidebar row anatomy, audit P5 (0.3.1-Experimental) · 2026-12-08 · Built, reviewed and tested on `worktree/row-anatomy` (starting revision `ca0b9844`); no live app or Android check
+
+CHG-0985: the History tab's quest, errand and Ritual rows use one row ([`ui/listRow.tsx`](../apps/app/src/ui/listRow.tsx)) that holds no button inside another ([proof](verification/2026-12-08-row-anatomy.md), overall not proven: see the two points below).
+For the owner:
+
+1. While an Archive or Delete is at work, the web no longer shades the row under that button, and on Android a tap on its icon would now do nothing instead of opening the quest. Keep that, or ask for the old behaviour back.
+2. Look at the History tab on the desktop and on a phone: fold, Archive, Delete a Ritual, open a row.
+
+Next: the pull request's review; CodeRabbit's findings are not to be fixed until the owner says so.
 
 ## Update fixes (0.3.1-Experimental) · 2026-12-04 · Built, tested and merged; the owner's real-device checks are pending
 
@@ -33,7 +47,7 @@ Batch 2 is on `iterate/realm-sidebar` (branched from `iterate/realm-columns` at 
 Batch 3 is built on `iterate/realm-channel` (branched from `iterate/realm-sidebar` at `7cee4e04`, not pushed; CHG-0979, CHG-0980): quest requests & settled channel answers (`0087_quest_answers`), channel Companion reading unread answers, `Question.reach`, `ReadChannelRequests`, channel request cards, `forward_message` (`0088_forwards`), forward choice card with `Keep it here`, forward marks, errand choices redirected to parent quest, read-only wide errands, live Claude Code `2.1.330` background-task probe ([probe record](verification/2026-12-07-claude-background-tasks.md)), execution seam + in-memory `BackgroundWork` registry keeping quests `Waiting` and holding channel answers until background work finishes, `Background work was abandoned.` on idle close or harness change, and the read-only `N automatic replies` line above quest composers.
 Checked by tests and by the three commands, recorded in the [batch 3 verification record](verification/2026-12-07-outpost-main-conversation.md): 7-workspace `bun run typecheck`, `bunx biome check .` (6 warnings and 1 info, all pre-existing), and `bun run test` (598 files and 5,027 tests passed, 4 files and 31 tests skipped) all pass. No agent ran the live app or `bun run package`.
 For the owner: the live checks in the [batch 1](verification/2026-12-05-three-columns.md), [batch 2](verification/2026-12-06-realm-sidebar-and-inbox.md), and [batch 3](verification/2026-12-07-outpost-main-conversation.md) verification records (on throwaway data with `OUTLORE_DATA_DIR="$(mktemp -d)" bun run dev`), plus `bun run package` and its launch check, then acceptance and approval to push `iterate/realm-channel` and start batches 4 and 5.
-Next: batches 4 and 5 as the blueprint orders them (4: the theme gallery and Crests; 5: attention dots from other paired hosts). Their 16 tasks stay Proposed until the owner approves them.
+Batches 4 and 5 are the first entry of this file.
 
 ## Live development server (0.3.1-Experimental) · 2026-12-04 · built, proved with a hidden window, and run by the owner
 
@@ -527,7 +541,6 @@ CHG-0571 (window review pending): a quest's Messages tab is **Missives**; a repl
 ## Conversation panes · 2026-11-20 · desktop revision
 
 The desktop build (CHG-0565 to CHG-0567) is integrated on `main`; CHG-0570 repairs a development store that left the panes blank. The [verification note](verification/2026-11-19-conversation-panes.md) records the automated checks and the blocked window check. The [Chronicle follow-up](capabilities/conversation-panes/specifications.md#main-conversations-and-channels) adds an unread badge, filters, direct links, and History (CHG-0569). Its first slice is built (CHG-0586): the Chronicle screen reads as two views — **Needs attention** (failures first, then requests, latest first, counted on its tab) and **History** (routine events grouped under Today, Yesterday and the months), entries as cards or quiet lines, empty and failing states said in words; checks pass (Biome, typecheck, full suite), the owner's look in a window pending. Still open from CHG-0569: the sidebar's unread badge, the Unread filter, and clearing an approval's unread when read (the service has no read record yet). Phone navigation and pane identity are deferred. See the [handoff](../.agents/handoffs/2026-11-20-0847-conversation-panes-blank-panel-fix.md).
-
 
 ## Connector Charter controls · 2026-11-19 · built on the Charter errand branch; review pending
 
@@ -1471,7 +1484,6 @@ Thread handover batch (CHG-0096): the owner changes a quest's harness, account, 
 Rituals batch (CHG-0098): scheduled runs in a quest of their own, with an ordered list of fallback Companions, a card of its own on the board, Run now, and an edit panel; typecheck, lint, and 496 tests pass; driven in the web export on the fake harness; the look and a Ritual firing on a live harness await the owner ([proof](verification/2026-11-10-rituals.md), [specification](capabilities/rituals/specifications.md)).
 
 Rituals place (CHG-0100): Rituals leave the quest board for a place of their own, with a rail category, a screen of cards, and a compact form; typecheck, lint, and 500 tests pass; driven in the web export on the fake harness; the look awaits the owner ([proof](verification/2026-11-10-rituals.md)).
-
 
 Workshop batch (CHG-0101): the settings page as the owner's mockup, with provider logos and a pinned Settings guide; format, typecheck, lint, and 505 tests pass; driven in the web export on the fake harness; the look awaits the owner ([proof](verification/2026-11-10-workshop.md)).
 

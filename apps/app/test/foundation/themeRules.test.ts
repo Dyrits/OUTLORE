@@ -24,7 +24,18 @@ describe("themeOf", () => {
     expect(themeOf("gild")).toBe("one");
   });
 
-  it("offers all seven Classic themes in order", () => {
-    expect(themes).toEqual(["one", "iskios", "mono", "catppuccin", "rose-pine", "flexoki", "tokyo-night"]);
+  it("offers every ready-made theme in order", () => {
+    expect(themes).toEqual([
+      "one",
+      "iskios",
+      "mono",
+      "catppuccin",
+      "rose-pine",
+      "flexoki",
+      "tokyo-night",
+      "deep-night",
+      "tide",
+      "parchment",
+    ]);
   });
 });

@@ -8,10 +8,11 @@ import {
   rtcPeers,
 } from "@outlore/channel";
 import { Effect } from "effect";
-import { pairWithCode, type ResumeOptions, resumeHost } from "./hostLink.ts";
+import { type ResumeOptions, resumeHost } from "./hostLink.ts";
 import type { PairedHostStore } from "./hostStore.ts";
 import { LinkFailure, linkCodeOf } from "./linkFailure.ts";
 import type { PairedHosts } from "./pairedHosts.ts";
+import { pairWithCode } from "./pairing.ts";
 import { hostLinkCodes, type OpenTransport } from "./transport.ts";
 
 /** Settings of the web app's page, or of the mobile app, which links to a host the same way. */
