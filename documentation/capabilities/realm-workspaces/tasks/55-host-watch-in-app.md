@@ -26,7 +26,7 @@ Specification line numbers are those of [the specification](../specifications.md
 
 - Watched: every paired host but the selected one; plus this computer's service while a remote host is selected. None in the phone app (`isMobileApp`).
 - Retry delays double from 1 s to 600 s. Closed after the window has been hidden for 600 s; reopened when shown or the network returns.
-- A refused pairing or another release ends the tries; the Crest is dimmed with that reason. (Narrowed by CHG-0993: only an answer from another release ends them.)
+- A refused pairing or another release ends the tries; the Crest is dimmed with that reason.
 - Counts stay in memory; cards are saved as today. Nothing else is asked of a watched host.
 
 ## Do not touch
