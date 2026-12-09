@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { defaultRealmId, type ServerFrame } from "@outlore/contracts";
 import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { Changes, Sessions } from "../../src/core/index.ts";
 import { call, withService } from "../fixtures/service.ts";
@@ -138,6 +139,32 @@ describe("watching this host's Realms", () => {
         const view = yield* call({ _tag: "WatchRealms" });
         expect(view.realms.map((realm) => realm.needsOwner)).toEqual([0, 1]);
         expect(second.counts()).toEqual([[0, 1]]);
+      }),
+    ),
+  );
+
+  it.effect("retries recounting on the next sweep after a background recount fails", () =>
+    withService(
+      Effect.gen(function* () {
+        const work = yield* makeWorkRealm;
+        const screen = yield* watcher;
+        yield* call({ _tag: "WatchRealms" });
+        expect(screen.counts()).toEqual([[0, 0]]);
+        yield* askOwner("m-fail", work.id);
+
+        // Temporarily cause the realms query to fail during the first background recount.
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql`ALTER TABLE realms RENAME TO realms_offline`;
+        yield* advance(5_000);
+        expect(screen.counts()).toEqual([[0, 0]]);
+
+        // Once the database is readable again, the sweep retries after its 60 s backoff and pushes the new count.
+        yield* sql`ALTER TABLE realms_offline RENAME TO realms`;
+        yield* advance(60_000);
+        expect(screen.counts()).toEqual([
+          [0, 0],
+          [0, 1],
+        ]);
       }),
     ),
   );

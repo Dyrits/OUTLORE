@@ -1,4 +1,11 @@
-import { type DirectSettings, type PathLink, refusalText, runDeviceUpgrade } from "@outlore/channel";
+import {
+  type DirectSettings,
+  encodeBase64Url,
+  type PathLink,
+  pairingSecretBytes,
+  refusalText,
+  runDeviceUpgrade,
+} from "@outlore/channel";
 import { Clock, Effect, type Fiber } from "effect";
 import { type LinkSettings, openToHost, openUnwatched } from "./hostOpening.ts";
 import type { HostLinkRecord, PairedHostStore } from "./hostStore.ts";
@@ -51,22 +58,34 @@ export type ResumeOptions = {
   readonly isWatching?: boolean;
 };
 
+// A 16-byte all-zero secret is syntactically valid for `pair` but matches no issued pairing code, so the host checks
+// its release first and refuses a same-release probe with `code-invalid` without admitting a device or opening a screen.
+const releaseProbeSecret = encodeBase64Url(new Uint8Array(pairingSecretBytes));
+
 /**
- * Why a watch link could not open on a host that closed on its hello: a host of an earlier release cannot read it, so a
- * plain resume, closed once its answer is read, learns the host's release and ends the link as another release, as
- * before the hello said it watches. A host of this release that closed it was only a dropped link, tried again later.
+ * Why a watch link could not open on a host that closed on its hello: a host of an earlier release cannot read
+ * `isWatching`, so a `pair` release probe checks the host's release without ever admitting a full screen. An earlier
+ * release answers `other-release` and ends the link as another release; a same-release host refuses the probe secret
+ * with `code-invalid`, so the link ends as a transient failure and retries later.
  */
 const watchUnreadFailure = (stored: HostLinkRecord, settings: LinkSettings) =>
   Effect.gen(function* () {
     const { channel, reply } = yield* openUnwatched(stored, {
-      deviceId: stored.deviceId,
-      t: "resume",
-      token: stored.deviceToken,
+      deviceKind: settings.kind,
+      deviceName: "release-probe",
+      release: settings.release,
+      secret: releaseProbeSecret,
+      t: "pair",
     });
     channel.close();
-    if (reply.t === "refused") return yield* new LinkFailure("refused", refusalText[reply.reason]);
-    const mismatch = reply.t === "resumed" ? releaseProblemOf(reply.release, settings.release, settings.kind) : null;
-    return yield* new LinkFailure(mismatch === null ? "couldNotOpen" : "otherRelease", mismatch ?? linkTexts.timedOut);
+    if (reply.t === "refused" && reply.reason === "other-release") {
+      const mismatch = releaseProblemOf(reply.release, settings.release, settings.kind);
+      return yield* new LinkFailure("otherRelease", mismatch ?? refusalText["other-release"]);
+    }
+    if (reply.t === "refused" && reply.reason === "disabled") {
+      return yield* new LinkFailure("refused", refusalText.disabled);
+    }
+    return yield* new LinkFailure("couldNotOpen", linkTexts.timedOut);
   });
 
 /** Opens a link to a kept host: the secure channel, resumed, or the reason it could not be. */

@@ -60,15 +60,23 @@ export const realmWatchLayer = Layer.effect(
     /** Counts now, and sends the watchers the view when it differs from the last one. */
     const recount = Effect.gen(function* () {
       isStale = false;
-      countedAt = yield* Clock.currentTimeMillis;
+      const startedAt = yield* Clock.currentTimeMillis;
       const view = yield* countRealms;
+      countedAt = startedAt;
       const text = JSON.stringify(view);
       latest = view;
       if (text === latestText) return view;
       latestText = text;
       sessions.broadcastWatch({ _tag: "RealmWatch", realms: view.realms });
       return view;
-    }).pipe(Effect.provideService(SqlClient.SqlClient, sql));
+    }).pipe(
+      Effect.onError(() =>
+        Effect.sync(() => {
+          isStale = true;
+        }),
+      ),
+      Effect.provideService(SqlClient.SqlClient, sql),
+    );
 
     yield* PubSub.subscribe(changes.pubsub).pipe(
       Effect.flatMap((subscription) =>

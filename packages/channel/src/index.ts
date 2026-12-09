@@ -18,6 +18,7 @@ export {
   isLocalOrigin,
   newPairingSecret,
   newRoomName,
+  pairingSecretBytes,
 } from "./pairingCode.ts";
 export { appPairingLinkOf, pairingInputOf, readPairingInput, webPairingLinkOf } from "./pairingLink.ts";
 export type { PathKind, PathLink, PathLinkOptions } from "./pathFrames.ts";

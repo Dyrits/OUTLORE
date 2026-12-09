@@ -3,19 +3,13 @@ import { describe, expect, it } from "@effect/vitest";
 import { defaultRealmId, type RealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { createRealmRequestOf } from "../fixtures/realms.ts";
 import { call } from "../fixtures/service.ts";
 import { setUp } from "../fixtures/workspaces.ts";
 
 // A folder holds one Outpost, which never moves between Realms (realm-workspaces, Quests and Outposts).
 
-const makeRealm = (name: string) =>
-  call({
-    _tag: "CreateRealm",
-    crest: { number: 21 },
-    look: "Dark",
-    name,
-    theme: { _tag: "Classic", name: "TokyoNight" },
-  });
+const makeRealm = (name: string) => call(createRealmRequestOf(name));
 
 const visit = (path: string, realmId: RealmId) =>
   call({ _tag: "CreateOutpost", name: "app", path, realmId, shouldAnswerOutcome: true });

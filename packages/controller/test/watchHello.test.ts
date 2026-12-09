@@ -55,13 +55,26 @@ describe("opening a watch link", () => {
   it.live("ends as another release when a host of an earlier release cannot read the watch hello", () =>
     Effect.scoped(
       Effect.gen(function* () {
-        // An earlier host reads only the keys it knows and closes on any other.
+        // An earlier host closes on the unknown `isWatching` key and answers the release probe with `other-release`.
         const host = standInHost((hello) =>
-          "isWatching" in hello ? null : { hostName: "Host", release: "earlier", t: "resumed" },
+          "isWatching" in hello ? null : { reason: "other-release", release: "earlier", t: "refused" },
         );
         const { store } = yield* world(host.onClient);
         const failure = yield* Effect.flip(resumeHost(store, "host", settings, { isWatching: true }));
         expect(failure).toMatchObject({ kind: "otherRelease", message: expect.stringContaining("earlier") });
+        expect(host.hellos.map((hello) => hello.t)).toEqual(["resume", "pair"]);
+      }),
+    ),
+  );
+
+  it.live("probes release without sending a plain resume when a same-release host closes the watch hello", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const host = standInHost((hello) => ("isWatching" in hello ? null : { reason: "code-invalid", t: "refused" }));
+        const { store } = yield* world(host.onClient);
+        const failure = yield* Effect.flip(resumeHost(store, "host", settings, { isWatching: true }));
+        expect(failure.kind).toBe("couldNotOpen");
+        expect(host.hellos.map((hello) => hello.t)).toEqual(["resume", "pair"]);
       }),
     ),
   );

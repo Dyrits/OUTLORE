@@ -5,20 +5,14 @@ import { SqlClient } from "effect/sql";
 import { ensureCompanionThread } from "../../src/work/companionThreads.ts";
 import { readQuestPlacement } from "../../src/work/questPlacement.ts";
 import { approvedCall, guildmaster } from "../fixtures/guildmaster.ts";
+import { createRealmRequestOf } from "../fixtures/realms.ts";
 import { call, startMission, withService } from "../fixtures/service.ts";
 import { setUp } from "../fixtures/workspaces.ts";
 
 // Where a quest and an Outpost are placed (realm-workspaces, Quests and Outposts): a quest is in its Outpost's Realm, or in
 // the Borderlands of the Realm it was started for, and never moves between Realms.
 
-const makeRealm = (name: string) =>
-  call({
-    _tag: "CreateRealm",
-    crest: { number: 21 },
-    look: "Dark",
-    name,
-    theme: { _tag: "Classic", name: "TokyoNight" },
-  });
+const makeRealm = (name: string) => call(createRealmRequestOf(name));
 
 const makeOutpost = (name: string, realmId: RealmId) =>
   Effect.gen(function* () {
