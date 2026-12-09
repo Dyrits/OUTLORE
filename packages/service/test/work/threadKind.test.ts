@@ -57,13 +57,13 @@ const listToolsOverMcp = (threadId: ThreadId) =>
 describe("thread kind rules and tool scope", () => {
   it("lists exactly the tools each kind may call across the full kind x tool matrix", () => {
     const expectedRefused: Record<ThreadKind, ReadonlyArray<string>> = {
-      aside: [...allChroniclerTools, "update_journal"].toSorted(),
+      aside: [...allChroniclerTools, "forward_message", "update_journal"].toSorted(),
       channel: ["open_thread"],
-      chronicler: ["open_thread"],
+      chronicler: ["forward_message", "open_thread"],
       companion: allToolNames.filter((name) => name !== "answer_prompt" && name !== "request_approval"),
-      errand: [...allChroniclerTools].toSorted(),
-      quest: [...allChroniclerTools].toSorted(),
-      ritualRun: [...chroniclerOnlyTools].toSorted(),
+      errand: [...allChroniclerTools, "forward_message"].toSorted(),
+      quest: [...allChroniclerTools, "forward_message"].toSorted(),
+      ritualRun: [...chroniclerOnlyTools, "forward_message"].toSorted(),
     };
 
     for (const kind of threadKinds) {

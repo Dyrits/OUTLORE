@@ -1,10 +1,13 @@
 import { catppuccinPalettes } from "./catppuccinPalettes";
 import type { ColorScheme } from "./colorSchemeRules";
+import { deepNightPalettes } from "./deepNightPalettes";
 import { flexokiPalettes } from "./flexokiPalettes";
 import { monoPalettes } from "./monoPalettes";
 import { onePalettes } from "./onePalettes";
+import { parchmentPalettes } from "./parchmentPalettes";
 import { rosePinePalettes } from "./rosePinePalettes";
 import type { Theme } from "./themeRules";
+import { tidePalettes } from "./tidePalettes";
 import { tokyoNightPalettes } from "./tokyoNightPalettes";
 
 /**
@@ -133,13 +136,16 @@ const iskiosLight: Palette = {
   yellowSoft: "#f5edc7",
 };
 
-/** Every Classic palette: each of the seven Classic themes in its dark and its light look. */
+/** Every ready-made theme's palettes, by its local slug: its dark and its light look. */
 export const palettes = {
   catppuccin: catppuccinPalettes,
+  "deep-night": deepNightPalettes,
   flexoki: flexokiPalettes,
   iskios: { dark: iskiosDark, light: iskiosLight },
   mono: monoPalettes,
   one: onePalettes,
+  parchment: parchmentPalettes,
   "rose-pine": rosePinePalettes,
+  tide: tidePalettes,
   "tokyo-night": tokyoNightPalettes,
 } as const satisfies Record<Theme, Record<ColorScheme, Palette>>;

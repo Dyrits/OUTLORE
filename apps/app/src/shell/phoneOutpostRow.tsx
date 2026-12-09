@@ -1,6 +1,6 @@
 import type { WorkspaceId } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { outpostPinLabelOf } from "./realmSidebar";
 
 /** The Outpost an Outpost row of the side menu shows. */
@@ -42,7 +42,7 @@ export function PhoneOutpostRow({ note, onOpen, onTogglePin, outpost }: PhoneOut
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   line: { alignItems: "center", flexDirection: "row" },
   main: {
     alignItems: "center",

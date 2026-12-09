@@ -181,12 +181,40 @@ describe("naming a Realm", () => {
       Effect.gen(function* () {
         const made = yield* createRealm({
           _tag: "CreateRealm",
-          crest: { emblem: "star", hue: 90 },
+          crest: { number: 90 },
           look: "System",
           name: "  Spaced  ",
           theme: { _tag: "Classic", name: "One" },
         });
         expect(made.name).toBe("Spaced");
+      }),
+    ),
+  );
+});
+
+describe("choosing a Realm's Crest", () => {
+  it.effect("seeds Iskios with Crest 6", () =>
+    withService(
+      Effect.gen(function* () {
+        expect((yield* listRealms).map((realm) => realm.crest)).toEqual([{ number: 6 }]);
+      }),
+    ),
+  );
+
+  it.effect("stores the Crest number a Realm is created with and the one it changes to", () =>
+    withService(
+      Effect.gen(function* () {
+        const made = yield* createRealm({
+          _tag: "CreateRealm",
+          crest: { number: 412 },
+          look: "System",
+          name: "Heraldry",
+          theme: { _tag: "Classic", name: "Flexoki" },
+        });
+        expect(made.crest).toEqual({ number: 412 });
+        const changed = yield* updateRealm({ _tag: "UpdateRealm", crest: { number: 7 }, realmId: made.id });
+        expect(changed.crest).toEqual({ number: 7 });
+        expect(changed.theme).toEqual({ _tag: "Classic", name: "Flexoki" });
       }),
     ),
   );

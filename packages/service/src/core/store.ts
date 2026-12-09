@@ -1,11 +1,13 @@
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
 import { Effect, Layer } from "effect";
+import { channelStoreMigrations } from "./channelStoreMigrations.ts";
 import { contextReadingsMigrations } from "./contextReadingsMigrations.ts";
 import { earlyStoreMigrations } from "./earlyStoreMigrations.ts";
 import { inactivityMissiveMigrations } from "./inactivityMissiveMigrations.ts";
 import { lateStoreMigrations } from "./lateStoreMigrations.ts";
 import { latestStoreMigrations } from "./latestStoreMigrations.ts";
 import { midStoreMigrations } from "./midStoreMigrations.ts";
+import { realmGalleryMigrations } from "./realmGalleryMigrations.ts";
 import { realmStoreMigrations } from "./realmStoreMigrations.ts";
 import { recentStoreMigrations } from "./recentStoreMigrations.ts";
 import { protectStore } from "./storeProtection.ts";
@@ -20,6 +22,8 @@ export const migrations = {
   ...inactivityMissiveMigrations,
   ...contextReadingsMigrations,
   ...realmStoreMigrations,
+  ...channelStoreMigrations,
+  ...realmGalleryMigrations,
 };
 
 /**

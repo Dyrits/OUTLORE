@@ -1,8 +1,8 @@
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, roundOf } from "../foundation/theme";
 
 /** Styles shared by the queued message tray and each of its rows. */
-export const useQueuedMessageStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+export const useQueuedMessageStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     actionButton: {
       alignItems: "center",
@@ -51,7 +51,7 @@ export const useQueuedMessageStyles = makeThemedStyles((colors) => {
     rowLine: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
     steerActive: { backgroundColor: colors.accentSoft, borderColor: colors.accentText },
     steerActiveText: { color: colors.accentText },
-    tray: { ...outline, ...round, backgroundColor: colors.surface, marginBottom: 6, overflow: "hidden" },
+    tray: { ...outline, ...roundOf(radii), backgroundColor: colors.surface, marginBottom: 6, overflow: "hidden" },
     trayError: { paddingBottom: 6, paddingHorizontal: 12 },
   };
 });

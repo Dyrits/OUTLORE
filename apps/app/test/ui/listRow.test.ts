@@ -29,8 +29,13 @@ describe("drawing a row of a list", () => {
     expect(markup.match(/padding-left:22px/g)).toHaveLength(2);
   });
 
-  it("names the fold for what pressing it does", () => {
-    expect(buttonLabelsOf(drawRow({ fold: { isOpen: true, onToggle: noop } }))).toContain("Collapse Roadmap");
+  it("names the fold for what pressing it does and exposes its expanded state", () => {
+    const collapsed = drawRow({ fold: { isOpen: false, onToggle: noop } });
+    const expanded = drawRow({ fold: { isOpen: true, onToggle: noop } });
+    expect(buttonLabelsOf(collapsed)).toContain("Expand Roadmap");
+    expect(collapsed).toMatch(/<button\b[^>]*aria-expanded="false"[^>]*aria-label="Expand Roadmap"/);
+    expect(buttonLabelsOf(expanded)).toContain("Collapse Roadmap");
+    expect(expanded).toMatch(/<button\b[^>]*aria-expanded="true"[^>]*aria-label="Collapse Roadmap"/);
   });
 
   it("offers no fold button where there is nothing to fold", () => {

@@ -1,6 +1,6 @@
 import type { BillingKind, TokenUsage } from "@outlore/contracts";
 import { Deferred, type Duration, Effect } from "effect";
-import type { HarnessFailure, SteeredMessage, TurnRequest } from "../core/index.ts";
+import type { BackgroundTask, HarnessFailure, SteeredMessage, TurnRequest } from "../core/index.ts";
 
 /** A thread's running harness process, as its protocol opened it. */
 export interface HarnessConnection {
@@ -42,6 +42,8 @@ export type TurnEnd = {
 
 /** What a process tells the pool on its own. */
 export interface ProcessSignals {
+  /** The process's running background tasks changed; the pool forwards this between turns. */
+  readonly backgroundWork: (tasks: ReadonlyArray<BackgroundTask>) => void;
   /** The process may have woken itself: the pool checks `hasBackgroundWake` and, if no turn runs, asks for a turn. */
   readonly resume: () => void;
 }
@@ -96,8 +98,11 @@ export type ProcessEntry<Connection> = {
   idleTimer: ReturnType<typeof setTimeout> | null;
   /** Whether a turn was asked for to take in what the process began on its own, until a turn begins on it. */
   isTakingBackgroundWake: boolean;
+  /** Whether the owner moved the thread to another harness: the process takes no more work into account and closes when idle. */
+  isRetired: boolean;
   readonly key: string;
   settling: RunningTurn | null;
+  readonly threadId: string;
   /** The part of the key a background wake must still match (`wakeKeyOf`). */
   readonly wakeKey: string;
   turn: RunningTurn | null;

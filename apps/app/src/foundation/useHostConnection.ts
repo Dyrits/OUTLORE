@@ -7,6 +7,7 @@ import { isMobileApp, isRemoteOnly, pageSettings } from "./browser/page";
 import { ServiceClient } from "./client";
 import { removeAndReselect } from "./hostRemoval";
 import { type HostLink, hostStatusOf } from "./hostStatus";
+import { openUpdateLinkOf, watchTransportOf } from "./hostTransports";
 import { pairingStorage } from "./native/pairingStorage";
 import type { PairingOffer } from "./pairingOffer";
 import { pairingOfferOf } from "./pairingOffer";
@@ -131,18 +132,9 @@ export function useHostConnection() {
   const wakeActive = useCallback(() => client?.wake(), [client]);
   useConnectivityWake(client === null ? null : wakeActive);
   // The link that updates the selected host when it runs another release than this device: a second link that keeps it.
-  const openUpdateLink = useCallback(
-    () =>
-      hostId === null
-        ? Promise.reject(new Error("No host is selected."))
-        : pairedHosts === null
-          ? ServiceClient.connect(hostId, true)
-          : ServiceClient.connectThrough(
-              openBrowserTransport(pairedHosts, hostId, pageSettings(), { shouldAcceptOtherRelease: true }),
-              hostId,
-            ),
-    [hostId, pairedHosts],
-  );
+  const openUpdateLink = useCallback(() => openUpdateLinkOf(pairedHosts, hostId), [hostId, pairedHosts]);
+  // Watch links to the hosts not shown (realm-workspaces, Batch 5): opened by the Realm provider, through this window's ways.
+  const openWatchTransport = useMemo(() => watchTransportOf(pairedHosts), [pairedHosts]);
   // The one way a pairing link reaches Add a host, from the address bar, the desktop's protocol handler, or a phone's.
   const hasHostsRef = useRef(hosts.length > 0);
   hasHostsRef.current = hosts.length > 0;
@@ -241,6 +233,7 @@ export function useHostConnection() {
     offer,
     offerPairing,
     openUpdateLink,
+    openWatchTransport,
     pair,
     readHostId,
     removeHost,

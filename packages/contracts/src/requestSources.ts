@@ -41,6 +41,7 @@ export const requestSourceRules = {
     Match.valueTags(given.answer, {
       Aside: () => null,
       Continue: () => null,
+      KeepHere: () => null,
       NewMission: (answer) => answer.outpostPath ?? null,
     }),
   ),
@@ -105,6 +106,7 @@ export const requestSourceRules = {
   ReadAccountBudgets: shared,
   ReadAttachment: shared,
   ReadBudget: shared,
+  ReadChannelRequests: shared,
   ReadChronicle: shared,
   ReadConnectorChoices: shared,
   ReadDictation: shared,
@@ -113,6 +115,7 @@ export const requestSourceRules = {
   ReadGuildmaster: shared,
   ReadHostName: shared,
   ReadHostUpdate: shared,
+  ReadInbox: shared,
   ReadIntelHistory: shared,
   ReadJournal: shared,
   ReadMission: shared,
@@ -123,6 +126,7 @@ export const requestSourceRules = {
   ReadRitual: shared,
   ReadSettings: shared,
   ReadStartChoices: shared,
+  ReadStatusRows: shared,
   ReadThreadAnchors: shared,
   ReadThreadPanel: shared,
   ReadThreadTree: shared,
@@ -170,6 +174,7 @@ export const requestSourceRules = {
   SetConnectorTool: shared,
   SetMissionBudget: shared,
   SetPhoneTools: pairedOnly,
+  SetQuestAnswers: shared,
   SetRemoteAccess: hostOnly,
   SetThreadBackups: shared,
   SetThreadPermissionMode: shared,
@@ -194,6 +199,8 @@ export const requestSourceRules = {
   UseSharedRelay: hostOnly,
   VerifyClaudeVaultDenial: shared,
   VisitGuildHall: shared,
+  // The loopback window asks it for this computer's Realms while a remote host is selected; a paired device for its host's.
+  WatchRealms: shared,
   WidenPermission: shared,
   WriteTerminalInput: shared,
 } satisfies SourceRules;

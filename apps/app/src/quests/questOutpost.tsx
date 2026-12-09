@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { allMissions } from "../foundation/queries";
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { outpostLabelOf } from "../outposts/outpostLabels";
 import { MoveQuestModal } from "./moveQuestModal";
@@ -84,8 +84,8 @@ export function QuestOutpost({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     backdrop: {
       alignItems: "center",

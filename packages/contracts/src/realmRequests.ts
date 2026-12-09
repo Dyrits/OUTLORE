@@ -10,7 +10,10 @@ import {
   RealmLook,
   RealmName,
   RealmTheme,
+  RealmWatchView,
 } from "./realms.ts";
+import { StatusRow } from "./statusRows.ts";
+import { MissionState } from "./suggestions.ts";
 
 // Requests for top-level Realm workspaces, host-side Pins, and Realm activity (realm-workspaces, Batch 2).
 
@@ -82,12 +85,24 @@ export const ReadRealmActivity = Schema.TaggedStruct("ReadRealmActivity", {
   realmId: RealmId,
 });
 
+/** Reads one Realm's quests and errands whose shown status is in `statuses`, for the Status view. */
+export const ReadStatusRows = Schema.TaggedStruct("ReadStatusRows", {
+  realmId: RealmId,
+  statuses: Schema.Array(MissionState),
+});
+
 /** Finds the errands of a Realm's open and done quests whose title holds the text, for Quick open. */
 export const SearchErrands = Schema.TaggedStruct("SearchErrands", {
   realmId: RealmId,
   /** Matched against errand titles, ignoring case; blank matches nothing. */
   search: Schema.String,
 });
+
+/**
+ * Turns the session that asks into a watch session (realm-workspaces, Batch 5, ADR 0034): it is answered with every
+ * active Realm's card and needs-you count, then sent only RealmWatch frames when that differs, and may ask nothing else.
+ */
+export const WatchRealms = Schema.TaggedStruct("WatchRealms", {});
 
 /** Every Realm and Pin request, spread into the main Request union. */
 export const realmRequests = [
@@ -102,7 +117,9 @@ export const realmRequests = [
   EraseRealm,
   PinOutpost,
   ReadRealmActivity,
+  ReadStatusRows,
   SearchErrands,
+  WatchRealms,
 ] as const;
 
 /** Result schemas for every Realm and Pin request, spread into Results. */
@@ -115,8 +132,10 @@ export const realmResults = {
   PinOutpost: Schema.Null,
   PreviewRealmDelete: RealmDeletePreview,
   ReadRealmActivity: RealmActivity,
+  ReadStatusRows: Schema.Array(StatusRow),
   ReorderRealms: Schema.Null,
   RestoreRealm: Realm,
   SearchErrands: Schema.Array(ErrandMatch),
   UpdateRealm: Realm,
+  WatchRealms: RealmWatchView,
 } as const;

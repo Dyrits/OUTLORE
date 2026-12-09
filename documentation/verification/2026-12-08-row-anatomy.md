@@ -85,8 +85,12 @@ sed -i '' 's/^function RitualLine({/export function RitualLine({/' .worktrees/ro
 cp apps/app/test/shell/rowAnatomy.test.ts .worktrees/row-anatomy-proof/apps/app/test/shell/
 cp apps/app/test/fixtures/renderedButtons.ts .worktrees/row-anatomy-proof/apps/app/test/fixtures/
 (cd .worktrees/row-anatomy-proof && bun run test apps/app/test/shell/rowAnatomy.test.ts)   # expected to fail
-python3 $proof/mutate.py . .worktrees/row-anatomy-proof   # each mutation is expected to fail a test
 git worktree remove --force .worktrees/row-anatomy-proof
+
+git worktree add --detach .worktrees/row-anatomy-mutate HEAD
+(cd .worktrees/row-anatomy-mutate && "$setup")
+python3 $proof/mutate.py .worktrees/row-anatomy-mutate   # each mutation is expected to fail a test
+git worktree remove --force .worktrees/row-anatomy-mutate
 ```
 
 Run it from the root of the checkout; the base worktree and its relative setup path assume the checkout can hold a `.worktrees/` folder of its own, which a linked worktree can.

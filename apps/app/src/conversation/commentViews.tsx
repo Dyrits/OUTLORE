@@ -2,15 +2,15 @@ import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { countedOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, outlineOf, round, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, roundOf, useTheme } from "../foundation/theme";
 import { aboutLabels, type Comment, type SentComment } from "./comments";
 import { useComments } from "./useComments";
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     actions: { alignItems: "center", flexDirection: "row", gap: 12, justifyContent: "flex-end" },
-    box: { ...outline, ...round, backgroundColor: colors.canvas, gap: 8, marginTop: 6, padding: 10 },
+    box: { ...outline, ...roundOf(radii), backgroundColor: colors.canvas, gap: 8, marginTop: 6, padding: 10 },
     note: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, lineHeight: 19 },
     quote: {
       borderLeftColor: colors.edge,
@@ -24,7 +24,7 @@ const useLocalStyles = makeThemedStyles((colors) => {
     row: { gap: 4, paddingVertical: 6 },
     sent: { gap: 6, marginTop: 8 },
     sentItem: { gap: 3 },
-    tray: { ...outline, ...round, backgroundColor: colors.surface, gap: 2, marginBottom: 6, padding: 10 },
+    tray: { ...outline, ...roundOf(radii), backgroundColor: colors.surface, gap: 2, marginBottom: 6, padding: 10 },
     trayList: { maxHeight: 180 },
     where: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
   };

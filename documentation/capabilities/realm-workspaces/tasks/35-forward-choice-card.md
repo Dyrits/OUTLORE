@@ -1,6 +1,6 @@
 # 35 · When several quests fit, the owner is asked which
 
-Status: **Proposed, awaiting the owner's approval.**
+Status: **Approved** (CHG-0979).
 Batch 3b of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Heavy**.
 Blocked by: Task 34.

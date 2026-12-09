@@ -14,20 +14,13 @@ export const defaultRealmName = "Iskios";
 /** A Realm's display name, unique among active Realms on its host. */
 export const RealmName = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(80));
 
-/** A color angle in degrees, 0 to 360. */
-export const Hue = Schema.Number.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(360));
-
-/** A fraction from 0 to 1. */
-export const UnitInterval = Schema.Number.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(1));
-
-/** A Realm's shield emblem and hue (0–360). */
+/** A Realm's Crest: the number of one entry in the owner's set, never reused or renumbered (ADR 0035). */
 export const RealmCrest = Schema.Struct({
-  emblem: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(40)),
-  hue: Hue,
+  number: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
 });
 export type RealmCrest = typeof RealmCrest.Type;
 
-/** The seven built-in / MIT-licensed Classic themes with official Light and Dark pairs (CHG-0868). */
+/** The ready-made themes, in the gallery's order, each with a Light and a Dark look (CHG-0868, CHG-0954). */
 export const ClassicThemeName = Schema.Literals([
   "One",
   "Iskios",
@@ -36,41 +29,14 @@ export const ClassicThemeName = Schema.Literals([
   "RosePine",
   "Flexoki",
   "TokyoNight",
+  "DeepNight",
+  "Tide",
+  "Parchment",
 ]);
 export type ClassicThemeName = typeof ClassicThemeName.Type;
 
-/** Gradient shape for a Custom Realm theme. */
-export const GradientType = Schema.Literals(["Linear", "Radial", "Angular"]);
-export type GradientType = typeof GradientType.Type;
-
-/** One color stop in a 2-to-3 stop Custom theme gradient. */
-export const GradientStop = Schema.Struct({
-  hue: Hue,
-  lightness: Schema.optionalKey(UnitInterval),
-  position: UnitInterval,
-});
-export type GradientStop = typeof GradientStop.Type;
-
-/** Optional 2-to-3 stop gradient for a Custom theme. */
-export const CustomThemeGradient = Schema.Struct({
-  angle: Schema.optionalKey(Hue),
-  stops: Schema.Array(GradientStop).check(Schema.isMinLength(2), Schema.isMaxLength(3)),
-  type: GradientType,
-});
-export type CustomThemeGradient = typeof CustomThemeGradient.Type;
-
-/** A Realm's theme: either one of the seven Classic presets or a Custom OKLCH theme (CHG-0868). */
-export const RealmTheme = Schema.Union([
-  Schema.TaggedStruct("Classic", { name: ClassicThemeName }),
-  Schema.TaggedStruct("Custom", {
-    base: ClassicThemeName,
-    contrast: UnitInterval,
-    gradient: Schema.NullOr(CustomThemeGradient),
-    hue: Hue,
-    intensity: UnitInterval,
-    texture: UnitInterval,
-  }),
-]);
+/** A Realm's theme: the name of one ready-made theme of the gallery (ADR 0035); there is no Custom theme. */
+export const RealmTheme = Schema.TaggedStruct("Classic", { name: ClassicThemeName });
 export type RealmTheme = typeof RealmTheme.Type;
 
 /** A Realm's color-scheme preference. */
@@ -78,7 +44,7 @@ export const RealmLook = Schema.Literals(["System", "Light", "Dark"]);
 export type RealmLook = typeof RealmLook.Type;
 
 /** The Crest of the seeded Iskios Realm. */
-export const defaultRealmCrest: RealmCrest = { emblem: "compass", hue: 38 };
+export const defaultRealmCrest: RealmCrest = { number: 6 };
 
 /** The theme of the seeded Iskios Realm. */
 export const defaultRealmTheme: RealmTheme = { _tag: "Classic", name: "Iskios" };
@@ -90,11 +56,7 @@ export const defaultRealmLook: RealmLook = "System";
 export const isSeededRealmAppearance = (appearance: {
   readonly look: RealmLook;
   readonly theme: RealmTheme;
-}): boolean =>
-  appearance.look === defaultRealmLook &&
-  appearance.theme._tag === "Classic" &&
-  defaultRealmTheme._tag === "Classic" &&
-  appearance.theme.name === defaultRealmTheme.name;
+}): boolean => appearance.look === defaultRealmLook && appearance.theme.name === defaultRealmTheme.name;
 
 /** A top-level Realm workspace stored on its host. */
 export const Realm = Schema.Struct({
@@ -112,10 +74,12 @@ export const Realm = Schema.Struct({
 export type Realm = typeof Realm.Type;
 
 /**
- * Counts shown in the confirmation warning before deleting a non-empty Realm (CHG-0865): every Outpost and quest the
- * Realm keeps, Rituals and archived ones included, and the lore of the Realm and its Outposts.
+ * Counts shown in the confirmation warning before deleting a non-empty Realm (CHG-0865, CHG-0954): every Outpost and
+ * quest the Realm keeps, Rituals and archived ones included, the lore of the Realm and its Outposts, and any messages
+ * in the Realm's Borderlands conversation.
  */
 export const RealmDeletePreview = Schema.Struct({
+  borderlandsMessageCount: Schema.Number,
   loreCount: Schema.Number,
   outpostCount: Schema.Number,
   questCount: Schema.Number,
@@ -142,6 +106,27 @@ export const RealmActivity = Schema.Struct({
   running: Schema.Array(RealmActivityRow),
 });
 export type RealmActivity = typeof RealmActivity.Type;
+
+/**
+ * One Realm as a watching device sees it (realm-workspaces, Batch 5, ADR 0034): its card, and how many items need the
+ * owner there, unread messages left out (CHG-0954).
+ */
+export const RealmWatchCard = Schema.Struct({
+  crest: RealmCrest,
+  id: RealmId,
+  look: RealmLook,
+  name: Schema.String,
+  needsOwner: Schema.Number,
+  position: Schema.Number,
+  theme: RealmTheme,
+});
+export type RealmWatchCard = typeof RealmWatchCard.Type;
+
+/** What a watched host tells a watching device: its active Realms in display order, each with its needs-you count. */
+export const RealmWatchView = Schema.Struct({
+  realms: Schema.Array(RealmWatchCard),
+});
+export type RealmWatchView = typeof RealmWatchView.Type;
 
 /** One errand found by name for Quick open: where to open it, and the quest and Outpost it belongs to. */
 export const ErrandMatch = Schema.Struct({

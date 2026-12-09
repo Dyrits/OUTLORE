@@ -2,6 +2,8 @@ import type { Message } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { readFrameContexts } from "./companionExchanges.ts";
+import { readThreadForwards } from "./forwarding.ts";
+import { readThreadQuestAnswers } from "./questAnswers.ts";
 import { isQuestKindOf } from "./questVisibility.ts";
 
 // Reads the messages of one thread for MissionDetail, attaching cards, Companion frame state, and reply usage.
@@ -56,6 +58,8 @@ export const hydrateThreadMessages = Effect.fnUntraced(function* (
   cards: ReadonlyMap<string, Message["attachments"]>,
 ) {
   const frameContextById = yield* readFrameContexts(threadId);
+  const questAnswerById = yield* readThreadQuestAnswers(threadId);
+  const { forwardedFromById, forwardedToById } = yield* readThreadForwards(threadId);
   return rows.map(
     ({
       companionFrameId,
@@ -68,15 +72,21 @@ export const hydrateThreadMessages = Effect.fnUntraced(function* (
       ...message
     }): Message => {
       const companionFrameContext = frameContextById.get(message.id);
+      const questAnswer = questAnswerById.get(message.id);
+      const forwardedFrom = forwardedFromById.get(message.id);
+      const forwardedTo = forwardedToById.get(message.id);
       return {
         ...message,
         attachments: cards.get(message.id) ?? [],
         ...(companionFrameContext === undefined ? {} : { companionFrameContext }),
         ...(companionFrameId === null ? {} : { companionFrameId }),
+        ...(forwardedFrom === undefined ? {} : { forwardedFrom }),
+        ...(forwardedTo === undefined ? {} : { forwardedTo }),
         isCompanionAnswer: message.isCompanionAnswer === 1,
         isDelivered: message.isDelivered === 1,
         isQueued: message.isQueued === 1,
         isResult: message.isResult === 1,
+        ...(questAnswer === undefined ? {} : { questAnswer }),
         usage:
           usageInput === null
             ? null

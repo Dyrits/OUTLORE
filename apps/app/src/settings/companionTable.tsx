@@ -3,7 +3,7 @@ import { type ReactNode, useEffect } from "react";
 import { Pressable, View } from "react-native";
 import { type Runner, RunnerPickers } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
-import { makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { makeThemedStyles, useTheme } from "../foundation/theme";
 import { RowChevron } from "../ui/rowIcons";
 import { WorkshopCompanions } from "./workshopCompanions";
 import { useWorkshopSession } from "./workshopDraft";
@@ -98,7 +98,7 @@ export function CompanionTable({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
   change: { alignItems: "center", flexGrow: 1, justifyContent: "center" },
   changeActive: { backgroundColor: colors.controlActive },
   // The button is a second column of the table, as tall as its rows.

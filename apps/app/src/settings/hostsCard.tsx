@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { messageOf } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { handCursor } from "../ui/pointer";
 import { SettingsRule } from "../ui/settingsRule";
@@ -160,7 +160,7 @@ export function HostsCard({ activeHostId, hosts, onAddHost, onChooseHost, onRemo
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   actions: { alignItems: "flex-start", flexDirection: "row" },
   activeBadge: {
     backgroundColor: colors.accentSoft,

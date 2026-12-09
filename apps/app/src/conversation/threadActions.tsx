@@ -1,9 +1,11 @@
-import type { ChatterNotice, DeletionPreview, ThreadId } from "@outlore/contracts";
+import type { ChatterNotice, DeletionPreview, MissionSummary, ThreadId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { deletionQuestionOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
+import { makeThemedStyles } from "../foundation/theme";
+import { sendAnswersSwitchOf } from "./questAnswerRules";
 
 /** One confirmation names the entire subtree the owner is about to delete permanently. */
 export function DeleteThreadAction({
@@ -112,3 +114,72 @@ export function ChatterNotices({ client, notices }: { client: ServiceClient; not
     </View>
   );
 }
+
+/** Quest menu button holding the per-quest "Send answers to the Outpost" switch (Task 31, ADR 0033). */
+export function QuestAnswersMenuButton({ client, mission }: { client: ServiceClient; mission: MissionSummary }) {
+  const styles = useStyles();
+  const local = useLocalStyles();
+  const [isOpen, setIsOpen] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const toggle = sendAnswersSwitchOf(mission);
+  if (!toggle.isVisible) return null;
+  const flip = () => {
+    setIsBusy(true);
+    client
+      .request({ _tag: "SetQuestAnswers", isOn: !toggle.isOn, missionId: mission.id })
+      .then(
+        () => {
+          setError(null);
+          setIsOpen(false);
+        },
+        (reason) => setError(messageOf(reason)),
+      )
+      .finally(() => setIsBusy(false));
+  };
+  return (
+    <View style={local.menuAnchor}>
+      <Pressable
+        accessibilityLabel="Quest options"
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isOpen }}
+        onPress={() => setIsOpen((wasOpen) => !wasOpen)}
+        style={local.menuTrigger}
+      >
+        <Text style={styles.muted}>⋯</Text>
+      </Pressable>
+      {isOpen && (
+        <View style={local.menu}>
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: toggle.isOn }}
+            disabled={isBusy}
+            onPress={flip}
+            style={local.menuItem}
+          >
+            <Text style={styles.body}>{toggle.isOn ? `✓ ${toggle.label}` : toggle.label}</Text>
+          </Pressable>
+          {error !== null && <Text style={styles.error}>{error}</Text>}
+        </View>
+      )}
+    </View>
+  );
+}
+
+const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
+  menu: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    minWidth: 220,
+    padding: 6,
+    position: "absolute",
+    right: 0,
+    top: 30,
+    zIndex: 40,
+  },
+  menuAnchor: { position: "relative" },
+  menuItem: { borderRadius: radii.md, paddingHorizontal: 10, paddingVertical: 8 },
+  menuTrigger: { alignItems: "center", justifyContent: "center", minHeight: 28, minWidth: 28 },
+}));

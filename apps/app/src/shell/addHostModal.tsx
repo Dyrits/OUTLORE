@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { messageOf } from "../foundation/client";
 import { type PairingOffer, scannedOfferOf } from "../foundation/pairingOffer";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { canScanQrCode, QrScanner } from "./qrScanner";
 
@@ -123,7 +123,7 @@ export function AddHostModal({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   backdrop: {
     alignItems: "center",
     backgroundColor: "rgba(5,10,18,0.7)",

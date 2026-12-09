@@ -18,6 +18,9 @@ describe("iconFileOf", () => {
     expect(iconFileOf("rose-pine")).toBe("icon.png");
     expect(iconFileOf("flexoki")).toBe("icon.png");
     expect(iconFileOf("tokyo-night")).toBe("icon.png");
+    expect(iconFileOf("deep-night")).toBe("icon.png");
+    expect(iconFileOf("tide")).toBe("icon.png");
+    expect(iconFileOf("parchment")).toBe("icon.png");
   });
 
   it("gives the same icon for Iskios and for anything unknown, which is the default theme's", () => {

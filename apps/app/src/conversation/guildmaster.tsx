@@ -1,9 +1,10 @@
-import type { MissionId, Viewing, WorkspaceId } from "@outlore/contracts";
+import type { MissionId, ThreadId, Viewing, WorkspaceId } from "@outlore/contracts";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { useRealms } from "../realms/index";
 import { ChroniclerChat } from "./chroniclerChat";
 import { ChannelHeader } from "./chroniclerHeader";
 import { useChroniclerStyles } from "./chroniclerStyles";
@@ -23,7 +24,9 @@ export function ChroniclerConversation({
   companions,
   onBack,
   onOpenMission,
+  onOpenThread,
   onOutpost,
+  onRevealTarget,
   outpostPath,
   tabs,
   viewing,
@@ -37,7 +40,10 @@ export function ChroniclerConversation({
   companions?: CompanionsTab | undefined;
   onBack?: (() => void) | undefined;
   onOpenMission: (id: MissionId) => void;
+  onOpenThread?: ((missionId: MissionId, threadId: ThreadId) => void) | undefined;
   onOutpost: (path: string | null) => void;
+  /** Called when a ChronicleTarget points at this channel's conversation so the pane can switch to its Missives tab. */
+  onRevealTarget?: (() => void) | undefined;
   outpostPath: string | null;
   /** The tabs under the header, which the pane that holds the conversation chooses. */
   tabs?: ReactNode;
@@ -46,9 +52,14 @@ export function ChroniclerConversation({
 }) {
   const styles = useStyles();
   const local = useChroniclerStyles();
+  const realms = useRealms();
   const { data: place, error } = useServiceQuery(client, {
     _tag: "ReadGuildmaster",
-    ...(channel === undefined ? {} : { channelId: channel.id }),
+    ...(channel === undefined
+      ? {}
+      : channel.id === null
+        ? { channelId: null, realmId: realms.activeRealmId }
+        : { channelId: channel.id }),
   });
   if (place === null)
     return (
@@ -67,7 +78,9 @@ export function ChroniclerConversation({
       key={place.threadId}
       onBack={onBack}
       onOpenMission={onOpenMission}
+      {...(onOpenThread === undefined ? {} : { onOpenThread })}
       onOutpost={onOutpost}
+      onRevealTarget={onRevealTarget}
       outpostPath={outpostPath}
       place={place}
       tabs={tabs}

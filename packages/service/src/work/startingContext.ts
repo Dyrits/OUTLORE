@@ -12,10 +12,11 @@ import {
 } from "../harness/index.ts";
 import { loreContextOf, loreInstructions } from "../lore/index.ts";
 import { accountOfThread, budgetLineOf } from "./budgetScopes.ts";
-import { readGuildmasterContext } from "./guildmasterContext.ts";
+import { readGuildmasterContextOf } from "./guildmasterContext.ts";
 import { journalContextOf, journalInstructions } from "./journal.ts";
 import { openerContextOf } from "./openerContext.ts";
 import { readOwnCopy } from "./ownCopies.ts";
+import { readThreadRealm } from "./questPlacement.ts";
 import { isQuestKindOf } from "./questVisibility.ts";
 import { type ThreadKind, threadKindOf, threadKindRules } from "./threadKind.ts";
 import { namingLineOf } from "./titles.ts";
@@ -72,7 +73,11 @@ const instructionsByKind = {
 
 const journalByKind = {
   briefingOnly: (subject: Subject) => journalContextOf(subject.missionId, { isBriefingOnly: true }),
-  chronicler: () => readGuildmasterContext,
+  chronicler: (subject: Subject) =>
+    Effect.gen(function* () {
+      const realmId = subject.kind === "channel" ? yield* readThreadRealm(subject.position.threadId) : null;
+      return yield* readGuildmasterContextOf(realmId);
+    }),
   full: (subject: Subject) => journalContextOf(subject.missionId, { isBriefingOnly: false }),
   none: () => Effect.succeed(""),
 } satisfies Record<

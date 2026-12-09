@@ -15,6 +15,7 @@ import { networkHostOf } from "./claudeArgs.ts";
 import {
   backgroundTaskNoticeOf,
   billingOf,
+  type ClaudeBackgroundState,
   compactionNoticeOf,
   failureReasonOf,
   reportedModelOf,
@@ -35,9 +36,10 @@ import { toolServerName } from "./toolNames.ts";
 /** One live `claude -p` stream-json process owned by a pooled thread. */
 export interface ClaudeConnection extends HarnessConnection {
   /**
-   * What the process says between turns (probe of 2026-11-20, Claude Code 2.1.328): the background tasks it still runs, from `background_tasks_changed`, and whether a `task_notification` woke it and no turn has read that yet.
+   * What the process says during and between turns (probes of 2026-11-20 and 2026-12-07, Claude Code 2.1.328–2.1.330):
+   * the background tasks it still runs, linked to their command when `task_started` names `tool_use_id`, and whether a `task_notification` woke it.
    */
-  readonly background: { hasBackgroundWake: boolean; tasks: number };
+  readonly background: ClaudeBackgroundState;
   /** How the process was signed in, from the init event; Unknown until it reports (budget-control, Billing kind). */
   billing: BillingKind;
   /** Whether the process runs an API key account, whose turns are billed to its key whatever Claude Code's init event says of a token (it reports `none` for `ANTHROPIC_AUTH_TOKEN`; probe of 2026-11-27, 2.1.330). */
@@ -104,6 +106,12 @@ export const runClaudeTurn = Effect.fnUntraced(function* (
       // Without its thread tools the turn could not reach Outlore: it fails, with Retry, instead of running blind.
       const toolFailure = toolServerFailureOf(event, toolServerName);
       if (toolFailure !== null) return yield* new HarnessFailure({ reason: toolFailure });
+    } else if (type === "system" && textFieldOf(event, "subtype") === "background_tasks_changed") {
+      yield* request.onEvent({ _tag: "Background", tasks: connection.background.tasks });
+    } else if (type === "system" && textFieldOf(event, "subtype") === "task_started") {
+      const taskId = textFieldOf(event, "task_id");
+      if (taskId !== null && connection.background.tasks.some((task) => task.id === taskId))
+        yield* request.onEvent({ _tag: "Background", tasks: connection.background.tasks });
     } else if (type === "system" && textFieldOf(event, "subtype") === "task_notification") {
       // A turn takes in the wake, whether it began the turn or arrived during it.
       connection.background.hasBackgroundWake = false;

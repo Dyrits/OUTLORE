@@ -102,4 +102,24 @@ describe("a paired device and its host over a direct channel", () => {
       }),
     ),
   );
+
+  it.live("keeps a watch link on the relay and never offers a direct channel", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const world = yield* directWorld;
+        const link = yield* world.pairedLink({ isWatching: true });
+        expect(yield* link.ask({ _tag: "WatchRealms" })).toMatchObject({
+          _tag: "Success",
+          value: { realms: [{ id: "iskios" }] },
+        });
+        // Longer than a full link takes to move onto a direct channel here.
+        yield* Effect.sleep("1500 millis");
+        expect((yield* world.device)?.isDirect).toBe(false);
+        expect(world.hostSide.state.peers).toHaveLength(0);
+        expect(world.deviceSide.state.peers).toHaveLength(0);
+        expect(link.paths).toEqual([]);
+        link.close();
+      }),
+    ),
+  );
 });

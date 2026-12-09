@@ -51,9 +51,9 @@ export type IslandFrame = {
   readonly canvas: string;
   /** The canvas with its glow, for the page behind the app. */
   readonly background: string;
-  /** The opaque canvas fallback layer painted below any Custom backdrop. */
+  /** The opaque canvas layer of the page behind the app. */
   readonly base: string;
-  /** The translucent canvas glow layer painted above a Custom backdrop, or null for a flat canvas. */
+  /** The translucent canvas glow layer painted over it, or null for a flat canvas. */
   readonly glow: string | null;
   /** The style of one island: its panel color, hairline, corners, and shadow. */
   readonly island: IslandStyle;

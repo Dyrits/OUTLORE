@@ -1,8 +1,8 @@
 import { statusBarInset } from "../foundation/native/statusBarInset";
-import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 
 /** Reactive hook returning the app's connection screen and remote-host banner styles around the window frame. */
-export const useAppStyles = makeThemedStyles((colors) => ({
+export const useAppStyles = makeThemedStyles((colors, { fonts }) => ({
   backButton: { marginTop: 16 },
   backText: { color: colors.highlight, fontSize: fontSizes.md, textDecorationLine: "underline" },
   banner: {

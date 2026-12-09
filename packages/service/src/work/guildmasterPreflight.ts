@@ -2,10 +2,11 @@ import { Settings } from "@outlore/contracts";
 import { Effect, Exit, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { isSettingName, mayWriteSetting, readSettings, type SettingWriter, settingAuthority } from "../core/index.ts";
+import { isBorderlandsChannel } from "./channels.ts";
 import { readWorkingIds } from "./ending.ts";
 import { readOptionalOutpost } from "./guildmasterPlace.ts";
 import { parseJson } from "./guildmasterText.ts";
-import { readQuestPlacement, readThreadRealm, resolvePlacementRealm } from "./questPlacement.ts";
+import { readChannelRealm, readQuestPlacement, readThreadRealm, resolvePlacementRealm } from "./questPlacement.ts";
 import { everyStanding, isNotBeingDeletedOf, isQuestKindOf, isVisibleQuestOf } from "./questVisibility.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 import { ritualTitleOf, titleOf } from "./titles.ts";
@@ -45,11 +46,13 @@ export const readSettingChange = Effect.fnUntraced(function* (
 });
 
 /** `act_on_mission`: the quest as stored, and for Stop the threads at work, after the refusals every action shares. */
-export const readQuestAction = Effect.fnUntraced(function* (args: ArgumentsOf<"act_on_mission">) {
+export const readQuestAction = Effect.fnUntraced(function* (callerId: string, args: ArgumentsOf<"act_on_mission">) {
   const sql = yield* SqlClient.SqlClient;
+  const channelRealmId = yield* readChannelRealm(callerId);
   const [quest] = yield* sql<{ id: string; title: string; ending: string | null }>`
       SELECT m.id, m.title, m.ending FROM missions m JOIN threads top ON top.id = m.top_thread_id
-      WHERE m.id = ${args.mission} AND ${isVisibleQuestOf(sql)}`;
+      WHERE m.id = ${args.mission} AND ${isVisibleQuestOf(sql)}
+        AND (${channelRealmId} IS NULL OR m.realm_id = ${channelRealmId})`;
   if (quest === undefined) return refusal("Not done: no such quest.");
   if (args.action === "Rename" && titleOf(args.title ?? "") === "") return refusal("Not done: give the new title.");
   const ids: ReadonlyArray<string> = args.action === "Stop" ? yield* readWorkingIds(args.mission) : [];
@@ -90,7 +93,7 @@ export const readRitualPreflight = Effect.fnUntraced(function* (callerId: string
       AND NOT EXISTS (SELECT 1 FROM rituals WHERE mission_id = m.id)`;
   if (originMissionId !== null && origin === undefined) return refusal("No such origin quest.");
   const [channelOutpost] =
-    caller.channel === null || caller.channel === "borderlands"
+    caller.channel === null || isBorderlandsChannel(caller.channel)
       ? []
       : yield* sql<{
           outpostId: string;
@@ -98,7 +101,7 @@ export const readRitualPreflight = Effect.fnUntraced(function* (callerId: string
           path: string | null;
           archivedAt: number | null;
         }>`SELECT id AS outpostId, name, path, archived_at AS archivedAt FROM workspaces WHERE id = ${caller.channel}`;
-  if (caller.channel !== null && caller.channel !== "borderlands" && channelOutpost === undefined)
+  if (caller.channel !== null && !isBorderlandsChannel(caller.channel) && channelOutpost === undefined)
     return refusal("This conversation's outpost no longer exists.");
   const destination = origin ?? channelOutpost;
   if (destination !== undefined && destination.archivedAt !== null)

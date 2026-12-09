@@ -1,7 +1,9 @@
 {
   "compilerOptions": {
     "allowImportingTsExtensions": true,
-    "strict": true
+    "strict": true,
+    "types": ["react"]
   },
+  "exclude": ["scripts", "test/scripts"],
   "extends": "expo/tsconfig.base"
 }

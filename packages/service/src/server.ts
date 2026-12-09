@@ -6,7 +6,7 @@ import { Effect, FiberSet } from "effect";
 import { SqlClient } from "effect/sql";
 import { WebSocket, WebSocketServer } from "ws";
 import { Sessions } from "./core/index.ts";
-import { answerText, encodeServerFrame, type HostChannel, openHostChannel, RemoteConfig } from "./remote/index.ts";
+import { encodeServerFrame, type HostChannel, openHostChannel, openScreen, RemoteConfig } from "./remote/index.ts";
 import { Service } from "./service.ts";
 
 const sameToken = (given: string | null, expected: string) => {
@@ -17,6 +17,23 @@ const sameToken = (given: string | null, expected: string) => {
 };
 
 const tokenOf = (request: IncomingMessage) => new URL(request.url ?? "/", "http://127.0.0.1").searchParams.get("token");
+
+/**
+ * What a link to a paired host is asked to be, by the last part of its loopback path: `/host/<id>/update` keeps the
+ * link to a host of another release, where the plain one would end with the release mismatch, for the link that updates
+ * it; `/host/<id>/watch` is a watch link (realm-workspaces, Batch 5), on the relay alone and pinging it slowly.
+ */
+const bridgeOptions = {
+  full: {},
+  update: { shouldAcceptOtherRelease: true },
+  watch: { isWatching: true },
+} as const satisfies Record<"full" | "update" | "watch", ResumeOptions>;
+
+/** Whether the last part of a loopback path names a kind of link to a paired host. */
+const isBridgeKind = (kind: string): kind is keyof typeof bridgeOptions => Object.hasOwn(bridgeOptions, kind);
+
+/** The loopback path of the window's watch link to this computer's own service (realm-workspaces, Batch 5, ADR 0034). */
+const watchPath = "/watch";
 
 /**
  * Serves the owner on one loopback WebSocket. The per-launch token in the
@@ -112,20 +129,23 @@ export const serveLoopback = (options: {
     };
 
     wss.on("connection", (socket, request) => {
-      const hostPath = /^\/host\/([A-Za-z0-9-]+)(\/update)?$/.exec(
-        new URL(request.url ?? "/", "http://127.0.0.1").pathname,
-      );
+      const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
+      const hostPath = /^\/host\/([A-Za-z0-9-]+)(?:\/(update|watch))?$/.exec(pathname);
       if (hostPath?.[1] !== undefined) {
-        // `/host/<id>/update` is the link that updates a host of another release: it keeps that link where the plain one
-        // would end with the release mismatch.
-        bridgeToHost(socket, hostPath[1], hostPath[2] === undefined ? {} : { shouldAcceptOtherRelease: true });
+        const kind = hostPath[2] ?? "full";
+        bridgeToHost(socket, hostPath[1], bridgeOptions[isBridgeKind(kind) ? kind : "full"]);
         return;
       }
-      const send = sendTo(socket);
-      const remove = sessions.add(send);
-      socket.on("close", remove);
+      const screen = openScreen({
+        handle: service.handle,
+        isWatching: pathname === watchPath,
+        send: sendTo(socket),
+        sessions,
+        source: { isPairedDevice: false },
+      });
+      socket.on("close", screen.remove);
       socket.on("message", (data) => {
-        void run(answerText(service.handle, data.toString(), send, { isPairedDevice: false })).catch(() => {
+        void run(screen.answer(data.toString())).catch(() => {
           if (socket.readyState === WebSocket.OPEN) socket.close(1011, "The local service could not answer.");
         });
       });

@@ -1,6 +1,6 @@
 # Realm workspaces blueprint
 
-Status: design of the 0.3.1-Experimental revision, drafted 2026-12-04, revised the same day for pane folding (CHG-0955) and settled (CHG-0957); **batch 1 is built** (2026-12-05, CHG-0974, awaiting the owner's live acceptance) and batches 2 to 5 are **not built**; for the [specifications](specifications.md) (CHG-0931 to CHG-0957, in the [0.3.1-Experimental changelog](../../changelog/0.3.1-Experimental.md)).
+Status: design of the 0.3.1-Experimental revision, drafted 2026-12-04, revised the same day for pane folding (CHG-0955) and settled (CHG-0957); **batch 1** (2026-12-05, CHG-0974, open questions settled in CHG-0977) and **batch 2** (2026-12-06, CHG-0978) are **built and await the owner's live acceptance**, and batches 3 to 5 are **not built**; for the [specifications](specifications.md) (CHG-0931 to CHG-0957, CHG-0974 to CHG-0978, in the [0.3.1-Experimental changelog](../../changelog/0.3.1-Experimental.md)).
 It starts from the 0.3.0 code (commit `76bb8d21`), with 0.2.15-Pre-Alpha as the behavior reference for the panes.
 The Realm record, the Outpost rename, Realm lore, connector and Companion scopes, the reactive theme provider, Quick open and Realm management stay as 0.3.0-Experimental built them; the earlier text of this file describes that build and is in git.
 It lives in the host service and the app, inside the parts of the [architecture](../../architecture.md), under [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md), [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md) and the proposed [0032](../../architecture-decision-record/0032-each-realms-borderlands-has-its-own-channel.md), [0033](../../architecture-decision-record/0033-a-channel-shows-requests-as-records-and-takes-quests-words-as-the-quests.md), [0034](../../architecture-decision-record/0034-desktop-and-web-watch-every-paired-host-over-a-light-link.md) and [0035](../../architecture-decision-record/0035-crest-artwork-ships-with-the-app-and-a-realm-stores-its-number.md).
@@ -58,9 +58,9 @@ Pane notches and Fold of 0.2.15-Pre-Alpha stay (owner, 2026-12-04, CHG-0953). Th
 | State | The panel shows |
 | --- | --- |
 | Outpost with no quest, search with no match, every status hidden | One line saying which, with the way out (New quest, clear, show statuses). |
-| Open quest or errand archived while open | "Archived", with Restore, and the back arrow. |
+| Open quest archived while open | "Archived", with Restore, and the back arrow. |
+| Open errand archived while open | Its list. |
 | Open quest or errand deleted or erased | Its list. |
-| Open quest moved to another Outpost | The list, with a line naming the destination that opens it there. |
 | Errand panel open with no quest chosen | "Open a quest to see its errands." |
 | Quest column folded, errand column shown | The quest's notch on the errand column's left edge. |
 | Closing or folding would leave no column | The rightmost folded column that is still on comes back. |
@@ -165,7 +165,7 @@ Proofs: stand-in tasks appear, keep the quest Waiting, clear, and post the answe
 
 ## Batch 4: theme gallery and Crests
 
-- **Theme gallery** (`apps/app/src/foundation/themes/`): one registry of ready-made themes `{name, label, palettes: {light, dark}, style}` holding the seven Classic themes and the added ones. `style` holds corner radii, outline widths and fonts, today the same for all; `makeThemedStyles` receives it and the static `radii`, `outlineOf` and `fonts` imports (87 files for `radii`) move to it, so a later theme can differ in style. A theme is chosen by pressing its preview and applies at once; each theme also names its desktop icon colors. `RealmTheme` becomes `{_tag: "Classic", name}`.
+- **Theme gallery** (`apps/app/src/foundation/themeGallery.ts`): one registry of ready-made themes `{name, label, palettes: {light, dark}, style}` holding the seven Classic themes and the added ones. `style` holds corner radii, outline widths and fonts, today the same for all; `makeThemedStyles` receives it and the static `radii`, `outlineOf` and `fonts` imports (87 files for `radii`) move to it, so a later theme can differ in style. A theme is chosen by pressing its preview and applies at once; each theme also names its desktop icon colors. `RealmTheme` becomes `{_tag: "Classic", name}`.
 - **Removed**: `customTokens.ts`, the Custom branch of `deriveTokens.ts`, `backdrop.ts`'s gradient and grain, `realms/appearance/` except the Look rows, theme Undo and Shuffle, the contrast and intensity controls, the drawn Crest (`crestRules.ts`, the hue and emblem editor). The OS Increased Contrast floors stay.
 - **Crest import** (`apps/app/scripts/importCrests.ts <folder>`, run by hand on the owner's set): reads `manifest.json` and `svg/` as data; rejects any element or attribute outside an allow list (no script, no outside reference); removes the blur shadow, which native SVG may not draw; prefixes every id with the Crest's number, since all 500 use the same ids; writes `crest/art/crestArt.generated.ts` (number to SVG text) and `crestIndex.generated.ts` (number, name, family, symbol, shape). The PNGs are not used. The set measured about 1.95 MB of SVG, about 100 KB compressed. Nothing is copied into the repository before the batch; the owner confirmed that the whole set may be published (CHG-0954) ([0035](../../architecture-decision-record/0035-crest-artwork-ships-with-the-app-and-a-realm-stores-its-number.md)).
 - **Crest view**: `CrestView {number, size}` draws the art, as an image data address on web (which keeps ids apart) and with `react-native-svg` on Android; an unknown number draws the Realm's initial. A thin neutral ring keeps a dark Crest visible. **Crest gallery**: a virtualized grid with a search by name, family or symbol, and Shuffle, used by Create Realm and Realm settings on every app.
@@ -211,7 +211,7 @@ The specification has no numbered criterion for requests, quest answers, forward
 | Requirement | How the design meets it |
 | --- | --- |
 | A Realm stays on its host | Only the selected host's content is shown; a watch link brings cards and counts. |
-| Same features in every app | Columns degrade to the narrow view; themes, Crests, request cards and quest answers are shared code. Dots for other hosts are desktop and web (CHG-0948). |
+| Same features in every app | Columns degrade to the narrow view; themes, Crests, request cards and quest answers are shared code. Dots for other hosts are desktop and web (CHG-0948); the phone's Crests carry the dot for the connected host's Realms (CHG-0990). |
 | Local data | The device keeps cards, views and list choices. |
 | Approval per action | Cards answer the one stored question; forwarding grants no permission of its own. |
 | Nearly free to run | Watch links are frugal; their cost is measured before release. |

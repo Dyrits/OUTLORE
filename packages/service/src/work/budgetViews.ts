@@ -88,6 +88,13 @@ export const readHeldStop = Effect.fnUntraced(function* (threadId: string) {
   return stop === undefined ? null : yield* stopOf(stop);
 });
 
+/** One unresolved stop by its id, or null when it is gone or resolved. */
+export const readStopById = Effect.fnUntraced(function* (stopId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const [stop] = yield* sql<StopRow>`${selectStops(sql)} WHERE s.resolution IS NULL AND s.id = ${stopId}`;
+  return stop === undefined ? null : yield* stopOf(stop);
+});
+
 /** The mission's budget lines, in order. */
 export const listBudgetEvents = Effect.fnUntraced(function* (missionId: string) {
   const sql = yield* SqlClient.SqlClient;

@@ -1,6 +1,8 @@
 import { Deferred, Duration, Effect } from "effect";
 import {
+  type BackgroundTask,
   type BackgroundWakeListener,
+  type BackgroundWorkListener,
   type HarnessAdapter,
   HarnessFailure,
   interruptedOutcomeOf,
@@ -41,10 +43,21 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
   const grace = options.interruptGrace ?? interruptGraceMillis;
   const backgroundMillis = Duration.toMillis(Duration.fromInputUnsafe(options.backgroundHold ?? "1 hour"));
   const listeners: Array<BackgroundWakeListener> = [];
+  const workListeners: Array<BackgroundWorkListener> = [];
   const fork = Effect.runForkWith(yield* Effect.context<never>());
   /** How long the process is kept now: longer while it runs work that will wake it. */
   const holdMillisOf = (connection: HarnessConnection) =>
     connection.hasBackgroundWork?.() === true ? Math.max(idleMillis, backgroundMillis) : idleMillis;
+
+  const notifyBackgroundWork = (
+    runKey: string,
+    threadId: string,
+    tasks: ReadonlyArray<BackgroundTask>,
+    isAbandoned = false,
+  ) => {
+    if (runKey !== threadId || workListeners.length === 0) return;
+    fork(Effect.forEach(workListeners, (listener) => listener(threadId, tasks, isAbandoned), { discard: true }));
+  };
 
   const close = (runKey: string) => {
     const entry = entries.get(runKey);
@@ -52,6 +65,15 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
     entries.delete(runKey);
     if (entry.idleTimer !== null) clearTimeout(entry.idleTimer);
     entry.connection.close();
+    // A retired process's work was already abandoned when it was retired.
+    if (!entry.isRetired) notifyBackgroundWork(runKey, entry.threadId, [], true);
+  };
+  /** Retires the run's process after its thread moved to another harness: closed now when idle, else when its turn ends. */
+  const retire = (runKey: string) => {
+    const entry = entries.get(runKey);
+    if (entry === undefined) return;
+    entry.isRetired = true;
+    if (entry.turn === null && entry.settling === null) close(runKey);
   };
   yield* Effect.addFinalizer(() => Effect.sync(() => [...entries.keys()].forEach(close)));
 
@@ -101,15 +123,27 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
     // A wake has no prompt to send, so a replacement process has no work to run or result to return.
     if (request.isBackgroundWake === true)
       return yield* new HarnessFailure({ reason: "The harness process that woke this thread is no longer available." });
+    // Set once the entry exists: only the process that owns the run's entry, idle and not retired, reports its work.
+    let owner: ProcessEntry<Connection> | undefined;
     const entry: ProcessEntry<Connection> = {
-      connection: yield* protocol.start(request, { resume: () => resume(runKey, request.threadId) }),
+      connection: yield* protocol.start(request, {
+        backgroundWork: (tasks) => {
+          const current = entries.get(runKey);
+          if (current !== undefined && current === owner && current.turn === null && !current.isRetired)
+            notifyBackgroundWork(runKey, request.threadId, tasks);
+        },
+        resume: () => resume(runKey, request.threadId),
+      }),
       idleTimer: null,
+      isRetired: false,
       isTakingBackgroundWake: false,
       key,
       settling: null,
+      threadId: request.threadId,
       turn: null,
       wakeKey,
     };
+    owner = entry;
     entries.set(runKey, entry);
     return entry;
   });
@@ -167,7 +201,7 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
         return interruptedOutcomeOf(sessionId, turn.usage);
       }
       // A steered message not yet taken in would start a turn of its own in this process, which nothing reads: the process closes instead, and the message, still undelivered, starts the next turn (CHG-0039, provisional).
-      if (turn.untaken.size > 0) close(runKey);
+      if (turn.untaken.size > 0 || entry.isRetired) close(runKey);
       else {
         entry.idleTimer = setTimeout(() => close(runKey), holdMillisOf(entry.connection));
         // Admission can only claim the wake after the preceding turn is recorded as ended.
@@ -233,10 +267,15 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
   const onBackgroundWake = (listener: BackgroundWakeListener) => {
     listeners.push(listener);
   };
+  const onBackgroundWork = (listener: BackgroundWorkListener) => {
+    workListeners.push(listener);
+  };
   return {
     interrupt,
     onBackgroundWake,
+    onBackgroundWork,
     readPlanLimits: () => Effect.succeed(null),
+    retireBackgroundWork: retire,
     runTurn,
     steer,
   } satisfies Omit<HarnessAdapter, "containmentOf" | "readVaultDenial">;

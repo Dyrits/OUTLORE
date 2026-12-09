@@ -47,6 +47,7 @@ const verifiedVault = (adapter: Layer.Layer<Harness>, isVerified: boolean) =>
 /** A service whose Claude Code adapter runs the stand-in on the current runtime. */
 export const withClaude = (
   options: {
+    backgroundHold?: Duration.Input;
     connectorGateway?: Layer.Layer<ConnectorGateway>;
     idleTimeout?: Duration.Input;
     /** Key holders for the Vault, as a test of API key accounts gives its own. */
@@ -63,6 +64,7 @@ export const withClaude = (
     ...(options.keyCustodies === undefined ? {} : { keyCustodies: options.keyCustodies }),
     harness: verifiedVault(
       claudeHarnessLayer({
+        ...(options.backgroundHold === undefined ? {} : { backgroundHold: options.backgroundHold }),
         command: process.execPath,
         idleTimeout: options.idleTimeout ?? "10 minutes",
         prefixArgs: [standIn],

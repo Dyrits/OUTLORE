@@ -1,7 +1,7 @@
 import type { DiffLineKind, FileDiff } from "@outlore/contracts";
 import { Text, View } from "react-native";
 import type { Palette } from "../foundation/palettes";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 
 /** The mark in a line's margin, and the colors the line takes, by what the line is. */
 const lineLooksOf = (colors: Palette): Record<DiffLineKind, { background: string; ink: string; mark: string }> => ({
@@ -38,7 +38,7 @@ export function DiffView({ diff }: { diff: FileDiff }) {
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   box: {
     alignSelf: "stretch",
     borderColor: colors.border,

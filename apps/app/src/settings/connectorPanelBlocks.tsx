@@ -12,7 +12,7 @@ import {
 } from "../connectors";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { SettingsRule } from "../ui/settingsRule";
 import { ToggleRow } from "../ui/toggleRow";
@@ -242,7 +242,7 @@ export function ToolsBlock({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   block: { gap: 10 },
   blockTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "700" },
   input: {

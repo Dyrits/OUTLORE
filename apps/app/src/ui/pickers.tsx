@@ -2,7 +2,7 @@ import { type ComponentRef, useRef, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { StateTones } from "../foundation/deriveTokens";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, roundOf, useTheme } from "../foundation/theme";
 import { FoldChevron } from "./foldChevron";
 import { type MenuPlacement, menuPlacementOf } from "./menuPlacement";
 import { radioGroupKeysOf, radioTabStopOf } from "./radioKeys";
@@ -174,8 +174,8 @@ export function Menu<T extends string | null>({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     compactText: {
       borderBottomWidth: 1.5,
@@ -188,7 +188,7 @@ const useLocalStyles = makeThemedStyles((colors) => {
     },
     field: {
       ...outline,
-      ...round,
+      ...roundOf(radii),
       alignItems: "center",
       backgroundColor: colors.control,
       flexDirection: "row",
@@ -207,7 +207,7 @@ const useLocalStyles = makeThemedStyles((colors) => {
     itemHovered: { backgroundColor: colors.controlHover },
     segment: { flexShrink: 1, paddingHorizontal: 12, paddingVertical: 6 },
     segmentDivided: { borderColor: colors.borderStrong, borderLeftWidth: 1.5 },
-    segmented: { ...outline, ...round, alignSelf: "flex-start", flexDirection: "row", overflow: "hidden" },
+    segmented: { ...outline, ...roundOf(radii), alignSelf: "flex-start", flexDirection: "row", overflow: "hidden" },
     segmentSelected: { backgroundColor: colors.accent },
     segmentText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "500" },
     segmentTextSelected: { color: colors.onAccent, fontWeight: "600" },

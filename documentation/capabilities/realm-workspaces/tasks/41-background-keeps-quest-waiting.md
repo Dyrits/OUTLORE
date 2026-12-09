@@ -1,6 +1,6 @@
 # 41 · A quest with background work reads Waiting and answers only afterwards
 
-Status: **Proposed, awaiting the owner's approval.**
+Status: **Approved** (CHG-0979).
 Batch 3d of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Heavy**.
 Blocked by: Tasks 29, 40.

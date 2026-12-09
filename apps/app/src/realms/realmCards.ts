@@ -15,8 +15,11 @@ import { deviceStorage } from "../foundation/deviceStorage";
 
 // Device-side Realm card cache: stores only Realm cards (never Outposts, quests, or lore) across known hosts (ADR 0030).
 
-/** Storage key for the device's cached Realm cards across known hosts. */
-export const realmCardsStorageKey = "outlore:realm-cards-1";
+/** Storage key for the device's cached Realm cards across known hosts; `-2` holds Crests by number (ADR 0035). */
+export const realmCardsStorageKey = "outlore:realm-cards-2";
+
+// The cards of builds that drew Crests from a hue and an emblem: dropped, and refilled when each host connects.
+const formerRealmCardsStorageKey = "outlore:realm-cards-1";
 
 /** Host key representing the local computer when no paired host id is active. */
 export const localHostKey = "local";
@@ -51,6 +54,8 @@ export const realmCardOf = (cards: ReadonlyArray<RealmCard>, hostId: string, rea
 /** Persistence adapter for cached Realm cards on one device. */
 export interface CardStorage {
   readonly getItem: (key: string) => string | null;
+  /** Absent from a storage that cannot remove, which then keeps the former cards it held. */
+  readonly removeItem?: (key: string) => void;
   readonly setItem: (key: string, value: string) => void;
 }
 
@@ -62,6 +67,9 @@ export function createMemoryCardStorage(initial: Readonly<Record<string, string>
   const entries = new Map<string, string>(Object.entries(initial));
   return {
     getItem: (key) => entries.get(key) ?? null,
+    removeItem: (key) => {
+      entries.delete(key);
+    },
     setItem: (key, value) => {
       entries.set(key, value);
     },
@@ -109,8 +117,11 @@ const storedCardOf = (card: RealmCard): StoredRealmCard => ({
   theme: card.theme,
 });
 
-/** Projects a full host Realm record down to a RealmCard without content or companion configuration. */
-export function cardOfRealm(realm: Realm, hostId: string, hostName: string, isReachable: boolean): RealmCard {
+/** What a Realm card is made from: a host's full Realm record, or what a watch link tells of it. */
+export type RealmCardSource = Pick<Realm, "crest" | "id" | "look" | "name" | "position" | "theme">;
+
+/** Projects a host Realm down to a RealmCard without content or companion configuration. */
+export function cardOfRealm(realm: RealmCardSource, hostId: string, hostName: string, isReachable: boolean): RealmCard {
   return {
     crest: realm.crest,
     hostId,
@@ -126,6 +137,7 @@ export function cardOfRealm(realm: Realm, hostId: string, hostName: string, isRe
 
 /** Reads all valid cached Realm cards from storage, marking each unreachable until a live host confirms it. */
 export function readCachedRealmCards(storage: CardStorage = deviceCardStorage): ReadonlyArray<RealmCard> {
+  if (storage.getItem(formerRealmCardsStorageKey) !== null) storage.removeItem?.(formerRealmCardsStorageKey);
   const raw = storage.getItem(realmCardsStorageKey);
   if (raw === null) return [];
   let parsed: unknown;
@@ -150,7 +162,7 @@ export function readCachedRealmCards(storage: CardStorage = deviceCardStorage): 
 export function saveHostRealmCards(
   hostId: string,
   hostName: string,
-  realms: ReadonlyArray<Realm>,
+  realms: ReadonlyArray<RealmCardSource>,
   storage: CardStorage = deviceCardStorage,
   current: ReadonlyArray<RealmCard> | null = null,
 ): ReadonlyArray<RealmCard> {

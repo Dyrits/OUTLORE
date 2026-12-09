@@ -7,6 +7,7 @@ import { SqlClient } from "effect/sql";
 import { loreInstructions, searchLoreText } from "../../src/lore/index.ts";
 import { scopeHelp, searchInvalid } from "../../src/work/threadTools.ts";
 import { advance, approveAll, historyOf, idle, idOf, loreEntryOf, panel, save, settleTurns } from "../fixtures/lore.ts";
+import { createRealmRequestOf } from "../fixtures/realms.ts";
 import { call, entryOf, fixture, open, register, tool } from "../fixtures/service.ts";
 
 // Stored and wire names keep `intel` so existing data and agents still work: request tags (`"ListIntel"`, ...), thread tool names (`save_intel`, ...) and table names (`intels`, ...).
@@ -23,13 +24,7 @@ const folder = (directory: string, name: string) => {
 };
 
 /** A second Realm on the host. */
-const createWorkRealm = call({
-  _tag: "CreateRealm",
-  crest: { emblem: "shield", hue: 210 },
-  look: "Dark",
-  name: "Work",
-  theme: { _tag: "Classic", name: "TokyoNight" },
-});
+const createWorkRealm = call(createRealmRequestOf("Work"));
 
 /** Puts a quest and the Outpost it works in under another Realm, as the owner's move will. */
 const moveToRealm = (missionId: MissionId, realmId: RealmId) =>

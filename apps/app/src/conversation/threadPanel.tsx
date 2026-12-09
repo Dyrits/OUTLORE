@@ -14,7 +14,7 @@ import {
 } from "../foundation/labels";
 import type { Palette } from "../foundation/palettes";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useSkills } from "../foundation/useSkills";
 import { Group, QuestSidebar, Row } from "../quests/questPanel";
@@ -207,7 +207,7 @@ export function ThreadPanel({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   bar: {
     backgroundColor: colors.controlActive,
     borderRadius: radii.sm,

@@ -9,6 +9,7 @@ export * from "./attachmentRequests.ts";
 export * from "./attachments.ts";
 export * from "./budgetRequests.ts";
 export * from "./budgets.ts";
+export * from "./channelRequests.ts";
 export * from "./chronicle.ts";
 export * from "./companionMentions.ts";
 export * from "./companions.ts";
@@ -45,6 +46,8 @@ export * from "./frames.ts";
 export * from "./harnesses.ts";
 export * from "./hostUpdate.ts";
 export * from "./ids.ts";
+export * from "./inbox.ts";
+export * from "./inboxRequests.ts";
 export * from "./journal.ts";
 export * from "./journalRequests.ts";
 export * from "./lore.ts";
@@ -82,6 +85,7 @@ export {
   ReadThreadTree,
   RenameMission,
   ReopenMission,
+  SetQuestAnswers,
   StartEmptyQuest,
   StartMission,
 } from "./questRequests.ts";
@@ -109,6 +113,7 @@ export * from "./rituals.ts";
 export type { CompanionPresetEdit } from "./settingsRequests.ts";
 export * from "./settingsRequests.ts";
 export * from "./skills.ts";
+export * from "./statusRows.ts";
 export * from "./terminalRequests.ts";
 export * from "./threadAnchors.ts";
 export * from "./threadRecords.ts";

@@ -3,7 +3,7 @@ import type { SqlClient } from "effect/sql";
 import { toolRefusal, toolText } from "../core/index.ts";
 import { claudeChoicesOf, claudePromptAnswerOf } from "../harness/index.ts";
 import type { Approvals } from "./approvals.ts";
-import { promptAnswerOf } from "./askOwner.ts";
+import { askOrRedirectChoices } from "./askOwner.ts";
 import { countChatter } from "./chatter.ts";
 import type { CommandRunner } from "./commands.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
@@ -115,7 +115,7 @@ export const makeToolHandlers = (dependencies: {
       const deciding =
         choices === null
           ? approvals.answerPrompt(threadId, { input, toolName: tool_name }, tool_use_id ?? null)
-          : approvals.askChoices(threadId, choices).pipe(Effect.map(promptAnswerOf));
+          : askOrRedirectChoices(threadId, choices, approvals, (operation) => runTool(operation));
       return deciding.pipe(Effect.map((decision) => toolText(claudePromptAnswerOf(input, decision))));
     },
     change_setting: (threadId, args) =>
@@ -135,6 +135,22 @@ export const makeToolHandlers = (dependencies: {
         runRitualTool(authorize(editRitualByThread(threadId, args))),
       ),
     find_missions: suggestions.findMissions,
+    forward_message: (threadId, args) =>
+      suggestions.forward(threadId, args).pipe(
+        Effect.tap(({ followUps }) => commands.apply(followUps)),
+        Effect.map(({ value }) =>
+          Match.valueTags(value, {
+            Forwarded: ({ missionId, title }) =>
+              toolText(
+                `Forwarded the owner's message to quest "${title}" (id ${missionId}). End your turn with no extra reply.`,
+              ),
+            KeptHere: () => toolText("The owner chose to keep the message here. Answer it in this channel."),
+            NotAsked: () => toolRefusal("Not forwarded: this channel is not running a turn."),
+            Refused: ({ reason }) => toolRefusal(reason),
+            Withdrawn: () => toolRefusal("Forward choice was withdrawn."),
+          }),
+        ),
+      ),
     interrupt_thread: Effect.fnUntraced(function* (
       threadId: string,
       { thread: target }: ArgumentsOf<"interrupt_thread">,

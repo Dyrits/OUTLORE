@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles, outlineOf } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf } from "../foundation/theme";
 import { radioGroupKeysOf, radioTabStopOf } from "./radioKeys";
 
 /** One step on an ordered scale, such as effort: a line with a stop per option and the chosen one filled. */
@@ -8,7 +8,7 @@ export function Steps<T extends string>({
   options,
   value,
   label,
-  valueLabel = label,
+  valueLabel,
   onChange,
 }: {
   accessibilityLabel: string;
@@ -16,7 +16,7 @@ export function Steps<T extends string>({
   value: T;
   /** The text under a stop, which may be left empty to keep the scale uncrowded. */
   label: (option: T) => string;
-  /** A stop's full name for assistive technology; the text under it by default. */
+  /** A stop's full name for assistive technology; falls back to the text under it, or the option itself when empty. */
   valueLabel?: (option: T) => string;
   onChange: (option: T) => void;
 }) {
@@ -32,9 +32,11 @@ export function Steps<T extends string>({
       <View style={local.stepsRow}>
         {options.map((option, index) => {
           const isSelected = option === value;
+          const text = label(option);
+          const spoken = valueLabel !== undefined ? valueLabel(option) : text === "" ? option : text;
           return (
             <Pressable
-              accessibilityLabel={valueLabel(option)}
+              accessibilityLabel={spoken}
               accessibilityRole="radio"
               accessibilityState={{ checked: isSelected }}
               aria-checked={isSelected}
@@ -45,7 +47,7 @@ export function Steps<T extends string>({
             >
               <View style={isSelected ? local.knob : local.tick} />
               <Text numberOfLines={1} style={[local.stepText, isSelected && local.stepTextSelected]}>
-                {label(option)}
+                {text}
               </Text>
             </Pressable>
           );
@@ -55,8 +57,8 @@ export function Steps<T extends string>({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     knob: {
       ...outline,

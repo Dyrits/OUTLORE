@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { Effect, Match } from "effect";
+import { Clock, Effect, Match } from "effect";
 import type { SqlClient, SqlError } from "effect/sql";
 import {
   type Changes,
@@ -24,9 +24,10 @@ import type { Approvals } from "./approvals.ts";
 import { readApprovalTerms } from "./approvalTerms.ts";
 import { askOwnerFor } from "./askOwner.ts";
 import type { StoredAttachment } from "./attachments.ts";
+import type { BackgroundWork } from "./backgroundWork.ts";
 import type { CommandRunner } from "./commands.ts";
 import { mightMoveFolder } from "./folderMoves.ts";
-import { readConversationSoFar, readInterruptedConversation } from "./handover.ts";
+import { isSessionOfThread, readConversationSoFar, readInterruptedConversation } from "./handover.ts";
 import { prepareStartingContext } from "./startingContext.ts";
 import type { AccountsRoot } from "./threads.ts";
 import { unaskedToolNamesOf } from "./threadToolAccess.ts";
@@ -47,12 +48,21 @@ import type { ScratchRoot } from "./workspaces.ts";
 // the Threads layer that talks to the harness.
 
 /** The services a step of the layer runs over: the store, the change feed, and the roots the layer was built with. */
-export type LayerServices = SqlClient.SqlClient | Changes | PriceTable | ScratchRoot | HarnessTools | AccountsRoot;
+export type LayerServices =
+  | SqlClient.SqlClient
+  | Changes
+  | PriceTable
+  | ScratchRoot
+  | HarnessTools
+  | AccountsRoot
+  | BackgroundWork;
 
 /** What a turn runs with, taken from the Threads layer that owns the thread's state. */
 export type TurnRunnerDependencies = {
   readonly accountsRoot: string;
   readonly approvals: Approvals["Service"];
+  readonly backgroundWork: BackgroundWork["Service"];
+  readonly changes: Changes["Service"];
   readonly commands: Pick<CommandRunner, "run">;
   readonly endpoints: Endpoints["Service"];
   readonly harness: Harness["Service"];
@@ -90,6 +100,8 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
     turn: Admitted,
     awaitSettlement: Effect.Effect<void>,
   ): Effect.fn.Return<true | null | undefined, unknown> {
+    // Bound first, before any setup step: a harness change after this point abandons what the turn reports, even if the thread later returns to this harness.
+    const backgroundEpoch = dependencies.backgroundWork.epochOf(threadId);
     if (!(yield* isCurrent(turn.turnId))) return;
     const removed = yield* local(removedAccountReasonOf(turn));
     if (removed !== null) {
@@ -110,6 +122,14 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
     const mcpUrl = yield* endpoints.urlFor(threadId);
     const onEvent = (event: HarnessEvent) =>
       Match.valueTags(event, {
+        Background: (background) =>
+          Effect.gen(function* () {
+            const now = yield* Clock.currentTimeMillis;
+            // A turn of a harness the owner has since left no longer reports work for the thread.
+            if (!(yield* local(isSessionOfThread(threadId, turn)).pipe(Effect.orDie))) return;
+            const update = dependencies.backgroundWork.set(threadId, background.tasks, now, backgroundEpoch);
+            if (update.hasChanged) yield* dependencies.changes.publishTopics(["work"]);
+          }),
         Delivered: (delivered) => commands.run(local(deliverSteered(turn, delivered.messageId))).pipe(Effect.orDie),
         Draft: (written) =>
           shouldStreamReplies ? publishDraft(threadId, written.text).pipe(Effect.asVoid) : Effect.void,
@@ -157,7 +177,7 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
               ...directConnectorTools.map((name) => qualifiedToolNameOf(toolServerName, name)),
             ],
           },
-          askOwner: askOwnerFor(approvals, sql, threadId, scope.runKey),
+          askOwner: askOwnerFor(approvals, sql, threadId, scope.runKey, commands),
           awaitSettlement,
           configDirectory: turn.accountId === null ? null : join(accountsRoot, turn.accountId),
           context,

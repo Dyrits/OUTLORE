@@ -21,13 +21,12 @@ const record = {
   secretKey: keys.secretKey,
 };
 const parts: DeviceServerParts = {
-  addSession: () => () => {},
   admitDevice: async () => null,
   announce: () => {},
-  answer: () => {},
   direct: null,
   isAccepting: () => true,
   onPath: () => {},
+  openScreen: () => ({ answer: () => {}, remove: () => {} }),
   run: async () => {
     throw new Error("not used");
   },

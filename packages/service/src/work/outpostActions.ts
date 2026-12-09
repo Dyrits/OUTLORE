@@ -3,6 +3,7 @@ import { SqlClient } from "effect/sql";
 import type { NamedAction } from "../policy/index.ts";
 import { checkOutpostCreation, checkOutpostRename } from "./outpostChecks.ts";
 import { listOutpostCollisions } from "./outpostResolution.ts";
+import { readChannelRealm, readThreadRealm } from "./questPlacement.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 
 type OutpostAction = {
@@ -19,13 +20,16 @@ const duplicateNameNoteOf = (hasDuplicateName: boolean) =>
 /** Derives an outpost creation and its collision warning before provenance authorizes the exact action. */
 export const deriveOutpostCreation = Effect.fn("deriveOutpostCreation")(function* (
   args: ArgumentsOf<"create_outpost">,
+  callerId: string,
 ) {
-  const checked = yield* checkOutpostCreation(args);
+  // The Outpost joins the caller's own Realm (the default one for the global Chronicler), and so does its name check.
+  const realmId = yield* readThreadRealm(callerId);
+  const checked = yield* checkOutpostCreation(args, realmId);
   // A genuinely refused action must not be offered as a question the owner could approve.
   return yield* Match.valueTags(checked, {
     Clear: (outpost) =>
       Effect.gen(function* () {
-        const existing = yield* listOutpostCollisions(outpost.name, outpost.real ?? "");
+        const existing = yield* listOutpostCollisions(outpost.name, outpost.real ?? "", null, outpost.realmId);
         return {
           named: { operation: "CreateOutpost", targets: [outpost.name], value: outpost.folder },
           scoped: null,
@@ -39,14 +43,19 @@ export const deriveOutpostCreation = Effect.fn("deriveOutpostCreation")(function
 });
 
 /** Derives an unambiguous outpost rename and binds its warning to the current active rival names. */
-export const deriveOutpostRename = Effect.fn("deriveOutpostRename")(function* (args: ArgumentsOf<"rename_outpost">) {
+export const deriveOutpostRename = Effect.fn("deriveOutpostRename")(function* (
+  args: ArgumentsOf<"rename_outpost">,
+  callerId: string,
+) {
   const sql = yield* SqlClient.SqlClient;
-  const checked = yield* checkOutpostRename(args);
+  const channelRealmId = yield* readChannelRealm(callerId);
+  const checked = yield* checkOutpostRename(args, channelRealmId);
   return yield* Match.valueTags(checked, {
     Clear: ({ hasDuplicateName, name, outpost }) =>
       Effect.gen(function* () {
         const rivals = (yield* sql<{ name: string }>`SELECT name FROM workspaces
-          WHERE id <> ${outpost.id} AND archived_at IS NULL ORDER BY id`).map((row) => row.name);
+          WHERE id <> ${outpost.id} AND archived_at IS NULL
+            AND realm_id = ${outpost.realmId} ORDER BY id`).map((row) => row.name);
         return {
           named: {
             operation: "RenameOutpost",

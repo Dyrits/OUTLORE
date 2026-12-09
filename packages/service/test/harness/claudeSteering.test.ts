@@ -162,7 +162,12 @@ describe("Claude Code woken by a background command", () => {
     const { layer, starts } = withClaude();
     return Effect.gen(function* () {
       const started = yield* startMission({ effort: "low", model: "haiku", text: "background overlap" });
-      yield* settle(started.missionId, idleWith(1));
+      yield* settle(
+        started.missionId,
+        (current) =>
+          current.thread.state === "Waiting" &&
+          current.messages.filter((message) => message.sender === "agent").length >= 1,
+      );
       yield* sendTo(started.threadId, "Continue");
       const detail = yield* settle(started.missionId, (current) => idleWith(2)(current) || idleWith(3)(current));
       const replies = detail.messages.filter((message) => message.sender === "agent");

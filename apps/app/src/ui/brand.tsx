@@ -1,5 +1,5 @@
 import { Text, View } from "react-native";
-import { fontSizes, fonts, makeThemedStyles } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 
 /** The empty state of a place with nothing for the owner: one quiet line. */
 export function EmptyBoard({ line }: { line: string }) {
@@ -11,7 +11,7 @@ export function EmptyBoard({ line }: { line: string }) {
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   empty: { alignItems: "center", paddingVertical: 28 },
   emptyText: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.base },
 }));

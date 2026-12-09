@@ -1,4 +1,4 @@
-import type { Suggestion, SuggestionOutcome } from "@outlore/contracts";
+import type { RealmId, Suggestion, SuggestionOutcome } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { recordResolvedCard } from "./guildmasterCards.ts";
@@ -35,9 +35,13 @@ export const openMission = Effect.fnUntraced(function* (
   outpostPath: string | null = null,
   isFromGuildmaster = false,
   outpostId?: string | null,
+  realmId: RealmId | null = null,
 ) {
   const sql = yield* SqlClient.SqlClient;
-  const started = yield* insertMission(text, choice, outpostPath, false, null, [], outpostId);
+  const started = yield* insertMission(text, choice, outpostPath, false, null, [], outpostId, {
+    realmId,
+    shouldUseRealmCompanion: false,
+  });
   // Chronicler hears of this quest's result, Attention, and failure from now on (hearing back).
   if (isFromGuildmaster) yield* sql`UPDATE missions SET opened_by_guildmaster = 1 WHERE id = ${started.missionId}`;
   if (titleOf(title) !== "") yield* proposeTitle(started.missionId, title);
@@ -84,6 +88,7 @@ export const openFromChannel = Effect.fnUntraced(function* (
   text: string,
   title: string,
   outpostId: string | null,
+  realmId: RealmId | null = null,
 ) {
   const sql = yield* SqlClient.SqlClient;
   return yield* sql.withTransaction(
@@ -107,6 +112,7 @@ export const openFromChannel = Effect.fnUntraced(function* (
         null,
         false,
         outpostId,
+        realmId,
       );
       if (channel !== undefined) {
         yield* sql`UPDATE threads SET backups = ${channel.backups}, permission_mode = ${channel.permissionMode}

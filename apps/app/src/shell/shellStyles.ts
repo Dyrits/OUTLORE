@@ -1,10 +1,10 @@
-import { makeThemedStyles, radii } from "../foundation/theme";
+import { makeThemedStyles } from "../foundation/theme";
 
 /** The size of the round handle on the rail's edge that collapses and expands it. */
 export const handleSize = 26;
 
 /** Reactive hook returning the frame's styles: the window below the top bar, edge handles, and content panel. */
-export const useShellStyles = makeThemedStyles((colors) => ({
+export const useShellStyles = makeThemedStyles((colors, { radii }) => ({
   // The window below the top bar: the frame, then the quest panel and Chronicler's column, which the quest panel's handle
   // straddles; the handle is centered on this body.
   body: { flex: 1, flexDirection: "row" },

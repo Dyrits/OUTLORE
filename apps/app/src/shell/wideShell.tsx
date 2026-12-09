@@ -25,12 +25,11 @@ import { PanelIcon, TopBar } from "./topBar";
 import type { useDetailsColumn } from "./useDetailsColumn";
 import { useSidebarHotkey } from "./useSidebarHotkey";
 import { useSidebarOverlay } from "./useSidebarOverlay";
+import { useTuckedSidebarButton } from "./useTuckedSidebarButton";
 import { hasConversationPanes } from "./windowView";
 
 /** Props for the wide window's frame, which the Shell hands it once it knows the window is wide. */
-export type WideShellProps = Omit<ShellProps, "details" | "dispatch" | "rightPanel"> & {
-  /** Whether the page behind the app is cleared so the theme's Custom backdrop shows. */
-  readonly clearGround: boolean;
+export type WideShellProps = Omit<ShellProps, "details" | "dispatch" | "onOpenChronicle" | "rightPanel"> & {
   readonly column: ReturnType<typeof useDetailsColumn>;
   /** Quick open's window, which the Shell owns so crossing the width breakpoint keeps it open. */
   readonly quickOpen: QuickOpenWindowState;
@@ -39,14 +38,14 @@ export type WideShellProps = Omit<ShellProps, "details" | "dispatch" | "rightPan
 /** The wide window's frame: the sidebar floating over the panes or docked beside them, under a top bar, with Quick open over both. */
 export function WideShell({
   children,
-  clearGround,
   client,
   column,
   isWorkshopOpen,
   location,
   onOpenArchive,
   onOpenChannel,
-  onOpenChronicle,
+  onOpenChronicler,
+  onOpenInbox,
   onOpenLore,
   onOpenMission,
   onOpenThread,
@@ -95,29 +94,46 @@ export function WideShell({
     if (ritualForm !== null) closeSidebar();
   }, [closeSidebar, ritualForm]);
   const hasPanes = hasConversationPanes(location);
+  // Below 1400 px the key floats the sidebar; from there it pins or hides the rail.
+  const hotkeyAction = useMemo(
+    () =>
+      ({ "toggle-floating": overlay.toggle, "toggle-pin": togglePin, "toggle-rail": toggleDockedRail })[
+        sidebarHotkeyOf({ mode, windowWidth: width })
+      ],
+    [mode, overlay.toggle, togglePin, width],
+  );
+  useSidebarHotkey(hotkeyAction);
   // The sidebar and the top bar are panels of their own: they get only what they show, each with one identity, so
   // another panel's change, such as the details column opening, leaves them as they are.
   const sidebarProps = useMemo(
     () => ({
+      activeChannelId: location.place === "Channel" ? (location.listedOutpost?.id ?? null) : void 0,
       client,
+      isInboxSelected: location.place === "Inbox",
       isWorkshopOpen,
       onOpenArchive,
       onOpenChannel,
-      onOpenChronicle,
+      onOpenChronicler,
+      onOpenInbox,
       onOpenLore,
       onOpenMission,
       onOpenQuickOpen: openQuickOpen,
       onOpenThread,
+      onToggleSidebar: hotkeyAction,
       onWorkshop,
       openMission,
       openThread,
     }),
     [
       client,
+      hotkeyAction,
       isWorkshopOpen,
+      location.listedOutpost?.id,
+      location.place,
       onOpenArchive,
       onOpenChannel,
-      onOpenChronicle,
+      onOpenChronicler,
+      onOpenInbox,
       onOpenLore,
       onOpenMission,
       onOpenThread,
@@ -129,13 +145,16 @@ export function WideShell({
   );
   // Choosing something in the floating sidebar puts it away, so the panes are not left covered.
   const overlayProps = useMemo(() => withSidebarClosed(sidebarProps, closeSidebar), [closeSidebar, sidebarProps]);
-  const topBarSidebar = useMemo(
-    () => (isOverlay ? { isPinned, onToggle: togglePin, side } : undefined),
-    [isOverlay, isPinned, side, togglePin],
-  );
-  // Below 1400 px the key floats the sidebar, which has no other button; from there it pins or hides the rail.
-  const hotkeyActions = { "toggle-floating": overlay.toggle, "toggle-pin": togglePin, "toggle-rail": toggleDockedRail };
-  useSidebarHotkey(hotkeyActions[sidebarHotkeyOf({ mode, windowWidth: width })]);
+  const isTucked = isFloating || (placement === "docked" && isHidden);
+  const topBarSidebar = useTuckedSidebarButton({
+    client,
+    hotkeyAction,
+    isOverlay,
+    isPinned,
+    isTucked,
+    side,
+    togglePin,
+  });
   const { companionDock, isCompanionShown, pillId, questWidth } = column;
   // A docked or pinned sidebar stands in the frame, at the left, or at the window's right edge when pinned there.
   const hasLeftRail = placement === "docked" ? !isHidden : placement === "pinned" && side === "left";
@@ -175,7 +194,7 @@ export function WideShell({
           <CompanionTabOf.Provider value={isCompanionShown ? pillId : null}>
             <TopBarShown.Provider value={true}>
               <QuestTabButtonContext.Provider value={column.questTabButton}>
-                <View style={[local.window, (islands !== null || clearGround) && local.islandWindow]}>
+                <View style={[local.window, islands !== null && local.islandWindow]}>
                   <TopBar details={null} sidebar={topBarSidebar} />
                   <View
                     style={[
@@ -183,13 +202,7 @@ export function WideShell({
                       islands !== null && { gap: frameGap, paddingBottom: frameGap, paddingHorizontal: frameGap },
                     ]}
                   >
-                    <View
-                      style={[
-                        local.frame,
-                        clearGround && local.islandWindow,
-                        islands !== null && [local.islandFrame, { gap: frameGap }],
-                      ]}
-                    >
+                    <View style={[local.frame, islands !== null && [local.islandFrame, { gap: frameGap }]]}>
                       {hasLeftRail && sidebar}
                       {hasLeftRail && (
                         <EdgeResizer
@@ -259,7 +272,7 @@ export function WideShell({
                       onOpen={openQuickOpen}
                       onOpenArchive={onOpenArchive}
                       onOpenChannel={onOpenChannel}
-                      onOpenChronicle={onOpenChronicle}
+                      onOpenChronicle={onOpenInbox}
                       onOpenLore={onOpenLore}
                       onOpenMission={onOpenMission}
                       onOpenThread={onOpenThread}

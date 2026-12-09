@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Text } from "react-native";
 import { countedOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, radii, useTheme } from "../foundation/theme";
+import { fontSizes, useTheme } from "../foundation/theme";
 import type { CommentableProps } from "./commentable";
 import { excerptOf, selectionQuoteOf } from "./comments";
 import { CommentBox } from "./commentViews";
@@ -41,7 +41,10 @@ type Selected = { left: number; quote: string; top: number };
  */
 export function Commentable({ about, children, messageId, text }: CommentableProps) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const {
+    colors,
+    style: { fonts, radii },
+  } = useTheme();
   const buttonLook = {
     background: colors.control,
     border: `1px solid ${colors.edge}`,

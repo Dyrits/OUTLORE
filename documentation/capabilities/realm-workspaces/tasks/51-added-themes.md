@@ -1,6 +1,6 @@
 # 51 · Add three more themes
 
-Status: **Proposed, awaiting the owner's approval.**
+Status: **Approved** (CHG-0986).
 Batch 4 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Balanced**.
 Blocked by: Task 50.

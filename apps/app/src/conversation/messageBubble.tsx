@@ -1,4 +1,5 @@
 import type { HarnessName, Message, MissionId, Skill, ThreadId } from "@outlore/contracts";
+import { useContext } from "react";
 import { Pressable, Text, View } from "react-native";
 import { MessageImages } from "../attachments/attachmentViews";
 import type { ServiceClient } from "../foundation/client";
@@ -10,11 +11,15 @@ import { TerminalMessage } from "../terminal/terminalMessage";
 import { terminalSnapshotOf } from "../terminal/terminalSnapshot";
 import { ChipText } from "../ui/chips";
 import { AgentReply, CommentableCard, shortened } from "./agentReply";
+import { ChronicleJumpContext, messageTargetOf } from "./chronicleTarget";
 import { commentsOf } from "./comments";
 import { SentComments } from "./commentViews";
 import type { AnchoredReply, QuestLink } from "./entries";
+import { forwardMarkOf } from "./forwardMarkRules";
 import { type CommandRunner, Markdown } from "./markdown";
 import { MessageActions } from "./messageActions";
+import { QuestAnswerHeader } from "./questAnswerHeader";
+import { isQuestAnswerMessage } from "./questAnswerRules";
 import { QuestReplyLine, ReplyLine } from "./replyLine";
 
 /** The small button at a card's top right corner that opens the quest or Ritual the card speaks of. */
@@ -118,6 +123,7 @@ export function MessageBubble({
   workspacePath: string | null;
 }) {
   const styles = useStyles();
+  const jumpTo = useContext(ChronicleJumpContext);
   const cardStyles = {
     agent: styles.messageCardAgent,
     system: styles.messageCardNotice,
@@ -134,12 +140,26 @@ export function MessageBubble({
       />
     ) : null;
   // A reply keeps the provider and model that wrote it, whatever the thread runs on now (thread-handover); a
-  // reply from before the harness was recorded is the thread's own.
-  if (message.sender === "agent") {
+  // reply from before the harness was recorded is the thread's own. A quest's settled answer draws the same way
+  // under a small header naming the quest (ADR 0033).
+  if (message.sender === "agent" || isQuestAnswerMessage(message)) {
     const writer = replyWriterOf(message, harness);
     return (
       <AgentReply
         harness={writer.harness}
+        header={
+          isQuestAnswerMessage(message) ? (
+            <QuestAnswerHeader
+              answer={message.questAnswer}
+              {...(jumpTo === null
+                ? {}
+                : {
+                    onOpenMessage: (missionId, messageId) => jumpTo(missionId, messageTargetOf(messageId)),
+                  })}
+              onOpenMission={onOpenMission}
+            />
+          ) : null
+        }
         label={writer.label}
         messageId={message.id}
         onRunCommand={onRunCommand}
@@ -160,6 +180,7 @@ export function MessageBubble({
   // The comments a message of the owner carried are drawn apart from what they typed.
   const sent = message.sender === "user" ? commentsOf(message.text) : { body: message.text, items: [] };
   const terminal = message.sender === "user" ? terminalSnapshotOf(sent.body) : null;
+  const forwardMark = message.sender === "user" ? forwardMarkOf(message) : null;
   return (
     <View
       style={
@@ -214,6 +235,20 @@ export function MessageBubble({
           )}
           <SentComments items={sent.items} />
           <MessageImages cards={message.attachments} client={client} />
+          {message.sender === "user" && forwardMark !== null && (
+            <View style={styles.inlineRow}>
+              {forwardMark.kind === "to" ? (
+                <>
+                  <Text style={styles.muted}>{forwardMark.prefix}</Text>
+                  <Pressable accessibilityRole="button" onPress={() => onOpenMission(forwardMark.missionId)}>
+                    <Text style={[styles.muted, styles.link]}>{forwardMark.title}</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <Text style={styles.muted}>{forwardMark.text}</Text>
+              )}
+            </View>
+          )}
           {message.sender === "user" && (
             <View style={styles.replyFooter}>
               <Text style={styles.senderTime}>{stampOf(message.sentAt)}</Text>

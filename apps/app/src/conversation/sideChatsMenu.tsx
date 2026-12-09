@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useStyles } from "../foundation/styles";
-import { makeThemedStyles, radii } from "../foundation/theme";
+import { makeThemedStyles } from "../foundation/theme";
 import type { MessageMatch } from "./conversationSearch";
 import type { Entry } from "./entries";
 import { sideChatsOf } from "./sideChats";
@@ -63,7 +63,7 @@ export function SideChatsMenu({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
   list: {
     backgroundColor: colors.canvas,
     borderColor: colors.border,

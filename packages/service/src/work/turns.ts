@@ -5,6 +5,7 @@ import type { FileChange } from "../core/index.ts";
 import { PriceTable, type TurnOutcome, touchMission } from "../core/index.ts";
 import { readContextLimit } from "../lore/index.ts";
 import { callDescriptionOf, saveActivityChange } from "./activities.ts";
+import { BackgroundWork } from "./backgroundWork.ts";
 import { resetBackupStep } from "./backups.ts";
 import { enforceBudgets } from "./budgets.ts";
 import { answerExchanges, refuseExchanges, releaseContext } from "./companionExchanges.ts";
@@ -17,6 +18,8 @@ import { insertThreadLine, isRunnerChangedSince, isSessionOfThread } from "./han
 import { endTurn, failTurn } from "./lifecycle.ts";
 import { insertReply } from "./messaging.ts";
 import { deliverMessages, listThreadsWithPending } from "./pendingMessages.ts";
+import { answerRequests, releaseQuestAnswers } from "./questAnswers.ts";
+import { isNotArchivedErrandOf } from "./questVisibility.ts";
 import { finishRitualRun } from "./rituals.ts";
 import { readThreadKind, threadKindRules } from "./threadKind.ts";
 import { type Admitted, isCurrentTurn } from "./turnAdmission.ts";
@@ -155,12 +158,31 @@ export const completeTurn = Effect.fnUntraced(function* (
   const turnEnd = kind === null ? "none" : threadKindRules[kind].turnEnd;
   // A Companion's turn ends with its answer copied into the conversation it was asked in (thread-messaging, CHG-0781).
   if (turnEnd === "answerExchanges") yield* answerExchanges(threadId, turn.turnId, status);
+  const backgroundWork = yield* Effect.serviceOption(BackgroundWork);
+  const hasBackground = backgroundWork._tag === "Some" ? backgroundWork.value.has : null;
+  const hasThreadBackground = hasBackground?.(threadId) === true;
   // The owner may have changed the harness or account during the turn: its session is then not the thread's.
-  if (scope.kind === "main") yield* endTurn(scope, (yield* isSessionOfThread(threadId, turn)) ? sessionId : null);
+  if (scope.kind === "main")
+    yield* endTurn(
+      scope,
+      (yield* isSessionOfThread(threadId, turn)) ? sessionId : null,
+      hasThreadBackground,
+      hasBackground,
+    );
   if (turnEnd === "finishRitualRun") yield* finishRitualRun(threadId, isInterrupted ? "Interrupted" : "Done");
   yield* touchMission(turn.missionId, now);
   // Spending is known at the turn's end: a reached budget stops the work under it.
   const halted = usage === null ? [] : yield* enforceBudgets(turn.missionId, threadId);
+  // A settled owner quest posts its latest reply once to its Outpost or Borderlands channel (ADR 0033).
+  if (!isInterrupted && kind === "quest" && scope.kind === "main") {
+    let hasMissionBackground = hasThreadBackground;
+    if (!hasMissionBackground && backgroundWork._tag === "Some") {
+      const missionThreads = yield* sql<{ id: string }>`
+        SELECT id FROM threads WHERE mission_id = ${turn.missionId} AND is_aside = 0 AND ${isNotArchivedErrandOf(sql, "threads")}`;
+      hasMissionBackground = backgroundWork.value.hasAny(missionThreads.map((row) => row.id));
+    }
+    yield* answerRequests(turn.missionId, hasMissionBackground);
+  }
   yield* resetBackupStep(threadId);
   return changed(null, {
     threadsToWake: yield* listThreadsWithPending(turn.missionId, threadId),
@@ -182,8 +204,9 @@ export const recordTurnFailure = Effect.fnUntraced(function* (
   const now = yield* Clock.currentTimeMillis;
   yield* sql`UPDATE turns SET status = 'failed', ended_at = ${now} WHERE id = ${turn.turnId}`;
   yield* sql`UPDATE messages SET delivered_turn_id = NULL WHERE delivered_turn_id = ${turn.turnId}`;
-  // What the turn was told of Companions' answers waits for the next turn; a Companion that failed says so.
+  // What the turn was told of Companions' and quests' answers waits for the next turn; a Companion that failed says so.
   yield* releaseContext(turn.turnId);
+  yield* releaseQuestAnswers(turn.turnId);
   const kind = yield* readThreadKind(threadId);
   const turnEnd = kind === null ? "none" : threadKindRules[kind].turnEnd;
   if (turnEnd === "answerExchanges") {

@@ -2,11 +2,12 @@ import type { RealmCrest } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { isMobileApp } from "../foundation/browser/page";
-import { fontSizes, fonts, makeThemedStyles, radii } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { handCursor, isHovered } from "../ui/pointer";
+import { AttentionMark } from "./attentionMark";
+import { CrestArtView } from "./crestArtView";
 import { type CrestPillStyle, useCrestPillStyle } from "./crestPillPreference";
 import { crestLabelOf, crestTargetSize, phoneHitSlopOf } from "./crestPillRealms";
-import { CrestView } from "./crestView";
 
 // Floating pill switcher showing known Realms as Icons or Dots with horizontal overflow scrolling (CHG-0866).
 // react-native-web drops `title` on a Pressable, so the pill draws its own hover label above itself (CHG-0881).
@@ -14,6 +15,10 @@ import { CrestView } from "./crestView";
 /** A Realm entry displayed inside the floating Crest pill. */
 export type CrestPillRealm = {
   readonly crest: RealmCrest;
+  /** Why the Realm's host is not reached, where a watch link told it. */
+  readonly failure?: string;
+  /** Whether something in the Realm needs the owner, which its Crest marks with a dot. */
+  readonly hasAttention?: boolean;
   /** Shown beside the Realm name when the pill holds Realms from more than one host. */
   readonly hostName?: string;
   readonly id: string;
@@ -26,6 +31,8 @@ export type CrestPillRealm = {
 /** Props for the floating Crest pill Realm switcher. */
 export type CrestPillProps = {
   readonly activeKey: string | null;
+  /** When true, draws Crests directly on the bar with no nested rounded pill frame. */
+  readonly isFlat?: boolean | undefined;
   readonly onAddRealm?: () => void;
   readonly onSelectRealm: (key: string) => void;
   readonly realms: ReadonlyArray<CrestPillRealm>;
@@ -34,7 +41,7 @@ export type CrestPillProps = {
 
 const hitSlop = phoneHitSlopOf(isMobileApp);
 
-const useStyles = makeThemedStyles((colors) => ({
+const useStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   addButton: {
     alignItems: "center",
     backgroundColor: colors.control,
@@ -64,6 +71,7 @@ const useStyles = makeThemedStyles((colors) => ({
   },
   dotDimmed: { opacity: 0.4 },
   dotInactive: { borderColor: colors.textSecondary, borderWidth: 1.5 },
+  flat: { alignItems: "center", flexDirection: "row", gap: 6, maxWidth: "100%" },
   hoverLabel: {
     backgroundColor: colors.bubble,
     borderColor: colors.edge,
@@ -106,18 +114,18 @@ const useStyles = makeThemedStyles((colors) => ({
   },
 }));
 
-/** Renders the floating Realm switcher pill in Icons or Dots style with an optional Add Realm action. */
-export function CrestPill({ activeKey, onAddRealm, onSelectRealm, realms, style }: CrestPillProps) {
+/** Renders the Realm switcher in Icons or Dots style, either in a floating pill or flat on the bottom bar. */
+export function CrestPill({ activeKey, isFlat = false, onAddRealm, onSelectRealm, realms, style }: CrestPillProps) {
   const styles = useStyles();
   const preferredStyle = useCrestPillStyle();
   const displayStyle = style ?? preferredStyle;
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
 
   return (
-    <View style={styles.pill}>
+    <View style={isFlat ? styles.flat : styles.pill}>
       {hoveredLabel !== null && (
         <View pointerEvents="none" style={styles.hoverLabel}>
-          <Text numberOfLines={1} style={styles.hoverText}>
+          <Text numberOfLines={3} style={styles.hoverText}>
             {hoveredLabel}
           </Text>
         </View>
@@ -149,9 +157,16 @@ export function CrestPill({ activeKey, onAddRealm, onSelectRealm, realms, style 
                   style={[styles.dot, isActive ? styles.dotActive : styles.dotInactive, isDimmed && styles.dotDimmed]}
                 />
               ) : (
-                <CrestView crest={realm.crest} isActive={isActive} isDimmed={isDimmed} size={24} />
+                <CrestArtView
+                  isActive={isActive}
+                  isDimmed={isDimmed}
+                  name={realm.name}
+                  number={realm.crest.number}
+                  size={24}
+                />
               )}
               {isDimmed && <View style={styles.unreachableMark} testID="crest-unreachable" />}
+              {realm.hasAttention === true && <AttentionMark place="pill" />}
             </Pressable>
           );
         })}

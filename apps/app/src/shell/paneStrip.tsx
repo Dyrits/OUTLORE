@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Emblem, type EmblemName } from "../foundation/emblems";
 import { useIslandFrame } from "../foundation/islands";
-import { fontSizes, makeThemedStyles, radii, stateLabels, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, stateLabels, useTheme } from "../foundation/theme";
 import { ChipIcon } from "../ui/chips";
 import { NewQuestIcon } from "../ui/questIcons";
 import { ErrandMark, ErrandsMark, PlusMark, QuestsMark } from "./notchMarks";
@@ -152,7 +152,7 @@ export function PaneButton({ glyph, label, onPress }: { glyph: string; label: st
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
   atLeft: { left: 0 },
   atRight: { right: 0 },
   button: { alignItems: "center", borderRadius: radii.sm, height: 26, justifyContent: "center", width: 26 },

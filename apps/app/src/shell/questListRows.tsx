@@ -13,7 +13,7 @@ import type { ServiceClient } from "../foundation/client";
 import { Emblem } from "../foundation/emblems";
 import { harnessLabels, modelLabelOf } from "../foundation/formatting";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, radii, stateLabels, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, stateLabels, useTheme } from "../foundation/theme";
 import { useEnding } from "../foundation/useEnding";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { EndingConfirmation } from "../quests/missionActions";
@@ -267,7 +267,7 @@ export function QuestTreeLines({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   dot: { borderRadius: radii.pill, height: 8, width: 8 },
   error: { color: colors.dangerText },
   meta: { color: colors.textMuted, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm },

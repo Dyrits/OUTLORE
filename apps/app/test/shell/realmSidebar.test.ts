@@ -1,28 +1,25 @@
-import type {
-  MissionId,
-  MissionSummary,
-  RealmActivity,
-  RealmActivityRow,
-  ThreadId,
-  WorkspaceChoice,
-  WorkspaceId,
+import {
+  type MissionId,
+  type MissionSummary,
+  type RealmActivity,
+  type RealmActivityRow,
+  RealmId,
+  type ThreadId,
+  type WorkspaceChoice,
+  type WorkspaceId,
 } from "@outlore/contracts";
-import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { ServiceClient } from "../../src/foundation/client";
+import type { DeviceStorage } from "../../src/foundation/deviceStorage";
 import { ThemeProvider } from "../../src/foundation/theme";
-import { quickOpenShortcutLabelOf, shortcutPlatformOf } from "../../src/shell/quickOpen/quickOpenShortcuts";
+import { wideQuickOpenActions } from "../../src/shell/quickOpen/quickOpenActions";
 import { RealmSidebar } from "../../src/shell/realmSidebar";
 import { ActivitySection } from "../../src/shell/realmSidebar/activitySection";
-import { filterOutposts, type OutpostLineItem, orderOutpostLine } from "../../src/shell/realmSidebar/outpostLineRules";
-import type { RealmSidebarProps } from "../../src/shell/realmSidebar/realmSidebar";
+import { readSidebarView, saveSidebarView } from "../../src/shell/realmSidebar/sidebarViewStore";
 import { WorkshopMenu } from "../../src/shell/realmSidebar/workshopMenu";
-
-const findAll = (node: ReactNode, matches: (props: Record<string, unknown>) => boolean): ReactElement[] => {
-  if (!isValidElement(node)) return Array.isArray(node) ? node.flatMap((child) => findAll(child, matches)) : [];
-  const props = node.props as Record<string, unknown>;
-  return [...(matches(props) ? [node] : []), ...findAll(props.children as ReactNode, matches)];
-};
+import { hasChroniclerAttentionOf } from "../../src/shell/useRealmSidebarData";
 
 const workspaceId = (value: string) => value as WorkspaceId;
 const missionId = (value: string) => value as MissionId;
@@ -30,17 +27,10 @@ const threadId = (value: string) => value as ThreadId;
 const noop = () => {};
 const zeroTokens = { cacheCreation: 0, cacheRead: 0, input: 0, output: 0 };
 
-const outpostItem = (
-  id: string,
-  name: string,
-  lastActivityAt: number,
-  pinnedAt: number | null = null,
-): OutpostLineItem => ({
-  id: workspaceId(id),
-  lastActivityAt,
-  name,
-  pinnedAt,
-});
+const fakeClient = {
+  request: () => Promise.resolve(null),
+  subscribe: () => () => {},
+} as unknown as ServiceClient;
 
 const workspaceChoice = (id: string, name: string, pinnedAt: number | null = null): WorkspaceChoice => ({
   id: workspaceId(id),
@@ -76,290 +66,118 @@ const missionFixture = (
   workspaceName: outpost === null ? null : outpost.name,
 });
 
-const activityRow = (
-  id: string,
-  title: string,
-  state: RealmActivityRow["state"],
-  since: number,
-  outpost: { readonly id: string; readonly name: string } | null = null,
-  errandCount = 0,
-): RealmActivityRow => ({
-  errandCount,
-  isErrand: false,
-  missionId: missionId(id),
-  outpostId: outpost === null ? null : workspaceId(outpost.id),
-  outpostName: outpost === null ? null : outpost.name,
-  since,
-  state,
-  threadId: threadId(`thread-${id}`),
-  title,
-});
-
-describe("ordering the Outposts line", () => {
-  it("places pinned Outposts before unpinned ones and caps the visible row at four with an overflow count", () => {
-    const ordered = orderOutpostLine([
-      outpostItem("recent-1", "Recent One", 500),
-      outpostItem("pin-old", "Pinned Old", 100, 1000),
-      outpostItem("recent-3", "Recent Three", 300),
-      outpostItem("pin-new", "Pinned New", 50, 2000),
-      outpostItem("recent-2", "Recent Two", 400),
-      outpostItem("recent-4", "Recent Four", 200),
-    ]);
-    expect(ordered.visible.map((item) => item.id)).toEqual(["pin-new", "pin-old", "recent-1", "recent-2"]);
-    expect(ordered.overflowCount).toBe(2);
-    expect(ordered.all.map((item) => item.id)).toEqual([
-      "pin-new",
-      "pin-old",
-      "recent-1",
-      "recent-2",
-      "recent-3",
-      "recent-4",
-    ]);
-  });
-
-  it("breaks equal pin times and equal activity times deterministically by name then id", () => {
-    const ordered = orderOutpostLine([
-      outpostItem("pin-b", "Beta", 10, 500),
-      outpostItem("pin-a", "Alpha", 10, 500),
-      outpostItem("rec-2", "Delta", 100),
-      outpostItem("rec-1", "Delta", 100),
-      outpostItem("rec-0", "Charlie", 100),
-    ]);
-    expect(ordered.all.map((item) => item.id)).toEqual(["pin-a", "pin-b", "rec-0", "rec-1", "rec-2"]);
-    expect(ordered.overflowCount).toBe(1);
-  });
-});
-
-describe("filtering Outposts", () => {
-  const sample = [
-    outpostItem("outpost-1", "Outlore Service", 300),
-    outpostItem("outpost-2", "Mobile App", 200),
-    outpostItem("outpost-3", "Design Docs", 100),
-  ];
-
-  it("matches Outpost names with a case-insensitive substring check", () => {
-    expect(filterOutposts(sample, "APP").map((item) => item.id)).toEqual(["outpost-2"]);
-    expect(filterOutposts(sample, "  outlore ").map((item) => item.id)).toEqual(["outpost-1"]);
-  });
-
-  it("returns every Outpost when the query is empty and none when nothing matches", () => {
-    expect(filterOutposts(sample, "   ")).toEqual(sample);
-    expect(filterOutposts(sample, "missing")).toEqual([]);
-  });
-});
-
-describe("rendering the Realm sidebar", () => {
-  const now = 1_700_000_000_000;
-  const renderSidebar = (overrides: Partial<RealmSidebarProps> = {}) =>
-    renderToStaticMarkup(
+describe("wide RealmSidebar (task 26)", () => {
+  it("renders Realm header, search, Inbox with count, Outposts/Status switch, Outposts tree, Borderlands, and bottom bar", () => {
+    const html = renderToStaticMarkup(
       createElement(
         ThemeProvider,
         null,
         createElement(RealmSidebar, {
-          activity: { needsYou: [], running: [] },
-          hostName: "Studio Mac",
-          missions: [],
-          now,
-          onNewQuestInOutpost: noop,
+          client: fakeClient,
+          crest: { number: 6 },
+          hostName: "Mac Studio",
+          inboxCount: 4,
+          missions: [missionFixture("m1", "Fix sidebar", { id: "w1", name: "Outlore" }, 500)],
+          onNewOutpost: noop,
           onOpenArchive: noop,
           onOpenBorderlands: noop,
-          onOpenChannel: noop,
-          onOpenChronicle: noop,
+          onOpenChronicler: noop,
+          onOpenErrand: noop,
+          onOpenInbox: noop,
           onOpenLore: noop,
-          onOpenMission: noop,
+          onOpenOutpost: noop,
+          onOpenQuest: noop,
           onOpenQuickOpen: noop,
-          onOpenRow: noop,
           onOpenWorkshop: noop,
-          outposts: [],
+          onPinOutpost: noop,
+          onReorderOutposts: noop,
+          onToggleSidebar: noop,
+          outposts: [workspaceChoice("w1", "Outlore", 100)],
+          realmId: RealmId.make("iskios"),
           realmName: "Iskios",
-          ...overrides,
         }),
       ),
     );
+    expect(html).toContain("Iskios");
+    expect(html).toContain("Mac Studio");
+    expect(html).toContain("Search");
+    expect(html).toContain("Inbox");
+    expect(html).toContain(">4<");
+    expect(html).toContain("Outposts");
+    expect(html).toContain("Status");
+    expect(html).toContain("Outlore");
+    expect(html).toContain("Borderlands");
+    expect(html).toContain("New Outpost");
+    expect(html).not.toContain("Needs you");
+    expect(html).not.toContain("Running");
+  });
 
-  it("renders Needs you, Running and the Outposts line with +N, and no quest outside its activity row", () => {
-    const activity: RealmActivity = {
-      needsYou: [activityRow("m-attn", "Approve release notes", "Attention", now - 5 * 60_000)],
-      running: [
-        activityRow("m-run", "Index search tables", "Underway", now - 2 * 60_000, { id: "outpost-1", name: "Core" }, 3),
-      ],
+  it("persists the Outposts or Status view choice per device with Outposts as default", () => {
+    const data = new Map<string, string>();
+    const storage: Pick<DeviceStorage, "getItem" | "setItem"> = {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => {
+        data.set(key, value);
+      },
     };
-    // Quests are not pinned (realm-workspaces): the sidebar lists none of the Realm's quests outside its activity rows.
-    const missions: ReadonlyArray<MissionSummary> = [
-      missionFixture("m-core", "Architecture roadmap", { id: "outpost-1", name: "Core" }, now - 10_000),
-      missionFixture("m-rest", "Quiet backlog quest", { id: "outpost-2", name: "Docs" }, now - 20_000),
-    ];
-    const outposts: ReadonlyArray<WorkspaceChoice> = [
-      workspaceChoice("outpost-1", "Core", now - 1_000),
-      workspaceChoice("outpost-2", "Docs"),
-      workspaceChoice("outpost-3", "Design"),
-      workspaceChoice("outpost-4", "Infra"),
-      workspaceChoice("outpost-5", "Mobile"),
-      workspaceChoice("outpost-6", "Billing"),
-    ];
-    const markup = renderSidebar({
-      activity,
-      bottomSlot: createElement("span", null, "CrestPillSlot"),
-      chronicleAttentionCount: 4,
-      missions,
-      outposts,
-      selectedThreadId: threadId("thread-m-run"),
-      usageSlot: createElement("span", null, "UsageRingSlot"),
-    });
-
-    for (const expected of [
-      "Iskios",
-      "Studio Mac",
-      "UsageRingSlot",
-      "Chronicle, 4 unread",
-      "Search…",
-      quickOpenShortcutLabelOf("quick-open", shortcutPlatformOf()),
-      "Needs you",
-      "Approve release notes",
-      'aria-label="Approve release notes, Attention, Borderlands, 5 minutes ago"',
-      "Borderlands · 5 minutes ago",
-      "Running",
-      "Index search tables",
-      'aria-label="Index search tables, Underway, Core, 2 minutes ago, 3 errands"',
-      "Core · 2 minutes ago",
-      "3 errands",
-      "Outposts",
-      "+2",
-      "CrestPillSlot",
-      "Workshop",
-    ]) {
-      expect(markup).toContain(expected);
-    }
-    expect(markup).not.toContain("Pinned");
-    expect(markup).not.toContain("Architecture roadmap");
-    expect(markup).not.toContain("Quiet backlog quest");
-
-    let activityTree: ReactNode = null;
-    renderToStaticMarkup(
-      createElement(
-        ThemeProvider,
-        null,
-        createElement(() => {
-          activityTree = ActivitySection({
-            activity,
-            now,
-            onOpenRow: noop,
-            selectedThreadId: threadId("thread-m-run"),
-          });
-          return null;
-        }),
-      ),
-    );
-    const groups = findAll(activityTree, (props) => Array.isArray(props.rows));
-    const runningGroup = groups.find((group) => (group.props as { heading?: string }).heading === "Running");
-    expect(runningGroup).toBeDefined();
-    let groupTree: ReactNode = null;
-    if (runningGroup !== undefined) {
-      const GroupComponent = runningGroup.type as (props: unknown) => ReactNode;
-      renderToStaticMarkup(
-        createElement(
-          ThemeProvider,
-          null,
-          createElement(() => {
-            groupTree = GroupComponent(runningGroup.props);
-            return null;
-          }),
-        ),
-      );
-    }
-    const runningRows = findAll(
-      groupTree,
-      (props) =>
-        props.accessibilityRole === "button" &&
-        typeof props.accessibilityLabel === "string" &&
-        props.accessibilityLabel.startsWith("Index search tables"),
-    );
-    const firstRunning = runningRows[0];
-    expect(firstRunning).toBeDefined();
-    expect(
-      firstRunning === undefined
-        ? false
-        : (firstRunning.props as { accessibilityState?: { selected?: boolean } }).accessibilityState?.selected,
-    ).toBe(true);
+    expect(readSidebarView(storage)).toBe("Outposts");
+    saveSidebarView("Status", storage);
+    expect(readSidebarView(storage)).toBe("Status");
+    saveSidebarView("Outposts", storage);
+    expect(readSidebarView(storage)).toBe("Outposts");
   });
 
-  it("shows a quiet hint for each empty section instead of hiding its label", () => {
-    const markup = renderSidebar();
-    for (const heading of ["Needs you", "Running", "Outposts"]) expect(markup).toContain(heading);
-    expect(markup).toContain("Nothing waits.");
-    expect(markup).toContain("Nothing runs.");
+  it("labels the wide Quick open action Open the Inbox", () => {
+    expect(wideQuickOpenActions.find((action) => action.id === "open-chronicle")?.label).toBe("Open the Inbox");
   });
 
-  it("keeps the Outposts line with the Borderlands and Rituals chips even when the Realm has no Outpost", () => {
-    const markup = renderSidebar({ onNewOutpost: noop });
-    for (const expected of ["Outposts", 'aria-label="Borderlands"', 'aria-label="Rituals"']) {
-      expect(markup).toContain(expected);
-    }
-    // The Outposts line carries no page shortcuts anymore: Lore and the Archive live on the Workshop's menu.
-    expect(markup).not.toContain('aria-label="Lore"');
-    expect(markup).not.toContain('aria-label="Archive"');
-  });
-
-  it("says when the host of the Realm is unreachable", () => {
-    expect(renderSidebar({ isUnreachable: true })).toContain("Studio Mac is unreachable.");
-    expect(renderSidebar()).not.toContain("is unreachable");
-  });
-
-  it("shows a refusal once, above the floating dock, and the usage ring only where it is given", () => {
-    const markup = renderSidebar({
-      notice: "The host refused the quest start.",
-      usageSlot: createElement("span", null, "UsageRingSlot"),
-    });
-    expect(markup).toContain("The host refused the quest start.");
-    expect(markup.split("The host refused the quest start.").length - 1).toBe(1);
-    expect(renderSidebar().indexOf("UsageRingSlot")).toBe(-1);
-  });
-
-  it("carries Lore and the Archive on the Workshop's menu, beside the Workshop itself", () => {
-    const markup = renderToStaticMarkup(
+  it("renders Chronicler with an attention label in WorkshopMenu when global Chronicler needs the owner", () => {
+    const html = renderToStaticMarkup(
       createElement(
         ThemeProvider,
         null,
         createElement(WorkshopMenu, {
+          hasChroniclerAttention: true,
           onClose: noop,
-          onOpenArchive: noop,
+          onOpenChronicler: noop,
           onOpenLore: noop,
           onOpenWorkshop: noop,
           trigger: { current: null },
         }),
       ),
     );
-    for (const expected of ['aria-label="Workshop"', 'aria-label="Lore"', 'aria-label="Archive"']) {
-      expect(markup).toContain(expected);
-    }
+    expect(html).toContain("Workshop");
+    expect(html).toContain("Chronicler, needs you");
+    expect(html).toContain("Lore");
   });
 
-  it("keeps the Workshop on its menu when Lore and the Archive cannot be opened", () => {
-    const markup = renderToStaticMarkup(
-      createElement(
-        ThemeProvider,
-        null,
-        createElement(WorkshopMenu, { onClose: noop, onOpenWorkshop: noop, trigger: { current: null } }),
-      ),
+  it("derives global Chronicler attention only when an open question matches the global Chronicler thread", () => {
+    const gm = { threadId: threadId("t-global-gm") };
+    expect(hasChroniclerAttentionOf(null, [{ threadId: threadId("t-global-gm") }])).toBe(false);
+    expect(hasChroniclerAttentionOf(gm, null)).toBe(false);
+    expect(hasChroniclerAttentionOf(gm, [{ threadId: threadId("t-other") }])).toBe(false);
+    expect(
+      hasChroniclerAttentionOf(gm, [{ threadId: threadId("t-other") }, { threadId: threadId("t-global-gm") }]),
+    ).toBe(true);
+  });
+
+  it("keeps ActivitySection rendering cleanly for the phone side menu", () => {
+    const row: RealmActivityRow = {
+      errandCount: 0,
+      isErrand: false,
+      missionId: missionId("m1"),
+      outpostId: workspaceId("w1"),
+      outpostName: "Outlore",
+      since: 100,
+      state: "Attention",
+      threadId: threadId("t1"),
+      title: "Waiting quest",
+    };
+    const activity: RealmActivity = { needsYou: [row], running: [] };
+    const html = renderToStaticMarkup(
+      createElement(ThemeProvider, null, createElement(ActivitySection, { activity, now: 200, onOpenRow: noop })),
     );
-    expect(markup).toContain('aria-label="Workshop"');
-    expect(markup).not.toContain('aria-label="Lore"');
-    expect(markup).not.toContain('aria-label="Archive"');
-  });
-
-  it("holds the Workshop's items in a menu", () => {
-    const markup = renderToStaticMarkup(
-      createElement(
-        ThemeProvider,
-        null,
-        createElement(WorkshopMenu, { onClose: noop, onOpenWorkshop: noop, trigger: { current: null } }),
-      ),
-    );
-    expect(markup).toMatch(/aria-label="Workshop menu"[^>]*role="menu"|role="menu"[^>]*aria-label="Workshop menu"/);
-  });
-
-  it("shows the usage ring once", () => {
-    const markup = renderSidebar({ usageSlot: createElement("span", null, "UsageRingSlot") });
-    expect(markup.split("UsageRingSlot")).toHaveLength(2);
+    expect(html).toContain("Needs you");
+    expect(html).toContain("Waiting quest");
   });
 });

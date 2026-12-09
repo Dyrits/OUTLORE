@@ -17,6 +17,7 @@ const resolutionTextOf = (resolution: Resolution) =>
   ({
     Continued: `The owner continued it in mission "${resolution.targetTitle}" (id ${resolution.targetMissionId}). ${carryOn}`,
     KeptAsAside: `The owner kept it as an aside beneath you: thread "${resolution.targetTitle}" (id ${resolution.targetThreadId}). It will message you what is relevant to the mission. ${carryOn}`,
+    KeptHere: "The owner chose to keep the message in this conversation.",
     MovedToMission: `The owner opened it as a new mission "${resolution.targetTitle}" (id ${resolution.targetMissionId}). ${carryOn}`,
     Withdrawn: "Withdrawn: the turn that asked ended before the owner answered.",
   }) satisfies Record<SuggestionOutcome, string>;

@@ -41,6 +41,16 @@ describe("translating Codex choices", () => {
       options: [],
     });
   });
+  it("answers each question with the refusal text when the owner is not asked", () => {
+    const refusal = "Your question was sent to your quest. End your turn now.";
+    expect(codexAnswersOf([{ id: "build" }, { id: "target" }], null, refusal)).toEqual({
+      answers: { build: { answers: [refusal] }, target: { answers: [refusal] } },
+    });
+    // No refusal text keeps the empty reply; owner answers ignore any refusal.
+    expect(codexAnswersOf([{ id: "build" }], null, "")).toEqual({ answers: {} });
+    expect(codexAnswersOf([{ id: "build" }], [["A"]], refusal)).toEqual({ answers: { build: { answers: ["A"] } } });
+  });
+
   it("declines malformed and secret questions", () => {
     expect(codexChoicesOf({ questions: [{}] })).toBeNull();
     expect(codexChoicesOf({ questions: [{ ...input.questions[0], isSecret: true }] })).toBeNull();

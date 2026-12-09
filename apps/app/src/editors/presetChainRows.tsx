@@ -2,7 +2,7 @@ import type { HarnessList } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, outlineOf, radii, round, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, roundOf, useTheme } from "../foundation/theme";
 import { useFoldState, useOpenFold } from "../ui/fold";
 import { FoldChevron } from "../ui/foldChevron";
 import { handCursor } from "../ui/pointer";
@@ -207,8 +207,8 @@ export function ChainRows({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => {
-  const outline = outlineOf(colors);
+const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+  const outline = outlineOf(colors, outlineWidth);
   return {
     add: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
     addButton: {
@@ -254,7 +254,7 @@ const useLocalStyles = makeThemedStyles((colors) => {
     primaryText: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
     removeIcon: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "600" },
     rowBody: { borderColor: colors.border, borderTopWidth: 1, gap: 8, padding: 12 },
-    rowCard: { ...outline, ...round, backgroundColor: colors.surface, overflow: "hidden" },
+    rowCard: { ...outline, ...roundOf(radii), backgroundColor: colors.surface, overflow: "hidden" },
     rowCardOpen: { backgroundColor: colors.page },
     rowHeader: { alignItems: "center", flexDirection: "row", gap: 6, minHeight: 42, paddingHorizontal: 10 },
     rowPressed: { opacity: 0.8 },

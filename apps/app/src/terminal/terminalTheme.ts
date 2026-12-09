@@ -1,5 +1,6 @@
 import type { ITheme } from "@xterm/xterm";
 import type { Palette } from "../foundation/palettes";
+import type { ThemeStyle } from "../foundation/themeStyle";
 
 /** Builds the xterm color palette from the active guild theme. */
 export const terminalThemeOf = (colors: Palette): ITheme => ({
@@ -22,4 +23,10 @@ export const terminalThemeOf = (colors: Palette): ITheme => ({
   red: colors.danger,
   white: colors.textSecondary,
   yellow: colors.warningText,
+});
+
+/** What the terminal takes from the active theme: its typeface and its colors. */
+export const terminalLookOf = (colors: Palette, style: ThemeStyle) => ({
+  fontFamily: style.fonts.mono,
+  theme: terminalThemeOf(colors),
 });

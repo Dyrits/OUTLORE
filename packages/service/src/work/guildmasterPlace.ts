@@ -1,8 +1,9 @@
-import { type GuildmasterPlace, MissionId, ThreadId } from "@outlore/contracts";
+import { defaultRealmId, type GuildmasterPlace, MissionId, type RealmId, ThreadId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, readSettings, type SettingWriter } from "../core/index.ts";
 import { harnessFacts } from "../harness/index.ts";
+import { channelKeyOf } from "./channels.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { insertQuest } from "./missions.ts";
 import { requireActiveOutpost } from "./outpostAccess.ts";
@@ -14,6 +15,7 @@ import {
   makeQuestChronicler,
   readChroniclerPlace,
 } from "./questVisibility.ts";
+import { readRealm } from "./realms.ts";
 
 // Each Chronicler chat uses a hidden quest for turns, messages, usage and cards. The original chat keeps its existing
 // thread ID and history, and each channel has its own place.
@@ -23,22 +25,29 @@ import {
 export const guildmasterTitle = "Chronicler";
 
 /** Chronicler's quest and thread, made on first use. Callers run it in a transaction. */
-export const ensureGuildmaster = Effect.fnUntraced(function* (channelId?: string | null) {
+export const ensureGuildmaster = Effect.fnUntraced(function* (
+  channelId?: string | null,
+  realmId?: RealmId | null,
+  options?: { readonly allowArchivedRealm?: boolean },
+) {
   const outpostId = channelId ?? null;
-  const channel = channelId === undefined ? null : (channelId ?? "borderlands");
+  const channel = channelKeyOf(channelId, realmId);
   const sql = yield* SqlClient.SqlClient;
   const existing = yield* readChroniclerPlace(channel);
   if (existing !== null) return { ...existing, isCreated: false } as const;
   if (outpostId !== null) yield* requireActiveOutpost(outpostId);
   const settings = yield* readSettings;
+  const allowArchivedRealm = options?.allowArchivedRealm === true;
+  const targetRealmId = channelId === null ? (realmId ?? defaultRealmId) : null;
   const started = yield* insertQuest(
     {
+      allowArchivedRealm,
       firstMessage: null,
       isChannel: channel !== null,
       isTitleByOwner: true,
       outpost: null,
       outpostId,
-      realmId: null,
+      realmId: targetRealmId,
       shouldRememberChoices: false,
       // Chronicler runs on its own cheap Companion, never on a Realm's default.
       shouldUseRealmCompanion: false,
@@ -53,13 +62,19 @@ export const ensureGuildmaster = Effect.fnUntraced(function* (channelId?: string
   );
   // The default quest budget is for quests; Chronicler's own is the owner's to set (budget-control).
   yield* makeQuestChronicler(started.missionId, channel);
+  if (allowArchivedRealm && targetRealmId !== null) {
+    const targetRealm = yield* readRealm(targetRealmId);
+    if (targetRealm?.archivedAt != null) {
+      yield* sql`UPDATE missions SET ending = 'Archived' WHERE id = ${started.missionId}`;
+    }
+  }
   yield* sql`UPDATE missions SET budget_cost = NULL, budget_tokens = NULL WHERE id = ${started.missionId}`;
   return { isCreated: true, missionId: started.missionId, threadId: started.threadId } as const;
 });
 
 /** Where Chronicler's conversation is, made when it is not there yet. */
-export const readGuildmaster = (channelId?: string | null) =>
-  ensureGuildmaster(channelId).pipe(
+export const readGuildmaster = (channelId?: string | null, realmId?: RealmId | null) =>
+  ensureGuildmaster(channelId, realmId).pipe(
     // Only making the place announces a change: a read that always did made every screen that follows changes reload
     // it at once, a loop that froze the Guild Hall.
     Effect.map(({ isCreated, missionId, threadId }) => {

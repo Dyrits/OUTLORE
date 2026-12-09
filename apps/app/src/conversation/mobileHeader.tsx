@@ -2,7 +2,7 @@ import { type ReactNode, useContext, useEffect } from "react";
 import { Pressable, View, type ViewStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { PhoneHeaderSetter } from "../foundation/shellContext";
-import { makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { makeThemedStyles, useTheme } from "../foundation/theme";
 
 /** A thumb-sized target for an icon action in phone lists and headers. */
 export const mobileIconTarget = {
@@ -61,7 +61,7 @@ export function MobileHeader({ actions, onBack, title }: { actions: ReactNode; o
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
   actions: { alignItems: "center", flexDirection: "row", gap: 8, justifyContent: "center", minWidth: 32 },
   control: { ...mobileIconTarget, borderRadius: radii.md },
   controlPressed: { backgroundColor: colors.controlHover },

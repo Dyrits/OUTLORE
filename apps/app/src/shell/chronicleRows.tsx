@@ -2,7 +2,7 @@ import type { ChronicleItem } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
 import { agoOf } from "../foundation/formatting";
 import type { Palette } from "../foundation/palettes";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { type ChronicleUrgency, chroniclePhrases, chronicleTitleOf, urgencyOf } from "./chronicleFeed";
 import { isHovered } from "./railStyles";
 
@@ -68,7 +68,7 @@ export function ChronicleRow({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   ago: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   // The sidebar's corner mark, at card scale: a bottom and left line rounded at the corner, drawn over the card's border.
   corner: {

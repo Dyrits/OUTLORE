@@ -77,6 +77,31 @@ describe("tabbing into a radio group", () => {
     expect(tabStopsOf(markupOf(steps))).toEqual(["-1", "0", "-1"]);
   });
 
+  it("keeps a nonempty accessible label on every step even when a stop displays no text", () => {
+    const withValueLabel = createElement(Steps<string>, {
+      accessibilityLabel: "Effort",
+      label: (option: string) => (option === "Medium" ? "" : option),
+      onChange: () => {},
+      options,
+      value: "Medium",
+      valueLabel: (option: string) => `${option} effort`,
+    });
+    const labels = radiosOf(markupOf(withValueLabel)).map((tag) => tag.match(/aria-label="([^"]*)"/)?.[1] ?? null);
+    expect(labels).toEqual(["Low effort", "Medium effort", "High effort"]);
+
+    const withoutValueLabel = createElement(Steps<string>, {
+      accessibilityLabel: "Effort",
+      label: (option: string) => (option === "Medium" ? "" : option),
+      onChange: () => {},
+      options,
+      value: "Medium",
+    });
+    const fallbackLabels = radiosOf(markupOf(withoutValueLabel)).map(
+      (tag) => tag.match(/aria-label="([^"]*)"/)?.[1] ?? null,
+    );
+    expect(fallbackLabels).toEqual(["Low", "Medium", "High"]);
+  });
+
   it("stops once in a segmented control", () => {
     const segmented = createElement(Choice<string>, {
       label: (option: string) => option,

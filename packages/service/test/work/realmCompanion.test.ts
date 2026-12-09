@@ -4,6 +4,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { tiersInRealm } from "../../src/work/realmCompanions.ts";
 import { guildmaster, say } from "../fixtures/guildmaster.ts";
+import { createRealmRequestOf } from "../fixtures/realms.ts";
 import { call, codexBackup, settle, startMission, withService } from "../fixtures/service.ts";
 import { setUp } from "../fixtures/workspaces.ts";
 
@@ -19,13 +20,7 @@ const realmCompanion = {
 } as const;
 
 const makeRealmWithCompanion = Effect.gen(function* () {
-  const realm = yield* call({
-    _tag: "CreateRealm",
-    crest: { emblem: "shield", hue: 210 },
-    look: "Dark",
-    name: "Pro",
-    theme: { _tag: "Classic", name: "TokyoNight" },
-  });
+  const realm = yield* call(createRealmRequestOf("Pro"));
   yield* call({ _tag: "UpdateRealm", defaultCompanion: realmCompanion, realmId: realm.id });
   return realm.id;
 });
@@ -198,13 +193,7 @@ describe("choosing a tier for Chronicler in a Realm", () => {
       _tag: "UpdateSettings",
       settings: { ...settings, tiers: { Balanced: workshopBalanced, Heavy: null, Light: null } },
     });
-    const realm = yield* call({
-      _tag: "CreateRealm",
-      crest: { emblem: "shield", hue: 210 },
-      look: "Dark",
-      name: "Pro",
-      theme: { _tag: "Classic", name: "TokyoNight" },
-    });
+    const realm = yield* call(createRealmRequestOf("Pro"));
     yield* call({
       _tag: "UpdateRealm",
       presets: { custom: [{ name: "Balanced", stack: realmBalanced }], tierNames: {} },

@@ -2,17 +2,16 @@ import type { ApprovalLevel, HarnessName } from "@outlore/contracts";
 import { type Duration, Effect, Layer } from "effect";
 import {
   type Containment,
-  fieldOf,
   Harness,
   type HarnessAdapter,
   type PlanLimitsReport,
   reducedEnvironmentOf,
   startStreamJsonProcess,
   type TurnRequest,
-  textFieldOf,
 } from "../core/index.ts";
 import { hasKeyEnvironment, keyVersionOf } from "./accountKeys.ts";
 import { type AccessOptions, accessArgsOf, baseArgsOf, isSandboxedOf, noTimeLimit } from "./claudeArgs.ts";
+import { makeClaudeBackgroundState, observeClaudeBackground } from "./claudeEvents.ts";
 import { probeClaudePlanLimits } from "./claudePlanLimits.ts";
 import { type ClaudeConnection, claudeMessageContentOf, runClaudeTurn } from "./claudeTurn.ts";
 import { accountEnvironmentOf } from "./harnessCatalog.ts";
@@ -32,6 +31,8 @@ export { planLimitsOf } from "./claudePlanLimits.ts";
 
 /** How the Claude Code adapter starts its harness. */
 export type ClaudeOptions = AccessOptions & {
+  /** How long a thread with running background work keeps its process; one hour by default. */
+  readonly backgroundHold?: Duration.Input;
   /** The executable; `claude` on the PATH by default. */
   readonly command: string;
   /** How long an idle thread keeps its process. */
@@ -94,7 +95,7 @@ const claudeProtocolOf = (
     const cwd = yield* resolveStartFolder(request, "Claude Code");
     const isResuming = request.sessionId !== null;
     const sessionId = request.sessionId ?? crypto.randomUUID();
-    const background = { hasBackgroundWake: false, tasks: 0 };
+    const background = makeClaudeBackgroundState();
     const process = yield* startStreamJsonProcess({
       args: [
         ...(options.prefixArgs ?? []),
@@ -111,15 +112,9 @@ const claudeProtocolOf = (
       label: "Claude Code",
       // Between turns nothing reads the process: a background task ending wakes Claude Code, which then works on its own, and the pool asks for a turn so that work is recorded and its commands may run.
       observe: (message) => {
-        if (textFieldOf(message, "type") !== "system") return;
-        const subtype = textFieldOf(message, "subtype");
-        if (subtype === "background_tasks_changed") {
-          const tasks = fieldOf(message, "tasks");
-          background.tasks = Array.isArray(tasks) ? tasks.length : 0;
-        } else if (subtype === "task_notification") {
-          background.hasBackgroundWake = true;
-          signals.resume();
-        }
+        const change = observeClaudeBackground(background, message);
+        if (change === "tasks") signals.backgroundWork(background.tasks);
+        else if (change === "wake") signals.resume();
       },
     });
     return {
@@ -127,7 +122,7 @@ const claudeProtocolOf = (
       billing: "Unknown",
       close: process.close,
       hasBackgroundWake: () => background.hasBackgroundWake,
-      hasBackgroundWork: () => background.tasks > 0,
+      hasBackgroundWork: () => background.tasks.length > 0,
       hasExited: process.hasExited,
       isKeyAccount: request.configDirectory !== null && hasKeyEnvironment(request.configDirectory),
       lastTotalCost: 0,

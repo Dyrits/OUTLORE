@@ -1,11 +1,11 @@
 import { useState, useSyncExternalStore } from "react";
 import { Text, TextInput, View } from "react-native";
-import { CrestEditor } from "../crest";
+import { CrestSetGallery } from "../crest";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { makeThemedStyles, useTheme } from "../foundation/theme";
 import { cardOfRealm, hostIdFromKey, hostKeyOf, realmNameLimit, realmNameProblemOf, useRealms } from "../realms";
-import { RealmAppearanceRows, useThemeUndo } from "../realms/appearance";
+import { RealmAppearanceRows } from "../realms/appearance";
 import { Button } from "../ui/button";
 import { OutpostDialog } from "../ui/outpostDialog";
 import {
@@ -67,7 +67,6 @@ export function CreateRealmModal({
   const keepDraft = (change: Partial<RealmCreationDraft>) => {
     if (!isBusy) keep({ ...creation, draft: { ...draft, ...change } });
   };
-  const themeUndo = useThemeUndo("draft", draft.theme, (theme) => keepDraft({ theme }));
   const nameProblem = realmNameProblemOf(draft.name);
   const chosenHostName = hosts.find((host) => host.key === hostKey)?.name ?? "the host";
   const isChosenHostLive = client !== null && hostKeyOf(client.hostId) === hostKey;
@@ -123,16 +122,14 @@ export function CreateRealmModal({
       </View>
       <View style={local.fields}>
         <Text style={styles.body}>Crest, the shield every device knows this Realm by</Text>
-        <CrestEditor crest={draft.crest} isDisabled={isBusy} onChange={(crest) => keepDraft({ crest })} />
+        <CrestSetGallery onSelect={(number) => keepDraft({ crest: { number } })} selected={draft.crest.number} />
       </View>
       <View style={local.fields}>
         <Text style={styles.body}>Theme and Look</Text>
         <RealmAppearanceRows
-          canUndo={themeUndo.canUndo}
           look={draft.look}
           onChangeLook={(look) => keepDraft({ look })}
-          onChangeTheme={themeUndo.changeTheme}
-          onUndo={themeUndo.undo}
+          onChangeTheme={(theme) => keepDraft({ theme })}
           theme={draft.theme}
         />
       </View>

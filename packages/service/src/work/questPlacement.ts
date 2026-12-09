@@ -2,7 +2,8 @@ import type { RealmId, WorkspaceId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
-import { readDefaultRealmId, requireActiveRealm } from "./realms.ts";
+import { isQuestKindOf } from "./questVisibility.ts";
+import { readDefaultRealmId, readRealm, requireActiveRealm } from "./realms.ts";
 
 // Where a quest is (realm-workspaces, Quests and Outposts): a quest is in its Outpost's Realm, or in the Borderlands of the
 // Realm it carries itself, and it never changes Realm, so a move is refused into an Outpost of another Realm.
@@ -32,6 +33,15 @@ export const readThreadRealm = Effect.fnUntraced(function* (threadId: string) {
   return row?.realmId ?? null;
 });
 
+/** Reads a channel thread's Realm, or null for the global Chronicler and any non-channel thread. */
+export const readChannelRealm = Effect.fnUntraced(function* (threadId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const [row] = yield* sql<{ realmId: RealmId }>`
+    SELECT m.realm_id AS realmId FROM threads t JOIN missions m ON m.id = t.mission_id
+    WHERE t.id = ${threadId} AND ${isQuestKindOf(sql, "chronicler")} AND m.chronicler_channel IS NOT NULL`;
+  return row?.realmId ?? null;
+});
+
 /** Reads the Realm of an Outpost, or null if the Outpost does not exist. */
 export const readOutpostRealm = Effect.fnUntraced(function* (outpostId: string) {
   const sql = yield* SqlClient.SqlClient;
@@ -41,9 +51,14 @@ export const readOutpostRealm = Effect.fnUntraced(function* (outpostId: string) 
 
 /**
  * Resolves the Realm a new quest or Outpost goes in: the Realm of its Outpost, else the given active Realm, else the default
- * active Realm. An Outpost and a Realm that disagree are refused.
+ * active Realm. An Outpost and a Realm that disagree are refused. Historical repair may pass `allowArchivedRealm` to
+ * preserve an archived Realm's placement without reopening it.
  */
-export const resolvePlacementRealm = Effect.fnUntraced(function* (outpostId: string | null, realmId: RealmId | null) {
+export const resolvePlacementRealm = Effect.fnUntraced(function* (
+  outpostId: string | null,
+  realmId: RealmId | null,
+  allowArchivedRealm = false,
+) {
   if (outpostId !== null) {
     const outpostRealmId = yield* readOutpostRealm(outpostId);
     if (outpostRealmId === null) return yield* notFound(`Outpost ${outpostId} not found.`);
@@ -52,6 +67,11 @@ export const resolvePlacementRealm = Effect.fnUntraced(function* (outpostId: str
     return outpostRealmId;
   }
   if (realmId === null) return yield* readDefaultRealmId;
+  if (allowArchivedRealm) {
+    const realm = yield* readRealm(realmId);
+    if (realm === null) return yield* notFound(`Realm ${realmId} not found.`);
+    return realm.id;
+  }
   return (yield* requireActiveRealm(realmId)).id;
 });
 

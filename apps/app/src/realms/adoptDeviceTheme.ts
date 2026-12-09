@@ -52,14 +52,14 @@ export function deviceAppearanceToAdopt(
   if (iskios === undefined) return null;
   if (!isSeededRealmAppearance(iskios)) return { kind: "skip" };
 
-  const storedCustom = storage.getItem(themeStorageKeys.custom);
+  const storedThemeRecord = storage.getItem(themeStorageKeys.themeRecord);
   const storedSlug = storage.getItem(themeStorageKeys.theme);
   const storedLook = storage.getItem(themeStorageKeys.look);
-  const hasStoredTheme = storedCustom !== null || storedSlug !== null;
+  const hasStoredTheme = storedThemeRecord !== null || storedSlug !== null;
   const hasStoredLook = storedLook !== null;
   if (!hasStoredTheme && !hasStoredLook) return { kind: "skip" };
 
-  const theme = hasStoredTheme ? storedThemeOf(storedCustom, storedSlug) : defaultRealmTheme;
+  const theme = hasStoredTheme ? storedThemeOf(storedThemeRecord, storedSlug) : defaultRealmTheme;
   const look = hasStoredLook ? lookByPreference[preferenceOf(storedLook)] : defaultRealmLook;
   if (isSeededRealmAppearance({ look, theme })) return { kind: "skip" };
   return { kind: "adopt", look, realmId: iskios.id, theme };

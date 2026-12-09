@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { runnerSummaryOf } from "../foundation/formatting";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { Fold, useOpenFold } from "../ui/fold";
 import { SortableItem } from "../ui/sortable";
 import { chainLabelOf } from "./presetChain";
@@ -196,7 +196,7 @@ export function BackupsEditor({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   add: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "500" },
   card: {
     backgroundColor: colors.surface,

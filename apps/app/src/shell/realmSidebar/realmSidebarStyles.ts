@@ -1,10 +1,10 @@
-import { fontSizes, fonts, makeThemedStyles, radii } from "../../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../../foundation/theme";
 
 // Reactive styles for the Realm sidebar (realm-workspaces): the header with its Crest and usage ring, the search
 // row, the quiet sections, and the floating pill dock of the Workshop and the Realm Crests (options-3 prototype).
 
 /** Reactive styles for the Realm sidebar header, search trigger, notice, and floating dock. */
-export const useRealmSidebarStyles = makeThemedStyles((colors) => ({
+export const useRealmSidebarStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   body: { flex: 1 },
   bodyContent: { gap: 10, paddingBottom: 12, paddingTop: 4 },
   // Laid out by the dock, above its pill, whose height follows the Crests; it covers the list, so it has a ground.

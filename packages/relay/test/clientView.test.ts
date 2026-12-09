@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { afterEach, expect, it, vi } from "vitest";
-import { ConnectFailure, connectClient } from "../src/client.ts";
+import { connectClient } from "../src/client.ts";
+import { ConnectFailure } from "../src/socket.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 

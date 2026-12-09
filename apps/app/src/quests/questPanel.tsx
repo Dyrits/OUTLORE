@@ -15,7 +15,7 @@ import {
   usedTextOf,
 } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, radii, stateLabels, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, stateLabels, useTheme } from "../foundation/theme";
 import { OutpostArchiveAction } from "../outposts/outpostArchiveAction";
 import { OutpostName } from "../outposts/outpostName";
 import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
@@ -407,7 +407,7 @@ export const OutpostPanel = memo(function OutpostPanel({
   );
 });
 
-const useLocalStyles = makeThemedStyles((colors) => {
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => {
   return {
     card: {
       backgroundColor: colors.surface,

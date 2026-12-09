@@ -103,4 +103,37 @@ describe("serving the owner over a loopback WebSocket", () => {
       socket.close();
     }).pipe(Effect.provide(fresh())),
   );
+
+  it.live("serves a loopback watch session only its Realms, refusing every other request and sending no Changed", () =>
+    Effect.gen(function* () {
+      const port = yield* running;
+      const watcher = yield* connect(`ws://127.0.0.1:${port}/?token=${TOKEN}`);
+      const owner = yield* connect(`ws://127.0.0.1:${port}/?token=${TOKEN}`);
+      watcher.socket.send(JSON.stringify({ id: "1", request: { _tag: "WatchRealms" } }));
+      const answer = yield* until(() => watcher.frames.find((frame) => (frame as { id?: string }).id === "1"));
+      expect(answer).toMatchObject({ _tag: "Success", value: { realms: [{ id: "iskios", needsOwner: 0 }] } });
+      watcher.socket.send(JSON.stringify({ id: "2", request: { _tag: "ReadSettings" } }));
+      const refusal = yield* until(() => watcher.frames.find((frame) => (frame as { id?: string }).id === "2"));
+      expect(refusal).toMatchObject({ _tag: "Failure", error: { kind: "AccessRefused" } });
+      owner.socket.send(
+        JSON.stringify({
+          id: "3",
+          request: {
+            _tag: "StartMission",
+            effort: "default",
+            model: "default",
+            requestId: "r3",
+            text: "From the owner",
+            workspacePath: null,
+          },
+        }),
+      );
+      yield* until(() => owner.frames.find((frame) => (frame as { _tag: string })._tag === "Changed"));
+      yield* Effect.sleep("300 millis");
+      const tags = watcher.frames.map((frame) => (frame as { _tag: string })._tag);
+      expect(tags.filter((tag) => tag !== "RealmWatch")).toEqual(["Success", "Failure"]);
+      watcher.socket.close();
+      owner.socket.close();
+    }).pipe(Effect.provide(fresh())),
+  );
 });

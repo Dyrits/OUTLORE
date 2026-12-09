@@ -30,7 +30,7 @@ export const refuseAction = (text: string) => unchanged<ActedOnQuest>({ _tag: "R
  * runs, or the owner's Allow. Chronicler calls it, and a Ritual's own thread within its scope; never on its own initiative.
  */
 export const actOnMission = Effect.fnUntraced(function* (callerId: string, args: ArgumentsOf<"act_on_mission">) {
-  const checked = yield* readQuestAction(args);
+  const checked = yield* readQuestAction(callerId, args);
   if (checked._tag === "Refused") return refuseAction(checked.text);
   const { ids, quest } = checked;
   if (!(yield* consumeReceipt(callerId, "act_on_mission", args))) return refuseAction(notAuthorizedText);

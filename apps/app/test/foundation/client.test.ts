@@ -231,7 +231,7 @@ describe("the update link to a host that restarts to install", () => {
   };
 
   it("connects to the host through the path that keeps a host of another release", async () => {
-    const connecting = ServiceClient.connect("host-1", true);
+    const connecting = ServiceClient.connect("host-1", "update");
     await vi.waitFor(() => expect(FakeSocket.all).toHaveLength(1));
     expect(FakeSocket.all[0]?.url).toBe("ws://service/host/host-1/update?token=t");
     FakeSocket.all[0]?.open();
@@ -239,7 +239,7 @@ describe("the update link to a host that restarts to install", () => {
   });
 
   it("keeps trying for as long as the install takes and is connected again when the host returns", async () => {
-    const connecting = ServiceClient.connect("host-1", true);
+    const connecting = ServiceClient.connect("host-1", "update");
     await vi.waitFor(() => expect(FakeSocket.all).toHaveLength(1));
     FakeSocket.all[0]?.open();
     const client = await connecting;
@@ -264,7 +264,7 @@ describe("the update link to a host that restarts to install", () => {
   });
 
   it("gives up only when the host no longer knows this device", async () => {
-    const connecting = ServiceClient.connect("host-1", true);
+    const connecting = ServiceClient.connect("host-1", "update");
     await vi.waitFor(() => expect(FakeSocket.all).toHaveLength(1));
     FakeSocket.all[0]?.open();
     const client = await connecting;

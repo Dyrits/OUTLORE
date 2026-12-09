@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { ThreadId } from "./ids.ts";
 import { PhoneCall } from "./phoneCalls.ts";
+import { RealmWatchCard } from "./realms.ts";
 import { Request, ServiceError } from "./requests.ts";
 import { Topic } from "./topics.ts";
 
@@ -64,10 +65,26 @@ export const TerminalExit = Schema.TaggedStruct("TerminalExit", {
 export type TerminalExit = typeof TerminalExit.Type;
 
 /**
- * What the service sends the app: an answer, a failure, a committed change, a reply being written, a shell's output, or a
- * tool call for one paired phone. A client that does not know a frame ignores it.
+ * What a watched host's Realms are now, sent to a watch session only, and only when it differs from what was last sent
+ * (realm-workspaces, Batch 5, ADR 0034). A watch session is sent no other frame but the answers to its own requests.
  */
-export const ServerFrame = Schema.Union([Success, Failure, Changed, Draft, TerminalData, TerminalExit, PhoneCall]);
+export const RealmWatch = Schema.TaggedStruct("RealmWatch", { realms: Schema.Array(RealmWatchCard) });
+export type RealmWatch = typeof RealmWatch.Type;
+
+/**
+ * What the service sends the app: an answer, a failure, a committed change, a reply being written, a shell's output, or a
+ * tool call for one paired phone, or a watched host's Realms. A client that does not know a frame ignores it.
+ */
+export const ServerFrame = Schema.Union([
+  Success,
+  Failure,
+  Changed,
+  Draft,
+  TerminalData,
+  TerminalExit,
+  PhoneCall,
+  RealmWatch,
+]);
 export type ServerFrame = typeof ServerFrame.Type;
 
 /** A client frame as JSON text on the WebSocket. */

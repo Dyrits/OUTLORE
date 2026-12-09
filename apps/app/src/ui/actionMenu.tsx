@@ -1,7 +1,7 @@
 import { type ComponentRef, useRef, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { type MenuPlacement, menuPlacementOf } from "./menuPlacement";
 
 /** The narrowest an open list of actions is drawn. */
@@ -73,7 +73,7 @@ export function ActionMenu({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   button: {
     alignItems: "center",
     borderRadius: radii.md,

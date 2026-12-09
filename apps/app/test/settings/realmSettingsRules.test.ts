@@ -26,12 +26,22 @@ describe("reordering the Realm list", () => {
 
 describe("warning before deleting a Realm", () => {
   it("tells an empty Realm from one that holds anything", () => {
-    expect(isEmptyRealmPreview({ loreCount: 0, outpostCount: 0, questCount: 0 })).toBe(true);
-    expect(isEmptyRealmPreview({ loreCount: 1, outpostCount: 0, questCount: 0 })).toBe(false);
+    expect(isEmptyRealmPreview({ borderlandsMessageCount: 0, loreCount: 0, outpostCount: 0, questCount: 0 })).toBe(
+      true,
+    );
+    expect(isEmptyRealmPreview({ borderlandsMessageCount: 0, loreCount: 1, outpostCount: 0, questCount: 0 })).toBe(
+      false,
+    );
+    expect(isEmptyRealmPreview({ borderlandsMessageCount: 1, loreCount: 0, outpostCount: 0, questCount: 0 })).toBe(
+      false,
+    );
   });
 
   it("says the exact counts and what happens to them", () => {
-    const warning = realmDeleteWarningOf({ loreCount: 3, outpostCount: 2, questCount: 5 }, "Pro");
+    const warning = realmDeleteWarningOf(
+      { borderlandsMessageCount: 0, loreCount: 3, outpostCount: 2, questCount: 5 },
+      "Pro",
+    );
     expect(warning).toContain('"Pro" holds 2 Outposts, 5 quests, 3 lore entries');
     expect(warning).toContain("Rituals and archived ones included");
     expect(warning).toContain("archives the Realm whole");
@@ -39,13 +49,16 @@ describe("warning before deleting a Realm", () => {
   });
 
   it("names one thing without a plural", () => {
-    const warning = realmDeleteWarningOf({ loreCount: 1, outpostCount: 1, questCount: 1 }, "One");
-    expect(warning).toContain("1 Outpost, 1 quest, 1 lore entry");
+    const warning = realmDeleteWarningOf(
+      { borderlandsMessageCount: 1, loreCount: 1, outpostCount: 1, questCount: 1 },
+      "One",
+    );
+    expect(warning).toContain("1 Outpost, 1 quest, 1 lore entry, 1 Borderlands message");
   });
 });
 
 describe("confirming a Realm that was emptied since the warning", () => {
-  const empty = { loreCount: 0, outpostCount: 0, questCount: 0 };
+  const empty = { borderlandsMessageCount: 0, loreCount: 0, outpostCount: 0, questCount: 0 };
 
   it("says the Realm now goes at once, with nothing to restore", () => {
     const warning = realmDeleteWarningOf(empty, "Pro");

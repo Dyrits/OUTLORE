@@ -1,0 +1,117 @@
+{
+  "countDown": {
+    "clientConnections": 0,
+    "clientToRelayBinary": 0,
+    "clientToRelayText": 0,
+    "hostConnections": 0,
+    "hostToRelayBinary": 1,
+    "hostToRelayText": 0,
+    "relayToClientBinary": 1,
+    "relayToClientText": 0
+  },
+  "countUp": {
+    "clientConnections": 0,
+    "clientToRelayBinary": 0,
+    "clientToRelayText": 0,
+    "hostConnections": 0,
+    "hostToRelayBinary": 1,
+    "hostToRelayText": 0,
+    "relayToClientBinary": 1,
+    "relayToClientText": 0
+  },
+  "idle": {
+    "clientConnections": 0,
+    "clientToRelayBinary": 0,
+    "clientToRelayText": 15,
+    "hostConnections": 0,
+    "hostToRelayBinary": 0,
+    "hostToRelayText": 72,
+    "relayToClientBinary": 0,
+    "relayToClientText": 15
+  },
+  "idleSeconds": 1800,
+  "isolation": {
+    "deskInboxCount": 0,
+    "markerInScreenState": false,
+    "markerInWatchFrames": false,
+    "watchFramesAfterAnswer": [
+      "Success",
+      "RealmWatch"
+    ],
+    "watchFramesBeforeAnswer": [
+      "{\"_tag\":\"Changed\",\"sequence\":6}",
+      "{\"_tag\":\"RealmWatch\",\"realms\":[{\"crest\":{\"emblem\":\"compass\",\"hue\":38},\"id\":\"iskios\",\"look\":\"System\",\"name\":\"Iskios\",\"needsOwner\":0,\"position\":0,\"theme\":{\"_tag\":\"Classic\",\"name\":\"Iskios\"}}]}"
+    ]
+  },
+  "labelsAfterAnswer": [
+    "Iskios — Desk",
+    "Iskios — Studio"
+  ],
+  "labelsOffline": [
+    "Iskios — Desk",
+    "Iskios — Studio (unreachable: The host is not connected right now. Check that its Outlore is open and Allow paired devices is on)"
+  ],
+  "labelsWithRequest": [
+    "Iskios — Desk",
+    "Iskios — Studio, needs you"
+  ],
+  "measuredAt": "2026-12-08T11:46:27.635Z",
+  "offline": {
+    "clientConnections": 8,
+    "clientToRelayBinary": 8,
+    "clientToRelayText": 0,
+    "hostConnections": 0,
+    "hostToRelayBinary": 1,
+    "hostToRelayText": 0,
+    "relayToClientBinary": 0,
+    "relayToClientText": 9
+  },
+  "offlineSeconds": 270,
+  "opening": {
+    "clientConnections": 1,
+    "clientToRelayBinary": 3,
+    "clientToRelayText": 0,
+    "hostConnections": 0,
+    "hostToRelayBinary": 5,
+    "hostToRelayText": 0,
+    "relayToClientBinary": 5,
+    "relayToClientText": 0
+  },
+  "pingGapsSeconds": [
+    120,
+    120,
+    120,
+    120,
+    120,
+    120,
+    120,
+    120,
+    120,
+    120,
+    120,
+    120,
+    120,
+    120
+  ],
+  "pings": 15,
+  "retryAtSeconds": [
+    1,
+    3.1,
+    7.1,
+    15.1,
+    31.1,
+    63.1,
+    127.1,
+    255.2
+  ],
+  "unchangedCount": {
+    "clientConnections": 0,
+    "clientToRelayBinary": 0,
+    "clientToRelayText": 0,
+    "hostConnections": 0,
+    "hostToRelayBinary": 0,
+    "hostToRelayText": 1,
+    "relayToClientBinary": 0,
+    "relayToClientText": 0
+  }
+}

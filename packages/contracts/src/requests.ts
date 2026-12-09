@@ -28,8 +28,10 @@ import {
   SetAccountBudget,
   SwitchAtBudget,
 } from "./budgetRequests.ts";
+import { channelRequests } from "./channelRequests.ts";
 import { connectorRequests } from "./connectorRequests.ts";
 import { controlRequests } from "./controlRequests.ts";
+import { inboxRequests } from "./inboxRequests.ts";
 import { AddJournalEntry, ReadJournal, RewriteBriefing } from "./journalRequests.ts";
 import {
   DeleteLoreEntry,
@@ -113,6 +115,8 @@ export const Request = Schema.Union([
   UndoLoreChange,
   ...outpostRequests,
   ...realmRequests,
+  ...inboxRequests,
+  ...channelRequests,
   ...connectorRequests,
   ...threadAnchorRequests,
   ...vaultRequests,

@@ -12,7 +12,7 @@ export const movedRealmIdsOf = (realmIds: ReadonlyArray<RealmId>, from: number, 
 
 /** Whether a delete preview describes a Realm that holds nothing at all. */
 export const isEmptyRealmPreview = (preview: RealmDeletePreview): boolean =>
-  preview.outpostCount + preview.questCount + preview.loreCount === 0;
+  preview.outpostCount + preview.questCount + preview.loreCount + preview.borderlandsMessageCount === 0;
 
 /** One count in the warning's words, such as "3 lore entries". */
 const countedOf = (count: number, noun: string) => {
@@ -29,10 +29,12 @@ export const realmDeleteConfirmLabelOf = (preview: RealmDeletePreview): string =
 export const realmDeleteWarningOf = (preview: RealmDeletePreview, name: string): string => {
   if (isEmptyRealmPreview(preview))
     return `"${name}" holds nothing now. Deleting it removes it at once, with nothing to restore.`;
-  const counts = [
+  const parts = [
     countedOf(preview.outpostCount, "Outpost"),
     countedOf(preview.questCount, "quest"),
     countedOf(preview.loreCount, "lore entry"),
-  ].join(", ");
+    ...(preview.borderlandsMessageCount > 0 ? [countedOf(preview.borderlandsMessageCount, "Borderlands message")] : []),
+  ];
+  const counts = parts.join(", ");
   return `"${name}" holds ${counts} (Rituals and archived ones included). Deleting it archives the Realm whole with its Outposts and quests, so it can be restored from the Archive; erasing it for good is a second step there.`;
 };

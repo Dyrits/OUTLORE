@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { Animated, Easing, Platform, Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { fontSizes, fonts, makeThemedStyles, radii, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useRealms } from "../realms";
 import { unreadCountOf } from "./chronicleFeed";
@@ -216,7 +216,7 @@ export function PhoneBar({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   // The strip the bar floats in: it spans the window above the bottom gap and leaves the content beneath its empty
   // parts to the touch.
   anchor: { alignItems: "center", bottom: barBottom, left: 12, position: "absolute", right: 12 },

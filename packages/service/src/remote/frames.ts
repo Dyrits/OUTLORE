@@ -79,19 +79,27 @@ const answerFrame = (handle: Handle, frame: ClientFrame, send: (frame: ServerFra
     }),
   );
 
+/** What a screen says of each decoded request before it is answered: null to answer it, or why it is refused. */
+export type Admit = (frame: ClientFrame) => string | null;
+
 /**
  * Decodes one client text frame and answers it through `send`. A malformed frame is answered as InvalidInput when
- * its identifier can be read; a request only the host may make is refused when it comes from a paired device.
+ * its identifier can be read; a request the screen's `admit` refuses is refused with its reason, and a request only the
+ * host may make is refused when it comes from a paired device.
  */
 export const answerText = (
   handle: Handle,
   raw: string,
   send: (frame: ServerFrame) => void,
   source: RequestSource,
+  admit: Admit = () => null,
 ): Effect.Effect<void> => {
   const decoded = decodeClientFrame(raw);
   if (Exit.isSuccess(decoded)) {
     const frame = decoded.value;
+    // The screen speaks first: a watch session's refusal holds whatever the request.
+    const refusal = admit(frame);
+    if (refusal !== null) return Effect.sync(() => send(failureFrame(frame.id, "AccessRefused", refusal)));
     if (source.isPairedDevice && sourceRulesOf(frame.request).isHostOnly) {
       return Effect.sync(() => send(failureFrame(frame.id, "AccessRefused", "Only the host itself can do this.")));
     }

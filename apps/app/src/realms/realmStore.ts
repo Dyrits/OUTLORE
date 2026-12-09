@@ -19,6 +19,7 @@ import {
   clientForHost,
   createAppearanceTracker,
   type HostRealms,
+  liveAfterFailure,
   mergePendingRealms,
   type RealmContextValue,
   type RealmStore,
@@ -26,6 +27,14 @@ import {
   realmSnapshotOf,
   replaceRealm,
 } from "./realmStoreTypes";
+import {
+  connectedHostAfter,
+  emptyWatchedHosts,
+  isWatchedHost,
+  type WatchedHostsState,
+  watchedAfter,
+  watchedWithin,
+} from "./realmWatchState";
 
 // Plain-TypeScript Realm store coordinating live host Realms, cached cross-host cards, D6 theme adoption, and switching (ADR 0030).
 
@@ -42,6 +51,8 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
   let liveState: HostRealms | null = null;
   let failedHosts: ReadonlySet<string> = initial.isReachable ? new Set() : new Set([hostKeyOf(initial.hostId)]);
   let appearanceFailure: AppearanceFailure | null = null;
+  // What the watch links learned of the other hosts (realm-workspaces, Batch 5): counts and failures, in memory only.
+  let watched: WatchedHostsState = emptyWatchedHosts;
   let knownHosts: ReadonlySet<string> = new Set();
   let subscribedClient: ServiceClient | null = null;
   let unsubscribeClient: (() => void) | null = null;
@@ -95,17 +106,7 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
       (error) => {
         const isLatest = appearances.settleFailure(liveHostKey, before.id, sequence);
         if (!isLatest) return;
-        if (
-          liveState !== null &&
-          liveState.hostKey === liveHostKey &&
-          confirmedState !== null &&
-          confirmedState.hostKey === liveHostKey
-        ) {
-          liveState = {
-            hostKey: liveHostKey,
-            realms: appearanceAfterFailure(liveState.realms, confirmedState.realms, before.id, true),
-          };
-        }
+        liveState = liveAfterFailure(liveState, confirmedState, liveHostKey, before.id);
         appearanceFailure = {
           message: `${before.name} kept its appearance: ${error instanceof Error ? error.message : String(error)}`,
           realmKey: realmKeyOf({ hostId: liveHostKey, id: before.id }),
@@ -139,6 +140,7 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
       switchRealm,
       updateActiveLook,
       updateActiveTheme,
+      watched,
     });
 
   let snapshot = buildSnapshot();
@@ -204,19 +206,21 @@ export function createRealmStore(initial: RealmStoreConnection, storage: CardSto
       held !== null && knownHosts.has(held.hostKey) && !known.has(held.hostKey);
     if (isRemoved(confirmedState)) confirmedState = null;
     if (isRemoved(liveState)) liveState = null;
+    watched = watchedWithin(watched, known);
     knownHosts = known;
   };
 
   const syncFailedHosts = () => {
-    const liveHostKey = hostKeyOf(connection.hostId);
-    if (failedHosts.has(liveHostKey) === !connection.isReachable) return;
-    const next = new Set(failedHosts);
-    if (connection.isReachable) next.delete(liveHostKey);
-    else next.add(liveHostKey);
-    failedHosts = next;
+    const hostKey = hostKeyOf(connection.hostId);
+    ({ failedHosts, watched } = connectedHostAfter({ failedHosts, watched }, hostKey, connection.isReachable));
   };
 
   return {
+    applyWatch: (update) => {
+      if (!isWatchedHost(update.hostKey, hostKeyOf(connection.hostId), connection.knownHostKeys)) return;
+      ({ cachedCards, failedHosts, watched } = watchedAfter({ cachedCards, failedHosts, watched }, update, storage));
+      emit();
+    },
     dispose: () => {
       isStarted = false;
       unsubscribeClient?.();

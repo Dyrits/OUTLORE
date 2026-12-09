@@ -1,7 +1,7 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { CrestSwitcher, CrestView } from "../crest";
+import { CrestArtView, CrestSwitcher } from "../crest";
 import type { ServiceClient } from "../foundation/client";
 import { useTheme } from "../foundation/theme";
 import { useRealmCreation } from "../realmManagement";
@@ -10,13 +10,7 @@ import { PhoneOutpostRow } from "./phoneOutpostRow";
 import { borderlandsName } from "./phoneSelection";
 import { menuPlaces, type Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
-import {
-  ActivitySection,
-  openActivityRow,
-  orderOutpostLine,
-  outpostLineItemsOf,
-  realmUnreachableNoteOf,
-} from "./realmSidebar";
+import { ActivitySection, openActivityRow, outpostOrderOf, realmUnreachableNoteOf } from "./realmSidebar";
 import { useSideMenuStyles } from "./sideMenuStyles";
 import { useRealmSidebarData } from "./useRealmSidebarData";
 
@@ -84,8 +78,11 @@ export function SideMenu({
     pinOutpost,
     realms,
     switchRealm,
-  } = useRealmSidebarData(client, isOpen);
-  const outpostRows = orderOutpostLine(outpostLineItemsOf(outposts, missions)).all;
+  } = useRealmSidebarData(client, isOpen, "narrow");
+  const outpostRows = outpostOrderOf(outposts).map((outpost) => ({
+    ...outpost,
+    pinnedAt: outpost.pinnedAt ?? null,
+  }));
   if (!isMounted) return null;
   const renderPlaces = (isWanted: (place: Place) => boolean) =>
     menuPlaces
@@ -130,7 +127,12 @@ export function SideMenu({
       >
         <ScrollView contentContainerStyle={local.scrollContent} showsVerticalScrollIndicator={false}>
           <View style={local.header}>
-            <CrestView crest={activeRealm.crest} isDimmed={isUnreachable} size={20} />
+            <CrestArtView
+              isDimmed={isUnreachable}
+              name={activeRealm.name}
+              number={activeRealm.crest.number}
+              size={20}
+            />
             <View style={local.headerText}>
               <Text numberOfLines={1} style={local.realmName}>
                 {activeRealm.name}
