@@ -1,10 +1,19 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { TextInput } from "react-native";
 import { type Comment, type CommentStorage, readComments, rememberComments } from "./comments";
 
 const commentListeners = new Map<string, Set<(comments: ReadonlyArray<Comment>) => void>>();
 const composerFocusListeners = new Map<string, Set<() => void>>();
 // The box asked for before it was drawn: a column shown for the first time reads its conversation before it has one.
-let awaitedComposer: string | null = null;
+let awaitedComposer: { readonly askedFrom: unknown; readonly threadId: string } | null = null;
+
+/** The control that has the focus, or null when none holds it: the page itself, or a control taken out of sight. */
+const focusedControl = (): unknown => {
+  if (typeof document === "undefined") return TextInput.State?.currentlyFocusedInput?.() ?? null;
+  const active = document.activeElement;
+  if (active === null || active === document.body) return null;
+  return active.isConnected && active.getClientRects().length > 0 ? active : null;
+};
 
 /** Publishes the committed list itself: storage is best-effort and may be missing or stale, so it is never reread here. */
 const notifyComments = (threadId: string, comments: ReadonlyArray<Comment>) => {
@@ -18,9 +27,12 @@ export const registerComposerFocus = (threadId: string, focus: () => void): (() 
   const listeners = composerFocusListeners.get(threadId) ?? new Set<() => void>();
   listeners.add(focus);
   composerFocusListeners.set(threadId, listeners);
-  if (awaitedComposer === threadId) {
+  if (awaitedComposer?.threadId === threadId) {
+    const { askedFrom } = awaitedComposer;
     awaitedComposer = null;
-    focus();
+    // Focus the owner has since put on another control stays there.
+    const focused = focusedControl();
+    if (focused === null || focused === askedFrom) focus();
   }
   return () => {
     listeners.delete(focus);
@@ -39,7 +51,7 @@ export const focusThreadComposer = (threadId: string) => {
 /** Focuses the composers of `threadId`, or the first to be drawn when none is mounted yet. */
 export const focusThreadComposerOnceDrawn = (threadId: string) => {
   if (composerFocusListeners.has(threadId)) focusThreadComposer(threadId);
-  else awaitedComposer = threadId;
+  else awaitedComposer = { askedFrom: focusedControl(), threadId };
 };
 
 // How a comment focuses its message box: a host that can hide the box brings it into sight first.

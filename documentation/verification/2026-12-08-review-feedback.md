@@ -5,7 +5,7 @@ The 120 findings left open on the repository's pull requests (1 to 34) were chec
 - **Date:** 2026-12-09 (the browser harness is from 2026-12-08)
 - **Starting commit:** `ff4d77c4`, rebased onto `origin/main` `7e522c3a`
 - **End state:** the branch head before this record, `ef63057a`
-- **Agreement:** CHG-0993 to CHG-0998
+- **Agreement:** CHG-0993 to CHG-0998; CHG-1001 for the review of the pull request, added on top of `327ca7ed` ([its section](#review-of-the-pull-request-2026-12-09))
 - **Overall verdict:** **not proven live.** Every claim below was run in this checkout after the rebase; nothing was seen on the running desktop or Android app, with a screen reader, on two computers, or with a real Claude Code process.
 
 ## Claims
@@ -50,7 +50,7 @@ bun run test
 639 files and 5,339 tests passed; 4 files and 28 tests skipped.
 
 ```bash
-cd apps/app && out=$(mktemp -d) && bun x --no-install expo export --platform web --output-dir "$out/web" && bun x --no-install expo export --platform android --output-dir "$out/android"
+(cd apps/app && out=$(mktemp -d) && bun x --no-install expo export --platform web --output-dir "$out/web" && bun x --no-install expo export --platform android --output-dir "$out/android")
 ```
 
 Both exit 0.
@@ -86,6 +86,33 @@ python3 -I documentation/verification/2026-12-08-row-anatomy/mutate.py .worktree
 ```
 
 The added-themes script had one mutation that no longer failed anything (a faint accent: the ring has its own readable color since `ba1236f6`); it now makes Deep Night's label unreadable on its accent, which the readability test catches. The theme-gallery script's last case, "a press chooses nothing", is a browser check and prints what it saw (nothing sent) rather than failing a test.
+
+## Review of the pull request (2026-12-09)
+
+CodeRabbit raised seven findings and one nitpick on pull request 36. Each was checked against the code and all held. Run in this checkout on top of `327ca7ed`.
+
+| | Finding | Fixed by | Shown able to fail |
+| --- | --- | --- | --- |
+| F1 | A Stop between a turn's end and its record left the process running | `harness/harnessProcesses.ts`: a retired process closes unless a turn runs on it | `harnessProcessesRetirement.test.ts`, failed before the fix |
+| F2 | The answer stayed unposted when an errand that had reported ended its background wake | `work/turns.ts`: that turn checks the quest again | `questAnswersWake.test.ts`, failed before the fix |
+| F3 | A process that died during a successful turn stayed registered for its hold | `harness/harnessProcesses.ts` | `harnessProcessesRetirement.test.ts`, failed before the fix |
+| F4 | A deferred composer focus stole typing from another control | `conversation/useComments.ts` | `deferredComposerFocus.test.ts` and the `composer` page in Chromium, both failed on the old code |
+| F5 | A second comment dropped the focus the first asked for | `shell/columns/useQuestComposerReveal.ts` | `deferredComposerFocus.test.ts`, failed before the fix |
+| F6 | A preset named like a lock lost its draft | `editors/presetSession.ts`: the draft's key is apart from the lock's | `presetSaveAsSource.test.ts`, failed when written as the old call |
+| F7 | The export command changed the shell's folder | this record, in a subshell | read |
+| Nitpick | The budget check did not read the request sent | `cards.drive.cjs` checks `ReadBudget` for mission `m-1` | run |
+
+Results: Biome exit 0 (the same 6 warnings and 1 info); typecheck 7 of 7; `bun run test` 643 files and 5,348 tests passed, 4 files and 28 tests skipped; web and Android bundles export; in Chromium, notch 12, cards 11, menus 5, chooser 16 and composer 4 checks, all PASS. The composer page is new:
+
+```bash
+out=$(mktemp -d)
+bun documentation/verification/2026-12-08-review-feedback/build.ts . "$out" composer
+env -u ELECTRON_RUN_AS_NODE node_modules/.bin/electron documentation/verification/2026-12-08-review-feedback/drive.cjs "$out" composer 600 600
+```
+
+No mutation script covers a file these fixes touched, so the mutation scripts were not run again. F6 was also mutated (the draft dropped whatever the source) and both its tests failed. The four new test files and the five browser pages were run a second time by the same author and matched; no fresh-context reviewer reran them.
+
+Limits: the stand-in Claude Code cannot call a tool, so `questAnswersWake.test.ts` writes the errand's report as `report_result` records it. The answer is not rechecked when background work ends with no wake (a process that exits, a Stop, a harness change): the agreed rule posts no answer after a halt.
 
 ## Regressions
 

@@ -141,7 +141,7 @@ describe("save lock and open draft across pending Save as new and Rename (e469ba
     const session = createPresetSession(workshopKeys);
     session.bind({ applied: null, send: sendPresetEdit(client) });
 
-    const pending = session.saveAs("Broken", stackOf("claude-opus-5-5"), addLockKey);
+    const pending = session.saveAs("Broken", stackOf("claude-opus-5-5"));
     expect(session.isSaving(addLockKey)).toBe(true);
     saveGate.reject(new Error("Name already taken"));
     await expect(pending).rejects.toThrow("Name already taken");

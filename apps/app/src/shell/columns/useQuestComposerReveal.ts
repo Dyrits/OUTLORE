@@ -30,8 +30,13 @@ export function useQuestComposerReveal(input: QuestComposerRevealInput): (thread
   });
   return useCallback((threadId: string) => {
     const { isQuestShown, questThreadId, setColumns } = latest.current;
-    if (isQuestShown || threadId !== questThreadId) {
+    if (threadId !== questThreadId) {
       focusThreadComposer(threadId);
+      return;
+    }
+    // A column shown a moment ago may still be reading its conversation, with no box to focus yet.
+    if (isQuestShown) {
+      focusThreadComposerOnceDrawn(threadId);
       return;
     }
     awaited.current = threadId;

@@ -175,18 +175,20 @@ export function createPresetSession<Key extends string>(keys: PresetKeys<Key>) {
     },
 
     /**
-     * Saves a new preset, made from the one locked at `lockKey`, whose kept draft it drops. Once it is saved and still
+     * Saves a new preset. One made from a saved preset, at `sourceKey`, drops that preset's kept draft and shows it as
+     * saving; one made from none shows `unsavedKey` instead, which never names a draft. Once it is saved and still
      * wanted, the surface shows it and it is handed over.
      */
-    saveAs: async (name: string, stack: Tier, lockKey: string | null = addLockKey) => {
-      if (lockKey !== null && isSaving(lockKey)) return;
+    saveAs: async (name: string, stack: Tier, sourceKey: string | null = null, unsavedKey: string = addLockKey) => {
+      const lockKey = sourceKey ?? unsavedKey;
+      if (isSaving(lockKey)) return;
       const { applied, send } = host;
       await watch(async (isStillShown) => {
         await lock(lockKey, async (heldKey) => {
           await send({ _tag: "Add", name, stack });
           // The draft became the new preset, so the source goes back to its saved chain, under the name it has by now.
           const source = heldKey();
-          if (source !== null) publish({ kept: keptWithout(state.kept, source) });
+          if (sourceKey !== null && source !== null) publish({ kept: keptWithout(state.kept, source) });
         });
         if (!isStillShown()) return;
         select(keys.added(name));

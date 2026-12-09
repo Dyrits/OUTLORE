@@ -68,12 +68,12 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
     // A retired process's work was already abandoned when it was retired.
     if (!entry.isRetired) notifyBackgroundWork(runKey, entry.threadId, [], true);
   };
-  /** Retires the run's process after its thread moved to another harness: closed now when idle, else when its turn ends. */
+  /** Retires the run's process: closed now unless the harness runs a turn on it (one it ended but the service has not recorded is no bar), else when that ends. */
   const retire = (runKey: string) => {
     const entry = entries.get(runKey);
     if (entry === undefined) return;
     entry.isRetired = true;
-    if (entry.turn === null && entry.settling === null) close(runKey);
+    if (entry.turn === null) close(runKey);
   };
   yield* Effect.addFinalizer(() => Effect.sync(() => [...entries.keys()].forEach(close)));
 
@@ -207,7 +207,7 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
         return interruptedOutcomeOf(sessionId, turn.usage);
       }
       // A steered message not yet taken in would start a turn of its own in this process, which nothing reads: the process closes instead, and the message, still undelivered, starts the next turn (CHG-0039, provisional).
-      if (turn.untaken.size > 0 || entry.isRetired) close(runKey);
+      if (turn.untaken.size > 0 || entry.isRetired || entry.connection.hasExited()) close(runKey);
       else {
         entry.idleTimer = setTimeout(() => close(runKey), holdMillisOf(entry.connection));
         // Admission can only claim the wake after the preceding turn is recorded as ended.
