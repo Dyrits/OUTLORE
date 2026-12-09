@@ -1,7 +1,8 @@
 import type { MissionId, Suggestion, ThreadId, Tier, WorkspaceId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { type Runner, RunnerPickers, useHarnesses } from "../editors/runners";
+import { RunnerPickers } from "../editors/runnerPickers";
+import { type Runner, useHarnesses } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
 import { companionLabelOf, harnessLabels } from "../foundation/formatting";
 import { settledSuggestionLabelOf } from "../foundation/labels";

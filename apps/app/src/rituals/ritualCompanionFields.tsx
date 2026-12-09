@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
-import { type Runner, RunnerPickers, useHarnesses } from "../editors/runners";
+import { RunnerPickers } from "../editors/runnerPickers";
+import { type Runner, useHarnesses } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useRitualStyles } from "./ritualStyles";

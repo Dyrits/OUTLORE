@@ -22,7 +22,7 @@ import {
   replacedIn,
 } from "./presetChain";
 import type { Runner } from "./runner";
-import { RunnerPickers } from "./runners";
+import { RunnerPanel } from "./runnerPanel";
 
 /** Keyboard-accessible reorder buttons inside an unfolded row. */
 function MoveControls({
@@ -180,12 +180,10 @@ export function ChainRows({
                       isDisabled={isDisabled}
                       onMove={(to) => move(index, to)}
                     />
-                    <RunnerPickers
+                    <RunnerPanel
                       {...(client === undefined ? {} : { client })}
                       harnesses={harnesses}
                       isAccountShown={index === 0 ? isPrimaryAccountShown : true}
-                      isCompact={false}
-                      isPanel={true}
                       // The pickers keep their own tab choice, so a row that now holds another Companion starts them again.
                       key={`${runner.harness}:${runner.accountId}:${runner.model}`}
                       onChange={(next) => onChange(replacedIn(chain, index, next))}
