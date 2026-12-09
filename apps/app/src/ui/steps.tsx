@@ -8,6 +8,7 @@ export function Steps<T extends string>({
   options,
   value,
   label,
+  valueLabel,
   onChange,
 }: {
   accessibilityLabel: string;
@@ -15,6 +16,8 @@ export function Steps<T extends string>({
   value: T;
   /** The text under a stop, which may be left empty to keep the scale uncrowded. */
   label: (option: T) => string;
+  /** A stop's full name for assistive technology; falls back to the text under it, or the option itself when empty. */
+  valueLabel?: (option: T) => string;
   onChange: (option: T) => void;
 }) {
   const local = useLocalStyles();
@@ -29,9 +32,11 @@ export function Steps<T extends string>({
       <View style={local.stepsRow}>
         {options.map((option, index) => {
           const isSelected = option === value;
+          const text = label(option);
+          const spoken = valueLabel !== undefined ? valueLabel(option) : text === "" ? option : text;
           return (
             <Pressable
-              accessibilityLabel={label(option)}
+              accessibilityLabel={spoken}
               accessibilityRole="radio"
               accessibilityState={{ checked: isSelected }}
               aria-checked={isSelected}
@@ -42,7 +47,7 @@ export function Steps<T extends string>({
             >
               <View style={isSelected ? local.knob : local.tick} />
               <Text numberOfLines={1} style={[local.stepText, isSelected && local.stepTextSelected]}>
-                {label(option)}
+                {text}
               </Text>
             </Pressable>
           );

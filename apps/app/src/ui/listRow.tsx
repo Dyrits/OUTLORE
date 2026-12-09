@@ -61,6 +61,7 @@ export function ListRow({
               accessibilityLabel={`${isOpen ? "Collapse" : "Expand"} ${label}`}
               accessibilityRole="button"
               accessibilityState={{ expanded: isOpen }}
+              aria-expanded={isOpen}
               hitSlop={6}
               onPress={onToggle}
               style={local.fold}

@@ -44,19 +44,16 @@ export function CrestFrame({
   const styles = useStyles();
   const frameSize = size + 2 * (ringWidth + 1);
   return (
-    <View
-      style={[
-        styles.ring,
-        { height: frameSize, width: frameSize },
-        isActive ? styles.active : null,
-        isDimmed ? styles.dimmed : null,
-      ]}
-    >
-      {art ?? (
-        <View style={[styles.initial, { height: size, width: size }]}>
-          <Text style={[styles.letter, { fontSize: Math.max(9, Math.round(size * 0.5)) }]}>{crestInitialOf(name)}</Text>
-        </View>
-      )}
+    <View style={[styles.ring, { height: frameSize, width: frameSize }, isActive ? styles.active : null]}>
+      <View style={isDimmed ? styles.dimmed : null}>
+        {art ?? (
+          <View style={[styles.initial, { height: size, width: size }]}>
+            <Text style={[styles.letter, { fontSize: Math.max(9, Math.round(size * 0.5)) }]}>
+              {crestInitialOf(name)}
+            </Text>
+          </View>
+        )}
+      </View>
     </View>
   );
 }

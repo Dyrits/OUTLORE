@@ -20,7 +20,7 @@ export function crestDataAddressOf(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-/** The ring around a Crest: neutral so that a dark Crest stays visible, and the accent on the Realm in use. */
+/** The ring around a Crest: neutral so that a dark Crest stays visible, and the readable accent on the Realm in use. */
 export function crestRingColorsOf(colors: Palette): { readonly active: string; readonly neutral: string } {
-  return { active: colors.accent, neutral: colors.edge };
+  return { active: colors.accentText, neutral: colors.edge };
 }

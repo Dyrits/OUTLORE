@@ -77,6 +77,41 @@ describe("adopting the device's stored theme into the default Realm once", () =>
     const seeded = makeRealm({ id: defaultRealmId, look: "System", name: "Iskios" });
     expect(deviceAppearanceToAdopt(localHostKey, [seeded], emptyDevice)).toEqual({ kind: "skip" });
   });
+
+  it("adopts a legacy Custom theme record without a slug or Look as its base Classic theme", async () => {
+    const storage = createMemoryCardStorage({
+      [themeStorageKeys.themeRecord]: JSON.stringify({ _tag: "Custom", base: "Flexoki" }),
+    });
+    const seeded = makeRealm({ id: defaultRealmId, look: "System", name: "Iskios" });
+    const host = await connectFakeHost(null, [seeded]);
+    const store = createRealmStore(
+      {
+        client: host.client,
+        hostId: null,
+        hostName: "This computer",
+        isReachable: true,
+        knownHostKeys: new Set([localHostKey]),
+        onChooseHost: () => {},
+      },
+      storage,
+    );
+    store.start();
+    await flush();
+
+    const updateRequests = host.requests.filter((request) => request._tag === "UpdateRealm");
+    expect(updateRequests).toEqual([
+      {
+        _tag: "UpdateRealm",
+        look: "System",
+        realmId: defaultRealmId,
+        shouldRequireSeededAppearance: true,
+        theme: { _tag: "Classic", name: "Flexoki" },
+      },
+    ]);
+
+    store.dispose();
+    host.client.close();
+  });
 });
 
 describe("falling back to the device theme before any Realm card is known", () => {

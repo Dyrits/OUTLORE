@@ -117,7 +117,10 @@ describe("rendering CrestPill", () => {
     // Crests the app does not hold draw as their Realm's initial.
     expect(markup).toContain(">W<");
     expect(markup).toContain('data-testid="crest-unreachable"');
-    expect(markup).toContain("r-opacity-");
+    // Dimming applies to the inner artwork only, so the ring around an unreachable Crest keeps its full contrast.
+    expect(markup).toMatch(
+      /aria-label="Remote Lab \(unreachable\)"[^>]*><div class="(?![^"]*r-opacity-)[^"]*r-borderWidth-[^"]*"[^>]*><div class="[^"]*r-opacity-/,
+    );
   });
 
   it("renders Realms as dots with active filled, inactive outlined, unreachable dimmed and marked, and hover handlers", () => {

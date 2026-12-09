@@ -7,5 +7,10 @@ trap 'rm -f "$copy"' EXIT
 for name in DeepNight Tide Parchment; do
   sed "s/name: \"Flexoki\"/name: \"$name\"/g" packages/service/test/work/realmRecords.test.ts > "$copy"
   printf '%s: ' "$name"
-  bun run test "$copy" 2>&1 | grep ' Tests '
+  status=0
+  output=$(bun run test "$copy" 2>&1) || status=$?
+  printf '%s\n' "$output" | grep ' Tests ' || true
+  if [ "$status" -ne 0 ]; then
+    exit "$status"
+  fi
 done

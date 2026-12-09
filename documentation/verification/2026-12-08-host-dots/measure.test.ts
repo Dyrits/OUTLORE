@@ -258,10 +258,10 @@ const measure = async (world: {
   expect(isolation.markerInScreenState).toBe(false);
   expect(isolation.markerInWatchFrames).toBe(false);
   expect(isolation.watchFramesAfterAnswer.every((tag) => tag === "Success" || tag === "RealmWatch")).toBe(true);
-  // Before the answer, at most the change notice of the device's own arrival (a sequence number, nothing of the work)
-  // and the first count's own push, which carries what the answer carries.
+  // Before the answer, a declared watch link receives no Changed frames — at most the first count's own push, which
+  // carries what the answer carries.
   for (const frame of isolation.watchFramesBeforeAnswer)
-    expect(["Changed", "RealmWatch"]).toContain((JSON.parse(frame) as { _tag: string })._tag);
+    expect((JSON.parse(frame) as { _tag: string })._tag).toBe("RealmWatch");
   expect(unchangedCount.hostToRelayBinary).toBe(0);
   expect(labelsAfterAnswer).toEqual(["Iskios — Desk", "Iskios — Studio"]);
   expect(labelsOffline[1]).toContain("(unreachable: ");

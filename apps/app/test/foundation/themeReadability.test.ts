@@ -116,19 +116,7 @@ describe("keeping every theme readable (acceptance 12)", () => {
     expect(faintRingsOf("neutral")).toEqual([]);
   });
 
-  // Known failures, awaiting the owner: the ring of the Realm in use takes the accent, which these dark themes keep faint
-  // against their surfaces. Their values stay as they are; a theme joining or leaving this list fails the test.
-  it("rings the Realm in use in an accent seen on those surfaces, except in the dark themes named here", () => {
-    expect(faintRingsOf("active")).toEqual([
-      "Catppuccin Dark, increased contrast",
-      "Flexoki Dark",
-      "Flexoki Dark, increased contrast",
-      "Iskios Dark",
-      "Iskios Dark, increased contrast",
-      "RosePine Dark",
-      "RosePine Dark, increased contrast",
-      "TokyoNight Dark",
-      "TokyoNight Dark, increased contrast",
-    ]);
+  it("rings the Realm in use in a readable accent on every surface it lies on", () => {
+    expect(faintRingsOf("active")).toEqual([]);
   });
 });
