@@ -1,5 +1,10 @@
 # Work in progress
 
+## Architecture audit of 2026-12-09, batch 1 of 9 (0.3.1-Experimental) · 2026-12-09 · Built and tested on `claude/project-thread-gsthbm`; not pushed
+
+CHG-1000: no import cycle is left in the service. Stacked on the review fixes (`claude/review-fixes-1796828244`, starting revision `327ca7ed`), with the [audit report](architecture-audit/architecture-audit-2026-12-09-1619.html) itself.
+The owner asked for all 15 candidates. Next batches, one pull request each: 2 thread opening and wakes (candidates 4, 2) · 3 provider account (3) · 4 owner-waiting reads and the `work`/`connectors` ring (10, 11) · 5 window composition and geometry (5, 6) · 6 view memory and navigation (7, 13; the owner chooses the errand-memory rule) · 7 where the app runs, terminal and host connection (9, 14) · 8 Companion chain and write seam (8, 12; after pull request 37) · 9 desktop bridge (15; the owner confirms ADR 0004 and 0018).
+
 ## Review findings of pull requests 1 to 34 (0.3.1-Experimental) · 2026-12-09 · Fixed on top of `main`, tested and checked in Chromium; not seen on a live app
 
 CHG-0993 to CHG-0998: the 120 findings left open were checked (76 already addressed, 27 accepted, 6 adjusted, 8 declined, 3 checks for the owner) and the accepted ones fixed test-first on `origin/claude/review-fixes-1796828244`, rebased onto `main` at `a86b6a1f`, in a pull request against `main` ([proof](verification/2026-12-08-review-feedback.md), overall not proven live). The owner's own `ba1236f6` and `1e443006` made some of the same fixes first and were kept.

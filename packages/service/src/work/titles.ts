@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound, toolRefusal, toolText } from "../core/index.ts";
-import { refuseGuildmaster } from "./guildmasterPlace.ts";
+import { refuseGuildmaster } from "./questVisibility.ts";
 import { type ThreadKind, threadKindRules } from "./threadKind.ts";
 import type { ToolHandlers } from "./threadTools.ts";
 

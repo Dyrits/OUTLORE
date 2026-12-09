@@ -3,6 +3,7 @@ import { Clock, Context, Effect, Layer } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 import { Changes, invalid, notFound, readSettings, type ServiceFailure, toolText } from "../core/index.ts";
 import { HarnessTools } from "../harness/index.ts";
+import { AccountsRoot } from "./accountsRoot.ts";
 import { AttachmentsRoot } from "./attachments.ts";
 import { makeOwnerWaits } from "./attention.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
@@ -17,7 +18,6 @@ import { carryOut } from "./suggestionAnswers.ts";
 import { type Forwarded, makeForwardHandler } from "./suggestionForward.ts";
 import { openFromChannel, openWithoutAsking, type Resolution, withdrawn } from "./suggestionOutcomes.ts";
 import { readSuggestion } from "./suggestionStore.ts";
-import { AccountsRoot } from "./threads.ts";
 import type { ArgumentsOf, ToolHandlers } from "./threadTools.ts";
 
 export type { Forwarded };

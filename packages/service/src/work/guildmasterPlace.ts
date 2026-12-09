@@ -19,7 +19,7 @@ import { readRealm } from "./realms.ts";
 
 // Each Chronicler chat uses a hidden quest for turns, messages, usage and cards. The original chat keeps its existing
 // thread ID and history, and each channel has its own place.
-// This file is the place itself, a leaf the other Chronicler files and the quest endings build on.
+// This file is the place itself, which the other Chronicler files build on.
 
 /** Chronicler's title, in its thread tree and its usage; data made as Guildmaster is renamed by migrations 0041 and 0050. */
 export const guildmasterTitle = "Chronicler";
@@ -98,11 +98,6 @@ export const settingWriterOfCaller = Effect.fnUntraced(function* (threadId: stri
 
 /** Whether the quest is Chronicler's. */
 export const isGuildmasterQuest = isChroniclerQuest;
-
-/** Refuses to end, delete, or rename Chronicler's quest: it is permanent (quest coordination, Place). */
-export const refuseGuildmaster = Effect.fnUntraced(function* (missionId: string, action: string) {
-  if (yield* isGuildmasterQuest(missionId)) return yield* invalid(`Chronicler is permanent: it cannot be ${action}.`);
-});
 
 /** An outpost the owner or Chronicler named, by its folder or its name; null when none matches. */
 export const findOutpost = Effect.fnUntraced(function* (given: string) {

@@ -5,7 +5,8 @@ import { Harness, newId, notFound, tokensOf } from "../core/index.ts";
 import { checkAccount, checkBackups, harnessLabels, type Runner } from "../harness/index.ts";
 import { readContextLimit } from "../lore/index.ts";
 import { readStoredAttachments } from "./attachments.ts";
-import { BackgroundWork, finishBackgroundWork } from "./backgroundWork.ts";
+import { writeAbandonment } from "./backgroundAbandonment.ts";
+import { BackgroundWork } from "./backgroundWork.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { isNotBeingDeletedOf } from "./questVisibility.ts";
 
@@ -84,7 +85,7 @@ export const changeThreadRunner = Effect.fnUntraced(function* (
     if (harness._tag === "Some") harness.value.retireBackgroundWork?.(threadId);
     const backgroundWork = yield* Effect.serviceOption(BackgroundWork);
     if (backgroundWork._tag === "Some" && backgroundWork.value.clear(threadId))
-      yield* finishBackgroundWork(threadId, now, true, backgroundWork.value.has);
+      yield* writeAbandonment(threadId, now, backgroundWork.value.has);
   }
   // The owner's change waits for the owner: their next message, or Retry after a failed turn, runs on it. A
   // fallback after a failure runs the waiting messages on the new runner at once.

@@ -2,10 +2,10 @@ import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { HarnessTools, harnessFacts, harnessLabels } from "../harness/index.ts";
 import { configDirectoryOf } from "./accounts.ts";
+import { AccountsRoot } from "./accountsRoot.ts";
 import { type AccountRef, reachedScopesOf } from "./budgetScopes.ts";
 import type { CompanionThread } from "./companionThreads.ts";
 import { PlanLimits } from "./planLimits.ts";
-import { AccountsRoot } from "./threads.ts";
 
 // Why a Companion cannot answer before it is asked (thread-messaging, Mentioning a Companion with @): its account is gone
 // or signed out, a budget is reached, or its plan reports a limit used up. The cause is the Companion's own answer in the

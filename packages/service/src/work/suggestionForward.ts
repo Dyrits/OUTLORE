@@ -2,11 +2,11 @@ import type { Context } from "effect";
 import { Effect } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 import { HarnessTools } from "../harness/index.ts";
+import { AccountsRoot } from "./accountsRoot.ts";
 import { AttachmentsRoot } from "./attachments.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { forwardMessageToQuest, resolveForwardSource, validateForwardTargets } from "./forwarding.ts";
 import type { Resolution } from "./suggestionOutcomes.ts";
-import { AccountsRoot } from "./threads.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 
 // Handles `forward_message` orchestration: direct forwarding to 1 quest or asking the owner among 2–3 quests (Tasks 34–35).

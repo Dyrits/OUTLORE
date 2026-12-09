@@ -20,6 +20,7 @@ import {
 } from "../harness/index.ts";
 import type { Vault } from "../vault/index.ts";
 import { keyProblemOf } from "./accountKeys.ts";
+import type { AccountsRoot } from "./accountsRoot.ts";
 import type { Approvals } from "./approvals.ts";
 import { readApprovalTerms } from "./approvalTerms.ts";
 import { askOwnerFor } from "./askOwner.ts";
@@ -29,7 +30,6 @@ import type { CommandRunner } from "./commands.ts";
 import { mightMoveFolder } from "./folderMoves.ts";
 import { isSessionOfThread, readConversationSoFar, readInterruptedConversation } from "./handover.ts";
 import { prepareStartingContext } from "./startingContext.ts";
-import type { AccountsRoot } from "./threads.ts";
 import { unaskedToolNamesOf } from "./threadToolAccess.ts";
 import type { Admitted } from "./turnAdmission.ts";
 import type { TurnScopes } from "./turnScopes.ts";

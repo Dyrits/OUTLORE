@@ -17,7 +17,7 @@ import {
   trimmedKey,
   trimmedLabel,
 } from "./accountKeys.ts";
-import { AccountsRoot } from "./threads.ts";
+import { AccountsRoot } from "./accountsRoot.ts";
 
 // API key account lifecycle and status derivations (provider-accounts): adding, replacing keys, and deriving sign-in and models.
 

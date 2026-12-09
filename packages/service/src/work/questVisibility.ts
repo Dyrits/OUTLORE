@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { invalid } from "../core/index.ts";
 
 // Which quests, and which threads, the owner has. Every query that lists, looks up or acts on a quest asks this module
 // what a quest is (its kind), where it stands (open, done, archived), and whether it is being deleted, as a fragment
@@ -191,4 +192,9 @@ export const isVisibleQuest = Effect.fnUntraced(function* (
   const rows = yield* sql<{ id: string }>`
     SELECT m.id FROM ${questsFrom(sql)} WHERE m.id = ${missionId} AND ${isVisibleQuestOf(sql, standings)}`;
   return rows.length > 0;
+});
+
+/** Refuses to end, delete, or rename Chronicler's quest: it is permanent (quest coordination, Place). */
+export const refuseGuildmaster = Effect.fnUntraced(function* (missionId: string, action: string) {
+  if (yield* isChroniclerQuest(missionId)) return yield* invalid(`Chronicler is permanent: it cannot be ${action}.`);
 });

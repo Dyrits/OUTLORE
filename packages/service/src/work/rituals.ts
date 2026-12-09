@@ -4,8 +4,9 @@ import { Changes, hourMillis, invalid, nextRunAfter, notFound } from "../core/in
 import { Commands } from "./commands.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { insertMessage } from "./messaging.ts";
+import { type RitualRow, readRows } from "./ritualRows.ts";
 import { scheduleOf } from "./ritualSchedule.ts";
-import { decodeCompanion, type RitualRow, readRows } from "./ritualStore.ts";
+import { decodeCompanion } from "./ritualStore.ts";
 import { timedSweep } from "./timedSweep.ts";
 import { insertThread } from "./tree.ts";
 
