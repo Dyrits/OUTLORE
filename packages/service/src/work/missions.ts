@@ -26,26 +26,47 @@ type Provenance = {
   /** The message the quest hangs from. */
   readonly anchorMessageId?: string | null;
   /** The backups and permission setting of the channel the quest was opened in, over the defaults. */
-  readonly channelStack?: { readonly backups: string; readonly permissionMode: string | null } | null;
+  readonly channelSettings?: { readonly backups: string; readonly permissionMode: string | null } | null;
   /** Whether Chronicler hears of this quest's result, Attention, and failure (hearing back). */
-  readonly openedByGuildmaster?: boolean;
+  readonly isOpenedByGuildmaster?: boolean;
+};
+
+/** What `insertQuest` records. */
+type NewQuest = Provenance & {
+  /** Internal flag for historical origin repair: allows placing a channel inside an already-archived Realm. */
+  readonly allowArchivedRealm?: boolean;
+  /** The files attached to the first message, added beforehand as drafts (message-attachments). */
+  readonly attachmentIds?: ReadonlyArray<string>;
+  readonly firstMessage: string | null;
+  /**
+   * The outpost to place the quest in, by id, instead of by `workspacePath`; it must exist. An outpost tied to no folder
+   * gives the quest its lore and no folder to work in. Null with a null path places the quest in the Borderlands.
+   */
+  readonly outpostId?: string | null;
+  readonly isChannel?: boolean;
+  readonly isTitleByOwner?: boolean;
+  readonly outpost: { name: string } | null;
+  /** The Realm of a quest with no Outpost, or whose folder becomes a new Outpost; null is the default Realm. */
+  readonly realmId: RealmId | null;
+  readonly shouldInheritOutpostPermissions?: boolean;
+  readonly shouldRememberChoices: boolean;
+  /** Whether the Realm's default Companion starts the quest: true only for a quest the owner started without choosing a Companion. */
+  readonly shouldUseRealmCompanion: boolean;
+  readonly title: string;
 };
 
 /** A quest that starts with a message: the owner's own, or the off-topic part of one. */
-type StartedMission = Provenance & {
-  readonly attachmentIds?: ReadonlyArray<string>;
-  readonly choice: RunnerChoice & { readonly effort: EffortChoice; readonly model: ModelChoice };
-  readonly outpost?: { name: string } | null;
-  /** The outpost to place the quest in, by id, instead of by `workspacePath`; null with a null path is the Borderlands. */
-  readonly outpostId?: string | null;
-  readonly realmId?: RealmId | null;
-  /** Whether these choices prefill the owner's next start: only for a quest the owner started. */
-  readonly shouldRememberChoices?: boolean;
-  /** Whether the Realm's default Companion takes over. */
-  readonly shouldUseRealmCompanion?: boolean;
-  readonly text: string;
-  readonly workspacePath?: string | null;
-};
+type StartedMission = Provenance &
+  Partial<
+    Pick<
+      NewQuest,
+      "attachmentIds" | "outpost" | "outpostId" | "realmId" | "shouldRememberChoices" | "shouldUseRealmCompanion"
+    >
+  > & {
+    readonly choice: RunnerChoice & { readonly effort: EffortChoice; readonly model: ModelChoice };
+    readonly text: string;
+    readonly workspacePath?: string | null;
+  };
 
 /**
  * Records the mission, its top thread in the chosen workspace or none, and the first message.
@@ -57,9 +78,9 @@ export const insertMission = Effect.fnUntraced(function* (mission: StartedMissio
     {
       anchorMessageId: mission.anchorMessageId ?? null,
       attachmentIds: mission.attachmentIds ?? [],
-      channelStack: mission.channelStack ?? null,
+      channelSettings: mission.channelSettings ?? null,
       firstMessage: text,
-      openedByGuildmaster: mission.openedByGuildmaster ?? false,
+      isOpenedByGuildmaster: mission.isOpenedByGuildmaster ?? false,
       outpost: mission.outpost ?? null,
       ...(outpostId === undefined ? {} : { outpostId }),
       realmId: mission.realmId ?? null,
@@ -84,28 +105,7 @@ export const insertMission = Effect.fnUntraced(function* (mission: StartedMissio
  * (rituals). A title given by `isTitleByOwner` is kept against agents' renames. Callers run it in a transaction.
  */
 export const insertQuest = Effect.fnUntraced(function* (
-  quest: Provenance & {
-    /** Internal flag for historical origin repair: allows placing a channel inside an already-archived Realm. */
-    readonly allowArchivedRealm?: boolean;
-    /** The files attached to the first message, added beforehand as drafts (message-attachments). */
-    readonly attachmentIds?: ReadonlyArray<string>;
-    readonly firstMessage: string | null;
-    /**
-     * The outpost to place the quest in, by id, instead of by `workspacePath`; it must exist. An outpost tied to no folder
-     * gives the quest its lore and no folder to work in. Null with a null path places the quest in the Borderlands.
-     */
-    readonly outpostId?: string | null;
-    readonly isChannel?: boolean;
-    readonly isTitleByOwner?: boolean;
-    readonly outpost: { name: string } | null;
-    /** The Realm of a quest with no Outpost, or whose folder becomes a new Outpost; null is the default Realm. */
-    readonly realmId: RealmId | null;
-    readonly shouldInheritOutpostPermissions?: boolean;
-    readonly shouldRememberChoices: boolean;
-    /** Whether the Realm's default Companion starts the quest: true only for a quest the owner started without choosing a Companion. */
-    readonly shouldUseRealmCompanion: boolean;
-    readonly title: string;
-  },
+  quest: NewQuest,
   choice: RunnerChoice & { readonly effort: EffortChoice; readonly model: ModelChoice },
   workspacePath: string | null,
 ) {
@@ -142,15 +142,15 @@ export const insertQuest = Effect.fnUntraced(function* (
     quest.shouldInheritOutpostPermissions === true && workspaceId !== null
       ? yield* readOutpostPermissionMode(workspaceId)
       : null;
-  const channelStack = quest.channelStack ?? null;
-  const backups = channelStack?.backups ?? JSON.stringify(startRunner.backups);
-  const permissionMode = channelStack === null ? inheritedMode : channelStack.permissionMode;
+  const channelSettings = quest.channelSettings ?? null;
+  const backups = channelSettings?.backups ?? JSON.stringify(startRunner.backups);
+  const permissionMode = channelSettings === null ? inheritedMode : channelSettings.permissionMode;
   const now = yield* Clock.currentTimeMillis;
   const missionId = yield* newId;
   const threadId = yield* newId;
   yield* sql`INSERT INTO missions (id, top_thread_id, title, created_at, last_activity_at, is_title_by_user, realm_id, opened_by_guildmaster)
       VALUES (${missionId}, ${threadId}, ${quest.title}, ${now}, ${now}, ${quest.isTitleByOwner === true ? 1 : 0}, ${realmId},
-        ${quest.openedByGuildmaster === true ? 1 : 0})`;
+        ${quest.isOpenedByGuildmaster === true ? 1 : 0})`;
   // The Charter's backup Companions (or the Realm's default Companion stack) are the new thread's own from the start.
   yield* sql`INSERT INTO threads (id, mission_id, state, harness, account_id, model, effort, workspace_id, title, backups, permission_mode, anchor_message_id)
       VALUES (${threadId}, ${missionId}, 'Resting', ${startRunner.harness}, ${startRunner.accountId}, ${startRunner.model},

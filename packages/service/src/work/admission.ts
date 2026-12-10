@@ -28,24 +28,20 @@ export const runnerOfThread = (threadId: string) => readThreadRunner(threadId);
 
 /** The runner a thread opened beneath its parent would have: the parent's, with the owner's choices on top. */
 export const runnerOfOpened = (parentThreadId: string, choice: RunnerChoice) =>
-  readThreadRunner(parentThreadId).pipe(
-    Effect.map((parent) => (parent === null ? null : runnerOf({ ...parent, effort: "default" }, choice))),
-  );
+  readThreadRunner(parentThreadId).pipe(Effect.map((parent) => (parent === null ? null : runnerOf(parent, choice))));
 
-/**
- * The runner a new quest would start on, by the rule that records it. `takeover` names where the quest goes when its
- * Realm's default Companion is to take over, and is null when the owner chose a Companion.
- */
-export const runnerOfStarted = Effect.fnUntraced(function* (
-  choice: RunnerChoice,
-  takeover: { readonly realmId: RealmId | null; readonly workspacePath: string | null } | null,
-) {
-  const settings = yield* readSettings;
-  if (takeover === null) return (yield* resolveStartRunner(settings, choice, null)).start;
-  const outpostId = takeover.workspacePath === null ? null : yield* findFolderOutpost(takeover.workspacePath);
-  const realmId = yield* resolvePlacementRealm(outpostId, takeover.realmId);
-  return (yield* resolveStartRunner(settings, choice, realmId)).start;
+/** The Realm whose default Companion takes over a new quest: that of the folder's Outpost, else the one named. */
+export const readTakeoverRealm = Effect.fnUntraced(function* (workspacePath: string | null, realmId: RealmId | null) {
+  const outpostId = workspacePath === null ? null : yield* findFolderOutpost(workspacePath);
+  return yield* resolvePlacementRealm(outpostId, realmId);
 });
+
+/** The runner a new quest would start on, by the rule that records it. */
+export const runnerOfStarted = (choice: RunnerChoice, takeoverRealmId: RealmId | null) =>
+  readSettings.pipe(
+    Effect.flatMap((settings) => resolveStartRunner(settings, choice, takeoverRealmId)),
+    Effect.map((runners) => runners.start),
+  );
 
 /** Refuses attached images for a runner that cannot read them; a message without files is never refused. */
 export const refuseUnreadableImages = Effect.fnUntraced(function* (

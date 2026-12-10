@@ -120,7 +120,8 @@ const mergeCompanionTokens = (
 
 /**
  * Asks each Companion the message names: one thread per model and conversation, found or made; a Companion that cannot
- * answer now answers so at once, in the conversation, and the others are given the question. Callers run it in a transaction, once the owner's message is stored.
+ * answer now answers so at once, in the conversation, and the others are given the question. Callers run it in a
+ * transaction, once the owner's message is stored.
  */
 export const askCompanions = Effect.fnUntraced(function* (
   parentThreadId: string,

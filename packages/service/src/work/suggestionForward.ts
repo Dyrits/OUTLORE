@@ -4,7 +4,7 @@ import { SqlClient, type SqlError } from "effect/sql";
 import { HarnessTools } from "../harness/index.ts";
 import { AccountsRoot } from "./accountsRoot.ts";
 import { AttachmentsRoot } from "./attachments.ts";
-import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
+import { changedWith, unchanged, type WithFollowUps } from "./followUps.ts";
 import { forwardMessageToQuest, resolveForwardSource, validateForwardTargets } from "./forwarding.ts";
 import { gatherWakes } from "./recordedWakes.ts";
 import type { Resolution } from "./suggestionOutcomes.ts";
@@ -60,9 +60,9 @@ export const makeForwardHandler = (
           ),
         ).pipe(Effect.catchTag("ServiceFailure", (failure) => Effect.succeed(failure.message)));
         if (typeof done === "string") return unchanged<Forwarded>({ _tag: "Refused", reason: done });
-        return changed<Forwarded>(
+        return changedWith<Forwarded>(
           { _tag: "Forwarded", missionId: done.value.targetMissionId, title: done.value.targetTitle },
-          { threadsToWake: done.threadsToWake },
+          [done],
         );
       }
       const [caller] = yield* sql<{

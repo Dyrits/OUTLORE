@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import type { Connectors } from "../connectors/index.ts";
 import { invalid, readStartChoices } from "../core/index.ts";
 import { readFileDiff } from "./activities.ts";
-import { admitOwnerText, admitRunnerChange, runnerOfOpened, runnerOfStarted } from "./admission.ts";
+import { admitOwnerText, admitRunnerChange, readTakeoverRealm, runnerOfOpened, runnerOfStarted } from "./admission.ts";
 import { setThreadBackups } from "./backups.ts";
 import { markThreadRead, readChronicle } from "./chronicle.ts";
 import { listMissions } from "./dashboard.ts";
@@ -57,6 +57,7 @@ export const questsHandlers = (
           attachmentIds,
           runnerOfOpened(open.parentThreadId, {
             accountId: open.accountId,
+            effort: open.effort,
             harness: open.harness,
             model: open.model,
           }),
@@ -149,11 +150,14 @@ export const questsHandlers = (
     StartMission: (start) =>
       Effect.gen(function* () {
         const attachmentIds = start.attachmentIds ?? [];
-        const admissionRunner = runnerOfStarted(
-          { accountId: start.accountId, harness: start.harness, model: start.model },
+        // Read ahead of the text, so a Realm the quest cannot go in is refused first.
+        const takeoverRealmId =
           start.isCompanionChosen === false
-            ? { realmId: start.realmId ?? null, workspacePath: start.workspacePath }
-            : null,
+            ? yield* readTakeoverRealm(start.workspacePath, start.realmId ?? null)
+            : null;
+        const admissionRunner = runnerOfStarted(
+          { accountId: start.accountId, effort: start.effort, harness: start.harness, model: start.model },
+          takeoverRealmId,
         );
         const text = yield* admitOwnerText(start.text, attachmentIds, admissionRunner);
         return yield* commands.run(

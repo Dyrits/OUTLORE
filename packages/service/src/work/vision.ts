@@ -30,8 +30,7 @@ export const imageRefusalOf = Effect.fnUntraced(function* (runner: Pick<Runner, 
 /** The runner of a thread, or null when the thread is gone. */
 export const readThreadRunner = Effect.fnUntraced(function* (threadId: string) {
   const sql = yield* SqlClient.SqlClient;
-  const [row] = yield* sql<
-    Pick<Runner, "accountId" | "harness" | "model">
-  >`SELECT account_id AS accountId, harness, model FROM threads WHERE id = ${threadId} AND ${isNotBeingDeletedOf(sql, "threads")}`;
+  const [row] =
+    yield* sql<Runner>`SELECT account_id AS accountId, effort, harness, model FROM threads WHERE id = ${threadId} AND ${isNotBeingDeletedOf(sql, "threads")}`;
   return row ?? null;
 });

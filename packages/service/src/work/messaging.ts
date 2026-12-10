@@ -87,7 +87,7 @@ type NewMessage = {
   readonly viewing?: string | null;
 };
 
-/** Records a message, whose thread is woken once the transaction commits, and returns its identifier. */
+/** Records a message and returns its identifier; unless conversation only, it wakes its thread after the commit. */
 export const insertMessage = Effect.fnUntraced(function* (message: NewMessage) {
   const sql = yield* SqlClient.SqlClient;
   const [thread] = yield* sql<{

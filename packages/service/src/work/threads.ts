@@ -24,12 +24,11 @@ import { changed } from "./followUps.ts";
 import { makeLifecycle, recoverThreadStates, stopThread } from "./lifecycle.ts";
 import { listPending, listThreadsWithPending } from "./pendingMessages.ts";
 import { releaseQuestAnswersOfRunningTurns } from "./questAnswerContext.ts";
-import type { RecordedWakes } from "./recordedWakes.ts";
 import { finishRitualRun } from "./rituals.ts";
 import { Suggestions } from "./suggestions.ts";
 import { resumeThread, retryThread } from "./threadRecovery.ts";
 import { type Admitted, admitBackgroundWake, admitTurn, isCurrentTurn } from "./turnAdmission.ts";
-import { type LayerServices, makeTurnRunner } from "./turnRunner.ts";
+import { makeTurnRunner, type TurnRunnerDependencies } from "./turnRunner.ts";
 import { type ActiveTurn, makeTurnScopes } from "./turnScopes.ts";
 import { ScratchRoot } from "./workspaces.ts";
 
@@ -95,8 +94,7 @@ export const threadsLayer = Layer.effectContext(
       Context.add(Harness, harness),
     );
     /** Runs a step over the store, the change feed, and the scratch root this layer was built with. */
-    const local = <A, E, R extends LayerServices | RecordedWakes>(step: Effect.Effect<A, E, R>) =>
-      Effect.provideContext(step, services);
+    const local: TurnRunnerDependencies["local"] = (step) => Effect.provideContext(step, services);
     const turns = yield* FiberMap.make<string>();
     // Wakes for other threads run here, outside any turn's fiber, which a later wake may replace.
     const background = yield* FiberSet.make();

@@ -3,7 +3,7 @@ import { SqlClient } from "effect/sql";
 import { Changes, hourMillis, invalid, nextRunAfter, notFound } from "../core/index.ts";
 import { Commands } from "./commands.ts";
 import { insertThread } from "./errandRecording.ts";
-import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
+import { changed, changedWith, unchanged, type WithFollowUps } from "./followUps.ts";
 import { insertMessage } from "./messaging.ts";
 import { gatherWakes, type RecordedWakes } from "./recordedWakes.ts";
 import { type RitualRow, readRows } from "./ritualRows.ts";
@@ -28,8 +28,8 @@ const clockOf = (millis: number) =>
 
 /**
  * Starts a run: its trigger line lands in the Ritual's conversation, and the run itself opens an errand beneath the
- * Ritual, on the Ritual's primary Companion, with no backup list of its own; the returned wake runs it. The Ritual's
- * top thread is never woken — no thread takes a turn there. A manual run that would pile onto a run still
+ * Ritual, on the Ritual's primary Companion, with no backup list of its own; its first message's recorded wake
+ * runs it. The Ritual's top thread is never woken — no thread takes a turn there. A manual run that would pile onto a run still
  * Underway is refused, and a scheduled one is skipped.
  */
 const beginRun = Effect.fnUntraced(function* (
@@ -115,18 +115,17 @@ export const runDueRituals: Effect.Effect<WithFollowUps<null>, never, RecordedWa
     const rows = (yield* readRows("all")).filter(
       (row) => row.isOn === 1 && row.nextRunAt !== null && row.nextRunAt <= now,
     );
-    const toWake: Array<string> = [];
+    const nested: Array<WithFollowUps<unknown>> = [];
     for (const row of rows) {
       const dueAt = row.nextRunAt ?? now;
       yield* sql`UPDATE rituals SET next_run_at = ${nextRunAfter(scheduleOf(row.schedule), now)} WHERE id = ${row.id}`;
       if (now - dueAt > graceMillis) continue;
       // Its own savepoint, so a start that fails halfway leaves none of its writes or wakes behind.
       const started = yield* Effect.exit(gatherWakes(sql.withTransaction(beginRun(row, { dueAt, kind: "scheduled" }))));
-      if (Exit.isSuccess(started)) {
-        toWake.push(...started.value.threadsToWake);
-      } else yield* recordFailedStart(row, now, started.cause);
+      if (Exit.isSuccess(started)) nested.push(started.value);
+      else yield* recordFailedStart(row, now, started.cause);
     }
-    return rows.length === 0 ? unchanged(null) : changed(null, { threadsToWake: toWake });
+    return rows.length === 0 ? unchanged(null) : changedWith(null, nested);
   },
 ).pipe(Effect.orDie);
 

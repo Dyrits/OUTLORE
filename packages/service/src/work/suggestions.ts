@@ -6,7 +6,7 @@ import { HarnessTools } from "../harness/index.ts";
 import { AccountsRoot } from "./accountsRoot.ts";
 import { AttachmentsRoot } from "./attachments.ts";
 import { makeOwnerWaits } from "./attention.ts";
-import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
+import { changedWith, unchanged, type WithFollowUps } from "./followUps.ts";
 import { readOptionalOutpost } from "./guildmasterPlace.ts";
 import { resumeInTurn } from "./lifecycle.ts";
 import { findMissions, findMissionsTextOf, maxMatches } from "./matching.ts";
@@ -104,7 +104,7 @@ export const suggestionsLayer = Layer.effect(
         if (suggestion === null) return yield* notFound("No such suggestion.");
         if (suggestion.outcome !== null) return yield* invalid("This suggestion was already answered.");
         if (!waits.isWaiting(suggestionId)) return yield* invalid("This suggestion is no longer waiting.");
-        const { threadsToWake, value: resolution } = yield* gatherWakes(
+        const gathered = yield* gatherWakes(
           sql.withTransaction(
             Effect.gen(function* () {
               const done = yield* carryOut(suggestion, given);
@@ -113,9 +113,9 @@ export const suggestionsLayer = Layer.effect(
             }),
           ),
         );
-        yield* waits.settle(suggestionId, resolution);
+        yield* waits.settle(suggestionId, gathered.value);
         const answered = (yield* readSuggestion(suggestionId)) ?? suggestion;
-        return changed(answered, { threadsToWake });
+        return changedWith(answered, [gathered]);
       },
       Effect.provideService(SqlClient.SqlClient, sql),
       Effect.provideService(AttachmentsRoot, attachmentsRoot),
@@ -192,10 +192,10 @@ export const suggestionsLayer = Layer.effect(
           const channelOpened = yield* gatherWakes(
             openFromChannel(threadId, text, title, caller.outpostId, channelRealmId),
           ).pipe(Effect.catch(() => Effect.succeed(null)));
-          if (channelOpened !== null) {
-            const { threadsToWake, value: resolution } = channelOpened;
-            return changed<Suggested>({ _tag: "OpenedWithoutAsking", resolution }, { threadsToWake });
-          }
+          if (channelOpened !== null)
+            return changedWith<Suggested>({ _tag: "OpenedWithoutAsking", resolution: channelOpened.value }, [
+              channelOpened,
+            ]);
         }
         const shouldOpenOffTopicMissions = !isGuildmaster && (yield* readSettings).shouldOpenOffTopicMissions;
         // Opening without asking needs no mission to match, so it is checked here, not taken from the thread.
@@ -210,10 +210,8 @@ export const suggestionsLayer = Layer.effect(
                 Effect.catch(() => Effect.succeed(null)),
               )
             : null;
-        if (opened !== null) {
-          const { threadsToWake, value: resolution } = opened;
-          return changed<Suggested>({ _tag: "OpenedWithoutAsking", resolution }, { threadsToWake });
-        }
+        if (opened !== null)
+          return changedWith<Suggested>({ _tag: "OpenedWithoutAsking", resolution: opened.value }, [opened]);
         const resolution = yield* ask(
           threadId,
           caller.missionId,

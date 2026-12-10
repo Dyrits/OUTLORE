@@ -7,19 +7,10 @@ import { Effect, Exit, Option } from "effect";
 import { SqlClient } from "effect/sql";
 import { afterEach } from "vitest";
 import { storeLayer } from "../../src/core/index.ts";
-import {
-  changed,
-  makeCommands,
-  noFollowUps,
-  openThreadByAgent,
-  reportResult,
-  setMissionBudget,
-  stopThread,
-  unchanged,
-} from "../../src/work/index.ts";
+import { changed, makeCommands, noFollowUps, unchanged } from "../../src/work/index.ts";
 import { insertMessage } from "../../src/work/messaging.ts";
-import { gatherWakes, RecordedWakes } from "../../src/work/recordedWakes.ts";
-import { fixture, open, send, settle, start } from "../fixtures/service.ts";
+import { RecordedWakes } from "../../src/work/recordedWakes.ts";
+import { fixture, settle, start } from "../fixtures/service.ts";
 
 const directories: Array<string> = [];
 const fixtures: ReturnType<typeof fixture>[] = [];
@@ -203,70 +194,6 @@ describe("returning a command's follow-ups", () => {
         `publish: after the transaction, ${rootCount} row(s)`,
         `wake ${started.threadId}: after the transaction, ${rootCount} row(s)`,
       ]);
-    }).pipe(Effect.provide(service())),
-  );
-
-  it.live("a reported result wakes the parent, and a top thread's wakes nothing", () =>
-    Effect.gen(function* () {
-      const sql = yield* SqlClient.SqlClient;
-      const started = yield* start();
-      yield* settle(started.missionId, isIdle);
-      const child = yield* open(started.threadId);
-      yield* settle(started.missionId, isIdle, child.threadId);
-      const report = (threadId: string, result: string) =>
-        gatherWakes(sql.withTransaction(reportResult(threadId, result, "Nothing to record")));
-      const fromChild = yield* report(child.threadId, "Found it");
-      expect(fromChild).toEqual({ threadsToWake: [started.threadId], value: changed(started.threadId) });
-      const fromTop = yield* report(started.threadId, "Done");
-      expect(fromTop).toEqual({ threadsToWake: [], value: changed(null) });
-    }).pipe(Effect.provide(service())),
-  );
-
-  it.live("a thread opened by an agent is woken, and a refused one changes nothing", () =>
-    Effect.gen(function* () {
-      const sql = yield* SqlClient.SqlClient;
-      const started = yield* start();
-      yield* settle(started.missionId, isIdle);
-      const choice = { effort: null, harness: null, model: null };
-      const openFor = (request: string) =>
-        gatherWakes(sql.withTransaction(openThreadByAgent(started.threadId, request, null, choice)));
-      const refused = yield* openFor(" ");
-      expect(refused).toEqual({
-        threadsToWake: [],
-        value: unchanged({ _tag: "Refused", reason: "The request is empty." }),
-      });
-      const { threadsToWake, value: opened } = yield* openFor("Look it up");
-      expect(opened.value._tag).toBe("Opened");
-      const threadId = opened.value._tag === "Opened" ? opened.value.threadId : null;
-      expect(opened.followUps).toEqual({ ...noFollowUps, isChanged: true });
-      expect(threadsToWake).toEqual([threadId]);
-    }).pipe(Effect.provide(service())),
-  );
-
-  it.live("stopping a thread cancels its turn and wakes its mission, and an unknown thread is left alone", () =>
-    Effect.gen(function* () {
-      const sql = yield* SqlClient.SqlClient;
-      const started = yield* start();
-      yield* settle(started.missionId, isIdle);
-      const stopped = yield* sql.withTransaction(stopThread(started.threadId));
-      expect(stopped).toEqual(
-        changed(null, { missionsToWake: [started.missionId], turnsToCancel: [started.threadId] }),
-      );
-      expect(yield* sql.withTransaction(stopThread("no-such-thread"))).toEqual(unchanged(null));
-    }).pipe(Effect.provide(service())),
-  );
-
-  it.live("a mission budget reached holds its threads, and the budget removed returns them to wake", () =>
-    Effect.gen(function* () {
-      const sql = yield* SqlClient.SqlClient;
-      const started = yield* start();
-      yield* settle(started.missionId, isIdle);
-      yield* send(started.threadId, "spend 1000");
-      yield* settle(started.missionId, (detail) => isIdle(detail) && detail.mission.budget.spent.tokens >= 1000);
-      const reached = yield* sql.withTransaction(setMissionBudget(started.missionId, { cost: null, tokens: 1 }));
-      expect(reached).toEqual(changed(null));
-      const removed = yield* sql.withTransaction(setMissionBudget(started.missionId, { cost: null, tokens: null }));
-      expect(removed).toEqual(changed(null, { threadsToWake: [started.threadId] }));
     }).pipe(Effect.provide(service())),
   );
 });

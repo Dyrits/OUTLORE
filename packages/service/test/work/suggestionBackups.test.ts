@@ -1,7 +1,18 @@
 import { describe, expect, it } from "@effect/vitest";
-import { AccountId, type MissionId, type Suggestion, type SuggestionAnswer, type ThreadId } from "@outlore/contracts";
+import {
+  AccountId,
+  defaultRealmId,
+  type MissionId,
+  type Suggestion,
+  type SuggestionAnswer,
+  type ThreadId,
+} from "@outlore/contracts";
 import { Effect, Schema } from "effect";
+import { SqlClient } from "effect/sql";
+import { readGuildmaster } from "../../src/work/guildmasterPlace.ts";
+import { Suggestions } from "../../src/work/suggestions.ts";
 import { isIdle } from "../fixtures/guildmaster.ts";
+import { makeOutpost } from "../fixtures/realms.ts";
 import { call, read, send, settle, start, withService } from "../fixtures/service.ts";
 
 /** Has the thread call suggest_mission, as its agent would after judging the owner's message off topic. */
@@ -123,6 +134,39 @@ describe("opening a new mission from a card", () => {
           workspaceId: null,
         });
         expect(listed.missions).toHaveLength(1);
+      }),
+    ),
+  );
+});
+
+describe("opening a quest from a channel", () => {
+  it.live("opens a quest as part of the channel it was asked in", () =>
+    withService(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const outpost = yield* makeOutpost(defaultRealmId, "alpha-base");
+        const channel = (yield* readGuildmaster(outpost)).value;
+        const backups = JSON.stringify([{ accountId: null, effort: "default", harness: "codex", model: "gpt-5" }]);
+        yield* sql`UPDATE threads SET backups = ${backups}, permission_mode = 'FullAccess' WHERE id = ${channel.threadId}`;
+        yield* sql`INSERT INTO messages (id, mission_id, thread_id, sender_kind, text, sequence, sent_at)
+          VALUES ('asked-in-channel', ${channel.missionId}, ${channel.threadId}, 'user', 'Chart the coast', 1, 1000)`;
+
+        const suggestions = yield* Suggestions;
+        const asked = { missions: [], text: "Chart the coast", title: "Chart the coast" };
+        const opened = (yield* suggestions.suggest(channel.threadId, asked)).value;
+
+        if (opened._tag !== "OpenedWithoutAsking") return yield* Effect.die(`Not opened: ${opened._tag}`);
+        const [quest] = yield* sql`
+          SELECT t.backups, t.permission_mode AS permissionMode, t.anchor_message_id AS anchorId, t.workspace_id AS outpostId,
+            m.opened_by_guildmaster AS isOpenedByGuildmaster
+          FROM threads t JOIN missions m ON m.id = t.mission_id WHERE t.id = ${opened.resolution.targetThreadId}`;
+        expect(quest).toEqual({
+          anchorId: "asked-in-channel",
+          backups,
+          isOpenedByGuildmaster: 0,
+          outpostId: outpost,
+          permissionMode: "FullAccess",
+        });
       }),
     ),
   );

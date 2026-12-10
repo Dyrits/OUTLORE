@@ -6,10 +6,19 @@ import { setCardBackups } from "./backups.ts";
 import { forwardMessageToQuest } from "./forwarding.ts";
 import { insertSuggestedMessage } from "./messageProvenance.ts";
 import { readChannelRealm } from "./questPlacement.ts";
-import { openMission, type Resolution, readLatestOwnerMessage } from "./suggestionOutcomes.ts";
+import { openMission, type Resolution, readLatestOwnerMessageId } from "./suggestionOutcomes.ts";
 import { openAside } from "./tree.ts";
 
 // Carrying out the owner's answer to an off-topic suggestion (thread-tree): continue in a quest, keep as an aside, or open a new quest.
+
+/** The message a quest the Chronicler proposed hangs from: its proposal, or in a channel the owner's latest message. */
+const readProposalAnchorId = Effect.fnUntraced(function* (suggestion: Suggestion, isChannel: boolean) {
+  if (!suggestion.isFromGuildmaster) return null;
+  const sql = yield* SqlClient.SqlClient;
+  const [proposal] = yield* sql<{ messageId: string | null }>`
+    SELECT proposal_message_id AS messageId FROM suggestions WHERE id = ${suggestion.id}`;
+  return proposal?.messageId ?? (isChannel ? yield* readLatestOwnerMessageId(suggestion.threadId) : null);
+});
 
 /** Carries out the owner's choice in the answer's transaction; the request's new home is then woken. */
 export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
@@ -82,14 +91,7 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
         outpostId !== undefined ? null : chosen.outpostPath === undefined ? suggestion.outpostPath : chosen.outpostPath;
       if (chosenPath !== null && (yield* sql`SELECT id FROM workspaces WHERE path = ${chosenPath}`).length === 0)
         return yield* invalid("No outpost is tied to that folder.");
-      // A quest the Chronicler proposed hangs from its proposal, or in a channel from the owner's latest message.
-      const [proposal] = suggestion.isFromGuildmaster
-        ? yield* sql<{ messageId: string | null }>`
-            SELECT proposal_message_id AS messageId FROM suggestions WHERE id = ${suggestion.id}`
-        : [];
-      const anchorId = !suggestion.isFromGuildmaster
-        ? null
-        : (proposal?.messageId ?? (isChannel ? yield* readLatestOwnerMessage(suggestion.threadId) : null));
+      const anchorId = yield* readProposalAnchorId(suggestion, isChannel);
       // Left out, the harness and account are the suggesting thread's, as Open as new mission prefills them.
       return yield* openMission({
         anchor: anchorId === null ? null : { isMovedToChannel: isChannel, messageId: anchorId },
@@ -100,7 +102,7 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
           harness: chosen.harness ?? suggestion.harness,
           model: chosen.model,
         },
-        openedByGuildmaster: suggestion.isFromGuildmaster && !isChannel,
+        isOpenedByGuildmaster: suggestion.isFromGuildmaster && !isChannel,
         ...(outpostId === undefined ? {} : { outpostId }),
         realmId: outpostId === null ? channelRealmId : null,
         text: suggestion.text,

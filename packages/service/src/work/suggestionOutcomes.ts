@@ -24,10 +24,15 @@ export const withdrawn: Resolution = {
   targetTitle: null,
 };
 
-/**
- * Opens a mission with only the off-topic part, under the proposed title, with no workspace unless the owner chose an
- * outpost. An anchored quest hangs from that message, which moves into its channel when asked.
- */
+/** The runner choices a quest opened from a thread takes from it. */
+const choiceOf = (thread: Pick<Suggestion, "accountId" | "effort" | "harness" | "model"> | undefined) => ({
+  accountId: thread?.accountId ?? null,
+  effort: thread?.effort ?? "default",
+  harness: thread?.harness ?? null,
+  model: thread?.model ?? "default",
+});
+
+/** Opens a mission with only the off-topic part, under the proposed title. */
 export const openMission = Effect.fnUntraced(function* (
   mission: Omit<Parameters<typeof insertMission>[0], "anchorMessageId" | "shouldRememberChoices"> & {
     readonly anchor?: { readonly isMovedToChannel: boolean; readonly messageId: string } | null;
@@ -49,7 +54,7 @@ export const openMission = Effect.fnUntraced(function* (
 });
 
 /** The owner's latest message in a thread, which a quest opened from its channel hangs from. */
-export const readLatestOwnerMessage = Effect.fnUntraced(function* (threadId: string) {
+export const readLatestOwnerMessageId = Effect.fnUntraced(function* (threadId: string) {
   const sql = yield* SqlClient.SqlClient;
   const [latest] = yield* sql<{ id: string }>`
     SELECT id FROM messages WHERE thread_id = ${threadId} AND sender_kind = 'user'
@@ -65,12 +70,7 @@ export const openWithoutAsking = Effect.fnUntraced(function* (threadId: string, 
       const [thread] = yield* sql<Pick<Suggestion, "model" | "effort" | "harness" | "accountId">>`
           SELECT model, effort, harness, account_id AS accountId FROM threads WHERE id = ${threadId}`;
       const opened = yield* openMission({
-        choice: {
-          accountId: thread?.accountId ?? null,
-          effort: thread?.effort ?? "default",
-          harness: thread?.harness ?? null,
-          model: thread?.model ?? "default",
-        },
+        choice: choiceOf(thread),
         text,
         title,
       });
@@ -106,17 +106,12 @@ export const openFromChannel = Effect.fnUntraced(function* (
         }
       >`SELECT model, effort, harness, account_id AS accountId, backups, permission_mode AS permissionMode
           FROM threads WHERE id = ${threadId}`;
-      const anchorId = yield* readLatestOwnerMessage(threadId);
+      const anchorId = yield* readLatestOwnerMessageId(threadId);
       const opened = yield* openMission({
         anchor: anchorId === null ? null : { isMovedToChannel: true, messageId: anchorId },
-        channelStack:
+        channelSettings:
           channel === undefined ? null : { backups: channel.backups, permissionMode: channel.permissionMode },
-        choice: {
-          accountId: channel?.accountId ?? null,
-          effort: channel?.effort ?? "default",
-          harness: channel?.harness ?? null,
-          model: channel?.model ?? "default",
-        },
+        choice: choiceOf(channel),
         outpostId,
         realmId,
         text,

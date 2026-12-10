@@ -100,7 +100,7 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
         anchorMessageId: input.messageId,
         firstMessage: input.text,
         // Chronicler hears of this quest's result, Attention, and failure, as of a quest it opened.
-        openedByGuildmaster: message.channel === null,
+        isOpenedByGuildmaster: message.channel === null,
         outpost: null,
         outpostId: message.workspaceId,
         // A Borderlands channel's Reply belongs to that channel's Realm; the global Chronicler uses the active Realm.

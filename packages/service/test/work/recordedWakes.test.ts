@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Exit } from "effect";
+import { unchanged } from "../../src/work/followUps.ts";
 import { gatherWakes, RecordedWakes } from "../../src/work/recordedWakes.ts";
 
-const record = (threadId: string) =>
-  Effect.gen(function* () {
-    (yield* RecordedWakes).add(threadId);
-  });
+const record = Effect.fnUntraced(function* (threadId: string) {
+  (yield* RecordedWakes).add(threadId);
+});
 
 describe("gathering the wakes an operation records", () => {
   it.effect("answers each thread once, in the order its first message was recorded", () =>
@@ -15,7 +15,7 @@ describe("gathering the wakes an operation records", () => {
         Effect.andThen(record("t2")),
         Effect.as("done"),
       );
-      expect(yield* gatherWakes(operation)).toEqual({ threadsToWake: ["t2", "t1"], value: "done" });
+      expect(yield* gatherWakes(operation)).toEqual(unchanged("done", { threadsToWake: ["t2", "t1"] }));
     }),
   );
 
@@ -27,7 +27,7 @@ describe("gathering the wakes an operation records", () => {
         yield* record("kept");
         return Exit.isFailure(failed);
       });
-      expect(yield* gatherWakes(operation)).toEqual({ threadsToWake: ["kept"], value: true });
+      expect(yield* gatherWakes(operation)).toEqual(unchanged(true, { threadsToWake: ["kept"] }));
     }),
   );
 });

@@ -1,7 +1,7 @@
 import { symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { AccountId, type Tier } from "@outlore/contracts";
+import { AccountId, RealmId, type Tier } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { makeRealm } from "../fixtures/realms.ts";
@@ -67,6 +67,19 @@ describe("checking a start against the Realm's default Companion", () => {
           Effect.flip,
         );
         expect(failure.message).toContain("account");
+      }),
+    ),
+  );
+
+  it.live("refuses a Realm the quest cannot go in before judging its text", () =>
+    withService(
+      Effect.gen(function* () {
+        const failure = yield* startMission({
+          isCompanionChosen: false,
+          realmId: RealmId.make("no-such-realm"),
+          text: "",
+        }).pipe(Effect.flip);
+        expect(failure.message).toContain("Realm no-such-realm not found");
       }),
     ),
   );

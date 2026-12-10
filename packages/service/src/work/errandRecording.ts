@@ -13,7 +13,7 @@ import { newErrandTitle, titleOf } from "./titles.ts";
 // conversation, and its first message. Whether it may be opened is its opener's to check (tree.ts). A quest's top
 // thread is recorded in missions.ts.
 
-export type Opening = {
+type Opening = {
   /** The files attached to the first message, added beforehand as drafts (message-attachments). */
   readonly attachmentIds?: ReadonlyArray<string>;
   /** A chosen preset replaces the parent's backups, including with an empty list; null inherits them. */
@@ -92,11 +92,7 @@ const resolveAgentAnchor = Effect.fnUntraced(function* (
   return yield* insertErrandReply(parentId, brief, target.id);
 });
 
-/**
- * Records a thread beneath the parent, in the parent's workspace and, unless chosen, with its harness,
- * account, model, effort, and backup Companions, and its first message: the opener's request. The command that opens it wakes
- * it. The errand starts with the parent’s permission setting.
- */
+/** Records a thread beneath the parent, taking from the parent what the opening leaves out. */
 export const recordThread = Effect.fnUntraced(function* (opening: Opening) {
   const sql = yield* SqlClient.SqlClient;
   const parent = yield* readParent(opening.parentId);
@@ -128,7 +124,7 @@ export const recordThread = Effect.fnUntraced(function* (opening: Opening) {
   return threadId as ThreadId;
 });
 
-/** Records the thread and then its first message, which the command that opens it wakes it with. */
+/** Records the thread and then its first message, whose recorded wake runs it. */
 export const insertThread = Effect.fnUntraced(function* (opening: Opening) {
   const threadId = yield* recordThread(opening);
   const messageId = yield* insertMessage({

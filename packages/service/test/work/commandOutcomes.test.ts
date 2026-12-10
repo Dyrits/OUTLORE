@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { Commands, changed, makeCommands } from "../../src/work/index.ts";
+import { insertMessage } from "../../src/work/messaging.ts";
 import { call, start, withService } from "../fixtures/service.ts";
 
 describe("replaying owner commands", () => {
@@ -39,6 +40,41 @@ describe("replaying owner commands", () => {
         expect(JSON.parse(stored?.wakes ?? "{}")).toEqual({ missionsToWake: [], threadsToWake: [quest.threadId] });
         const replay = yield* commands.run(commands.once("recorded", "TestCommand", Effect.die("must not repeat")));
         expect(replay).toEqual(first);
+        expect(wakes).toEqual([quest.threadId, quest.threadId]);
+      }),
+    ),
+  );
+
+  it.live("wakes the threads a first run recorded messages for when its request repeats", () =>
+    withService(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const wakes: string[] = [];
+        const commands = makeCommands({
+          publish: Effect.void,
+          removeScratch: () => Effect.void,
+          sql,
+          threads: {
+            cancel: () => Effect.void,
+            wake: (id) =>
+              Effect.sync(() => {
+                wakes.push(id);
+              }),
+            wakeMission: () => Effect.void,
+          },
+          withdrawQuestions: () => Effect.void,
+        });
+        const quest = yield* start("Hello");
+        const message = {
+          fromThreadId: null,
+          isQueued: false,
+          isResult: false,
+          text: "Again",
+          threadId: quest.threadId,
+        };
+        const send = insertMessage(message).pipe(Effect.as(changed({ threadId: quest.threadId })));
+        yield* commands.run(commands.once("sent", "TestCommand", send));
+        yield* commands.run(commands.once("sent", "TestCommand", Effect.die("must not repeat")));
         expect(wakes).toEqual([quest.threadId, quest.threadId]);
       }),
     ),

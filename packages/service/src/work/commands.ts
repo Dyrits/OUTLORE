@@ -8,8 +8,8 @@ import { gatherWakes, type RecordedWakes } from "./recordedWakes.ts";
 
 // A command is a domain operation and what must follow once its storage work commits. The operation
 // only describes: it writes inside the transaction it is given and returns its follow-ups. The runner
-// alone commits, announces, and applies them, so no caller can announce a rollback. The wake of a recorded message is
-// not returned at all (recordedWakes.ts), so none can forget it.
+// alone commits, announces, and applies them, so no caller can announce a rollback. The wake of a message the operation
+// records is not among what it returns (recordedWakes.ts), so no operation can forget it.
 
 /** What an operation still requires once the runner has given it its transaction and a note of its wakes. */
 export type CommandRequirements<R> = Exclude<Exclude<R, RecordedWakes>, SqlClient.SqlClient>;
@@ -84,7 +84,7 @@ export const makeCommands = (dependencies: {
             ? Effect.sync(() => retireBackground(pendingAbandonment))
             : Effect.void,
         ),
-        Effect.tap(({ threadsToWake, value: done }) => apply(withWakes(done.followUps, threadsToWake))),
+        Effect.tap((gathered) => apply(withWakes(gathered.value.followUps, gathered.followUps.threadsToWake))),
         Effect.map(({ value: done }) => done.value),
       );
     });
