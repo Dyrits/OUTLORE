@@ -9,12 +9,12 @@ import {
   type HostRecord,
   hostNameOf,
   hostReleaseOf,
-  ownAccountLabelOf,
   readHostRecord,
   relayOriginOf,
   renameHost,
   setRelayOrigin,
   setRemoteAccess,
+  storedHostNameOf,
 } from "./hostIdentity.ts";
 import { bytesOf } from "./knownHosts.ts";
 
@@ -23,12 +23,12 @@ export {
   type HostRecord,
   hostNameOf,
   hostReleaseOf,
-  ownAccountLabelOf,
   readHostRecord,
   relayOriginOf,
   renameHost,
   setRelayOrigin,
   setRemoteAccess,
+  storedHostNameOf,
 };
 
 // Pairing codes and paired devices stored for this host (device-pairing); the connections live in the host runtime.

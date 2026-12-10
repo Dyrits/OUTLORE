@@ -3,10 +3,8 @@ import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { changeTextOf, costText, dayStartOf, invalid, isEmpty, notFound, periodStartOf } from "../core/index.ts";
 import { harnessNames } from "../harness/index.ts";
-import { ownAccountLabelOf } from "../remote/index.ts";
 import { applyAccountBudget } from "./budgetChanges.ts";
 import {
-  type AccountRef,
   accountNextStartOf,
   accountScopeOf,
   accountSpendingOf,
@@ -15,6 +13,7 @@ import {
 } from "./budgetScopes.ts";
 import { readConsumptionWhere } from "./consumption.ts";
 import { PlanLimits } from "./planLimits.ts";
+import { type AccountRef, ownAccountNameOf } from "./providerAccount.ts";
 
 // The owner's limits and credits on provider accounts (budget-control, Account budgets and credits). An account budget
 // counts only what Outlore's own turns used on the account, and says so.
@@ -78,7 +77,7 @@ export const readAccountBudgets = Effect.gen(function* () {
   const now = yield* Clock.currentTimeMillis;
   const added = yield* sql<{ harness: HarnessName; id: string; label: string }>`
     SELECT id, harness, label FROM accounts ORDER BY created_at`;
-  const ownLabels = yield* Effect.forEach(harnessNames, (harness) => ownAccountLabelOf(harness));
+  const ownLabels = yield* Effect.forEach(harnessNames, (harness) => ownAccountNameOf(harness));
   const accounts = harnessNames.flatMap((harness, index) => [
     { accountId: null, harness, label: ownLabels[index] ?? harness },
     ...added

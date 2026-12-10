@@ -9,7 +9,6 @@ import {
   startStreamJsonProcess,
   type TurnRequest,
 } from "../core/index.ts";
-import { hasKeyEnvironment, keyVersionOf } from "./accountKeys.ts";
 import { type AccessOptions, accessArgsOf, baseArgsOf, isSandboxedOf, noTimeLimit } from "./claudeArgs.ts";
 import { makeClaudeBackgroundState, observeClaudeBackground } from "./claudeEvents.ts";
 import { probeClaudePlanLimits } from "./claudePlanLimits.ts";
@@ -42,11 +41,15 @@ export type ClaudeOptions = AccessOptions & {
 };
 
 /** The child's environment, signed in with the turn's account (provider-accounts). */
-const childEnvironment = (configDirectory: string | null) =>
+const childEnvironment = ({ configDirectory, keyAccount }: Pick<TurnRequest, "configDirectory" | "keyAccount">) =>
   reducedEnvironmentOf(
-    { ...accountEnvironmentOf("claude", configDirectory), MCP_TOOL_TIMEOUT: String(noTimeLimit) },
+    {
+      ...accountEnvironmentOf("claude", configDirectory),
+      ...keyAccount?.environment,
+      MCP_TOOL_TIMEOUT: String(noTimeLimit),
+    },
     // A key goes only where its account says: the host's own endpoint, which a key account's environment does not always set, never receives it. A sign-in account keeps the host's endpoint.
-    configDirectory !== null && hasKeyEnvironment(configDirectory) ? ["ANTHROPIC_BASE_URL"] : [],
+    keyAccount === null ? [] : ["ANTHROPIC_BASE_URL"],
   );
 
 /** What a changed level, set of permissions, set of workspace instructions, model, effort, folder, or account restarts the process over, whatever turn asks (the connector tools are apart: a wake may run beside them). */
@@ -56,7 +59,7 @@ const wakeKeyPartsOf = (request: TurnRequest, options: ClaudeOptions) => [
   request.access.isUsingCodeMode,
   request.configDirectory,
   // An API key account's key is in the process's environment from its start: a replaced key restarts it. Only a version number joins the key.
-  keyVersionOf(request.configDirectory),
+  request.keyAccount?.version ?? null,
   request.cwd,
   // Where the folder really points: a link pointed elsewhere restarts the process, whose start checks it again.
   resolvedFolderOf(request.cwd),
@@ -108,7 +111,7 @@ const claudeProtocolOf = (
       command: options.command,
       cwd,
       // The folder it was started in, as a shell it starts takes it.
-      env: { ...childEnvironment(request.configDirectory), PWD: cwd },
+      env: { ...childEnvironment(request), PWD: cwd },
       label: "Claude Code",
       // Between turns nothing reads the process: a background task ending wakes Claude Code, which then works on its own, and the pool asks for a turn so that work is recorded and its commands may run.
       observe: (message) => {
@@ -126,7 +129,7 @@ const claudeProtocolOf = (
       hasBackgroundWake: () => background.hasBackgroundWake,
       hasBackgroundWork: () => background.tasks.length > 0,
       hasExited: process.hasExited,
-      isKeyAccount: request.configDirectory !== null && hasKeyEnvironment(request.configDirectory),
+      isKeyAccount: request.keyAccount !== null,
       lastTotalCost: 0,
       process,
       sessionId,

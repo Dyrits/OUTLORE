@@ -24,6 +24,7 @@ export {
   HarnessFailure,
   type HarnessPrompt,
   type ImageAttachment,
+  type KeyAccountLaunch,
   type ModeTerms,
   type PlanLimitReport,
   type PlanLimitsReport,

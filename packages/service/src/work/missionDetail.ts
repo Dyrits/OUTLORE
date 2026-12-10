@@ -4,7 +4,6 @@ import { SqlClient } from "effect/sql";
 import { notFound } from "../core/index.ts";
 import { listThreadLoreChanges, readGauge } from "../lore/index.ts";
 import { listThreadQuestions } from "../policy/index.ts";
-import { ownAccountLabelOf } from "../remote/index.ts";
 import { listThreadActivities } from "./activities.ts";
 import { readCards } from "./attachments.ts";
 import { BackgroundWork } from "./backgroundWork.ts";
@@ -19,6 +18,7 @@ import { shownStatesOf } from "./missionStates.ts";
 import { listMissionSummaries } from "./missionSummaries.ts";
 import { readOwnCopy } from "./ownCopies.ts";
 import { isPendingDeliveryOf } from "./pendingMessages.ts";
+import { ownAccountNameOf, removedAccountName } from "./providerAccount.ts";
 import { isErrandArchivedOf, isNotArchivedErrandOf, isQuestKindOf } from "./questVisibility.ts";
 import { listThreadSuggestions } from "./suggestionStore.ts";
 import { hydrateThreadMessages, readThreadMessageRows } from "./threadMessages.ts";
@@ -77,10 +77,6 @@ const listThreads = Effect.fnUntraced(function* (
   return threads.map((thread) => ({ ...thread, shownState: shown.get(thread.id) ?? thread.state }));
 });
 
-/** An account's label: the computer's own sign-in reads as the computer's name, and an account removed since says so. */
-const accountLabelOf = (accountId: string | null, label: string | null, computerName: string) =>
-  accountId === null ? computerName : (label ?? "Removed account");
-
 /** A mission's thread tree alone, for the views that show only where its threads stand. */
 export const readThreadTree = Effect.fnUntraced(function* (missionId: string) {
   const [summary] = yield* listMissionSummaries([missionId]);
@@ -120,7 +116,10 @@ export const readMission = Effect.fnUntraced(function* (missionId: string, threa
       FROM threads t JOIN missions m ON m.id = t.mission_id LEFT JOIN accounts a ON a.id = t.account_id WHERE t.id = ${selected.id}`;
   if (thread === undefined) return yield* notFound("No such thread in this mission.");
   const { isGuildmaster, ...threadFields } = thread;
-  const computerName = yield* ownAccountLabelOf(threadFields.harness);
+  const accountLabel =
+    threadFields.accountId === null
+      ? yield* ownAccountNameOf(threadFields.harness)
+      : (threadFields.accountLabel ?? removedAccountName);
   const workspace = yield* readThreadWorkspace(selected.id);
   const ownCopy = yield* readOwnCopy(selected.id);
   const workingFolder = yield* readWorkingFolder(selected.id, workspace?.path ?? null);
@@ -180,7 +179,7 @@ export const readMission = Effect.fnUntraced(function* (missionId: string, threa
     suggestions,
     thread: {
       ...threadFields,
-      accountLabel: accountLabelOf(threadFields.accountId, threadFields.accountLabel, computerName),
+      accountLabel,
       actions: threadActionsOf({
         blocker: threadFields.blocker,
         depth: selected.depth,

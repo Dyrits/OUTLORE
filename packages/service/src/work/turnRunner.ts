@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import { Clock, Effect, Match } from "effect";
 import type { SqlClient, SqlError } from "effect/sql";
 import {
@@ -29,6 +28,8 @@ import type { BackgroundWork } from "./backgroundWork.ts";
 import type { CommandRunner } from "./commands.ts";
 import { mightMoveFolder } from "./folderMoves.ts";
 import { isSessionOfThread, readConversationSoFar, readInterruptedConversation } from "./handover.ts";
+import type { HeldAccountKeys, HeldKeys } from "./heldAccountKeys.ts";
+import { accountLaunchOf } from "./providerAccount.ts";
 import type { RecordedWakes } from "./recordedWakes.ts";
 import { prepareStartingContext } from "./startingContext.ts";
 import { unaskedToolNamesOf } from "./threadToolAccess.ts";
@@ -56,6 +57,7 @@ export type LayerServices =
   | ScratchRoot
   | HarnessTools
   | AccountsRoot
+  | HeldAccountKeys
   | BackgroundWork
   // A halt inside a turn's step, such as at a reached budget, retires the thread's harness process.
   | Harness;
@@ -69,6 +71,7 @@ export type TurnRunnerDependencies = {
   readonly commands: Pick<CommandRunner, "run">;
   readonly endpoints: Endpoints["Service"];
   readonly harness: Harness["Service"];
+  readonly heldKeys: HeldKeys;
   readonly imagesOf: (files: ReadonlyArray<StoredAttachment>) => ReadonlyArray<ImageAttachment>;
   readonly isCurrent: (turnId: string) => Effect.Effect<boolean, SqlError.SqlError>;
   readonly local: <A, E, R extends LayerServices | RecordedWakes>(
@@ -91,6 +94,7 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
     commands,
     endpoints,
     harness,
+    heldKeys,
     imagesOf,
     isCurrent,
     local,
@@ -158,7 +162,7 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
     // connectorTools always carries the snapshot so a kept harness process restarts and re-lists run_code when connectors change under Code Mode, while unaskedTools names individual connector tools only when Code Mode is off (connectors specification).
     // An API key account's key is read from the Vault into the harness's environment; a sign-in account has none.
     // A key that cannot be read fails the turn, which may fall back to a backup Companion, since the harness would otherwise run signed in with the computer's own account.
-    const keyProblem = yield* local(keyProblemOf(vault, accountsRoot, turn.accountId)).pipe(Effect.orDie);
+    const keyProblem = yield* local(keyProblemOf(vault, turn.accountId)).pipe(Effect.orDie);
     if (keyProblem !== null) {
       // Recorded apart from this turn's fiber: a backup Companion's turn it wakes replaces this fiber in the thread's fiber map, which would interrupt the new turn's start along with it.
       yield* Effect.forkDetach(commands.run(local(recordTurnFailure(threadId, turn, keyProblem))).pipe(Effect.orDie));
@@ -184,7 +188,7 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
           },
           askOwner: askOwnerFor(approvals, sql, threadId, scope.runKey, commands),
           awaitSettlement,
-          configDirectory: turn.accountId === null ? null : join(accountsRoot, turn.accountId),
+          ...accountLaunchOf(accountsRoot, heldKeys, turn.accountId),
           context,
           conversationSoFar: local(readConversationSoFar(threadId, turn.turnId, turn.model)).pipe(Effect.orDie),
           cwd,

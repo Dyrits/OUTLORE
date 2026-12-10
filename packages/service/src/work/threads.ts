@@ -21,6 +21,7 @@ import { BackgroundWork } from "./backgroundWork.ts";
 import { Commands, makeCommands } from "./commands.ts";
 import { refuseUnansweredExchanges } from "./companionExchanges.ts";
 import { changed } from "./followUps.ts";
+import { HeldAccountKeys } from "./heldAccountKeys.ts";
 import { makeLifecycle, recoverThreadStates, stopThread } from "./lifecycle.ts";
 import { listPending, listThreadsWithPending } from "./pendingMessages.ts";
 import { releaseQuestAnswersOfRunningTurns } from "./questAnswerContext.ts";
@@ -69,6 +70,7 @@ export const threadsLayer = Layer.effectContext(
     const prices = yield* PriceTable;
     const harnessTools = yield* HarnessTools;
     const accountsRoot = yield* AccountsRoot;
+    const heldKeys = yield* HeldAccountKeys;
     const backgroundWork = yield* BackgroundWork;
     const vault = yield* Vault;
     const attachmentsRoot = yield* AttachmentsRoot;
@@ -90,6 +92,7 @@ export const threadsLayer = Layer.effectContext(
       Context.add(ScratchRoot, scratchRoot),
       Context.add(HarnessTools, harnessTools),
       Context.add(AccountsRoot, accountsRoot),
+      Context.add(HeldAccountKeys, heldKeys),
       Context.add(BackgroundWork, backgroundWork),
       Context.add(Harness, harness),
     );
@@ -151,6 +154,7 @@ export const threadsLayer = Layer.effectContext(
       commands: { run: (operation) => commands.run(operation) },
       endpoints,
       harness,
+      heldKeys,
       imagesOf,
       isCurrent,
       local,

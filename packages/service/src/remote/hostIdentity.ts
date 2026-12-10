@@ -72,18 +72,11 @@ export const hostNameOf = Effect.fnUntraced(function* (record: HostRecord | null
   return record?.hostName ?? config.computerName;
 });
 
-/** What the computer's own sign-ins and spending are called in the app, reading only the database. */
-const ownAccountLabel = Effect.gen(function* () {
+/** The host's name read from the database alone: the owner's choice, else the computer's. */
+export const storedHostNameOf = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const [row] = yield* sql<{ hostName: string | null }>`SELECT host_name AS hostName FROM host_identity WHERE id = 1`;
   return row?.hostName ?? (yield* Effect.sync(computerNameOf));
-});
-
-/** What one harness's own sign-in is called: the owner's name for it, else the host's name ({@link ownAccountLabel}). */
-export const ownAccountLabelOf = Effect.fnUntraced(function* (harness: string) {
-  const sql = yield* SqlClient.SqlClient;
-  const [row] = yield* sql<{ label: string }>`SELECT label FROM own_account_labels WHERE harness = ${harness}`;
-  return row?.label ?? (yield* ownAccountLabel);
 });
 
 /** Names the host; a blank name returns it to the computer's. */

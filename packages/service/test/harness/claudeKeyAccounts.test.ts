@@ -2,9 +2,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { type AccountId, keyProviders } from "@outlore/contracts";
 import { Effect, Redacted } from "effect";
-import { forgetKeyEnvironment } from "../../src/harness/index.ts";
 import { AccountsRoot } from "../../src/work/index.ts";
 import { withClaude } from "../fixtures/claude.ts";
+import { dropHeldKey } from "../fixtures/keyAccounts.ts";
 import { call, read, sendTo, settle } from "../fixtures/service.ts";
 import { idleWith } from "../fixtures/standIns.ts";
 import { type FakeCustody, fakeCustody } from "../fixtures/vault.ts";
@@ -43,9 +43,9 @@ describe("a turn on an API key account", () => {
     process.env.STAND_IN_API_KEY_SOURCE = "none";
     const { layer, starts } = withClaude({ keyCustodies: [protectedCustody()] });
     return Effect.gen(function* () {
-      const { directory, id } = yield* addZai("zai-key-one");
+      const { id } = yield* addZai("zai-key-one");
       // A start of the host holds no key environment yet: the turn's start reads the key from the Vault.
-      forgetKeyEnvironment(directory);
+      yield* dropHeldKey(id);
       const started = yield* startOn(id, "Hello");
       const detail = yield* settle(started.missionId, idleWith(1));
       expect(starts()).toHaveLength(1);
@@ -119,10 +119,10 @@ describe("a turn on an API key account", () => {
   it.live("keeps one process while the key is unchanged, across a reload of the key from the Vault", () => {
     const { layer, starts } = withClaude({ keyCustodies: [protectedCustody()] });
     return Effect.gen(function* () {
-      const { directory, id } = yield* addZai("same-key");
+      const { id } = yield* addZai("same-key");
       const started = yield* startOn(id, "One");
       yield* settle(started.missionId, idleWith(1));
-      forgetKeyEnvironment(directory);
+      yield* dropHeldKey(id);
       yield* sendTo(started.threadId, "Two");
       yield* settle(started.missionId, idleWith(2));
       expect(starts()).toHaveLength(1);
@@ -133,8 +133,8 @@ describe("a turn on an API key account", () => {
     const custody = protectedCustody();
     const { layer, starts } = withClaude({ keyCustodies: [custody] });
     return Effect.gen(function* () {
-      const { directory, id } = yield* addZai("locked-key");
-      forgetKeyEnvironment(directory);
+      const { id } = yield* addZai("locked-key");
+      yield* dropHeldKey(id);
       custody.locked = "The Keychain is locked.";
       const started = yield* startOn(id, "Hello");
       const detail = yield* settle(
@@ -161,7 +161,7 @@ describe("a turn on an API key account whose key cannot be read", () => {
     const custody = protectedCustody();
     const { layer, starts } = withClaude({ keyCustodies: [custody] });
     return Effect.gen(function* () {
-      const { directory, id } = yield* addZai("locked-key");
+      const { id } = yield* addZai("locked-key");
       const started = yield* startOn(id, "One");
       yield* settle(started.missionId, idleWith(1));
       yield* call({
@@ -169,7 +169,7 @@ describe("a turn on an API key account whose key cannot be read", () => {
         backups: [{ accountId: null, effort: "low", harness: "claude", model: "opus" }],
         threadId: started.threadId,
       });
-      forgetKeyEnvironment(directory);
+      yield* dropHeldKey(id);
       custody.locked = "The Keychain is locked.";
       yield* sendTo(started.threadId, "Two");
       const detail = yield* settle(

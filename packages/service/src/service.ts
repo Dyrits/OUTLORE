@@ -39,6 +39,7 @@ import { makeService } from "./serviceHandler.ts";
 import { Service } from "./serviceTag.ts";
 import { type HostUpdater, hostUpdateLayer, noHostUpdaterLayer } from "./update/index.ts";
 import { type KeyCustody, vaultLayer } from "./vault/index.ts";
+import { heldAccountKeysLayer } from "./work/heldAccountKeys.ts";
 import {
   AccountsRoot,
   AttachmentsRoot,
@@ -140,6 +141,7 @@ export const serviceLayer = (options: ServiceOptions) => {
     Layer.succeed(ScratchRoot, options.scratchRoot),
     Layer.succeed(HomeFolder, options.homeFolder),
     Layer.succeed(AccountsRoot, options.accountsRoot ?? join(dirname(options.filename), "accounts")),
+    heldAccountKeysLayer,
     Layer.succeed(AttachmentsRoot, attachmentsRoot),
   ).pipe(
     Layer.provideMerge(Layer.effectDiscard(seedBrowsableRoots(options.homeFolder))),

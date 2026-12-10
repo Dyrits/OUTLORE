@@ -124,6 +124,13 @@ export type PromptAnswer = {
   readonly text: string;
 };
 
+/** What an API key account adds to a launch (provider-accounts). */
+export type KeyAccountLaunch = {
+  readonly environment: Readonly<Record<string, string>>;
+  /** How many times the key was replaced: a kept process holds the environment it started with, so this restarts it. */
+  readonly version: number;
+};
+
 /** Everything one turn of a thread needs from Outlore. */
 export type TurnRequest = {
   readonly access: ThreadAccess;
@@ -146,6 +153,8 @@ export type TurnRequest = {
   readonly images: ReadonlyArray<ImageAttachment>;
   /** Set for a turn that has no message of its own: the harness woke itself, such as Claude Code when a background command ended, and Outlore runs what it then does as a turn. */
   readonly isBackgroundWake?: boolean;
+  /** Set when the turn runs on an API key account whose key is held; null for a sign-in. */
+  readonly keyAccount: KeyAccountLaunch | null;
   readonly model: ModelChoice;
   /** What changes from turn to turn, such as the budget line, given with the turn's message rather than in the starting context, so a change does not restart the harness; null when there is none. */
   readonly note: string | null;

@@ -9,6 +9,7 @@ import type { AccountsRoot } from "./accountsRoot.ts";
 import type { AttachmentsRoot } from "./attachments.ts";
 import type { BackgroundWork } from "./backgroundWork.ts";
 import type { CommandRunner, Commands } from "./commands.ts";
+import type { HeldAccountKeys } from "./heldAccountKeys.ts";
 import type { PlanLimits } from "./planLimits.ts";
 import type { Threads } from "./threads.ts";
 import type { ScratchRoot } from "./workspaces.ts";
@@ -19,6 +20,7 @@ export type RequestServices =
   | Harness
   | HarnessTools
   | AccountsRoot
+  | HeldAccountKeys
   | ScratchRoot
   | AttachmentsRoot
   | BackgroundWork
