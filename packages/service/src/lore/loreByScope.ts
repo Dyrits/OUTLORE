@@ -22,7 +22,7 @@ export const readOutpostLore = Effect.fnUntraced(function* (workspaceId: string)
     FROM intels WHERE scope = 'Workspace' AND workspace_id = ${workspaceId} ORDER BY id`;
 });
 
-/** The ids of one Outpost's own lore, in the order it was saved. */
+/** The ids of one Outpost's own lore, in the order their rows were last stored. */
 export const listOutpostLoreIds = Effect.fnUntraced(function* (workspaceId: string) {
   const sql = yield* SqlClient.SqlClient;
   const rows = yield* sql<{ id: string }>`

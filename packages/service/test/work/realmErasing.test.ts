@@ -116,7 +116,7 @@ describe("erasing a Realm", () => {
     ),
   );
 
-  it.live("erases that history too when the Realm, holding nothing else, is deleted at once", () =>
+  it.live("erases the history of deleted lore when a Realm holding nothing else is deleted at once", () =>
     withService(
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
