@@ -74,6 +74,12 @@ The fallback chain finds no Ritual for a run errand: 9 tests fail.
 
 `bunx biome check .` exits 0 with 6 warnings and 1 info, the same count recorded for the starting commit in the [review-feedback proof](2026-12-08-review-feedback.md).
 
+## Rebased onto the final base
+
+On 2026-12-10 pull request 36's branch was rewritten onto `main`, with new commits up to `c40b813e`, which is now the starting commit. Its last commit made ending background work re-check quest answers, which closed a new loop back to the lifecycle. Abandonment, which answers nothing, moved to `work/backgroundAbandonment.ts`, which the lifecycle and a runner change import; `work/backgroundEnding.ts` keeps the ending that answers.
+
+Rerun on the rebased end state: `bunx biome check .` (6 warnings, 1 info), `bun run typecheck` (all 7 workspaces) and `bun run test` (644 files passed and 4 skipped, 5,353 tests passed and 28 skipped). The `guard`, `abandon` and `ritual` mutations fail 1, 1 and 9 of 1,136 work tests, and the added cycle fails the check. On `c40b813e` with the cycle test copied in, `finds no cycle between files` fails with 3 groups of 48, 2 and 2 files. The figures above and below this section are from the first base.
+
 ## Reproduction
 
 Rerun on 2026-12-10 by a fresh agent from this file alone, in its own worktrees at `327ca7ed` and the end state: C1, C2, the full suite, the three mutations and Biome gave the stated results. C2's failing group held 29 files.
