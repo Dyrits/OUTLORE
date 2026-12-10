@@ -1,8 +1,8 @@
 # Work in progress
 
-## Architecture audit of 2026-12-09, batch 3 of 9 (0.3.1-Experimental) · 2026-12-10 · Built and tested on `worktree/arch-b3`; waiting for pull request 40 before it is pushed
+## Architecture audit of 2026-12-09, batch 3 of 9 (0.3.1-Experimental) · 2026-12-10 · Built, tested and reviewed; in review as its own pull request
 
-CHG-1006: provider accounts have one module, and the running service holds key environments in place of a process-wide map ([proof](verification/2026-12-10-provider-account.md), proven by tests, live app not run). Starting revision `babb897f` (batch 2's tip).
+CHG-1006: provider accounts have one module, and the running service holds key environments in place of a process-wide map ([proof](verification/2026-12-10-provider-account.md), proven by tests, live app not run). Starting revision `babb897f` (batch 2's tip, merged as pull request 40).
 
 ## Architecture audit of 2026-12-09, batch 2 of 9 (0.3.1-Experimental) · 2026-12-10 · Built and tested; pull request 40 against `main`
 
