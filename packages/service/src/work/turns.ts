@@ -110,12 +110,12 @@ export const saveTurnNotice = (threadId: string, turn: Admitted, text: string) =
     }),
   );
 
-/** Whether the thread reported its result in the given turn. */
-const hasReportedIn = Effect.fnUntraced(function* (threadId: string, turnId: string) {
+/** Whether the thread has reported its result. */
+const hasReported = Effect.fnUntraced(function* (threadId: string) {
   const sql = yield* SqlClient.SqlClient;
   const [row] = yield* sql<{ reportedTurnId: string | null }>`
     SELECT reported_turn_id AS reportedTurnId FROM threads WHERE id = ${threadId}`;
-  return row?.reportedTurnId === turnId;
+  return row?.reportedTurnId !== null && row?.reportedTurnId !== undefined;
 });
 
 /**
@@ -184,7 +184,7 @@ export const completeTurn = Effect.fnUntraced(function* (
   // A settled owner quest posts its latest reply once to its Outpost or Borderlands channel (ADR 0033). An errand that
   // reported in this turn may end it after the quest already replied, so its end checks again; an errand that never
   // reports does not, and stays the accepted risk (realm-workspaces blueprint, Risks).
-  const isAnsweringTurn = kind === "quest" || (kind === "errand" && (yield* hasReportedIn(threadId, turn.turnId)));
+  const isAnsweringTurn = kind === "quest" || (kind === "errand" && (yield* hasReported(threadId)));
   if (!isInterrupted && isAnsweringTurn && scope.kind === "main") {
     let hasMissionBackground = hasThreadBackground;
     if (!hasMissionBackground && backgroundWork._tag === "Some") {

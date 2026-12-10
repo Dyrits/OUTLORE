@@ -242,6 +242,12 @@ export const threadsLayer = Layer.effectContext(
       publish: changes.publish,
       publishTopics: changes.publishTopics,
       removeScratch: (id) => local(removeScratch(join(scratchRoot, id))).pipe(Effect.orDie),
+      retireBackground: (threadIds) => {
+        for (const id of threadIds) {
+          harness.retireBackgroundWork?.(id);
+          backgroundWork.clear(id);
+        }
+      },
       sql,
       ...(connectors._tag === "Some" ? { stopConnectorCalls: connectors.value.stopRevokedCalls } : {}),
       threads: { cancel, wake, wakeMission },

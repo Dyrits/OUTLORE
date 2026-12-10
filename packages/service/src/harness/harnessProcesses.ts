@@ -73,7 +73,7 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
     const entry = entries.get(runKey);
     if (entry === undefined) return;
     entry.isRetired = true;
-    if (entry.turn === null && entry.settling === null) close(runKey);
+    if (entry.turn === null) close(runKey);
   };
   yield* Effect.addFinalizer(() => Effect.sync(() => [...entries.keys()].forEach(close)));
 
@@ -113,7 +113,8 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
     const isKeyChanged =
       existing !== undefined &&
       (request.isBackgroundWake === true ? existing.wakeKey !== wakeKey : existing.key !== key);
-    if (existing !== undefined && (isKeyChanged || existing.connection.hasExited())) close(runKey);
+    if (existing !== undefined && (isKeyChanged || existing.isRetired || existing.connection.hasExited()))
+      close(runKey);
     const kept = entries.get(runKey);
     if (kept !== undefined) {
       if (kept.idleTimer !== null) clearTimeout(kept.idleTimer);
@@ -207,7 +208,7 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
         return interruptedOutcomeOf(sessionId, turn.usage);
       }
       // A steered message not yet taken in would start a turn of its own in this process, which nothing reads: the process closes instead, and the message, still undelivered, starts the next turn (CHG-0039, provisional).
-      if (turn.untaken.size > 0 || entry.isRetired) close(runKey);
+      if (turn.untaken.size > 0 || entry.isRetired || entry.connection.hasExited()) close(runKey);
       else {
         entry.idleTimer = setTimeout(() => close(runKey), holdMillisOf(entry.connection));
         // Admission can only claim the wake after the preceding turn is recorded as ended.
