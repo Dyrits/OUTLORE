@@ -65,3 +65,5 @@ sh documentation/verification/2026-12-10-thread-opening/reproduce.sh
 ## Reproduction
 
 Rerun on 2026-12-10 by a fresh agent from this record, in its own worktree of the end state, with `reproduce.sh`: the ten failing counts, the 9 tests on the starting commit, the type check, the lint counts and the full suite all matched.
+
+Integrated afterwards: rebased onto `1927efce` (pull request 39), with conflicts only in the changelog and work status, and the change numbers moved up by one. The counts above are from before that. On the integrated tip: type check clean, 6 lint warnings and 1 info, 5,366 tests passed, 28 skipped.
