@@ -5,11 +5,12 @@ import type { Changes, Harness, ServiceFailure } from "../core/index.ts";
 import type { HarnessTools } from "../harness/index.ts";
 import type { makeHostControl, RemoteConfig } from "../remote/index.ts";
 import type { VaultFolder } from "../vault/index.ts";
+import type { AccountsRoot } from "./accountsRoot.ts";
 import type { AttachmentsRoot } from "./attachments.ts";
 import type { BackgroundWork } from "./backgroundWork.ts";
 import type { CommandRunner, Commands } from "./commands.ts";
 import type { PlanLimits } from "./planLimits.ts";
-import type { AccountsRoot, Threads } from "./threads.ts";
+import type { Threads } from "./threads.ts";
 import type { ScratchRoot } from "./workspaces.ts";
 
 /** Services every owner request receives once at the router boundary. */

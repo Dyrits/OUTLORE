@@ -217,6 +217,3 @@ export const ownerOutcomeOf = (missionId: string, outcome: JournalOutcome) =>
         }),
       ),
   });
-
-// Kept for tree.ts, which another change owns; it will import openerContext.ts directly.
-export { openerMessagesOf, openerTailOf } from "./openerContext.ts";

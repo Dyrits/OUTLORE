@@ -8,10 +8,9 @@ import { forgetOutcomesOf } from "./commandOutcomes.ts";
 import { Commands } from "./commands.ts";
 import { listCompanionThreadIds } from "./companionThreads.ts";
 import { changed, type WithFollowUps } from "./followUps.ts";
-import { refuseGuildmaster } from "./guildmasterPlace.ts";
 import { haltThreads, releaseResolvedChatter } from "./lifecycle.ts";
 import { deleteQuestRequestsAndAnswers } from "./questRequestsStore.ts";
-import { isCompanionThread, isNotBeingDeletedOf } from "./questVisibility.ts";
+import { isCompanionThread, isNotBeingDeletedOf, refuseGuildmaster } from "./questVisibility.ts";
 
 const readSubtree = Effect.fn("readSubtree")(function* (threadId: string, shouldAllowChronicler = false) {
   const sql = yield* SqlClient.SqlClient;

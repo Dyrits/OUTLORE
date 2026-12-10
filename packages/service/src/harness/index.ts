@@ -46,7 +46,8 @@ export { liveHarnessToolsLayer } from "./liveHarnessTools.ts";
 export { type MuseOptions, makeMuseHarness } from "./muse.ts";
 export { readMuseSignIn } from "./museAccount.ts";
 export { listOpenCodeEfforts, makeOpenCodeHarness, type OpenCodeOptions } from "./opencode.ts";
-export { makePiHarness, type PiOptions, type PiProvider } from "./pi.ts";
+export { makePiHarness, type PiOptions } from "./pi.ts";
+export type { PiProvider } from "./piModels.ts";
 export { probePiModels } from "./piRpc.ts";
 export {
   checkAccount,

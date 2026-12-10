@@ -5,7 +5,7 @@ import { refuseWaitingImages } from "./admission.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { changeThreadRunner } from "./handover.ts";
 import { isNotBeingDeletedOf } from "./questVisibility.ts";
-import { readRows } from "./ritualStore.ts";
+import { readRows } from "./ritualRows.ts";
 
 // The fallback chain (thread-handover): the ordered Companions a thread hands over to when a turn fails. A thread has
 // one chain at a time, from one of two sources that store it differently: a thread's own backup Companions

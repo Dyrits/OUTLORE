@@ -6,11 +6,10 @@ import { Commands } from "./commands.ts";
 import { eraseEmptyQuest } from "./deleting.ts";
 import { emptyQuestCondition } from "./emptyQuest.ts";
 import { changed, unchanged } from "./followUps.ts";
-import { refuseGuildmaster } from "./guildmasterPlace.ts";
 import { updateJournal } from "./journal.ts";
 import { haltThreads, isAtWorkOf } from "./lifecycle.ts";
 import { requireActiveQuestOutpost } from "./outpostAccess.ts";
-import { isNotBeingDeletedOf, isQuestStandingOf } from "./questVisibility.ts";
+import { isNotBeingDeletedOf, isQuestStandingOf, refuseGuildmaster } from "./questVisibility.ts";
 import { timedSweep } from "./timedSweep.ts";
 
 /** The journal entry for each way a mission ends or continues (mission-journal, When a mission ends). */

@@ -22,12 +22,12 @@ import {
   readAccount,
   trimmedLabel,
 } from "./accountKeys.ts";
+import { AccountsRoot } from "./accountsRoot.ts";
 import { keyAccountModelsOf, keySignInOf } from "./keyAccounts.ts";
 import { isNotBeingDeletedOf, isQuestStandingOf } from "./questVisibility.ts";
 import type { TerminalScope } from "./terminalHost.ts";
 import type { ConversationTerminals } from "./terminalSessions.ts";
 import { openCommandTerminal } from "./terminals.ts";
-import { AccountsRoot } from "./threads.ts";
 
 // Provider accounts (provider-accounts): each harness's own sign-in on this computer, and accounts the owner
 // adds, each with its own folder where the harness keeps that account's sign-in and sessions.

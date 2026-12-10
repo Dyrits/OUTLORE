@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
-import { piModelPartsOf, piModelsOf } from "../../src/harness/pi.ts";
+import { piModelPartsOf, piModelsOf } from "../../src/harness/piModels.ts";
 import { probePiModels } from "../../src/harness/piRpc.ts";
 
 describe("listing Pi provider models", () => {

@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Architecture review for Outlore, 2026-12-09</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+
+mermaid.initialize({ securityLevel: "loose", startOnLoad: true, theme: "neutral" });
+</script>
+<style>
+.seam { stroke-dasharray: 4 4; }
+.leak { stroke: #dc2626; }
+.deep { background: linear-gradient(135deg, #0f172a, #1e293b); }
+pre.mermaid { font-size: 12px; }
+</style>
+</head>
+<body class="bg-stone-50 text-slate-900 font-sans">
+<main class="max-w-6xl mx-auto px-6 py-12 space-y-12">
+<header>
+<h1 class="font-serif text-3xl font-semibold">Outlore · architecture review · 2026-12-09 · whole codebase</h1>
+<p class="text-sm text-slate-600 mt-2">Scope: the whole repository, weighted by commits since 2026-12-01 (hot spots: app <span class="font-mono">shell/</span>, service <span class="font-mono">work/</span>, realms, theme). Base: PR 36's branch (<span class="font-mono">claude/review-fixes-1796828244</span> @ 327ca7ed) in worktree <span class="font-mono">.worktrees/arch-audit</span>. Three read-only explorers covered the app shell, the service, and everything else; the runtime import graph (type-only imports excluded) was computed by script. Read first: conventions, glossary, the decision records of each area, the 2026-12-01 audit.</p>
+<div class="flex flex-wrap gap-4 text-xs text-slate-600 mt-4">
+<span><span class="inline-block w-4 h-3 border border-slate-400 align-middle"></span> solid box = module</span>
+<span><span class="inline-block w-6 border-t-2 border-dashed border-slate-500 align-middle"></span> dashed line = seam</span>
+<span><span class="inline-block w-6 border-t-2 border-red-600 align-middle"></span> red = leakage</span>
+<span><span class="inline-block w-4 h-3 bg-slate-900 align-middle"></span> thick dark box = deep module</span></div>
+<div class="mt-4 text-sm"><span class="font-semibold">Measured on this tree.</span> Runtime cycles: <span class="font-mono">service/work</span> 32 files, <span class="font-mono">app/editors</span> 5 files, 3 smaller; folder rings <span class="font-mono">work↔connectors</span>, <span class="font-mono">phone↔foundation</span>, <span class="font-mono">shell↔columns</span>, <span class="font-mono">shell↔realmSidebar</span>; contracts none. Files over the 256-line soft limit (generated ones excluded): 25; one is over the hard limit of 512, <span class="font-mono">quests/questPanel.tsx</span>. Most of the large ones are symptoms of a missing module and are tied to candidates 4, 5, 6, 7, 8 and 14.</div>
+</header>
+
+<section class="rounded-xl border border-slate-200 bg-white p-5">
+<h2 class="font-serif text-lg font-semibold mb-2">Candidates</h2>
+<ol class="space-y-1"><li><a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c1">1. Dissolve the 32-file work/ cycle by moving three misplaced things</a> <span class="text-xs px-1.5 rounded border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span></li><li><a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c2">2. Make a message&#x27;s wake part of recording it, and let follow-ups compose</a> <span class="text-xs px-1.5 rounded border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span></li><li><a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c3">3. One provider account module: identity, label, key state, launch environment</a> <span class="text-xs px-1.5 rounded border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span></li><li><a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c4">4. One module resolves, checks and records a new thread</a> <span class="text-xs px-1.5 rounded border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span></li><li><a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c5">5. Window composition: one module decides which layers are mounted, shown or parked</a> <span class="text-xs px-1.5 rounded border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span></li><li><a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c6">6. One window-geometry answer: width classes and where the sidebar stands</a> <span class="text-xs px-1.5 rounded border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span></li><li><a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c7">7. Per-Outpost &quot;what was open&quot; memory as one module shared by wide, narrow and Quick open</a> <span class="text-xs px-1.5 rounded border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span></li><li><a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c8">8. One module for choosing and editing a Companion chain, and the ring behind it goes</a> <span class="text-xs px-1.5 rounded border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span></li><li><a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c9">9. &quot;Where the app runs&quot; decided once</a> <span class="text-xs px-1.5 rounded border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span></li><li><a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c10">10. &quot;What needs the owner&quot; is spelled twice</a> <span class="text-xs px-1.5 rounded border bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span></li><li><a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c11">11. Break the work/ ↔ connectors/ ring and let lore and connectors erase their own scope</a> <span class="text-xs px-1.5 rounded border bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span></li><li><a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c12">12. A write seam for owner actions: pending, error and stale answer</a> <span class="text-xs px-1.5 rounded border bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span></li><li><a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c13">13. Navigation is still drilled, and starting a Quest is composed by hand in five places</a> <span class="text-xs px-1.5 rounded border bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span></li><li><a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c14">14. Terminal and host-connection sessions: state machines living in components</a> <span class="text-xs px-1.5 rounded border bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span></li><li><a class="underline decoration-slate-300 hover:decoration-slate-900" href="#c15">15. The desktop shell reaches into the app and contracts by relative path</a> <span class="text-xs px-1.5 rounded border bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span></li></ol>
+<p class="text-sm mt-2 text-slate-600">Also noted, smaller: see the table after candidate 15.</p>
+</section>
+
+<section class="rounded-xl border border-slate-200 bg-white p-5">
+<h2 class="font-serif text-lg font-semibold mb-2">Previous audits: status now</h2>
+<ul class="space-y-1"><li class="text-sm"><span class="font-semibold">Thread status module (12-01 #1):</span> delivered: threadStatus.ts, canRetry at :131; residual state strings in candidate 10</li><li class="text-sm"><span class="font-semibold">Thread kind module (12-01 #2):</span> delivered: threadKind.ts, imported by 12 files</li><li class="text-sm"><span class="font-semibold">Fallback chain (#8):</span> delivered; its import of ritualStore is one of the cycle edges in candidate 1</li><li class="text-sm"><span class="font-semibold">Harness containment (#5):</span> partly: one-harness branches in work/ down to vaultHandlers.ts:108-110; the Vault probe covers every harness name; containmentOf still an optional adapter method (not re-verified)</li><li class="text-sm"><span class="font-semibold">Provider account module (#4):</span> open and worse: candidate 3</li><li class="text-sm"><span class="font-semibold">Thread opening (#7):</span> open: candidate 4</li><li class="text-sm"><span class="font-semibold">Inbox wake declaration (C1):</span> partly: 83 sites in 30 files, up from 74 in 26: candidate 2</li><li class="text-sm"><span class="font-semibold">Window composition (P4) · Island frame (P3) · Row anatomy (P5) · navigation seam:</span> P4 still applies: candidate 5; P3 reduced: Also noted; P5 partly done (ListRow has one real user); navigation worse: candidate 13</li></ul>
+</section>
+
+<section class="space-y-10" id="candidates" >
+<article class="rounded-xl border border-slate-200 bg-white/60 p-6 shadow-sm" id="c1" >
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="font-serif text-slate-400 text-2xl">1</span>
+<h2 class="font-serif text-xl font-semibold">Dissolve the 32-file work/ cycle by moving three misplaced things</h2></div>
+<div class="flex flex-wrap gap-2 mb-3">
+<span class="text-xs px-2 py-0.5 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span>
+<span class="text-xs px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-600">in-process</span></div>
+<ul class="font-mono text-xs text-slate-600 space-y-0.5 mb-4 list-disc pl-5"><li>service/src/work/threads.ts:61 (AccountsRoot)</li><li>work/{accounts,keyAccounts,suggestions,suggestionForward,vision}.ts (the five spokes)</li><li>work/fallbackChain.ts:8 -&gt; ritualStore.ts</li><li>work/missions.ts:21 -&gt; titles.ts:4 -&gt; guildmasterPlace.ts:103</li><li>work/lifecycle.ts:16 -&gt; relaxation.ts -&gt; backgroundWork.ts</li><li>work/journal.ts:222 -&gt; openerContext.ts</li></ul>
+<div class="grid md:grid-cols-2 gap-4 mb-4">
+<div><div class="text-[11px] uppercase tracking-wider text-red-700 mb-1">Before</div><div class="rounded-lg border border-slate-200 bg-white p-3 overflow-x-auto "><pre class="mermaid">
+flowchart LR
+  T["threads.ts<br/>hub + AccountsRoot tag"]:::hub
+  A[accounts] -.->|"tag only"| T
+  K[keyAccounts] -.-> T
+  S[suggestions] -.-> T
+  SF[suggestionForward] -.-> T
+  V[vision] -.-> T
+  T --> TR[turnRunner]
+  T --> R[rituals]
+  T --> SG[suggestions]
+  TR --> A
+  R --> FC[fallbackChain]
+  FC -.->|"readRows"| RS[ritualStore]
+  M[missions] -.->|"newQuestTitle"| TI[titles]
+  TI -.->|"refuseGuildmaster"| GP[guildmasterPlace]
+  GP --> M
+  classDef hub stroke:#dc2626,stroke-width:3px;
+</pre></div></div>
+<div><div class="text-[11px] uppercase tracking-wider text-emerald-700 mb-1">After</div><div class="rounded-lg border border-slate-200 bg-white p-3 overflow-x-auto "><pre class="mermaid">
+flowchart LR
+  L["leaf: roots + tags<br/>AccountsRoot beside AttachmentsRoot"]:::deep
+  RR["leaf: Ritual reads"]:::deep
+  QT["leaf: quest title + Chronicler guard<br/>beside questVisibility"]:::deep
+  T[threads] --> L
+  A[accounts] --> L
+  K[keyAccounts] --> L
+  FC[fallbackChain] --> RR
+  RS[ritualStore] --> RR
+  M[missions] --> QT
+  TI[titles] --> QT
+  GP[guildmasterPlace] --> QT
+  classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div></div></div>
+<p class="text-sm mb-1"><span class="font-semibold">Problem.</span> 32 files form one strongly connected cycle, and it is hub-and-spokes rather than real recursion: five spokes import only a one-line AccountsRoot tag from the Threads layer, and two more small families close the rest. Removing 7 import edges leaves no cycle (verified on the import graph).</p>
+<p class="text-sm mb-2"><span class="font-semibold">Solution.</span> Give the roots, the Ritual reads and the quest-title/Chronicler guard a leaf home each, then add a cycle check so work/ cannot ring again. Same fix for the 2-file cycles lifecycle/relaxation/backgroundWork, journal/openerContext and pi/piRpc (a re-export that points back up).</p>
+<ul class="list-disc pl-5 text-slate-700"><li class="text-sm">locality: Threads layer stops being the hub</li><li class="text-sm">7 edges, zero behavior change</li><li class="text-sm">load order stops being luck</li><li class="text-sm">enables splitting 407-line tree.ts</li></ul><div class="mt-3 rounded border border-amber-300 bg-amber-50 text-amber-900 text-sm px-3 py-2">architecture.md:74 knowingly parks `work/` as a ring &quot;until its own seams are settled&quot;. These seams are small and now named; the paragraph can be rewritten after.</div></article>
+<article class="rounded-xl border border-slate-200 bg-white/60 p-6 shadow-sm" id="c2" >
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="font-serif text-slate-400 text-2xl">2</span>
+<h2 class="font-serif text-xl font-semibold">Make a message&#x27;s wake part of recording it, and let follow-ups compose</h2></div>
+<div class="flex flex-wrap gap-2 mb-3">
+<span class="text-xs px-2 py-0.5 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span>
+<span class="text-xs px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-600">in-process + local-substitutable (SQLite)</span></div>
+<ul class="font-mono text-xs text-slate-600 space-y-0.5 mb-4 list-disc pl-5"><li>service/src/work/messaging.ts:134 (decides the wake)</li><li>work/tree.ts:214,258 · suggestions.ts:133,214,230 · questsHandlers.ts:186</li><li>work/ending.ts:151 · outpostLifecycle.ts:139,150 · realmLifecycle.ts:56,70 · deleting.ts:239,249</li><li>work/turns.ts:229-235 · messagesHandlers.ts:82 (the Set merge, spelled twice)</li><li>work/commands.ts:5-6 (the promise &quot;no caller can forget a wake&quot;)</li></ul>
+<div class="grid md:grid-cols-2 gap-4 mb-4">
+<div><div class="text-[11px] uppercase tracking-wider text-red-700 mb-1">Before</div><div class="rounded-lg border border-slate-200 bg-white p-4">
+<div class="text-[11px] uppercase tracking-wider text-slate-500 mb-2">`threadsToWake` threaded by hand</div>
+<div><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">83 sites / 30 files (was 74 / 26)</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">~30 insert*Message callers return it</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">destructure + rethread x6</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">hand-merged follow-ups x9</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">[...new Set([...a,...b])] x2</span></div>
+<div class="mt-2 text-[11px] text-red-700">commands.ts promises no caller can forget a wake; today that holds only if every caller threads the list right.</div></div></div>
+<div><div class="text-[11px] uppercase tracking-wider text-emerald-700 mb-1">After</div><div class="rounded-lg border border-slate-200 bg-white p-4">
+<div class="mb-2"><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">tree</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">suggestions</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">ending</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">realmLifecycle</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">deleting</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">turns</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">…</span></div>
+<div class="text-center text-slate-400 text-xs leading-none mb-1">&#9660; one interface</div>
+<div class="deep rounded-lg border-4 border-slate-900 p-3 text-white">
+<div class="text-xs uppercase tracking-wider font-semibold mb-2">Recording a message</div>
+<div class="opacity-60"><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">decide wake</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">register with running command</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">compose nested follow-ups</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">dedupe</span></div></div>
+<div class="mt-2 text-[11px] text-emerald-700">Callers stop returning wake lists.</div></div></div></div>
+<p class="text-sm mb-1"><span class="font-semibold">Problem.</span> The wake is decided in messaging.ts but handed back by return value through about 30 callers, 83 mentions in 30 files, up from 74 in 26 at the last audit. Follow-ups of nested operations are merged by hand in nine places.</p>
+<p class="text-sm mb-2"><span class="font-semibold">Solution.</span> Recording a message registers its wake with the command that runs it, and the follow-ups of nested operations compose. Callers return values, not wake lists.</p>
+<ul class="list-disc pl-5 text-slate-700"><li class="text-sm">locality: the wake rule lives once</li><li class="text-sm">leverage: one interface, ~30 callers</li><li class="text-sm">forgotten-wake class disappears</li><li class="text-sm">tests: one table at the seam</li></ul><div class="mt-3 rounded border border-slate-200 bg-slate-50 text-slate-700 text-sm px-3 py-2">No shipped bug found in this branch&#x27;s history; this is a drift risk that keeps growing, listed as partly done (C1) in the 12-01 audit.</div></article>
+<article class="rounded-xl border border-slate-200 bg-white/60 p-6 shadow-sm" id="c3" >
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="font-serif text-slate-400 text-2xl">3</span>
+<h2 class="font-serif text-xl font-semibold">One provider account module: identity, label, key state, launch environment</h2></div>
+<div class="flex flex-wrap gap-2 mb-3">
+<span class="text-xs px-2 py-0.5 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span>
+<span class="text-xs px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-600">local-substitutable (Vault fake)</span></div>
+<ul class="font-mono text-xs text-slate-600 space-y-0.5 mb-4 list-disc pl-5"><li>service/src/work/{budgetScopes.ts:60,missionDetail.ts:80,companionThreads.ts:30,handover.ts:127,usageRows.ts:69,accounts.ts:44}</li><li>service/src/remote/hostIdentity.ts:83 (ownAccountLabelOf, imported by 6 work files)</li><li>harness/accountKeys.ts:8,10 (process-global Map) ← work/accountKeys.ts:99,102 · accounts.ts:213 · keyAccounts.ts:98</li><li>accountEnvironmentOf: 19 sites / 14 files (was 17 / 13)</li><li>work/vision.ts:26 · suggestions.ts:139 (AccountsRoot + HarnessTools provided by hand)</li></ul>
+<div class="grid md:grid-cols-2 gap-4 mb-4">
+<div><div class="text-[11px] uppercase tracking-wider text-red-700 mb-1">Before</div><div class="rounded-lg border border-slate-200 bg-white p-3 overflow-x-auto "><pre class="mermaid">
+flowchart LR
+  U[usageRows] -.-> L{{"label of an account"}}
+  B[budgetScopes] -.->|"Removed account"| L
+  MD[missionDetail] -.->|"Removed account"| L
+  C[companionThreads] -.->|"harness label"| L
+  H[handover] -.->|"no label"| L
+  A[accounts] -.-> L
+  W["work/accountKeys"] -.->|writes| G[("harness/accountKeys<br/>process-global Map")]
+  G -.->|reads| CL[harness/claude]
+  W -.->|"also SQL key_provider"| D[(SQLite)]
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class L,G leak
+</pre></div></div>
+<div><div class="text-[11px] uppercase tracking-wider text-emerald-700 mb-1">After</div><div class="rounded-lg border border-slate-200 bg-white p-4">
+<div class="mb-2"><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">usage</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">budgets</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">mission detail</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">Companions</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">handover</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">claude harness</span></div>
+<div class="text-center text-slate-400 text-xs leading-none mb-1">&#9660; one interface</div>
+<div class="deep rounded-lg border-4 border-slate-900 p-3 text-white">
+<div class="text-xs uppercase tracking-wider font-semibold mb-2">Provider account module</div>
+<div class="opacity-60"><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">identity</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">label + removed-account fallback</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">key state (Vault)</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">launch environment</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">own sign-in name</span></div></div>
+<div class="mt-2 text-[11px] text-emerald-700">One answer to &quot;which account, called what, with which key&quot;.</div></div></div></div>
+<p class="text-sm mb-1"><span class="font-semibold">Problem.</span> &quot;What is this account called&quot; is spelled six times with two different fallbacks for a removed account; key state lives both in a process-global Map and in SQL; the own-sign-in name sits in remote/ and is imported by six work/ files.</p>
+<p class="text-sm mb-2"><span class="font-semibold">Solution.</span> One module resolves an account&#x27;s identity, label, key state and launch environment; callers stop re-deriving it and the process-global Map goes.</p>
+<ul class="list-disc pl-5 text-slate-700"><li class="text-sm">locality: removed-account rule once</li><li class="text-sm">leverage: 19 environment call sites</li><li class="text-sm">Vault fake tests the whole</li><li class="text-sm">no work → remote account seam</li></ul><div class="mt-3 rounded border border-amber-300 bg-amber-50 text-amber-900 text-sm px-3 py-2">ADR 0011, 0022 and 0029 (accounts as harness folders, the Vault, API-key accounts) stand: this changes where the answer lives, not who holds the key. Carried from the 12-01 audit as #4 (open, worse).</div></article>
+<article class="rounded-xl border border-slate-200 bg-white/60 p-6 shadow-sm" id="c4" >
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="font-serif text-slate-400 text-2xl">4</span>
+<h2 class="font-serif text-xl font-semibold">One module resolves, checks and records a new thread</h2></div>
+<div class="flex flex-wrap gap-2 mb-3">
+<span class="text-xs px-2 py-0.5 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span>
+<span class="text-xs px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-600">local-substitutable (SQLite)</span></div>
+<ul class="font-mono text-xs text-slate-600 space-y-0.5 mb-4 list-disc pl-5"><li>service/src/work/tree.ts:126 · missions.ts:139 · companionThreads.ts:77 (INSERT INTO threads x3)</li><li>replies.ts:121 · suggestionOutcomes.ts:46,117-125 (patching after insertQuest)</li><li>anchor_message_id written at 8 sites / 5 files</li><li>work/admission.ts:23-25 vs tree.ts:112 (runner predicted vs recorded)</li><li>work/questsHandlers.ts:152-166 (re-derives the Realm Companion outside the transaction)</li><li>suggestions.ts:121-124 ≈ suggestionOutcomes.ts:122-124</li></ul>
+<div class="grid md:grid-cols-2 gap-4 mb-4">
+<div><div class="text-[11px] uppercase tracking-wider text-red-700 mb-1">Before</div><div class="rounded-lg border border-slate-200 bg-white p-3 overflow-x-auto "><pre class="mermaid">
+sequenceDiagram
+  participant H as handler
+  participant AD as admission
+  participant IQ as insertQuest
+  participant P as patches
+  H->>AD: predict runner, Realm Companion
+  AD-->>H: checked runner
+  H->>IQ: INSERT (picks runner again)
+  IQ-->>H: quest
+  H->>P: set opened_by_guildmaster
+  H->>P: copy backups + permission_mode
+  H->>P: write anchor_message_id
+</pre></div></div>
+<div><div class="text-[11px] uppercase tracking-wider text-emerald-700 mb-1">After</div><div class="rounded-lg border border-slate-200 bg-white p-3 overflow-x-auto "><pre class="mermaid">
+sequenceDiagram
+  participant H as handler
+  participant O as Thread opening module
+  H->>O: what differs
+  Note over O: resolve, check, record,<br/>patch anchors, return wake
+  O-->>H: thread + wake
+</pre></div></div></div>
+<p class="text-sm mb-1"><span class="font-semibold">Problem.</span> insertQuest is reached from six places and each then patches the row; admission predicts the runner that recording later picks (they already differ on effort, harmless today); tree.ts is 407 lines.</p>
+<p class="text-sm mb-2"><span class="font-semibold">Solution.</span> One module resolves, checks and records a new thread and returns its wake; callers pass only what differs, and the checked runner is the recorded runner.</p>
+<ul class="list-disc pl-5 text-slate-700"><li class="text-sm">locality: runner chosen once</li><li class="text-sm">tree.ts loses its second job</li><li class="text-sm">patch sites 8 → 1</li><li class="text-sm">tests hit one interface</li></ul><div class="mt-3 rounded border border-amber-300 bg-amber-50 text-amber-900 text-sm px-3 py-2">ADR 0030 and 0033 (channel-opened Quests) checked: no conflict. This is #7 of the 12-01 audit, still open.</div></article>
+<article class="rounded-xl border border-slate-200 bg-white/60 p-6 shadow-sm" id="c5" >
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="font-serif text-slate-400 text-2xl">5</span>
+<h2 class="font-serif text-xl font-semibold">Window composition: one module decides which layers are mounted, shown or parked</h2></div>
+<div class="flex flex-wrap gap-2 mb-3">
+<span class="text-xs px-2 py-0.5 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span>
+<span class="text-xs px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-600">in-process</span></div>
+<ul class="font-mono text-xs text-slate-600 space-y-0.5 mb-4 list-disc pl-5"><li>app/src/shell/appScreen.tsx:67-110, 243-246 (296 lines)</li><li>shell/narrowAppScreen.tsx · wideShell.tsx:91-95,164 · phoneShell.ts · shell.tsx · narrowShell.tsx</li><li>App.tsx:120,123,224 · shell/location.ts:123 · shell/windowView.ts:16 (&quot;Workshop open&quot; x5)</li><li>phoneShell.ts: phoneShellOf / phoneBackOf / barCoversOf (layer order x3)</li></ul>
+<div class="grid md:grid-cols-2 gap-4 mb-4">
+<div><div class="text-[11px] uppercase tracking-wider text-red-700 mb-1">Before</div><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="border-l-4 border-red-400 bg-red-50 text-red-900 h-9 px-3 flex items-center text-[11px] uppercase tracking-wider mb-1 rounded-r">Ritual form cover rule — 25 lines / 6 files</div><div class="border-l-4 border-red-400 bg-red-50 text-red-900 h-9 px-3 flex items-center text-[11px] uppercase tracking-wider mb-1 rounded-r">&quot;Workshop open&quot; place===Settings &amp;&amp; openMission===null — x5</div><div class="border-l-4 border-red-400 bg-red-50 text-red-900 h-9 px-3 flex items-center text-[11px] uppercase tracking-wider mb-1 rounded-r">phoneShellOf · phoneBackOf · barCoversOf — order spelled x3</div><div class="border-l-4 border-red-400 bg-red-50 text-red-900 h-9 px-3 flex items-center text-[11px] uppercase tracking-wider mb-1 rounded-r">display:none parking in appScreen + narrowAppScreen — 17 mentions</div><div class="border-l-4 border-red-400 bg-red-50 text-red-900 h-9 px-3 flex items-center text-[11px] uppercase tracking-wider mb-1 rounded-r">windowViewOf copies 16 Location fields</div></div></div>
+<div><div class="text-[11px] uppercase tracking-wider text-emerald-700 mb-1">After</div><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="border-l-4 border-slate-900 bg-slate-900 text-white h-20 px-3 flex items-center text-[11px] uppercase tracking-wider mb-1 rounded-r">Window composition: Location + window mode → layers (mounted · shown · parked · bar · back target)</div></div></div></div>
+<p class="text-sm mb-1"><span class="font-semibold">Problem.</span> The pure helpers exist and are tested, but the bugs live in how each screen composes layers; adding the Ritual form&#x27;s cover touched 6 files. appScreen, narrowAppScreen, shell, wideShell, narrowShell have no test.</p>
+<p class="text-sm mb-2"><span class="font-semibold">Solution.</span> One module takes the Location and the window mode and returns the layers; the wide and narrow screens only map layers to elements, and the Chronicle jump hand-off state machine leaves the component.</p>
+<ul class="list-disc pl-5 text-slate-700"><li class="text-sm">locality: a new covering screen is one row</li><li class="text-sm">appScreen.tsx shrinks under 256</li><li class="text-sm">layers testable in plain Node</li><li class="text-sm">drops 17 parking mentions</li></ul><div class="mt-3 rounded border border-slate-200 bg-slate-50 text-slate-700 text-sm px-3 py-2">Carried from the 12-01 audit as P4 (still applies, now with counts).</div></article>
+<article class="rounded-xl border border-slate-200 bg-white/60 p-6 shadow-sm" id="c6" >
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="font-serif text-slate-400 text-2xl">6</span>
+<h2 class="font-serif text-xl font-semibold">One window-geometry answer: width classes and where the sidebar stands</h2></div>
+<div class="flex flex-wrap gap-2 mb-3">
+<span class="text-xs px-2 py-0.5 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span>
+<span class="text-xs px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-600">in-process</span></div>
+<ul class="font-mono text-xs text-slate-600 space-y-0.5 mb-4 list-disc pl-5"><li>app/src/shell/shell.tsx:15 · columns/columnPlan.ts:16,138 · conversation/conversation.tsx:52 (820 x3)</li><li>columnPlan.ts:138 · wideShell.tsx:82 · sidebarHotkeyRules.ts:17 (1400 x3)</li><li>sidebarMode.ts · columnHostRules.ts · columnPlan.ts (columnPlanOf + shellSidebarOf) · sidebarHotkeyRules.ts · wideShell.tsx:76-88,148,160</li><li>appScreen.tsx:142 vs shell.tsx:42 / wideShell.tsx:96 (`hasPanes`, two meanings)</li></ul>
+<div class="grid md:grid-cols-2 gap-4 mb-4">
+<div><div class="text-[11px] uppercase tracking-wider text-red-700 mb-1">Before</div><div class="rounded-lg border border-slate-200 bg-white p-4">
+<div class="text-[11px] uppercase tracking-wider text-slate-500 mb-2">where does the sidebar stand?</div>
+<div><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">sidebarPlacementOf</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">isSidebarDockedOf</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">columnPlanOf</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">shellSidebarOf (fake inputs: isErrandPanelOpen: true)</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">sidebarHotkeyRules</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">wideShell hasLeftRail / isTucked / isOverlay</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">820 ×3</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">1400 ×3</span></div>
+<div class="mt-2 text-[11px] text-red-700">wideShell holds two answers to &quot;is the rail in the frame&quot;; nothing enforces that they agree.</div></div></div>
+<div><div class="text-[11px] uppercase tracking-wider text-emerald-700 mb-1">After</div><div class="rounded-lg border border-slate-200 bg-white p-4">
+<div class="mb-2"><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">shell</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">wideShell</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">narrowShell</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">hotkeys</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">conversation</span></div>
+<div class="text-center text-slate-400 text-xs leading-none mb-1">&#9660; one interface</div>
+<div class="deep rounded-lg border-4 border-slate-900 p-3 text-white">
+<div class="text-xs uppercase tracking-wider font-semibold mb-2">Window geometry</div>
+<div class="opacity-60"><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">width classes 820 / 1400</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">sidebar: floating | pinned | docked | hidden</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">rail width · gap · columns</span></div></div>
+<div class="mt-2 text-[11px] text-emerald-700">Each shell and the hotkey read one record.</div></div></div></div>
+<p class="text-sm mb-1"><span class="font-semibold">Problem.</span> The sidebar&#x27;s stance is decided in six places that are each tested alone; shellSidebarOf calls the full column plan with made-up inputs to get a partial answer; the breakpoints are literals in three files.</p>
+<p class="text-sm mb-2"><span class="font-semibold">Solution.</span> One module owns the width classes and returns the mode, the sidebar stance, rail width, gap and columns; the shells and the hotkey read it.</p>
+<ul class="list-disc pl-5 text-slate-700"><li class="text-sm">locality: one place for a breakpoint</li><li class="text-sm">leverage: 6 deciders → 1</li><li class="text-sm">wideShell.tsx loses ~40 lines</li><li class="text-sm">table test: width × sidebar</li></ul></article>
+<article class="rounded-xl border border-slate-200 bg-white/60 p-6 shadow-sm" id="c7" >
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="font-serif text-slate-400 text-2xl">7</span>
+<h2 class="font-serif text-xl font-semibold">Per-Outpost &quot;what was open&quot; memory as one module shared by wide, narrow and Quick open</h2></div>
+<div class="flex flex-wrap gap-2 mb-3">
+<span class="text-xs px-2 py-0.5 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span>
+<span class="text-xs px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-600">local-substitutable (DeviceStorage + in-memory fake)</span></div>
+<ul class="font-mono text-xs text-slate-600 space-y-0.5 mb-4 list-disc pl-5"><li>app/src/shell/columns/columnMemory.ts:121-130 vs shell/usePhoneViews.ts:103-111 (same `errandByQuest`, two rules)</li><li>shell/columns/useColumnMemory.ts (291 lines, 14 inputs, 8 effects, 12 refs)</li><li>shell/useRealmLocations.ts</li><li>recordRecentQuest called from useColumnMemory:221 · usePhoneViews:120 · desktopQuickOpen.tsx:130</li><li>9 JSON.parse + validate + write sites (outpostViews, lastOutpost, columnShares, statusChoices, railStorage …)</li></ul>
+<div class="grid md:grid-cols-2 gap-4 mb-4">
+<div><div class="text-[11px] uppercase tracking-wider text-red-700 mb-1">Before</div><div class="rounded-lg border border-slate-200 bg-white p-3 overflow-x-auto "><pre class="mermaid">
+flowchart LR
+  L[("Location + counters<br/>openCount, errandOpenCount")] --> W["useColumnMemory<br/>8 effects"]
+  L --> P["usePhoneViews<br/>3 effects"]
+  L --> R[useRealmLocations]
+  W -->|"quest w/o errand: KEEP last errand"| S[("errandByQuest")]
+  P -->|"showing the quest: DELETE entry"| S
+  W -.-> RQ[recordRecentQuest]
+  P -.-> RQ
+  QO[desktopQuickOpen] -.-> RQ
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class S leak
+</pre></div></div>
+<div><div class="text-[11px] uppercase tracking-wider text-emerald-700 mb-1">After</div><div class="rounded-lg border border-slate-200 bg-white p-4">
+<div class="mb-2"><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">wide shell adapter</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">narrow shell adapter</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">Quick open</span></div>
+<div class="text-center text-slate-400 text-xs leading-none mb-1">&#9660; one interface</div>
+<div class="deep rounded-lg border-4 border-slate-900 p-3 text-white">
+<div class="text-xs uppercase tracking-wider font-semibold mb-2">Outpost view memory</div>
+<div class="opacity-60"><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">view record</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">update rule</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">restore</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">recents</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">validate + fallback</span></div></div>
+<div class="mt-2 text-[11px] text-emerald-700">Two real adapters (wide, narrow) justify the seam.</div></div></div></div>
+<p class="text-sm mb-1"><span class="font-semibold">Problem.</span> The same record is written under two rules; a desktop window under 820 px uses the narrow rule (shell.tsx switches by width). Whether that is intended is not recorded anywhere I found. Three effect-based synchronisers re-derive it from Location.</p>
+<p class="text-sm mb-2"><span class="font-semibold">Solution.</span> One memory module owns the view record, the update rule, restore and recents; both shells become its adapters.</p>
+<ul class="list-disc pl-5 text-slate-700"><li class="text-sm">real drift gets one rule</li><li class="text-sm">useColumnMemory shrinks under 256</li><li class="text-sm">9 storage sites → 1 reader</li><li class="text-sm">tests with the fake storage</li></ul><div class="mt-3 rounded border border-slate-200 bg-slate-50 text-slate-700 text-sm px-3 py-2">Confirm with the owner first which rule is intended.</div></article>
+<article class="rounded-xl border border-slate-200 bg-white/60 p-6 shadow-sm" id="c8" >
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="font-serif text-slate-400 text-2xl">8</span>
+<h2 class="font-serif text-xl font-semibold">One module for choosing and editing a Companion chain, and the ring behind it goes</h2></div>
+<div class="flex flex-wrap gap-2 mb-3">
+<span class="text-xs px-2 py-0.5 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span>
+<span class="text-xs px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-600">in-process</span></div>
+<ul class="font-mono text-xs text-slate-600 space-y-0.5 mb-4 list-disc pl-5"><li>app/src/editors/presetChain.ts:65-75 · backupsEditor.tsx:65-75 · rituals/ritualCompanionFields.tsx:28-39 · rituals/ritualForm.tsx:71-73 (&quot;a new Companion&quot; x4)</li><li>editors/runners.tsx:11 → companionPicker.tsx:14 → presetEditor.tsx:5 → presetChainEditor.tsx:8 → presetChainRows.tsx:25 → runners.tsx (value-import ring)</li><li>editors/runners.tsx:25-193 (RunnerPickers: ~16 props, 3 booleans, 12 call sites / 9 files)</li><li>maxBackups (contracts) · rituals.ts:46 isMaxLength(5) · ritualCompanionFields.tsx:75 `&lt; 5`</li><li>test/conversation/openThreadForm.test.ts:17 (vi.mock of editors/runners)</li></ul>
+<div class="grid md:grid-cols-2 gap-4 mb-4">
+<div><div class="text-[11px] uppercase tracking-wider text-red-700 mb-1">Before</div><div class="rounded-lg border border-slate-200 bg-white p-4">
+<div class="text-[11px] uppercase tracking-wider text-slate-500 mb-2">RunnerPickers</div>
+<div class="flex items-end gap-3 h-36">
+<div class="w-24 border-2 border-slate-900 bg-slate-100 text-[10px] p-1 flex items-start" style="height:120px">interface</div>
+<div class="w-40 border-2 border-slate-400 bg-slate-50 text-[10px] p-1" style="height:130px">implementation</div></div>
+<div class="mt-2 text-[11px] text-slate-600">interface (16 props + isCompact/isPanel/isFullPanel) is nearly as big as the implementation; it is the hub of a 5-file ring</div></div></div>
+<div><div class="text-[11px] uppercase tracking-wider text-emerald-700 mb-1">After</div><div class="rounded-lg border border-slate-200 bg-white p-4">
+<div class="text-[11px] uppercase tracking-wider text-slate-500 mb-2">Companion chain module</div>
+<div class="flex items-end gap-3 h-36">
+<div class="w-24 border-2 border-slate-900 bg-slate-100 text-[10px] p-1 flex items-start" style="height:40px">interface</div>
+<div class="w-40 border-2 border-slate-400 bg-slate-50 text-[10px] p-1" style="height:130px">implementation</div></div>
+<div class="mt-2 text-[11px] text-slate-600">defaults, compatibility (effortFor) and chain edits behind a small interface; the four renderings stop sharing one boolean-switched component</div></div></div></div>
+<p class="text-sm mb-1"><span class="font-semibold">Problem.</span> &quot;What is a new Companion&quot; is answered four ways (one can pick a not-installed harness and fall back to codex), the ordered list is implemented twice, the maximum of 5 is spelled three ways, and RunnerPickers is a shallow, boolean-switched hub whose ring forces a vi.mock.</p>
+<p class="text-sm mb-2"><span class="font-semibold">Solution.</span> One module owns runner defaults, compatibility and chain edits; the editors only draw. Preset naming (nameKeyOf ×3, tier label tierNames[tier] ?? tier ×6, Realm presets stored unchecked by updateRealm) moves to the contracts package, which already holds pure rules.</p>
+<ul class="list-disc pl-5 text-slate-700"><li class="text-sm">locality: new-Companion rule once</li><li class="text-sm">ring dissolves with the hub</li><li class="text-sm">vi.mock in a test disappears</li><li class="text-sm">service validates Realm presets</li></ul><div class="mt-3 rounded border border-slate-200 bg-slate-50 text-slate-700 text-sm px-3 py-2">`worktree/task-58` is already fixing the Companion editors&#x27; require cycle; this candidate is the rule duplication and the shallow `RunnerPickers`, which that fix may not cover. Not checked in that worktree.</div></article>
+<article class="rounded-xl border border-slate-200 bg-white/60 p-6 shadow-sm" id="c9" >
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="font-serif text-slate-400 text-2xl">9</span>
+<h2 class="font-serif text-xl font-semibold">&quot;Where the app runs&quot; decided once</h2></div>
+<div class="flex flex-wrap gap-2 mb-3">
+<span class="text-xs px-2 py-0.5 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span>
+<span class="text-xs px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-600">in-process</span></div>
+<ul class="font-mono text-xs text-slate-600 space-y-0.5 mb-4 list-disc pl-5"><li>app/src: 31 Platform.OS sites / 20 files · isMobileApp ×18 / 7 files · 13 typeof window · window.outlore ≈10 files</li><li>foundation/browser/page.ts:16 (isRemoteOnly) · shell/quickOpen/quickOpenShortcuts.ts:83 · foundation/useHostConnection.ts (deviceNoun)</li><li>terminal/useTerminal.tsx:24 (isNativeApp: typeof window === &quot;undefined&quot;)</li><li>test/terminal/terminalScope.test.ts (tests the pure function with literal booleans)</li></ul>
+<div class="grid md:grid-cols-2 gap-4 mb-4">
+<div><div class="text-[11px] uppercase tracking-wider text-red-700 mb-1">Before</div><div class="rounded-lg border border-slate-200 bg-white p-4">
+<div class="text-[11px] uppercase tracking-wider text-slate-500 mb-2">which kind of screen is this?</div>
+<div><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">Platform.OS ×31</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">isMobileApp ×18</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">typeof window ×13</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">window.outlore ×~10</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">isRemoteOnly()</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">deviceNoun</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">quickOpenShortcuts:83</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">vi.mock(foundation/browser/page)</span></div>
+<div class="mt-2 text-[11px] text-red-700">A pure function is tested; the bug risk sits in how it is called.</div></div></div>
+<div><div class="text-[11px] uppercase tracking-wider text-emerald-700 mb-1">After</div><div class="rounded-lg border border-slate-200 bg-white p-4">
+<div class="mb-2"><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">terminal</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">quick open</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">host connection</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">shell</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">settings</span></div>
+<div class="text-center text-slate-400 text-xs leading-none mb-1">&#9660; one interface</div>
+<div class="deep rounded-lg border-4 border-slate-900 p-3 text-white">
+<div class="text-xs uppercase tracking-wider font-semibold mb-2">Screen kind</div>
+<div class="opacity-60"><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">desktop window</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">browser</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">phone</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">static render</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">capabilities: terminal, files, links</span></div></div>
+<div class="mt-2 text-[11px] text-emerald-700">Callers ask a capability, not the platform.</div></div></div></div>
+<p class="text-sm mb-1"><span class="font-semibold">Problem.</span> The app tells desktop, browser, phone and static render apart inline. Probable bug, unverified on a device: useTerminal.tsx:24 passes isNativeApp: typeof window === &quot;undefined&quot;, and React Native defines window, so the phone may be offered a terminal whose native panel renders nothing (the file&#x27;s own comment says the native app has no terminal).</p>
+<p class="text-sm mb-2"><span class="font-semibold">Solution.</span> One module states the kind of screen and its capabilities and callers ask it; the isMobileApp-at-import need for a module mock goes.</p>
+<ul class="list-disc pl-5 text-slate-700"><li class="text-sm">locality: platform rule once</li><li class="text-sm">leverage: ~70 sites</li><li class="text-sm">the terminal call site gets a test</li><li class="text-sm">no more import-time evaluation</li></ul><div class="mt-3 rounded border border-slate-200 bg-slate-50 text-slate-700 text-sm px-3 py-2">Check the terminal claim on a phone build before fixing; it is derived from reading the code and the pure function&#x27;s tests.</div></article>
+<article class="rounded-xl border border-slate-200 bg-white/60 p-6 shadow-sm" id="c10" >
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="font-serif text-slate-400 text-2xl">10</span>
+<h2 class="font-serif text-xl font-semibold">&quot;What needs the owner&quot; is spelled twice</h2></div>
+<div class="flex flex-wrap gap-2 mb-3">
+<span class="text-xs px-2 py-0.5 rounded-full border bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span>
+<span class="text-xs px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-600">local-substitutable (SQLite)</span></div>
+<ul class="font-mono text-xs text-slate-600 space-y-0.5 mb-4 list-disc pl-5"><li>service/src/work/attentionItems.ts (&quot;one definition of what needs the owner in a Realm&quot;)</li><li>work/channelRequests.ts (274 lines, five queries re-spelling it; CASE WHEN … top_thread_id ×5)</li><li>attentionItems.ts `inboxScopeOf` (t.workspace_id) vs channelRequests `channelQuestScopeOf` (top.workspace_id)</li><li>&#x27;Failed&#x27; / &#x27;Attention&#x27; strings still outside threadStatus.ts: channelRequests.ts:245 · chronicle.ts:75,85,121 · attentionItems.ts:96,104 · guildmasterReports.ts:57 · questAnswers.ts:104</li></ul>
+<div class="grid md:grid-cols-2 gap-4 mb-4">
+<div><div class="text-[11px] uppercase tracking-wider text-red-700 mb-1">Before</div><div class="rounded-lg border border-slate-200 bg-white p-3 overflow-x-auto "><pre class="mermaid">
+flowchart LR
+  AI["attentionItems<br/>Inbox"] --> Q[("threads / missions")]
+  CR["channelRequests<br/>5 queries"] -.->|"same rules respelled"| Q
+  CH[chronicle] -.->|"'Failed' literal"| Q
+  QA[questAnswers] -.->|"state IN list"| Q
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class CR,CH,QA leak
+</pre></div></div>
+<div><div class="text-[11px] uppercase tracking-wider text-emerald-700 mb-1">After</div><div class="rounded-lg border border-slate-200 bg-white p-4">
+<div class="mb-2"><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">Inbox</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">Channel requests</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">chronicle</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">answers</span></div>
+<div class="text-center text-slate-400 text-xs leading-none mb-1">&#9660; one interface</div>
+<div class="deep rounded-lg border-4 border-slate-900 p-3 text-white">
+<div class="text-xs uppercase tracking-wider font-semibold mb-2">Owner-waiting set</div>
+<div class="opacity-60"><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">open quest + errand shown</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">pending question / suggestion</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">Attention with blocker</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">Failed</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">scope: Realm | Outpost | Borderlands</span></div></div>
+<div class="mt-2 text-[11px] text-emerald-700">The Channel reads it as records.</div></div></div></div>
+<p class="text-sm mb-1"><span class="font-semibold">Problem.</span> Two read modules hold the same rules; the Inbox scopes by the errand&#x27;s workspace and the Channel by the Quest&#x27;s. I have not tested whether those can differ.</p>
+<p class="text-sm mb-2"><span class="font-semibold">Solution.</span> One definition of the owner-waiting set, scoped by Realm, Outpost or Borderlands; the Channel reads it as records.</p>
+<ul class="list-disc pl-5 text-slate-700"><li class="text-sm">locality: the rule once</li><li class="text-sm">channelRequests.ts shrinks</li><li class="text-sm">residual state strings go</li><li class="text-sm">one Inbox/Channel table test</li></ul><div class="mt-3 rounded border border-amber-300 bg-amber-50 text-amber-900 text-sm px-3 py-2">ADR 0033 (requests are read from records) is compatible.</div></article>
+<article class="rounded-xl border border-slate-200 bg-white/60 p-6 shadow-sm" id="c11" >
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="font-serif text-slate-400 text-2xl">11</span>
+<h2 class="font-serif text-xl font-semibold">Break the work/ ↔ connectors/ ring and let lore and connectors erase their own scope</h2></div>
+<div class="flex flex-wrap gap-2 mb-3">
+<span class="text-xs px-2 py-0.5 rounded-full border bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span>
+<span class="text-xs px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-600">local-substitutable (SQLite)</span></div>
+<ul class="font-mono text-xs text-slate-600 space-y-0.5 mb-4 list-disc pl-5"><li>service/src/connectors/connectorChoiceCards.ts:5 → work/questPlacement.ts (the only connectors→work edge)</li><li>work/{connectorWiring,mcp,threadToolAccess,threads,vaultHandlers,vaultWiring}.ts → connectors/index.ts</li><li>work/realmLifecycle.ts:176-188 (8 raw DELETEs on intel_* and connector_choices)</li><li>lore/loreStoreMaintenance.ts:88-103 (eraseThreadsLore encodes the order)</li><li>connectors/connectorStore.ts:239,229,216 (isChroniclerQuest, readSubject, hasRealm)  vs work/questVisibility.ts:123</li></ul>
+<div class="grid md:grid-cols-2 gap-4 mb-4">
+<div><div class="text-[11px] uppercase tracking-wider text-red-700 mb-1">Before</div><div class="rounded-lg border border-slate-200 bg-white p-3 overflow-x-auto "><pre class="mermaid">
+flowchart LR
+  W[work/] -->|"6 files"| C[connectors/]
+  C -.->|"connectorChoiceCards"| W
+  RL[realmLifecycle] -.->|"8 raw DELETEs"| I[("intel_* , connector_choices")]
+  CS[connectorStore] -.->|"isChroniclerQuest respelled"| QV[questVisibility]
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class W,C leak
+</pre></div></div>
+<div><div class="text-[11px] uppercase tracking-wider text-emerald-700 mb-1">After</div><div class="rounded-lg border border-slate-200 bg-white p-3 overflow-x-auto "><pre class="mermaid">
+flowchart LR
+  W[work/] --> C[connectors/]
+  W --> LO[lore/]
+  C --> BASE["shared: quest + placement reads<br/>questVisibility"]
+  W --> BASE
+  LO:::deep
+  C:::deep
+  classDef deep fill:#0f172a,color:#fff;
+</pre></div></div></div>
+<p class="text-sm mb-1"><span class="font-semibold">Problem.</span> The folder ring exists because one connectors file needs two plain placement reads from work/. Separately, erasing a Realm re-implements the lore cascade with raw deletes and skips the ordering rule eraseThreadsLore encodes (history first, orphaned history too); the connectors store respells the Chronicler-quest rule that questVisibility.ts says is read &quot;nowhere else&quot;.</p>
+<p class="text-sm mb-2"><span class="font-semibold">Solution.</span> Move the quest and placement reads down to a folder both depend on; lore and connectors own erasing, counting and listing by scope.</p>
+<ul class="list-disc pl-5 text-slate-700"><li class="text-sm">locality: erase order once</li><li class="text-sm">folder imports run one way</li><li class="text-sm">realmLifecycle drops raw SQL</li><li class="text-sm">Chronicler rule single-sourced</li></ul><div class="mt-3 rounded border border-amber-300 bg-amber-50 text-amber-900 text-sm px-3 py-2">ADR 0030 and 0032 (Realm entity, per-Realm Channel) are respected.</div></article>
+<article class="rounded-xl border border-slate-200 bg-white/60 p-6 shadow-sm" id="c12" >
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="font-serif text-slate-400 text-2xl">12</span>
+<h2 class="font-serif text-xl font-semibold">A write seam for owner actions: pending, error and stale answer</h2></div>
+<div class="flex flex-wrap gap-2 mb-3">
+<span class="text-xs px-2 py-0.5 rounded-full border bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span>
+<span class="text-xs px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-600">in-process (with ServiceClient faked)</span></div>
+<ul class="font-mono text-xs text-slate-600 space-y-0.5 mb-4 list-disc pl-5"><li>app/src: 109 `messageOf(` sites / 79 files · 66 `const [error, setError]` · 33 setIsSaving-style · 22 `.finally(` · 131 `client.request(` / 78 files</li><li>foundation/acting.ts (`actWith`, 8 lines, 2 users)</li><li>settings/useSentValue.ts (3 users)</li><li>outposts/folderPicker.tsx:257 · rituals/ritualForm.tsx:269 (forms that send inline)</li><li>contrast: useServiceQuery has 91 call sites</li></ul>
+<div class="grid md:grid-cols-2 gap-4 mb-4">
+<div><div class="text-[11px] uppercase tracking-wider text-red-700 mb-1">Before</div><div class="rounded-lg border border-slate-200 bg-white p-4">
+<div class="text-[11px] uppercase tracking-wider text-slate-500 mb-2">reads have a seam, writes do not</div>
+<div><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">useServiceQuery ×91 (reads)</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">messageOf ×109</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">setError state ×66</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">setIsSaving ×33</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">.finally ×22</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">actWith ×2</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-red-300 bg-red-50 text-red-800">useSentValue ×3</span></div>
+<div class="mt-2 text-[11px] text-red-700">Two partial attempts are barely adopted.</div></div></div>
+<div><div class="text-[11px] uppercase tracking-wider text-emerald-700 mb-1">After</div><div class="rounded-lg border border-slate-200 bg-white p-4">
+<div class="mb-2"><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">folder picker</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">ritual form</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">settings cards</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">…</span></div>
+<div class="text-center text-slate-400 text-xs leading-none mb-1">&#9660; one interface</div>
+<div class="deep rounded-lg border-4 border-slate-900 p-3 text-white">
+<div class="text-xs uppercase tracking-wider font-semibold mb-2">Owner action</div>
+<div class="opacity-60"><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">send</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">pending + double-submit guard</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">error message</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">stale-answer ordering</span></div></div>
+<div class="mt-2 text-[11px] text-emerald-700">Testable in plain Node with a fake client.</div></div></div></div>
+<p class="text-sm mb-1"><span class="font-semibold">Problem.</span> Reads have one lifecycle module; writes have none, and the two attempts at one fail the deletion test (actWith is 8 lines).</p>
+<p class="text-sm mb-2"><span class="font-semibold">Solution.</span> One write seam with defined pending, error and stale-answer behaviour.</p>
+<ul class="list-disc pl-5 text-slate-700"><li class="text-sm">locality: error display once</li><li class="text-sm">leverage: ~78 files</li><li class="text-sm">forms stop owning lifecycles</li><li class="text-sm">tests at the seam</li></ul><div class="mt-3 rounded border border-slate-200 bg-slate-50 text-slate-700 text-sm px-3 py-2">Caveat from the explorer: forms differ, so the seam&#x27;s scope is unproven. Prototype on two forms first.</div></article>
+<article class="rounded-xl border border-slate-200 bg-white/60 p-6 shadow-sm" id="c13" >
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="font-serif text-slate-400 text-2xl">13</span>
+<h2 class="font-serif text-xl font-semibold">Navigation is still drilled, and starting a Quest is composed by hand in five places</h2></div>
+<div class="flex flex-wrap gap-2 mb-3">
+<span class="text-xs px-2 py-0.5 rounded-full border bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span>
+<span class="text-xs px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-600">in-process (ServiceClient is the seam)</span></div>
+<ul class="font-mono text-xs text-slate-600 space-y-0.5 mb-4 list-disc pl-5"><li>app/src: `onOpenMission` in 40 files (25 on 12-01) · `onOpenThread` in 28</li><li>ArchiveNavigation · PageNavigation · RitualFormNavigation contexts</li><li>~22 raw event literals outside location.ts: narrowShell.tsx 10 · phoneSelection.ts 6 · phoneShell.ts 3 · usePhoneChooser.ts 2</li><li>wide sends {type:&quot;quest&quot;}, phone sends {type:&quot;thread&quot;, id:null} (different questReturn / listRequest / openCount)</li><li>useStartEmptyQuest + useOpenInStartingRealm by hand: homeScreen.tsx:14-22 · desktopQuickOpen.tsx:67,135 · chroniclerChat.tsx:67,166,189 · threadPaneHeader.tsx:125</li><li>useStartQuest (the in-flight guard) has 5 callers</li></ul>
+<div class="grid md:grid-cols-2 gap-4 mb-4">
+<div><div class="text-[11px] uppercase tracking-wider text-red-700 mb-1">Before</div><div class="rounded-lg border border-slate-200 bg-white p-3 overflow-x-auto "><pre class="mermaid">
+flowchart LR
+  WIDE["wide shell"] -->|"{type: quest}"| RED["location reducer"]
+  PHONE["phone shell"] -->|"{type: thread, id: null}"| RED
+  RED --> X["different questReturn / openCount"]
+  H1[homeScreen] -.-> SQ[start quest + open]
+  H2[desktopQuickOpen] -.-> SQ
+  H3[chroniclerChat x2] -.-> SQ
+  H4[threadPaneHeader] -.-> SQ
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class X,SQ leak
+</pre></div></div>
+<div><div class="text-[11px] uppercase tracking-wider text-emerald-700 mb-1">After</div><div class="rounded-lg border border-slate-200 bg-white p-4">
+<div class="mb-2"><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">wide shell</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">phone shell</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">home</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">Quick open</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-300 bg-slate-50 text-slate-700">Chronicler chat</span></div>
+<div class="text-center text-slate-400 text-xs leading-none mb-1">&#9660; one interface</div>
+<div class="deep rounded-lg border-4 border-slate-900 p-3 text-white">
+<div class="text-xs uppercase tracking-wider font-semibold mb-2">Navigation verbs + start-and-open</div>
+<div class="opacity-60"><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">one verb set</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">location reducer behind</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">in-flight guard</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">refusal</span><span class="inline-block m-0.5 px-2 py-1 rounded border text-[11px] font-mono border-slate-500 text-slate-200 bg-transparent">Realm-in-view check</span></div></div>
+<div class="mt-2 text-[11px] text-emerald-700">Both shells call the same verbs.</div></div></div></div>
+<p class="text-sm mb-1"><span class="font-semibold">Problem.</span> Opening a Quest means two different events depending on the shell, and each hand-composed start path handles failure its own way (local state, reopen the window, act()).</p>
+<p class="text-sm mb-2"><span class="font-semibold">Solution.</span> One verb set both shells use, with the reducer behind it, and one start-and-open module with the in-flight guard, refusal and Realm-in-view check.</p>
+<ul class="list-disc pl-5 text-slate-700"><li class="text-sm">locality: open-a-quest once</li><li class="text-sm">40 files lose a prop</li><li class="text-sm">one failure behavior</li><li class="text-sm">phone vs wide drift ends</li></ul><div class="mt-3 rounded border border-slate-200 bg-slate-50 text-slate-700 text-sm px-3 py-2">Item 11 of the 12-01 audit (navigation seam): worse since.</div></article>
+<article class="rounded-xl border border-slate-200 bg-white/60 p-6 shadow-sm" id="c14" >
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="font-serif text-slate-400 text-2xl">14</span>
+<h2 class="font-serif text-xl font-semibold">Terminal and host-connection sessions: state machines living in components</h2></div>
+<div class="flex flex-wrap gap-2 mb-3">
+<span class="text-xs px-2 py-0.5 rounded-full border bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span>
+<span class="text-xs px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-600">local-substitutable (fake client, fake emulator)</span></div>
+<ul class="font-mono text-xs text-slate-600 space-y-0.5 mb-4 list-disc pl-5"><li>app/src/terminal/terminalPanel.web.tsx:31-43,112-113 (258 lines; 9 refs, 4 input queues)</li><li>terminal/terminalScope.ts (only nextTerminalRunActionOf, shouldAutoRestartTerminalOf tested)</li><li>foundation/useHostConnection.ts (246 lines, 6 effects, no test; 20 commits since 11-01 incl. 47fc99eb &quot;host removal races&quot;)</li><li>foundation/hostTransports.ts (no test)</li><li>no tests: useNewOutpostForm (165), useAttachments, phone/phoneArguments, phone/phoneApps (isOpenableLink safety rule)</li></ul>
+<div class="grid md:grid-cols-2 gap-4 mb-4">
+<div><div class="text-[11px] uppercase tracking-wider text-red-700 mb-1">Before</div><div class="rounded-lg border border-slate-200 bg-white p-4">
+<div class="text-[11px] uppercase tracking-wider text-slate-500 mb-2">terminalPanel.web.tsx</div>
+<div class="flex items-end gap-3 h-36">
+<div class="w-24 border-2 border-slate-900 bg-slate-100 text-[10px] p-1 flex items-start" style="height:40px">interface</div>
+<div class="w-40 border-2 border-slate-400 bg-slate-50 text-[10px] p-1" style="height:125px">implementation</div></div>
+<div class="mt-2 text-[11px] text-slate-600">the open/exit/restart/queue sequencing is in the component; only two pure helpers are tested</div></div></div>
+<div><div class="text-[11px] uppercase tracking-wider text-emerald-700 mb-1">After</div><div class="rounded-lg border border-slate-200 bg-white p-4">
+<div class="text-[11px] uppercase tracking-wider text-slate-500 mb-2">terminal session module</div>
+<div class="flex items-end gap-3 h-36">
+<div class="w-24 border-2 border-slate-900 bg-slate-100 text-[10px] p-1 flex items-start" style="height:35px">interface</div>
+<div class="w-40 border-2 border-slate-400 bg-slate-50 text-[10px] p-1" style="height:125px">implementation</div></div>
+<div class="mt-2 text-[11px] text-slate-600">xterm and the client are adapters; the sequencing is tested through the interface</div></div></div></div>
+<p class="text-sm mb-1"><span class="font-semibold">Problem.</span> Both the terminal and the host connection keep their real sequencing in a component or hook with only small pure helpers tested; the host-connection hook has been the site of race fixes.</p>
+<p class="text-sm mb-2"><span class="font-semibold">Solution.</span> Plain session modules with the client, xterm and transports as adapters; the components and hooks only draw and wire.</p>
+<ul class="list-disc pl-5 text-slate-700"><li class="text-sm">tests reach the sequencing</li><li class="text-sm">terminalPanel.web.tsx under 256</li><li class="text-sm">race fixes get a regression seam</li><li class="text-sm">the phone link rule gets tests</li></ul><div class="mt-3 rounded border border-slate-200 bg-slate-50 text-slate-700 text-sm px-3 py-2">Also: the phone ↔ foundation folder ring is two edges (`useHostConnection.ts:5,130` → `usePhoneUse`; `phone/phoneSwitchesOfApp.ts:1` → `foundation/native/pairingStorage`); serving the host&#x27;s `phone_*` calls is a feature wired into the host-connection hook.</div></article>
+<article class="rounded-xl border border-slate-200 bg-white/60 p-6 shadow-sm" id="c15" >
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<span class="font-serif text-slate-400 text-2xl">15</span>
+<h2 class="font-serif text-xl font-semibold">The desktop shell reaches into the app and contracts by relative path</h2></div>
+<div class="flex flex-wrap gap-2 mb-3">
+<span class="text-xs px-2 py-0.5 rounded-full border bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span>
+<span class="text-xs px-2 py-0.5 rounded-full border border-slate-300 bg-white text-slate-600">ports-and-adapters</span></div>
+<ul class="font-mono text-xs text-slate-600 space-y-0.5 mb-4 list-disc pl-5"><li>apps/desktop: `../../app/src/foundation/{desktopBridge,updateState,themeName}.ts` ×9 · `packages/contracts/src/{objects,releaseChoice,appUpdateSettings}.ts` ×7</li><li>apps/desktop/serviceUpdates.ts:1-12 (hand-mirrors UpdaterStatus / UpdaterReply)</li><li>app/src/foundation/themeName.ts (exists only so the desktop can read theme names)</li><li>UpdateStatus (app) vs UpdaterStatus vs HostUpdateStatus (contracts)</li><li>12 &quot;outlore:*&quot; IPC channel strings spelled in 2-3 places each · appIcon.ts iconFiles: 10 themes → icon.png</li></ul>
+<div class="grid md:grid-cols-2 gap-4 mb-4">
+<div><div class="text-[11px] uppercase tracking-wider text-red-700 mb-1">Before</div><div class="rounded-lg border border-slate-200 bg-white p-3 overflow-x-auto "><pre class="mermaid">
+flowchart LR
+  D[apps/desktop] -.->|"../../app/src/foundation x9"| A[apps/app]
+  D -.->|"packages/contracts/src x7"| C[packages/contracts]
+  D -.->|"hand-mirrored shapes"| U["UpdaterStatus copy"]
+  classDef leak stroke:#dc2626,stroke-width:2px;
+  class U leak
+</pre></div></div>
+<div><div class="text-[11px] uppercase tracking-wider text-emerald-700 mb-1">After</div><div class="rounded-lg border border-slate-200 bg-white p-3 overflow-x-auto "><pre class="mermaid">
+flowchart LR
+  D[apps/desktop] --> B["bridge shapes + IPC channel names<br/>one entry point"]:::deep
+  A[apps/app] --> B
+  classDef deep fill:#0f172a,color:#fff;
+</pre></div></div></div>
+<p class="text-sm mb-1"><span class="font-semibold">Problem.</span> Neither package is declared in the desktop&#x27;s package.json, the bridge&#x27;s types exist in three shapes, and IPC channel names are strings repeated across both sides.</p>
+<p class="text-sm mb-2"><span class="font-semibold">Solution.</span> Put the bridge&#x27;s shapes and channel names where both sides import them through an entry point.</p>
+<ul class="list-disc pl-5 text-slate-700"><li class="text-sm">locality: IPC names once</li><li class="text-sm">one update-status shape</li><li class="text-sm">desktop stops importing app src</li><li class="text-sm">seam is already two adapters</li></ul><div class="mt-3 rounded border border-amber-300 bg-amber-50 text-amber-900 text-sm px-3 py-2">Touches ADR 0004 (Electron shell) and 0018. The relative paths may be for the bun/Electron build: confirm before reopening.</div></article>
+</section>
+
+<section class="rounded-xl border border-slate-200 bg-white p-5">
+<h2 class="font-serif text-lg font-semibold mb-2">Also noted</h2>
+<table class="w-full text-left"><tr class="border-t border-slate-200 align-top"><td class="py-2 pr-4 font-semibold text-sm w-1/4">Authority rule in contracts</td><td class="py-2 pr-4 text-sm text-slate-700">The host-only / paired-only refusal is spelled twice with identical messages (service/src/remote/frames.ts:103-108, work/requestAuthority.ts:9-12); InstallConnector.instanceUrl is a third rule outside the table; SendMessage.outpostPath is shared with no folder rule (not traced). requestSources.ts churn: 44 commits since 11-15.</td><td class="py-2 text-xs"><span class="px-2 py-0.5 rounded-full border bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span></td></tr><tr class="border-t border-slate-200 align-top"><td class="py-2 pr-4 font-semibold text-sm w-1/4">Services captured and re-provided by hand (service Threads layer)</td><td class="py-2 pr-4 text-sm text-slate-700">29 provideService(SqlClient…) in work/; an 8-service Context at threads.ts:86-95 re-listed at turnRunner.ts:49-58 and requestContext.ts:16-27; 9 Effect.serviceOption so an operation behaves differently by layer. No bug found.</td><td class="py-2 text-xs"><span class="px-2 py-0.5 rounded-full border bg-slate-100 text-slate-700 border-slate-300">Speculative</span></td></tr><tr class="border-t border-slate-200 align-top"><td class="py-2 pr-4 font-semibold text-sm w-1/4">Frame-to-content channel (app)</td><td class="py-2 pr-4 text-sm text-slate-700">foundation/shellContext.tsx: 7 contexts + 2 module stores; TopBarShown is only ever true under the Shell (delete it, nothing moves); two QuestColumn exports. What a deletion removes is unconfirmed.</td><td class="py-2 text-xs"><span class="px-2 py-0.5 rounded-full border bg-slate-100 text-slate-700 border-slate-300">Speculative</span></td></tr><tr class="border-t border-slate-200 align-top"><td class="py-2 pr-4 font-semibold text-sm w-1/4">Island frame (P3, reduced)</td><td class="py-2 pr-4 text-sm text-slate-700">islands === null branches 22 → 15 in 8 files; paneStrip.tsx:54 still guesses gapOf(isStraddling ? 2 : 1) though columnNotches.ts knows the neighbour count.</td><td class="py-2 text-xs"><span class="px-2 py-0.5 rounded-full border bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span></td></tr><tr class="border-t border-slate-200 align-top"><td class="py-2 pr-4 font-semibold text-sm w-1/4">Folder rings and the largest file</td><td class="py-2 pr-4 text-sm text-slate-700">shell ↔ shell/columns (5 vs 20 imports), shell ↔ shell/realmSidebar (6 vs 4); quests/questPanel.tsx is 512 lines (hard limit) holding five modules, and settings imports Row from it. Move the shared parts down, split by responsibility.</td><td class="py-2 text-xs"><span class="px-2 py-0.5 rounded-full border bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span></td></tr><tr class="border-t border-slate-200 align-top"><td class="py-2 pr-4 font-semibold text-sm w-1/4">Theme identity</td><td class="py-2 pr-4 text-sm text-slate-700">10 theme names are listed in 7 places; compile checks guard each, so no bug. The theme itself (useTheme, makeThemedStyles) is deep and well tested.</td><td class="py-2 text-xs"><span class="px-2 py-0.5 rounded-full border bg-slate-100 text-slate-700 border-slate-300">Speculative</span></td></tr><tr class="border-t border-slate-200 align-top"><td class="py-2 pr-4 font-semibold text-sm w-1/4">Shallow aliases</td><td class="py-2 pr-4 text-sm text-slate-700">work/guildmasterPlace.ts:87,90,100 (3 aliases, 7 uses) and admission.ts:19 runnerOfThread pass the deletion test as pass-throughs; delete when touching those files.</td><td class="py-2 text-xs"><span class="px-2 py-0.5 rounded-full border bg-slate-100 text-slate-700 border-slate-300">Speculative</span></td></tr><tr class="border-t border-slate-200 align-top"><td class="py-2 pr-4 font-semibold text-sm w-1/4">Connector health, thread fence, restart key (12-01 #3, #9, #12)</td><td class="py-2 pr-4 text-sm text-slate-700">Still open: failureOutcomeOf reacts in three places (connectorCall.ts:104, connectorAuth.ts:100, connectors.ts:188); the Ready formula is spelled twice (connectorCards.ts:75, connectorChoiceCards.ts:101-105); promptPolicy.ts:80-86 counts worktrees as contained for every harness; harnessProcesses.ts:109 still asks the protocol for the restart key. The last two were not re-verified.</td><td class="py-2 text-xs"><span class="px-2 py-0.5 rounded-full border bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span></td></tr></table>
+</section>
+
+<section class="rounded-xl border-2 border-slate-900 bg-white p-6" id="top-recommendation" >
+<div class="text-xs uppercase tracking-wider text-slate-500 mb-1">Top recommendation</div>
+<h2 class="font-serif text-2xl font-semibold"><a class="underline decoration-slate-300" href="#c1">1. Dissolve the 32-file work/ cycle</a></h2>
+<p class="mt-2 text-sm">It is 7 import edges to move, it changes no behavior, and the graph is mechanical to re-check. It also unblocks splitting <span class="font-mono">tree.ts</span> and <span class="font-mono">threads.ts</span> for candidates 2 and 4, and a cycle check then keeps it that way. After it: candidate 4 with candidate 2 (same files, same wake), then candidate 5 with 6 on the app side.</p>
+</section>
+</main>
+</body>
+</html>

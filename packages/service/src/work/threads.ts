@@ -13,9 +13,11 @@ import {
 } from "../core/index.ts";
 import { HarnessTools } from "../harness/index.ts";
 import { Vault } from "../vault/index.ts";
+import { AccountsRoot } from "./accountsRoot.ts";
 import { Approvals } from "./approvals.ts";
 import { AttachmentsRoot, type StoredAttachment } from "./attachments.ts";
-import { BackgroundWork, finishBackgroundWork } from "./backgroundWork.ts";
+import { finishBackgroundWork } from "./backgroundEnding.ts";
+import { BackgroundWork } from "./backgroundWork.ts";
 import { Commands, makeCommands } from "./commands.ts";
 import { refuseUnansweredExchanges } from "./companionExchanges.ts";
 import { changed } from "./followUps.ts";
@@ -56,9 +58,6 @@ export class Threads extends Context.Service<
     readonly wakeMission: (missionId: string) => Effect.Effect<void>;
   }
 >()("outlore/Threads") {}
-
-/** Where each provider account added in Outlore keeps its own folder (provider-accounts). */
-export class AccountsRoot extends Context.Service<AccountsRoot, string>()("outlore/AccountsRoot") {}
 
 /** Threads and their shared command runner over the store and the harness adapters. */
 export const threadsLayer = Layer.effectContext(

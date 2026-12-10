@@ -1,6 +1,8 @@
 // What the rest of the service, and its tests, use of the work folder: the capabilities the owner and agents act through.
 // Modules inside the folder import each other by file.
+
 export { accountsHandlers } from "./accountsHandlers.ts";
+export { AccountsRoot } from "./accountsRoot.ts";
 export { Approvals, approvalsLayer } from "./approvals.ts";
 export { approvalsHandlers } from "./approvalsHandlers.ts";
 export { AttachmentsRoot } from "./attachments.ts";
@@ -46,7 +48,7 @@ export {
   terminalHandlers,
   terminalsLayer,
 } from "./terminals.ts";
-export { AccountsRoot, Threads, threadsLayer } from "./threads.ts";
+export { Threads, threadsLayer } from "./threads.ts";
 export { openThreadByAgent, reportResult } from "./tree.ts";
 export { readAuthorityHarness } from "./turnAdmission.ts";
 export { vaultHandlers } from "./vaultHandlers.ts";

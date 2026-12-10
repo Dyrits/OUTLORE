@@ -1,5 +1,10 @@
 # Work in progress
 
+## Architecture audit of 2026-12-09, batch 1 of 9 (0.3.1-Experimental) · 2026-12-09 · Built and tested on `claude/project-thread-gsthbm`; in review
+
+CHG-1000: no runtime import cycle is left in the service (type-only ones remain; [proof](verification/2026-12-09-no-import-cycle.md), proven by tests, live app not run). Stacked on the review fixes (`claude/review-fixes-1796828244`, starting revision `c40b813e`), with the [audit report](architecture-audit/architecture-audit-2026-12-09-1619.html) itself.
+The owner asked for all 15 candidates. Next batches, one pull request each: 2 thread opening and wakes (candidates 4, 2) · 3 provider account (3) · 4 owner-waiting reads and the `work`/`connectors` ring (10, 11) · 5 window composition and geometry (5, 6) · 6 view memory and navigation (7, 13; the owner chooses the errand-memory rule) · 7 where the app runs, terminal and host connection (9, 14) · 8 Companion chain and write seam (8, 12; after pull request 37) · 9 desktop bridge (15; the owner confirms ADR 0004 and 0018).
+
 ## Review findings of pull requests 1 to 34 (0.3.1-Experimental) · 2026-12-09 · Fixed on top of `main`, tested and checked in Chromium; not seen on a live app
 
 CHG-1001: CodeRabbit's seven line findings, one nitpick and architecture finding A on pull request 36 are fixed ([proof](verification/2026-12-08-review-feedback.md#review-of-the-pull-request-2026-12-09-and-2026-12-10)). The answer rule is wider: any later turn of a reported errand, and a clean end of background work, check the quest again. Open: nothing limits the watch links one paired device holds, and a relay room holds 8 connections. The replies on the line findings are posted on the pull request.

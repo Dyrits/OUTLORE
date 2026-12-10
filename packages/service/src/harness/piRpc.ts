@@ -6,7 +6,7 @@ import { createInterface } from "node:readline";
 import { Deferred, Duration, Effect, Queue } from "effect";
 import { fieldOf, HarnessFailure, reducedEnvironmentOf, textFieldOf } from "../core/index.ts";
 import { accountEnvironmentOf } from "./harnessCatalog.ts";
-import { type PiProvider, piModelsOf } from "./pi.ts";
+import { type PiProvider, piModelsOf } from "./piModels.ts";
 
 // Pi's own RPC framing (earendil-works/pi in `--mode rpc`): one JSON record a line, each answer correlated by the
 // id its request carried, every other record a notification. The shape follows the core JSON-RPC transport
