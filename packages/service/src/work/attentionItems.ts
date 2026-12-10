@@ -13,7 +13,9 @@ import {
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { isUnreadAtOf, lastThreadActivityAtOf } from "./chronicle.ts";
-import { isErrandShownOf, isQuestKindOf, isQuestStandingOf } from "./questVisibility.ts";
+import { isInInboxOf } from "./ownerWaiting.ts";
+import { isQuestKindOf } from "./questVisibility.ts";
+import { isFailedOf, isHeldOf } from "./threadStatus.ts";
 
 // One definition of what needs the owner in a Realm (realm-workspaces, Batch 2): Inbox rows and the non-Unread count
 // used for Crest dots (task 53).
@@ -31,18 +33,6 @@ type RawInboxRow = {
   readonly threadId: string;
   readonly title: string;
 };
-
-/**
- * Threads in one Realm that can raise an Inbox item: open quests (Rituals and their runs included), their errands,
- * and the Realm's own active Outpost and Borderlands channels. Excludes ended or deleted quests, archived Outposts,
- * Companion quests, and the host's global Chronicler.
- */
-const inboxScopeOf = (sql: SqlClient.SqlClient, realmId: RealmId) =>
-  sql`m.realm_id = ${realmId}
-    AND ${isQuestStandingOf(sql, ["open"])}
-    AND ${isErrandShownOf(sql)}
-    AND (w.id IS NULL OR w.archived_at IS NULL)
-    AND (${isQuestKindOf(sql, "owner")} OR (${isQuestKindOf(sql, "chronicler")} AND m.chronicler_channel IS NOT NULL))`;
 
 /** What kind of conversation an Inbox row opens: its channel, quest, or errand. */
 const inboxTargetKindOf = (sql: SqlClient.SqlClient) =>
@@ -73,7 +63,7 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
         JOIN threads t ON t.id = q.thread_id
         JOIN missions m ON m.id = t.mission_id
         LEFT JOIN workspaces w ON w.id = t.workspace_id
-      WHERE q.outcome IS NULL AND ${inboxScopeOf(sql, realmId)}
+      WHERE q.outcome IS NULL AND ${isInInboxOf(sql, realmId)}
       UNION ALL
       SELECT 'Suggestion', s.asked_at, ${inboxTitleOf(sql)}, ${inboxTargetKindOf(sql)},
         t.workspace_id, m.id, t.id, NULL, s.id, NULL, 1
@@ -81,7 +71,7 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
         JOIN threads t ON t.id = s.thread_id
         JOIN missions m ON m.id = t.mission_id
         LEFT JOIN workspaces w ON w.id = t.workspace_id
-      WHERE s.outcome IS NULL AND ${inboxScopeOf(sql, realmId)}
+      WHERE s.outcome IS NULL AND ${isInInboxOf(sql, realmId)}
       UNION ALL
       SELECT CASE t.blocker
           WHEN 'Budget' THEN 'BudgetHold'
@@ -93,15 +83,15 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
       FROM threads t
         JOIN missions m ON m.id = t.mission_id
         LEFT JOIN workspaces w ON w.id = t.workspace_id
-      WHERE t.state = 'Attention' AND t.blocker IN ('Budget', 'Chatter', 'MissingWorkspace')
-        AND ${inboxScopeOf(sql, realmId)}
+      WHERE ${isHeldOf(sql)}
+        AND ${isInInboxOf(sql, realmId)}
       UNION ALL
       SELECT 'Failure', ${sql.literal(lastThreadActivityAtOf())}, ${inboxTitleOf(sql)}, ${inboxTargetKindOf(sql)},
         t.workspace_id, m.id, t.id, NULL, NULL, NULL, 1
       FROM threads t
         JOIN missions m ON m.id = t.mission_id
         LEFT JOIN workspaces w ON w.id = t.workspace_id
-      WHERE t.state = 'Failed' AND ${inboxScopeOf(sql, realmId)}
+      WHERE ${isFailedOf(sql)} AND ${isInInboxOf(sql, realmId)}
       UNION ALL
       SELECT 'Unread', MAX(ms.sent_at), ${inboxTitleOf(sql)}, ${inboxTargetKindOf(sql)},
         t.workspace_id, m.id, t.id, NULL, NULL,
@@ -116,7 +106,7 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
         LEFT JOIN thread_reads r ON r.thread_id = t.id
         JOIN messages ms ON ms.thread_id = t.id AND ms.sender_kind IN ('agent', 'thread')
           AND ${isUnreadAtOf(sql, "ms.sent_at", "r.read_at")}
-      WHERE ${inboxScopeOf(sql, realmId)}
+      WHERE ${isInInboxOf(sql, realmId)}
       GROUP BY t.id
     )
     SELECT kind, at, title, targetKind, outpostId, missionId, threadId, questionId, suggestionId, messageId, count

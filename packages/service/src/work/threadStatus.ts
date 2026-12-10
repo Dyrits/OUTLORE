@@ -113,6 +113,16 @@ export const isHeldFor = (thread: ThreadStatus, reason: HoldReason): boolean =>
 export const isHeldForOf = (sql: SqlClient.SqlClient, reason: HoldReason, thread = "t") =>
   sql.literal(`(${thread}.state = 'Attention' AND ${thread}.blocker = '${reason}')`);
 
+/** Whether thread `t` is held in Attention for any reason outside a turn, as an SQL condition. */
+export const isHeldOf = (sql: SqlClient.SqlClient, thread = "t") =>
+  sql.literal(`(${thread}.state = 'Attention' AND ${thread}.blocker IS NOT NULL)`);
+
+/** Whether thread `t` waits on the owner at all, in a turn or held outside one, as an SQL condition. */
+export const isInAttentionOf = (sql: SqlClient.SqlClient, thread = "t") => sql.literal(`${thread}.state = 'Attention'`);
+
+/** Whether thread `t` ended its last turn in failure, as an SQL condition. */
+export const isFailedOf = (sql: SqlClient.SqlClient, thread = "t") => sql.literal(`${thread}.state = 'Failed'`);
+
 /** Whether a thread counts as running in a turn: Underway, or waiting on the owner inside its turn. */
 export const isRunning = (thread: ThreadStatus): boolean => thread.state === "Underway" || isWaitingInTurn(thread);
 

@@ -7,6 +7,7 @@ import { clip } from "./guildmasterText.ts";
 import { readMissionSummaryMap } from "./matching.ts";
 import { insertMessage } from "./messaging.ts";
 import { isNotBeingDeletedOf, readChroniclerPlace } from "./questVisibility.ts";
+import { isFailedOf } from "./threadStatus.ts";
 
 // ----- Hearing back: the quests Chronicler opened tell it when they report, need the owner, or fail -----
 
@@ -54,7 +55,7 @@ export const reportToGuildmaster = Effect.gen(function* () {
     const [failure] =
       report === "Failed"
         ? yield* sql<{ failure: string | null }>`
-            SELECT failure FROM threads WHERE mission_id = ${quest.id} AND state = 'Failed' LIMIT 1`
+            SELECT failure FROM threads t WHERE t.mission_id = ${quest.id} AND ${isFailedOf(sql)} LIMIT 1`
         : [];
     const [reply] =
       report === "Reported"
