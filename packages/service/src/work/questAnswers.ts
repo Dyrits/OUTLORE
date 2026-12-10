@@ -106,6 +106,12 @@ export const answerRequests = Effect.fnUntraced(function* (missionId: string, ha
     ) AS isUnsettled`;
   if (unsettled?.isUnsettled === 1) return;
 
+  // Never after an interrupt, a stop or a failure: the quest's own latest turn must have completed. The caller may be
+  // an errand's turn or background work ending, which say nothing about how the quest's turn ended.
+  const [lastTurn] = yield* sql<{ status: string }>`
+    SELECT status FROM turns WHERE thread_id = ${mission.topThreadId} ORDER BY started_at DESC, rowid DESC LIMIT 1`;
+  if (lastTurn?.status !== "completed") return;
+
   const deliveredRequests = openRequests.filter((request) => request.deliveredTurnId !== null);
   const latestDelivered = deliveredRequests.at(-1);
   if (latestDelivered === undefined) return;

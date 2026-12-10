@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { defaultRealmId, type Message, type MissionDetail } from "@outlore/contracts";
 import { Effect } from "effect";
-import { SqlClient } from "effect/sql";
 import { afterEach } from "vitest";
 import { fakeHarnessLayer, serviceLayer } from "../../src/index.ts";
 import { finishBackgroundWork } from "../../src/work/backgroundEnding.ts";
@@ -12,7 +11,7 @@ import { BackgroundWork } from "../../src/work/backgroundWork.ts";
 import { Commands } from "../../src/work/commands.ts";
 import { changed } from "../../src/work/followUps.ts";
 import { admitBackgroundWake } from "../../src/work/turnAdmission.ts";
-import { completeTurn } from "../../src/work/turns.ts";
+import { completeTurn, recordTurnFailure } from "../../src/work/turns.ts";
 import { call, open, read, settle } from "../fixtures/service.ts";
 
 const directories: string[] = [];
@@ -48,12 +47,70 @@ const questAnswersIn = (messages: ReadonlyArray<Message>) =>
 
 const task = { command: "sleep 60", description: "Long check", id: "bg-1", kind: "bash" as const, output: null };
 
+/** The turn that a finished background command wakes the thread for. */
+const wake = Effect.fnUntraced(function* (threadId: string) {
+  const turn = yield* admitBackgroundWake(threadId);
+  if (turn === null || turn === "taken") throw new Error("Expected admitted background wake turn.");
+  return turn;
+});
+
+/** Ends a wake turn on the thread's main run, completed or interrupted, with no report. */
+const endWake = (threadId: string, turn: Effect.Success<ReturnType<typeof wake>>, isInterrupted: boolean) =>
+  completeTurn(
+    threadId,
+    turn,
+    {
+      billing: "Unknown",
+      context: null,
+      contextWindow: null,
+      cost: null,
+      isInterrupted,
+      sessionId: "session-1",
+      usage: null,
+    },
+    {
+      kind: "main",
+      runKey: threadId,
+      snapshot: [],
+      threadId,
+      turn: { turnId: turn.turnId, written: new Set<string>() },
+    },
+  );
+
+/** Starts a quest whose first turn has replied and leaves it Waiting on a background command of its own. */
+const startWaiting = Effect.fnUntraced(function* () {
+  const backgroundWork = yield* BackgroundWork;
+  const started = yield* start("wait 400");
+  yield* settle(started.missionId, (detail) => detail.thread.state === "Underway");
+  backgroundWork.set(started.threadId, [task], 100);
+  yield* settle(
+    started.missionId,
+    (detail: MissionDetail) =>
+      detail.thread.state === "Waiting" && detail.messages.some((message) => message.sender === "agent"),
+  );
+  return started;
+});
+
+const channelAnswers = Effect.fnUntraced(function* () {
+  const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: defaultRealmId });
+  return questAnswersIn((yield* read(borderlands.missionId)).messages);
+});
+
+/** The background command ends by itself, with no turn running. */
+const endBackground = Effect.fnUntraced(function* (threadId: string) {
+  const backgroundWork = yield* BackgroundWork;
+  const commands = yield* Commands;
+  backgroundWork.set(threadId, [], 200);
+  yield* commands.run(
+    finishBackgroundWork(threadId, 200, false, backgroundWork.has).pipe(Effect.as(changed(null, { topics: ["work"] }))),
+  );
+});
+
 describe("posting quest answers when background work finishes", () => {
   it.live("posts the quest's answer when a reported errand's background wake finishes without reporting again", () =>
     Effect.gen(function* () {
       const backgroundWork = yield* BackgroundWork;
       const commands = yield* Commands;
-      const sql = yield* SqlClient.SqlClient;
       const started = yield* start("wait 600");
       yield* settle(started.missionId, (detail) => detail.thread.state === "Underway");
 
@@ -74,31 +131,7 @@ describe("posting quest answers when background work finishes", () => {
 
       // Background command finishes and wakes the errand for turn B, which completes without calling report_result again.
       backgroundWork.set(errand.threadId, [], 200);
-      const wakeTurn = yield* admitBackgroundWake(errand.threadId);
-      if (wakeTurn === null || wakeTurn === "taken") throw new Error("Expected admitted background wake turn.");
-      yield* commands.run(
-        completeTurn(
-          errand.threadId,
-          wakeTurn,
-          {
-            billing: "Unknown",
-            context: null,
-            contextWindow: null,
-            cost: null,
-            isInterrupted: false,
-            sessionId: "session-1",
-            usage: null,
-          },
-          {
-            kind: "main",
-            runKey: errand.threadId,
-            snapshot: [],
-            threadId: errand.threadId,
-            turn: { turnId: wakeTurn.turnId, written: new Set<string>() },
-          },
-        ),
-      );
-      expect(sql).toBeDefined();
+      yield* commands.run(endWake(errand.threadId, yield* wake(errand.threadId), false));
 
       const answers = questAnswersIn((yield* read(borderlands.missionId)).messages);
       expect(answers).toHaveLength(1);
@@ -107,33 +140,50 @@ describe("posting quest answers when background work finishes", () => {
 
   it.live("posts the quest's answer when background work ends normally without a wake turn", () =>
     Effect.gen(function* () {
+      const started = yield* startWaiting();
+      expect(yield* channelAnswers()).toHaveLength(0);
+
+      yield* endBackground(started.threadId);
+
+      expect((yield* read(started.missionId)).thread.state).toBe("Resting");
+      expect(yield* channelAnswers()).toHaveLength(1);
+    }).pipe(Effect.provide(live())),
+  );
+
+  it.live("posts no answer when background work ends after the quest's turn was interrupted", () =>
+    Effect.gen(function* () {
+      const commands = yield* Commands;
+      const started = yield* startWaiting();
+      yield* commands.run(endWake(started.threadId, yield* wake(started.threadId), true));
+
+      yield* endBackground(started.threadId);
+
+      expect(yield* channelAnswers()).toHaveLength(0);
+    }).pipe(Effect.provide(live())),
+  );
+
+  it.live("posts no answer when a reported errand ends a turn after the quest's turn failed", () =>
+    Effect.gen(function* () {
       const backgroundWork = yield* BackgroundWork;
       const commands = yield* Commands;
-      const started = yield* start("wait 400");
+      const started = yield* start("wait 600");
       yield* settle(started.missionId, (detail) => detail.thread.state === "Underway");
-      backgroundWork.set(started.threadId, [task], 100);
+      const report = `call report_result ${JSON.stringify({ journal: "done", result: "Errand done" })}`;
+      const errand = yield* open(started.threadId, `${report}\nwait 300`);
+      backgroundWork.set(errand.threadId, [task], 100);
       yield* settle(
         started.missionId,
         (detail: MissionDetail) =>
           detail.thread.state === "Waiting" &&
-          detail.messages.filter((message) => message.sender === "agent").length >= 1,
+          detail.messages.some((message) => message.sender === "agent") &&
+          detail.threads.find((thread) => thread.id === errand.threadId)?.state === "Fulfilled",
       );
+      yield* commands.run(recordTurnFailure(started.threadId, yield* wake(started.threadId), "It broke.", false));
 
-      const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: defaultRealmId });
-      expect(questAnswersIn((yield* read(borderlands.missionId)).messages)).toHaveLength(0);
+      backgroundWork.set(errand.threadId, [], 200);
+      yield* commands.run(endWake(errand.threadId, yield* wake(errand.threadId), false));
 
-      // Background work clears cleanly (not abandoned) with no subsequent wake turn.
-      backgroundWork.set(started.threadId, [], 200);
-      yield* commands.run(
-        finishBackgroundWork(started.threadId, 200, false, backgroundWork.has).pipe(
-          Effect.as(changed(null, { topics: ["work"] })),
-        ),
-      );
-
-      const after = yield* read(started.missionId);
-      expect(after.thread.state).toBe("Resting");
-      const answers = questAnswersIn((yield* read(borderlands.missionId)).messages);
-      expect(answers).toHaveLength(1);
+      expect(yield* channelAnswers()).toHaveLength(0);
     }).pipe(Effect.provide(live())),
   );
 });
