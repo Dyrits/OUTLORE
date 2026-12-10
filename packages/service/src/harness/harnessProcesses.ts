@@ -68,7 +68,7 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
     // A retired process's work was already abandoned when it was retired.
     if (!entry.isRetired) notifyBackgroundWork(runKey, entry.threadId, [], true);
   };
-  /** Retires the run's process after its thread moved to another harness: closed now when idle, else when its turn ends. */
+  /** Retires the run's process: closed now unless the harness runs a turn on it (one it ended but the service has not recorded is no bar), else when that ends. */
   const retire = (runKey: string) => {
     const entry = entries.get(runKey);
     if (entry === undefined) return;

@@ -118,7 +118,9 @@ export function ThreadPresetCard({
         key="current-companion"
         name="Current companion"
         stack={stack}
-        {...(canEdit ? { onSaveAs: (nextName, nextStack) => session.saveAs(nextName, nextStack, "current") } : {})}
+        {...(canEdit
+          ? { onSaveAs: (nextName, nextStack) => session.saveAs(nextName, nextStack, null, "current") }
+          : {})}
       />
     );
   }

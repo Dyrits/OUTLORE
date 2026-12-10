@@ -1,4 +1,4 @@
-// bun documentation/verification/2026-12-08-review-feedback/build.ts <checkout to draw> <output folder> <page: notch | cards | menus | chooser>
+// bun documentation/verification/2026-12-08-review-feedback/build.ts <checkout to draw> <output folder> <page: notch | cards | menus | chooser | composer>
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 

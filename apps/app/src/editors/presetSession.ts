@@ -177,12 +177,12 @@ export function createPresetSession<Key extends string>(keys: PresetKeys<Key>) {
 
     /**
      * Saves a new preset. When `sourceKey` is given, it locks and drops that source preset's kept draft (following any
-     * rename in flight); when omitted (Add a companion), it locks under `addLockKey` without clearing any preset draft.
-     * Once saved and still wanted, the surface shows it and it is handed over.
+     * rename in flight); when omitted (a preset made from no saved one), it locks under `unsavedKey` without clearing
+     * any preset draft. Once saved and still wanted, the surface shows it and it is handed over.
      */
-    saveAs: async (name: string, stack: Tier, sourceKey: string | null = null) => {
+    saveAs: async (name: string, stack: Tier, sourceKey: string | null = null, unsavedKey: string = addLockKey) => {
       const isAdd = sourceKey === null;
-      const lockKey = sourceKey ?? addLockKey;
+      const lockKey = sourceKey ?? unsavedKey;
       if (isSaving(lockKey)) return;
       const { applied, send } = host;
       await watch(async (isStillShown) => {
