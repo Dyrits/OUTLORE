@@ -9,6 +9,7 @@ import {
   redirectErrandChoices,
 } from "../../src/work/errandQuestions.ts";
 import { insertQuest } from "../../src/work/missions.ts";
+import { gatherWakes } from "../../src/work/recordedWakes.ts";
 import { openAside, openThreadByOwner } from "../../src/work/tree.ts";
 import { withService } from "../fixtures/service.ts";
 
@@ -100,9 +101,11 @@ describe("redirecting errand choice questions to the parent quest", () => {
           expect((yield* redirectErrandChoices(aside.value.threadId, sampleChoices)).value._tag).toBe("AskOwner");
 
           // Errand redirects to parent quest.
-          const redirected = yield* redirectErrandChoices(errand.value.threadId, sampleChoices);
+          const { followUps: woken, value: redirected } = yield* gatherWakes(
+            redirectErrandChoices(errand.value.threadId, sampleChoices),
+          );
           expect(redirected.value).toEqual({ _tag: "Redirected", text: errandChoiceRefusalText });
-          expect(redirected.followUps.threadsToWake).toEqual([quest.threadId]);
+          expect(woken.threadsToWake).toEqual([quest.threadId]);
 
           const parentMessages = yield* sql<{ senderKind: string; senderThreadId: string | null; text: string }>`
           SELECT sender_kind AS senderKind, sender_thread_id AS senderThreadId, text

@@ -29,6 +29,7 @@ import type { BackgroundWork } from "./backgroundWork.ts";
 import type { CommandRunner } from "./commands.ts";
 import { mightMoveFolder } from "./folderMoves.ts";
 import { isSessionOfThread, readConversationSoFar, readInterruptedConversation } from "./handover.ts";
+import type { RecordedWakes } from "./recordedWakes.ts";
 import { prepareStartingContext } from "./startingContext.ts";
 import { unaskedToolNamesOf } from "./threadToolAccess.ts";
 import type { Admitted } from "./turnAdmission.ts";
@@ -70,7 +71,9 @@ export type TurnRunnerDependencies = {
   readonly harness: Harness["Service"];
   readonly imagesOf: (files: ReadonlyArray<StoredAttachment>) => ReadonlyArray<ImageAttachment>;
   readonly isCurrent: (turnId: string) => Effect.Effect<boolean, SqlError.SqlError>;
-  readonly local: <A, E>(step: Effect.Effect<A, E, LayerServices>) => Effect.Effect<A, E>;
+  readonly local: <A, E, R extends LayerServices | RecordedWakes>(
+    step: Effect.Effect<A, E, R>,
+  ) => Effect.Effect<A, E, Exclude<R, LayerServices>>;
   readonly publishDraft: (threadId: string, text: string) => Effect.Effect<unknown>;
   readonly scratchRoot: string;
   /** What a turn holds while it runs, opened for it and released when it ends. */

@@ -1,7 +1,8 @@
 import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid } from "../core/index.ts";
-import { unchanged, type WithFollowUps } from "./followUps.ts";
+import { unchanged, type WithFollowUps, withWakes } from "./followUps.ts";
+import { RecordedWakes } from "./recordedWakes.ts";
 
 const Wakes = Schema.Struct({
   missionsToWake: Schema.Array(Schema.String),
@@ -45,15 +46,17 @@ export const recordOnce = Effect.fnUntraced(function* <A, E, R>(
     return unchanged(value, wakes);
   }
   const done = yield* work;
+  // A repeated request must wake what the first one did, the threads its messages were recorded for included.
+  const followUps = withWakes(done.followUps, yield* RecordedWakes);
   const outcome = JSON.stringify(done.value);
   const owner = yield* readOwner(outcome);
   const wakes = JSON.stringify({
-    missionsToWake: done.followUps.missionsToWake,
-    threadsToWake: done.followUps.threadsToWake,
+    missionsToWake: followUps.missionsToWake,
+    threadsToWake: followUps.threadsToWake,
   });
   yield* sql`INSERT INTO command_outcomes (request_id, request_tag, outcome, wakes, thread_id)
       VALUES (${requestId}, ${tag}, ${outcome}, ${wakes}, ${owner})`;
-  return { ...done, followUps: { ...done.followUps, isChanged: true } };
+  return { ...done, followUps: { ...followUps, isChanged: true } };
 });
 
 /** Forgets results owned by erased threads, including the value-only records written by older releases. */

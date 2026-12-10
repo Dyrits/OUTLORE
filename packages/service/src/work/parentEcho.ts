@@ -46,8 +46,6 @@ export const withThreadContext = Effect.fnUntraced(function* (
   return context === "" ? text : `${text}\n\n${context}`;
 });
 
-const noWakes: ReadonlyArray<string> = [];
-
 /**
  * Echoes an owner message from a quest or errand into its parent conversation.
  * Errands wake their parent quest; quests post to their outpost or Borderlands channel without waking Chronicler.
@@ -69,10 +67,10 @@ export const echoUserMessageToParent = Effect.fnUntraced(function* (
       ${isQuestKindOf(sql, "chronicler")} AS isGuildmaster
     FROM threads t JOIN missions m ON m.id = t.mission_id
     WHERE t.id = ${threadId} AND ${isNotBeingDeletedOf(sql)}`;
-  if (thread === undefined || thread.isGuildmaster === 1) return noWakes;
+  if (thread === undefined || thread.isGuildmaster === 1) return;
   const echoText = yield* withThreadContext(threadId, text, scope === "FullContext", sentMessageId);
   if (thread.parentId !== null) {
-    const { threadsToWake } = yield* insertMessage({
+    yield* insertMessage({
       fromThreadId: threadId,
       isConversationOnly: false,
       isQueued: false,
@@ -80,7 +78,7 @@ export const echoUserMessageToParent = Effect.fnUntraced(function* (
       text: echoText,
       threadId: thread.parentId,
     });
-    return threadsToWake;
+    return;
   }
   const channel = yield* ensureGuildmaster(thread.workspaceId, RealmId.make(thread.realmId));
   yield* insertMessage({
@@ -91,5 +89,4 @@ export const echoUserMessageToParent = Effect.fnUntraced(function* (
     text: echoText,
     threadId: channel.threadId,
   });
-  return noWakes;
 });

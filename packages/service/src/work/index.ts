@@ -11,6 +11,7 @@ export { setMissionBudget } from "./budgetChanges.ts";
 export { budgetPeriodsLayer } from "./budgetPeriods.ts";
 export { saveSettings } from "./budgetSettings.ts";
 export { budgetsHandlers } from "./budgetsHandlers.ts";
+export type { CommandRequirements } from "./commands.ts";
 export { Commands, makeCommands } from "./commands.ts";
 export { connectorHandlers } from "./connectorHandlers.ts";
 export { connectorAskingLayer, connectorNoticesLayer } from "./connectorWiring.ts";

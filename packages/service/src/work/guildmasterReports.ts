@@ -44,7 +44,7 @@ export const reportToGuildmaster = Effect.gen(function* () {
   const guildmaster = yield* readChroniclerPlace(null);
   if (guildmaster === null) return unchanged(null);
   const summaries = yield* readMissionSummaryMap(opened.map((quest) => quest.id));
-  const receivers = new Set<string>();
+  let isReported = false;
   for (const quest of opened) {
     const summary = summaries.get(quest.id);
     const report = summary === undefined ? null : reportOf(summary);
@@ -68,16 +68,16 @@ export const reportToGuildmaster = Effect.gen(function* () {
         : reply !== undefined
           ? ` Its last reply: ${clip(reply.text, 600)}`
           : "";
-    const { threadsToWake } = yield* insertMessage({
+    yield* insertMessage({
       fromThreadId: quest.topThreadId,
       isQueued: false,
       isResult: false,
       text: reportTextOf(quest.title, quest.id, report, detail),
       threadId: guildmaster.threadId,
     });
-    for (const id of threadsToWake) receivers.add(id);
+    isReported = true;
   }
-  return receivers.size > 0 ? changed(null, { threadsToWake: [...receivers] }) : unchanged(null);
+  return isReported ? changed(null) : unchanged(null);
 });
 
 /**

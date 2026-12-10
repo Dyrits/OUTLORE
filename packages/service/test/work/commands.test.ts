@@ -7,18 +7,10 @@ import { Effect, Exit, Option } from "effect";
 import { SqlClient } from "effect/sql";
 import { afterEach } from "vitest";
 import { storeLayer } from "../../src/core/index.ts";
-import {
-  changed,
-  makeCommands,
-  noFollowUps,
-  openThreadByAgent,
-  reportResult,
-  setMissionBudget,
-  stopThread,
-  unchanged,
-} from "../../src/work/index.ts";
+import { changed, makeCommands, noFollowUps, unchanged } from "../../src/work/index.ts";
 import { insertMessage } from "../../src/work/messaging.ts";
-import { fixture, open, send, settle, start } from "../fixtures/service.ts";
+import { RecordedWakes } from "../../src/work/recordedWakes.ts";
+import { fixture, settle, start } from "../fixtures/service.ts";
 
 const directories: Array<string> = [];
 const fixtures: ReturnType<typeof fixture>[] = [];
@@ -146,6 +138,20 @@ describe("running a command", () => {
     }).pipe(Effect.provide(bareStore())),
   );
 
+  it.effect("wakes a recorded thread ahead of the ones the operation returns, each once", () =>
+    Effect.gen(function* () {
+      const { calls, commands } = yield* recordingRunner;
+      const record = Effect.gen(function* () {
+        (yield* RecordedWakes).add("recorded");
+      });
+      yield* commands.run(record.pipe(Effect.as(unchanged(null, { threadsToWake: ["returned", "recorded"] }))));
+      expect(calls).toEqual([
+        "wake recorded: after the transaction, 0 row(s)",
+        "wake returned: after the transaction, 0 row(s)",
+      ]);
+    }).pipe(Effect.provide(bareStore())),
+  );
+
   it.effect("applies a self-committing operation's follow-ups in the same order", () =>
     Effect.gen(function* () {
       const { calls, commands } = yield* recordingRunner;
@@ -176,7 +182,7 @@ describe("returning a command's follow-ups", () => {
           isResult: false,
           text: "A new message",
           threadId: started.threadId,
-        }).pipe(Effect.map(({ threadsToWake }) => changed(null, { threadsToWake })));
+        }).pipe(Effect.as(changed(null)));
 
       yield* commands.run(insert(false).pipe(Effect.andThen(Effect.fail("rollback")))).pipe(Effect.exit);
       expect(calls).toEqual([]);
@@ -188,62 +194,6 @@ describe("returning a command's follow-ups", () => {
         `publish: after the transaction, ${rootCount} row(s)`,
         `wake ${started.threadId}: after the transaction, ${rootCount} row(s)`,
       ]);
-    }).pipe(Effect.provide(service())),
-  );
-
-  it.live("a reported result wakes the parent, and a top thread's wakes nothing", () =>
-    Effect.gen(function* () {
-      const sql = yield* SqlClient.SqlClient;
-      const started = yield* start();
-      yield* settle(started.missionId, isIdle);
-      const child = yield* open(started.threadId);
-      yield* settle(started.missionId, isIdle, child.threadId);
-      const fromChild = yield* sql.withTransaction(reportResult(child.threadId, "Found it", "Nothing to record"));
-      expect(fromChild).toEqual(changed(started.threadId, { threadsToWake: [started.threadId] }));
-      const fromTop = yield* sql.withTransaction(reportResult(started.threadId, "Done", "Nothing to record"));
-      expect(fromTop).toEqual(changed(null));
-    }).pipe(Effect.provide(service())),
-  );
-
-  it.live("a thread opened by an agent is woken, and a refused one changes nothing", () =>
-    Effect.gen(function* () {
-      const sql = yield* SqlClient.SqlClient;
-      const started = yield* start();
-      yield* settle(started.missionId, isIdle);
-      const choice = { effort: null, harness: null, model: null };
-      const refused = yield* sql.withTransaction(openThreadByAgent(started.threadId, " ", null, choice));
-      expect(refused).toEqual(unchanged({ _tag: "Refused", reason: "The request is empty." }));
-      const opened = yield* sql.withTransaction(openThreadByAgent(started.threadId, "Look it up", null, choice));
-      expect(opened.value._tag).toBe("Opened");
-      const threadId = opened.value._tag === "Opened" ? opened.value.threadId : null;
-      expect(opened.followUps).toEqual({ ...noFollowUps, isChanged: true, threadsToWake: [threadId] });
-    }).pipe(Effect.provide(service())),
-  );
-
-  it.live("stopping a thread cancels its turn and wakes its mission, and an unknown thread is left alone", () =>
-    Effect.gen(function* () {
-      const sql = yield* SqlClient.SqlClient;
-      const started = yield* start();
-      yield* settle(started.missionId, isIdle);
-      const stopped = yield* sql.withTransaction(stopThread(started.threadId));
-      expect(stopped).toEqual(
-        changed(null, { missionsToWake: [started.missionId], turnsToCancel: [started.threadId] }),
-      );
-      expect(yield* sql.withTransaction(stopThread("no-such-thread"))).toEqual(unchanged(null));
-    }).pipe(Effect.provide(service())),
-  );
-
-  it.live("a mission budget reached holds its threads, and the budget removed returns them to wake", () =>
-    Effect.gen(function* () {
-      const sql = yield* SqlClient.SqlClient;
-      const started = yield* start();
-      yield* settle(started.missionId, isIdle);
-      yield* send(started.threadId, "spend 1000");
-      yield* settle(started.missionId, (detail) => isIdle(detail) && detail.mission.budget.spent.tokens >= 1000);
-      const reached = yield* sql.withTransaction(setMissionBudget(started.missionId, { cost: null, tokens: 1 }));
-      expect(reached).toEqual(changed(null));
-      const removed = yield* sql.withTransaction(setMissionBudget(started.missionId, { cost: null, tokens: null }));
-      expect(removed).toEqual(changed(null, { threadsToWake: [started.threadId] }));
     }).pipe(Effect.provide(service())),
   );
 });

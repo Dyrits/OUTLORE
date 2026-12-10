@@ -4,8 +4,9 @@ import { SqlClient, type SqlError } from "effect/sql";
 import { HarnessTools } from "../harness/index.ts";
 import { AccountsRoot } from "./accountsRoot.ts";
 import { AttachmentsRoot } from "./attachments.ts";
-import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
+import { changedWith, unchanged, type WithFollowUps } from "./followUps.ts";
 import { forwardMessageToQuest, resolveForwardSource, validateForwardTargets } from "./forwarding.ts";
+import { gatherWakes } from "./recordedWakes.ts";
 import type { Resolution } from "./suggestionOutcomes.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 
@@ -50,18 +51,18 @@ export const makeForwardHandler = (
         const single = targets[0];
         if (single === undefined)
           return unchanged<Forwarded>({ _tag: "Refused", reason: "Not forwarded: name a quest." });
-        const done = yield* sql
-          .withTransaction(
+        const done = yield* gatherWakes(
+          sql.withTransaction(
             forwardMessageToQuest(threadId, source.messageId, single.missionId).pipe(
               Effect.provideService(HarnessTools, services.harnessTools),
               Effect.provideService(AccountsRoot, services.accountsRoot),
             ),
-          )
-          .pipe(Effect.catchTag("ServiceFailure", (failure) => Effect.succeed(failure.message)));
+          ),
+        ).pipe(Effect.catchTag("ServiceFailure", (failure) => Effect.succeed(failure.message)));
         if (typeof done === "string") return unchanged<Forwarded>({ _tag: "Refused", reason: done });
-        return changed<Forwarded>(
-          { _tag: "Forwarded", missionId: done.targetMissionId, title: done.targetTitle },
-          { threadsToWake: done.threadsToWake },
+        return changedWith<Forwarded>(
+          { _tag: "Forwarded", missionId: done.value.targetMissionId, title: done.value.targetTitle },
+          [done],
         );
       }
       const [caller] = yield* sql<{

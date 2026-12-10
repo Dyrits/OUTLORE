@@ -120,8 +120,8 @@ const mergeCompanionTokens = (
 
 /**
  * Asks each Companion the message names: one thread per model and conversation, found or made; a Companion that cannot
- * answer now answers so at once, in the conversation, and the others are given the question. Returns the Companions'
- * threads to wake. Callers run it in a transaction, once the owner's message is stored.
+ * answer now answers so at once, in the conversation, and the others are given the question. Callers run it in a
+ * transaction, once the owner's message is stored.
  */
 export const askCompanions = Effect.fnUntraced(function* (
   parentThreadId: string,
@@ -132,7 +132,6 @@ export const askCompanions = Effect.fnUntraced(function* (
 ) {
   const sql = yield* SqlClient.SqlClient;
   const words = withoutCompanionTokens(text);
-  const threadsToWake: Array<string> = [];
   for (const token of tokens) {
     const companion = yield* ensureCompanionThread(parentThreadId, {
       accountId: token.accountId,
@@ -142,7 +141,7 @@ export const askCompanions = Effect.fnUntraced(function* (
     const refusal = yield* readCompanionRefusal(companion);
     const context = yield* readConversationSince(parentThreadId, companion.threadId, ownerMessageId);
     // The owner's message stays with the conversation; the Companion's thread gets its own copy of the words.
-    const { messageId: promptId } = yield* insertMessage({
+    const promptId = yield* insertMessage({
       fromThreadId: null,
       isConversationOnly: refusal !== null,
       isQueued: false,
@@ -158,10 +157,8 @@ export const askCompanions = Effect.fnUntraced(function* (
       promptMessageId: promptId,
     });
     yield* sql`UPDATE companion_threads SET last_seen_message_id = ${ownerMessageId} WHERE thread_id = ${companion.threadId}`;
-    if (refusal === null) threadsToWake.push(companion.threadId);
-    else yield* refuseExchanges(companion, refusal);
+    if (refusal !== null) yield* refuseExchanges(companion, refusal);
   }
-  return threadsToWake;
 });
 
 /**
@@ -204,7 +201,7 @@ export const insertOwnerMessage = Effect.fnUntraced(function* (message: {
       return yield* insertUserMessage(threadId, text, isQueued, attachmentIds, outpostPath, viewing, sentToParent);
     tokens = mentioned;
   }
-  const { messageId } = yield* insertMessage({
+  const messageId = yield* insertMessage({
     attachmentIds,
     fromThreadId: null,
     isConversationOnly: true,
@@ -216,6 +213,6 @@ export const insertOwnerMessage = Effect.fnUntraced(function* (message: {
   });
   if (frameMessageId !== null)
     yield* sql`UPDATE messages SET reply_to_message_id = ${frameMessageId} WHERE id = ${messageId}`;
-  const threadsToWake = yield* askCompanions(threadId, messageId, text, tokens, frameMessageId ?? messageId);
-  return { threadsToWake, value: { messageId } };
+  yield* askCompanions(threadId, messageId, text, tokens, frameMessageId ?? messageId);
+  return { messageId };
 });

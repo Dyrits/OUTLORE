@@ -3,11 +3,16 @@ import { Context, Effect } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 import { PendingBackgroundAbandonment } from "./backgroundWork.ts";
 import { recordOnce } from "./commandOutcomes.ts";
-import type { FollowUps, WithFollowUps } from "./followUps.ts";
+import { type FollowUps, type WithFollowUps, withWakes } from "./followUps.ts";
+import { gatherWakes, type RecordedWakes } from "./recordedWakes.ts";
 
 // A command is a domain operation and what must follow once its storage work commits. The operation
 // only describes: it writes inside the transaction it is given and returns its follow-ups. The runner
-// alone commits, announces, and applies them, so no caller can forget a wake or announce a rollback.
+// alone commits, announces, and applies them, so no caller can announce a rollback. The wake of a message the operation
+// records is not among what it returns (recordedWakes.ts), so no operation can forget it.
+
+/** What an operation still requires once the runner has given it its transaction and a note of its wakes. */
+export type CommandRequirements<R> = Exclude<Exclude<R, RecordedWakes>, SqlClient.SqlClient>;
 
 /** Runs commands: one transaction, one announcement after commit, then cancels, then wakes. */
 export interface CommandRunner {
@@ -24,7 +29,7 @@ export interface CommandRunner {
    */
   readonly run: <A, E, R>(
     operation: Effect.Effect<WithFollowUps<A>, E, R>,
-  ) => Effect.Effect<A, E | SqlError.SqlError, Exclude<R, SqlClient.SqlClient>>;
+  ) => Effect.Effect<A, E | SqlError.SqlError, CommandRequirements<R>>;
 }
 
 /** A runner over the store, the change feed, and the threads' turns. */
@@ -71,7 +76,7 @@ export const makeCommands = (dependencies: {
   const run = <A, E, R>(operation: Effect.Effect<WithFollowUps<A>, E, R>) =>
     Effect.suspend(() => {
       const pendingAbandonment = new Set<string>();
-      return sql.withTransaction(operation).pipe(
+      return gatherWakes(sql.withTransaction(operation)).pipe(
         Effect.provideService(SqlClient.SqlClient, sql),
         Effect.provideService(PendingBackgroundAbandonment, pendingAbandonment),
         Effect.tap(() =>
@@ -79,8 +84,8 @@ export const makeCommands = (dependencies: {
             ? Effect.sync(() => retireBackground(pendingAbandonment))
             : Effect.void,
         ),
-        Effect.tap((done) => apply(done.followUps)),
-        Effect.map((done) => done.value),
+        Effect.tap((gathered) => apply(withWakes(gathered.value.followUps, gathered.followUps.threadsToWake))),
+        Effect.map(({ value: done }) => done.value),
       );
     });
   return { apply, once: recordOnce, run };

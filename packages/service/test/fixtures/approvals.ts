@@ -6,7 +6,7 @@ import { Effect } from "effect";
 import { afterEach } from "vitest";
 import type { Containment } from "../../src/core/index.ts";
 import { fakeHarnessLayer, Service, serviceLayer } from "../../src/index.ts";
-import { call, read, settle } from "./service.ts";
+import { call, discardedWakes, read, settle } from "./service.ts";
 
 /** An approvals service on its own temporary database, removed after the test. */
 const directories: string[] = [];
@@ -30,7 +30,7 @@ export const live = () => serviceOn(databaseFile());
 /** A service whose harness runs with no enforced sandbox, as on a host where none can start. */
 export const unprotected = () => serviceOn(databaseFile(), "Unprotected");
 
-export { call, read, settle };
+export { call, discardedWakes, read, settle };
 
 export const failureOf = <R extends Request>(request: R) =>
   Effect.gen(function* () {

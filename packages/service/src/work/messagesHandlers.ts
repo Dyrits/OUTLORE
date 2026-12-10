@@ -74,15 +74,12 @@ export const messagesHandlers = ({ commands }: Pick<HandlerDependencies, "comman
               viewing,
             }),
           ).pipe(
-            Effect.flatMap(({ value, threadsToWake }) =>
+            Effect.tap(({ messageId }) =>
               send.sendToParent === undefined
-                ? Effect.succeed(changed(value, { threadsToWake }))
-                : echoUserMessageToParent(send.threadId, text, send.sendToParent, value.messageId).pipe(
-                    Effect.map((parentWake) =>
-                      changed(value, { threadsToWake: [...new Set([...threadsToWake, ...parentWake])] }),
-                    ),
-                  ),
+                ? Effect.void
+                : echoUserMessageToParent(send.threadId, text, send.sendToParent, messageId),
             ),
+            Effect.map((value) => changed(value)),
           ),
         ),
       );

@@ -3,6 +3,7 @@ import { ThreadId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { afterEach } from "vitest";
 import { Endpoints, tokensOf } from "../../src/core/index.ts";
+import { insertThread } from "../../src/work/errandRecording.ts";
 import { phoneToolDefinitions } from "../../src/work/phoneToolDefinitions.ts";
 import {
   mayCallThreadTool,
@@ -14,9 +15,8 @@ import {
   threadToolRefusalOf,
 } from "../../src/work/threadKind.ts";
 import { type ThreadToolName, threadTools, toolListing, toolListingOf } from "../../src/work/threadTools.ts";
-import { insertThread } from "../../src/work/tree.ts";
 import { companionRows, repliesOf, token } from "../fixtures/companions.ts";
-import { call, fixture, open, send, settle, start, tool } from "../fixtures/service.ts";
+import { call, discardedWakes, fixture, open, send, settle, start, tool } from "../fixtures/service.ts";
 
 const fixtures: ReturnType<typeof fixture>[] = [];
 const setup = () => {
@@ -215,6 +215,6 @@ describe("thread kind rules and tool scope", () => {
           "Only Chronicler makes outposts",
         );
         expect(yield* tool(ritualRunId, "read_control_history", {})).toContain("Only Chronicler reads this");
-      }).pipe(Effect.provide(setup().layer)),
+      }).pipe(Effect.provide(discardedWakes), Effect.provide(setup().layer)),
   );
 });

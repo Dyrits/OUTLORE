@@ -58,7 +58,7 @@ describe("recording quest requests", () => {
           FROM quest_requests ORDER BY rowid ASC`;
           expect(rows).toEqual([
             { answeredMessageId: null, messageId: started.messageId, missionId: started.missionId },
-            { answeredMessageId: null, messageId: followUp.value.messageId, missionId: started.missionId },
+            { answeredMessageId: null, messageId: followUp.messageId, missionId: started.missionId },
           ]);
         }),
       ),
@@ -89,7 +89,7 @@ describe("recording quest requests", () => {
             }>`SELECT message_id AS messageId FROM quest_requests WHERE mission_id = ${started.missionId}`,
           ).toHaveLength(2);
 
-          yield* removeQueuedMessage(queued.value.messageId);
+          yield* removeQueuedMessage(queued.messageId);
           expect(
             yield* sql<{
               messageId: string;

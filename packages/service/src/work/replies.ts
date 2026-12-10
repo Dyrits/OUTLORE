@@ -13,7 +13,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
 import { borderlandsRealmIdOf } from "./channels.ts";
-import { changed, unchanged } from "./followUps.ts";
+import { changed, changedWith, unchanged } from "./followUps.ts";
 import { insertQuest } from "./missions.ts";
 import { isErrandArchivedOf, isNotBeingDeletedOf, isQuestKindOf, isQuestStandingOf } from "./questVisibility.ts";
 import { newQuestTitle } from "./titles.ts";
@@ -97,7 +97,10 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
           : null;
     const started = yield* insertQuest(
       {
+        anchorMessageId: input.messageId,
         firstMessage: input.text,
+        // Chronicler hears of this quest's result, Attention, and failure, as of a quest it opened.
+        isOpenedByGuildmaster: message.channel === null,
         outpost: null,
         outpostId: message.workspaceId,
         // A Borderlands channel's Reply belongs to that channel's Realm; the global Chronicler uses the active Realm.
@@ -116,14 +119,11 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
       },
       message.channel === null ? input.outpostPath : null,
     );
-    // Chronicler hears of this quest's result, Attention, and failure, as of a quest it opened.
-    if (message.channel === null)
-      yield* sql`UPDATE missions SET opened_by_guildmaster = 1 WHERE id = ${started.missionId}`;
-    yield* sql`UPDATE threads SET anchor_message_id = ${input.messageId} WHERE id = ${started.threadId}`;
-    return changed<ReplyToMessageResult>(
-      { isNew: true, missionId: MissionId.make(started.missionId), threadId: ThreadId.make(started.threadId) },
-      { threadsToWake: started.threadsToWake },
-    );
+    return changed<ReplyToMessageResult>({
+      isNew: true,
+      missionId: MissionId.make(started.missionId),
+      threadId: ThreadId.make(started.threadId),
+    });
   }
   if (message.parentId !== null)
     return yield* invalid("An errand takes no Reply: write in it, or reply in the quest to open another errand.");
@@ -148,12 +148,12 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
     } satisfies ReplyToMessageResult);
   }
   const opened = yield* openThreadByOwner(message.threadId, input.text, runner, false, [], null, input.messageId);
-  return changed(
+  return changedWith(
     {
       isNew: true,
       missionId: MissionId.make(errand?.missionId ?? ""),
       threadId: opened.value.threadId,
     } satisfies ReplyToMessageResult,
-    opened.followUps,
+    [opened],
   );
 });

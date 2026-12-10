@@ -20,6 +20,7 @@ import { readParentMessages } from "./parentMessages.ts";
 import type { PhoneLink } from "./phoneLink.ts";
 import { phoneToolsOf } from "./phoneToolHandlers.ts";
 import { mayMessage } from "./reach.ts";
+import type { RecordedWakes } from "./recordedWakes.ts";
 import { createRitualByThread, editRitualByThread, refuseRitual } from "./ritualTools.ts";
 import { carryOn, confirmInstead, suggestedAnswerOf } from "./suggestedAnswers.ts";
 import type { Suggestions } from "./suggestions.ts";
@@ -42,12 +43,12 @@ export const makeToolHandlers = (dependencies: {
    * Runs a tool's command. Every thread tool call that reaches the store announces a change, refused or
    * not, as it always has; the operation's other follow-ups apply as it returned them.
    */
-  const runTool = <A, E>(operation: Effect.Effect<WithFollowUps<A>, E, SqlClient.SqlClient>) =>
+  const runTool = <A, E>(operation: Effect.Effect<WithFollowUps<A>, E, RecordedWakes | SqlClient.SqlClient>) =>
     commands
       .run(Effect.map(operation, (done) => ({ ...done, followUps: { ...done.followUps, isChanged: true } })))
       .pipe(Effect.orDie);
   /** Runs a tool's storage work, which returns no follow-ups of its own. */
-  const commit = <A, E>(work: Effect.Effect<A, E, SqlClient.SqlClient>) =>
+  const commit = <A, E>(work: Effect.Effect<A, E, RecordedWakes | SqlClient.SqlClient>) =>
     runTool(Effect.map(work, (value) => changed(value)));
 
   const runRitualTool = (operation: ReturnType<typeof createRitualByThread>) =>
@@ -195,7 +196,7 @@ export const makeToolHandlers = (dependencies: {
           // Beyond the tree, the owner's mentions and the messages received in this turn open a way (CHG-0181).
           if (!(yield* mayMessage(threadId, to))) return unchanged(false);
           const sentText = yield* withThreadContext(threadId, text, includeContext === true);
-          const { threadsToWake } = yield* insertMessage({
+          yield* insertMessage({
             fromThreadId: threadId,
             isQueued: false,
             isResult: false,
@@ -203,7 +204,7 @@ export const makeToolHandlers = (dependencies: {
             threadId: to,
           });
           // A pause the message set off ends both turns before the receiver is woken.
-          return changed(true, { threadsToWake, turnsToCancel: yield* countChatter(threadId, to) });
+          return changed(true, { turnsToCancel: yield* countChatter(threadId, to) });
         }),
       ).pipe(
         Effect.map((isSent) =>

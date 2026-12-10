@@ -5,7 +5,7 @@ import { invalid, notFound, ServiceFailure } from "../core/index.ts";
 import { borderlandsChannelOf } from "./channels.ts";
 import { deleteQuests } from "./deleting.ts";
 import { endMission, readWorkingIds } from "./ending.ts";
-import { changed } from "./followUps.ts";
+import { changed, changedWith, type WithFollowUps } from "./followUps.ts";
 import { updateJournal } from "./journal.ts";
 import { haltThreads, isAtWorkOf } from "./lifecycle.ts";
 import { archiveOutpost, previewOutpostArchive, restoreOutpost, switchRitualsOff } from "./outpostLifecycle.ts";
@@ -45,16 +45,14 @@ const releaseHostChroniclers = Effect.fnUntraced(function* (realmId: RealmId) {
 /** Archives a non-empty Realm with its active Outposts, Borderlands quests, and Borderlands Rituals in one transaction. */
 const archiveRealm = Effect.fn("archiveRealm")(function* (realmId: RealmId) {
   const sql = yield* SqlClient.SqlClient;
+  const nested: WithFollowUps<unknown>[] = [];
   const turnsToCancel: string[] = [];
-  const threadsToWake: string[] = [];
   const outposts = yield* sql<{ id: string }>`
     SELECT id FROM workspaces WHERE realm_id = ${realmId} AND archived_at IS NULL ORDER BY id`;
   for (const outpost of outposts) {
     yield* sql`INSERT INTO realm_archived_outposts (realm_id, workspace_id) VALUES (${realmId}, ${outpost.id})`;
     const preview = yield* previewOutpostArchive(outpost.id);
-    const archived = yield* archiveOutpost(outpost.id, preview.snapshot, []);
-    turnsToCancel.push(...archived.followUps.turnsToCancel);
-    threadsToWake.push(...archived.followUps.threadsToWake);
+    nested.push(yield* archiveOutpost(outpost.id, preview.snapshot, []));
   }
   const quests = yield* sql<{ id: string; ending: string | null }>`
     SELECT m.id, m.ending FROM ${questsFrom(sql)}
@@ -66,8 +64,7 @@ const archiveRealm = Effect.fn("archiveRealm")(function* (realmId: RealmId) {
       VALUES (${realmId}, ${quest.id}, ${quest.ending})`;
     const ids = yield* readWorkingIds(quest.id);
     // Passing "outpost archive" keeps empty quests archived with the Realm instead of erasing them silently.
-    const ended = yield* endMission(quest.id, "Archived", JSON.stringify(ids), "outpost archive");
-    turnsToCancel.push(...ended.followUps.turnsToCancel);
+    nested.push(yield* endMission(quest.id, "Archived", JSON.stringify(ids), "outpost archive"));
   }
   const ritualMissions = yield* sql<{ id: string }>`
     SELECT r.mission_id AS id FROM rituals r
@@ -89,7 +86,7 @@ const archiveRealm = Effect.fn("archiveRealm")(function* (realmId: RealmId) {
     WHERE ${isQuestKindOf(sql, "chronicler", "missions")} AND chronicler_channel = ${borderlandsChannelOf(realmId)}`;
   const now = yield* Clock.currentTimeMillis;
   yield* sql`UPDATE realms SET archived_at = ${now} WHERE id = ${realmId}`;
-  return changed(null, { threadsToWake, turnsToCancel });
+  return changedWith(null, nested, { turnsToCancel });
 });
 
 /**

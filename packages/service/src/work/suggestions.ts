@@ -6,14 +6,14 @@ import { HarnessTools } from "../harness/index.ts";
 import { AccountsRoot } from "./accountsRoot.ts";
 import { AttachmentsRoot } from "./attachments.ts";
 import { makeOwnerWaits } from "./attention.ts";
-import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
+import { changedWith, unchanged, type WithFollowUps } from "./followUps.ts";
 import { readOptionalOutpost } from "./guildmasterPlace.ts";
 import { resumeInTurn } from "./lifecycle.ts";
 import { findMissions, findMissionsTextOf, maxMatches } from "./matching.ts";
 import { insertErrandReply } from "./messaging.ts";
-import { placeQuestOrigin } from "./questOrigins.ts";
 import { readChannelRealm } from "./questPlacement.ts";
 import { isQuestKindOf, isVisibleQuestOf } from "./questVisibility.ts";
+import { gatherWakes } from "./recordedWakes.ts";
 import { carryOut } from "./suggestionAnswers.ts";
 import { type Forwarded, makeForwardHandler } from "./suggestionForward.ts";
 import { openFromChannel, openWithoutAsking, type Resolution, withdrawn } from "./suggestionOutcomes.ts";
@@ -104,36 +104,18 @@ export const suggestionsLayer = Layer.effect(
         if (suggestion === null) return yield* notFound("No such suggestion.");
         if (suggestion.outcome !== null) return yield* invalid("This suggestion was already answered.");
         if (!waits.isWaiting(suggestionId)) return yield* invalid("This suggestion is no longer waiting.");
-        const resolution = yield* sql.withTransaction(
-          Effect.gen(function* () {
-            const done = yield* carryOut(suggestion, given);
-            if (suggestion.isFromGuildmaster && given._tag === "NewMission" && done.targetThreadId !== null) {
-              const [row] = yield* sql<{
-                proposal: string | null;
-                channel: string | null;
-              }>`SELECT s.proposal_message_id AS proposal, m.chronicler_channel AS channel FROM suggestions s
-                  JOIN missions m ON m.id = s.mission_id WHERE s.id = ${suggestionId}`;
-              if (row?.proposal != null) {
-                yield* sql`UPDATE threads SET anchor_message_id = ${row.proposal} WHERE id = ${done.targetThreadId}`;
-                if (row.channel !== null) yield* placeQuestOrigin(done.targetThreadId);
-              } else if (row?.channel != null) {
-                const [latestOwner] = yield* sql<{ id: string }>`
-                  SELECT id FROM messages WHERE thread_id = ${suggestion.threadId} AND sender_kind = 'user'
-                  ORDER BY sequence DESC LIMIT 1`;
-                if (latestOwner !== undefined) {
-                  yield* sql`UPDATE threads SET anchor_message_id = ${latestOwner.id} WHERE id = ${done.targetThreadId}`;
-                  yield* placeQuestOrigin(done.targetThreadId);
-                }
-              }
-            }
-            yield* resolve(suggestionId, suggestion.threadId, done);
-            return done;
-          }),
+        const gathered = yield* gatherWakes(
+          sql.withTransaction(
+            Effect.gen(function* () {
+              const done = yield* carryOut(suggestion, given);
+              yield* resolve(suggestionId, suggestion.threadId, done);
+              return done;
+            }),
+          ),
         );
-        const { threadsToWake, ...answer } = resolution;
-        yield* waits.settle(suggestionId, answer);
+        yield* waits.settle(suggestionId, gathered.value);
         const answered = (yield* readSuggestion(suggestionId)) ?? suggestion;
-        return changed(answered, { threadsToWake });
+        return changedWith(answered, [gathered]);
       },
       Effect.provideService(SqlClient.SqlClient, sql),
       Effect.provideService(AttachmentsRoot, attachmentsRoot),
@@ -207,13 +189,13 @@ export const suggestionsLayer = Layer.effect(
           return unchanged<Suggested>({ _tag: "UnknownOutpost", given: args.outpost?.trim() ?? "" });
         if (isChannel && named.length === 0) {
           // An outpost or Borderlands channel opens a quest directly under the owner's message with the channel's Companion.
-          const channelOpened = yield* openFromChannel(threadId, text, title, caller.outpostId, channelRealmId).pipe(
-            Effect.catch(() => Effect.succeed(null)),
-          );
-          if (channelOpened !== null) {
-            const { threadsToWake, ...resolution } = channelOpened;
-            return changed<Suggested>({ _tag: "OpenedWithoutAsking", resolution }, { threadsToWake });
-          }
+          const channelOpened = yield* gatherWakes(
+            openFromChannel(threadId, text, title, caller.outpostId, channelRealmId),
+          ).pipe(Effect.catch(() => Effect.succeed(null)));
+          if (channelOpened !== null)
+            return changedWith<Suggested>({ _tag: "OpenedWithoutAsking", resolution: channelOpened.value }, [
+              channelOpened,
+            ]);
         }
         const shouldOpenOffTopicMissions = !isGuildmaster && (yield* readSettings).shouldOpenOffTopicMissions;
         // Opening without asking needs no mission to match, so it is checked here, not taken from the thread.
@@ -224,12 +206,12 @@ export const suggestionsLayer = Layer.effect(
         // A mission that cannot open, such as at a reached global budget, is left to the owner's choice.
         const opened =
           shouldOpenOffTopicMissions && matches.length === 0
-            ? yield* openWithoutAsking(threadId, text, title).pipe(Effect.catch(() => Effect.succeed(null)))
+            ? yield* gatherWakes(openWithoutAsking(threadId, text, title)).pipe(
+                Effect.catch(() => Effect.succeed(null)),
+              )
             : null;
-        if (opened !== null) {
-          const { threadsToWake, ...resolution } = opened;
-          return changed<Suggested>({ _tag: "OpenedWithoutAsking", resolution }, { threadsToWake });
-        }
+        if (opened !== null)
+          return changedWith<Suggested>({ _tag: "OpenedWithoutAsking", resolution: opened.value }, [opened]);
         const resolution = yield* ask(
           threadId,
           caller.missionId,

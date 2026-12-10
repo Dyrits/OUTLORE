@@ -38,6 +38,12 @@ export const noFollowUps: FollowUps = {
   turnsToCancel: [],
 };
 
+/** The follow-ups with these threads also woken, each once; the ones given here are woken first. */
+export const withWakes = (followUps: FollowUps, threadsToWake: Iterable<string>): FollowUps => ({
+  ...followUps,
+  threadsToWake: [...new Set([...threadsToWake, ...followUps.threadsToWake])],
+});
+
 type FurtherFollowUps = Partial<Omit<FollowUps, "isChanged">>;
 
 /** A value whose operation changed what the owner sees, with any further follow-ups. */
@@ -51,3 +57,24 @@ export const unchanged = <A>(value: A, further: FurtherFollowUps = {}): WithFoll
   followUps: { ...noFollowUps, ...further, isChanged: false },
   value,
 });
+
+/** `changed`, carrying what the nested operations left to do ahead of the operation's own follow-ups, each once. */
+// A caller that picked the lists to pass on would drop a new one. Topics are not carried: the caller changed something too.
+export const changedWith = <A>(
+  value: A,
+  nested: ReadonlyArray<WithFollowUps<unknown>>,
+  further: FurtherFollowUps = {},
+): WithFollowUps<A> => {
+  const parts = [...nested.map((done) => done.followUps), { ...noFollowUps, ...further }];
+  const mergeLists = (listOf: (part: FollowUps) => ReadonlyArray<string>) => [...new Set(parts.flatMap(listOf))];
+  const combined = {
+    missionsToRemoveScratch: mergeLists((part) => part.missionsToRemoveScratch),
+    missionsToWake: mergeLists((part) => part.missionsToWake),
+    shouldStopConnectorCalls: parts.some((part) => part.shouldStopConnectorCalls),
+    threadsToWake: mergeLists((part) => part.threadsToWake),
+    threadsToWithdraw: mergeLists((part) => part.threadsToWithdraw),
+    topics: further.topics ?? null,
+    turnsToCancel: mergeLists((part) => part.turnsToCancel),
+  } satisfies Omit<FollowUps, "isChanged">;
+  return changed(value, combined);
+};

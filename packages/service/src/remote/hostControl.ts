@@ -2,6 +2,7 @@ import { appPairingLinkOf, encodePairingCode, webPairingLinkOf } from "@outlore/
 import { Clock, Effect } from "effect";
 import type { SqlClient, SqlError } from "effect/sql";
 import { invalid, ServiceFailure } from "../core/index.ts";
+import type { CommandRequirements } from "../work/index.ts";
 import { RemoteConfig, webAppOrigin } from "./config.ts";
 import {
   ensureHostRecord,
@@ -17,7 +18,7 @@ import type { HostPresence } from "./presence.ts";
 /** Runs storage work as one command, announcing the change; the service's own runner is handed in. */
 export type StoreChange = <Value, Error, Requirements>(
   work: Effect.Effect<Value, Error, Requirements>,
-) => Effect.Effect<Value, Error | SqlError.SqlError, Exclude<Requirements, SqlClient.SqlClient>>;
+) => Effect.Effect<Value, Error | SqlError.SqlError, CommandRequirements<Requirements>>;
 
 /**
  * Host access: whether paired devices may reach this host, which relay it uses, and which devices it has paired. It

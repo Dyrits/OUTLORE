@@ -13,7 +13,7 @@ import { SqlClient } from "effect/sql";
 import { invalid, notFound, realFolderOf, ServiceFailure } from "../core/index.ts";
 import { deleteLoreEntryByOwner } from "../lore/index.ts";
 import { endMission, readWorkingIds } from "./ending.ts";
-import { changed } from "./followUps.ts";
+import { changed, changedWith, type WithFollowUps } from "./followUps.ts";
 import { updateJournal } from "./journal.ts";
 import { haltThreads } from "./lifecycle.ts";
 import { requireOutpostRealmActive } from "./outpostAccess.ts";
@@ -132,12 +132,8 @@ export const archiveOutpost = Effect.fn("archiveOutpost")(function* (
     if (quest.isWorking)
       return yield* invalid(`"${quest.title}" is at work. Stop it first, or leave it to be archived with the outpost.`);
   }
-  const turnsToCancel: string[] = [];
-  const threadsToWake: string[] = [];
-  for (const id of moved) {
-    const move = yield* moveQuest(id, null);
-    threadsToWake.push(...move.followUps.threadsToWake);
-  }
+  const nested: WithFollowUps<unknown>[] = [];
+  for (const id of moved) nested.push(yield* moveQuest(id, null));
   const quests = yield* sql<{ id: string; ending: string | null }>`SELECT m.id, m.ending FROM ${questsFrom(sql)}
     WHERE top.workspace_id = ${workspaceId} AND ${isVisibleQuestOf(sql)}
     AND NOT EXISTS (SELECT 1 FROM rituals r WHERE r.mission_id = m.id)`;
@@ -146,16 +142,15 @@ export const archiveOutpost = Effect.fn("archiveOutpost")(function* (
     yield* sql`INSERT INTO outpost_archived_quests (workspace_id, mission_id, previous_ending)
       VALUES (${workspaceId}, ${quest.id}, ${quest.ending})`;
     const ids = yield* readWorkingIds(quest.id);
-    const ended = yield* endMission(quest.id, "Archived", JSON.stringify(ids), "outpost archive");
-    turnsToCancel.push(...ended.followUps.turnsToCancel);
+    nested.push(yield* endMission(quest.id, "Archived", JSON.stringify(ids), "outpost archive"));
   }
   const ritualMissions = yield* sql<{ id: string }>`SELECT r.mission_id AS id FROM rituals r
     JOIN missions m ON m.id = r.mission_id JOIN threads top ON top.id = m.top_thread_id
     WHERE top.workspace_id = ${workspaceId}`;
-  turnsToCancel.push(...(yield* switchRitualsOff(ritualMissions.map((ritual) => ritual.id))));
+  const turnsToCancel = yield* switchRitualsOff(ritualMissions.map((ritual) => ritual.id));
   const now = yield* Clock.currentTimeMillis;
   yield* sql`UPDATE workspaces SET archived_at = ${now} WHERE id = ${workspaceId}`;
-  return changed(null, { threadsToWake, turnsToCancel });
+  return changedWith(null, nested, { turnsToCancel });
 });
 
 /** Recovers the same outpost, optionally clearing only its lore and keeping all old quests archived. */

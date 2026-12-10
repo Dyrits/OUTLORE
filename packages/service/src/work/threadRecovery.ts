@@ -51,8 +51,8 @@ export const retryThread = Effect.fnUntraced(function* (threadId: string) {
       // A Failed thread is not stopped when its quest ends, so the note would reopen the quest unrecorded: reopen it
       // the explicit way, which also writes the journal entry.
       if (thread.ending !== null) yield* reopenMission(thread.missionId);
-      const threadsToWake = yield* insertSuggestedMessage(threadId, retryNote, false);
-      return changed(null, { threadsToWake });
+      yield* insertSuggestedMessage(threadId, retryNote, false);
+      return changed(null);
     }
     return changed(null, { threadsToWake: [threadId] });
   }
