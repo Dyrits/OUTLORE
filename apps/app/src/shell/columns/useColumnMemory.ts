@@ -1,5 +1,5 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
-import { type Dispatch, type SetStateAction, useEffect, useMemo, useRef } from "react";
+import { type Dispatch, type SetStateAction, useEffect, useRef } from "react";
 import { type QuestTabMemory, useTabRevision } from "../../conversation/questTabMemory";
 import { useRealms } from "../../realms";
 import type { ChannelTabMemory } from "../channelPane";
@@ -196,7 +196,6 @@ export function useColumnMemory({
   // A quest chosen shows the errand its owner last opened for it on this device, else its errand list; a closed errand
   // panel stays closed. The quest's own read carries its errands, so the restore waits for it.
   const errandRestoredAt = useRef<{ missionId: MissionId | null; openCount: number } | null>(null);
-  const threadIds = useMemo(() => new Set(quest.threads.map((thread) => `${thread.id}`)), [quest.threads]);
   useEffect(() => {
     if (missionId === null) return;
     if (openThread !== null) {
@@ -207,12 +206,12 @@ export function useColumnMemory({
     if (settled !== null && settled.missionId === missionId && settled.openCount === openCount) return;
     if (detail === null) return;
     errandRestoredAt.current = { missionId, openCount };
-    const errand = restoredErrandOf(viewRef.current, missionId, threadIds);
+    const errand = restoredErrandOf(viewRef.current, missionId, quest.threads);
     if (errand !== null) {
       restoringErrand.current = errand;
       onOpenThread(errand);
     }
-  }, [detail, missionId, onOpenThread, openCount, openThread, threadIds]);
+  }, [detail, missionId, onOpenThread, openCount, openThread, quest.threads]);
 
   // Each quest the window opens goes on the host's list of recently opened quests.
   const recordedOpenCount = useRef(0);

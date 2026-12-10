@@ -1,4 +1,15 @@
-import { type ChannelRequestItem, MessageId, MissionId, type Question, QuestionId, ThreadId } from "@outlore/contracts";
+import {
+  type BudgetStop,
+  BudgetStopId,
+  type ChannelRequestItem,
+  MessageId,
+  MissionId,
+  type Question,
+  QuestionId,
+  SuggestionId,
+  ThreadId,
+} from "@outlore/contracts";
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import {
   channelRequestKeyOf,
@@ -6,10 +17,14 @@ import {
   mergeChannelFeed,
   newestRequestAnnouncementOf,
   outOfViewOpenRequestsOf,
+  requestBudgetOf,
   requestOriginLabelOf,
   waitingButtonLabelOf,
 } from "../../src/conversation/channelFeed";
+import { ChannelRequestCard } from "../../src/conversation/channelRequests";
 import type { Entry } from "../../src/conversation/entries";
+import type { ServiceClient } from "../../src/foundation/client";
+import { markupOf } from "../fixtures/renderedButtons";
 
 // Task 33: channel feed merge by time, waiting count, screen-reader announcement, and no card from message text.
 
@@ -58,6 +73,110 @@ const makeMessageEntry = (id: string, at: number, text: string): Entry => ({
     threadId: ThreadId.make("t-chan"),
     usage: null,
   },
+});
+
+const budgetRequestOf = (scope: BudgetStop["scope"]) =>
+  ({
+    _tag: "BudgetStop",
+    at: 20,
+    budgetStop: {
+      account: null,
+      accountLabel: null,
+      id: BudgetStopId.make("stop-1"),
+      missionId: scope === "Mission" ? MissionId.make("m-1") : null,
+      missionTitle: scope === "Mission" ? "Ship release" : null,
+      reachedAt: 20,
+      scope,
+      threadId: ThreadId.make("t-2"),
+    },
+    errandTitle: "Deploy step",
+    missionId: MissionId.make("m-1"),
+    questTitle: "Ship release",
+    threadId: ThreadId.make("t-2"),
+  }) satisfies ChannelRequestItem;
+
+describe("channel budget requests", () => {
+  it("opens the quest's budget editor for a quest budget that was reached", () => {
+    expect(requestBudgetOf(budgetRequestOf("Mission"))).toEqual({
+      missionId: MissionId.make("m-1"),
+      title: "Budget · Ship release",
+    });
+  });
+
+  it("opens the global budget editor for a global budget that was reached", () => {
+    expect(requestBudgetOf(budgetRequestOf("Global"))).toEqual({ missionId: null, title: "Global budget" });
+  });
+});
+
+const chatterRequest = {
+  _tag: "ChatterHold",
+  at: 20,
+  chatter: {
+    count: 12,
+    firstId: ThreadId.make("t-1"),
+    firstTitle: "One",
+    id: "chatter-1",
+    secondId: ThreadId.make("t-2"),
+    secondTitle: "Two",
+  },
+  errandTitle: null,
+  missionId: MissionId.make("m-1"),
+  questTitle: "Ship release",
+  threadId: ThreadId.make("t-1"),
+} satisfies ChannelRequestItem;
+
+// An off-topic message with one matching quest: continue it, open a new quest, or keep it as an aside.
+const suggestionRequest = {
+  _tag: "Suggestion",
+  at: 20,
+  errandTitle: null,
+  missionId: MissionId.make("m-1"),
+  questTitle: "Ship release",
+  suggestion: {
+    accountId: null,
+    askedAt: 20,
+    backups: [],
+    effort: "default",
+    harness: "claude",
+    id: SuggestionId.make("suggestion-1"),
+    isAutomatic: false,
+    isFromGuildmaster: false,
+    isRitual: false,
+    matches: [{ missionId: MissionId.make("m-2"), state: "Resting", title: "Existing quest" }],
+    model: "default",
+    outcome: null,
+    outpostPath: null,
+    resolvedAt: null,
+    targetMissionId: null,
+    targetThreadId: null,
+    targetTitle: null,
+    text: "Another thing",
+    threadId: ThreadId.make("t-1"),
+    title: "Another quest",
+  },
+  threadId: ThreadId.make("t-1"),
+} satisfies ChannelRequestItem;
+
+const disabledCountOf = (item: ChannelRequestItem, isOffline: boolean): number =>
+  markupOf(
+    createElement(ChannelRequestCard, {
+      client: {} as ServiceClient,
+      isOffline,
+      item,
+      onOpenMission: () => {},
+      onRaiseBudget: () => {},
+    }),
+  ).match(/aria-disabled="true"/g)?.length ?? 0;
+
+describe("channel request actions while the link is down", () => {
+  it.each([
+    ["budget", budgetRequestOf("Mission"), 2],
+    ["chatter", chatterRequest, 2],
+    ["suggestion", suggestionRequest, 3],
+  ] as const)("disables every answer of a %s card, for the keyboard too", (_kind, item, answerCount) => {
+    expect(disabledCountOf(item, true)).toBe(answerCount);
+    expect(disabledCountOf(item, false)).toBe(0);
+  });
 });
 
 describe("channel feed and request card rules", () => {

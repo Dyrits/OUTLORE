@@ -92,7 +92,7 @@ describe("holding a controller host link", () => {
         expect(yield* presence.status).toBe("Off");
         expect(
           yield* world.hostSql((sql) =>
-            presence.admitDevice("absent", () => {}).pipe(Effect.provideService(SqlClient.SqlClient, sql)),
+            presence.admitDevice("absent", () => {}, false).pipe(Effect.provideService(SqlClient.SqlClient, sql)),
           ),
         ).toBeNull();
         yield* world.allowPairing;

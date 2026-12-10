@@ -59,8 +59,8 @@ export const remoteHostLayer = Layer.effectDiscard(
     const runInTransaction: RunWork = (effect) => runPlain(withParts(sql.withTransaction(effect)));
 
     const devices = createDeviceServer({
-      admitDevice: (id, close) =>
-        runPlain(state.admitDevice(id, close).pipe(Effect.provideService(SqlClient.SqlClient, sql))),
+      admitDevice: (id, close, isWatching) =>
+        runPlain(state.admitDevice(id, close, isWatching).pipe(Effect.provideService(SqlClient.SqlClient, sql))),
       announce: () => void runPlain(changes.publish).catch(reportFailure),
       direct: config.direct,
       isAccepting: () => state.record()?.isEnabled ?? false,

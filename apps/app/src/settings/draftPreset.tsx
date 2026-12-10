@@ -1,7 +1,6 @@
 import type { Tier } from "@outlore/contracts";
 import { Text, View } from "react-native";
 import { PresetChainEditor } from "../editors/presetChainEditor";
-import { addLockKey } from "../editors/presetSession";
 import { useHarnesses } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
 import { useCompanionStyles } from "./companionStyles";
@@ -29,7 +28,7 @@ export function DraftPreset({ client, draft, isSaving }: { client: ServiceClient
         onDraft={(next) => {
           if (next !== null) workshopSession.editAdd(next);
         }}
-        onSaveAs={(name, stack) => workshopSession.saveAs(name, stack, addLockKey)}
+        onSaveAs={(name, stack) => workshopSession.saveAs(name, stack)}
         stack={draft}
       />
     </View>

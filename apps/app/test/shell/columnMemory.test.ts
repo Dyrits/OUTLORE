@@ -52,7 +52,7 @@ describe("saving and loading a place's view", () => {
     expect(columns.isQuestPanelShown).toBe(true);
     expect(columns.lastPanel).toBe("quest");
     expect(restoredQuestOf(loaded, [listed("calm", "outpost-a")], "outpost-a")).toEqual(calm);
-    expect(restoredErrandOf(loaded, calm, new Set(["errand-one"]))).toEqual(errandOne);
+    expect(restoredErrandOf(loaded, calm, [{ id: "errand-one" }])).toEqual(errandOne);
   });
 
   it("keeps whether the errand panel is open as one value for the whole device", () => {
@@ -75,7 +75,7 @@ describe("saving and loading a place's view", () => {
     saveOutpostView(place, saved, storage);
     const loaded = loadOutpostView(place, storage);
     expect(restoredQuestOf(loaded, [listed("busy", "outpost-a")], "outpost-a")).toBeNull();
-    expect(restoredErrandOf(loaded, calm, new Set(["errand-two"]))).toBeNull();
+    expect(restoredErrandOf(loaded, calm, [{ id: "errand-two" }])).toBeNull();
     // The quest is dropped from the view once the window shows its list instead: saving what is open writes the drop.
     const withoutQuest = savedViewOf(loaded, initialColumnState, {
       channelTab: null,
@@ -119,8 +119,9 @@ describe("saving and loading a place's view", () => {
       questTab: null,
     });
     expect(withBusy.errandByQuest).toEqual({ calm: "errand-one" });
-    expect(restoredErrandOf(withBusy, MissionId.make("busy"), new Set(["errand-one"]))).toBeNull();
-    expect(restoredErrandOf(withBusy, calm, new Set(["errand-one"]))).toEqual(errandOne);
+    expect(restoredErrandOf(withBusy, MissionId.make("busy"), [{ id: "errand-one" }])).toBeNull();
+    expect(restoredErrandOf(withBusy, calm, [{ id: "errand-one" }])).toEqual(errandOne);
+    expect(restoredErrandOf(withBusy, calm, [{ id: "errand-one", isArchived: true }])).toBeNull();
   });
 
   it("restores only a tab the pane still shows", () => {

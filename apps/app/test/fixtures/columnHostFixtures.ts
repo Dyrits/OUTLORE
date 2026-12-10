@@ -130,11 +130,13 @@ const busyDetail = detailOf(busy, threadViewOf("top-busy", busy.title), [threadS
 const channelDetail = detailOf(channelMission, threadViewOf("gm-thread-a", "Chronicler"), [
   threadSummaryOf("gm-thread-a", "Chronicler"),
 ]);
-const errandOneDetail = detailOf(calm, threadViewOf("errand-one", "Errand one"), [
+const errandViewOf = (id: string, title: string) => threadViewOf(id, title, { parentId: ThreadId.make("top-calm") });
+const errandOneDetail = detailOf(calm, errandViewOf("errand-one", "Errand one"), [
   threadSummaryOf("top-calm", calm.title),
   errandOne,
   errandTwo,
 ]);
+const errandTwoDetail = detailOf(calm, errandViewOf("errand-two", "Errand two"), errandOneDetail.threads);
 
 /** The answers the fake host holds, keyed as the columns ask: the mission and thread each read names. */
 const reads: Record<string, MissionDetail> = {
@@ -142,6 +144,7 @@ const reads: Record<string, MissionDetail> = {
   "busy|top-busy": busyDetail,
   "calm|": calmDetail,
   "calm|errand-one": errandOneDetail,
+  "calm|errand-two": errandTwoDetail,
   "calm|top-calm": calmDetail,
   "gm-a|": channelDetail,
 };
@@ -221,21 +224,23 @@ export const requestsOf = (mission: MissionSummary): ReadonlyArray<Request> => [
   { _tag: "ReadThreadAnchors", threadId: ThreadId.make("gm-thread-a") },
 ];
 
-export const markupOf = (client: ServiceClient, overrides: Partial<ColumnHostProps> = {}) =>
-  renderToStaticMarkup(
-    createElement(
-      ThemeProvider,
-      null,
-      createElement(ColumnHost, {
-        client,
-        listedChannel: { id: "outpost-a", name: "Outpost A" },
-        missionId: null,
-        onOpenErrand: noop,
-        onOpenMission: noop,
-        onOpenThread: noop,
-        openThread: null,
-        questTabMemory: { current: null },
-        ...overrides,
-      }),
-    ),
+/** The column host of the fake Outpost under the theme, as the window draws it. */
+export const hostElementOf = (client: ServiceClient, overrides: Partial<ColumnHostProps> = {}) =>
+  createElement(
+    ThemeProvider,
+    null,
+    createElement(ColumnHost, {
+      client,
+      listedChannel: { id: "outpost-a", name: "Outpost A" },
+      missionId: null,
+      onOpenErrand: noop,
+      onOpenMission: noop,
+      onOpenThread: noop,
+      openThread: null,
+      questTabMemory: { current: null },
+      ...overrides,
+    }),
   );
+
+export const markupOf = (client: ServiceClient, overrides: Partial<ColumnHostProps> = {}) =>
+  renderToStaticMarkup(hostElementOf(client, overrides));

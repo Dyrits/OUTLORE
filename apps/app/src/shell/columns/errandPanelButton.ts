@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 
 // What the top bar's errand button reads while the columns show (realm-workspaces, task 07): the top bar stands beside
 // the columns, not inside them, so the column host publishes the errand panel's own button and the top bar draws it.
@@ -30,6 +30,24 @@ export const publishErrandPanelButton = (button: ErrandPanelButton | null): void
   current = button;
   for (const listener of listeners) listener();
 };
+
+/** Publishes the column host's errand button while its columns are in view, and takes it away while they are parked. */
+export function usePublishedErrandPanelButton({
+  isParked,
+  isShown,
+  needsOwner,
+  onEqualizeWidths,
+  onToggle,
+}: ErrandPanelButton & { readonly isParked: boolean }): void {
+  useLayoutEffect(() => {
+    if (isParked) {
+      publishErrandPanelButton(null);
+      return;
+    }
+    publishErrandPanelButton({ isShown, needsOwner, onEqualizeWidths, onToggle });
+    return () => publishErrandPanelButton(null);
+  }, [isParked, isShown, needsOwner, onEqualizeWidths, onToggle]);
+}
 
 /** The errand panel's button, or null while the columns do not show; the top bar draws it at its right end. */
 export const useErrandPanelButton = (): ErrandPanelButton | null =>

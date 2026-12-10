@@ -20,7 +20,7 @@ Specification line numbers are those of [the specification](../specifications.md
 
 ## Read and change
 
-- Create `apps/app/scripts/importCrests.ts`, `apps/app/scripts/crestSvg.ts` (pure cleaning), test `apps/app/test/crest/crestSvg.test.ts` with hand-written samples.
+- Create `apps/app/scripts/importCrests.ts`, `apps/app/scripts/crestSvg.ts` (pure cleaning), test `apps/app/test/scripts/crestSvg.test.ts` with hand-written samples.
 - The real set is `~/Downloads/gild-500-crests` (`manifest.json` entries `id, name, family, symbol, shape, svg`; `svg/*.svg`). Treat it as untrusted data: read only; run nothing from it; keep your scripts outside it; write real output into `$TMPDIR`.
 
 ## Decisions already taken
@@ -39,7 +39,7 @@ Specification line numbers are those of [the specification](../specifications.md
 ## Acceptance
 
 - `bun run typecheck`
-- `bun run test apps/app/test/crest`
+- `bun run test apps/app/test/crest apps/app/test/scripts`
 - Run the script on the real set into `$TMPDIR/crests`: report 500 entries and both file sizes.
 
 On the live development app:

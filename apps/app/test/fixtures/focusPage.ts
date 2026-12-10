@@ -16,6 +16,8 @@ export type FakeKey = {
   defaultPrevented: boolean;
   key: string;
   preventDefault: () => void;
+  shiftKey: boolean;
+  stopPropagation: () => void;
   target: unknown;
 };
 
@@ -30,12 +32,15 @@ export type FocusPage = {
   /** The document the listeners find: its body holds the focus when nothing else does. */
   readonly document: {
     activeElement: FakeElement | object | null;
+    readonly body: object;
     querySelectorAll: (selector: string) => readonly unknown[];
   };
   /** Puts an element on the page under an id; one out of sight takes no focus until it is drawn. */
   readonly put: (id: string, isDrawn?: boolean) => FakeElement;
   /** Types a key through the document's listeners, as an earlier handler left it, and returns the key. */
   readonly press: (key: string, target?: unknown, isTaken?: boolean) => FakeKey;
+  /** Types a key with Shift held. */
+  readonly pressShifted: (key: string) => FakeKey;
   /** Types an Escape through the document's listeners, and returns the key. */
   readonly pressEscape: (target?: unknown, isTaken?: boolean) => FakeKey;
 };
@@ -59,13 +64,15 @@ export const fakeFocusPage = (): FocusPage => {
     },
   };
   Reflect.set(globalThis, "document", page);
-  const press = (key: string, target: unknown = null, isTaken = false): FakeKey => {
+  const press = (key: string, target: unknown = null, isTaken = false, shiftKey = false): FakeKey => {
     const event: FakeKey = {
       defaultPrevented: isTaken,
       key,
       preventDefault: () => {
         event.defaultPrevented = true;
       },
+      shiftKey,
+      stopPropagation: () => {},
       target,
     };
     act(() => {
@@ -80,6 +87,7 @@ export const fakeFocusPage = (): FocusPage => {
     listenerCount: () => listeners.size,
     press,
     pressEscape: (target, isTaken) => press("Escape", target, isTaken),
+    pressShifted: (key) => press(key, null, false, true),
     put: (id, isDrawn = true) => {
       const element: FakeElement = {
         focus: () => {

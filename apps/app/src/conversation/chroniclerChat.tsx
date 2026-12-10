@@ -1,12 +1,11 @@
 import type { GuildmasterPlace, MessageId, MissionId, ThreadId, Viewing, WorkspaceId } from "@outlore/contracts";
 import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
-import { BudgetScreen, BudgetStopCard } from "../editors/budgets";
+import { BudgetStopCard } from "../editors/budgets";
 import { newRequestId, type ServiceClient } from "../foundation/client";
 import { companionLabelOf, harnessLabels } from "../foundation/formatting";
 import { HostMenuContext } from "../foundation/hostContext";
 import { outpostMarkOf } from "../foundation/outpostMark";
-import { usePageNavigation } from "../foundation/pageNavigation";
 import { allMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
@@ -27,6 +26,7 @@ import { ConversationFailure, ConversationFeed } from "./conversationFeed";
 import { QueuedMessageTray } from "./queuedMessageTray";
 import { RepliesProvider } from "./replies";
 import { findNewlyAnchoredQuest } from "./replyLineLabels";
+import { useChannelBudgets } from "./useChannelBudgets";
 import { useThreadConversation } from "./useThreadConversation";
 
 /** The loaded Chronicle or outpost-channel chat: its header, notices, feed, and composer. */
@@ -128,8 +128,7 @@ export function ChroniclerChat({
     for (const anchor of anchors) seenAnchors.current.add(anchor.threadId);
     if (opened !== null) onOpenMission(opened.missionId);
   }, [anchors, channel, hasLoadedAnchors, onOpenMission]);
-  // The Guildmaster can have a budget of its own, set on its own screen like a quest's (budget-control).
-  const { isChroniclerBudgetOpen: isBudgetOpen, onChroniclerBudget: setIsBudgetOpen } = usePageNavigation();
+  const budgets = useChannelBudgets(client, place.missionId);
   if (detail === null) {
     return (
       <View style={local.page}>
@@ -138,16 +137,7 @@ export function ChroniclerChat({
       </View>
     );
   }
-  if (isBudgetOpen) {
-    return (
-      <BudgetScreen
-        client={client}
-        missionId={place.missionId}
-        onBack={() => setIsBudgetOpen(false)}
-        title="Budget · Chronicler"
-      />
-    );
-  }
+  if (budgets.screen !== null) return budgets.screen;
   const { thread } = detail;
   // A Reply in the Chronicle opens an empty quest hung from the message, which Chronicler hears of as one it opened (conversation panes).
   const startReply = (message: { id: MessageId; text: string }) => {
@@ -202,7 +192,7 @@ export function ChroniclerChat({
         />
         {tabs}
         {detail.budgetStop !== null && (
-          <BudgetStopCard client={client} onRaise={() => setIsBudgetOpen(true)} stop={detail.budgetStop} />
+          <BudgetStopCard client={client} onRaise={budgets.raiseOwn} stop={detail.budgetStop} />
         )}
         {actionError !== null && <Text style={styles.error}>{actionError}</Text>}
         <ConversationFailure client={client} conversation={conversation} linkStyle={local.link} thread={thread} />
@@ -264,6 +254,7 @@ export function ChroniclerChat({
                   isOffline={isOffline}
                   onOpenMission={onOpenMission}
                   {...(onOpenThread === undefined ? {} : { onOpenThread })}
+                  onRaiseBudget={budgets.raiseRequest}
                   onSelectThread={() => {}}
                   thread={thread}
                   workspacePath={outpost?.path ?? null}

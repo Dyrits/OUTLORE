@@ -141,7 +141,7 @@ describe("save lock and open draft across pending Save as new and Rename (e469ba
     const session = createPresetSession(workshopKeys);
     session.bind({ applied: null, send: sendPresetEdit(client) });
 
-    const pending = session.saveAs("Broken", stackOf("claude-opus-5-5"), addLockKey);
+    const pending = session.saveAs("Broken", stackOf("claude-opus-5-5"));
     expect(session.isSaving(addLockKey)).toBe(true);
     saveGate.reject(new Error("Name already taken"));
     await expect(pending).rejects.toThrow("Name already taken");
@@ -174,6 +174,74 @@ describe("save lock and open draft across pending Save as new and Rename (e469ba
   });
 });
 
+describe("the source preset's draft across Save as new", () => {
+  const saved = stackOf("claude-sonnet-5-5");
+  const edited = stackOf("claude-opus-5-5");
+
+  /** A session showing an edited preset, whose Save as new and Rename each wait to be let through. */
+  const editedSession = () => {
+    const addGate = deferred();
+    const renameGate = deferred();
+    const client = fakeClient((request) => {
+      if (request._tag !== "ChangeCompanionPreset") return Promise.resolve();
+      return request.edit._tag === "Add" ? addGate.promise : renameGate.promise;
+    });
+    const session = createPresetSession(workshopKeys);
+    session.bind({ applied: null, send: sendPresetEdit(client) });
+    session.select("custom:Old");
+    session.keep("custom:Old", saved, edited);
+    return { addGate, renameGate, session };
+  };
+
+  it("drops it once the new preset is saved, wherever the owner has gone by then", async () => {
+    const { addGate, session } = editedSession();
+
+    const pendingAdd = session.saveAs("Copy", edited, "custom:Old");
+    session.select("Light");
+    addGate.resolve();
+    await pendingAdd;
+
+    expect(session.get().kept).toEqual({});
+  });
+
+  it("drops it under the new name when the preset's rename settles first", async () => {
+    const { addGate, renameGate, session } = editedSession();
+
+    const pendingAdd = session.saveAs("Copy", edited, "custom:Old");
+    const pendingRename = session.rename("custom:Old", "Old", "Renamed");
+    renameGate.resolve();
+    await pendingRename;
+    addGate.resolve();
+    await pendingAdd;
+
+    expect(session.get().kept).toEqual({});
+    expect(session.get().selected).toBe("custom:Copy");
+  });
+
+  it("drops it when the save settles before the rename", async () => {
+    const { addGate, renameGate, session } = editedSession();
+
+    const pendingAdd = session.saveAs("Copy", edited, "custom:Old");
+    const pendingRename = session.rename("custom:Old", "Old", "Renamed");
+    addGate.resolve();
+    await pendingAdd;
+    renameGate.resolve();
+    await pendingRename;
+
+    expect(session.get().kept).toEqual({});
+  });
+
+  it("keeps it when the new preset is refused", async () => {
+    const { addGate, session } = editedSession();
+
+    const pendingAdd = session.saveAs("Copy", edited, "custom:Old");
+    addGate.reject(new Error("Name already taken"));
+    await expect(pendingAdd).rejects.toThrow("Name already taken");
+
+    expect(session.get().kept).toEqual({ "custom:Old": { editedFrom: saved, value: edited } });
+  });
+});
+
 describe("stale thread handover when selection changes during a save (d3b8c635)", () => {
   it("hands over the saved stack when the preset is still selected", async () => {
     const client = fakeClient();
@@ -196,7 +264,7 @@ describe("stale thread handover when selection changes during a save (d3b8c635)"
     const created = stackOf("claude-sonnet-5-5");
 
     session.startAdd();
-    await session.saveAs("Fast", created, addLockKey);
+    await session.saveAs("Fast", created);
 
     expect(session.get().isAdding).toBe(false);
     expect(session.get().selected).toBe("Fast");
@@ -230,7 +298,7 @@ describe("stale thread handover when selection changes during a save (d3b8c635)"
     session.bind({ applied: (preset) => applied.push(preset), send: sendPresetEdit(client) });
 
     session.startAdd();
-    const pending = session.saveAs("Fast", stackOf("claude-sonnet-5-5"), addLockKey);
+    const pending = session.saveAs("Fast", stackOf("claude-sonnet-5-5"));
     session.select("Light");
 
     gate.resolve();

@@ -17,6 +17,9 @@ export const readDeviceItem = (key: string): string | null => {
   return value === "" ? null : value;
 };
 
+/** Writes a record in the phone's secure store; throws when the store refuses it. */
+export const writeDeviceItem = (key: string, value: string): void => setItem(secureKeyOf(key), value);
+
 /** The phone's secure store, with keys it accepts. */
 export const deviceStorage: DeviceStorage = {
   getItem: (key) => {
@@ -37,7 +40,7 @@ export const deviceStorage: DeviceStorage = {
   },
   setItem: (key, value) => {
     try {
-      setItem(secureKeyOf(key), value);
+      writeDeviceItem(key, value);
     } catch {
       // A refused write keeps the change in memory only.
     }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
+import { Sessions } from "../../src/core/index.ts";
 import { claimedMission, makeWorld, until } from "./fixtures/pairingWorld.ts";
 
 // A paired device that watches its host through a real local relay (realm-workspaces task 53): it is answered with the
@@ -80,20 +82,131 @@ describe("watching a paired host through the relay", () => {
         const host = yield* world.pair(yield* world.newCode());
         yield* world.writeReply("host", "Half a reply nobody watching may read");
         const link = yield* world.watch(host.id);
-        yield* until(() =>
-          Effect.runPromise(world.accessOf()).then((access) =>
-            (access as { devices: ReadonlyArray<{ isConnected: boolean }> }).devices.some(
-              (device) => device.isConnected,
-            )
-              ? true
-              : undefined,
-          ),
-        );
+        const sessions = yield* Sessions.pipe(Effect.provideContext(world.hostContext));
+        yield* until(() => sessions.watcherCount() === 1 || undefined);
         // The connection is announced to the host's screens; a full link would be told within a quarter of a second.
         yield* Effect.sleep("600 millis");
         yield* world.ask(link, "1", { _tag: "WatchRealms" });
         expect(link.frames.map((frame) => frame._tag).filter((tag) => tag !== "RealmWatch")).toEqual(["Success"]);
         link.socket.close();
+      }),
+    ),
+  );
+});
+
+/** A paired device holding both kinds of link at once, as two web windows sharing one pairing do. */
+const pairedWorld = Effect.gen(function* () {
+  const world = yield* makeWorld();
+  yield* world.allowPairing;
+  const host = yield* world.pair(yield* world.newCode());
+  return { host, world };
+});
+
+const watchRealms = { _tag: "WatchRealms" };
+const listRealms = { _tag: "ListRealms" };
+
+describe("holding a watch link beside the same device's other links", () => {
+  it.live("leaves the full connection open when a watch link opens", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { host, world } = yield* pairedWorld;
+        const full = yield* world.bridge(host.id);
+        yield* world.ask(full, "1", listRealms);
+        const watch = yield* world.watch(host.id);
+        yield* world.ask(watch, "1", watchRealms);
+        yield* Effect.sleep("300 millis");
+        expect(full.closed).toBeNull();
+        expect(yield* world.ask(full, "2", listRealms)).toMatchObject({ _tag: "Success" });
+        full.socket.close();
+        watch.socket.close();
+      }),
+    ),
+  );
+
+  it.live("leaves a watch link open when a full connection opens", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { host, world } = yield* pairedWorld;
+        const watch = yield* world.watch(host.id);
+        yield* world.ask(watch, "1", watchRealms);
+        const full = yield* world.bridge(host.id);
+        yield* world.ask(full, "1", listRealms);
+        yield* Effect.sleep("300 millis");
+        expect(watch.closed).toBeNull();
+        full.socket.close();
+        watch.socket.close();
+      }),
+    ),
+  );
+
+  it.live("keeps the watch links of two windows open together", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { host, world } = yield* pairedWorld;
+        const first = yield* world.watch(host.id);
+        yield* world.ask(first, "1", watchRealms);
+        const second = yield* world.watch(host.id);
+        yield* world.ask(second, "1", watchRealms);
+        yield* Effect.sleep("300 millis");
+        expect(first.closed).toBeNull();
+        expect(second.closed).toBeNull();
+        first.socket.close();
+        second.socket.close();
+      }),
+    ),
+  );
+
+  it.live("closes the full connection and every watch link when the device is disconnected", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { host, world } = yield* pairedWorld;
+        const full = yield* world.bridge(host.id);
+        yield* world.ask(full, "1", listRealms);
+        const first = yield* world.watch(host.id);
+        yield* world.ask(first, "1", watchRealms);
+        const second = yield* world.watch(host.id);
+        yield* world.ask(second, "1", watchRealms);
+        const access = (yield* world.accessOf()) as { devices: ReadonlyArray<{ id: string }> };
+        yield* world.host({ _tag: "DisconnectDevice", deviceId: access.devices[0]?.id as never });
+        yield* until(() => (full.closed && first.closed && second.closed) || undefined);
+      }),
+    ),
+  );
+
+  it.live("closes every link when paired devices are no longer allowed", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { host, world } = yield* pairedWorld;
+        const full = yield* world.bridge(host.id);
+        yield* world.ask(full, "1", listRealms);
+        const watch = yield* world.watch(host.id);
+        yield* world.ask(watch, "1", watchRealms);
+        yield* world.host({ _tag: "SetRemoteAccess", isEnabled: false });
+        yield* until(() => (full.closed && watch.closed) || undefined);
+      }),
+    ),
+  );
+
+  it.live("tells every admitted link to close when access changes", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { world } = yield* pairedWorld;
+        const presence = yield* world.presence;
+        const access = (yield* world.accessOf()) as { devices: ReadonlyArray<{ id: string }> };
+        const closed: string[] = [];
+        for (const [name, isWatching] of [
+          ["full", false],
+          ["watch", true],
+        ] as const) {
+          yield* world.hostSql((sql) =>
+            presence
+              .admitDevice(access.devices[0]?.id ?? "", () => closed.push(name), isWatching)
+              .pipe(Effect.provideService(SqlClient.SqlClient, sql)),
+          );
+        }
+        expect(closed).toEqual([]);
+        presence.closeAll();
+        expect(closed).toEqual(["full", "watch"]);
       }),
     ),
   );

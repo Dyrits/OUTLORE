@@ -16,7 +16,7 @@ import {
   readUnreadQuestAnswers,
   releaseQuestAnswers,
 } from "../../src/work/questAnswers.ts";
-import { call, read, settle } from "../fixtures/service.ts";
+import { call, open, read, settle } from "../fixtures/service.ts";
 
 // Tasks 29 & 30: settled quest answers posted once to the channel, read-mark sync, and channel Companion context.
 
@@ -175,6 +175,27 @@ describe("posting settled quest answers to the channel", () => {
       expect(answers).toHaveLength(1);
     }).pipe(Effect.provide(live())),
   );
+
+  it.live("posts the quest's answer once when an errand that reported ends its turn after the quest replied", () =>
+    Effect.gen(function* () {
+      const started = yield* start("wait 600");
+      yield* settle(started.missionId, (detail) => detail.thread.state === "Underway");
+      // The errand reports at once, waking the quest, and its own turn ends well after the quest has replied.
+      const report = `call report_result ${JSON.stringify({ journal: "done", result: "Errand done" })}`;
+      const errand = yield* open(started.threadId, `${report}\nwait 1500`);
+      // Fulfilled is written when the errand's turn ends.
+      const quest = yield* settle(
+        started.missionId,
+        (detail) =>
+          isRestingWithReplies(1)(detail) &&
+          detail.threads.find((thread) => thread.id === errand.threadId)?.state === "Fulfilled",
+      );
+      const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: defaultRealmId });
+      const answers = questAnswersIn((yield* read(borderlands.missionId)).messages);
+      expect(answers).toHaveLength(1);
+      expect(answers[0]?.text).toBe(quest.messages.filter((message) => message.sender === "agent").at(-1)?.text);
+    }).pipe(Effect.provide(live())),
+  );
 });
 
 describe("channel Companion reading quest answers", () => {
@@ -221,6 +242,37 @@ describe("channel Companion reading quest answers", () => {
         expect(sql).toBeDefined();
       }).pipe(Effect.provide(live())),
   );
+  it.live("gives the answers a turn cut off by a restart had read to the channel's next turn", () => {
+    const directory = mkdtempSync(join(tmpdir(), "outlore-quest-answers-"));
+    directories.push(directory);
+    const open = () =>
+      serviceLayer({
+        filename: join(directory, "outlore.sqlite"),
+        harness: fakeHarnessLayer("10 millis"),
+        homeFolder: directory,
+        scratchRoot: join(directory, "missions"),
+      });
+    return Effect.gen(function* () {
+      const channel = yield* Effect.gen(function* () {
+        const started = yield* start("First question");
+        yield* settle(started.missionId, isRestingWithReplies(1));
+        const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: defaultRealmId });
+        // The channel's turn reads the answer, then Outlore stops before the turn ends.
+        yield* send(borderlands.threadId, "wait 5000");
+        yield* settle(borderlands.missionId, (detail) => detail.thread.state === "Underway");
+        const sql = yield* SqlClient.SqlClient;
+        const [marked] = yield* sql<{ count: number }>`
+          SELECT COUNT(*) AS count FROM quest_answers WHERE read_turn_id IS NOT NULL`;
+        expect(marked?.count).toBe(1);
+        return borderlands;
+      }).pipe(Effect.provide(open()));
+      yield* Effect.gen(function* () {
+        const unread = yield* readUnreadQuestAnswers(channel.threadId);
+        expect(unread.ids).toHaveLength(1);
+      }).pipe(Effect.provide(open()));
+    });
+  });
+
   it.live("marks read only the answers the 12,000-character budget let through", () =>
     Effect.gen(function* () {
       const missions: Array<string> = [];

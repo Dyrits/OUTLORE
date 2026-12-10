@@ -1,8 +1,9 @@
-import { type ComponentRef, type RefObject, useEffect, useRef } from "react";
+import type { RefObject } from "react";
 import { Pressable, Text, View } from "react-native";
 import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { useEscapeDismissal } from "./useEscapeKey";
+import { useMenuKeys } from "./useMenuKeys";
 
 /** Props for the menu the dock's gear opens: the Workshop itself, Chronicler, Lore, and optionally the Archive. */
 export type WorkshopMenuProps = {
@@ -67,11 +68,7 @@ export function WorkshopMenu({
   const { colors } = useTheme();
   const local = useWorkshopMenuStyles();
   useEscapeDismissal(onClose, trigger);
-  // A menu takes the focus as it opens, so the keys that opened it go on to choose from it.
-  const firstEntry = useRef<ComponentRef<typeof View>>(null);
-  useEffect(() => {
-    firstEntry.current?.focus();
-  }, []);
+  const entryRef = useMenuKeys();
   const done = (action: () => void) => () => {
     action();
     onClose();
@@ -92,7 +89,7 @@ export function WorkshopMenu({
           accessibilityRole="menuitem"
           key={entry.label}
           onPress={done(entry.onPress)}
-          ref={index === 0 ? firstEntry : null}
+          ref={entryRef(index)}
           style={(state) => [local.item, handCursor, isHovered(state) && { backgroundColor: colors.controlHover }]}
         >
           <Text numberOfLines={1} style={local.itemText}>

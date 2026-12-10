@@ -1,9 +1,10 @@
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { touchMission } from "../core/index.ts";
-import { BackgroundWork } from "./backgroundWork.ts";
+import { abandonBackgroundWork, BackgroundWork, PendingBackgroundAbandonment } from "./backgroundWork.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { isNotBeingDeletedOf } from "./questVisibility.ts";
+import { hasWorkBeneath, relaxAncestors } from "./relaxation.ts";
 import { type HoldReason, isAtWorkOf, isHeldForOf, isWaitingInTurnOf } from "./threadStatus.ts";
 import type { MainTurnScope } from "./turnScopes.ts";
 
@@ -12,6 +13,7 @@ import type { MainTurnScope } from "./turnScopes.ts";
 // re-exported here. Transitions run inside the caller's transaction; the command that calls one returns what
 // follows it (commands.ts), and `makeLifecycle` owns cancelling a thread's turn outside any transaction.
 
+export { relaxAfterBackground, relaxAncestors } from "./relaxation.ts";
 export {
   canResume,
   canResumeOf,
@@ -35,54 +37,6 @@ export {
   threadActionsOf,
 } from "./threadStatus.ts";
 
-/**
- * Parents left Waiting with nothing active beneath them become Resting, up the tree from the given thread.
- * Callers run it in a transaction.
- */
-export const relaxAncestors = Effect.fnUntraced(function* (
-  threadId: string,
-  hasBackgroundWork: ((id: string) => boolean) | null = null,
-) {
-  const sql = yield* SqlClient.SqlClient;
-  // Every caller relaxes the same way: a quest with background work running on its process stays Waiting.
-  const registry = hasBackgroundWork === null ? yield* Effect.serviceOption(BackgroundWork) : null;
-  const hasWork = hasBackgroundWork ?? (registry?._tag === "Some" ? registry.value.has : null);
-  let current: string | null = threadId;
-  while (current !== null) {
-    const [row]: ReadonlyArray<{ parentId: string | null }> = yield* sql<{
-      parentId: string | null;
-    }>`SELECT parent_id AS parentId FROM threads WHERE id = ${current}`;
-    const parentId: string | null = row?.parentId ?? null;
-    if (parentId === null) return;
-    if (hasWork?.(parentId) === true) return;
-    const [parent] = yield* sql<{ state: string; active: number }>`
-        SELECT state, (SELECT COUNT(*) FROM threads c WHERE c.parent_id = ${parentId}
-          AND ${isAtWorkOf(sql, "c")}) AS active
-        FROM threads WHERE id = ${parentId}`;
-    if (parent?.state !== "Waiting" || parent.active > 0) return;
-    yield* sql`UPDATE threads SET state = 'Resting' WHERE id = ${parentId}`;
-    current = parentId;
-  }
-});
-
-/**
- * Returns a Waiting thread to Resting after its last background task ends with no turn running,
- * unless a thread beneath it is still at work (Task 41).
- */
-export const relaxAfterBackground = Effect.fnUntraced(function* (
-  threadId: string,
-  hasBackgroundWork: ((id: string) => boolean) | null = null,
-) {
-  const sql = yield* SqlClient.SqlClient;
-  const [row] = yield* sql<{ state: string; active: number }>`
-    SELECT state, (SELECT COUNT(*) FROM threads c WHERE c.parent_id = ${threadId}
-      AND ${isAtWorkOf(sql, "c")}) AS active
-    FROM threads WHERE id = ${threadId}`;
-  if (row?.state !== "Waiting" || row.active > 0) return;
-  yield* sql`UPDATE threads SET state = 'Resting' WHERE id = ${threadId}`;
-  yield* relaxAncestors(threadId, hasBackgroundWork);
-});
-
 /** A turn starts: the thread is Underway and its last failure clears. */
 export const startRunning = Effect.fnUntraced(function* (threadId: string) {
   const sql = yield* SqlClient.SqlClient;
@@ -91,7 +45,7 @@ export const startRunning = Effect.fnUntraced(function* (threadId: string) {
 
 /**
  * A turn ends: the thread is Fulfilled if it reported its result in it, Waiting with work still at work
- * beneath it or background commands running on its process, otherwise Resting; its parents relax. Only the thread's
+ * beneath it or background commands running on its process or a process beneath it, otherwise Resting; its parents relax. Only the thread's
  * main scope may end it, and keep a session as the thread's own (work/turnScopes.ts): a run beside the main turn has
  * a session of its own.
  */
@@ -109,8 +63,9 @@ export const endTurn = Effect.fnUntraced(function* (
         (SELECT COUNT(*) FROM threads c WHERE c.parent_id = ${threadId} AND ${isAtWorkOf(sql, "c")})
           AS active
       FROM threads WHERE id = ${threadId}`;
-  const state =
-    row?.reportedTurnId === turnId ? "Fulfilled" : (row?.active ?? 0) > 0 || hasBackgroundWork ? "Waiting" : "Resting";
+  const isWaiting =
+    (row?.active ?? 0) > 0 || hasBackgroundWork || (yield* hasWorkBeneath(threadId, hasThreadBackgroundWork));
+  const state = row?.reportedTurnId === turnId ? "Fulfilled" : isWaiting ? "Waiting" : "Resting";
   yield* sql`UPDATE threads SET state = ${state}, session_id = ${sessionId}, failure = NULL WHERE id = ${threadId}`;
   yield* relaxAncestors(threadId, hasThreadBackgroundWork);
 });
@@ -190,7 +145,8 @@ export const recoverThreadStates = Effect.gen(function* () {
 });
 
 /**
- * Invalidates active turns before cancellation so late output cannot change a paused or stopped thread.
+ * Invalidates active turns before cancellation so late output cannot change a paused or stopped thread, and abandons
+ * the background work of the halted threads' processes.
  * Stopping also returns each parent left Waiting with nothing at work beneath it to Resting (thread-tree,
  * Thread states), whichever path stops the threads. The command that halts threads returns them as turns to
  * cancel.
@@ -207,7 +163,17 @@ export const haltThreads = Effect.fn("haltThreads")(function* (
     WHERE thread_id IN ${sql.in(ids)} AND status = 'running'`;
   yield* sql`UPDATE threads SET state = ${state}, generation = generation + 1,
     blocker = ${state === "Attention" ? attentionBlocker : null} WHERE id IN ${sql.in(ids)}`;
-  if (state !== "Attention") for (const id of ids) yield* relaxAncestors(id);
+  // A halted thread's process may still run background work, which would wake it for a new turn: it ends with the halt.
+  for (const id of ids) yield* abandonBackgroundWork(id, now);
+  if (state !== "Attention") {
+    const pending = yield* Effect.serviceOption(PendingBackgroundAbandonment);
+    const registry = yield* Effect.serviceOption(BackgroundWork);
+    const hasRemaining =
+      pending._tag === "Some" && registry._tag === "Some"
+        ? (id: string) => !pending.value.has(id) && registry.value.has(id)
+        : null;
+    for (const id of ids) yield* relaxAncestors(id, hasRemaining);
+  }
 });
 
 /** The mission a thread belongs to, or null for an unknown thread. */

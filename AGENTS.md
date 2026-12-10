@@ -62,8 +62,8 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
+- To resume pull request 36 (the fixes of the open review findings, on `origin/claude/review-fixes-1796828244` against `main`; CodeRabbit's findings fixed and tested, CHG-1001; the review of the fixes, the owner's say on watch links and on merging, and the live checks remain), read the [current handoff](.agents/handoffs/2026-12-09-1915-review-feedback-pr36.md). Handoffs are shared and committed.
+
 - To resume the Realm interface revision after batches 4 and 5 (built and tested on `worktree/realm-dots`, pushed to `claude/project-thread-6cu04u`, pull request 34 against `iterate/realm-columns`; the 500 Crests are in and the phone carries the needs-you dot; the owner's live checks and any CodeRabbit feedback remain), read the [current handoff](.agents/handoffs/2026-12-08-2030-realm-crests-and-dot.md). Handoffs are shared and committed.
 
 - To resume the sidebar row anatomy work (audit P5, CHG-0985: the History rows share one row with no button inside another, on `claude/project-thread-6cu04u`; the busy-Archive difference, a live look, and the pull request's review remain, and its findings are not to be fixed until the owner says so), read the [current handoff](.agents/handoffs/2026-12-08-1134-sidebar-row-anatomy.md). Handoffs are shared and committed.
-
-- To resume the Realm interface revision after batch 3 (wrapped up, reviewed, verified, pushed, and PR opened on `iterate/realm-channel` against `iterate/realm-sidebar` at `7cee4e04`: tasks 28 to 43 plus wrap-up Standards/Specifications review fixes `6a1210e4`; 7-workspace typecheck, Biome, and 598/602 test files / 5,028 tests pass; owner's 5 live checks and Batch 4/5 approval remain), read the [current handoff](.agents/handoffs/2026-12-07-2033-realm-channel-batch-3-wrapped-up.md). Handoffs are shared and committed.

@@ -110,6 +110,14 @@ export const saveTurnNotice = (threadId: string, turn: Admitted, text: string) =
     }),
   );
 
+/** Whether the thread has reported its result. */
+const hasReported = Effect.fnUntraced(function* (threadId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const [row] = yield* sql<{ reportedTurnId: string | null }>`
+    SELECT reported_turn_id AS reportedTurnId FROM threads WHERE id = ${threadId}`;
+  return row?.reportedTurnId !== null && row?.reportedTurnId !== undefined;
+});
+
 /**
  * Ends a completed or interrupted turn (CHG-0039), with cancellation and wake follow-ups after its usage commits. The
  * thread's own state and session are written only when the run is the thread's main scope.
@@ -173,8 +181,11 @@ export const completeTurn = Effect.fnUntraced(function* (
   yield* touchMission(turn.missionId, now);
   // Spending is known at the turn's end: a reached budget stops the work under it.
   const halted = usage === null ? [] : yield* enforceBudgets(turn.missionId, threadId);
-  // A settled owner quest posts its latest reply once to its Outpost or Borderlands channel (ADR 0033).
-  if (!isInterrupted && kind === "quest" && scope.kind === "main") {
+  // A settled owner quest posts its latest reply once to its Outpost or Borderlands channel (ADR 0033). An errand that
+  // reported in this turn may end it after the quest already replied, so its end checks again; an errand that never
+  // reports does not, and stays the accepted risk (realm-workspaces blueprint, Risks).
+  const isAnsweringTurn = kind === "quest" || (kind === "errand" && (yield* hasReported(threadId)));
+  if (!isInterrupted && isAnsweringTurn && scope.kind === "main") {
     let hasMissionBackground = hasThreadBackground;
     if (!hasMissionBackground && backgroundWork._tag === "Some") {
       const missionThreads = yield* sql<{ id: string }>`

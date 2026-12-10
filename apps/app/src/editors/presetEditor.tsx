@@ -105,7 +105,7 @@ export function ThreadPresetCard({
         name="New companion"
         onDiscard={session.cancelAdd}
         stack={stack}
-        {...(canEdit ? { onSaveAs: (nextName, nextStack) => session.saveAs(nextName, nextStack, addLockKey) } : {})}
+        {...(canEdit ? { onSaveAs: (nextName, nextStack) => session.saveAs(nextName, nextStack) } : {})}
       />
     );
   }
@@ -118,7 +118,9 @@ export function ThreadPresetCard({
         key="current-companion"
         name="Current companion"
         stack={stack}
-        {...(canEdit ? { onSaveAs: (nextName, nextStack) => session.saveAs(nextName, nextStack, "current") } : {})}
+        {...(canEdit
+          ? { onSaveAs: (nextName, nextStack) => session.saveAs(nextName, nextStack, null, "current") }
+          : {})}
       />
     );
   }

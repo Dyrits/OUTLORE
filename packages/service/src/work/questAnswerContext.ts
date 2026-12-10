@@ -84,3 +84,13 @@ export const releaseQuestAnswers = Effect.fnUntraced(function* (turnId: string) 
   const sql = yield* SqlClient.SqlClient;
   yield* sql`UPDATE quest_answers SET read_turn_id = NULL WHERE read_turn_id = ${turnId}`;
 });
+
+/**
+ * Releases the quest answers read by turns still recorded as running, which a restart cut off: the next turn reads
+ * them again, a possible repeat rather than a silent loss. Runs at start-up, before those turns are marked interrupted.
+ */
+export const releaseQuestAnswersOfRunningTurns = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`UPDATE quest_answers SET read_turn_id = NULL
+    WHERE read_turn_id IN (SELECT id FROM turns WHERE status = 'running')`;
+});

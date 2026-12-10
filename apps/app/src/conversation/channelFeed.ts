@@ -1,4 +1,4 @@
-import type { ChannelRequestItem } from "@outlore/contracts";
+import type { ChannelRequestItem, MissionId } from "@outlore/contracts";
 import type { Entry } from "./entries";
 
 // Pure merge of channel conversation entries and ReadChannelRequests items by time (Task 33, ADR 0033).
@@ -30,6 +30,19 @@ export const waitingButtonLabelOf = (count: number): string => `${count} waiting
 /** Header text above a channel request card naming its quest (and errand when present). */
 export const requestOriginLabelOf = (item: Pick<ChannelRequestItem, "errandTitle" | "questTitle">): string =>
   item.errandTitle === null ? item.questTitle : `${item.questTitle} · ${item.errandTitle}`;
+
+/** The budget editor a request card's Raise budget opens: the quest's, or the global one (budget-control). */
+export type RequestBudget = { readonly missionId: MissionId | null; readonly title: string };
+
+/** Which budget editor a budget request raises, as the quest's own card chooses it. */
+export const requestBudgetOf = ({
+  budgetStop,
+  missionId,
+  questTitle,
+}: Extract<ChannelRequestItem, { _tag: "BudgetStop" }>): RequestBudget =>
+  budgetStop.scope === "Global"
+    ? { missionId: null, title: "Global budget" }
+    : { missionId, title: `Budget · ${questTitle}` };
 
 /** Merges conversation entries and channel request records by timestamp, keeping LiveFooter at the end. */
 export const mergeChannelFeed = (

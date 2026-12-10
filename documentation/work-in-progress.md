@@ -1,5 +1,19 @@
 # Work in progress
 
+## Review findings of pull requests 1 to 34 (0.3.1-Experimental) · 2026-12-09 · Fixed on top of `main`, tested and checked in Chromium; not seen on a live app
+
+CHG-1001: CodeRabbit's seven line findings, one nitpick and architecture finding A on pull request 36 are fixed ([proof](verification/2026-12-08-review-feedback.md#review-of-the-pull-request-2026-12-09-and-2026-12-10)). The answer rule is wider: any later turn of a reported errand, and a clean end of background work, check the quest again. Open: nothing limits the watch links one paired device holds, and a relay room holds 8 connections. The replies on the line findings are posted on the pull request.
+
+CHG-0993 to CHG-0998: the 120 findings left open were checked (76 already addressed, 27 accepted, 6 adjusted, 8 declined, 3 checks for the owner) and the accepted ones fixed test-first on `origin/claude/review-fixes-1796828244`, rebased onto `main` at `7e522c3a`, in a pull request against `main` ([proof](verification/2026-12-08-review-feedback.md), overall not proven live). The owner's own `ba1236f6` and `1e443006` made some of the same fixes first and were kept.
+For the owner:
+
+1. CodeRabbit's next round on pull request 36, and your say on merging it.
+2. Live checks: two windows on one pairing (a watch link no longer closes the other's connection); a Stop on a quest running a background command; the budget editor and its Back on a phone; the phone's chooser and the sidebar menus by keyboard; Android's cross-host Realm pick, Quick open's focus return, and the arrow keys then Enter (the three checks left to you).
+3. Accepted on 2026-12-09: every halt ends background work, not only Stop; each window's watch link coexists with the others.
+4. Not fixed, not in the plan: connector removal erases the Vault entry before marking the connector forgotten (`packages/service/src/work/connectorHandlers.ts:51-56`); three files grew past 256 lines (`harnessProcesses.ts`, `presetSession.test.ts`, `questAnswers.test.ts`).
+
+Next: task 59 (the only Proposed one; it closes the Realm revision) when you approve it.
+
 ## Task 58, the editors' import cycle (0.3.1-Experimental) · 2026-12-09 · Built and tested on `worktree/task-58` (from `origin/main` `7e522c3a`, not stacked on pull request 36)
 
 CHG-0999: the preset chain rows draw `editors/runnerPanel.tsx` instead of `RunnerPickers`, which reached the Companion picker and so back to the preset editor; a test fails on any import cycle in `editors/`. The task's own plan (a move) would not have broken the cycle.
@@ -11,7 +25,7 @@ CHG-0986 to CHG-0992: tasks 44 and 46 to 57, built on `iterate/realm-columns` wi
 For the owner:
 
 1. The live checks of both proofs: the Crests and the dot on desktop and Android, and two paired computers.
-2. CodeRabbit's review of the pull request: its findings are not to be fixed until asked. To weigh before a release: a watch link counts as the device's connection (`remote/hostAuthentication.ts`, `remote/presence.ts`), so a second web window sharing the pairing and selecting another computer can close the first window's connection. Read in the code, not reproduced.
+2. CodeRabbit's review of pull request 34 (merged): its open findings and those of the earlier pull requests are fixed in the entry above; the watch link that closed another window's connection is fixed there too.
 3. Later: sort the themes and the Crests, after the next release.
 4. Decide: icon colors per theme on the desktop (not built).
 

@@ -21,11 +21,12 @@ import { refuseUnansweredExchanges } from "./companionExchanges.ts";
 import { changed } from "./followUps.ts";
 import { makeLifecycle, recoverThreadStates, stopThread } from "./lifecycle.ts";
 import { listPending, listThreadsWithPending } from "./pendingMessages.ts";
+import { releaseQuestAnswersOfRunningTurns } from "./questAnswerContext.ts";
 import { finishRitualRun } from "./rituals.ts";
 import { Suggestions } from "./suggestions.ts";
 import { resumeThread, retryThread } from "./threadRecovery.ts";
 import { type Admitted, admitBackgroundWake, admitTurn, isCurrentTurn } from "./turnAdmission.ts";
-import { makeTurnRunner } from "./turnRunner.ts";
+import { type LayerServices, makeTurnRunner } from "./turnRunner.ts";
 import { type ActiveTurn, makeTurnScopes } from "./turnScopes.ts";
 import { ScratchRoot } from "./workspaces.ts";
 
@@ -91,15 +92,10 @@ export const threadsLayer = Layer.effectContext(
       Context.add(HarnessTools, harnessTools),
       Context.add(AccountsRoot, accountsRoot),
       Context.add(BackgroundWork, backgroundWork),
+      Context.add(Harness, harness),
     );
     /** Runs a step over the store, the change feed, and the scratch root this layer was built with. */
-    const local = <A, E>(
-      step: Effect.Effect<
-        A,
-        E,
-        SqlClient.SqlClient | Changes | PriceTable | ScratchRoot | HarnessTools | AccountsRoot | BackgroundWork
-      >,
-    ) => Effect.provideContext(step, services);
+    const local = <A, E>(step: Effect.Effect<A, E, LayerServices>) => Effect.provideContext(step, services);
     const turns = yield* FiberMap.make<string>();
     // Wakes for other threads run here, outside any turn's fiber, which a later wake may replace.
     const background = yield* FiberSet.make();
@@ -110,6 +106,7 @@ export const threadsLayer = Layer.effectContext(
     // ended mid-turn leaves no trustworthy Underway state, and nothing is replayed.
     // With nothing running, no thread is left waiting on a thread beneath it.
     const startedAt = yield* Clock.currentTimeMillis;
+    yield* releaseQuestAnswersOfRunningTurns;
     yield* sql`UPDATE turns SET status = 'interrupted', ended_at = ${startedAt} WHERE status = 'running'`;
     yield* recoverThreadStates;
     yield* sql.withTransaction(refuseUnansweredExchanges);
@@ -245,6 +242,12 @@ export const threadsLayer = Layer.effectContext(
       publish: changes.publish,
       publishTopics: changes.publishTopics,
       removeScratch: (id) => local(removeScratch(join(scratchRoot, id))).pipe(Effect.orDie),
+      retireBackground: (threadIds) => {
+        for (const id of threadIds) {
+          harness.retireBackgroundWork?.(id);
+          backgroundWork.clear(id);
+        }
+      },
       sql,
       ...(connectors._tag === "Some" ? { stopConnectorCalls: connectors.value.stopRevokedCalls } : {}),
       threads: { cancel, wake, wakeMission },

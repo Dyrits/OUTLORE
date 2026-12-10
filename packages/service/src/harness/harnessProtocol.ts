@@ -44,6 +44,8 @@ export type TurnEnd = {
 export interface ProcessSignals {
   /** The process's running background tasks changed; the pool forwards this between turns. */
   readonly backgroundWork: (tasks: ReadonlyArray<BackgroundTask>) => void;
+  /** The process ended on its own; between turns the pool then closes it, and the work it still ran is abandoned. */
+  readonly exited: () => void;
   /** The process may have woken itself: the pool checks `hasBackgroundWake` and, if no turn runs, asks for a turn. */
   readonly resume: () => void;
 }

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import type { IslandFrame } from "../../foundation/islands";
 import { makeThemedStyles } from "../../foundation/theme";
+import { webStyleOf } from "../../foundation/webStyle";
 import { PaneNotches } from "../paneStrip";
 import { columnFrameIdOf } from "./columnFocus";
 import type { ColumnNotches } from "./columnNotches";
@@ -25,6 +26,11 @@ export type ColumnSlotProps = {
   readonly planned: PlannedColumn | undefined;
 };
 
+// The web makes every view a stacking context, which keeps a notch's order inside its slot and under the resizer strip
+// that crosses a straddling one. Without a context of its own, the slot lets that notch stand above the strip while the
+// column stays beneath it, so the strip drags along the rest of the edge, even with no gap.
+const unstacked = Platform.OS === "web" ? webStyleOf({ zIndex: "auto" }) : null;
+
 /** The name of a column's frame, which a screen reader reads when the focus lands on it. */
 const frameNames = {
   channel: "Channel",
@@ -43,6 +49,7 @@ export function ColumnSlot({ children, gap, islands, isLastShown, kind, notches,
     <View
       style={[
         local.slot,
+        notches.isStraddling && unstacked,
         planned === undefined ? local.away : { flexGrow: isLastShown ? 1 : 0, flexShrink: 1, width: planned.width },
       ]}
     >

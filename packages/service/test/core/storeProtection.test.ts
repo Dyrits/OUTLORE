@@ -4,7 +4,7 @@ import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { migrations, storeLayer } from "../../src/core/store.ts";
+import { migrateStore, migrations, storeLayer } from "../../src/core/store.ts";
 import { backUpStore } from "../../src/core/storeProtection.ts";
 import { temporary } from "../fixtures/service.ts";
 
@@ -174,6 +174,29 @@ describe("opening a store", () => {
       writeFileSync(join(folder, "backups", "outlore-writing.partial"), "");
       yield* backUpStore(filename, newest).pipe(Effect.provide(SqliteClient.layer({ filename })));
       expect(backupsOf(folder)).toEqual(["outlore-schema-0065.sqlite", "outlore-writing.partial"]);
+    });
+  });
+
+  it.effect("refuses a store a newer release migrated while this one was migrating it", () => {
+    const folder = temporary("outlore-protect-");
+    const filename = join(folder, "outlore.sqlite");
+    return Effect.gen(function* () {
+      yield* leaveStoreAt(filename, "0065_chronicler_channels");
+      // Stands in for another, newer release that records its migration after the checks before migrating passed.
+      const loader = SqliteMigrator.fromRecord(migrations).pipe(
+        Effect.tap(() =>
+          Effect.gen(function* () {
+            const sql = yield* SqlClient.SqlClient;
+            yield* sql`INSERT INTO effect_sql_migrations (migration_id, name) VALUES (${newest + 2}, 'from_the_future')`;
+          }).pipe(Effect.orDie),
+        ),
+      );
+      const failure = yield* migrateStore(filename, Object.keys(migrations), loader).pipe(
+        Effect.provide(SqliteClient.layer({ filename })),
+        Effect.flip,
+      );
+      expect(String(failure.message)).toContain(`migration ${newest + 2}`);
+      expect(String(failure.message)).toContain("Update Outlore");
     });
   });
 

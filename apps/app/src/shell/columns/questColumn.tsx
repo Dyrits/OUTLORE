@@ -116,12 +116,11 @@ export function QuestColumn({
   }, [onBack, openErrorKind, questId]);
 
   // The focus the host asks for starts at the back arrow of the open quest, or in the list on its search field or the
-  // row just left (task 63).
+  // row just left (task 63). Until the quest's top thread is known, the arrow drawn is replaced with the conversation's
+  // own, so the column's frame takes the focus: it stays through the load.
   const place = focusPlaceOf(focus);
-  useColumnFocusTarget(
-    focus,
-    place === null ? null : columnFocusIdsOf("quest", place, questId === null ? "list" : "conversation"),
-  );
+  const showing = questId === null ? "list" : topThreadId === null ? "empty" : "conversation";
+  useColumnFocusTarget(focus, place === null ? null : columnFocusIdsOf("quest", place, showing));
 
   const rows = questRowsOf(listing.data?.missions ?? [], archivedListing?.missions ?? [], outpostId);
   const buttons = <ColumnButtons onClose={onClose} onExpand={onExpand} onFold={onFold} onShrink={onShrink} />;

@@ -38,6 +38,15 @@ describe("drawing a row of a list", () => {
     expect(expanded).toMatch(/<button\b[^>]*aria-expanded="true"[^>]*aria-label="Collapse Roadmap"/);
   });
 
+  it.each([
+    ["Expand Roadmap", false],
+    ["Collapse Roadmap", true],
+  ])("tells the web the fold's state on its %s button", (fold, isOpen) => {
+    expect(drawRow({ fold: { isOpen, onToggle: noop } })).toMatch(
+      new RegExp(`<button\\b[^>]*aria-expanded="${isOpen}"[^>]*aria-label="${fold}"`),
+    );
+  });
+
   it("offers no fold button where there is nothing to fold", () => {
     expect(buttonLabelsOf(drawRow({ fold: { isOpen: true, onToggle: null } }))).toEqual(["Roadmap"]);
   });

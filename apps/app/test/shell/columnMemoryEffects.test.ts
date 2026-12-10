@@ -1,4 +1,4 @@
-import { MissionId, type MissionSummary, ThreadId } from "@outlore/contracts";
+import { MissionId, type MissionSummary, ThreadId, type ThreadSummary } from "@outlore/contracts";
 import { act, createElement, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { type ColumnState, initialColumnState } from "../../src/shell/columns/columnState";
@@ -12,6 +12,7 @@ import {
   rememberErrandPanelOpen,
   saveOutpostView,
 } from "../../src/shell/outpostViews";
+import { detailOf } from "../fixtures/conversation";
 import { flush } from "../fixtures/fakeRealmHost";
 import { missionSummaryOf } from "../fixtures/missionSummary";
 import { createStandInRoot } from "../fixtures/standInRoot";
@@ -34,6 +35,8 @@ type Window = {
   readonly missions: ReadonlyArray<MissionSummary>;
   readonly openCount: number;
   readonly openThread: ThreadId | null;
+  /** The errands the open quest's read lists, or null while it has not arrived. */
+  readonly threads?: ReadonlyArray<ThreadSummary>;
 };
 
 const closedWindow: Window = {
@@ -46,8 +49,11 @@ const closedWindow: Window = {
   openThread: null,
 };
 
-/** What the probe reports back: the columns' state and the quests the memory asked to open. */
-type Seen = { columns: ColumnState; opened: MissionId[] };
+// One list for every render without errands, so that the memory's effects see no change.
+const noThreads: ReadonlyArray<ThreadSummary> = [];
+
+/** What the probe reports back: the columns' state, and the quests and errands the memory asked to open. */
+type Seen = { columns: ColumnState; errands: Array<ThreadId | null>; opened: MissionId[] };
 
 function MemoryProbe({ seen, window }: { seen: Seen; window: Window }) {
   const [columns, setColumns] = useState(initialColumnState);
@@ -60,18 +66,18 @@ function MemoryProbe({ seen, window }: { seen: Seen; window: Window }) {
     errandsRequest: null,
     missionId: window.missionId,
     onOpenMission: (id) => seen.opened.push(id),
-    onOpenThread: () => {},
+    onOpenThread: (id) => seen.errands.push(id),
     openCount: window.openCount,
     openThread: window.openThread,
     quest: {
       areQuestsListed: window.areQuestsListed,
       channel: { id: "outpost-a", name: "Outpost A" },
-      detail: null,
+      detail: window.threads === undefined ? null : detailOf(window.threads, "top-calm"),
       mission: null,
       missions: window.missions,
       startFailure: null,
       startQuest: () => Promise.resolve(),
-      threads: [],
+      threads: window.threads ?? noThreads,
       topThreadId: null,
     },
     questTabMemory: { current: null },
@@ -93,7 +99,7 @@ describe("the columns' memory across a restart and an opening", () => {
 
   const mount = () => {
     Object.defineProperty(globalThis, "localStorage", { configurable: true, value: createMemoryViewStorage() });
-    const seen: Seen = { columns: initialColumnState, opened: [] };
+    const seen: Seen = { columns: initialColumnState, errands: [], opened: [] };
     const root = createStandInRoot();
     const show = async (window: Window) => {
       root.render(createElement(MemoryProbe, { seen, window }));
@@ -172,6 +178,18 @@ describe("the columns' memory across a restart and an opening", () => {
     expect(seen.columns.isErrandPanelOpen).toBe(false);
     await show({ ...inErrand, errandOpenCount: 1 });
     expect(seen.columns.isErrandPanelOpen).toBe(true);
+    root.unmount();
+  });
+
+  it.each([
+    ["reopens the errand a chosen quest last showed", false, [errandOne]],
+    ["leaves a chosen quest on its errand list when the errand it last showed is archived", true, []],
+  ])("%s", async (_behaviour, isArchived, reopened) => {
+    const { root, seen, show } = mount();
+    saveOutpostView(place, { ...defaultOutpostView, errandByQuest: { calm: "errand-one" } });
+    const errand = { id: errandOne, isArchived } as ThreadSummary;
+    await show({ ...closedWindow, missionId: calm, openCount: 1, threads: [errand] });
+    expect(seen.errands).toEqual(reopened);
     root.unmount();
   });
 });

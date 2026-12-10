@@ -98,6 +98,9 @@ describe("forwarding owner messages from channels to quests", () => {
 
         // Verify channel message carries forwardedTo mark.
         const channelDetail = yield* read(borderlands.missionId);
+        // The second call in the turn was answered with the refusal itself, not a second forward.
+        const channelReplies = channelDetail.messages.filter((message) => message.sender === "agent");
+        expect(channelReplies.at(-1)?.text).toContain("Not forwarded: this message was already forwarded.");
         const sourceMessage = channelDetail.messages.find((message) => message.id === sent.messageId);
         expect(sourceMessage?.forwardedTo).toEqual({ missionId: quest.missionId, title: "Release Prep" });
 

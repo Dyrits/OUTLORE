@@ -133,3 +133,10 @@ export const protectStore = Effect.fn("protectStore")(function* (filename: strin
     );
   }
 });
+
+/** Refuses a store whose latest migration is newer than the newest this release knows; a new store passes. */
+export const refuseNewerStore = Effect.fnUntraced(function* (knownKeys: ReadonlyArray<string>) {
+  const applied = yield* latestMigrationOf(migrationsTable);
+  const newest = Math.max(...knownKeys.map(numberOfMigration));
+  if (applied !== null && applied > newest) return yield* newerStoreRefusalOf(applied, newest);
+});

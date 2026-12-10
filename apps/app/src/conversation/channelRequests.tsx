@@ -6,7 +6,8 @@ import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { makeThemedStyles } from "../foundation/theme";
 import { QuestionCard, QuestionLine } from "../ui/questions";
-import { requestOriginLabelOf, waitingButtonLabelOf } from "./channelFeed";
+import { type RequestBudget, requestBudgetOf, requestOriginLabelOf, waitingButtonLabelOf } from "./channelFeed";
+import { SuggestionAnswersOff } from "./suggestionParts";
 import { SuggestionCard, SuggestionLine } from "./suggestions";
 import { ChatterNotices } from "./threadActions";
 
@@ -17,6 +18,7 @@ export function ChannelRequestCard({
   item,
   onOpenMission,
   onOpenThread,
+  onRaiseBudget,
 }: {
   client: ServiceClient;
   /** Disables action buttons while the host connection is down. */
@@ -24,6 +26,8 @@ export function ChannelRequestCard({
   item: ChannelRequestItem;
   onOpenMission: (missionId: MissionId) => void;
   onOpenThread?: (missionId: MissionId, threadId: ThreadId) => void;
+  /** Opens the budget editor over the channel. */
+  onRaiseBudget: (budget: RequestBudget) => void;
 }) {
   const styles = useStyles();
   const local = useLocalStyles();
@@ -58,7 +62,9 @@ export function ChannelRequestCard({
       <View pointerEvents={isOffline ? "none" : "auto"} style={[local.cardWrap, isOffline && local.offline]}>
         {header}
         {item.suggestion.outcome === null ? (
-          <SuggestionCard canOpenAside={item.errandTitle === null} client={client} suggestion={item.suggestion} />
+          <SuggestionAnswersOff.Provider value={isOffline}>
+            <SuggestionCard canOpenAside={item.errandTitle === null} client={client} suggestion={item.suggestion} />
+          </SuggestionAnswersOff.Provider>
         ) : (
           <SuggestionLine
             onOpenMission={onOpenMission}
@@ -76,7 +82,12 @@ export function ChannelRequestCard({
     return (
       <View pointerEvents={isOffline ? "none" : "auto"} style={[local.cardWrap, isOffline && local.offline]}>
         {header}
-        <BudgetStopCard client={client} onRaise={openOrigin} stop={item.budgetStop} />
+        <BudgetStopCard
+          client={client}
+          isDisabled={isOffline}
+          onRaise={() => onRaiseBudget(requestBudgetOf(item))}
+          stop={item.budgetStop}
+        />
       </View>
     );
   }
@@ -85,7 +96,7 @@ export function ChannelRequestCard({
     return (
       <View pointerEvents={isOffline ? "none" : "auto"} style={[local.cardWrap, isOffline && local.offline]}>
         {header}
-        <ChatterNotices client={client} notices={[item.chatter]} />
+        <ChatterNotices client={client} isDisabled={isOffline} notices={[item.chatter]} />
       </View>
     );
   }
