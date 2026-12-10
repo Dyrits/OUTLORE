@@ -1,5 +1,9 @@
 # Work in progress
 
+## No answer after an interrupted or failed turn (0.3.1-Experimental) · 2026-12-10 · Fixed and tested; not seen on a live app
+
+CHG-1002: found by the review of pull request 36's merged fixes ([proof](verification/2026-12-08-review-feedback.md#review-of-the-merged-fixes-2026-12-10)). Open from the same review: a Stop saved while a background command ends can leave the quest Failed; an answer can be posted before the wake turn starts; nothing limits the watch links one paired device holds, and a relay room holds 8 connections.
+
 ## Architecture audit of 2026-12-09, batch 1 of 9 (0.3.1-Experimental) · 2026-12-09 · Built and tested on `claude/project-thread-gsthbm`; in review
 
 CHG-1000: no runtime import cycle is left in the service (type-only ones remain; [proof](verification/2026-12-09-no-import-cycle.md), proven by tests, live app not run). Stacked on the review fixes (`claude/review-fixes-1796828244`, starting revision `c40b813e`), with the [audit report](architecture-audit/architecture-audit-2026-12-09-1619.html) itself.

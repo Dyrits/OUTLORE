@@ -5,7 +5,7 @@ The 120 findings left open on the repository's pull requests (1 to 34) were chec
 - **Date:** 2026-12-09 (the browser harness is from 2026-12-08)
 - **Starting commit:** `ff4d77c4`, rebased onto `origin/main` `7e522c3a`
 - **End state:** the branch head before this record, `ef63057a`
-- **Agreement:** CHG-0993 to CHG-0998; CHG-1001 for the review of the pull request, added on top of `327ca7ed` ([its section](#review-of-the-pull-request-2026-12-09))
+- **Agreement:** CHG-0993 to CHG-0998; CHG-1001 for the review of the pull request, added on top of `327ca7ed` ([its section](#review-of-the-pull-request-2026-12-09-and-2026-12-10))
 - **Overall verdict:** **not proven live.** Every claim below was run in this checkout after the rebase; nothing was seen on the running desktop or Android app, with a screen reader, on two computers, or with a real Claude Code process.
 
 ## Claims
@@ -80,9 +80,11 @@ python3 -I documentation/verification/2026-12-08-dot-and-crests/mutate.py .
 python3 -I documentation/verification/2026-12-08-host-dots/mutate.py .
 python3 -I documentation/verification/2026-12-08-themes-and-crests/mutate.py .
 python3 -I documentation/verification/2026-12-08-theme-gallery/mutate.py . "$(mktemp -d)"
-git worktree add --detach .worktrees/row-anatomy-mutations HEAD
-(cd .worktrees/row-anatomy-mutations && sh ../../.agents/worktree-setup.sh ../..)
-python3 -I documentation/verification/2026-12-08-row-anatomy/mutate.py .worktrees/row-anatomy-mutations
+git worktree add --detach .worktrees/row-anatomy-mutations HEAD && {
+  (cd .worktrees/row-anatomy-mutations && sh ../../.agents/worktree-setup.sh ../..)
+  python3 -I documentation/verification/2026-12-08-row-anatomy/mutate.py .worktrees/row-anatomy-mutations
+  git worktree remove --force .worktrees/row-anatomy-mutations
+}
 ```
 
 The added-themes script had one mutation that no longer failed anything (a faint accent: the ring has its own readable color since `ba1236f6`); it now makes Deep Night's label unreadable on its accent, which the readability test catches. The theme-gallery script's last case, "a press chooses nothing", is a browser check and prints what it saw (nothing sent) rather than failing a test.
@@ -113,6 +115,21 @@ env -u ELECTRON_RUN_AS_NODE node_modules/.bin/electron documentation/verificatio
 ```
 
 Shown able to fail: the tests of `fb1c6fb0` failed before its fixes, and the composer page fails on the code before them. The tests of the pushed commits had not been run against the code without their fixes when the two were merged.
+
+### Review of the merged fixes (2026-12-10)
+
+A fresh-context reviewer read the merged fixes and broke them one at a time, and CodeRabbit reviewed the pushed commits. Both found that the new check of a quest's answer, run when background work ends, ignored how the quest's turn had ended: an interrupted turn's reply was posted as the answer, and so was an older reply after a failed turn. `work/questAnswers.ts` now posts only when the quest's own latest turn completed. The two cases are in `questAnswersBackground.test.ts`; both failed before the fix. It is CHG-1002, made after pull request 36 was merged. On `main` at `36cb8e17` with the fix, the results are in the next paragraph.
+
+Results there: Biome exit 0 (the same 6 warnings and 1 info); typecheck 7 of 7; `bun run test` 646 files and 5,358 tests passed, 4 files and 28 tests skipped. With `main`'s `questAnswers.ts` put back, the two new tests fail. The bundles and browser pages were not run again: no app file changed.
+
+Found and not fixed:
+
+- A command that ends while a Stop is being saved can leave the stopped quest Failed (reproduced by the reviewer with a slowed Stop).
+- When background work ends, the answer can be posted before the wake turn is admitted, with the reply from before the wake (reasoned from the code; the stand-in's wake won every run).
+- Archiving a reported errand whose command still runs can leave its parent quest Waiting (CodeRabbit; not checked).
+- A harness change still retires a process before its change is saved, as architecture finding A described for Stop.
+- A save lock and a preset of the same name still share a key, and a preset named `__proto__` is not locked.
+- The process's retired entry is never reused and a rename leaves the new-preset lock alone: no test fails without either.
 
 Limits: the stand-in Claude Code cannot call a tool, so `questAnswersWake.test.ts` writes the errand's report as `report_result` records it.
 

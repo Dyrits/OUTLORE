@@ -27,7 +27,7 @@ Specification line numbers are those of [the specification](../specifications.md
 
 ## Decisions already taken
 
-- Trigger: only completion of the quest's top thread's turn. Never after an interrupt or stop, a failure, or at start-up. (Widened by CHG-0993: also the turn in which an errand reported. By CHG-1001: also any later turn of such an errand, and a clean end of background work on the quest or on it.)
+- Trigger: only completion of the quest's top thread's turn. Never after an interrupt or stop, a failure, or at start-up. (Widened by CHG-0993: also the turn in which an errand reported. By CHG-1001: also any later turn of such an errand, and a clean end of background work on the quest or on it. In every case the quest's own latest turn must have completed.)
 - Settled: no running turn and no undelivered message in the quest's tree, and no thread there Underway, Waiting or in Attention; asides (`is_aside`) are ignored. (Task 41 adds background work.)
 - Needs an unanswered request whose message was delivered and a top-thread agent reply newer than the latest such request; else nothing is posted and requests stay open.
 - One post answers all open requests: that reply's full text, stored with `appendMessage` in the channel thread, `senderKind 'thread'`, `fromThreadId` the quest's top thread, conversation-only, with the reply's harness and model. It wakes nobody.
