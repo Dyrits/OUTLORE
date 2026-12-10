@@ -1,6 +1,7 @@
 import type { Topic } from "@outlore/contracts";
 import { Context, Effect } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
+import { PendingBackgroundAbandonment } from "./backgroundWork.ts";
 import { recordOnce } from "./commandOutcomes.ts";
 import type { FollowUps, WithFollowUps } from "./followUps.ts";
 
@@ -30,6 +31,8 @@ export interface CommandRunner {
 export const makeCommands = (dependencies: {
   readonly withdrawQuestions: (threadId: string) => Effect.Effect<void>;
   readonly removeScratch: (missionId: string) => Effect.Effect<void>;
+  /** Retires harness processes and clears tracked background work for threads halted by a committed transaction. */
+  readonly retireBackground?: (threadIds: ReadonlySet<string>) => void;
   /** Stops the connector calls whose tool a committed change took from their thread; none stop when left out. */
   readonly stopConnectorCalls?: Effect.Effect<void>;
   readonly sql: SqlClient.SqlClient;
@@ -42,7 +45,7 @@ export const makeCommands = (dependencies: {
     readonly wakeMission: (missionId: string, exceptThreadIds?: ReadonlyArray<string>) => Effect.Effect<void>;
   };
 }): CommandRunner => {
-  const { publish, publishTopics, sql, threads } = dependencies;
+  const { publish, publishTopics, retireBackground, sql, threads } = dependencies;
   const apply = Effect.fn("applyFollowUps")(function* (followUps: FollowUps) {
     if (followUps.isChanged) {
       yield* followUps.topics === null || publishTopics === undefined ? publish : publishTopics(followUps.topics);
@@ -66,11 +69,20 @@ export const makeCommands = (dependencies: {
       yield* dependencies.stopConnectorCalls;
   });
   const run = <A, E, R>(operation: Effect.Effect<WithFollowUps<A>, E, R>) =>
-    sql.withTransaction(operation).pipe(
-      Effect.provideService(SqlClient.SqlClient, sql),
-      Effect.tap((done) => apply(done.followUps)),
-      Effect.map((done) => done.value),
-    );
+    Effect.suspend(() => {
+      const pendingAbandonment = new Set<string>();
+      return sql.withTransaction(operation).pipe(
+        Effect.provideService(SqlClient.SqlClient, sql),
+        Effect.provideService(PendingBackgroundAbandonment, pendingAbandonment),
+        Effect.tap(() =>
+          pendingAbandonment.size > 0 && retireBackground !== undefined
+            ? Effect.sync(() => retireBackground(pendingAbandonment))
+            : Effect.void,
+        ),
+        Effect.tap((done) => apply(done.followUps)),
+        Effect.map((done) => done.value),
+      );
+    });
   return { apply, once: recordOnce, run };
 };
 

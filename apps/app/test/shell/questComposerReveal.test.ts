@@ -1,8 +1,13 @@
 import { act, createElement } from "react";
 import { Dimensions } from "react-native";
 import { afterEach, describe, expect, it } from "vitest";
-import type { CommentsApi } from "../../src/conversation/useComments";
+import {
+  type CommentsApi,
+  focusThreadComposerOnceDrawn,
+  registerComposerFocus,
+} from "../../src/conversation/useComments";
 import { SidebarShown } from "../../src/foundation/shellContext";
+import { useQuestComposerReveal } from "../../src/shell/columns/useQuestComposerReveal";
 import {
   createMemoryViewStorage,
   defaultOutpostView,
@@ -98,5 +103,84 @@ describe("commenting from an errand while the quest column is out of sight", () 
     expect(isQuestBoxFocused(page)).toBe(true);
     page.unmount();
     client.close();
+  });
+});
+
+function RevealHarness({
+  onReveal,
+  questThreadId,
+}: {
+  onReveal: (reveal: (threadId: string) => void) => void;
+  questThreadId: string;
+}) {
+  onReveal(
+    useQuestComposerReveal({
+      isQuestShown: true,
+      questThreadId: questThreadId as never,
+      setColumns: () => {},
+    }),
+  );
+  return null;
+}
+
+describe("deferred composer focus while the quest column is loading", () => {
+  const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+
+  afterEach(() => {
+    if (originalDocument === undefined) Reflect.deleteProperty(globalThis, "document");
+    else Object.defineProperty(globalThis, "document", originalDocument);
+  });
+
+  it("keeps deferred focus when another comment arrives while the shown quest composer is still loading", () => {
+    let reveal: ((threadId: string) => void) | null = null;
+    const page = createStandInPage();
+    page.render(
+      createElement(RevealHarness, {
+        onReveal: (next) => {
+          reveal = next;
+        },
+        questThreadId: "quest-loading",
+      }),
+    );
+    focusThreadComposerOnceDrawn("quest-loading");
+    // A second comment arrives while the quest column is already shown and still loading its composer.
+    act(() => reveal?.("quest-loading"));
+    let focused = 0;
+    const unregister = registerComposerFocus("quest-loading", () => {
+      focused += 1;
+    });
+    try {
+      expect(focused).toBe(1);
+    } finally {
+      unregister();
+      page.unmount();
+    }
+  });
+
+  it("cancels deferred focus when the user focuses another control before the composer registers", () => {
+    const listeners = new Set<() => void>();
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: {
+        addEventListener: (type: string, listener: () => void) => {
+          if (type === "focusin") listeners.add(listener);
+        },
+        removeEventListener: (type: string, listener: () => void) => {
+          if (type === "focusin") listeners.delete(listener);
+        },
+      },
+    });
+    focusThreadComposerOnceDrawn("quest-slow");
+    for (const listener of [...listeners]) listener();
+    let focused = 0;
+    const unregister = registerComposerFocus("quest-slow", () => {
+      focused += 1;
+    });
+    try {
+      expect(focused).toBe(0);
+      expect(listeners.size).toBe(0);
+    } finally {
+      unregister();
+    }
   });
 });

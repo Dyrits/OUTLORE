@@ -110,16 +110,12 @@ export const saveTurnNotice = (threadId: string, turn: Admitted, text: string) =
     }),
   );
 
-/**
- * Whether the turn ends work the thread has reported on: it reported its result in this turn, or in an earlier one and
- * this is the turn its background work woke it for, which has nothing to report a second time.
- */
-const isReportedWorkEnding = Effect.fnUntraced(function* (threadId: string, turn: Admitted) {
+/** Whether the thread has reported its result. */
+const hasReported = Effect.fnUntraced(function* (threadId: string) {
   const sql = yield* SqlClient.SqlClient;
   const [row] = yield* sql<{ reportedTurnId: string | null }>`
     SELECT reported_turn_id AS reportedTurnId FROM threads WHERE id = ${threadId}`;
-  const reportedTurnId = row?.reportedTurnId ?? null;
-  return reportedTurnId === turn.turnId || (turn.isBackgroundWake && reportedTurnId !== null);
+  return row?.reportedTurnId !== null && row?.reportedTurnId !== undefined;
 });
 
 /**
@@ -186,9 +182,9 @@ export const completeTurn = Effect.fnUntraced(function* (
   // Spending is known at the turn's end: a reached budget stops the work under it.
   const halted = usage === null ? [] : yield* enforceBudgets(turn.missionId, threadId);
   // A settled owner quest posts its latest reply once to its Outpost or Borderlands channel (ADR 0033). An errand that
-  // reported may end its work after the quest already replied, so that end checks again; an errand that never reports
-  // does not, and stays the accepted risk (realm-workspaces blueprint, Risks).
-  const isAnsweringTurn = kind === "quest" || (kind === "errand" && (yield* isReportedWorkEnding(threadId, turn)));
+  // reported in this turn may end it after the quest already replied, so its end checks again; an errand that never
+  // reports does not, and stays the accepted risk (realm-workspaces blueprint, Risks).
+  const isAnsweringTurn = kind === "quest" || (kind === "errand" && (yield* hasReported(threadId)));
   if (!isInterrupted && isAnsweringTurn && scope.kind === "main") {
     let hasMissionBackground = hasThreadBackground;
     if (!hasMissionBackground && backgroundWork._tag === "Some") {

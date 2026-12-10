@@ -11,25 +11,22 @@ Bring the fixes of the open review findings to `main`. Done means pull request 3
 
 ## State
 
-- **Built** (verified): the fixes of the superseded handoff, and CodeRabbit's seven findings and one nitpick on the pull request (CHG-1001), all of which held.
-- **Checks** (verified by running): Biome exit 0; typecheck 7 of 7; `bun run test` 643 files and 5,348 tests passed, 28 skipped; web and Android bundles export; 48 checks pass in Chromium. Details in [the proof](../../documentation/verification/2026-12-08-review-feedback.md).
-- **Publication**: at the time of writing the CHG-1001 commit is local. Check `git log origin/claude/review-fixes-1796828244..HEAD` before saying it is published.
-- **Main**: `origin/main` at `a86b6a1c` (pull request 37, task 58, merged) is merged into the branch; its two conflicts were in the changelog and `work-in-progress.md`.
-- **Not done**: any live run, two windows or computers, Android, a screen reader, a real Claude Code process; replies on the review comments; the owner checks 18#4768258995, 18#4768259064, 18#4769848057.
+- **Built**: the fixes of the superseded handoff; CodeRabbit's seven line findings, one nitpick and architecture finding A on the pull request (CHG-1001). Two sets of fixes, `fb1c6fb0` and the owner's pushed `196cec6b`, `ac2e4c5f`, `c40b813e`, were merged, the pushed code winning.
+- **Checks** (verified by running on the merged tree): Biome exit 0; typecheck 7 of 7; `bun run test` 645 files and 5,353 tests passed, 28 skipped; web and Android bundles export; 48 checks pass in Chromium. Details in [the proof](../../documentation/verification/2026-12-08-review-feedback.md).
+- **Replies** on the seven line findings and a summary are posted on the pull request.
+- **Not done**: a review of the merged fixes (asked for by the owner on 2026-12-10); any live run, two windows or computers, Android, a screen reader, a real Claude Code process; the owner checks 18#4768258995, 18#4768259064, 18#4769848057.
 
 ## Decisions
 
-- A push to the pull request's branch needs the owner's typed approval.
-- Replies on the review comments are held until pull request 36 is merged, and are shown to the owner before they are posted.
+- The owner asked to push the work done (2026-12-10).
 - Nothing is merged without asking.
 
 ## Next
 
-1. The owner's typed yes to push, then CodeRabbit's review of the new commit.
-2. The owner's say on merging.
-3. The replies, after the merge.
-4. Split `harnessProcesses.ts`, `presetSession.test.ts` and `questAnswers.test.ts` (past 256 lines; none grew in CHG-1001).
-5. Change numbers: CHG-1000 is on `claude/project-thread-gsthbm`, not yet merged; the next free one is CHG-1002.
+1. Review the merged fixes.
+2. The owner's say on a limit of watch links per paired device, and on merging.
+3. Split `harnessProcesses.ts`, `presetSession.test.ts` and `questAnswers.test.ts` (past 256 lines).
+4. Change numbers: CHG-1000 is on `claude/project-thread-gsthbm`, not yet merged; the next free one is CHG-1002.
 
 ## Open questions
 
@@ -39,6 +36,6 @@ Bring the fixes of the open review findings to `main`. Done means pull request 3
 ## Sources
 
 - `documentation/verification/2026-12-08-review-feedback.md` and its folder
-- `documentation/changelog/0.3.1-Experimental.md` (CHG-0993 to CHG-0998, CHG-1001)
+- `documentation/changelog/0.3.1-Experimental.md` (CHG-0993 to CHG-0999, CHG-1001)
 - `documentation/capabilities/realm-workspaces/` (`blueprint.md`, task 29)
 - `documentation/work-in-progress.md`

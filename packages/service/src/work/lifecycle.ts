@@ -1,7 +1,7 @@
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { touchMission } from "../core/index.ts";
-import { abandonBackgroundWork } from "./backgroundWork.ts";
+import { abandonBackgroundWork, BackgroundWork, PendingBackgroundAbandonment } from "./backgroundWork.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { isNotBeingDeletedOf } from "./questVisibility.ts";
 import { hasWorkBeneath, relaxAncestors } from "./relaxation.ts";
@@ -165,7 +165,15 @@ export const haltThreads = Effect.fn("haltThreads")(function* (
     blocker = ${state === "Attention" ? attentionBlocker : null} WHERE id IN ${sql.in(ids)}`;
   // A halted thread's process may still run background work, which would wake it for a new turn: it ends with the halt.
   for (const id of ids) yield* abandonBackgroundWork(id, now);
-  if (state !== "Attention") for (const id of ids) yield* relaxAncestors(id);
+  if (state !== "Attention") {
+    const pending = yield* Effect.serviceOption(PendingBackgroundAbandonment);
+    const registry = yield* Effect.serviceOption(BackgroundWork);
+    const hasRemaining =
+      pending._tag === "Some" && registry._tag === "Some"
+        ? (id: string) => !pending.value.has(id) && registry.value.has(id)
+        : null;
+    for (const id of ids) yield* relaxAncestors(id, hasRemaining);
+  }
 });
 
 /** The mission a thread belongs to, or null for an unknown thread. */

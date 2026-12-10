@@ -2,12 +2,12 @@
 
 ## Review findings of pull requests 1 to 34 (0.3.1-Experimental) · 2026-12-09 · Fixed on top of `main`, tested and checked in Chromium; not seen on a live app
 
-CHG-1001: CodeRabbit's seven findings and one nitpick on pull request 36 all held and are fixed test-first ([proof](verification/2026-12-08-review-feedback.md#review-of-the-pull-request-2026-12-09)). One widens an agreed rule: a quest's answer is also posted when an errand that had reported ends the turn its background work woke it for. The replies on the findings are not posted; they wait until the pull request is merged.
+CHG-1001: CodeRabbit's seven line findings, one nitpick and architecture finding A on pull request 36 are fixed ([proof](verification/2026-12-08-review-feedback.md#review-of-the-pull-request-2026-12-09-and-2026-12-10)). The answer rule is wider: any later turn of a reported errand, and a clean end of background work, check the quest again. Open: nothing limits the watch links one paired device holds, and a relay room holds 8 connections. The replies on the line findings are posted on the pull request.
 
 CHG-0993 to CHG-0998: the 120 findings left open were checked (76 already addressed, 27 accepted, 6 adjusted, 8 declined, 3 checks for the owner) and the accepted ones fixed test-first on `origin/claude/review-fixes-1796828244`, rebased onto `main` at `7e522c3a`, in a pull request against `main` ([proof](verification/2026-12-08-review-feedback.md), overall not proven live). The owner's own `ba1236f6` and `1e443006` made some of the same fixes first and were kept.
 For the owner:
 
-1. The pull request's CodeRabbit review, and my replies on the review comments, which are shown to you before they are posted.
+1. CodeRabbit's next round on pull request 36, and your say on merging it.
 2. Live checks: two windows on one pairing (a watch link no longer closes the other's connection); a Stop on a quest running a background command; the budget editor and its Back on a phone; the phone's chooser and the sidebar menus by keyboard; Android's cross-host Realm pick, Quick open's focus return, and the arrow keys then Enter (the three checks left to you).
 3. Accepted on 2026-12-09: every halt ends background work, not only Stop; each window's watch link coexists with the others.
 4. Not fixed, not in the plan: connector removal erases the Vault entry before marking the connector forgotten (`packages/service/src/work/connectorHandlers.ts:51-56`); three files grew past 256 lines (`harnessProcesses.ts`, `presetSession.test.ts`, `questAnswers.test.ts`).

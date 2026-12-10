@@ -113,7 +113,8 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
     const isKeyChanged =
       existing !== undefined &&
       (request.isBackgroundWake === true ? existing.wakeKey !== wakeKey : existing.key !== key);
-    if (existing !== undefined && (isKeyChanged || existing.connection.hasExited())) close(runKey);
+    if (existing !== undefined && (isKeyChanged || existing.isRetired || existing.connection.hasExited()))
+      close(runKey);
     const kept = entries.get(runKey);
     if (kept !== undefined) {
       if (kept.idleTimer !== null) clearTimeout(kept.idleTimer);

@@ -264,7 +264,7 @@ describe("stale thread handover when selection changes during a save (d3b8c635)"
     const created = stackOf("claude-sonnet-5-5");
 
     session.startAdd();
-    await session.saveAs("Fast", created, addLockKey);
+    await session.saveAs("Fast", created);
 
     expect(session.get().isAdding).toBe(false);
     expect(session.get().selected).toBe("Fast");
@@ -298,7 +298,7 @@ describe("stale thread handover when selection changes during a save (d3b8c635)"
     session.bind({ applied: (preset) => applied.push(preset), send: sendPresetEdit(client) });
 
     session.startAdd();
-    const pending = session.saveAs("Fast", stackOf("claude-sonnet-5-5"), addLockKey);
+    const pending = session.saveAs("Fast", stackOf("claude-sonnet-5-5"));
     session.select("Light");
 
     gate.resolve();

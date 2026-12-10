@@ -34,7 +34,6 @@ export function useQuestComposerReveal(input: QuestComposerRevealInput): (thread
       focusThreadComposer(threadId);
       return;
     }
-    // A column shown a moment ago may still be reading its conversation, with no box to focus yet.
     if (isQuestShown) {
       focusThreadComposerOnceDrawn(threadId);
       return;
