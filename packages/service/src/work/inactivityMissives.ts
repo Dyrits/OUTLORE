@@ -2,13 +2,13 @@ import type { ThreadState } from "@outlore/contracts";
 import { Clock, Effect, Layer, PubSub } from "effect";
 import { SqlClient } from "effect/sql";
 import { Changes, inactivityMissiveHours } from "../core/index.ts";
+import { isErrandShownOf, isQuestKindOf, isQuestStandingOf, isVisibleQuestOf } from "../quests/index.ts";
 import { Commands } from "./commands.ts";
 import { autoArchiveLayer } from "./ending.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { ensureGuildmaster } from "./guildmasterPlace.ts";
 import { appendMessage } from "./messageStorage.ts";
 import { questStateOf, shownStatesOf } from "./missionStates.ts";
-import { isErrandShownOf, isQuestKindOf, isQuestStandingOf, isVisibleQuestOf } from "./questVisibility.ts";
 import { timedSweep } from "./timedSweep.ts";
 
 const hour = 60 * 60 * 1000;

@@ -1,8 +1,8 @@
 import type { RealmActivity, RealmActivityRow, RealmId, ThreadState } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient, type Statement } from "effect/sql";
+import { isErrandShownOf, isQuestKindOf, isQuestStandingOf } from "../quests/index.ts";
 import { lastThreadActivityAtOf } from "./chronicle.ts";
-import { isErrandShownOf, isQuestKindOf, isQuestStandingOf } from "./questVisibility.ts";
 
 /** One row as SQLite returns it, with its numbers for what the contract reads as a boolean. */
 type ActivityRow = Omit<RealmActivityRow, "isErrand"> & { readonly isErrand: number };

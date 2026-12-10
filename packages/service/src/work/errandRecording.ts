@@ -3,10 +3,10 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { newId, notFound } from "../core/index.ts";
 import { checkAccount, checkBackups, type Runner, type RunnerChoice, runnerOf } from "../harness/index.ts";
+import { isNotBeingDeletedOf } from "../quests/index.ts";
 import { insertErrandReply, insertMessage } from "./messaging.ts";
 import { openerMessagesOf, openerTailOf } from "./openerContext.ts";
 import { ownCopyForChild } from "./ownCopies.ts";
-import { isNotBeingDeletedOf } from "./questVisibility.ts";
 import { newErrandTitle, titleOf } from "./titles.ts";
 
 // Recording a thread beneath another (thread-tree): what it takes from its parent, where it hangs in the parent's

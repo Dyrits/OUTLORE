@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { isNotBeingDeletedOf, isQuestKindOf } from "./questVisibility.ts";
+import { isNotBeingDeletedOf, isQuestKindOf } from "../quests/index.ts";
 import type { ThreadToolName } from "./threadTools.ts";
 
 // One module owns the thread kinds and what each kind may do: its listed and callable tools, starting instructions and

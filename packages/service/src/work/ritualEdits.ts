@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { isNotBeingDeletedOf, isQuestKindOf } from "./questVisibility.ts";
+import { isNotBeingDeletedOf, isQuestKindOf } from "../quests/index.ts";
 import { readRitual } from "./ritualStore.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 import { ritualTitleOf } from "./titles.ts";

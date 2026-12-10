@@ -9,8 +9,8 @@ import {
 } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { isNotBeingDeletedOf, isQuestKindOf, isQuestStandingOf, unarchivedStandings } from "../quests/index.ts";
 import { readMissionSummaryMap } from "./matching.ts";
-import { isNotBeingDeletedOf, isQuestKindOf, isQuestStandingOf, unarchivedStandings } from "./questVisibility.ts";
 
 // Quests, errands, and outposts the owner names with `#` (thread-messaging, Who can message whom; CHG-0181, CHG-0777): what the
 // menu offers, the reference appended to the message the harness reads, and what a mention opens for the turn it reaches.

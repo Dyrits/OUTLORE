@@ -3,18 +3,18 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, readSettings, type SettingWriter } from "../core/index.ts";
 import { harnessFacts } from "../harness/index.ts";
-import { channelKeyOf } from "./channels.ts";
-import { changed, unchanged } from "./followUps.ts";
-import { insertQuest } from "./missions.ts";
-import { requireActiveOutpost } from "./outpostAccess.ts";
-import { findOutpostMatches } from "./outpostResolution.ts";
 import {
   isChroniclerChannelThread,
   isChroniclerQuest,
   isChroniclerThread,
   makeQuestChronicler,
   readChroniclerPlace,
-} from "./questVisibility.ts";
+} from "../quests/index.ts";
+import { channelKeyOf } from "./channels.ts";
+import { changed, unchanged } from "./followUps.ts";
+import { insertQuest } from "./missions.ts";
+import { requireActiveOutpost } from "./outpostAccess.ts";
+import { findOutpostMatches } from "./outpostResolution.ts";
 import { readRealm } from "./realms.ts";
 
 // Each Chronicler chat uses a hidden quest for turns, messages, usage and cards. The original chat keeps its existing

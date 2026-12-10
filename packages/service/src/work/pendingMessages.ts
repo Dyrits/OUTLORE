@@ -2,10 +2,10 @@ import { hasMark, type SendToParentScope } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid } from "../core/index.ts";
+import { isNotArchivedErrandOf } from "../quests/index.ts";
 import { readStoredAttachments, type StoredAttachment } from "./attachments.ts";
 import { maySweepOf } from "./lifecycle.ts";
 import { isOwnerMessageOf, readMentionNote } from "./mentions.ts";
-import { isNotArchivedErrandOf } from "./questVisibility.ts";
 import { addSkillInstructions, listSkills } from "./skills.ts";
 import { readThreadWorkspace } from "./workspaces.ts";
 

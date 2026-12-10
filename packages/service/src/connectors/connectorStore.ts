@@ -2,6 +2,7 @@ import type { ConnectorChoiceLevel, MissionId, RealmId, WorkspaceId } from "@out
 import { Effect, Match, Option, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { capabilities } from "../policy/index.ts";
+import { isQuestKindOf } from "../quests/index.ts";
 import type { ConnectorChoices, Subject, SwitchChoice } from "./availability.ts";
 
 // The connectors' stored choices (connectors blueprint, Stored choices): own tables, written inside the caller's transaction, nothing else in `core/` changed.
@@ -225,21 +226,19 @@ export const hasRealm = Effect.fnUntraced(function* (realmId: RealmId) {
  */
 export const readSubject = Effect.fnUntraced(function* (threadId: string) {
   const sql = yield* SqlClient.SqlClient;
-  const [row] = yield* sql<{ isGuildmaster: number; missionId: string; outpostId: string | null; realmId: RealmId }>`
-    SELECT m.id AS missionId, m.is_guildmaster AS isGuildmaster, m.realm_id AS realmId, top.workspace_id AS outpostId
+  const [row] = yield* sql<{ isChronicler: number; missionId: string; outpostId: string | null; realmId: RealmId }>`
+    SELECT m.id AS missionId, ${isQuestKindOf(sql, "chronicler")} AS isChronicler, m.realm_id AS realmId, top.workspace_id AS outpostId
     FROM threads t JOIN missions m ON m.id = t.mission_id JOIN threads top ON top.id = m.top_thread_id
     WHERE t.id = ${threadId}`;
   if (row === undefined) return null;
-  return row.isGuildmaster === 1
+  return row.isChronicler === 1
     ? ({ _tag: "Chronicler" } satisfies Subject)
     : ({ _tag: "Quest", missionId: row.missionId, outpostId: row.outpostId, realmId: row.realmId } satisfies Subject);
 });
 
-/** Whether a quest is Chronicler's; false too when the quest does not exist. */
-export const isChroniclerQuest = Effect.fnUntraced(function* (missionId: string) {
+/** Erases the choices stored for a Realm and for its Outposts. Callers run it before the Outposts are gone. */
+export const eraseRealmChoices = Effect.fnUntraced(function* (realmId: RealmId, outpostIds: ReadonlyArray<string>) {
   const sql = yield* SqlClient.SqlClient;
-  const [row] = yield* sql<{
-    isGuildmaster: number;
-  }>`SELECT is_guildmaster AS isGuildmaster FROM missions WHERE id = ${missionId}`;
-  return row?.isGuildmaster === 1;
+  if (outpostIds.length > 0) yield* sql`DELETE FROM connector_choices WHERE workspace_id IN ${sql.in(outpostIds)}`;
+  yield* sql`DELETE FROM connector_choices WHERE realm_id = ${realmId}`;
 });

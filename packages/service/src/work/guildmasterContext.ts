@@ -2,11 +2,16 @@ import type { RealmId, Viewing } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { readSettings } from "../core/index.ts";
+import {
+  isQuestStandingOf,
+  isVisibleQuestOf,
+  questsFrom,
+  readChannelRealm,
+  unarchivedStandings,
+} from "../quests/index.ts";
 import { isGuildmasterThread } from "./guildmasterPlace.ts";
 import { timeOf } from "./journal.ts";
 import { openingRequestOf, readMissionSummaryMap } from "./matching.ts";
-import { readChannelRealm } from "./questPlacement.ts";
-import { isQuestStandingOf, isVisibleQuestOf, questsFrom, unarchivedStandings } from "./questVisibility.ts";
 
 /** How many quests Chronicler's dashboard text lists at most; the latest ones. */
 const maxListedQuests = 60;

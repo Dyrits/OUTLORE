@@ -2,6 +2,7 @@ import type { EndingPreview, MissionEnding, QuestPlacement } from "@outlore/cont
 import { Clock, Effect, Layer, PubSub } from "effect";
 import { SqlClient } from "effect/sql";
 import { Changes, dayMillis, hourMillis, invalid, notFound, readSettings, ServiceFailure } from "../core/index.ts";
+import { isNotBeingDeletedOf, isQuestStandingOf, refuseGuildmaster } from "../quests/index.ts";
 import { Commands } from "./commands.ts";
 import { eraseEmptyQuest } from "./deleting.ts";
 import { emptyQuestCondition } from "./emptyQuest.ts";
@@ -9,7 +10,6 @@ import { changed, changedWith, unchanged, type WithFollowUps } from "./followUps
 import { updateJournal } from "./journal.ts";
 import { haltThreads, isAtWorkOf } from "./lifecycle.ts";
 import { requireActiveQuestOutpost } from "./outpostAccess.ts";
-import { isNotBeingDeletedOf, isQuestStandingOf, refuseGuildmaster } from "./questVisibility.ts";
 import { timedSweep } from "./timedSweep.ts";
 
 /** The journal entry for each way a mission ends or continues (mission-journal, When a mission ends). */

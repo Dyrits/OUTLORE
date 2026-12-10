@@ -1,8 +1,8 @@
 import { Effect, Match } from "effect";
 import { SqlClient } from "effect/sql";
 import { type ToolAnswer, toolRefusal, toolText } from "../core/index.ts";
+import { isVisibleQuestOf } from "../quests/index.ts";
 import { journalTextOf, missionOf, readJournalText, updateJournal } from "./journal.ts";
-import { isVisibleQuestOf } from "./questVisibility.ts";
 import { mayReadJournal } from "./reach.ts";
 import type { ToolHandlers } from "./threadTools.ts";
 

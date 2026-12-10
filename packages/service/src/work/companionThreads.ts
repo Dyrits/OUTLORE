@@ -3,8 +3,8 @@ import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { newId, notFound } from "../core/index.ts";
 import { listThreadQuestions } from "../policy/index.ts";
+import { isNotBeingDeletedOf } from "../quests/index.ts";
 import { readAccountName } from "./providerAccount.ts";
-import { isNotBeingDeletedOf } from "./questVisibility.ts";
 
 // The thread a Companion answers in (thread-messaging, Mentioning a Companion with @; CHG-0781): the top thread of a hidden
 // quest of its own, found per conversation and model, so turns, approvals, the tool server and the process pool apply to it

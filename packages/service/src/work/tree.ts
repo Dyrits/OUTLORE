@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
 import { type RunnerChoice, runnerOf } from "../harness/index.ts";
+import { isNotBeingDeletedOf, isQuestStandingOf } from "../quests/index.ts";
 import { budgetRefusalOf } from "./budgetScopes.ts";
 import { insertThread, recordThread } from "./errandRecording.ts";
 import { changed, unchanged } from "./followUps.ts";
@@ -11,7 +12,6 @@ import { maxOwnerDepth } from "./lifecycle.ts";
 import { insertMessage, insertReply } from "./messaging.ts";
 import { withThreadContext } from "./parentEcho.ts";
 import { copyOpeningToParent } from "./questOrigins.ts";
-import { isNotBeingDeletedOf, isQuestStandingOf } from "./questVisibility.ts";
 import { readStartingContext, startingContextRefusalOf } from "./startingContextSizing.ts";
 import { depthOf, maxRunning, runningCountOf } from "./treeLimits.ts";
 

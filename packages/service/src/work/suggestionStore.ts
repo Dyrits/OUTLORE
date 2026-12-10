@@ -2,9 +2,9 @@ import type { RealmId, Suggestion, SuggestionMatch, TierName } from "@outlore/co
 import { Effect, Exit, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { readSettings } from "../core/index.ts";
+import { isQuestKindOf } from "../quests/index.ts";
 import { companionOf, tierPresetOf } from "./guildmasterCompanions.ts";
 import { readMissionSummaryMap } from "./matching.ts";
-import { isQuestKindOf } from "./questVisibility.ts";
 import { readSettingsInRealm } from "./realmCompanions.ts";
 
 type SuggestionRow = Omit<Suggestion, "backups" | "isAutomatic" | "isFromGuildmaster" | "isRitual" | "matches"> & {

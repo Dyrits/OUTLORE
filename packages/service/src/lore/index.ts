@@ -1,3 +1,4 @@
+export { countRealmLore, eraseRealmLore, readOutpostLore } from "./loreByScope.ts";
 export { forgetLoreEntry, saveLoreEntry, updateLoreEntry } from "./loreChanges.ts";
 export {
   contextLimitOf,

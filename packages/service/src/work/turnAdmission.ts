@@ -2,6 +2,7 @@ import type { EffortChoice, HarnessName, ModelChoice, ThreadPermissionMode, Thre
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { Changes, newId, readSettings, touchMission } from "../core/index.ts";
+import { isErrandShownOf, isQuestStandingOf } from "../quests/index.ts";
 import type { StoredAttachment } from "./attachments.ts";
 import { reachedScopesOf } from "./budgetScopes.ts";
 import { holdIfReached } from "./budgets.ts";
@@ -13,7 +14,6 @@ import { isQuestOutpostArchived, isQuestRealmArchived } from "./outpostAccess.ts
 import { readOwnCopy } from "./ownCopies.ts";
 import { deliverMessages, listPending } from "./pendingMessages.ts";
 import { markQuestAnswersRead, readUnreadQuestAnswers } from "./questAnswers.ts";
-import { isErrandShownOf, isQuestStandingOf } from "./questVisibility.ts";
 import { readThreadKind, threadKindRules } from "./threadKind.ts";
 import { effectiveModeOf } from "./threadPermissionMode.ts";
 import { maxRunning, runningCountOf } from "./treeLimits.ts";

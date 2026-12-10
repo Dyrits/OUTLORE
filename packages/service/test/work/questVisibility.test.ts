@@ -27,7 +27,7 @@ import {
   readQuestKind,
   standingOf,
   unarchivedStandings,
-} from "../../src/work/questVisibility.ts";
+} from "../../src/quests/index.ts";
 import { guildmaster } from "../fixtures/guildmaster.ts";
 import { fixture, open, start } from "../fixtures/service.ts";
 

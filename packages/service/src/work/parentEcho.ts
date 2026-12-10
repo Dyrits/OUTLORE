@@ -1,9 +1,9 @@
 import { RealmId, type SendToParentScope } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { isNotBeingDeletedOf, isQuestKindOf } from "../quests/index.ts";
 import { ensureGuildmaster } from "./guildmasterPlace.ts";
 import { insertMessage } from "./messaging.ts";
-import { isNotBeingDeletedOf, isQuestKindOf } from "./questVisibility.ts";
 
 /** Formats a child thread's visible conversation so its parent can read the full context. */
 export const formatThreadContext = Effect.fnUntraced(function* (

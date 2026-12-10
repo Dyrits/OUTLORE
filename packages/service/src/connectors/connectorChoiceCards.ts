@@ -2,12 +2,12 @@ import type { ConnectorChoiceCard, ConnectorChoiceLevel, RealmId } from "@outlor
 import { Effect, Match } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
-import { readOutpostRealm, readQuestPlacement } from "../work/questPlacement.ts";
+import { isChroniclerQuest, readOutpostRealm, readQuestPlacement } from "../quests/index.ts";
 import type { ConnectorChoices, SwitchChoice } from "./availability.ts";
 import { entryOf } from "./catalog.ts";
 import { appleConnectionNeedOf } from "./connectorNeeds.ts";
 import { readStanding, type StateDependencies } from "./connectorState.ts";
-import { hasRealm, isChroniclerQuest, readConnectorRecords } from "./connectorStore.ts";
+import { hasRealm, readConnectorRecords } from "./connectorStore.ts";
 
 // What a Realm's, a Realm's Borderlands', an outpost's, or a quest's panel reads of the connectors (connectors specification, Where a connector is available): each installed connector's own choice at that level, and what Inherit would give there.
 

@@ -1,7 +1,7 @@
 import type { ErrandMatch, RealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { isErrandShownOf, isQuestKindOf, isQuestStandingOf, unarchivedStandings } from "./questVisibility.ts";
+import { isErrandShownOf, isQuestKindOf, isQuestStandingOf, unarchivedStandings } from "../quests/index.ts";
 
 /** The most errands one search returns, the newest quests' first: Quick open shows a short list, not a catalogue. */
 const matchLimit = 20;

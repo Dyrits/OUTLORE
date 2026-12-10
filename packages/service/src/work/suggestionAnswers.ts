@@ -2,10 +2,10 @@ import type { Suggestion, SuggestionAnswer } from "@outlore/contracts";
 import { Effect, Match } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
+import { readChannelRealm } from "../quests/index.ts";
 import { setCardBackups } from "./backups.ts";
 import { forwardMessageToQuest } from "./forwarding.ts";
 import { insertSuggestedMessage } from "./messageProvenance.ts";
-import { readChannelRealm } from "./questPlacement.ts";
 import { openMission, type Resolution, readLatestOwnerMessageId } from "./suggestionOutcomes.ts";
 import { openAside } from "./tree.ts";
 

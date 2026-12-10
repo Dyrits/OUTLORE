@@ -1,14 +1,9 @@
 import { defaultRealmId, type RealmDeletePreview, type RealmId, WorkspaceId } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { eraseRealmChoices } from "../connectors/index.ts";
 import { invalid, notFound, ServiceFailure } from "../core/index.ts";
-import { borderlandsChannelOf } from "./channels.ts";
-import { deleteQuests } from "./deleting.ts";
-import { endMission, readWorkingIds } from "./ending.ts";
-import { changed, changedWith, type WithFollowUps } from "./followUps.ts";
-import { updateJournal } from "./journal.ts";
-import { haltThreads, isAtWorkOf } from "./lifecycle.ts";
-import { archiveOutpost, previewOutpostArchive, restoreOutpost, switchRitualsOff } from "./outpostLifecycle.ts";
+import { eraseRealmLore } from "../lore/index.ts";
 import {
   isHostChroniclerOf,
   isNotBeingDeletedOf,
@@ -17,7 +12,14 @@ import {
   moveHostChroniclers,
   questsFrom,
   standingOf,
-} from "./questVisibility.ts";
+} from "../quests/index.ts";
+import { borderlandsChannelOf } from "./channels.ts";
+import { deleteQuests } from "./deleting.ts";
+import { endMission, readWorkingIds } from "./ending.ts";
+import { changed, changedWith, type WithFollowUps } from "./followUps.ts";
+import { updateJournal } from "./journal.ts";
+import { haltThreads, isAtWorkOf } from "./lifecycle.ts";
+import { archiveOutpost, previewOutpostArchive, restoreOutpost, switchRitualsOff } from "./outpostLifecycle.ts";
 import {
   countRealmContent,
   deleteEmptyBorderlandsChannel,
@@ -163,26 +165,10 @@ const eraseRealmRecords = Effect.fn("eraseRealmRecords")(function* (
   outpostIds: ReadonlyArray<string>,
 ) {
   const sql = yield* SqlClient.SqlClient;
-  const loreRows =
-    outpostIds.length === 0
-      ? yield* sql<{ id: string }>`SELECT id FROM intels WHERE realm_id = ${realmId}`
-      : yield* sql<{ id: string }>`
-          SELECT id FROM intels WHERE realm_id = ${realmId} OR workspace_id IN ${sql.in(outpostIds)}`;
-  const loreIds = loreRows.map((row) => row.id);
-  if (loreIds.length > 0) {
-    yield* sql`DELETE FROM intel_history WHERE intel_id IN ${sql.in(loreIds)}`;
-    yield* sql`DELETE FROM intel_uses WHERE intel_id IN ${sql.in(loreIds)}`;
-    yield* sql`DELETE FROM intel_changes WHERE intel_id IN ${sql.in(loreIds)}`;
-    yield* sql`DELETE FROM intels WHERE id IN ${sql.in(loreIds)}`;
-  }
-  yield* sql`DELETE FROM intel_changes WHERE scope_realm_id = ${realmId} OR previous_realm_id = ${realmId}`;
-  if (outpostIds.length > 0) {
-    yield* sql`DELETE FROM intel_changes WHERE scope_workspace_id IN ${sql.in(outpostIds)}`;
-    yield* sql`DELETE FROM intel_uses WHERE workspace_id IN ${sql.in(outpostIds)}`;
-    yield* sql`DELETE FROM connector_choices WHERE workspace_id IN ${sql.in(outpostIds)}`;
+  yield* eraseRealmLore(realmId, outpostIds);
+  yield* eraseRealmChoices(realmId, outpostIds);
+  if (outpostIds.length > 0)
     yield* sql`DELETE FROM outpost_archived_quests WHERE workspace_id IN ${sql.in(outpostIds)}`;
-  }
-  yield* sql`DELETE FROM connector_choices WHERE realm_id = ${realmId}`;
   yield* sql`DELETE FROM workspaces WHERE realm_id = ${realmId}`;
   yield* releaseHostChroniclers(realmId);
   yield* sql`DELETE FROM realms WHERE id = ${realmId}`;

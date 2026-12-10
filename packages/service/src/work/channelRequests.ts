@@ -9,10 +9,10 @@ import {
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { readQuestion } from "../policy/index.ts";
+import { isNotBeingDeletedOf } from "../quests/index.ts";
 import { readStopById } from "./budgetViews.ts";
 import { lastThreadActivityAtOf } from "./chronicle.ts";
 import { canStillAskOf, isInChannelOf } from "./ownerWaiting.ts";
-import { isNotBeingDeletedOf } from "./questVisibility.ts";
 import { readSuggestion } from "./suggestionStore.ts";
 import { isFailedOf } from "./threadStatus.ts";
 

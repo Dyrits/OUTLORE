@@ -2,11 +2,11 @@ import { type ForwardedFrom, type ForwardedTo, MissionId } from "@outlore/contra
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid } from "../core/index.ts";
+import { isNotBeingDeletedOf, isQuestKindOf } from "../quests/index.ts";
 import { refuseUnreadableImages, runnerOfThread } from "./admission.ts";
 import { copyAttachmentsToMessage } from "./attachments.ts";
 import { updateJournal } from "./journal.ts";
 import { insertMessage } from "./messaging.ts";
-import { isNotBeingDeletedOf, isQuestKindOf } from "./questVisibility.ts";
 import { readRunningTurnId } from "./turnAdmission.ts";
 
 // Channel-to-quest verbatim forwarding (ADR 0033, Batch 3b): copies the owner's own text and files unchanged.

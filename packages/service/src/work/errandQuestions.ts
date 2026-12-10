@@ -1,10 +1,10 @@
 import type { Choice } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { isErrandArchivedOf, isNotBeingDeletedOf, isQuestStandingOf } from "../quests/index.ts";
 import { countChatter } from "./chatter.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { insertMessage } from "./messaging.ts";
-import { isErrandArchivedOf, isNotBeingDeletedOf, isQuestStandingOf } from "./questVisibility.ts";
 import { readThreadKind } from "./threadKind.ts";
 
 // Redirects an errand's multiple-choice questions to its parent quest instead of asking the owner (Task 37, Batch 3c).

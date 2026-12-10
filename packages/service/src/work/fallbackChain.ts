@@ -1,10 +1,10 @@
 import { BackupCompanion } from "@outlore/contracts";
 import { Effect, Exit, Schema } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
+import { isNotBeingDeletedOf } from "../quests/index.ts";
 import { refuseWaitingImages } from "./admission.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { changeThreadRunner } from "./handover.ts";
-import { isNotBeingDeletedOf } from "./questVisibility.ts";
 import { readRows } from "./ritualRows.ts";
 
 // The fallback chain (thread-handover): the ordered Companions a thread hands over to when a turn fails. A thread has

@@ -1,6 +1,6 @@
 import type { RealmId, WorkspaceId } from "@outlore/contracts";
 import type { SqlClient } from "effect/sql";
-import { isErrandShownOf, isNotBeingDeletedOf, isQuestKindOf, isQuestStandingOf } from "./questVisibility.ts";
+import { isErrandShownOf, isNotBeingDeletedOf, isQuestKindOf, isQuestStandingOf } from "../quests/index.ts";
 
 // Whose requests wait on the owner, as one definition for both places that list them: the Inbox of a Realm
 // (attentionItems.ts) and the requests an Outpost's or the Borderlands' Channel gathers (channelRequests.ts). Each
