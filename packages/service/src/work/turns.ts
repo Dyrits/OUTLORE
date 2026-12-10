@@ -13,7 +13,7 @@ import { readCompanionOfThread } from "./companionThreads.ts";
 import { readLatestContextUsed, recordContextReading } from "./contextReadings.ts";
 import { contextLimitLineOf, hasReachedLimit } from "./contextWarning.ts";
 import { fallBackAfterFailure } from "./fallbackChain.ts";
-import { changed, unchanged } from "./followUps.ts";
+import { changed, changedWith, unchanged, type WithFollowUps } from "./followUps.ts";
 import { insertThreadLine, isRunnerChangedSince, isSessionOfThread } from "./handover.ts";
 import { endTurn, failTurn } from "./lifecycle.ts";
 import { insertReply } from "./messaging.ts";
@@ -226,13 +226,11 @@ export const recordTurnFailure = Effect.fnUntraced(function* (
   }
   yield* failTurn(threadId, reason);
   yield* touchMission(turn.missionId, now);
-  const threadsToWake: string[] = [];
-  if (shouldFallBack && !(yield* isRunnerChangedSince(threadId, turn))) {
-    const fallback = yield* fallBackAfterFailure(threadId, reason);
-    threadsToWake.push(...fallback.followUps.threadsToWake);
-  }
-  return changed(null, {
-    threadsToWake: [...new Set([...threadsToWake, ...(yield* listThreadsWithPending(turn.missionId, threadId))])],
+  const nested: WithFollowUps<unknown>[] = [];
+  if (shouldFallBack && !(yield* isRunnerChangedSince(threadId, turn)))
+    nested.push(yield* fallBackAfterFailure(threadId, reason));
+  return changedWith(null, nested, {
+    threadsToWake: yield* listThreadsWithPending(turn.missionId, threadId),
     threadsToWithdraw: [threadId],
     topics: workTopics,
   });

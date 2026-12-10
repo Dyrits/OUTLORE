@@ -57,3 +57,26 @@ export const unchanged = <A>(value: A, further: FurtherFollowUps = {}): WithFoll
   followUps: { ...noFollowUps, ...further, isChanged: false },
   value,
 });
+
+/**
+ * `changed`, carrying everything the nested operations left to do ahead of the operation's own follow-ups, each entry
+ * once: the caller does not pick which lists to pass on. Topics are only the caller's own.
+ */
+export const changedWith = <A>(
+  value: A,
+  nested: ReadonlyArray<WithFollowUps<unknown>>,
+  further: FurtherFollowUps = {},
+): WithFollowUps<A> => {
+  const parts = [...nested.map((done) => done.followUps), { ...noFollowUps, ...further }];
+  const together = (listOf: (part: FollowUps) => ReadonlyArray<string>) => [...new Set(parts.flatMap(listOf))];
+  const combined = {
+    missionsToRemoveScratch: together((part) => part.missionsToRemoveScratch),
+    missionsToWake: together((part) => part.missionsToWake),
+    shouldStopConnectorCalls: parts.some((part) => part.shouldStopConnectorCalls),
+    threadsToWake: together((part) => part.threadsToWake),
+    threadsToWithdraw: together((part) => part.threadsToWithdraw),
+    topics: further.topics ?? null,
+    turnsToCancel: together((part) => part.turnsToCancel),
+  } satisfies Omit<FollowUps, "isChanged">;
+  return changed(value, combined);
+};

@@ -5,7 +5,7 @@ import { Changes, dayMillis, hourMillis, invalid, notFound, readSettings, Servic
 import { Commands } from "./commands.ts";
 import { eraseEmptyQuest } from "./deleting.ts";
 import { emptyQuestCondition } from "./emptyQuest.ts";
-import { changed, unchanged } from "./followUps.ts";
+import { changed, changedWith, unchanged, type WithFollowUps } from "./followUps.ts";
 import { updateJournal } from "./journal.ts";
 import { haltThreads, isAtWorkOf } from "./lifecycle.ts";
 import { requireActiveQuestOutpost } from "./outpostAccess.ts";
@@ -109,7 +109,7 @@ export const endMission = Effect.fn("endMission")(function* (
   const placement = { workspaceId: parent.workspaceId, workspaceName: parent.workspaceName };
   if (ending === "Archived" && source !== "outpost archive" && (yield* isEmptyQuest(missionId))) {
     const deleted = yield* eraseEmptyQuest(parent.topThreadId);
-    return changed(placement, deleted.followUps);
+    return changedWith(placement, [deleted]);
   }
   // Auto-archive never stops work: it only files a Fulfilled quest away, as before CHG-0304.
   const stopped = source === "auto-archive" ? [] : ids;
@@ -142,15 +142,12 @@ const archiveDueMissions = Effect.gen(function* () {
   const now = yield* Clock.currentTimeMillis;
   const due = yield* sql<{ id: string }>`SELECT id FROM missions
     WHERE ${isQuestStandingOf(sql, ["done"], "missions")} AND done_at IS NOT NULL AND done_at <= ${now - settings.autoArchiveDays * dayMillis}`;
-  const missionsToRemoveScratch: string[] = [];
-  const turnsToCancel: string[] = [];
+  const nested: WithFollowUps<unknown>[] = [];
   for (const { id } of due) {
     const ids = yield* readWorkingIds(id);
-    const ended = yield* endMission(id, "Archived", JSON.stringify(ids), "auto-archive");
-    missionsToRemoveScratch.push(...ended.followUps.missionsToRemoveScratch);
-    turnsToCancel.push(...ended.followUps.turnsToCancel);
+    nested.push(yield* endMission(id, "Archived", JSON.stringify(ids), "auto-archive"));
   }
-  return due.length === 0 ? unchanged(null) : changed(null, { missionsToRemoveScratch, turnsToCancel });
+  return due.length === 0 ? unchanged(null) : changedWith(null, nested);
 });
 
 /** Runs auto-archive at startup and whenever a Fulfilled quest is pending archive (provisional: CHG-0045, work-in-progress Batch 9). */

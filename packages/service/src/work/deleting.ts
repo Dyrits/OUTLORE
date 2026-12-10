@@ -7,7 +7,7 @@ import { forgetAttachmentsOf, removeAttachmentFiles } from "./attachments.ts";
 import { forgetOutcomesOf } from "./commandOutcomes.ts";
 import { Commands } from "./commands.ts";
 import { listCompanionThreadIds } from "./companionThreads.ts";
-import { changed, type WithFollowUps } from "./followUps.ts";
+import { changed, changedWith, type WithFollowUps } from "./followUps.ts";
 import { haltThreads, releaseResolvedChatter } from "./lifecycle.ts";
 import { deleteQuestRequestsAndAnswers } from "./questRequestsStore.ts";
 import { isCompanionThread, isNotBeingDeletedOf, refuseGuildmaster } from "./questVisibility.ts";
@@ -218,14 +218,8 @@ export const deleteQuests = Effect.fn("deleteQuests")(function* <Failure, Servic
 });
 
 /** The erasing's result carrying the files to remove, and a quest's scratch folder to remove once it commits. */
-const withFiles = (
-  done: WithFollowUps<null>,
-  files: ReadonlyArray<string>,
-  root: Subtree[number],
-): WithFollowUps<ReadonlyArray<string>> => ({
-  followUps: root.parentId === null ? { ...done.followUps, missionsToRemoveScratch: [root.missionId] } : done.followUps,
-  value: files,
-});
+const withFiles = (done: WithFollowUps<null>, files: ReadonlyArray<string>, root: Subtree[number]) =>
+  changedWith(files, [done], { missionsToRemoveScratch: root.parentId === null ? [root.missionId] : [] });
 
 /** Erases a quest already checked empty by the ending policy, in that policy's transaction. */
 export const eraseEmptyQuest = Effect.fn("eraseEmptyQuest")(function* (threadId: string) {
@@ -235,7 +229,7 @@ export const eraseEmptyQuest = Effect.fn("eraseEmptyQuest")(function* (threadId:
   const marked = yield* markDeleting(threadId, previewOf(rows).confirmation);
   // Empty quests have no messages, hence no message-owned attachments; unassigned drafts belong to no quest.
   yield* eraseSubtree(rows, root);
-  return changed(null, { missionsToRemoveScratch: [root.missionId], turnsToCancel: marked.followUps.turnsToCancel });
+  return changedWith(null, [marked], { missionsToRemoveScratch: [root.missionId] });
 });
 
 /** Erases an errand already checked empty by the archive policy, in that policy's transaction. */
@@ -245,5 +239,5 @@ export const eraseEmptyErrand = Effect.fn("eraseEmptyErrand")(function* (threadI
   if (root === undefined || root.parentId === null) return yield* invalid("No errand to delete.");
   const marked = yield* markDeleting(threadId, previewOf(rows).confirmation);
   const erased = yield* eraseSubtree(rows, root);
-  return changed(null, { ...erased.followUps, turnsToCancel: marked.followUps.turnsToCancel });
+  return changedWith(null, [marked, erased]);
 });

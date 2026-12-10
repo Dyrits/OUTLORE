@@ -13,7 +13,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
 import { borderlandsRealmIdOf } from "./channels.ts";
-import { changed, unchanged } from "./followUps.ts";
+import { changed, changedWith, unchanged } from "./followUps.ts";
 import { insertQuest } from "./missions.ts";
 import { isErrandArchivedOf, isNotBeingDeletedOf, isQuestKindOf, isQuestStandingOf } from "./questVisibility.ts";
 import { newQuestTitle } from "./titles.ts";
@@ -148,12 +148,12 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
     } satisfies ReplyToMessageResult);
   }
   const opened = yield* openThreadByOwner(message.threadId, input.text, runner, false, [], null, input.messageId);
-  return changed(
+  return changedWith(
     {
       isNew: true,
       missionId: MissionId.make(errand?.missionId ?? ""),
       threadId: opened.value.threadId,
     } satisfies ReplyToMessageResult,
-    opened.followUps,
+    [opened],
   );
 });

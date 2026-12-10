@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { toolText } from "../core/index.ts";
 import { endMission, previewEnding } from "./ending.ts";
-import { changed, unchanged } from "./followUps.ts";
+import { changed, changedWith, unchanged } from "./followUps.ts";
 import { readQuestAction } from "./guildmasterPreflight.ts";
 import { consumeReceipt, notAuthorizedText } from "./guildmasterProvenance.ts";
 import { clip, threadsLineOf } from "./guildmasterText.ts";
@@ -53,7 +53,7 @@ export const actOnMission = Effect.fnUntraced(function* (callerId: string, args:
   // The receipt matched the threads at work the question named, so the snapshot taken now is that one.
   const preview = yield* previewEnding(args.mission, ending);
   const done = yield* endMission(args.mission, ending, preview.snapshot, "Chronicler");
-  return changed<ActedOnQuest>(
+  return changedWith<ActedOnQuest>(
     {
       _tag: "Done",
       text:
@@ -61,7 +61,7 @@ export const actOnMission = Effect.fnUntraced(function* (callerId: string, args:
           ? `Deleted "${quest.title}".`
           : `Marked "${quest.title}" ${ending === "Fulfilled" ? "Done" : "Archived"}.`,
     },
-    done.followUps,
+    [done],
   );
 });
 
