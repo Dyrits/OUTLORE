@@ -80,11 +80,13 @@ python3 -I documentation/verification/2026-12-08-dot-and-crests/mutate.py .
 python3 -I documentation/verification/2026-12-08-host-dots/mutate.py .
 python3 -I documentation/verification/2026-12-08-themes-and-crests/mutate.py .
 python3 -I documentation/verification/2026-12-08-theme-gallery/mutate.py . "$(mktemp -d)"
-git worktree add --detach .worktrees/row-anatomy-mutations HEAD && {
-  (cd .worktrees/row-anatomy-mutations && sh ../../.agents/worktree-setup.sh ../..)
-  python3 -I documentation/verification/2026-12-08-row-anatomy/mutate.py .worktrees/row-anatomy-mutations
+git worktree add --detach .worktrees/row-anatomy-mutations HEAD && (
+  (cd .worktrees/row-anatomy-mutations && sh ../../.agents/worktree-setup.sh ../..) &&
+    python3 -I documentation/verification/2026-12-08-row-anatomy/mutate.py .worktrees/row-anatomy-mutations
+  status=$?
   git worktree remove --force .worktrees/row-anatomy-mutations
-}
+  exit "$status"
+)
 ```
 
 The added-themes script had one mutation that no longer failed anything (a faint accent: the ring has its own readable color since `ba1236f6`); it now makes Deep Night's label unreadable on its accent, which the readability test catches. The theme-gallery script's last case, "a press chooses nothing", is a browser check and prints what it saw (nothing sent) rather than failing a test.
