@@ -1,4 +1,4 @@
-export { countRealmLore, eraseRealmLore, readOutpostLore } from "./loreByScope.ts";
+export { countRealmLore, listOutpostLoreIds, readOutpostLore } from "./loreByScope.ts";
 export { forgetLoreEntry, saveLoreEntry, updateLoreEntry } from "./loreChanges.ts";
 export {
   contextLimitOf,
@@ -20,6 +20,6 @@ export {
 export { readLoreHistory } from "./loreHistoryViews.ts";
 export { resolveLoreProposal } from "./loreProposals.ts";
 export { toolScopes, toolScopeWords } from "./loreScopes.ts";
-export { eraseThreadsLore } from "./loreStoreMaintenance.ts";
+export { eraseRealmLore, eraseThreadsLore } from "./loreStoreMaintenance.ts";
 export { undoLoreChange } from "./loreUndo.ts";
 export { listThreadLoreChanges, readLoreView, relyOnLore, searchLoreText } from "./loreViews.ts";

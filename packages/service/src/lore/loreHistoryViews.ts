@@ -14,6 +14,7 @@ import { readFading } from "./loreFading.ts";
 import {
   type EntryRow,
   fadingEntryIdOf,
+  isLastChangeOf,
   readSnapshot,
   type Snapshot,
   selectEntries,
@@ -128,7 +129,7 @@ export const listDeletedLore = Effect.fnUntraced(function* (
   const rows = yield* sql<{ at: number; beforeState: string; id: string }>`
       SELECT h.id, h.at, h.before_state AS beforeState FROM intel_history h
       WHERE h.after_state IS NULL AND h.before_state IS NOT NULL
-        AND h.rowid = (SELECT MAX(rowid) FROM intel_history WHERE intel_id = h.intel_id AND actor != 'Fading')
+        AND ${isLastChangeOf(sql)}
       ORDER BY h.at DESC, h.rowid DESC`;
   const deleted: Array<DeletedLoreEntry> = [];
   for (const row of rows) {

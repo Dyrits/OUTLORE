@@ -11,7 +11,7 @@ import type {
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound, realFolderOf, ServiceFailure } from "../core/index.ts";
-import { deleteLoreEntryByOwner, readOutpostLore } from "../lore/index.ts";
+import { deleteLoreEntryByOwner, listOutpostLoreIds, readOutpostLore } from "../lore/index.ts";
 import { isVisibleQuestOf, questsFrom, standingOf } from "../quests/index.ts";
 import { endMission, readWorkingIds } from "./ending.ts";
 import { changed, changedWith, type WithFollowUps } from "./followUps.ts";
@@ -168,7 +168,7 @@ export const restoreOutpost = Effect.fn("restoreOutpost")(function* (given: type
     yield* renameOutpost(current.outpost.id, given.appearance.name, given.allowDuplicateName ?? false);
   }
   if (given.shouldStartAfresh) {
-    for (const entry of yield* readOutpostLore(given.workspaceId)) yield* deleteLoreEntryByOwner(entry.id);
+    for (const loreEntryId of yield* listOutpostLoreIds(given.workspaceId)) yield* deleteLoreEntryByOwner(loreEntryId);
   } else {
     const quests = yield* sql<{ id: string; ending: string | null }>`SELECT a.mission_id AS id,
       a.previous_ending AS ending FROM outpost_archived_quests a

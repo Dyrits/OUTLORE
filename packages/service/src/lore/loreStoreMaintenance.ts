@@ -1,7 +1,7 @@
-import type { LoreHistoryKind } from "@outlore/contracts";
+import type { LoreHistoryKind, RealmId } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { owner, readSnapshot, type Snapshot } from "./loreHistory.ts";
+import { isLastChangeOf, owner, readSnapshot, type Snapshot } from "./loreHistory.ts";
 import {
   insertEntry,
   recordFadingSteps,
@@ -11,7 +11,7 @@ import {
   writeSnapshot,
 } from "./loreStoreCore.ts";
 
-// Bulk and lifecycle lore store operations: merging, usage counting, undo writes, and thread erasure.
+// Bulk and lifecycle lore store operations: merging, usage counting, undo writes, and erasure with a thread or a Realm.
 
 /** The owner merges lore entries into one global lore entry, deleting merged entries and transferring their uses to the kept entry. */
 export const mergeLoreEntries = Effect.fnUntraced(function* (keptId: string, mergedIds: ReadonlyArray<string>) {
@@ -93,11 +93,42 @@ export const eraseThreadsLore = Effect.fnUntraced(function* (threadIds: Readonly
       UNION
       SELECT h.intel_id FROM intel_history h
       WHERE h.intel_id NOT IN (SELECT id FROM intels) AND h.scope_thread_id IN ${sql.in(threadIds)}
-        AND h.rowid = (SELECT MAX(rowid) FROM intel_history WHERE intel_id = h.intel_id AND actor != 'Fading')
+        AND ${isLastChangeOf(sql)}
     )`;
   yield* sql`DELETE FROM intel_uses WHERE intel_id IN (
       SELECT id FROM intels WHERE scope = 'Thread' AND thread_id IN ${sql.in(threadIds)})`;
   yield* sql`DELETE FROM intels WHERE scope = 'Thread' AND thread_id IN ${sql.in(threadIds)}`;
   yield* sql`DELETE FROM intel_changes WHERE thread_id IN ${sql.in(threadIds)}
     OR scope_thread_id IN ${sql.in(threadIds)}`;
+});
+
+/**
+ * Erases the lore of a Realm and of its Outposts with its history, uses and changes, lore the owner had already
+ * deleted included: only its history says where that was. Thread lore goes with its threads (`eraseThreadsLore`).
+ * Callers run it in a transaction, before the Realm's Outposts are gone.
+ */
+export const eraseRealmLore = Effect.fnUntraced(function* (realmId: RealmId, outpostIds: ReadonlyArray<string>) {
+  const sql = yield* SqlClient.SqlClient;
+  const isOfOutposts = (column: string) =>
+    outpostIds.length === 0 ? sql`0` : sql`${sql.literal(column)} IN ${sql.in(outpostIds)}`;
+  const lastState = "COALESCE(h.after_state, h.before_state)";
+  // The history is read first: live lore is found from the lore itself, deleted lore from its last entry.
+  const rows = yield* sql<{ id: string }>`
+    SELECT id FROM intels WHERE realm_id = ${realmId} OR ${isOfOutposts("workspace_id")}
+    UNION
+    SELECT h.intel_id AS id FROM intel_history h
+    WHERE h.intel_id NOT IN (SELECT id FROM intels)
+      AND ${isLastChangeOf(sql)}
+      AND (json_extract(${sql.literal(lastState)}, '$.realmId') = ${realmId}
+        OR ${isOfOutposts(`json_extract(${lastState}, '$.workspaceId')`)})`;
+  const ids = rows.map((row) => row.id);
+  if (ids.length > 0) {
+    yield* sql`DELETE FROM intel_history WHERE intel_id IN ${sql.in(ids)}`;
+    yield* sql`DELETE FROM intel_uses WHERE intel_id IN ${sql.in(ids)}`;
+    yield* sql`DELETE FROM intel_changes WHERE intel_id IN ${sql.in(ids)}`;
+    yield* sql`DELETE FROM intels WHERE id IN ${sql.in(ids)}`;
+  }
+  yield* sql`DELETE FROM intel_changes WHERE scope_realm_id = ${realmId} OR previous_realm_id = ${realmId}`;
+  yield* sql`DELETE FROM intel_changes WHERE ${isOfOutposts("scope_workspace_id")}`;
+  yield* sql`DELETE FROM intel_uses WHERE ${isOfOutposts("workspace_id")}`;
 });

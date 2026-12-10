@@ -116,6 +116,28 @@ describe("erasing a Realm", () => {
     ),
   );
 
+  it.live("erases that history too when the Realm, holding nothing else, is deleted at once", () =>
+    withService(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const pro = yield* makeRealm("Pro");
+        const deleted = yield* call({
+          _tag: "SaveIntel",
+          kind: "Fact",
+          realmId: pro.id,
+          requestId: crypto.randomUUID(),
+          text: "Pro deploys on Fridays",
+        });
+        yield* call({ _tag: "DeleteIntel", loreEntryId: deleted });
+
+        yield* call({ _tag: "DeleteRealm", realmId: pro.id });
+
+        expect(yield* listArchivedRealms).toEqual([]);
+        expect(yield* sql`SELECT id FROM intel_history`).toEqual([]);
+      }),
+    ),
+  );
+
   it.live("leaves the quests and Outposts of other Realms untouched", () =>
     withService(
       Effect.gen(function* () {

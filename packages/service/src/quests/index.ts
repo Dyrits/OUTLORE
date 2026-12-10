@@ -1,7 +1,6 @@
-// What a quest is, where it stands and where it is, read from storage: the folder both the work and the connectors
-// depend on.
+// What a quest is, where it stands and where it is, read from storage and, for Chronicler's, marked there: the folder
+// both the work and the connectors depend on.
 export {
-  type QuestRealmPlacement,
   readChannelRealm,
   readOutpostRealm,
   readQuestPlacement,
@@ -22,18 +21,12 @@ export {
   isNotBeingDeletedOf,
   isQuestKindOf,
   isQuestStandingOf,
-  isVisibleQuest,
   isVisibleQuestOf,
   makeQuestChronicler,
   moveHostChroniclers,
-  type QuestAliases,
-  type QuestKind,
-  type QuestStanding,
   questKindTextOf,
-  questStandingTextOf,
   questsFrom,
   readChroniclerPlace,
-  readQuestKind,
   refuseGuildmaster,
   standingOf,
   unarchivedStandings,

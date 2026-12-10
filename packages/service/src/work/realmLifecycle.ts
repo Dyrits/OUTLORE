@@ -110,6 +110,8 @@ export const deleteRealm = Effect.fn("deleteRealm")(function* (realmId: RealmId,
   yield* releaseHostChroniclers(realmId);
   if (counts.borderlandsMessageCount + counts.loreCount + counts.outpostCount + counts.questCount === 0) {
     yield* deleteEmptyBorderlandsChannel(realmId);
+    // Nothing live to keep, but the history of lore deleted in it may remain, which no Realm would hold any more.
+    yield* eraseRealmLore(realmId, []);
     yield* sql`DELETE FROM realms WHERE id = ${realmId}`;
     return changed(null);
   }

@@ -1,4 +1,4 @@
-import type { RealmId, WorkspaceId } from "@outlore/contracts";
+import type { RealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";

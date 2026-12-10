@@ -7,7 +7,7 @@ import { isErrandShownOf, isNotBeingDeletedOf, isQuestKindOf, isQuestStandingOf 
 // condition needs the quest `m` and its Outpost `w` (joined with LEFT JOIN) in the query.
 
 /** Whether quest `m` is in the Realm and its Outpost, if it has one, is not archived. */
-export const isInRealmViewOf = (sql: SqlClient.SqlClient, realmId: RealmId) =>
+const isInRealmViewOf = (sql: SqlClient.SqlClient, realmId: RealmId) =>
   sql`m.realm_id = ${realmId} AND (w.id IS NULL OR w.archived_at IS NULL)`;
 
 /** Whether thread `t` can still ask for something: its quest is open and the owner can open the thread. */
