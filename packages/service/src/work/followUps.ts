@@ -38,6 +38,12 @@ export const noFollowUps: FollowUps = {
   turnsToCancel: [],
 };
 
+/** The follow-ups with these threads also woken, each once; the ones given here are woken first. */
+export const withWakes = (followUps: FollowUps, threadsToWake: Iterable<string>): FollowUps => ({
+  ...followUps,
+  threadsToWake: [...new Set([...threadsToWake, ...followUps.threadsToWake])],
+});
+
 type FurtherFollowUps = Partial<Omit<FollowUps, "isChanged">>;
 
 /** A value whose operation changed what the owner sees, with any further follow-ups. */

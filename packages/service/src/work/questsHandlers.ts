@@ -183,7 +183,7 @@ export const questsHandlers = (
               { realmId: start.realmId ?? null, shouldUseRealmCompanion: start.isCompanionChosen === false },
             ).pipe(
               Effect.tap((started) => placeQuestOrigin(started.threadId, text)),
-              Effect.map(({ threadsToWake, ...started }) => changed(started, { threadsToWake })),
+              Effect.map((started) => changed(started)),
             ),
           ),
         );

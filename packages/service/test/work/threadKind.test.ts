@@ -4,6 +4,7 @@ import { Effect } from "effect";
 import { afterEach } from "vitest";
 import { Endpoints, tokensOf } from "../../src/core/index.ts";
 import { phoneToolDefinitions } from "../../src/work/phoneToolDefinitions.ts";
+import { RecordedWakes } from "../../src/work/recordedWakes.ts";
 import {
   mayCallThreadTool,
   readThreadKind,
@@ -215,6 +216,6 @@ describe("thread kind rules and tool scope", () => {
           "Only Chronicler makes outposts",
         );
         expect(yield* tool(ritualRunId, "read_control_history", {})).toContain("Only Chronicler reads this");
-      }).pipe(Effect.provide(setup().layer)),
+      }).pipe(Effect.provideService(RecordedWakes, new Set<string>()), Effect.provide(setup().layer)),
   );
 });

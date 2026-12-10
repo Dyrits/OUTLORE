@@ -16,9 +16,6 @@ export type Resolution = {
   readonly targetTitle: string | null;
 };
 
-/** A resolution with the threads its new home wakes. */
-export type ResolutionWithWakes = Resolution & { threadsToWake: ReadonlyArray<string> };
-
 /** The resolution of a suggestion whose turn ended before the owner chose. */
 export const withdrawn: Resolution = {
   outcome: "Withdrawn",
@@ -51,8 +48,7 @@ export const openMission = Effect.fnUntraced(function* (
     targetMissionId: started.missionId,
     targetThreadId: started.threadId,
     targetTitle: mission?.title ?? title,
-    threadsToWake: started.threadsToWake,
-  } satisfies ResolutionWithWakes;
+  } satisfies Resolution;
 });
 
 /** With the setting on and nothing matching, the new mission opens without asking. */

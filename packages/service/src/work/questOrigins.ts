@@ -19,7 +19,7 @@ export const placeQuestOrigin = Effect.fnUntraced(function* (
   const channel = yield* ensureGuildmaster(quest.outpostId, RealmId.make(quest.realmId), options);
   if (quest.messageId === null) {
     if (opening === undefined) return;
-    const { messageId } = yield* insertMessage({
+    const messageId = yield* insertMessage({
       fromThreadId: null,
       isConversationOnly: true,
       isQueued: false,
@@ -72,7 +72,7 @@ export const copyOpeningToParent = Effect.fnUntraced(function* (threadId: string
     FROM threads t JOIN missions m ON m.id = t.mission_id WHERE t.id = ${threadId}`;
   if (thread === undefined || thread.anchorId !== null || thread.isGuildmaster === 1) return;
   if (thread.parentId === null) return yield* placeQuestOrigin(threadId, text);
-  const { messageId } = yield* insertMessage({
+  const messageId = yield* insertMessage({
     fromThreadId: null,
     isConversationOnly: true,
     isQueued: false,

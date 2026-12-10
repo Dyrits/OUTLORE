@@ -18,6 +18,7 @@ import {
   unchanged,
 } from "../../src/work/index.ts";
 import { insertMessage } from "../../src/work/messaging.ts";
+import { gatherWakes, RecordedWakes } from "../../src/work/recordedWakes.ts";
 import { fixture, open, send, settle, start } from "../fixtures/service.ts";
 
 const directories: Array<string> = [];
@@ -146,6 +147,20 @@ describe("running a command", () => {
     }).pipe(Effect.provide(bareStore())),
   );
 
+  it.effect("wakes a recorded thread ahead of the ones the operation returns, each once", () =>
+    Effect.gen(function* () {
+      const { calls, commands } = yield* recordingRunner;
+      const record = Effect.gen(function* () {
+        (yield* RecordedWakes).add("recorded");
+      });
+      yield* commands.run(record.pipe(Effect.as(unchanged(null, { threadsToWake: ["returned", "recorded"] }))));
+      expect(calls).toEqual([
+        "wake recorded: after the transaction, 0 row(s)",
+        "wake returned: after the transaction, 0 row(s)",
+      ]);
+    }).pipe(Effect.provide(bareStore())),
+  );
+
   it.effect("applies a self-committing operation's follow-ups in the same order", () =>
     Effect.gen(function* () {
       const { calls, commands } = yield* recordingRunner;
@@ -176,7 +191,7 @@ describe("returning a command's follow-ups", () => {
           isResult: false,
           text: "A new message",
           threadId: started.threadId,
-        }).pipe(Effect.map(({ threadsToWake }) => changed(null, { threadsToWake })));
+        }).pipe(Effect.as(changed(null)));
 
       yield* commands.run(insert(false).pipe(Effect.andThen(Effect.fail("rollback")))).pipe(Effect.exit);
       expect(calls).toEqual([]);
@@ -198,10 +213,12 @@ describe("returning a command's follow-ups", () => {
       yield* settle(started.missionId, isIdle);
       const child = yield* open(started.threadId);
       yield* settle(started.missionId, isIdle, child.threadId);
-      const fromChild = yield* sql.withTransaction(reportResult(child.threadId, "Found it", "Nothing to record"));
-      expect(fromChild).toEqual(changed(started.threadId, { threadsToWake: [started.threadId] }));
-      const fromTop = yield* sql.withTransaction(reportResult(started.threadId, "Done", "Nothing to record"));
-      expect(fromTop).toEqual(changed(null));
+      const report = (threadId: string, result: string) =>
+        gatherWakes(sql.withTransaction(reportResult(threadId, result, "Nothing to record")));
+      const fromChild = yield* report(child.threadId, "Found it");
+      expect(fromChild).toEqual({ threadsToWake: [started.threadId], value: changed(started.threadId) });
+      const fromTop = yield* report(started.threadId, "Done");
+      expect(fromTop).toEqual({ threadsToWake: [], value: changed(null) });
     }).pipe(Effect.provide(service())),
   );
 
@@ -211,12 +228,18 @@ describe("returning a command's follow-ups", () => {
       const started = yield* start();
       yield* settle(started.missionId, isIdle);
       const choice = { effort: null, harness: null, model: null };
-      const refused = yield* sql.withTransaction(openThreadByAgent(started.threadId, " ", null, choice));
-      expect(refused).toEqual(unchanged({ _tag: "Refused", reason: "The request is empty." }));
-      const opened = yield* sql.withTransaction(openThreadByAgent(started.threadId, "Look it up", null, choice));
+      const openFor = (request: string) =>
+        gatherWakes(sql.withTransaction(openThreadByAgent(started.threadId, request, null, choice)));
+      const refused = yield* openFor(" ");
+      expect(refused).toEqual({
+        threadsToWake: [],
+        value: unchanged({ _tag: "Refused", reason: "The request is empty." }),
+      });
+      const { threadsToWake, value: opened } = yield* openFor("Look it up");
       expect(opened.value._tag).toBe("Opened");
       const threadId = opened.value._tag === "Opened" ? opened.value.threadId : null;
-      expect(opened.followUps).toEqual({ ...noFollowUps, isChanged: true, threadsToWake: [threadId] });
+      expect(opened.followUps).toEqual({ ...noFollowUps, isChanged: true });
+      expect(threadsToWake).toEqual([threadId]);
     }).pipe(Effect.provide(service())),
   );
 

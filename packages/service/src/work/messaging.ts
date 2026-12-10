@@ -8,6 +8,7 @@ import { appendMessage } from "./messageStorage.ts";
 import { requireActiveQuestOutpost } from "./outpostAccess.ts";
 import { recordQuestRequest } from "./questRequestsStore.ts";
 import { isErrandArchivedOf, isNotBeingDeletedOf } from "./questVisibility.ts";
+import { RecordedWakes } from "./recordedWakes.ts";
 
 // The thread inbox routes messages and tracks what still waits for delivery (thread-messaging).
 
@@ -86,7 +87,7 @@ type NewMessage = {
   readonly viewing?: string | null;
 };
 
-/** Records a message and returns its receiver wake for the caller to apply after commit. */
+/** Records a message, whose thread is woken once the transaction commits, and returns its identifier. */
 export const insertMessage = Effect.fnUntraced(function* (message: NewMessage) {
   const sql = yield* SqlClient.SqlClient;
   const [thread] = yield* sql<{
@@ -131,8 +132,8 @@ export const insertMessage = Effect.fnUntraced(function* (message: NewMessage) {
     yield* sql`UPDATE threads SET state = 'Resting' WHERE id = ${message.threadId} AND state = 'Fulfilled'`;
   }
   // User and thread messages start out undelivered. Conversation-only entries never reach admission.
-  const threadsToWake: ReadonlyArray<string> = message.isConversationOnly === true ? [] : [message.threadId];
-  return { messageId, threadsToWake };
+  if (message.isConversationOnly !== true) (yield* RecordedWakes).add(message.threadId);
+  return messageId;
 });
 
 /** Records an owner message for a thread, queued or to steer a running turn. Callers run it in a transaction. */
@@ -155,6 +156,4 @@ export const insertUserMessage = (
     text,
     threadId,
     viewing,
-  }).pipe(
-    Effect.map(({ messageId, threadsToWake }) => ({ threadsToWake, value: { messageId } satisfies SendMessageResult })),
-  );
+  }).pipe(Effect.map((messageId) => ({ messageId }) satisfies SendMessageResult));

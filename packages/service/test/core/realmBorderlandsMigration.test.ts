@@ -12,6 +12,7 @@ import { borderlandsChannelOf } from "../../src/work/channels.ts";
 import { readGuildmaster } from "../../src/work/guildmasterPlace.ts";
 import { readRitualPreflight, readRitualRealm } from "../../src/work/guildmasterPreflight.ts";
 import { repairBorderlandsOrigins } from "../../src/work/questOrigins.ts";
+import { RecordedWakes } from "../../src/work/recordedWakes.ts";
 import { withService } from "../fixtures/service.ts";
 
 // Migration 0086 and startup origin repair: each Realm gets its own Borderlands conversation (ADR 0032).
@@ -95,7 +96,10 @@ describe("migrating the Borderlands channel per Realm (0086)", () => {
           }>`SELECT COUNT(*) AS count FROM missions WHERE is_guildmaster = 0`)[0]?.count,
         };
         expect(countsAfter).toEqual(countsBefore);
-      }).pipe(Effect.provide(SqliteClient.layer({ filename: join(directory, "store.sqlite") })));
+      }).pipe(
+        Effect.provideService(RecordedWakes, new Set<string>()),
+        Effect.provide(SqliteClient.layer({ filename: join(directory, "store.sqlite") })),
+      );
     },
   );
 });

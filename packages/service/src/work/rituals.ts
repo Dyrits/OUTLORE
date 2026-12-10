@@ -4,6 +4,7 @@ import { Changes, hourMillis, invalid, nextRunAfter, notFound } from "../core/in
 import { Commands } from "./commands.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { insertMessage } from "./messaging.ts";
+import { gatherWakes, type RecordedWakes } from "./recordedWakes.ts";
 import { type RitualRow, readRows } from "./ritualRows.ts";
 import { scheduleOf } from "./ritualSchedule.ts";
 import { decodeCompanion } from "./ritualStore.ts";
@@ -41,13 +42,13 @@ const beginRun = Effect.fnUntraced(function* (
   // nothing and rests for good.
   if (row.isRunUnderway === 1) {
     if (isManual) return yield* invalid("This Ritual is still running. Wait for it to end or interrupt it.");
-    return [];
+    return;
   }
   const now = yield* Clock.currentTimeMillis;
   const label = isManual ? "Ritual · run by you" : `${scheduledRunPrefix} ${clockOf(trigger.dueAt)}`;
   // The trigger line stays in the conversation without waking it (conversation-only), and its marking keeps it from
   // ever counting as the owner's words or granting mention reach (CHG-0208).
-  const { messageId: triggerId } = yield* insertMessage({
+  const triggerId = yield* insertMessage({
     fromThreadId: null,
     isConversationOnly: true,
     isQueued: false,
@@ -71,7 +72,6 @@ const beginRun = Effect.fnUntraced(function* (
   });
   yield* sql`INSERT INTO ritual_run_messages (message_id, ritual_id) VALUES (${opened.messageId}, ${row.id})`;
   yield* sql`UPDATE rituals SET last_run_at = ${now}, last_run_state = 'Underway', fallback_step = 0 WHERE id = ${row.id}`;
-  return [...opened.threadsToWake];
 });
 
 /** Runs a Ritual now, whatever its schedule and switch. */
@@ -79,8 +79,8 @@ export const runRitual = Effect.fnUntraced(function* (ritualId: string) {
   const [row] = yield* readRows({ id: ritualId });
   if (row === undefined) return yield* notFound("No such Ritual.");
   if (row.isOutpostArchived === 1) return yield* invalid("Restore this Ritual's archived outpost before running it.");
-  const threadsToWake = yield* beginRun(row, { kind: "manual" });
-  return changed(null, { threadsToWake });
+  yield* beginRun(row, { kind: "manual" });
+  return changed(null);
 });
 
 /**
@@ -93,7 +93,7 @@ const recordFailedStart = Effect.fnUntraced(function* (row: RitualRow, now: numb
   const failure = Cause.squash(cause);
   const reason = failure instanceof Error ? failure.message : String(failure);
   yield* sql`UPDATE rituals SET last_run_at = ${now}, last_run_state = 'Failed', fallback_step = 0 WHERE id = ${row.id}`;
-  const { messageId } = yield* insertMessage({
+  const messageId = yield* insertMessage({
     fromThreadId: null,
     isConversationOnly: true,
     isQueued: false,
@@ -108,25 +108,27 @@ const recordFailedStart = Effect.fnUntraced(function* (row: RitualRow, now: numb
  * Runs every Ritual that is on and due, and moves each to its next time. A run later than the grace was missed while the
  * service was down: it is skipped, not caught up.
  */
-export const runDueRituals: Effect.Effect<WithFollowUps<null>, never, SqlClient.SqlClient> = Effect.gen(function* () {
-  const sql = yield* SqlClient.SqlClient;
-  const now = yield* Clock.currentTimeMillis;
-  const rows = (yield* readRows("all")).filter(
-    (row) => row.isOn === 1 && row.nextRunAt !== null && row.nextRunAt <= now,
-  );
-  const toWake: Array<string> = [];
-  for (const row of rows) {
-    const dueAt = row.nextRunAt ?? now;
-    yield* sql`UPDATE rituals SET next_run_at = ${nextRunAfter(scheduleOf(row.schedule), now)} WHERE id = ${row.id}`;
-    if (now - dueAt > graceMillis) continue;
-    // Its own savepoint, so a start that fails halfway leaves none of its writes behind.
-    const started = yield* Effect.exit(sql.withTransaction(beginRun(row, { dueAt, kind: "scheduled" })));
-    if (Exit.isSuccess(started)) {
-      toWake.push(...started.value);
-    } else yield* recordFailedStart(row, now, started.cause);
-  }
-  return rows.length === 0 ? unchanged(null) : changed(null, { threadsToWake: toWake });
-}).pipe(Effect.orDie);
+export const runDueRituals: Effect.Effect<WithFollowUps<null>, never, RecordedWakes | SqlClient.SqlClient> = Effect.gen(
+  function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const now = yield* Clock.currentTimeMillis;
+    const rows = (yield* readRows("all")).filter(
+      (row) => row.isOn === 1 && row.nextRunAt !== null && row.nextRunAt <= now,
+    );
+    const toWake: Array<string> = [];
+    for (const row of rows) {
+      const dueAt = row.nextRunAt ?? now;
+      yield* sql`UPDATE rituals SET next_run_at = ${nextRunAfter(scheduleOf(row.schedule), now)} WHERE id = ${row.id}`;
+      if (now - dueAt > graceMillis) continue;
+      // Its own savepoint, so a start that fails halfway leaves none of its writes or wakes behind.
+      const started = yield* Effect.exit(gatherWakes(sql.withTransaction(beginRun(row, { dueAt, kind: "scheduled" }))));
+      if (Exit.isSuccess(started)) {
+        toWake.push(...started.value.threadsToWake);
+      } else yield* recordFailedStart(row, now, started.cause);
+    }
+    return rows.length === 0 ? unchanged(null) : changed(null, { threadsToWake: toWake });
+  },
+).pipe(Effect.orDie);
 
 /**
  * A turn of a run errand ended: the run is Done, or Interrupted when the errand was stopped. The Ritual's
@@ -143,7 +145,7 @@ export const finishRitualRun = Effect.fnUntraced(function* (threadId: string, st
       WHERE e.id = ${threadId}`;
   if (run === undefined || run.lastRunState !== "Underway") return;
   yield* sql`UPDATE rituals SET last_run_state = ${state} WHERE id = ${run.id}`;
-  const { messageId } = yield* insertMessage({
+  const messageId = yield* insertMessage({
     fromThreadId: null,
     isConversationOnly: true,
     isQueued: false,

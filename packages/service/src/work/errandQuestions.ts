@@ -88,7 +88,7 @@ export const redirectErrandChoices = Effect.fnUntraced(function* (threadId: stri
   }
 
   const text = formatErrandChoicesMessage(info.errandTitle, threadId, choices);
-  const { threadsToWake } = yield* insertMessage({
+  yield* insertMessage({
     fromThreadId: threadId,
     isQueued: false,
     isResult: false,
@@ -98,6 +98,6 @@ export const redirectErrandChoices = Effect.fnUntraced(function* (threadId: stri
   // The redirected question is a thread message like any other: it counts toward the chatter threshold.
   return changed<ErrandChoiceRedirect>(
     { _tag: "Redirected", text: errandChoiceRefusalText },
-    { threadsToWake, turnsToCancel: yield* countChatter(threadId, info.parentId) },
+    { turnsToCancel: yield* countChatter(threadId, info.parentId) },
   );
 });

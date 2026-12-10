@@ -180,7 +180,7 @@ export const forwardMessageToQuest = Effect.fnUntraced(function* (
   );
 
   // Inserted as a normal owner message queued behind any running turn; insertMessage also records a quest_request.
-  const { messageId: targetMessageId, threadsToWake } = yield* insertMessage({
+  const targetMessageId = yield* insertMessage({
     fromThreadId: null,
     isQueued: true,
     isResult: false,
@@ -202,7 +202,6 @@ export const forwardMessageToQuest = Effect.fnUntraced(function* (
     targetMissionId: target.missionId,
     targetThreadId: target.topThreadId,
     targetTitle: target.title,
-    threadsToWake,
   };
 });
 

@@ -16,6 +16,7 @@ import { afterEach } from "vitest";
 import { Endpoints, type Harness, type PriceSource } from "../../src/core/index.ts";
 import { callThreadTool } from "../../src/harness/fakeHarness.ts";
 import { fakeHarnessLayer, type HarnessTools, Service, serviceLayer } from "../../src/index.ts";
+import { RecordedWakes } from "../../src/work/recordedWakes.ts";
 
 /** An isolated service with the scripted fake harness and real temporary SQLite. */
 export const fixture = (
@@ -52,11 +53,14 @@ export const temporary = (prefix: string) => {
   folders.push(() => rmSync(directory, { force: true, recursive: true }));
   return directory;
 };
-/** Runs an effect on a fresh isolated service, whose folder is removed after the test; a harness layer replaces the fake's default. */
+/**
+ * Runs an effect on a fresh isolated service, whose folder is removed after the test; a harness layer replaces the fake's
+ * default. A test that calls an operation itself commits outside any command, so the wakes it records go nowhere.
+ */
 export const withService = <A, E, R>(body: Effect.Effect<A, E, R>, harness?: Layer.Layer<Harness>) => {
   const value = fixture(undefined, undefined, harness);
   folders.push(value.remove);
-  return body.pipe(Effect.provide(value.layer));
+  return body.pipe(Effect.provideService(RecordedWakes, new Set<string>()), Effect.provide(value.layer));
 };
 /**
  * Calls the owner's service interface and encodes the answer as the wire does, so a handler that answers what its

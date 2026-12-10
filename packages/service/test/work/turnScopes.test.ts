@@ -5,6 +5,7 @@ import { ConnectorCalls, connectorCallsLayer } from "../../src/connectors/calls.
 import { Endpoints, type TurnOutcome } from "../../src/core/index.ts";
 import type { Service } from "../../src/index.ts";
 import { Approvals } from "../../src/work/index.ts";
+import { RecordedWakes } from "../../src/work/recordedWakes.ts";
 import type { Admitted } from "../../src/work/turnAdmission.ts";
 import { makeTurnScopes, type TurnScope } from "../../src/work/turnScopes.ts";
 import { completeTurn } from "../../src/work/turns.ts";
@@ -105,7 +106,7 @@ const isAllowedOnce = (approvals: Approvals["Service"], threadId: string, comman
 
 // The scopes are built directly over a real service whose harness has no enforced sandbox, so a command is asked about
 // unless it was allowed once.
-const world = () => Layer.mergeAll(unprotected(), connectorCallsLayer);
+const world = () => Layer.mergeAll(unprotected(), connectorCallsLayer, Layer.succeed(RecordedWakes, new Set<string>()));
 
 describe("two runs of one thread", () => {
   it.live(

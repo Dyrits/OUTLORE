@@ -141,7 +141,7 @@ const recordThread = Effect.fnUntraced(function* (opening: Opening) {
 /** Records the thread and then its first message, which the command that opens it wakes it with. */
 export const insertThread = Effect.fnUntraced(function* (opening: Opening) {
   const threadId = yield* recordThread(opening);
-  const { messageId, threadsToWake } = yield* insertMessage({
+  const messageId = yield* insertMessage({
     fromThreadId: opening.isOpenedByAgent ? opening.parentId : null,
     isQueued: false,
     isResult: false,
@@ -149,9 +149,7 @@ export const insertThread = Effect.fnUntraced(function* (opening: Opening) {
     threadId,
     ...(opening.attachmentIds === undefined ? {} : { attachmentIds: opening.attachmentIds }),
   });
-  return { messageId, threadId, threadsToWake } satisfies OpenThreadResult & {
-    threadsToWake: ReadonlyArray<string>;
-  };
+  return { messageId, threadId } satisfies OpenThreadResult;
 });
 
 /** Refuses an errand the owner may not open beneath the parent, from where it stands or the context it would start with. */
@@ -212,8 +210,7 @@ export const openThreadByOwner = Effect.fnUntraced(function* (
   });
   // An errand no Reply started leaves its first message in the quest, where it becomes the anchor.
   if (anchorMessageId === null) yield* copyOpeningToParent(opened.threadId, text);
-  const { threadsToWake, ...value } = opened;
-  return changed(value, { threadsToWake });
+  return changed(opened);
 });
 
 /**
@@ -256,8 +253,7 @@ export const openAside = Effect.fnUntraced(function* (parentId: string, text: st
     text,
     title: title.trim() === "" ? null : title,
   });
-  const { threadsToWake, ...value } = opened;
-  return changed(value, { threadsToWake });
+  return changed(opened);
 });
 
 /** Whether the thread is an aside, which leaves the journal to its parent. */
@@ -340,7 +336,7 @@ export const openThreadByAgent = Effect.fnUntraced(function* (
     text: request,
     title: title !== null && title.trim() !== "" ? title : null,
   });
-  return changed<OpenedByAgent>({ _tag: "Opened", threadId: opened.threadId }, { threadsToWake: opened.threadsToWake });
+  return changed<OpenedByAgent>({ _tag: "Opened", threadId: opened.threadId });
 });
 
 /** Whether a thread is directly beneath another, the only threads it may interrupt (thread-messaging). */
@@ -396,7 +392,7 @@ export const reportResult = Effect.fnUntraced(function* (
   // so the report stays in the history without waking the conversation.
   const [beneathRitual] = yield* sql<{ id: string }>`SELECT r.id FROM rituals r
       JOIN missions m ON m.id = r.mission_id WHERE m.top_thread_id = ${thread.parentId}`;
-  const { threadsToWake } = yield* insertMessage({
+  yield* insertMessage({
     fromThreadId: threadId,
     isConversationOnly: beneathRitual !== undefined,
     isQueued: false,
@@ -404,5 +400,5 @@ export const reportResult = Effect.fnUntraced(function* (
     text: parentText,
     threadId: thread.parentId,
   });
-  return changed(thread.parentId, { threadsToWake });
+  return changed(thread.parentId);
 });

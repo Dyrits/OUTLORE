@@ -120,10 +120,11 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
     if (message.channel === null)
       yield* sql`UPDATE missions SET opened_by_guildmaster = 1 WHERE id = ${started.missionId}`;
     yield* sql`UPDATE threads SET anchor_message_id = ${input.messageId} WHERE id = ${started.threadId}`;
-    return changed<ReplyToMessageResult>(
-      { isNew: true, missionId: MissionId.make(started.missionId), threadId: ThreadId.make(started.threadId) },
-      { threadsToWake: started.threadsToWake },
-    );
+    return changed<ReplyToMessageResult>({
+      isNew: true,
+      missionId: MissionId.make(started.missionId),
+      threadId: ThreadId.make(started.threadId),
+    });
   }
   if (message.parentId !== null)
     return yield* invalid("An errand takes no Reply: write in it, or reply in the quest to open another errand.");

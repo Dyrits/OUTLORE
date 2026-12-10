@@ -5,6 +5,7 @@ import { SqlClient } from "effect/sql";
 import { removeScratch } from "../core/index.ts";
 import { AttachmentsRoot } from "./attachments.ts";
 import { repairBorderlandsOrigins } from "./questOrigins.ts";
+import { gatherWakes } from "./recordedWakes.ts";
 import { ScratchRoot } from "./workspaces.ts";
 
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -28,7 +29,8 @@ export const reconcileStartupFiles = Effect.gen(function* () {
   // A crash before the record insert, or after a deletion commit, leaves no row. Keeping only sent rows
   // covers those windows as well as drafts; a failed removal is found again next start, without a queue.
   yield* sql`DELETE FROM attachments WHERE message_id IS NULL`;
-  yield* attemptCleanup("Borderlands origins", sql.withTransaction(repairBorderlandsOrigins()));
+  // Moving a quest's origin message records only conversation, so there is no thread to wake.
+  yield* attemptCleanup("Borderlands origins", gatherWakes(sql.withTransaction(repairBorderlandsOrigins())));
   const keptFiles = new Set((yield* sql<{ file: string }>`SELECT file FROM attachments`).map((row) => row.file));
   const keptQuests = new Set((yield* sql<{ id: string }>`SELECT id FROM missions`).map((row) => row.id));
   yield* attemptCleanup(

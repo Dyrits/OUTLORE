@@ -6,7 +6,7 @@ import { setCardBackups } from "./backups.ts";
 import { forwardMessageToQuest } from "./forwarding.ts";
 import { insertSuggestedMessage } from "./messageProvenance.ts";
 import { readChannelRealm } from "./questPlacement.ts";
-import { openMission, type ResolutionWithWakes } from "./suggestionOutcomes.ts";
+import { openMission, type Resolution } from "./suggestionOutcomes.ts";
 import { openAside } from "./tree.ts";
 
 // Carrying out the owner's answer to an off-topic suggestion (thread-tree): continue in a quest, keep as an aside, or open a new quest.
@@ -19,15 +19,14 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
       if (suggestion.forwardMessageId != null) return yield* invalid("Choose a quest to forward to, or Keep it here.");
       if (suggestion.isFromGuildmaster)
         return yield* invalid("Chronicler keeps no asides: continue in a quest or open a new one.");
-      const { value: opened, followUps } = yield* openAside(suggestion.threadId, suggestion.text, suggestion.title);
+      const { value: opened } = yield* openAside(suggestion.threadId, suggestion.text, suggestion.title);
       const [row] = yield* sql<{ title: string }>`SELECT title FROM threads WHERE id = ${opened.threadId}`;
       return {
         outcome: "KeptAsAside",
         targetMissionId: null,
         targetThreadId: opened.threadId,
         targetTitle: row?.title ?? suggestion.title,
-        threadsToWake: followUps.threadsToWake,
-      } satisfies ResolutionWithWakes;
+      } satisfies Resolution;
     }),
     Continue: Effect.fnUntraced(function* ({ missionId }) {
       const sql = yield* SqlClient.SqlClient;
@@ -41,20 +40,18 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
           targetMissionId: forwarded.targetMissionId,
           targetThreadId: forwarded.targetThreadId,
           targetTitle: forwarded.targetTitle,
-          threadsToWake: forwarded.threadsToWake,
-        } satisfies ResolutionWithWakes;
+        } satisfies Resolution;
       }
       const [mission] = yield* sql<{ title: string; topThreadId: string }>`
           SELECT title, top_thread_id AS topThreadId FROM missions WHERE id = ${missionId}`;
       if (mission === undefined) return yield* notFound("No such mission.");
-      const threadsToWake = yield* insertSuggestedMessage(mission.topThreadId, suggestion.text, true);
+      yield* insertSuggestedMessage(mission.topThreadId, suggestion.text, true);
       return {
         outcome: "Continued",
         targetMissionId: missionId,
         targetThreadId: mission.topThreadId,
         targetTitle: mission.title,
-        threadsToWake,
-      } satisfies ResolutionWithWakes;
+      } satisfies Resolution;
     }),
     KeepHere: Effect.fnUntraced(function* () {
       if (suggestion.forwardMessageId == null)
@@ -64,8 +61,7 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
         targetMissionId: null,
         targetThreadId: null,
         targetTitle: null,
-        threadsToWake: [],
-      } satisfies ResolutionWithWakes;
+      } satisfies Resolution;
     }),
     NewMission: Effect.fnUntraced(function* (chosen) {
       if (suggestion.forwardMessageId != null) return yield* invalid("Choose a quest to forward to, or Keep it here.");

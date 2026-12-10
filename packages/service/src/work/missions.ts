@@ -61,7 +61,6 @@ export const insertMission = Effect.fnUntraced(function* (
     messageId: started.messageId,
     missionId: MissionId.make(started.missionId),
     threadId: ThreadId.make(started.threadId),
-    threadsToWake: started.threadsToWake,
   };
 });
 
@@ -167,5 +166,5 @@ export const insertQuest = Effect.fnUntraced(function* (
       model,
       workspacePath,
     });
-  return { messageId: opening?.messageId ?? null, missionId, threadId, threadsToWake: opening?.threadsToWake ?? [] };
+  return { messageId: opening, missionId, threadId };
 });
