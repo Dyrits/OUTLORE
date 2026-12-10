@@ -1,5 +1,9 @@
 # Work in progress
 
+## Architecture audit of 2026-12-09, batch 3 of 9 (0.3.1-Experimental) · 2026-12-10 · Built and tested on `worktree/arch-b3`; waiting for pull request 40 before it is pushed
+
+CHG-1006: provider accounts have one module, and the running service holds key environments in place of a process-wide map ([proof](verification/2026-12-10-provider-account.md), proven by tests, live app not run). Starting revision `babb897f` (batch 2's tip).
+
 ## Architecture audit of 2026-12-09, batch 2 of 9 (0.3.1-Experimental) · 2026-12-10 · Built and tested; pull request 40 against `main`
 
 CHG-1003 to CHG-1005: a recorded message wakes its thread by itself, a new quest is recorded in one pass, and nested follow-ups are combined in one place ([proof](verification/2026-12-10-thread-opening.md), proven by tests, live app not run). Starting revision `36cb8e17`, rebased onto `1927efce` before the push. The batch list is under batch 1.
