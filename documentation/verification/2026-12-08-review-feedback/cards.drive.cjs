@@ -9,6 +9,7 @@ module.exports = async ({ check, evaluate, key, wait }) => {
     await wait(500);
     const text = await evaluate("document.body.innerText");
     check("Raise budget opens the quest's budget editor over the channel", text.includes("Budget · Ship release"), text.slice(0, 120));
+    check("and asks for the quest's budget by its mission id", (await evaluate("window.harness.sent.some((r) => r._tag === 'ReadBudget' && r.missionId === 'm-1')")) === true);
     check("and does not open the quest", (await evaluate("window.harness.opened.length")) === 0);
     const back = await evaluate(`(() => { const node = [...document.querySelectorAll('button,[tabindex]')].find((n) => /back/i.test(n.getAttribute('aria-label') ?? n.textContent)); node?.click(); return node !== undefined; })()`);
     await wait(400);

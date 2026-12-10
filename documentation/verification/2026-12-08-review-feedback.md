@@ -50,7 +50,7 @@ bun run test
 639 files and 5,339 tests passed; 4 files and 28 tests skipped.
 
 ```bash
-cd apps/app && out=$(mktemp -d) && bun x --no-install expo export --platform web --output-dir "$out/web" && bun x --no-install expo export --platform android --output-dir "$out/android"
+(cd apps/app && out=$(mktemp -d) && bun x --no-install expo export --platform web --output-dir "$out/web" && bun x --no-install expo export --platform android --output-dir "$out/android")
 ```
 
 Both exit 0.
