@@ -5,6 +5,14 @@ const commentListeners = new Map<string, Set<(comments: ReadonlyArray<Comment>) 
 const composerFocusListeners = new Map<string, Set<() => void>>();
 // The box asked for before it was drawn: a column shown for the first time reads its conversation before it has one.
 let awaitedComposer: string | null = null;
+let stopWatchingFocus: (() => void) | null = null;
+
+/** Clears any pending deferred composer focus and removes its focus-move listener. */
+const clearAwaitedComposer = () => {
+  awaitedComposer = null;
+  stopWatchingFocus?.();
+  stopWatchingFocus = null;
+};
 
 /** Publishes the committed list itself: storage is best-effort and may be missing or stale, so it is never reread here. */
 const notifyComments = (threadId: string, comments: ReadonlyArray<Comment>) => {
@@ -19,7 +27,7 @@ export const registerComposerFocus = (threadId: string, focus: () => void): (() 
   listeners.add(focus);
   composerFocusListeners.set(threadId, listeners);
   if (awaitedComposer === threadId) {
-    awaitedComposer = null;
+    clearAwaitedComposer();
     focus();
   }
   return () => {
@@ -30,7 +38,7 @@ export const registerComposerFocus = (threadId: string, focus: () => void): (() 
 
 /** Focuses every mounted composer registered for `threadId`. */
 export const focusThreadComposer = (threadId: string) => {
-  awaitedComposer = null;
+  clearAwaitedComposer();
   const listeners = composerFocusListeners.get(threadId);
   if (listeners === undefined) return;
   for (const focus of listeners) focus();
@@ -38,8 +46,19 @@ export const focusThreadComposer = (threadId: string) => {
 
 /** Focuses the composers of `threadId`, or the first to be drawn when none is mounted yet. */
 export const focusThreadComposerOnceDrawn = (threadId: string) => {
-  if (composerFocusListeners.has(threadId)) focusThreadComposer(threadId);
-  else awaitedComposer = threadId;
+  if (composerFocusListeners.has(threadId)) {
+    focusThreadComposer(threadId);
+    return;
+  }
+  clearAwaitedComposer();
+  awaitedComposer = threadId;
+  // Selecting another control before the composer mounts cancels the deferred focus so it never steals typing.
+  const hostDocument = globalThis.document;
+  if (typeof hostDocument?.addEventListener === "function") {
+    const onFocusMove = () => clearAwaitedComposer();
+    hostDocument.addEventListener("focusin", onFocusMove);
+    stopWatchingFocus = () => hostDocument.removeEventListener("focusin", onFocusMove);
+  }
 };
 
 // How a comment focuses its message box: a host that can hide the box brings it into sight first.

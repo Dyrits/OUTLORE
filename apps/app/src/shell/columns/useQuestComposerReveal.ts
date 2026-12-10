@@ -30,8 +30,12 @@ export function useQuestComposerReveal(input: QuestComposerRevealInput): (thread
   });
   return useCallback((threadId: string) => {
     const { isQuestShown, questThreadId, setColumns } = latest.current;
-    if (isQuestShown || threadId !== questThreadId) {
+    if (threadId !== questThreadId) {
       focusThreadComposer(threadId);
+      return;
+    }
+    if (isQuestShown) {
+      focusThreadComposerOnceDrawn(threadId);
       return;
     }
     awaited.current = threadId;

@@ -57,7 +57,7 @@ export function createPresetSession<Key extends string>(keys: PresetKeys<Key>) {
   let version = 0;
   let isAttached = true;
   const listeners = new Set<() => void>();
-  const saves = new Set<{ key: string }>();
+  const saves = new Set<{ isAdd: boolean; key: string }>();
 
   const publish = (change: Partial<PresetSessionState<Key>>) => {
     state = { ...state, ...change };
@@ -88,9 +88,10 @@ export function createPresetSession<Key extends string>(keys: PresetKeys<Key>) {
   const lock = async <Result>(
     key: string | null,
     action: (heldKey: () => string | null) => Promise<Result>,
+    isAdd = false,
   ): Promise<Result> => {
     if (key === null) return action(() => null);
-    const save = { key };
+    const save = { isAdd, key };
     saves.add(save);
     publishSaving();
     try {
@@ -158,7 +159,7 @@ export function createPresetSession<Key extends string>(keys: PresetKeys<Key>) {
         await host.send({ _tag: "Rename", name, nextName });
         const nextKey = keys.renamed(key, nextName);
         if (nextKey === key) return;
-        for (const save of saves) if (save.key === key) save.key = nextKey;
+        for (const save of saves) if (!save.isAdd && save.key === key) save.key = nextKey;
         publish({ kept: keptRenamed(state.kept, key, nextKey) });
         publishSaving();
         if (!isStillShown()) return;
@@ -175,19 +176,28 @@ export function createPresetSession<Key extends string>(keys: PresetKeys<Key>) {
     },
 
     /**
-     * Saves a new preset, made from the one locked at `lockKey`, whose kept draft it drops. Once it is saved and still
-     * wanted, the surface shows it and it is handed over.
+     * Saves a new preset. When `sourceKey` is given, it locks and drops that source preset's kept draft (following any
+     * rename in flight); when omitted (Add a companion), it locks under `addLockKey` without clearing any preset draft.
+     * Once saved and still wanted, the surface shows it and it is handed over.
      */
-    saveAs: async (name: string, stack: Tier, lockKey: string | null = addLockKey) => {
-      if (lockKey !== null && isSaving(lockKey)) return;
+    saveAs: async (name: string, stack: Tier, sourceKey: string | null = null) => {
+      const isAdd = sourceKey === null;
+      const lockKey = sourceKey ?? addLockKey;
+      if (isSaving(lockKey)) return;
       const { applied, send } = host;
       await watch(async (isStillShown) => {
-        await lock(lockKey, async (heldKey) => {
-          await send({ _tag: "Add", name, stack });
-          // The draft became the new preset, so the source goes back to its saved chain, under the name it has by now.
-          const source = heldKey();
-          if (source !== null) publish({ kept: keptWithout(state.kept, source) });
-        });
+        await lock(
+          lockKey,
+          async (heldKey) => {
+            await send({ _tag: "Add", name, stack });
+            // The draft became the new preset, so the source goes back to its saved chain, under the name it has by now.
+            if (!isAdd) {
+              const source = heldKey();
+              if (source !== null) publish({ kept: keptWithout(state.kept, source) });
+            }
+          },
+          isAdd,
+        );
         if (!isStillShown()) return;
         select(keys.added(name));
         applied?.({ name, stack });
