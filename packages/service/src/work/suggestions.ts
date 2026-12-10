@@ -11,7 +11,6 @@ import { readOptionalOutpost } from "./guildmasterPlace.ts";
 import { resumeInTurn } from "./lifecycle.ts";
 import { findMissions, findMissionsTextOf, maxMatches } from "./matching.ts";
 import { insertErrandReply } from "./messaging.ts";
-import { placeQuestOrigin } from "./questOrigins.ts";
 import { readChannelRealm } from "./questPlacement.ts";
 import { isQuestKindOf, isVisibleQuestOf } from "./questVisibility.ts";
 import { gatherWakes } from "./recordedWakes.ts";
@@ -109,25 +108,6 @@ export const suggestionsLayer = Layer.effect(
           sql.withTransaction(
             Effect.gen(function* () {
               const done = yield* carryOut(suggestion, given);
-              if (suggestion.isFromGuildmaster && given._tag === "NewMission" && done.targetThreadId !== null) {
-                const [row] = yield* sql<{
-                  proposal: string | null;
-                  channel: string | null;
-                }>`SELECT s.proposal_message_id AS proposal, m.chronicler_channel AS channel FROM suggestions s
-                  JOIN missions m ON m.id = s.mission_id WHERE s.id = ${suggestionId}`;
-                if (row?.proposal != null) {
-                  yield* sql`UPDATE threads SET anchor_message_id = ${row.proposal} WHERE id = ${done.targetThreadId}`;
-                  if (row.channel !== null) yield* placeQuestOrigin(done.targetThreadId);
-                } else if (row?.channel != null) {
-                  const [latestOwner] = yield* sql<{ id: string }>`
-                  SELECT id FROM messages WHERE thread_id = ${suggestion.threadId} AND sender_kind = 'user'
-                  ORDER BY sequence DESC LIMIT 1`;
-                  if (latestOwner !== undefined) {
-                    yield* sql`UPDATE threads SET anchor_message_id = ${latestOwner.id} WHERE id = ${done.targetThreadId}`;
-                    yield* placeQuestOrigin(done.targetThreadId);
-                  }
-                }
-              }
               yield* resolve(suggestionId, suggestion.threadId, done);
               return done;
             }),

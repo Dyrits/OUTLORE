@@ -24,31 +24,37 @@ export const withdrawn: Resolution = {
   targetTitle: null,
 };
 
-/** Opens a mission with only the off-topic part, under the proposed title, with no workspace unless the owner chose an outpost. */
+/**
+ * Opens a mission with only the off-topic part, under the proposed title, with no workspace unless the owner chose an
+ * outpost. An anchored quest hangs from that message, which moves into its channel when asked.
+ */
 export const openMission = Effect.fnUntraced(function* (
-  text: string,
-  title: string,
-  choice: Parameters<typeof insertMission>[1],
-  outpostPath: string | null = null,
-  isFromGuildmaster = false,
-  outpostId?: string | null,
-  realmId: RealmId | null = null,
+  mission: Omit<Parameters<typeof insertMission>[0], "anchorMessageId" | "shouldRememberChoices"> & {
+    readonly anchor?: { readonly isMovedToChannel: boolean; readonly messageId: string } | null;
+    readonly title: string;
+  },
 ) {
   const sql = yield* SqlClient.SqlClient;
-  const started = yield* insertMission(text, choice, outpostPath, false, null, [], outpostId, {
-    realmId,
-    shouldUseRealmCompanion: false,
-  });
-  // Chronicler hears of this quest's result, Attention, and failure from now on (hearing back).
-  if (isFromGuildmaster) yield* sql`UPDATE missions SET opened_by_guildmaster = 1 WHERE id = ${started.missionId}`;
+  const { anchor = null, title, ...recorded } = mission;
+  const started = yield* insertMission({ ...recorded, anchorMessageId: anchor?.messageId ?? null });
   if (titleOf(title) !== "") yield* proposeTitle(started.missionId, title);
-  const [mission] = yield* sql<{ title: string }>`SELECT title FROM missions WHERE id = ${started.missionId}`;
+  if (anchor?.isMovedToChannel === true) yield* placeQuestOrigin(started.threadId);
+  const [row] = yield* sql<{ title: string }>`SELECT title FROM missions WHERE id = ${started.missionId}`;
   return {
     outcome: "MovedToMission",
     targetMissionId: started.missionId,
     targetThreadId: started.threadId,
-    targetTitle: mission?.title ?? title,
+    targetTitle: row?.title ?? title,
   } satisfies Resolution;
+});
+
+/** The owner's latest message in a thread, which a quest opened from its channel hangs from. */
+export const readLatestOwnerMessage = Effect.fnUntraced(function* (threadId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const [latest] = yield* sql<{ id: string }>`
+    SELECT id FROM messages WHERE thread_id = ${threadId} AND sender_kind = 'user'
+    ORDER BY sequence DESC LIMIT 1`;
+  return latest?.id ?? null;
 });
 
 /** With the setting on and nothing matching, the new mission opens without asking. */
@@ -58,11 +64,15 @@ export const openWithoutAsking = Effect.fnUntraced(function* (threadId: string, 
     Effect.gen(function* () {
       const [thread] = yield* sql<Pick<Suggestion, "model" | "effort" | "harness" | "accountId">>`
           SELECT model, effort, harness, account_id AS accountId FROM threads WHERE id = ${threadId}`;
-      const opened = yield* openMission(text, title, {
-        accountId: thread?.accountId ?? null,
-        effort: thread?.effort ?? "default",
-        harness: thread?.harness ?? null,
-        model: thread?.model ?? "default",
+      const opened = yield* openMission({
+        choice: {
+          accountId: thread?.accountId ?? null,
+          effort: thread?.effort ?? "default",
+          harness: thread?.harness ?? null,
+          model: thread?.model ?? "default",
+        },
+        text,
+        title,
       });
       yield* recordResolvedCard({
         callerId: threadId,
@@ -96,31 +106,22 @@ export const openFromChannel = Effect.fnUntraced(function* (
         }
       >`SELECT model, effort, harness, account_id AS accountId, backups, permission_mode AS permissionMode
           FROM threads WHERE id = ${threadId}`;
-      const opened = yield* openMission(
-        text,
-        title,
-        {
+      const anchorId = yield* readLatestOwnerMessage(threadId);
+      const opened = yield* openMission({
+        anchor: anchorId === null ? null : { isMovedToChannel: true, messageId: anchorId },
+        channelStack:
+          channel === undefined ? null : { backups: channel.backups, permissionMode: channel.permissionMode },
+        choice: {
           accountId: channel?.accountId ?? null,
           effort: channel?.effort ?? "default",
           harness: channel?.harness ?? null,
           model: channel?.model ?? "default",
         },
-        null,
-        false,
         outpostId,
         realmId,
-      );
-      if (channel !== undefined) {
-        yield* sql`UPDATE threads SET backups = ${channel.backups}, permission_mode = ${channel.permissionMode}
-            WHERE id = ${opened.targetThreadId}`;
-      }
-      const [latestOwner] = yield* sql<{ id: string }>`
-        SELECT id FROM messages WHERE thread_id = ${threadId} AND sender_kind = 'user'
-        ORDER BY sequence DESC LIMIT 1`;
-      if (latestOwner !== undefined) {
-        yield* sql`UPDATE threads SET anchor_message_id = ${latestOwner.id} WHERE id = ${opened.targetThreadId}`;
-        yield* placeQuestOrigin(opened.targetThreadId);
-      }
+        text,
+        title,
+      });
       return opened;
     }),
   );

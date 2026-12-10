@@ -19,8 +19,6 @@ import type { PhoneLink } from "./phoneLink.ts";
 import { setQuestAnswers } from "./questAnswers.ts";
 import { moveQuest } from "./questMoves.ts";
 import { placeQuestOrigin } from "./questOrigins.ts";
-import { resolvePlacementRealm } from "./questPlacement.ts";
-import { readRealmRunner } from "./realmCompanions.ts";
 import { readThreadAnchors, replyToMessage } from "./replies.ts";
 import type { HandlerDependencies, OwnerHandlers } from "./requestContext.ts";
 import { readStartingContext } from "./startingContextSizing.ts";
@@ -28,7 +26,6 @@ import { readThreadPanel } from "./threadPanel.ts";
 import { setThreadPermissionMode } from "./threadPermissionMode.ts";
 import { newQuestTitle, renameMission } from "./titles.ts";
 import { openThreadByOwner } from "./tree.ts";
-import { findFolderOutpost } from "./workspaces.ts";
 /** Requests for quests share the service request context. */
 export const questsHandlers = (
   { commands, change, threads }: Pick<HandlerDependencies, "commands" | "change" | "threads">,
@@ -152,36 +149,27 @@ export const questsHandlers = (
     StartMission: (start) =>
       Effect.gen(function* () {
         const attachmentIds = start.attachmentIds ?? [];
-        const realmRunner =
+        const admissionRunner = runnerOfStarted(
+          { accountId: start.accountId, harness: start.harness, model: start.model },
           start.isCompanionChosen === false
-            ? yield* Effect.gen(function* () {
-                const outpostId = start.workspacePath === null ? null : yield* findFolderOutpost(start.workspacePath);
-                return yield* readRealmRunner(yield* resolvePlacementRealm(outpostId, start.realmId ?? null));
-              })
-            : null;
-        const admissionRunner =
-          realmRunner === null
-            ? runnerOfStarted({ accountId: start.accountId, harness: start.harness, model: start.model })
-            : runnerOfStarted({
-                accountId: realmRunner.accountId,
-                harness: realmRunner.harness,
-                model: realmRunner.model,
-              });
+            ? { realmId: start.realmId ?? null, workspacePath: start.workspacePath }
+            : null,
+        );
         const text = yield* admitOwnerText(start.text, attachmentIds, admissionRunner);
         return yield* commands.run(
           commands.once(
             start.requestId,
             start._tag,
-            insertMission(
-              text,
-              { accountId: start.accountId, effort: start.effort, harness: start.harness, model: start.model },
-              start.workspacePath,
-              true,
-              start.outpost ?? null,
+            insertMission({
               attachmentIds,
-              null,
-              { realmId: start.realmId ?? null, shouldUseRealmCompanion: start.isCompanionChosen === false },
-            ).pipe(
+              choice: { accountId: start.accountId, effort: start.effort, harness: start.harness, model: start.model },
+              outpost: start.outpost ?? null,
+              realmId: start.realmId ?? null,
+              shouldRememberChoices: true,
+              shouldUseRealmCompanion: start.isCompanionChosen === false,
+              text,
+              workspacePath: start.workspacePath,
+            }).pipe(
               Effect.tap((started) => placeQuestOrigin(started.threadId, text)),
               Effect.map((started) => changed(started)),
             ),

@@ -2,6 +2,7 @@ import { Cause, Clock, Effect, Exit, Layer, PubSub } from "effect";
 import { SqlClient } from "effect/sql";
 import { Changes, hourMillis, invalid, nextRunAfter, notFound } from "../core/index.ts";
 import { Commands } from "./commands.ts";
+import { insertThread } from "./errandRecording.ts";
 import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { insertMessage } from "./messaging.ts";
 import { gatherWakes, type RecordedWakes } from "./recordedWakes.ts";
@@ -9,7 +10,6 @@ import { type RitualRow, readRows } from "./ritualRows.ts";
 import { scheduleOf } from "./ritualSchedule.ts";
 import { decodeCompanion } from "./ritualStore.ts";
 import { timedSweep } from "./timedSweep.ts";
-import { insertThread } from "./tree.ts";
 
 // Rituals (rituals): an instruction run on a schedule, or by hand; an entity of its outpost beside the quests
 // (CHG-0616). Its conversation — the mission's top thread — is the run history: each run leaves its trigger line

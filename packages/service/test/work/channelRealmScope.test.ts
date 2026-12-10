@@ -168,6 +168,10 @@ describe("channel Realm scoping", () => {
           expect(placed?.realmId).toBe(realmB.id);
         }
 
+        // The quest above hangs from the first message, and a message holds one quest: the next answer needs its own.
+        yield* sql`INSERT INTO messages (id, mission_id, thread_id, sender_kind, text, sequence, sent_at, is_conversation_only)
+          VALUES ('msg-borderlands-b2', ${borderlandsB.missionId}, ${borderlandsB.threadId}, 'user', 'Another beta task', 3, 5050, 0)`;
+
         const carried = yield* carryOut(
           {
             accountId: null,
