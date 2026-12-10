@@ -1,8 +1,8 @@
 # Work in progress
 
-## Architecture audit of 2026-12-09, batch 2 of 9 (0.3.1-Experimental) · 2026-12-10 · Built and tested on `claude/project-thread-gsthbm`; not pushed
+## Architecture audit of 2026-12-09, batch 2 of 9 (0.3.1-Experimental) · 2026-12-10 · Built and tested; pull request 40 against `main`
 
-CHG-1003 to CHG-1005: a recorded message wakes its thread by itself, a new quest is recorded in one pass, and nested follow-ups are combined in one place ([proof](verification/2026-12-10-thread-opening.md), proven by tests, live app not run). Starting revision `36cb8e17`. The owner is asked before the push and the pull request. The batch list is under batch 1.
+CHG-1003 to CHG-1005: a recorded message wakes its thread by itself, a new quest is recorded in one pass, and nested follow-ups are combined in one place ([proof](verification/2026-12-10-thread-opening.md), proven by tests, live app not run). Starting revision `36cb8e17`, rebased onto `1927efce` before the push. The batch list is under batch 1.
 
 ## No answer after an interrupted or failed turn (0.3.1-Experimental) · 2026-12-10 · Fixed and tested; not seen on a live app
 
