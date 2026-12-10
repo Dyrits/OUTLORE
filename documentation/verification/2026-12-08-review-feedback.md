@@ -124,6 +124,7 @@ Results there: Biome exit 0 (the same 6 warnings and 1 info); typecheck 7 of 7; 
 
 Found and not fixed:
 
+- Architecture finding C: the host keeps any number of watch links for one paired device (`remote/presence.ts`), and a relay room takes 8 clients from all devices together (`relay/src/roomFrames.ts`, `roomCore.ts`), so one device can fill it and every other connection is closed as "room full". A limit is the owner's choice. Recommended: at most 2 watch links per paired device, refusing the new one (closing the oldest would make two windows replace each other). One device then holds at most 3 of the 8 slots; the cap does not bound the room, so three such devices still fill it, and a third window of one device gets no dot.
 - A command that ends while a Stop is being saved can leave the stopped quest Failed (reproduced by the reviewer with a slowed Stop).
 - When background work ends, the answer can be posted before the wake turn is admitted, with the reply from before the wake (reasoned from the code; the stand-in's wake won every run).
 - Archiving a reported errand whose command still runs can leave its parent quest Waiting (CodeRabbit; not checked).
