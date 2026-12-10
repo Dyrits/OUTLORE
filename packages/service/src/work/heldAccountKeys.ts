@@ -5,17 +5,17 @@ import type { KeyAccountLaunch } from "../core/index.ts";
 // only in the Vault; a launch cannot wait on it, so the service reads it once per start or change and holds it in memory.
 
 /** The key environments one running service holds. */
-export type HeldKeys = {
+export interface HeldKeys {
   readonly drop: (accountId: string) => void;
   readonly hold: (accountId: string, environment: KeyAccountLaunch["environment"]) => void;
   /** What a turn on the account launches with, or null while no key is held for it. */
   readonly launchOf: (accountId: string) => KeyAccountLaunch | null;
   /** Counts a replaced key, so a process started with the old one restarts. */
   readonly noteReplaced: (accountId: string) => void;
-};
+}
 
 /** An empty store of held keys. */
-export const makeHeldKeys = (): HeldKeys => {
+const makeHeldKeys = (): HeldKeys => {
   const environments = new Map<string, KeyAccountLaunch["environment"]>();
   // How many times each account's key was replaced: no key or digest of one is kept to tell.
   const versions = new Map<string, number>();

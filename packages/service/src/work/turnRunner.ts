@@ -18,7 +18,6 @@ import {
   toolServerName,
 } from "../harness/index.ts";
 import type { Vault } from "../vault/index.ts";
-import { keyProblemOf } from "./accountKeys.ts";
 import type { AccountsRoot } from "./accountsRoot.ts";
 import type { Approvals } from "./approvals.ts";
 import { readApprovalTerms } from "./approvalTerms.ts";
@@ -28,8 +27,8 @@ import type { BackgroundWork } from "./backgroundWork.ts";
 import type { CommandRunner } from "./commands.ts";
 import { mightMoveFolder } from "./folderMoves.ts";
 import { isSessionOfThread, readConversationSoFar, readInterruptedConversation } from "./handover.ts";
-import type { HeldAccountKeys, HeldKeys } from "./heldAccountKeys.ts";
-import { accountLaunchOf } from "./providerAccount.ts";
+import type { HeldAccountKeys } from "./heldAccountKeys.ts";
+import { readAccountLaunch } from "./providerAccount.ts";
 import type { RecordedWakes } from "./recordedWakes.ts";
 import { prepareStartingContext } from "./startingContext.ts";
 import { unaskedToolNamesOf } from "./threadToolAccess.ts";
@@ -71,7 +70,6 @@ export type TurnRunnerDependencies = {
   readonly commands: Pick<CommandRunner, "run">;
   readonly endpoints: Endpoints["Service"];
   readonly harness: Harness["Service"];
-  readonly heldKeys: HeldKeys;
   readonly imagesOf: (files: ReadonlyArray<StoredAttachment>) => ReadonlyArray<ImageAttachment>;
   readonly isCurrent: (turnId: string) => Effect.Effect<boolean, SqlError.SqlError>;
   readonly local: <A, E, R extends LayerServices | RecordedWakes>(
@@ -94,7 +92,6 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
     commands,
     endpoints,
     harness,
-    heldKeys,
     imagesOf,
     isCurrent,
     local,
@@ -160,12 +157,12 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
     // The turn's scope holds what it needs while it runs, and releases it however it ends: its code mode, its snapshot of
     // the connector tools it is offered, its place among the thread's running turns, and what the owner allowed once in it.
     // connectorTools always carries the snapshot so a kept harness process restarts and re-lists run_code when connectors change under Code Mode, while unaskedTools names individual connector tools only when Code Mode is off (connectors specification).
-    // An API key account's key is read from the Vault into the harness's environment; a sign-in account has none.
-    // A key that cannot be read fails the turn, which may fall back to a backup Companion, since the harness would otherwise run signed in with the computer's own account.
-    const keyProblem = yield* local(keyProblemOf(vault, turn.accountId)).pipe(Effect.orDie);
-    if (keyProblem !== null) {
+    // A turn that cannot launch fails, and may fall back to a backup Companion.
+    const launch = yield* local(readAccountLaunch(vault, accountsRoot, turn.accountId)).pipe(Effect.orDie);
+    const { problem } = launch;
+    if (problem !== null) {
       // Recorded apart from this turn's fiber: a backup Companion's turn it wakes replaces this fiber in the thread's fiber map, which would interrupt the new turn's start along with it.
-      yield* Effect.forkDetach(commands.run(local(recordTurnFailure(threadId, turn, keyProblem))).pipe(Effect.orDie));
+      yield* Effect.forkDetach(commands.run(local(recordTurnFailure(threadId, turn, problem))).pipe(Effect.orDie));
       return;
     }
     const { outcome, scope } = yield* Effect.gen(function* () {
@@ -188,7 +185,7 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
           },
           askOwner: askOwnerFor(approvals, sql, threadId, scope.runKey, commands),
           awaitSettlement,
-          ...accountLaunchOf(accountsRoot, heldKeys, turn.accountId),
+          configDirectory: launch.configDirectory,
           context,
           conversationSoFar: local(readConversationSoFar(threadId, turn.turnId, turn.model)).pipe(Effect.orDie),
           cwd,
@@ -197,6 +194,7 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
           harness: turn.harness,
           images: imagesOf([...(interrupted?.attachments ?? []), ...turn.attachments]),
           ...(turn.isBackgroundWake ? { isBackgroundWake: true } : {}),
+          keyAccount: launch.keyAccount,
           model: turn.model,
           note: history === null ? note : `${history}\n\n${note}`,
           onEvent,

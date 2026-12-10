@@ -18,7 +18,7 @@ import { shownStatesOf } from "./missionStates.ts";
 import { listMissionSummaries } from "./missionSummaries.ts";
 import { readOwnCopy } from "./ownCopies.ts";
 import { isPendingDeliveryOf } from "./pendingMessages.ts";
-import { ownAccountNameOf, removedAccountName } from "./providerAccount.ts";
+import { readAccountName } from "./providerAccount.ts";
 import { isErrandArchivedOf, isNotArchivedErrandOf, isQuestKindOf } from "./questVisibility.ts";
 import { listThreadSuggestions } from "./suggestionStore.ts";
 import { hydrateThreadMessages, readThreadMessageRows } from "./threadMessages.ts";
@@ -106,20 +106,16 @@ export const readMission = Effect.fnUntraced(function* (missionId: string, threa
       | "turnModel"
       | "permissionMode"
     > & {
-      accountLabel: string | null;
       isGuildmaster: number;
     }
-  >`SELECT t.id, t.model, t.effort, t.failure, t.blocker, t.harness, t.account_id AS accountId, a.label AS accountLabel,
+  >`SELECT t.id, t.model, t.effort, t.failure, t.blocker, t.harness, t.account_id AS accountId,
         t.permission_mode AS permissionMode, ${isQuestKindOf(sql, "chronicler")} AS isGuildmaster,
         (SELECT u.harness FROM turns u WHERE u.thread_id = t.id AND u.status = 'running' ORDER BY u.started_at DESC, u.rowid DESC LIMIT 1) AS turnHarness,
         (SELECT u.model FROM turns u WHERE u.thread_id = t.id AND u.status = 'running' ORDER BY u.started_at DESC, u.rowid DESC LIMIT 1) AS turnModel
-      FROM threads t JOIN missions m ON m.id = t.mission_id LEFT JOIN accounts a ON a.id = t.account_id WHERE t.id = ${selected.id}`;
+      FROM threads t JOIN missions m ON m.id = t.mission_id WHERE t.id = ${selected.id}`;
   if (thread === undefined) return yield* notFound("No such thread in this mission.");
   const { isGuildmaster, ...threadFields } = thread;
-  const accountLabel =
-    threadFields.accountId === null
-      ? yield* ownAccountNameOf(threadFields.harness)
-      : (threadFields.accountLabel ?? removedAccountName);
+  const accountLabel = yield* readAccountName(threadFields);
   const workspace = yield* readThreadWorkspace(selected.id);
   const ownCopy = yield* readOwnCopy(selected.id);
   const workingFolder = yield* readWorkingFolder(selected.id, workspace?.path ?? null);

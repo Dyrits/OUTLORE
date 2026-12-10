@@ -31,3 +31,5 @@ Accepted on 2026-11-27 by the owner, who asked for Z.ai, Kimi and other provider
 - A harness that does not scrub its own commands' environment would let a command the model runs read the key. Claude Code's scrub covers its own; other harnesses get an API key option only once their way of keeping it from commands is verified.
 - Models and endpoints of these vendors change often; the owner can name the models when adding the account, and the provider table is dated.
 - Reversing it means removing the `AddKeyAccount`/`ReplaceAccountKey` requests, the `key_provider` and `key_models` columns (migration 0081), and the `account_` Vault entries.
+
+**Amended 2026-12-10 (CHG-1006).** The decision stands. The environment is now held per account id by the running service (`work/heldAccountKeys.ts`) and passed with each turn's request, in place of a map keyed by the account's folder; probes and sign-in reads of a key account are not run.

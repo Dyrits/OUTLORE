@@ -17,7 +17,7 @@ export { connectorHandlers } from "./connectorHandlers.ts";
 export { connectorAskingLayer, connectorNoticesLayer } from "./connectorWiring.ts";
 export { changed, noFollowUps, unchanged } from "./followUps.ts";
 export { guildmasterReportsLayer } from "./guildmasterReports.ts";
-export { HeldAccountKeys } from "./heldAccountKeys.ts";
+export { HeldAccountKeys, heldAccountKeysLayer } from "./heldAccountKeys.ts";
 export { hostUpdateHandlers } from "./hostUpdateHandlers.ts";
 export { questMaintenanceLayer } from "./inactivityMissives.ts";
 export { inboxHandlers } from "./inboxHandlers.ts";

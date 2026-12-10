@@ -1,8 +1,6 @@
-import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { type AccountId, keyProviders } from "@outlore/contracts";
 import { Effect, Redacted } from "effect";
-import { AccountsRoot } from "../../src/work/index.ts";
 import { withClaude } from "../fixtures/claude.ts";
 import { dropHeldKey } from "../fixtures/keyAccounts.ts";
 import { call, read, sendTo, settle } from "../fixtures/service.ts";
@@ -15,14 +13,14 @@ import { type FakeCustody, fakeCustody } from "../fixtures/vault.ts";
 /** A key holder no harness's sandbox can read, so the Vault stores a key under any harness report. */
 const protectedCustody = (): FakeCustody => fakeCustody("keyFile", false);
 
-/** Adds a Z.ai key account holding `key` and gives its id and the folder its key environment is held under. */
+/** Adds a Z.ai key account holding `key` and gives its id. */
 const addZai = (key: string) =>
   Effect.gen(function* () {
     const added = yield* call({ _tag: "AddKeyAccount", key: Redacted.make(key), label: "Z.ai plan", provider: "zai" });
     const id = added.harnesses
       .find((harness) => harness.name === "claude")
       ?.accounts.find((account) => account.label === "Z.ai plan")?.id as AccountId;
-    return { directory: join(yield* AccountsRoot, id), id };
+    return { id };
   });
 
 const startOn = (accountId: AccountId, text: string) =>

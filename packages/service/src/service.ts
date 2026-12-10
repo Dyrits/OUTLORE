@@ -39,7 +39,6 @@ import { makeService } from "./serviceHandler.ts";
 import { Service } from "./serviceTag.ts";
 import { type HostUpdater, hostUpdateLayer, noHostUpdaterLayer } from "./update/index.ts";
 import { type KeyCustody, vaultLayer } from "./vault/index.ts";
-import { heldAccountKeysLayer } from "./work/heldAccountKeys.ts";
 import {
   AccountsRoot,
   AttachmentsRoot,
@@ -49,6 +48,7 @@ import {
   connectorAskingLayer,
   connectorNoticesLayer,
   guildmasterReportsLayer,
+  heldAccountKeysLayer,
   hostTerminalHost,
   phoneLinkLayer,
   planLimitsLayer,

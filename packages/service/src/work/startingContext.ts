@@ -11,11 +11,12 @@ import {
   threadInstructionsOf,
 } from "../harness/index.ts";
 import { loreContextOf, loreInstructions } from "../lore/index.ts";
-import { accountOfThread, budgetLineOf } from "./budgetScopes.ts";
+import { budgetLineOf } from "./budgetScopes.ts";
 import { readGuildmasterContextOf } from "./guildmasterContext.ts";
 import { journalContextOf, journalInstructions } from "./journal.ts";
 import { openerContextOf } from "./openerContext.ts";
 import { readOwnCopy } from "./ownCopies.ts";
+import { readThreadAccount } from "./providerAccount.ts";
 import { readThreadRealm } from "./questPlacement.ts";
 import { isQuestKindOf } from "./questVisibility.ts";
 import { type ThreadKind, threadKindOf, threadKindRules } from "./threadKind.ts";
@@ -89,7 +90,7 @@ const journalByKind = {
 export const readSections = Effect.fnUntraced(function* (subject: Subject, workspace: string) {
   const rules = threadKindRules[subject.kind];
   return {
-    budget: yield* budgetLineOf(subject.missionId, yield* accountOfThread(subject.position.threadId)),
+    budget: yield* budgetLineOf(subject.missionId, yield* readThreadAccount(subject.position.threadId)),
     instructions: instructionsByKind[rules.instructions](subject).join("\n\n"),
     journal: yield* journalByKind[rules.journal](subject),
     lore: yield* loreContextOf(subject.loreThreadId),

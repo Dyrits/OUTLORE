@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import { type HarnessName, type KeyProviderName, keyProviders } from "@outlore/contracts";
 import { Effect, Option, Predicate, Schema } from "effect";
 import * as Secret from "effect/Redacted";
@@ -13,9 +12,6 @@ import { HeldAccountKeys } from "./heldAccountKeys.ts";
 
 /** The kind of secret an account's key is in the Vault. */
 export const accountKeyKind = "API key";
-
-/** An added account's folder. */
-export const accountFolderOf = (accountsRoot: string, accountId: string) => join(accountsRoot, accountId);
 
 /** The Vault's connector id for an account's key; a Vault id is letters, digits and underscores, so the id's dashes go. */
 export const keyConnectorIdOf = (accountId: string) => `account_${accountId.replaceAll("-", "")}`;
@@ -110,15 +106,4 @@ export const isKeyAccount = Effect.fnUntraced(function* (accountId: string) {
   const sql = yield* SqlClient.SqlClient;
   const rows = yield* sql<{ id: string }>`SELECT id FROM accounts WHERE id = ${accountId} AND key_provider IS NOT NULL`;
   return rows.length > 0;
-});
-
-/** Why a turn cannot run on an account whose key stays unreadable, or null. */
-export const keyProblemOf = Effect.fnUntraced(function* (vault: Vault["Service"], accountId: string | null) {
-  if (accountId === null || !(yield* isKeyAccount(accountId))) return null;
-  const row = yield* readAccount(accountId);
-  // Loads the key when it is not held yet: Claude Code must never start without it, as it would sign in with the computer's own account instead.
-  yield* loadAccountKeys(vault, [row]);
-  return (yield* HeldAccountKeys).launchOf(row.id) !== null
-    ? null
-    : `The API key of "${row.label}" cannot be read from the Vault, which may be locked or may have lost it. Unlock the Vault or replace the key, then try again.`;
 });

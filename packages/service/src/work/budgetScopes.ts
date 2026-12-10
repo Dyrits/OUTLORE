@@ -15,7 +15,7 @@ import {
   tokenCountText,
   tokensText,
 } from "../core/index.ts";
-import { type AccountRef, accountNameOf } from "./providerAccount.ts";
+import { type AccountRef, readAccountName } from "./providerAccount.ts";
 
 // The scopes a budget can cover (budget-control, Budgets): a mission's own, one provider account's, and the global
 // one. Each scope says what it limits, what it has spent, which threads it stops, and how its stops are found, so
@@ -40,14 +40,6 @@ export const accountOfKey = (key: string): AccountRef => {
   const accountId = key.slice(colon + 1);
   return { accountId: accountId === "" ? null : accountId, harness: key.slice(0, colon) as HarnessName };
 };
-
-/** The account a thread runs on, or null when it no longer exists. */
-export const accountOfThread = Effect.fnUntraced(function* (threadId: string) {
-  const sql = yield* SqlClient.SqlClient;
-  const [row] = yield* sql<{ accountId: string | null; harness: HarnessName }>`
-      SELECT harness, account_id AS accountId FROM threads WHERE id = ${threadId}`;
-  return row === undefined ? null : ({ accountId: row.accountId, harness: row.harness } satisfies AccountRef);
-});
 
 /** What an account's budget holds, as stored. */
 export type AccountBudgetRow = {
@@ -221,7 +213,7 @@ export const budgetLineOf = Effect.fnUntraced(function* (missionId: string, acco
           yield* accountSpendingOf(account, accountStartOf(accountRow, yield* Clock.currentTimeMillis)),
           accountRow.period === null ? "the credit's" : periodWords[accountRow.period],
         );
-  const accountName = accountParts.length === 0 || account === null ? "" : yield* accountNameOf(account);
+  const accountName = accountParts.length === 0 || account === null ? "" : yield* readAccountName(account);
   return `Budget: ${mission}${globalParts.length === 0 ? "" : `; global: ${globalParts.join(", ")}`}${accountParts.length === 0 ? "" : `; account ${accountName}: ${accountParts.join(", ")}`}. At a limit, Outlore stops the work under it and asks the owner.`;
 });
 

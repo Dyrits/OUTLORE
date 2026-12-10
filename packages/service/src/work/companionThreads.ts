@@ -3,7 +3,7 @@ import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { newId, notFound } from "../core/index.ts";
 import { listThreadQuestions } from "../policy/index.ts";
-import { accountNameOf } from "./providerAccount.ts";
+import { readAccountName } from "./providerAccount.ts";
 import { isNotBeingDeletedOf } from "./questVisibility.ts";
 
 // The thread a Companion answers in (thread-messaging, Mentioning a Companion with @; CHG-0781): the top thread of a hidden
@@ -46,7 +46,7 @@ export const ensureCompanionThread = Effect.fnUntraced(function* (parentThreadId
       FROM threads WHERE id = ${parentThreadId} AND ${isNotBeingDeletedOf(sql, "threads")}`;
   if (parent === undefined) return yield* notFound("No such thread.");
   const accountKey = key.accountId ?? "-";
-  const accountLabel = yield* accountNameOf(key);
+  const accountLabel = yield* readAccountName(key);
   const [existing] = yield* sql<{ missionId: string; threadId: string }>`
     SELECT thread_id AS threadId, mission_id AS missionId FROM companion_threads
     WHERE parent_thread_id = ${parentThreadId} AND harness = ${key.harness} AND account_key = ${accountKey}
@@ -86,7 +86,7 @@ export const readCompanionOfThread = Effect.fnUntraced(function* (threadId: stri
   }>`SELECT c.parent_thread_id AS parentThreadId, c.mission_id AS missionId, t.harness, t.account_id AS accountId, t.model
       FROM companion_threads c JOIN threads t ON t.id = c.thread_id WHERE c.thread_id = ${threadId}`;
   if (row === undefined) return null;
-  const accountLabel = yield* accountNameOf(row);
+  const accountLabel = yield* readAccountName(row);
   return { ...row, accountLabel, threadId } satisfies CompanionThread;
 });
 

@@ -13,7 +13,7 @@ import {
 } from "./budgetScopes.ts";
 import { readConsumptionWhere } from "./consumption.ts";
 import { PlanLimits } from "./planLimits.ts";
-import { type AccountRef, ownAccountNameOf } from "./providerAccount.ts";
+import { type AccountRef, readOwnAccountName } from "./providerAccount.ts";
 
 // The owner's limits and credits on provider accounts (budget-control, Account budgets and credits). An account budget
 // counts only what Outlore's own turns used on the account, and says so.
@@ -77,7 +77,7 @@ export const readAccountBudgets = Effect.gen(function* () {
   const now = yield* Clock.currentTimeMillis;
   const added = yield* sql<{ harness: HarnessName; id: string; label: string }>`
     SELECT id, harness, label FROM accounts ORDER BY created_at`;
-  const ownLabels = yield* Effect.forEach(harnessNames, (harness) => ownAccountNameOf(harness));
+  const ownLabels = yield* Effect.forEach(harnessNames, (harness) => readOwnAccountName(harness));
   const accounts = harnessNames.flatMap((harness, index) => [
     { accountId: null, harness, label: ownLabels[index] ?? harness },
     ...added

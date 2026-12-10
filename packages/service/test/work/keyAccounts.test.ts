@@ -4,7 +4,14 @@ import { Effect, Redacted } from "effect";
 import { fakeHarnessToolsLayer } from "../../src/harness/index.ts";
 import { Vault, VaultFailure } from "../../src/vault/index.ts";
 import { accountKeyKind, keyConnectorIdOf } from "../../src/work/accountKeys.ts";
-import { addKeyAccount, claudeAccountOf, claudeOf, dropHeldKey, heldKeyOf, inWorld } from "../fixtures/keyAccounts.ts";
+import {
+  addKeyAccount,
+  claudeAccountOf,
+  claudeOf,
+  dropHeldKey,
+  inWorld,
+  readHeldKey,
+} from "../fixtures/keyAccounts.ts";
 import { call } from "../fixtures/service.ts";
 import { distinctiveSecret } from "../fixtures/vault.ts";
 
@@ -86,14 +93,14 @@ describe("API key accounts", () => {
         expect(custody.keys.size).toBe(0);
         expect(claudeOf((yield* call({ _tag: "ListHarnesses" })).harnesses)?.accounts).toHaveLength(1);
         const { id } = yield* addKeyAccount("zai", "Z.ai plan", "  first-key\n");
-        expect((yield* heldKeyOf(id))?.environment.ANTHROPIC_AUTH_TOKEN).toBe("first-key");
+        expect((yield* readHeldKey(id))?.environment.ANTHROPIC_AUTH_TOKEN).toBe("first-key");
         const refused = yield* Effect.flip(
           call({ _tag: "ReplaceAccountKey", accountId: id, key: Redacted.make("   ") }),
         );
         expect(refused.message).toBe("Give the key.");
-        expect((yield* heldKeyOf(id))?.environment.ANTHROPIC_AUTH_TOKEN).toBe("first-key");
+        expect((yield* readHeldKey(id))?.environment.ANTHROPIC_AUTH_TOKEN).toBe("first-key");
         yield* call({ _tag: "ReplaceAccountKey", accountId: id, key: Redacted.make("\tsecond-key ") });
-        expect((yield* heldKeyOf(id))?.environment.ANTHROPIC_AUTH_TOKEN).toBe("second-key");
+        expect((yield* readHeldKey(id))?.environment.ANTHROPIC_AUTH_TOKEN).toBe("second-key");
       }),
     ),
   );
@@ -117,7 +124,7 @@ describe("an API key account the host cannot read or run", () => {
   it.live("reads as signed out, and offers no models, while its key cannot be read", () =>
     inWorld((custody) =>
       Effect.gen(function* () {
-        const { directory, id } = yield* addKeyAccount("zai", "Z.ai plan", "locked-later");
+        const { id } = yield* addKeyAccount("zai", "Z.ai plan", "locked-later");
         // A start of the host: nothing is held, and the Vault cannot answer.
         yield* dropHeldKey(id);
         custody.locked = "The Keychain is locked.";
@@ -160,12 +167,12 @@ describe("removing a key account", () => {
           Effect.succeed(Redacted.value(secret)),
         );
         expect(yield* readKey).toBe("doomed-key");
-        expect(yield* heldKeyOf(id)).not.toBeNull();
+        expect(yield* readHeldKey(id)).not.toBeNull();
         yield* call({ _tag: "RemoveAccount", accountId: id });
         const gone = yield* Effect.flip(readKey);
         expect(gone).toBeInstanceOf(VaultFailure);
         expect(gone).toMatchObject({ kind: "Missing" });
-        expect(yield* heldKeyOf(id)).toBeNull();
+        expect(yield* readHeldKey(id)).toBeNull();
         expect(existsSync(directory)).toBe(false);
       }),
     ),

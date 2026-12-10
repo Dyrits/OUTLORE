@@ -67,7 +67,7 @@ export const claudeAccountOf = (harnesses: ReadonlyArray<HarnessInfo>, label: st
   claudeOf(harnesses)?.accounts.find((candidate) => candidate.label === label);
 
 /** What a turn on the key account launches with, from the keys the running service holds. */
-export const heldKeyOf = (accountId: string) => Effect.map(HeldAccountKeys, (keys) => keys.launchOf(accountId));
+export const readHeldKey = (accountId: string) => Effect.map(HeldAccountKeys, (keys) => keys.launchOf(accountId));
 
 /** Drops the account's held key, as a start of the host would leave it. */
 export const dropHeldKey = (accountId: string) => Effect.map(HeldAccountKeys, (keys) => keys.drop(accountId));

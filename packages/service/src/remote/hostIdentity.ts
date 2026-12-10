@@ -73,7 +73,7 @@ export const hostNameOf = Effect.fnUntraced(function* (record: HostRecord | null
 });
 
 /** The host's name read from the database alone: the owner's choice, else the computer's. */
-export const storedHostNameOf = Effect.gen(function* () {
+export const readStoredHostName = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const [row] = yield* sql<{ hostName: string | null }>`SELECT host_name AS hostName FROM host_identity WHERE id = 1`;
   return row?.hostName ?? (yield* Effect.sync(computerNameOf));

@@ -7,7 +7,6 @@ import { invalid, newId } from "../core/index.ts";
 import type { SignInStatus } from "../harness/index.ts";
 import type { Vault } from "../vault/index.ts";
 import {
-  accountFolderOf,
   accountKeyKind,
   isKeyProvider,
   keyConnectorIdOf,
@@ -19,6 +18,7 @@ import {
 } from "./accountKeys.ts";
 import { AccountsRoot } from "./accountsRoot.ts";
 import { HeldAccountKeys } from "./heldAccountKeys.ts";
+import { accountFolderOf } from "./providerAccount.ts";
 
 // API key account lifecycle and status derivations (provider-accounts): adding, replacing keys, and deriving sign-in and models.
 

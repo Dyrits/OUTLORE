@@ -5,11 +5,11 @@ import type { Connectors } from "../connectors/index.ts";
 import { missionLimitsOf, missionSpendingOf, notFound, spendingColumns } from "../core/index.ts";
 import { harnessFacts } from "../harness/index.ts";
 import { readContextLimit } from "../lore/index.ts";
-import { accountOfThread } from "./budgetScopes.ts";
 import { readThreadConsumption } from "./consumption.ts";
 import { readLatestContextUsed } from "./contextReadings.ts";
 import type { PhoneLink } from "./phoneLink.ts";
 import { PlanLimits } from "./planLimits.ts";
+import { readThreadAccount } from "./providerAccount.ts";
 import { readSentContextSize } from "./startingContextSizing.ts";
 import { readThreadKind } from "./threadKind.ts";
 import { toolListingOf } from "./threadTools.ts";
@@ -59,7 +59,7 @@ const readContextGauge = Effect.fnUntraced(function* (threadId: string, model: s
 
 /** The plan limits of the account the thread runs on, as last reported. */
 const readThreadPlanLimits = Effect.fnUntraced(function* (threadId: string) {
-  const account = yield* accountOfThread(threadId);
+  const account = yield* readThreadAccount(threadId);
   return account === null ? null : yield* (yield* PlanLimits).latest(account);
 });
 

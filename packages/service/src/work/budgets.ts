@@ -2,7 +2,6 @@ import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { newId } from "../core/index.ts";
 import {
-  accountOfThread,
   type BudgetScope,
   isScopeReached,
   reachedScopesOf,
@@ -12,7 +11,7 @@ import {
   threadsWhere,
 } from "./budgetScopes.ts";
 import { haltThreads, holdQuestionHolder, holdThread, isHeldForOf, isRunningOf, releaseThread } from "./lifecycle.ts";
-import { accountLabelOf } from "./providerAccount.ts";
+import { readAccountLabel, readThreadAccount } from "./providerAccount.ts";
 import { readChroniclerPlace } from "./questVisibility.ts";
 
 // Stopping and releasing work at budget limits, and the owner's budget changes (budget-control, Reaching a limit).
@@ -62,7 +61,7 @@ const recordAccountStop = Effect.fnUntraced(function* (
   if (threadIds.length === 0) return;
   const missions = yield* sql<{ missionId: string }>`
       SELECT DISTINCT mission_id AS missionId FROM threads WHERE id IN ${sql.in(threadIds)}`;
-  const text = `Account ${yield* accountLabelOf(scope)} reached its budget: ${yield* reachedTextOfScope(scope)}`;
+  const text = `Account ${yield* readAccountLabel(scope)} reached its budget: ${yield* reachedTextOfScope(scope)}`;
   for (const { missionId } of missions) yield* insertEvent(missionId, text);
 });
 
@@ -107,7 +106,7 @@ export const stopScope = Effect.fnUntraced(function* (scope: BudgetScope, holder
  */
 export const enforceBudgets = Effect.fnUntraced(function* (missionId: string, holderId: string | null) {
   const halted = new Set<string>();
-  const account = holderId === null ? null : yield* accountOfThread(holderId);
+  const account = holderId === null ? null : yield* readThreadAccount(holderId);
   for (const scope of yield* reachedScopesOf(missionId, account))
     for (const id of yield* stopScope(scope, holderId)) halted.add(id);
   return [...halted];
@@ -115,7 +114,7 @@ export const enforceBudgets = Effect.fnUntraced(function* (missionId: string, ho
 
 /** A thread about to start a turn under a reached budget waits in Attention instead. Callers run it in a transaction. */
 export const holdIfReached = Effect.fnUntraced(function* (threadId: string, missionId: string) {
-  const scopes = yield* reachedScopesOf(missionId, yield* accountOfThread(threadId));
+  const scopes = yield* reachedScopesOf(missionId, yield* readThreadAccount(threadId));
   if (scopes.length === 0) return false;
   for (const scope of scopes) yield* ensureStop(scope, threadId);
   yield* holdThread(threadId, "Budget");
@@ -139,7 +138,7 @@ export const releaseBudgets = Effect.gen(function* () {
     SELECT id, mission_id AS missionId FROM threads WHERE ${isHeldForOf(sql, "Budget", "threads")}`;
   const released: Array<string> = [];
   for (const thread of held) {
-    const reached = yield* reachedScopesOf(thread.missionId, yield* accountOfThread(thread.id));
+    const reached = yield* reachedScopesOf(thread.missionId, yield* readThreadAccount(thread.id));
     if (reached.length > 0) {
       // Still held by another budget: make sure its question is open.
       for (const scope of reached) yield* ensureStop(scope, thread.id);

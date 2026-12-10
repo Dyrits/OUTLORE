@@ -158,6 +158,7 @@ export const makeClaudeHarness = Effect.fnUntraced(function* (options: ClaudeOpt
   const reports = new Map<string, PlanLimitsReport>();
   const probed = new Set<string>();
   const adapter = yield* makeHarnessProcesses(claudeProtocolOf(options, reports), options);
+  // Never given a key account's folder: a probe is a real turn, billed to the key with it and unsigned without it (work/planLimits.ts skips them).
   const readPlanLimits = (_harness: unknown, configDirectory: string | null) => {
     const key = configDirectory ?? "";
     const known = reports.get(key);

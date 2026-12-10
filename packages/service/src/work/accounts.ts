@@ -13,7 +13,6 @@ import {
 import type { Vault } from "../vault/index.ts";
 import {
   type AccountRow,
-  accountFolderOf,
   isKeyProvider,
   keyConnectorIdOf,
   loadAccountKeys,
@@ -23,7 +22,7 @@ import {
 import { AccountsRoot } from "./accountsRoot.ts";
 import { HeldAccountKeys } from "./heldAccountKeys.ts";
 import { keyAccountModelsOf, keySignInOf } from "./keyAccounts.ts";
-import { configDirectoryOf, ownAccountNameOf } from "./providerAccount.ts";
+import { accountFolderOf, configDirectoryOf, readOwnAccountName } from "./providerAccount.ts";
 import { isNotBeingDeletedOf, isQuestStandingOf } from "./questVisibility.ts";
 import type { TerminalScope } from "./terminalHost.ts";
 import type { ConversationTerminals } from "./terminalSessions.ts";
@@ -38,7 +37,7 @@ const readHarness = Effect.fnUntraced(function* (harness: HarnessName, rows: Rea
   const accountsRoot = yield* AccountsRoot;
   const installation = yield* tools.inspect(harness);
   const heldKeys = yield* HeldAccountKeys;
-  const ownLabel = yield* ownAccountNameOf(harness);
+  const ownLabel = yield* readOwnAccountName(harness);
   const listed = [
     { configDirectory: null, id: null, keyProvider: null, label: ownLabel },
     ...rows
@@ -58,7 +57,9 @@ const readHarness = Effect.fnUntraced(function* (harness: HarnessName, rows: Rea
         ? Effect.succeed({ detail: null, signIn: "Unknown" } satisfies SignInStatus)
         : account.keyProvider !== null
           ? // A key account is signed in while its key is held; the harness's own status command knows nothing of it.
-            Effect.succeed(keySignInOf(account.keyProvider.name, heldKeys.launchOf(account.id ?? "") !== null))
+            Effect.succeed(
+              keySignInOf(account.keyProvider.name, account.id !== null && heldKeys.launchOf(account.id) !== null),
+            )
           : tools.readSignIn(harness, account.configDirectory)
       ).pipe(
         Effect.map((status): AccountStatus & { configDirectory: string | null } => ({

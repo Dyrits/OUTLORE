@@ -3,7 +3,7 @@ import { keyProviders } from "@outlore/contracts";
 import { Effect, Redacted } from "effect";
 import { Vault } from "../../src/vault/index.ts";
 import { accountKeyKind, keyConnectorIdOf } from "../../src/work/accountKeys.ts";
-import { addKeyAccount, claudeOf, heldKeyOf, inWorld, withHarnessAnswers } from "../fixtures/keyAccounts.ts";
+import { addKeyAccount, claudeOf, inWorld, readHeldKey, withHarnessAnswers } from "../fixtures/keyAccounts.ts";
 import { call } from "../fixtures/service.ts";
 import { fakeCustody } from "../fixtures/vault.ts";
 
@@ -53,7 +53,7 @@ describe("the Vault's states when a key is added or replaced", () => {
           claudeOf(listed.harnesses)?.accounts[0]?.label,
           "Z.ai plan",
         ]);
-        expect((yield* heldKeyOf(id))?.environment.ANTHROPIC_AUTH_TOKEN).toBe("first-key");
+        expect((yield* readHeldKey(id))?.environment.ANTHROPIC_AUTH_TOKEN).toBe("first-key");
       }),
     ),
   );
@@ -62,9 +62,9 @@ describe("the Vault's states when a key is added or replaced", () => {
     inWorld(() =>
       Effect.gen(function* () {
         const { id } = yield* addKeyAccount("zai", "Z.ai plan", "first-key");
-        expect((yield* heldKeyOf(id))?.environment.ANTHROPIC_AUTH_TOKEN).toBe("first-key");
+        expect((yield* readHeldKey(id))?.environment.ANTHROPIC_AUTH_TOKEN).toBe("first-key");
         const replaced = yield* call({ _tag: "ReplaceAccountKey", accountId: id, key: Redacted.make("second-key") });
-        expect((yield* heldKeyOf(id))?.environment).toMatchObject({
+        expect((yield* readHeldKey(id))?.environment).toMatchObject({
           ANTHROPIC_AUTH_TOKEN: "second-key",
           ANTHROPIC_BASE_URL: keyProviders.zai.baseUrl,
         });
