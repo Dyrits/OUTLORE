@@ -1,5 +1,5 @@
 import { defaultRealmId, type MissionId, type RealmId, type ThreadId } from "@outlore/contracts";
-import type { Location, NavigationEvent } from "./location";
+import { type Location, type NavigationEvent, showQuestItself } from "./location";
 import type { OutpostListing } from "./questTree";
 
 // What the phone's bar remembers (CHG-0773): the outpost, quest and errand the owner chose. The bar shows the Quests tab
@@ -163,7 +163,7 @@ export const tappedTabOf = (
   if (tab === "outposts" && selection.outpost !== null)
     return { event: { listing: listingOfOutpost(selection.outpost), type: "channel" }, kind: "navigate" };
   if (tab === "quests" && selection.quest !== null)
-    return { event: { id: null, missionId: selection.quest, type: "thread" }, kind: "navigate" };
+    return { event: showQuestItself(selection.quest), kind: "navigate" };
   if (tab === "errands" && selection.quest !== null && selection.errand !== null)
     return { event: { id: selection.errand, missionId: selection.quest, type: "thread" }, kind: "navigate" };
   return { choice: heldChoiceOf(tab, selection), kind: "choose" };
@@ -192,6 +192,6 @@ export type Choice =
 export const chosenEventOf = (choice: Choice, selection: PhoneSelection): NavigationEvent | null => {
   if (choice.kind === "outpost") return { listing: listingOfOutpost(choice.outpost), type: "channel" };
   // A quest opens as its own thread, so choosing the one on show keeps its conversation as it is.
-  if (choice.kind === "quest") return { id: null, missionId: choice.id, type: "thread" };
+  if (choice.kind === "quest") return showQuestItself(choice.id);
   return selection.quest === null ? null : { id: choice.id, missionId: selection.quest, type: "thread" };
 };

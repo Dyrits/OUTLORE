@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ServiceClient } from "../foundation/client";
 import { allMissions } from "../foundation/queries";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import type { Location, NavigationEvent } from "./location";
+import { type Location, type NavigationEvent, showQuestItself } from "./location";
 import { errandChoicesOf, outpostChoicesOf, questChoicesOf } from "./phoneChoices";
 import {
   type Choice,
@@ -83,7 +83,7 @@ export function usePhoneChooser({
   const quest = useStartQuest(
     client,
     selection.outpost?.id == null ? null : WorkspaceId.make(selection.outpost.id),
-    (missionId) => dispatch({ id: null, missionId, type: "thread" }),
+    (missionId) => dispatch(showQuestItself(missionId)),
   );
   // The sheet's first row makes an outpost, a quest in the chosen outpost, or an errand of the chosen quest.
   const create = () => {
@@ -93,7 +93,7 @@ export function usePhoneChooser({
     } else if (chooser === "quest") void quest.start();
     else if (selection.quest !== null) {
       setChooser(null);
-      dispatch({ id: null, missionId: selection.quest, type: "thread" });
+      dispatch(showQuestItself(selection.quest));
       dispatch({ isOpen: true, type: "errandStarter" });
     }
   };
