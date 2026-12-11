@@ -27,7 +27,7 @@ const dataOf = (props: Record<string, unknown>) =>
     Object.entries(props)
       .filter(([key, value]) => !["children", "client", "chrome"].includes(key) && typeof value !== "function")
       .filter(([key]) => !["questTabMemory", "tabMemory"].includes(key))
-      .sort(([a], [b]) => a.localeCompare(b)),
+      .sort(([current], [next]) => current.localeCompare(next)),
   );
 
 const describeScreen = ({ name, props }: Shown, extra: Record<string, unknown>) =>

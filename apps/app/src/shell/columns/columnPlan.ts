@@ -1,5 +1,6 @@
-// The column plan of the wide window: which columns show, how wide each is, and whether the sidebar is docked. It is the one
-// place that holds the width table of the specification (CHG-0954, revised for folding in CHG-0955). Nothing draws it yet.
+// The column plan of the wide window: which columns show, how wide each is, and whether the sidebar is docked. It holds
+// the width table of the specification (CHG-0954, revised for folding in CHG-0955); the widths at which the window changes
+// shape are in foundation/windowWidths.ts.
 
 import { dockFrom, tripleFrom } from "../../foundation/windowWidths";
 import { type ColumnShares, sharesOf, shownWeightsOf } from "./columnShares";

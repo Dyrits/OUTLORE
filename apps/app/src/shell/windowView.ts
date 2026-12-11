@@ -11,9 +11,11 @@ export const channelOf = (id: string | null | undefined, name: string | null | u
   name: name ?? "Borderlands",
 });
 
+const errandsRequestOf = ({ listRequest }: Location) => (listRequest?.tab === "errands" ? listRequest : null);
+
 const questOf = (location: Location, openMission: MissionId) => ({
   errandOpenCount: location.errandOpenCount,
-  errandsRequest: location.listRequest?.tab === "errands" ? location.listRequest : null,
+  errandsRequest: errandsRequestOf(location),
   openCount: location.openCount,
   openMission,
   openThread: location.openThread,
@@ -38,7 +40,7 @@ export const windowViewOf = (location: Location) => {
             questsRequest: channel.listRequest?.tab === "quests" ? channel.listRequest : null,
           },
     channelRequest: location.channelRequest,
-    errandsRequest: location.listRequest?.tab === "errands" ? location.listRequest : null,
+    errandsRequest: errandsRequestOf(location),
     isErrandStarterOpen: location.isErrandStarterOpen,
     isPermissionsOpen: location.isPermissionsOpen,
     listedOutpost: location.listedOutpost,

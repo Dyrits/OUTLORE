@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { narrowLayersOf, wideLayersOf } from "../../src/shell/windowLayers";
 import { windowViewOf } from "../../src/shell/windowView";
-import { locations } from "./windowScreenHarness";
+import { locations } from "../fixtures/windowLocations";
 
 const viewAt = (name: string) => {
   const location = locations[name];
@@ -22,7 +22,7 @@ describe("the wide window's layers", () => {
     ["inbox", null, "Inbox"],
     ["inboxForm", null, "RitualForm"],
     ["workshopFromHome", null, "Settings"],
-  ])("at %s", (name, columns, cover) => {
+  ])("draws the layers of %s", (name, columns, cover) => {
     expect(wideLayersOf(viewAt(name))).toEqual({ columns, cover });
   });
 });
@@ -40,7 +40,7 @@ describe("the narrow window's layers", () => {
     ["starterNoQuest", null, null, "Home", false],
     ["questWorkshop", null, null, "Settings", false],
     ["inbox", null, null, "Inbox", false],
-  ])("at %s", (name, channel, quest, cover, isErrandStarterShown) => {
+  ])("draws the layers of %s", (name, channel, quest, cover, isErrandStarterShown) => {
     expect(narrowLayersOf(viewAt(name))).toEqual({ channel, cover, isErrandStarterShown, quest });
   });
 });

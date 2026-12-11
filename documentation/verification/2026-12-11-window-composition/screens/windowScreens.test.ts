@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { lastProps, mountLog, probeMode, standingScreens } from "../fixtures/screenProbes";
 import { createStandInRoot, type StandInRoot } from "../fixtures/standInRoot";
-import { quest, screenOf } from "./windowScreenHarness";
+import { quest } from "../fixtures/windowLocations";
+import { screenOf } from "./windowScreenHarness";
 
 const roots: StandInRoot[] = [];
 

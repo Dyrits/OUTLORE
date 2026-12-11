@@ -36,20 +36,24 @@ const withoutBar: PhoneShell = { hasBar: false, isClearOfBar: false, tab: null, 
 /** What closes one layer over the narrow window's content: a navigation event, or closing the quest panel. */
 export type PhoneCover = NavigationEvent | { type: "closeDetails" };
 
-/** The layers over the narrow window's content, topmost first: whether one is up, how it closes, and whether it hides the bar. */
+/** The layers over the narrow window's content, topmost first: whether one is up, how it closes, and whether it should hide the bar. */
 const covers: ReadonlyArray<{
   close: PhoneCover;
-  hidesBar: boolean;
+  shouldHideBar: boolean;
   isUp: (location: Location, isDetailsOpen: boolean) => boolean;
 }> = [
-  { close: { target: null, type: "ritualForm" }, hidesBar: true, isUp: ({ ritualForm }) => ritualForm !== null },
-  { close: { isOpen: false, type: "errandStarter" }, hidesBar: true, isUp: (location) => location.isErrandStarterOpen },
+  { close: { target: null, type: "ritualForm" }, isUp: ({ ritualForm }) => ritualForm !== null, shouldHideBar: true },
+  {
+    close: { isOpen: false, type: "errandStarter" },
+    isUp: (location) => location.isErrandStarterOpen,
+    shouldHideBar: true,
+  },
   {
     close: { isOpen: false, type: "chroniclerBudget" },
-    hidesBar: false,
     isUp: (location) => location.isChroniclerBudgetOpen,
+    shouldHideBar: false,
   },
-  { close: { type: "closeDetails" }, hidesBar: true, isUp: (_, isDetailsOpen) => isDetailsOpen },
+  { close: { type: "closeDetails" }, isUp: (_, isDetailsOpen) => isDetailsOpen, shouldHideBar: true },
 ];
 
 const coversUpOf = (location: Location, isDetailsOpen: boolean) =>
@@ -62,7 +66,7 @@ const coversUpOf = (location: Location, isDetailsOpen: boolean) =>
  */
 export const barCoversOf = (location: Location, isDetailsOpen: boolean): ReadonlyArray<PhoneCover> =>
   coversUpOf(location, isDetailsOpen)
-    .filter((cover) => cover.hidesBar)
+    .filter((cover) => cover.shouldHideBar)
     .map((cover) => cover.close);
 
 /** Says what the narrow window shows: whether the bar does, the lit tab, and the top bar's title. `showsDetails` is whether the quest's side panel takes the content's place. */
