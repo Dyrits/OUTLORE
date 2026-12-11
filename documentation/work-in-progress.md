@@ -1,6 +1,10 @@
 # Work in progress
 
-## Architecture audit of 2026-12-09, batch 5 of 9 (0.3.1-Experimental) · 2026-12-11 · Built, tested and reviewed; in review as its own pull request
+## Architecture audit of 2026-12-09, batch 6 of 9 (0.3.1-Experimental) · 2026-12-11 · Built, tested and reviewed; in review as its own pull request
+
+CHG-1011, CHG-1012: both windows keep a quest's errand by one rule (the owner chose the phone's: going back to the quest forgets the errand), and a quest is started and opened through one path ([proof](verification/2026-12-11-view-memory.md), proven by tests, live app not run). Candidate 13's drilled callbacks are left as they were. Starting revision `fa29163b` (batch 5's merge, pull request 43).
+
+## Architecture audit of 2026-12-09, batch 5 of 9 (0.3.1-Experimental) · 2026-12-11 · Merged into `main` as pull request 43
 
 CHG-1009, CHG-1010: the window's layers are decided in one place, and the sidebar's stance and window widths have one place each ([proof](verification/2026-12-11-window-composition.md), proven by tests, live app not run). Starting revision `8b4c873a` (batch 4's merge, pull request 42).
 
