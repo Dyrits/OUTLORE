@@ -1,7 +1,9 @@
-import { type MissionId, ThreadId, type ThreadSummary } from "@outlore/contracts";
+import type { MissionId, ThreadId, ThreadSummary } from "@outlore/contracts";
 import { type Dispatch, useEffect, useRef } from "react";
+import { errandsKeptOf, restoredErrandOf } from "./errandMemory";
 import type { Location, NavigationEvent } from "./location";
-import { loadOutpostView, type Place, recordRecentQuest, saveOutpostView } from "./outpostViews";
+import { loadOutpostView, type Place, saveOutpostView } from "./outpostViews";
+import { useRecentQuestRecord } from "./useRecentQuestRecord";
 
 /** The quest detail the phone reads while a quest is open, naming the threads it lists. */
 export type PhoneQuestDetail = {
@@ -57,9 +59,6 @@ export function usePhoneViews({
   const steppedRef = useRef<{ missionId: MissionId; openCount: number } | null>(null);
   // The shown thread already kept for the quest, so a rerender or a refetch never records it twice.
   const recordedRef = useRef<string | null>(null);
-  // The open already on the host's list of recently opened quests, which Quick open lists.
-  const openedRef = useRef<{ missionId: MissionId; openCount: number } | null>(null);
-
   // A quest opens on the errand its owner last opened in it on this device; a thread the owner chose keeps its place.
   useEffect(() => {
     if (openMission === null) {
@@ -79,13 +78,11 @@ export function usePhoneViews({
     // Without a place nothing is decided yet: the listing's arrival retries the restore.
     if (place === null) return;
     steppedRef.current = { missionId: openMission, openCount };
-    const errand = loadOutpostView(place).errandByQuest[`${openMission}`];
-    if (errand === undefined) return;
-    // An archived errand is still listed, and was put away: the quest itself opens instead.
-    if (!detail.threads.some((thread) => `${thread.id}` === errand && thread.isArchived !== true)) return;
+    const errand = restoredErrandOf(loadOutpostView(place), openMission, detail.threads);
+    if (errand === null) return;
     // The quest itself only stands in until the restored errand lands, so it is never recorded over it.
     recordedRef.current = `${place.outpostId}:${openMission}:${detail.mission.topThreadId}`;
-    dispatch({ id: ThreadId.make(errand), missionId: openMission, type: "thread" });
+    dispatch({ id: errand, missionId: openMission, type: "thread" });
   }, [detail, dispatch, hostKey, missions, openCount, openMission, openThread, realmId]);
 
   // The errand on show is kept for the quest in its Outpost's view, and the quest itself removes it.
@@ -105,18 +102,9 @@ export function usePhoneViews({
     const earlier = view.errandByQuest;
     const kept = Object.hasOwn(earlier, questKey) ? earlier[questKey] : null;
     if (isQuestItself ? kept === null : kept === `${shown}`) return;
-    const errandByQuest = isQuestItself
-      ? Object.fromEntries(Object.entries(earlier).filter(([key]) => key !== questKey))
-      : { ...earlier, [questKey]: `${shown}` };
+    const errandByQuest = errandsKeptOf(earlier, questKey, isQuestItself ? null : `${shown}`);
     saveOutpostView(place, { ...view, errandByQuest });
   }, [detail, hostKey, missions, openMission, openThread, realmId]);
 
-  // Each quest the phone opens goes on the host's list of recently opened quests, which Quick open lists.
-  useEffect(() => {
-    if (openMission === null) return;
-    const opened = openedRef.current;
-    if (opened !== null && opened.missionId === openMission && opened.openCount === openCount) return;
-    openedRef.current = { missionId: openMission, openCount };
-    recordRecentQuest(hostKey, `${openMission}`);
-  }, [hostKey, openCount, openMission]);
+  useRecentQuestRecord(hostKey, openMission, openCount);
 }

@@ -9,7 +9,6 @@ export {
   isPressWaitingOf,
   openedColumnsOf,
   questTabOf,
-  restoredErrandOf,
   restoredQuestOf,
   savedViewOf,
   viewToSaveOf,

@@ -1,8 +1,9 @@
 import { MissionId, type MissionSummary, ThreadId, type ThreadSummary } from "@outlore/contracts";
 import { act, createElement, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import type { ColumnMemoryInput } from "../../src/shell/columns/columnMemoryInput";
 import { type ColumnState, initialColumnState } from "../../src/shell/columns/columnState";
-import { type ColumnMemoryInput, useColumnMemory } from "../../src/shell/columns/useColumnMemory";
+import { useColumnMemory } from "../../src/shell/columns/useColumnMemory";
 import type { ChannelRequest } from "../../src/shell/location";
 import {
   createMemoryViewStorage,
@@ -178,6 +179,35 @@ describe("the columns' memory across a restart and an opening", () => {
     expect(seen.columns.isErrandPanelOpen).toBe(false);
     await show({ ...inErrand, errandOpenCount: 1 });
     expect(seen.columns.isErrandPanelOpen).toBe(true);
+    root.unmount();
+  });
+
+  it("forgets a quest's errand once the owner goes back to the quest's list", async () => {
+    const { root, show } = mount();
+    const inErrand = { ...closedWindow, errandOpenCount: 1, missionId: calm, openCount: 1, openThread: errandOne };
+    await show(inErrand);
+    expect(loadOutpostView(place).errandByQuest).toEqual({ calm: "errand-one" });
+    await show({ ...inErrand, openThread: null });
+    expect(loadOutpostView(place).errandByQuest).toEqual({});
+    root.unmount();
+  });
+
+  it("keeps a quest's errand when the quest is opened again, and reopens it", async () => {
+    const { root, seen, show } = mount();
+    const threads = [{ id: errandOne, isArchived: false } as ThreadSummary];
+    const inErrand = { ...closedWindow, missionId: calm, openCount: 1, openThread: errandOne, threads };
+    await show(inErrand);
+    await show({ ...inErrand, openCount: 2, openThread: null });
+    expect(seen.errands).toEqual([errandOne]);
+    expect(loadOutpostView(place).errandByQuest).toEqual({ calm: "errand-one" });
+    root.unmount();
+  });
+
+  it("keeps a quest's errand while the quest's read has not arrived", async () => {
+    const { root, show } = mount();
+    saveOutpostView(place, { ...defaultOutpostView, errandByQuest: { calm: "errand-one" } });
+    await show({ ...closedWindow, missionId: calm, openCount: 1 });
+    expect(loadOutpostView(place).errandByQuest).toEqual({ calm: "errand-one" });
     root.unmount();
   });
 
