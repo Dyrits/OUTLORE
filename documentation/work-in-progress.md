@@ -1,5 +1,9 @@
 # Work in progress
 
+## Architecture audit of 2026-12-09, batch 4 of 9 (0.3.1-Experimental) · 2026-12-10 · Built, tested and reviewed on `worktree/arch-b4`; pushed once batch 3 is merged
+
+CHG-1007, CHG-1008: one scope for what waits on the owner, and no ring between service folders; erasing a Realm now also erases its deleted lore's history ([proof](verification/2026-12-10-waiting-and-folders.md), proven by tests, live app not run). Stacked on batch 3.
+
 ## Architecture audit of 2026-12-09, batch 3 of 9 (0.3.1-Experimental) · 2026-12-10 · Built, tested and reviewed; in review as its own pull request
 
 CHG-1006: provider accounts have one module, and the running service holds key environments in place of a process-wide map ([proof](verification/2026-12-10-provider-account.md), proven by tests, live app not run). Starting revision `babb897f` (batch 2's tip, merged as pull request 40).
