@@ -24,7 +24,7 @@ screens
 # Writes down everything the window draws, with the sources as they stand.
 trace() {
   cp "$proof/windowTrace.test.ts" apps/app/test/shell/zzWindowTrace.test.ts
-  TRACE_OUT="$1" bunx vitest run apps/app/test/shell/zzWindowTrace.test.ts --retry=0 2>&1 | grep -E "^ +Tests "
+  TRACE_OUT="$1" bun run test apps/app/test/shell/zzWindowTrace.test.ts --retry=0 2>&1 | grep -E "^ +Tests "
   rm apps/app/test/shell/zzWindowTrace.test.ts
 }
 echo "== what the window draws, after and before"
@@ -36,17 +36,41 @@ git restore -q --source=HEAD --staged --worktree apps/app
 wc -l < "$traces/after.txt"
 if cmp -s "$traces/before.txt" "$traces/after.txt"; then echo "identical"; else echo "different: $traces"; fi
 echo "== screen tests on the end state"
-bunx vitest run apps/app/test/shell/windowScreens.test.ts --retry=0 2>&1 | grep -E "^ +Tests "
+bun run test apps/app/test/shell/windowScreens.test.ts --retry=0 2>&1 | grep -E "^ +Tests "
 without_screens
 
 mutate="$proof/mutate.py"
+report=$(mktemp)
+trap 'rm -f "$report"' EXIT
+# The app's tests as the repository runs them; a suite that fails to load, or an unhandled error, would count as a
+# breakage noticed without being one.
+app_tests() {
+  rm -f "$report"
+  output=$(bun run test apps/app --retry=0 --reporter=default --reporter=json --outputFile="$report" 2>&1)
+  tests=$(printf '%s\n' "$output" | grep -E "^ +Tests ")
+  errors=$(printf '%s\n' "$output" | grep -E "^ +Errors ")
+  if [ -z "$tests" ] || [ -n "$errors" ] || ! python3 -c '
+import json, sys
+data = json.load(open(sys.argv[1]))
+load_failures = [
+    r["name"] for r in data.get("testResults", [])
+    if r.get("status") == "failed" and not any(a.get("status") == "failed" for a in r.get("assertionResults", []))
+]
+if load_failures:
+    sys.exit(f"suite load failure(s): {load_failures}")
+' "$report"; then
+    printf '\n%s\n' "$output" >&2
+    exit 1
+  fi
+  printf '%s\n' "$tests"
+}
 names=$(python3 "$mutate" check) || exit 1
 for mutation in $names; do
   python3 "$mutate" "$mutation" || exit 1
   echo "== $mutation, repository tests, then with the screen tests"
-  bunx vitest run apps/app --retry=0 2>&1 | grep -E "^ +Tests "
+  app_tests
   screens
-  bunx vitest run apps/app --retry=0 2>&1 | grep -E "^ +Tests "
+  app_tests
   without_screens
   git checkout -q -- apps/app/src
 done

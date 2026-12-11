@@ -4,7 +4,7 @@
 
 - **Date:** 2026-12-11
 - **Starting commit:** `a811a3dd` (batch 4's tip)
-- **End state:** the commit that adds this record, on `worktree/arch-b5`
+- **End state:** the commit that last changes this record
 - **Agreement:** CHG-1009, CHG-1010; candidates 5 and 6 of the [architecture audit](../architecture-audit/architecture-audit-2026-12-09-1619.html)
 - **Environment:** macOS (Darwin 25.6.0), the app's tests; screens are rendered in tests with their parts replaced by probes
 - **Overall verdict:** proven by tests. The live app was not run.
@@ -57,7 +57,7 @@ Each claim is shown able to fail by a mutation of the end state. The counts are 
 From the repository root:
 
 ```sh
-git worktree add --detach .worktrees/batch-5-proof worktree/arch-b5
+git worktree add --detach .worktrees/batch-5-proof HEAD
 cd .worktrees/batch-5-proof
 sh .agents/worktree-setup.sh
 sh documentation/verification/2026-12-11-window-composition/reproduce.sh
