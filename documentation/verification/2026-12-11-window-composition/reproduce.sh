@@ -10,6 +10,17 @@ bun run typecheck 2>&1 | grep -c "error TS"
 bunx biome check . 2>&1 | grep "^Found"
 bun run test 2>&1 | grep -E "^ +(Test Files|Tests) "
 
+# The screen tests and the trace replace modules to see what mounts, so they are kept here and copied in to run.
+screens() {
+  cp "$proof/screens/screenProbes.ts" apps/app/test/fixtures/screenProbes.ts
+  cp "$proof/screens/windowScreenHarness.ts" apps/app/test/shell/windowScreenHarness.ts
+  cp "$proof/screens/windowScreens.test.ts" apps/app/test/shell/windowScreens.test.ts
+}
+without_screens() {
+  rm apps/app/test/fixtures/screenProbes.ts apps/app/test/shell/windowScreenHarness.ts apps/app/test/shell/windowScreens.test.ts
+}
+screens
+
 # Writes down everything the window draws, with the sources as they stand.
 trace() {
   cp "$proof/windowTrace.test.ts" apps/app/test/shell/zzWindowTrace.test.ts
@@ -24,12 +35,18 @@ trace "$traces/before.txt"
 git restore -q --source=HEAD --staged --worktree apps/app
 wc -l < "$traces/after.txt"
 if cmp -s "$traces/before.txt" "$traces/after.txt"; then echo "identical"; else echo "different: $traces"; fi
+echo "== screen tests on the end state"
+bunx vitest run apps/app/test/shell/windowScreens.test.ts --retry=0 2>&1 | grep -E "^ +Tests "
+without_screens
 
 mutate="$proof/mutate.py"
 names=$(python3 "$mutate" check) || exit 1
 for mutation in $names; do
   python3 "$mutate" "$mutation" || exit 1
-  printf '== %s: ' "$mutation"
+  echo "== $mutation, repository tests, then with the screen tests"
   bunx vitest run apps/app --retry=0 2>&1 | grep -E "^ +Tests "
+  screens
+  bunx vitest run apps/app --retry=0 2>&1 | grep -E "^ +Tests "
+  without_screens
   git checkout -q -- apps/app/src
 done
