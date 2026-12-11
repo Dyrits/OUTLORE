@@ -15,8 +15,8 @@ import {
   realmPlacementOf,
   useOpenInStartingRealm,
   useRealms,
-  useStartEmptyQuest,
 } from "../realms";
+import { useStartAndOpenQuest } from "../shell/useStartAndOpenQuest";
 import { Composer } from "../ui/controls";
 import { ChannelHeader, ChroniclerHeader, OutpostNote } from "./chroniclerHeader";
 import { useChroniclerStyles } from "./chroniclerStyles";
@@ -64,7 +64,7 @@ export function ChroniclerChat({
   const styles = useStyles();
   const local = useChroniclerStyles();
   const realms = useRealms();
-  const startEmptyQuest = useStartEmptyQuest(client);
+  const { startAndOpen } = useStartAndOpenQuest(client);
   const openInStartingRealm = useOpenInStartingRealm();
   const { data: known } = useServiceQuery(client, allMissions);
   const outposts = known?.workspaces ?? [];
@@ -185,8 +185,7 @@ export function ChroniclerChat({
           onBack={onBack}
           onNewQuest={() => {
             if (channel === undefined) return;
-            const creation = startEmptyQuest(channel.id);
-            void act(openInStartingRealm(creation, (started) => onOpenMission(started.missionId)));
+            void act(startAndOpen(channel.id, { open: onOpenMission }));
           }}
           onResume={() => void act(client.request({ _tag: "ResumeThread", threadId: thread.id }))}
         />

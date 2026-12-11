@@ -4,7 +4,7 @@ import { Platform } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { listedMissions } from "../foundation/queries";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { useOpenInStartingRealm, useRealms, useStartEmptyQuest } from "../realms";
+import { useRealms } from "../realms";
 import { runDesktopQuickOpen } from "./desktopQuickOpenRunners";
 import type { Location } from "./location";
 import { listRecentQuestIds, recordRecentQuest } from "./outpostViews";
@@ -22,6 +22,7 @@ import {
   shortcutPlatformOf,
 } from "./quickOpen";
 import { usePendingRealmQuest } from "./usePendingRealmQuest";
+import { useStartAndOpenQuest } from "./useStartAndOpenQuest";
 
 // The errand search follows the field with the same delay the Outpost folder picker uses; a stale answer is dropped.
 const searchDelayMs = 180;
@@ -64,8 +65,7 @@ export function DesktopQuickOpen({
 }: DesktopQuickOpenProps) {
   const { activeRealm, activeRealmId, realms, switchRealm } = useRealms();
   const hostKey = activeRealm.hostId;
-  const startEmptyQuest = useStartEmptyQuest(client);
-  const openInStartingRealm = useOpenInStartingRealm();
+  const { startAndOpen } = useStartAndOpenQuest(client);
   const { data } = useServiceQuery(client, isVisible ? listedMissions : null);
   const [query, setQuery] = useState("");
   const [errands, setErrands] = useState<ReadonlyArray<QuickOpenErrandItem>>([]);
@@ -131,16 +131,14 @@ export function DesktopQuickOpen({
   };
 
   const startQuest = (outpostId: string | null) => {
-    const creation = startEmptyQuest(outpostId === null ? null : WorkspaceId.make(outpostId));
-    void openInStartingRealm(
-      creation,
-      (started) => onOpenMission(started.missionId),
-      (reason) => {
+    void startAndOpen(outpostId === null ? null : WorkspaceId.make(outpostId), {
+      open: onOpenMission,
+      refuse: (reason) => {
         // The window is already away; the refusal is shown where the action was chosen.
         setFailure(messageOf(reason));
         onOpen();
       },
-    );
+    });
   };
 
   const run = (command: QuickOpenCommand) => {

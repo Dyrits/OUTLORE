@@ -6,8 +6,8 @@ import { QuestTabButtonContext } from "../foundation/shellContext";
 import { useStyles } from "../foundation/styles";
 import type { useEnding } from "../foundation/useEnding";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { useOpenInStartingRealm, useStartEmptyQuest } from "../realms";
 import { RunNowButton } from "../rituals/ritualCard";
+import { useStartAndOpenQuest } from "../shell/useStartAndOpenQuest";
 import { ArchiveButton } from "../ui/archiveButton";
 import {
   DoneButton,
@@ -122,11 +122,10 @@ export function ThreadPaneHeader({
       style={phoneStyle}
     />
   );
-  const startEmptyQuest = useStartEmptyQuest(client);
-  const openInStartingRealm = useOpenInStartingRealm();
+  const { startAndOpen } = useStartAndOpenQuest(client);
   const startQuest = () => {
-    const creation = startEmptyQuest(detail.mission.workspaceId, detail.mission.realmId);
-    void act(openInStartingRealm(creation, (started) => onOpenMission(started.missionId)));
+    const { realmId, workspaceId } = detail.mission;
+    void act(startAndOpen(workspaceId, { open: onOpenMission, realmId }));
   };
   const hasActions = isOwnQuest || hasErrandActions(detail);
   const windowQuestTab = useContext(QuestTabButtonContext);
