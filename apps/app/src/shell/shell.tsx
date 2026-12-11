@@ -4,15 +4,13 @@ import { pageBackdropOf } from "../foundation/backdrop";
 import { useActiveHost } from "../foundation/hostContext";
 import { useIslandFrame } from "../foundation/islands";
 import { QuestPanelSetter, TopBarShown } from "../foundation/shellContext";
+import { narrowBelow } from "../foundation/windowWidths";
 import { NarrowShell } from "./narrowShell";
 import type { QuickOpenWindowState, ShellProps } from "./shellProps";
 import { useDetailsColumn } from "./useDetailsColumn";
 import { usePageBackdrop } from "./usePageBackdrop";
 import { WideShell } from "./wideShell";
 import { hasConversationPanes } from "./windowView";
-
-/** The window width from which the sidebar shows beside the content; narrower windows keep the screens' own links. */
-const sidebarBreakpoint = 820;
 
 /**
  * The window's frame: on a wide window the sidebar, floating over the panes until the pointer asks for it or docked
@@ -21,7 +19,7 @@ const sidebarBreakpoint = 820;
 export function Shell(props: ShellProps) {
   const { width } = useWindowDimensions();
   const { hostId } = useActiveHost();
-  const hasRail = width >= sidebarBreakpoint;
+  const hasRail = width >= narrowBelow;
   // The Islands layout floats the sidebar, each pane, the content, and the quest panel as panels on a canvas, in any
   // theme (CHG-0672); the narrow window below keeps its flat frame.
   const islands = useIslandFrame();

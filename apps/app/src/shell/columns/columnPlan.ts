@@ -1,6 +1,7 @@
 // The column plan of the wide window: which columns show, how wide each is, and whether the sidebar is docked. It is the one
 // place that holds the width table of the specification (CHG-0954, revised for folding in CHG-0955). Nothing draws it yet.
 
+import { dockFrom, tripleFrom } from "../../foundation/windowWidths";
 import { type ColumnShares, sharesOf, shownWeightsOf } from "./columnShares";
 
 /** The columns of the wide window, from the left: the channel, the quest panel, and the errand panel. */
@@ -12,12 +13,6 @@ export type PanelKind = "quest" | "errand";
 /** The columns the owner can fold. The errand column is not one: folding it closes it (task 60). */
 export type FoldableColumn = "channel" | "quest";
 
-/** Windows narrower than this get the narrow view, which the plan does not answer for. */
-export const narrowBelow = 820;
-/** From this width three columns fit beside each other. */
-export const tripleFrom = 1170;
-/** From this width the sidebar can be docked beside the columns. */
-export const dockFrom = 1400;
 /** The least width of a column, in points. */
 export const minColumnWidth = 380;
 /** The least width of a docked sidebar, in points. */
@@ -95,15 +90,29 @@ const shownOf = (
   return unfolded.filter((kind) => kind !== givesWay);
 };
 
+/** What the room around the columns depends on: the window and the sidebar's choices, never what the columns hold. */
+export type ColumnFrameInput = Pick<
+  ColumnPlanInput,
+  "isSidebarShownDocked" | "islandGap" | "sidebarWidth" | "windowWidth"
+>;
+
+/** The room around the columns: whether the sidebar stands docked beside them, its width, and the gap between panels. */
+export type ColumnFrame = {
+  readonly gap: number;
+  readonly isDocked: boolean;
+  /** The docked sidebar's width; 0 when it is not docked. */
+  readonly sidebarWidth: number;
+};
+
 /** The docked sidebar's width: the owner's, capped so that the slots keep their 380 px, and never under 240 px. */
-const dockedWidthOf = (input: ColumnPlanInput, slots: number): number => {
+const dockedWidthOf = (input: ColumnFrameInput, slots: number): number => {
   const gapsAllowance = input.islandGap === 0 ? 0 : dockedGapCount * minGap;
   const room = input.windowWidth - slots * minColumnWidth - gapsAllowance;
   return Math.max(minDockedSidebarWidth, Math.min(input.sidebarWidth, room));
 };
 
 /** The gap the owner chose, capped by what the slots leave, and never under 4 px. The gap yields before a column does. */
-const gapOf = (input: ColumnPlanInput, dockedWidth: number, slots: number, isDocked: boolean): number => {
+const gapOf = (input: ColumnFrameInput, dockedWidth: number, slots: number, isDocked: boolean): number => {
   if (input.islandGap === 0) return 0;
   const room = input.windowWidth - dockedWidth - slots * minColumnWidth;
   const fitting = Math.floor(room / (slots + 1 + (isDocked ? 1 : 0)));
@@ -127,17 +136,22 @@ const widthsOf = (
   }));
 };
 
+/** The frame around the columns: the sidebar docked from 1400 px when the owner shows it, and the gap between panels. */
+export function columnFrameOf(input: ColumnFrameInput): ColumnFrame {
+  const slots = slotsOf(input.windowWidth);
+  const isDocked = input.windowWidth >= dockFrom && input.isSidebarShownDocked;
+  const sidebarWidth = isDocked ? dockedWidthOf(input, slots) : 0;
+  return { gap: gapOf(input, sidebarWidth, slots, isDocked), isDocked, sidebarWidth };
+}
+
 /**
- * The plan for one window: the sidebar docked from 1400 px when the owner shows it, the columns that show with their
- * widths, the gap between them, and the columns that are on but away. The caller does not ask below 820 px.
+ * The plan for one window: the frame around the columns, the columns that show with their widths, and the columns that
+ * are on but away. The caller does not ask in a narrow window.
  */
 export function columnPlanOf(input: ColumnPlanInput): ColumnPlan {
   const present = presentColumnsOf(input);
-  const slots = slotsOf(input.windowWidth);
-  const shown = shownOf(input, present, slots);
-  const isDocked = input.windowWidth >= dockFrom && input.isSidebarShownDocked;
-  const sidebarWidth = isDocked ? dockedWidthOf(input, slots) : 0;
-  const gap = gapOf(input, sidebarWidth, slots, isDocked);
+  const shown = shownOf(input, present, slotsOf(input.windowWidth));
+  const { gap, isDocked, sidebarWidth } = columnFrameOf(input);
   // The gaps: one before each shown column and one after the last, and one more when the sidebar is docked.
   const gapCount = shown.length + 1 + (isDocked ? 1 : 0);
   return {
@@ -147,39 +161,4 @@ export function columnPlanOf(input: ColumnPlanInput): ColumnPlan {
     sidebar: isDocked ? "docked" : "tucked",
     sidebarWidth,
   };
-}
-
-/** The sidebar answer the wide shell follows while the columns show: where it stands, its width, and the frame's gap. */
-export type ShellSidebar = {
-  readonly gap: number;
-  /** Whether the sidebar stands docked beside the columns; below 1400 px, or hidden or floating, it never does. */
-  readonly isDocked: boolean;
-  /** The docked sidebar's width as the plan returns it; 0 when it is not docked. */
-  readonly sidebarWidth: number;
-};
-
-/**
- * The plan's sidebar answer for the wide shell (task 07): below 1400 px the sidebar is tucked whatever the rail was,
- * and from 1400 px a docked one takes the plan's width while the frame takes the plan's gap. The columns' own state
- * changes neither: the answer depends on the window, the chosen rail width and gap alone, so both panels are asked
- * about as if they were on.
- */
-export function shellSidebarOf(input: {
-  readonly isSidebarShownDocked: boolean;
-  readonly islandGap: number;
-  readonly railWidth: number;
-  readonly windowWidth: number;
-}): ShellSidebar {
-  const plan = columnPlanOf({
-    expanded: null,
-    foldedColumns: [],
-    isErrandPanelOpen: true,
-    islandGap: input.islandGap,
-    isQuestPanelShown: true,
-    isSidebarShownDocked: input.isSidebarShownDocked,
-    lastPanel: "quest",
-    sidebarWidth: input.railWidth,
-    windowWidth: input.windowWidth,
-  });
-  return { gap: plan.gap, isDocked: plan.sidebar === "docked", sidebarWidth: plan.sidebarWidth };
 }

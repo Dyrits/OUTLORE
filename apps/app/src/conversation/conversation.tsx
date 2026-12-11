@@ -5,6 +5,7 @@ import type { ServiceClient } from "../foundation/client";
 import { useHasSidebar, useHasTopBar, useQuestPanel } from "../foundation/shellContext";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { narrowBelow } from "../foundation/windowWidths";
 import { MobileHeader } from "./mobileHeader";
 import { PaneThread } from "./paneThread";
 import { useQuestPages } from "./questPages";
@@ -49,7 +50,7 @@ export function Conversation({
 }) {
   const styles = useStyles();
   const { width } = useWindowDimensions();
-  const isCompact = width < 820;
+  const isCompact = width < narrowBelow;
   // On a narrow window the errands list is folded to one line until it is wanted, so the conversation keeps the room.
   const [isTreeOpen, setIsTreeOpen] = useState(shouldShowErrandsInitially);
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
