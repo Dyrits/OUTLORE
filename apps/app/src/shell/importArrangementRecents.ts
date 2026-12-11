@@ -1,5 +1,6 @@
 import { Option, Predicate, Schema } from "effect";
 import { type DeviceStorage, deviceStorage, readDeviceItem, writeDeviceItem } from "../foundation/deviceStorage";
+import { parsedJsonOf } from "../foundation/storedJson";
 import { mergeLegacyRecentQuests } from "./outpostViews";
 
 // What becomes of the split panes' saved layouts (realm-workspaces, task 13): the layouts are deleted at the first
@@ -35,13 +36,7 @@ const openedTimeOf = (record: { readonly [key: PropertyKey]: unknown }): number 
  * stored text is damaged.
  */
 export const arrangementRecentsOf = (text: string | null): ReadonlyArray<ArrangementRecents> => {
-  if (text === null) return [];
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return [];
-  }
+  const parsed = parsedJsonOf(text);
   if (!Predicate.isObject(parsed) || !Predicate.isObject(parsed.hosts)) return [];
   const hosts: Array<ArrangementRecents> = [];
   for (const [hostKey, quests] of Object.entries(parsed.hosts)) {
