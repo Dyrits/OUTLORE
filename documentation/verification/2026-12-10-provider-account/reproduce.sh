@@ -9,7 +9,7 @@ echo "== process-wide maps left in the harness's key module"
 grep -c "new Map" packages/service/src/harness/accountKeys.ts
 report=$(mktemp)
 trap 'rm -f "$report"' EXIT
-for mutation in key restart unreadable removed probe drop own recovery; do
+for mutation in key restart unreadable removed probe drop own recovery captured unresolved; do
   python3 documentation/verification/2026-12-10-provider-account/mutate.py "$mutation" || exit 1
   printf '== %s: ' "$mutation"
   rm -f "$report"

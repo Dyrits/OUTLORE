@@ -26,6 +26,8 @@ MUTATIONS = {
         "return yield* readStoredHostName;",
     ),
     "recovery": ("work/turnRecovery.ts", "  yield* recoverThreadStates;\n", ""),
+    "captured": ("harness/claude.ts", "request.keyAccount?.readCurrent()?.version", "request.keyAccount?.version"),
+    "unresolved": ("harness/claude.ts", "      resolvedFolder,\n", "      resolvedFolder: cwd,\n"),
 }
 
 name = sys.argv[1]
