@@ -30,6 +30,8 @@ describe("a Companion that cannot answer", () => {
         expect(repliesOf(detail, "claude-opus-5-5")[0]?.text).toBe(
           "Cannot answer: its account is no longer in Outlore",
         );
+        // The one name a removed account goes by, everywhere it is shown.
+        expect(repliesOf(detail, "claude-opus-5-5")[0]?.fromTitle).toBe("Removed account");
         const rows = yield* companionRows;
         expect(yield* turnCountOf(rows[0]?.threadId ?? "")).toBe(0);
         expect(yield* turnCountOf(quest.threadId)).toBe(1);

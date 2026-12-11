@@ -10,11 +10,12 @@ import {
   notFound,
   readGlobalBudget,
 } from "../core/index.ts";
-import { accountLabelOf, type BudgetScope, isScopeReached, scopeOfStop, threadsWhere } from "./budgetScopes.ts";
+import { type BudgetScope, isScopeReached, scopeOfStop, threadsWhere } from "./budgetScopes.ts";
 import { enforceBudgets, insertEvent, insertGlobalEvent, releaseBudgets, stopScope } from "./budgets.ts";
 import { fallBackAtBudget } from "./fallbackChain.ts";
 import { changed } from "./followUps.ts";
 import { haltThreads, isHeldForOf, releaseThread } from "./lifecycle.ts";
+import { readAccountLabel } from "./providerAccount.ts";
 
 // The owner's answers to a budget stop, and the budget changes they make (budget-control, Reaching a limit): carry on, switch to a backup, or raise the limit.
 
@@ -71,7 +72,7 @@ export const switchAtBudget = Effect.fnUntraced(function* (stopId: string) {
   // A held thread is in Attention, which a change of runner refuses: it is released first, and the whole answer is
   // undone when it has no backup to take.
   yield* releaseThread(stop.threadId);
-  const reason = `Account ${yield* accountLabelOf(scope)} reached its budget`;
+  const reason = `Account ${yield* readAccountLabel(scope)} reached its budget`;
   const switched = yield* fallBackAtBudget(stop.threadId, reason);
   if (!switched.followUps.isChanged)
     return yield* invalid("This thread has no backup Companion on another account that can take this message.");

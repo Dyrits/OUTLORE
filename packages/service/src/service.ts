@@ -48,6 +48,7 @@ import {
   connectorAskingLayer,
   connectorNoticesLayer,
   guildmasterReportsLayer,
+  heldAccountKeysLayer,
   hostTerminalHost,
   phoneLinkLayer,
   planLimitsLayer,
@@ -140,6 +141,7 @@ export const serviceLayer = (options: ServiceOptions) => {
     Layer.succeed(ScratchRoot, options.scratchRoot),
     Layer.succeed(HomeFolder, options.homeFolder),
     Layer.succeed(AccountsRoot, options.accountsRoot ?? join(dirname(options.filename), "accounts")),
+    heldAccountKeysLayer,
     Layer.succeed(AttachmentsRoot, attachmentsRoot),
   ).pipe(
     Layer.provideMerge(Layer.effectDiscard(seedBrowsableRoots(options.homeFolder))),

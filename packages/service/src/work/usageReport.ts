@@ -13,7 +13,7 @@ import {
 import { Clock, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, isReportedColumn, knownCostColumn } from "../core/index.ts";
-import { ownAccountLabelOf } from "../remote/index.ts";
+import { readOwnAccountName } from "./providerAccount.ts";
 import { readMessages, readTurnsWithoutUsage } from "./usageGaps.ts";
 import { type AmountRow, amountColumns, amountsOf, compareRows, harnessOf, names, sumAmounts } from "./usageRows.ts";
 import { boundsOf, keyOf, questJoinsOf, type UsageBounds, usageColumns, whereOf } from "./usageScope.ts";
@@ -92,7 +92,7 @@ const readBreakdown = Effect.fnUntraced(function* (scope: Scope, dimension: Usag
     for (const row of rows) {
       if (row.rowName === null && row.rowKey.endsWith("/")) {
         const harness = row.rowKey.slice(0, -1);
-        ownNames.set(harness, yield* ownAccountLabelOf(harness));
+        ownNames.set(harness, yield* readOwnAccountName(harness));
       }
     }
   }

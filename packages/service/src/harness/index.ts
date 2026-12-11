@@ -1,10 +1,4 @@
-export {
-  claudeKeyEnvironmentOf,
-  forgetKeyEnvironment,
-  hasKeyEnvironment,
-  noteKeyReplaced,
-  rememberKeyEnvironment,
-} from "./accountKeys.ts";
+export { claudeKeyEnvironmentOf } from "./accountKeys.ts";
 export {
   type AcpProviderDefinition,
   type AcpProviderLaunch,

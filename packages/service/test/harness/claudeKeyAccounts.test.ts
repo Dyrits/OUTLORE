@@ -1,40 +1,24 @@
+import { mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { type AccountId, keyProviders } from "@outlore/contracts";
 import { Effect, Redacted } from "effect";
-import { forgetKeyEnvironment } from "../../src/harness/index.ts";
-import { AccountsRoot } from "../../src/work/index.ts";
 import { withClaude } from "../fixtures/claude.ts";
+import { dropHeldKey, protectedCustody, startOn } from "../fixtures/keyAccounts.ts";
 import { call, read, sendTo, settle } from "../fixtures/service.ts";
-import { idleWith } from "../fixtures/standIns.ts";
-import { type FakeCustody, fakeCustody } from "../fixtures/vault.ts";
+import { idleWith, linkedFolders, linkInPlace, openQuestionOf } from "../fixtures/standIns.ts";
 
 // API key accounts on Claude Code (provider-accounts, ADR 0029): a turn on a key account runs with the key the Vault
 // holds, only ever with it, and a replaced key reaches the next turn.
 
-/** A key holder no harness's sandbox can read, so the Vault stores a key under any harness report. */
-const protectedCustody = (): FakeCustody => fakeCustody("keyFile", false);
-
-/** Adds a Z.ai key account holding `key` and gives its id and the folder its key environment is held under. */
+/** Adds a Z.ai key account holding `key` and gives its id. */
 const addZai = (key: string) =>
   Effect.gen(function* () {
     const added = yield* call({ _tag: "AddKeyAccount", key: Redacted.make(key), label: "Z.ai plan", provider: "zai" });
     const id = added.harnesses
       .find((harness) => harness.name === "claude")
       ?.accounts.find((account) => account.label === "Z.ai plan")?.id as AccountId;
-    return { directory: join(yield* AccountsRoot, id), id };
-  });
-
-const startOn = (accountId: AccountId, text: string) =>
-  call({
-    _tag: "StartMission",
-    accountId,
-    effort: "low",
-    harness: "claude",
-    model: "glm-5.4",
-    requestId: crypto.randomUUID(),
-    text,
-    workspacePath: null,
+    return { id };
   });
 
 describe("a turn on an API key account", () => {
@@ -43,9 +27,9 @@ describe("a turn on an API key account", () => {
     process.env.STAND_IN_API_KEY_SOURCE = "none";
     const { layer, starts } = withClaude({ keyCustodies: [protectedCustody()] });
     return Effect.gen(function* () {
-      const { directory, id } = yield* addZai("zai-key-one");
+      const { id } = yield* addZai("zai-key-one");
       // A start of the host holds no key environment yet: the turn's start reads the key from the Vault.
-      forgetKeyEnvironment(directory);
+      yield* dropHeldKey(id);
       const started = yield* startOn(id, "Hello");
       const detail = yield* settle(started.missionId, idleWith(1));
       expect(starts()).toHaveLength(1);
@@ -116,13 +100,79 @@ describe("a turn on an API key account", () => {
     }).pipe(Effect.provide(layer));
   });
 
+  const withLinkedScratch = () => {
+    const claude = withClaude({ keyCustodies: [protectedCustody()] });
+    const { elsewhere } = linkedFolders();
+    const target = join(elsewhere, "missions");
+    mkdirSync(target);
+    symlinkSync(target, join(claude.directory, "missions"));
+    return { ...claude, elsewhere, target };
+  };
+
+  it.live("launches with the replacement key when the key is replaced while waiting on folder approval", () => {
+    const { layer, starts } = withLinkedScratch();
+    return Effect.gen(function* () {
+      const { id } = yield* addZai("old-key");
+      const started = yield* startOn(id, "One");
+      const question = yield* openQuestionOf();
+      expect(starts()).toEqual([]);
+      yield* call({ _tag: "ReplaceAccountKey", accountId: id, key: Redacted.make("new-key") });
+      yield* call({ _tag: "AnswerQuestion", answer: "Allow", message: null, questionId: question.id });
+      yield* settle(started.missionId, idleWith(1));
+      expect(starts().map((start) => start.token)).toEqual(["new-key"]);
+      // The pool recorded the new key's version on the launched process, so the next turn reuses it.
+      yield* sendTo(started.threadId, "Two");
+      yield* settle(started.missionId, idleWith(2));
+      expect(starts()).toHaveLength(1);
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.live("restarts in the new folder when the scratch link is retargeted while waiting on folder approval", () => {
+    const { directory, elsewhere, layer, starts, target } = withLinkedScratch();
+    const moved = join(elsewhere, "moved");
+    mkdirSync(moved);
+    return Effect.gen(function* () {
+      const { id } = yield* addZai("old-key");
+      const started = yield* startOn(id, "One");
+      const firstQuestion = yield* openQuestionOf();
+      linkInPlace(join(directory, "missions"), moved);
+      mkdirSync(join(moved, started.missionId), { recursive: true });
+      yield* call({ _tag: "ReplaceAccountKey", accountId: id, key: Redacted.make("new-key") });
+      yield* call({ _tag: "AnswerQuestion", answer: "Allow", message: null, questionId: firstQuestion.id });
+      yield* settle(started.missionId, idleWith(1));
+      expect(starts()).toMatchObject([{ cwd: join(target, started.missionId), token: "new-key" }]);
+      yield* sendTo(started.threadId, "Two");
+      const secondQuestion = yield* openQuestionOf();
+      yield* call({ _tag: "AnswerQuestion", answer: "Allow", message: null, questionId: secondQuestion.id });
+      yield* settle(started.missionId, idleWith(2));
+      expect(starts()).toMatchObject([
+        { cwd: join(target, started.missionId), token: "new-key" },
+        { cwd: join(moved, started.missionId), token: "new-key" },
+      ]);
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.live("starts no Claude Code when the held key is dropped while waiting on folder approval", () => {
+    const { layer, starts } = withLinkedScratch();
+    return Effect.gen(function* () {
+      const { id } = yield* addZai("old-key");
+      const started = yield* startOn(id, "One");
+      const question = yield* openQuestionOf();
+      yield* dropHeldKey(id);
+      yield* call({ _tag: "AnswerQuestion", answer: "Allow", message: null, questionId: question.id });
+      const detail = yield* settle(started.missionId, (current) => current.thread.state === "Failed");
+      expect(detail.thread.failure).toContain("API key");
+      expect(starts()).toEqual([]);
+    }).pipe(Effect.provide(layer));
+  });
+
   it.live("keeps one process while the key is unchanged, across a reload of the key from the Vault", () => {
     const { layer, starts } = withClaude({ keyCustodies: [protectedCustody()] });
     return Effect.gen(function* () {
-      const { directory, id } = yield* addZai("same-key");
+      const { id } = yield* addZai("same-key");
       const started = yield* startOn(id, "One");
       yield* settle(started.missionId, idleWith(1));
-      forgetKeyEnvironment(directory);
+      yield* dropHeldKey(id);
       yield* sendTo(started.threadId, "Two");
       yield* settle(started.missionId, idleWith(2));
       expect(starts()).toHaveLength(1);
@@ -133,8 +183,8 @@ describe("a turn on an API key account", () => {
     const custody = protectedCustody();
     const { layer, starts } = withClaude({ keyCustodies: [custody] });
     return Effect.gen(function* () {
-      const { directory, id } = yield* addZai("locked-key");
-      forgetKeyEnvironment(directory);
+      const { id } = yield* addZai("locked-key");
+      yield* dropHeldKey(id);
       custody.locked = "The Keychain is locked.";
       const started = yield* startOn(id, "Hello");
       const detail = yield* settle(
@@ -161,7 +211,7 @@ describe("a turn on an API key account whose key cannot be read", () => {
     const custody = protectedCustody();
     const { layer, starts } = withClaude({ keyCustodies: [custody] });
     return Effect.gen(function* () {
-      const { directory, id } = yield* addZai("locked-key");
+      const { id } = yield* addZai("locked-key");
       const started = yield* startOn(id, "One");
       yield* settle(started.missionId, idleWith(1));
       yield* call({
@@ -169,7 +219,7 @@ describe("a turn on an API key account whose key cannot be read", () => {
         backups: [{ accountId: null, effort: "low", harness: "claude", model: "opus" }],
         threadId: started.threadId,
       });
-      forgetKeyEnvironment(directory);
+      yield* dropHeldKey(id);
       custody.locked = "The Keychain is locked.";
       yield* sendTo(started.threadId, "Two");
       const detail = yield* settle(

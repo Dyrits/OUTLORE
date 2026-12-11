@@ -2,8 +2,8 @@ import { describe, expect, it } from "@effect/vitest";
 import { type KeyProviderName, keyProviders } from "@outlore/contracts";
 import { Effect } from "effect";
 import type { Harness, PlanLimitsReport } from "../../src/core/index.ts";
-import { claudeKeyEnvironmentOf, forgetKeyEnvironment } from "../../src/harness/index.ts";
-import { addKeyAccount, inWorld, withHarnessAnswers } from "../fixtures/keyAccounts.ts";
+import { claudeKeyEnvironmentOf } from "../../src/harness/index.ts";
+import { addKeyAccount, dropHeldKey, inWorld, withHarnessAnswers } from "../fixtures/keyAccounts.ts";
 import { call } from "../fixtures/service.ts";
 
 // API key accounts (provider-accounts): the environment a key gives Claude Code, and the plan limits a key account never probes.
@@ -46,9 +46,9 @@ describe("the plan limits of a key account", () => {
     return inWorld(
       () =>
         Effect.gen(function* () {
-          const { directory } = yield* addKeyAccount("zai", "Z.ai plan", "probe-key");
+          const { directory, id } = yield* addKeyAccount("zai", "Z.ai plan", "probe-key");
           // A start of the host: the budgets are read before any list has read the key from the Vault.
-          forgetKeyEnvironment(directory);
+          yield* dropHeldKey(id);
           yield* call({ _tag: "ReadAccountBudgets" });
           yield* Effect.sleep("100 millis");
           yield* call({ _tag: "ReadAccountBudgets" });

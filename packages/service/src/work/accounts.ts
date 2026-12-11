@@ -4,18 +4,15 @@ import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, newId, notFound } from "../core/index.ts";
 import {
-  forgetKeyEnvironment,
   HarnessTools,
   harnessLabels,
   harnessNames,
   refusesAddedAccounts,
   type SignInStatus,
 } from "../harness/index.ts";
-import { ownAccountLabelOf } from "../remote/index.ts";
 import type { Vault } from "../vault/index.ts";
 import {
   type AccountRow,
-  accountFolderOf,
   isKeyProvider,
   keyConnectorIdOf,
   loadAccountKeys,
@@ -23,7 +20,9 @@ import {
   trimmedLabel,
 } from "./accountKeys.ts";
 import { AccountsRoot } from "./accountsRoot.ts";
+import { HeldAccountKeys } from "./heldAccountKeys.ts";
 import { keyAccountModelsOf, keySignInOf } from "./keyAccounts.ts";
+import { accountFolderOf, configDirectoryOf, readOwnAccountName } from "./providerAccount.ts";
 import { isNotBeingDeletedOf, isQuestStandingOf } from "./questVisibility.ts";
 import type { TerminalScope } from "./terminalHost.ts";
 import type { ConversationTerminals } from "./terminalSessions.ts";
@@ -32,16 +31,13 @@ import { openCommandTerminal } from "./terminals.ts";
 // Provider accounts (provider-accounts): each harness's own sign-in on this computer, and accounts the owner
 // adds, each with its own folder where the harness keeps that account's sign-in and sessions.
 
-/** The config directory of an account's sign-in: the added account's folder, or null for the harness's own. */
-export const configDirectoryOf = (accountsRoot: string, accountId: string | null) =>
-  accountId === null ? null : accountFolderOf(accountsRoot, accountId);
-
 /** One harness with its accounts' sign-ins, each account's own models, and the models its first signed-in account offers. */
 const readHarness = Effect.fnUntraced(function* (harness: HarnessName, rows: ReadonlyArray<AccountRow>) {
   const tools = yield* HarnessTools;
   const accountsRoot = yield* AccountsRoot;
   const installation = yield* tools.inspect(harness);
-  const ownLabel = yield* ownAccountLabelOf(harness);
+  const heldKeys = yield* HeldAccountKeys;
+  const ownLabel = yield* readOwnAccountName(harness);
   const listed = [
     { configDirectory: null, id: null, keyProvider: null, label: ownLabel },
     ...rows
@@ -61,7 +57,9 @@ const readHarness = Effect.fnUntraced(function* (harness: HarnessName, rows: Rea
         ? Effect.succeed({ detail: null, signIn: "Unknown" } satisfies SignInStatus)
         : account.keyProvider !== null
           ? // A key account is signed in while its key is held; the harness's own status command knows nothing of it.
-            Effect.succeed(keySignInOf(account.keyProvider.name, account.configDirectory ?? ""))
+            Effect.succeed(
+              keySignInOf(account.keyProvider.name, account.id !== null && heldKeys.launchOf(account.id) !== null),
+            )
           : tools.readSignIn(harness, account.configDirectory)
       ).pipe(
         Effect.map((status): AccountStatus & { configDirectory: string | null } => ({
@@ -125,11 +123,10 @@ export const listModelEfforts = Effect.fnUntraced(function* (
 /** Every harness, with its accounts and models (ListHarnesses). */
 export const listHarnesses = Effect.fnUntraced(function* (vault: Vault["Service"]) {
   const sql = yield* SqlClient.SqlClient;
-  const accountsRoot = yield* AccountsRoot;
   const rows =
     yield* sql<AccountRow>`SELECT id, harness, label, key_provider AS keyProvider, key_models AS keyModels FROM accounts ORDER BY created_at, rowid`;
   // A key account's key is read from the Vault when its environment is not held yet, as after a start.
-  yield* loadAccountKeys(vault, accountsRoot, rows);
+  yield* loadAccountKeys(vault, rows);
   const harnesses = yield* Effect.forEach(harnessNames, (harness) => readHarness(harness, rows), {
     concurrency: "unbounded",
   });
@@ -210,7 +207,7 @@ export const removeAccount = Effect.fnUntraced(function* (vault: Vault["Service"
   yield* sql`DELETE FROM accounts WHERE id = ${accountId}`;
   // A key account's key goes with it; a Vault that cannot answer leaves the sealed secret, which nothing reads once the account is gone.
   if (isKeyProvider(account.keyProvider)) yield* vault.removeAllOf(keyConnectorIdOf(accountId)).pipe(Effect.ignore);
-  yield* Effect.sync(() => forgetKeyEnvironment(accountFolderOf(accountsRoot, accountId)));
+  (yield* HeldAccountKeys).drop(accountId);
   yield* Effect.sync(() => rmSync(accountFolderOf(accountsRoot, accountId), { force: true, recursive: true }));
 });
 

@@ -19,15 +19,15 @@ import { AttachmentsRoot, type StoredAttachment } from "./attachments.ts";
 import { finishBackgroundWork } from "./backgroundEnding.ts";
 import { BackgroundWork } from "./backgroundWork.ts";
 import { Commands, makeCommands } from "./commands.ts";
-import { refuseUnansweredExchanges } from "./companionExchanges.ts";
 import { changed } from "./followUps.ts";
-import { makeLifecycle, recoverThreadStates, stopThread } from "./lifecycle.ts";
+import { HeldAccountKeys } from "./heldAccountKeys.ts";
+import { makeLifecycle, stopThread } from "./lifecycle.ts";
 import { listPending, listThreadsWithPending } from "./pendingMessages.ts";
-import { releaseQuestAnswersOfRunningTurns } from "./questAnswerContext.ts";
 import { finishRitualRun } from "./rituals.ts";
 import { Suggestions } from "./suggestions.ts";
 import { resumeThread, retryThread } from "./threadRecovery.ts";
 import { type Admitted, admitBackgroundWake, admitTurn, isCurrentTurn } from "./turnAdmission.ts";
+import { recoverUnfinishedTurns } from "./turnRecovery.ts";
 import { makeTurnRunner, type TurnRunnerDependencies } from "./turnRunner.ts";
 import { type ActiveTurn, makeTurnScopes } from "./turnScopes.ts";
 import { ScratchRoot } from "./workspaces.ts";
@@ -69,6 +69,7 @@ export const threadsLayer = Layer.effectContext(
     const prices = yield* PriceTable;
     const harnessTools = yield* HarnessTools;
     const accountsRoot = yield* AccountsRoot;
+    const heldKeys = yield* HeldAccountKeys;
     const backgroundWork = yield* BackgroundWork;
     const vault = yield* Vault;
     const attachmentsRoot = yield* AttachmentsRoot;
@@ -90,6 +91,7 @@ export const threadsLayer = Layer.effectContext(
       Context.add(ScratchRoot, scratchRoot),
       Context.add(HarnessTools, harnessTools),
       Context.add(AccountsRoot, accountsRoot),
+      Context.add(HeldAccountKeys, heldKeys),
       Context.add(BackgroundWork, backgroundWork),
       Context.add(Harness, harness),
     );
@@ -101,14 +103,7 @@ export const threadsLayer = Layer.effectContext(
     // What each turn holds while the harness runs it, so messages can be steered into the thread's main turn.
     const scopes = makeTurnScopes({ approvals, connectorGateway, endpoints, harness });
 
-    // Provisional recovery until the recovery decision is settled: a process that
-    // ended mid-turn leaves no trustworthy Underway state, and nothing is replayed.
-    // With nothing running, no thread is left waiting on a thread beneath it.
-    const startedAt = yield* Clock.currentTimeMillis;
-    yield* releaseQuestAnswersOfRunningTurns;
-    yield* sql`UPDATE turns SET status = 'interrupted', ended_at = ${startedAt} WHERE status = 'running'`;
-    yield* recoverThreadStates;
-    yield* sql.withTransaction(refuseUnansweredExchanges);
+    yield* recoverUnfinishedTurns;
 
     const isCurrent = (turnId: string) => local(isCurrentTurn(turnId));
     const publishDraft = (threadId: string, text: string) => PubSub.publish(changes.drafts, { text, threadId });

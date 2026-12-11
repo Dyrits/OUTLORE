@@ -26,6 +26,7 @@ export const turnRequestOf = (fields: Partial<TurnRequest> = {}): TurnRequest =>
   folderRoot: tmpdir(),
   harness: "claude",
   images: [],
+  keyAccount: null,
   model: "default",
   note: null,
   onEvent: () => Effect.void,

@@ -8,6 +8,7 @@ import { readStoredAttachments } from "./attachments.ts";
 import { writeAbandonment } from "./backgroundAbandonment.ts";
 import { BackgroundWork } from "./backgroundWork.ts";
 import { changed, unchanged } from "./followUps.ts";
+import { readAddedAccountName } from "./providerAccount.ts";
 import { isNotBeingDeletedOf } from "./questVisibility.ts";
 
 // Handover (thread-handover): the owner changes a thread's harness, account, model, or effort between turns.
@@ -121,12 +122,8 @@ const insertHandover = Effect.fnUntraced(function* (
   fellBackAfter: string | null,
   at: number,
 ) {
-  const sql = yield* SqlClient.SqlClient;
-  const [account] =
-    runner.accountId === null
-      ? []
-      : yield* sql<{ label: string }>`SELECT label FROM accounts WHERE id = ${runner.accountId}`;
-  yield* insertThreadLine(threadId, handoverTextOf(runner, account?.label ?? null, fellBackAfter), at);
+  const accountLabel = runner.accountId === null ? null : yield* readAddedAccountName(runner.accountId);
+  yield* insertThreadLine(threadId, handoverTextOf(runner, accountLabel, fellBackAfter), at);
 });
 
 /**

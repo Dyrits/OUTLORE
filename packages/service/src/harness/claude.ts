@@ -4,12 +4,12 @@ import {
   type Containment,
   Harness,
   type HarnessAdapter,
+  HarnessFailure,
   type PlanLimitsReport,
   reducedEnvironmentOf,
   startStreamJsonProcess,
   type TurnRequest,
 } from "../core/index.ts";
-import { hasKeyEnvironment, keyVersionOf } from "./accountKeys.ts";
 import { type AccessOptions, accessArgsOf, baseArgsOf, isSandboxedOf, noTimeLimit } from "./claudeArgs.ts";
 import { makeClaudeBackgroundState, observeClaudeBackground } from "./claudeEvents.ts";
 import { probeClaudePlanLimits } from "./claudePlanLimits.ts";
@@ -42,24 +42,39 @@ export type ClaudeOptions = AccessOptions & {
 };
 
 /** The child's environment, signed in with the turn's account (provider-accounts). */
-const childEnvironment = (configDirectory: string | null) =>
+const childEnvironment = ({ configDirectory, keyAccount }: Pick<TurnRequest, "configDirectory" | "keyAccount">) =>
   reducedEnvironmentOf(
-    { ...accountEnvironmentOf("claude", configDirectory), MCP_TOOL_TIMEOUT: String(noTimeLimit) },
+    {
+      ...accountEnvironmentOf("claude", configDirectory),
+      ...keyAccount?.environment,
+      MCP_TOOL_TIMEOUT: String(noTimeLimit),
+    },
     // A key goes only where its account says: the host's own endpoint, which a key account's environment does not always set, never receives it. A sign-in account keeps the host's endpoint.
-    configDirectory !== null && hasKeyEnvironment(configDirectory) ? ["ANTHROPIC_BASE_URL"] : [],
+    keyAccount === null ? [] : ["ANTHROPIC_BASE_URL"],
   );
 
 /** What a changed level, set of permissions, set of workspace instructions, model, effort, folder, or account restarts the process over, whatever turn asks (the connector tools are apart: a wake may run beside them). */
-const wakeKeyPartsOf = (request: TurnRequest, options: ClaudeOptions) => [
-  accessArgsOf(request.access, request.context, options, listThreadWorktrees(request)),
+const wakeKeyPartsOf = (
+  request: TurnRequest,
+  options: ClaudeOptions,
+  launched?: {
+    readonly accessArgs: ReadonlyArray<string>;
+    readonly keyVersion: number | null;
+    readonly resolvedFolder: string;
+  },
+) => [
+  launched === undefined
+    ? accessArgsOf(request.access, request.context, options, listThreadWorktrees(request))
+    : launched.accessArgs,
   // The tools are listed when the process starts, so a change of Code Mode restarts it.
   request.access.isUsingCodeMode,
   request.configDirectory,
   // An API key account's key is in the process's environment from its start: a replaced key restarts it. Only a version number joins the key.
-  keyVersionOf(request.configDirectory),
+  // The version held now, not the one the turn captured: a key replaced while the turn waited still restarts a kept one.
+  launched === undefined ? (request.keyAccount?.readCurrent()?.version ?? null) : launched.keyVersion,
   request.cwd,
   // Where the folder really points: a link pointed elsewhere restarts the process, whose start checks it again.
-  resolvedFolderOf(request.cwd),
+  launched === undefined ? resolvedFolderOf(request.cwd) : launched.resolvedFolder,
   request.effort,
   request.model,
 ];
@@ -93,14 +108,24 @@ const claudeProtocolOf = (
   start: Effect.fnUntraced(function* (request: TurnRequest, signals: ProcessSignals) {
     // A thread folder that is a link asks the owner; allowed, Claude Code starts where it really points, under its own sandbox, which then writes there (threadFolder.ts).
     const cwd = yield* resolveStartFolder(request, "Claude Code");
+    // Resolved before the process starts, as the next turn resolves it: a link retargeted afterwards still differs, and a
+    // folder below a linked one does not differ every turn.
+    const resolvedFolder = resolvedFolderOf(cwd);
+    // Re-read after folder approval: a key replaced while waiting must be what launches, and a dropped key launches nothing.
+    const keyAccount = request.keyAccount === null ? null : request.keyAccount.readCurrent();
+    if (request.keyAccount !== null && keyAccount === null)
+      return yield* new HarnessFailure({
+        reason: "Claude Code did not start: this account's API key is no longer available.",
+      });
     const isResuming = request.sessionId !== null;
     const sessionId = request.sessionId ?? crypto.randomUUID();
     const background = makeClaudeBackgroundState();
+    const accessArgs = accessArgsOf(request.access, request.context, options, listThreadWorktrees(request));
     const process = yield* startStreamJsonProcess({
       args: [
         ...(options.prefixArgs ?? []),
         ...baseArgsOf(request.access.unaskedTools),
-        ...accessArgsOf(request.access, request.context, options, listThreadWorktrees(request)),
+        ...accessArgs,
         ...(isResuming ? ["--resume", sessionId] : ["--session-id", sessionId]),
         ...(request.model === "default" ? [] : ["--model", request.model]),
         ...(request.effort === "default" ? [] : ["--effort", request.effort]),
@@ -108,7 +133,7 @@ const claudeProtocolOf = (
       command: options.command,
       cwd,
       // The folder it was started in, as a shell it starts takes it.
-      env: { ...childEnvironment(request.configDirectory), PWD: cwd },
+      env: { ...childEnvironment({ configDirectory: request.configDirectory, keyAccount }), PWD: cwd },
       label: "Claude Code",
       // Between turns nothing reads the process: a background task ending wakes Claude Code, which then works on its own, and the pool asks for a turn so that work is recorded and its commands may run.
       observe: (message) => {
@@ -119,6 +144,12 @@ const claudeProtocolOf = (
       // Between turns nothing reads the process either: its own exit tells the pool, which abandons its background work.
       onExited: signals.exited,
     });
+    // Record the exact access args, folder, and key version this process launched with, never a later filesystem read.
+    const launched = wakeKeyPartsOf(request, options, {
+      accessArgs,
+      keyVersion: keyAccount?.version ?? null,
+      resolvedFolder,
+    });
     return {
       background,
       billing: "Unknown",
@@ -126,10 +157,12 @@ const claudeProtocolOf = (
       hasBackgroundWake: () => background.hasBackgroundWake,
       hasBackgroundWork: () => background.tasks.length > 0,
       hasExited: process.hasExited,
-      isKeyAccount: request.configDirectory !== null && hasKeyEnvironment(request.configDirectory),
+      isKeyAccount: request.keyAccount !== null,
       lastTotalCost: 0,
       process,
+      restartKey: JSON.stringify([request.access.connectorTools, ...launched]),
       sessionId,
+      wakeKey: JSON.stringify(launched),
     } satisfies ClaudeConnection;
   }),
 
@@ -155,6 +188,7 @@ export const makeClaudeHarness = Effect.fnUntraced(function* (options: ClaudeOpt
   const reports = new Map<string, PlanLimitsReport>();
   const probed = new Set<string>();
   const adapter = yield* makeHarnessProcesses(claudeProtocolOf(options, reports), options);
+  // Never given a key account's folder: a probe is a real turn, billed to the key with it and unsigned without it (work/planLimits.ts skips them).
   const readPlanLimits = (_harness: unknown, configDirectory: string | null) => {
     const key = configDirectory ?? "";
     const known = reports.get(key);

@@ -10,8 +10,9 @@ import {
   spendingColumns,
 } from "../core/index.ts";
 import { harnessLabels } from "../harness/index.ts";
-import { accountLabelOf, accountOfKey, type BudgetScope, stopWhere } from "./budgetScopes.ts";
+import { accountOfKey, type BudgetScope, stopWhere } from "./budgetScopes.ts";
 import { type ConsumptionRow, consumptionOf, readConsumptionWhere } from "./consumption.ts";
+import { readAccountLabel } from "./providerAccount.ts";
 
 // What the owner reads of budgets: open stops, budget lines, and the budget window (budget-control, Seeing use).
 
@@ -67,7 +68,7 @@ const stopOf = Effect.fnUntraced(function* ({ accountKey, ...row }: StopRow) {
   return {
     ...row,
     account: account === null ? null : { accountId: account.accountId as AccountId | null, harness: account.harness },
-    accountLabel: account === null ? null : yield* accountLabelOf(account),
+    accountLabel: account === null ? null : yield* readAccountLabel(account),
   } satisfies BudgetStop;
 });
 

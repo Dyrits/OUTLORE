@@ -4,10 +4,9 @@ import { Clock, Effect } from "effect";
 import type * as Secret from "effect/Redacted";
 import { SqlClient } from "effect/sql";
 import { invalid, newId } from "../core/index.ts";
-import { hasKeyEnvironment, noteKeyReplaced, type SignInStatus } from "../harness/index.ts";
+import type { SignInStatus } from "../harness/index.ts";
 import type { Vault } from "../vault/index.ts";
 import {
-  accountFolderOf,
   accountKeyKind,
   isKeyProvider,
   keyConnectorIdOf,
@@ -18,12 +17,14 @@ import {
   trimmedLabel,
 } from "./accountKeys.ts";
 import { AccountsRoot } from "./accountsRoot.ts";
+import { HeldAccountKeys } from "./heldAccountKeys.ts";
+import { accountFolderOf } from "./providerAccount.ts";
 
 // API key account lifecycle and status derivations (provider-accounts): adding, replacing keys, and deriving sign-in and models.
 
 /** A key account's state: signed in while the service holds its key, with the provider named as the detail. */
-export const keySignInOf = (provider: KeyProviderName, configDirectory: string): SignInStatus =>
-  hasKeyEnvironment(configDirectory)
+export const keySignInOf = (provider: KeyProviderName, isKeyHeld: boolean): SignInStatus =>
+  isKeyHeld
     ? { detail: `${keyProviders[provider].label} · API key`, signIn: "SignedIn" }
     : { detail: `${keyProviders[provider].label} · API key not readable`, signIn: "SignedOut" };
 
@@ -68,7 +69,7 @@ export const addKeyAccount = Effect.fnUntraced(function* (
   const keyModels = named.length === 0 ? null : JSON.stringify(named);
   yield* sql`INSERT INTO accounts (id, harness, label, created_at, key_provider, key_models)
     VALUES (${id}, ${harness}, ${name}, ${now}, ${provider}, ${keyModels})`;
-  yield* loadAccountKey(vault, accountsRoot, { id, keyModels, keyProvider: provider });
+  yield* loadAccountKey(vault, { id, keyModels, keyProvider: provider });
   return id;
 });
 
@@ -78,7 +79,6 @@ export const replaceAccountKey = Effect.fnUntraced(function* (
   accountId: string,
   key: Secret.Redacted<string>,
 ) {
-  const accountsRoot = yield* AccountsRoot;
   const account = yield* readAccount(accountId);
   if (!isKeyProvider(account.keyProvider)) return yield* invalid(`"${account.label}" signs in, it has no API key.`);
   const sealed = yield* trimmedKey(key);
@@ -94,6 +94,6 @@ export const replaceAccountKey = Effect.fnUntraced(function* (
       ),
     );
   // The held environment was made from the old key: it is made again from the new one.
-  yield* loadAccountKey(vault, accountsRoot, account);
-  yield* Effect.sync(() => noteKeyReplaced(accountFolderOf(accountsRoot, accountId)));
+  yield* loadAccountKey(vault, account);
+  (yield* HeldAccountKeys).noteReplaced(accountId);
 });

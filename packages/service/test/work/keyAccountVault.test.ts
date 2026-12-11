@@ -1,10 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 import { keyProviders } from "@outlore/contracts";
 import { Effect, Redacted } from "effect";
-import { keyEnvironmentOf } from "../../src/harness/accountKeys.ts";
 import { Vault } from "../../src/vault/index.ts";
 import { accountKeyKind, keyConnectorIdOf } from "../../src/work/accountKeys.ts";
-import { addKeyAccount, claudeOf, inWorld, withHarnessAnswers } from "../fixtures/keyAccounts.ts";
+import { addKeyAccount, claudeOf, inWorld, readHeldKey, withHarnessAnswers } from "../fixtures/keyAccounts.ts";
 import { call } from "../fixtures/service.ts";
 import { fakeCustody } from "../fixtures/vault.ts";
 
@@ -37,7 +36,7 @@ describe("the Vault's states when a key is added or replaced", () => {
   it.live("adds no account while the Vault is locked, and keeps the old key when a replacement is refused", () =>
     inWorld((custody) =>
       Effect.gen(function* () {
-        const { directory, id } = yield* addKeyAccount("zai", "Z.ai plan", "first-key");
+        const { id } = yield* addKeyAccount("zai", "Z.ai plan", "first-key");
         custody.locked = "The Keychain is locked.";
         const refusedAdd = yield* Effect.flip(
           call({ _tag: "AddKeyAccount", key: Redacted.make("other"), label: "Another", provider: "kimi" }),
@@ -54,7 +53,7 @@ describe("the Vault's states when a key is added or replaced", () => {
           claudeOf(listed.harnesses)?.accounts[0]?.label,
           "Z.ai plan",
         ]);
-        expect(keyEnvironmentOf(directory).ANTHROPIC_AUTH_TOKEN).toBe("first-key");
+        expect((yield* readHeldKey(id))?.environment.ANTHROPIC_AUTH_TOKEN).toBe("first-key");
       }),
     ),
   );
@@ -62,10 +61,10 @@ describe("the Vault's states when a key is added or replaced", () => {
   it.live("replaces the held environment with the new key's, and shows the key nowhere", () =>
     inWorld(() =>
       Effect.gen(function* () {
-        const { directory, id } = yield* addKeyAccount("zai", "Z.ai plan", "first-key");
-        expect(keyEnvironmentOf(directory).ANTHROPIC_AUTH_TOKEN).toBe("first-key");
+        const { id } = yield* addKeyAccount("zai", "Z.ai plan", "first-key");
+        expect((yield* readHeldKey(id))?.environment.ANTHROPIC_AUTH_TOKEN).toBe("first-key");
         const replaced = yield* call({ _tag: "ReplaceAccountKey", accountId: id, key: Redacted.make("second-key") });
-        expect(keyEnvironmentOf(directory)).toMatchObject({
+        expect((yield* readHeldKey(id))?.environment).toMatchObject({
           ANTHROPIC_AUTH_TOKEN: "second-key",
           ANTHROPIC_BASE_URL: keyProviders.zai.baseUrl,
         });

@@ -15,8 +15,7 @@ import {
   tokenCountText,
   tokensText,
 } from "../core/index.ts";
-import { harnessLabels } from "../harness/index.ts";
-import { ownAccountLabelOf } from "../remote/index.ts";
+import { type AccountRef, readAccountName } from "./providerAccount.ts";
 
 // The scopes a budget can cover (budget-control, Budgets): a mission's own, one provider account's, and the global
 // one. Each scope says what it limits, what it has spent, which threads it stops, and how its stops are found, so
@@ -27,12 +26,6 @@ export type BudgetScope =
   | { readonly _tag: "Mission"; readonly id: string }
   | { readonly _tag: "Global" }
   | { readonly _tag: "Account"; readonly accountId: string | null; readonly harness: HarnessName };
-
-/** A provider account: a harness with an added account's id, or null for its own sign-in on this computer. */
-export type AccountRef = {
-  readonly accountId: string | null;
-  readonly harness: HarnessName;
-};
 
 /** The scope of a provider account's budget. */
 export const accountScopeOf = (ref: AccountRef) =>
@@ -47,26 +40,6 @@ export const accountOfKey = (key: string): AccountRef => {
   const accountId = key.slice(colon + 1);
   return { accountId: accountId === "" ? null : accountId, harness: key.slice(0, colon) as HarnessName };
 };
-
-/** The account a thread runs on, or null when it no longer exists. */
-export const accountOfThread = Effect.fnUntraced(function* (threadId: string) {
-  const sql = yield* SqlClient.SqlClient;
-  const [row] = yield* sql<{ accountId: string | null; harness: HarnessName }>`
-      SELECT harness, account_id AS accountId FROM threads WHERE id = ${threadId}`;
-  return row === undefined ? null : ({ accountId: row.accountId, harness: row.harness } satisfies AccountRef);
-});
-
-/** An account's own name, for example "Work", or the computer's name for the harness's own sign-in. */
-const accountNameOf = Effect.fnUntraced(function* (ref: AccountRef) {
-  const sql = yield* SqlClient.SqlClient;
-  if (ref.accountId === null) return yield* ownAccountLabelOf(ref.harness);
-  const [row] = yield* sql<{ label: string }>`SELECT label FROM accounts WHERE id = ${ref.accountId}`;
-  return row?.label ?? "Removed account";
-});
-
-/** An account's name as the owner reads it, for example "Claude Code · Work" or "Claude Code · Studio". */
-export const accountLabelOf = (ref: AccountRef) =>
-  Effect.map(accountNameOf(ref), (name) => `${harnessLabels[ref.harness]} · ${name}`);
 
 /** What an account's budget holds, as stored. */
 export type AccountBudgetRow = {
@@ -240,7 +213,7 @@ export const budgetLineOf = Effect.fnUntraced(function* (missionId: string, acco
           yield* accountSpendingOf(account, accountStartOf(accountRow, yield* Clock.currentTimeMillis)),
           accountRow.period === null ? "the credit's" : periodWords[accountRow.period],
         );
-  const accountName = accountParts.length === 0 || account === null ? "" : yield* accountNameOf(account);
+  const accountName = accountParts.length === 0 || account === null ? "" : yield* readAccountName(account);
   return `Budget: ${mission}${globalParts.length === 0 ? "" : `; global: ${globalParts.join(", ")}`}${accountParts.length === 0 ? "" : `; account ${accountName}: ${accountParts.join(", ")}`}. At a limit, Outlore stops the work under it and asks the owner.`;
 });
 
