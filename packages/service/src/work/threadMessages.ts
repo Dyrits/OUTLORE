@@ -1,10 +1,10 @@
 import type { Message } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { isQuestKindOf } from "../quests/index.ts";
 import { readFrameContexts } from "./companionExchanges.ts";
 import { readThreadForwards } from "./forwarding.ts";
 import { readThreadQuestAnswers } from "./questAnswers.ts";
-import { isQuestKindOf } from "./questVisibility.ts";
 
 // Reads the messages of one thread for MissionDetail, attaching cards, Companion frame state, and reply usage.
 

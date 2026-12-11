@@ -2,12 +2,20 @@ import { Settings } from "@outlore/contracts";
 import { Effect, Exit, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { isSettingName, mayWriteSetting, readSettings, type SettingWriter, settingAuthority } from "../core/index.ts";
+import {
+  everyStanding,
+  isNotBeingDeletedOf,
+  isQuestKindOf,
+  isVisibleQuestOf,
+  readChannelRealm,
+  readQuestPlacement,
+  readThreadRealm,
+} from "../quests/index.ts";
 import { isBorderlandsChannel } from "./channels.ts";
 import { readWorkingIds } from "./ending.ts";
 import { readOptionalOutpost } from "./guildmasterPlace.ts";
 import { parseJson } from "./guildmasterText.ts";
-import { readChannelRealm, readQuestPlacement, readThreadRealm, resolvePlacementRealm } from "./questPlacement.ts";
-import { everyStanding, isNotBeingDeletedOf, isQuestKindOf, isVisibleQuestOf } from "./questVisibility.ts";
+import { resolvePlacementRealm } from "./questPlacement.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 import { ritualTitleOf, titleOf } from "./titles.ts";
 import { findFolderOutpost } from "./workspaces.ts";

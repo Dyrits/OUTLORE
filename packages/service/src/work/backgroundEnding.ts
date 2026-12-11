@@ -1,8 +1,8 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { isNotArchivedErrandOf } from "../quests/index.ts";
 import { writeAbandonment } from "./backgroundAbandonment.ts";
 import { answerRequests } from "./questAnswers.ts";
-import { isNotArchivedErrandOf } from "./questVisibility.ts";
 import { relaxAfterBackground } from "./relaxation.ts";
 import { readThreadKind } from "./threadKind.ts";
 

@@ -1,9 +1,8 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { isNotBeingDeletedOf, isQuestKindOf, readChannelRealm, readQuestPlacement } from "../quests/index.ts";
 import { isGuildmasterThread } from "./guildmasterPlace.ts";
 import { readTurnReach } from "./mentions.ts";
-import { readChannelRealm, readQuestPlacement } from "./questPlacement.ts";
-import { isNotBeingDeletedOf, isQuestKindOf } from "./questVisibility.ts";
 
 // Who a thread may message and whose journal it may read (thread-messaging, Who can message whom; CHG-0181): the tree's
 // own rules, Chronicler's, and what the owner's mentions and the messages delivered to the thread's current turn open. The

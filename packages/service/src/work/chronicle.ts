@@ -1,7 +1,6 @@
 import type { ChronicleItem, RealmId } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { changed, unchanged } from "./followUps.ts";
 import {
   endedStandings,
   isErrandShownOf,
@@ -9,7 +8,9 @@ import {
   isQuestStandingOf,
   isVisibleQuestOf,
   questsFrom,
-} from "./questVisibility.ts";
+} from "../quests/index.ts";
+import { changed, unchanged } from "./followUps.ts";
+import { isFailedOf, isInAttentionOf } from "./threadStatus.ts";
 
 /** One row of the feed, with SQLite's numbers for what the contract reads as a boolean. */
 type ChronicleRow = Omit<ChronicleItem, "isUnread"> & { readonly isUnread: number };
@@ -72,7 +73,7 @@ export const readChronicle = Effect.fnUntraced(function* (realmId: RealmId | nul
           JOIN missions m ON m.id = t.mission_id
           JOIN questions q ON q.thread_id = t.id AND q.outcome IS NULL
           LEFT JOIN thread_reads r ON r.thread_id = t.id
-        WHERE t.state = 'Attention' AND ${openQuestsErrandOf(sql)}
+        WHERE ${isInAttentionOf(sql)} AND ${openQuestsErrandOf(sql)}
         GROUP BY t.id
       UNION ALL
       SELECT 'failed:' || t.id, 'Failed', t.title,
@@ -82,7 +83,7 @@ export const readChronicle = Effect.fnUntraced(function* (realmId: RealmId | nul
         FROM threads t
           JOIN missions m ON m.id = t.mission_id
           LEFT JOIN thread_reads r ON r.thread_id = t.id
-        WHERE t.state = 'Failed' AND ${openQuestsErrandOf(sql)}
+        WHERE ${isFailedOf(sql)} AND ${openQuestsErrandOf(sql)}
         GROUP BY t.id
     )
     SELECT items.id, items.kind, items.title, items.at, items.count, items.isUnread, items.messageId, items.missionId,
@@ -118,7 +119,7 @@ export const markThreadRead = Effect.fnUntraced(function* (threadId: string) {
         WHERE thread_id = ${threadId} AND outcome IS NULL AND ${isUnreadAtOf(sql, "asked_at", previousReadAt)}
       UNION ALL
       SELECT 1 FROM threads t JOIN missions m ON m.id = t.mission_id
-        WHERE t.id = ${threadId} AND t.state = 'Failed'
+        WHERE t.id = ${threadId} AND ${isFailedOf(sql)}
           AND ${isUnreadAtOf(sql, lastThreadActivityAtOf(), previousReadAt)}
     ) AS hasUnread`;
   if (row === undefined) yield* sql`INSERT INTO thread_reads (thread_id, read_at) VALUES (${threadId}, ${now})`;

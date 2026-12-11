@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { defaultRealmId } from "@outlore/contracts";
+import { defaultRealmId, type RealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { writeChoice } from "../../src/connectors/connectorStore.ts";
@@ -89,6 +89,51 @@ describe("erasing a Realm", () => {
           turns: [],
           workspaces: 0,
         });
+      }),
+    ),
+  );
+
+  it.live("erases the history of lore the owner had already deleted in the Realm", () =>
+    withService(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const pro = yield* makeRealm("Pro");
+        // A Realm holding nothing is deleted at once, with no archive to erase.
+        yield* makeQuest(pro.id, null);
+        const save = (realmId: RealmId, text: string) =>
+          call({ _tag: "SaveIntel", kind: "Fact", realmId, requestId: crypto.randomUUID(), text });
+        const deleted = yield* save(pro.id, "Pro deploys on Fridays");
+        const kept = yield* save(defaultRealmId, "Home deploys on Mondays");
+        yield* call({ _tag: "DeleteIntel", loreEntryId: deleted });
+        yield* call({ _tag: "DeleteIntel", loreEntryId: kept });
+
+        yield* call({ _tag: "DeleteRealm", realmId: pro.id });
+        yield* eraseArchivedRealm(pro.id);
+
+        const history = yield* sql<{ id: string }>`SELECT DISTINCT intel_id AS id FROM intel_history`;
+        expect(history.map((row) => row.id)).toEqual([kept]);
+      }),
+    ),
+  );
+
+  it.live("erases the history of deleted lore when a Realm holding nothing else is deleted at once", () =>
+    withService(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const pro = yield* makeRealm("Pro");
+        const deleted = yield* call({
+          _tag: "SaveIntel",
+          kind: "Fact",
+          realmId: pro.id,
+          requestId: crypto.randomUUID(),
+          text: "Pro deploys on Fridays",
+        });
+        yield* call({ _tag: "DeleteIntel", loreEntryId: deleted });
+
+        yield* call({ _tag: "DeleteRealm", realmId: pro.id });
+
+        expect(yield* listArchivedRealms).toEqual([]);
+        expect(yield* sql`SELECT id FROM intel_history`).toEqual([]);
       }),
     ),
   );

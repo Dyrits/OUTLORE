@@ -1,8 +1,8 @@
 import { HarnessName, type UsageAmounts, type UsageDimension, type UsageRow } from "@outlore/contracts";
 import { Schema } from "effect";
 import { consumptionColumns, pricedTurnsColumn } from "../core/index.ts";
+import { questKindTextOf } from "../quests/index.ts";
 import { type ConsumptionRow, consumptionOf } from "./consumption.ts";
-import { questKindTextOf } from "./questVisibility.ts";
 
 // How the usage page shapes the turns it reads (budget-control, Reserves usage page): the columns that sum them, the names
 // the owner gave, and the order of a breakdown's rows.

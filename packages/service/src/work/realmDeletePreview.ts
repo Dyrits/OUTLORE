@@ -1,8 +1,9 @@
 import type { RealmDeletePreview, RealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { countRealmLore } from "../lore/index.ts";
+import { isQuestKindOf } from "../quests/index.ts";
 import { borderlandsChannelOf } from "./channels.ts";
-import { isQuestKindOf } from "./questVisibility.ts";
 import { requireActiveRealm } from "./realms.ts";
 
 // Counting what a Realm holds before deleting it, and dropping an empty Borderlands channel on immediate delete.
@@ -20,17 +21,14 @@ export const countRealmContent = Effect.fnUntraced(function* (realmId: RealmId) 
   const [quests] = yield* sql<{ count: number }>`
     SELECT COUNT(*) AS count FROM missions m
     WHERE m.realm_id = ${realmId} AND NOT (${isQuestKindOf(sql, "chronicler")})`;
-  const [lore] = yield* sql<{ count: number }>`
-    SELECT COUNT(*) AS count FROM intels
-    WHERE realm_id = ${realmId}
-      OR workspace_id IN (SELECT id FROM workspaces WHERE realm_id = ${realmId})`;
+  const loreCount = yield* countRealmLore(realmId);
   const [borderlandsMessages] = yield* sql<{ count: number }>`
     SELECT COUNT(*) AS count FROM messages msg
     JOIN missions m ON m.id = msg.mission_id
     WHERE ${isQuestKindOf(sql, "chronicler")} AND m.chronicler_channel = ${borderlandsChannelOf(realmId)}`;
   return {
     borderlandsMessageCount: borderlandsMessages?.count ?? 0,
-    loreCount: lore?.count ?? 0,
+    loreCount,
     outpostCount: outposts?.count ?? 0,
     questCount: quests?.count ?? 0,
   } satisfies RealmDeletePreview;

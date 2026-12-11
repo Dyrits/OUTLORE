@@ -1,6 +1,7 @@
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { newId } from "../core/index.ts";
+import { readChroniclerPlace } from "../quests/index.ts";
 import {
   type BudgetScope,
   isScopeReached,
@@ -12,7 +13,6 @@ import {
 } from "./budgetScopes.ts";
 import { haltThreads, holdQuestionHolder, holdThread, isHeldForOf, isRunningOf, releaseThread } from "./lifecycle.ts";
 import { readAccountLabel, readThreadAccount } from "./providerAccount.ts";
-import { readChroniclerPlace } from "./questVisibility.ts";
 
 // Stopping and releasing work at budget limits, and the owner's budget changes (budget-control, Reaching a limit).
 // A scope is a mission's budget, a provider account's, or the global one (budgetScopes.ts); what the owner reads

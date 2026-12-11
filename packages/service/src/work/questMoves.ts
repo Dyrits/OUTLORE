@@ -1,13 +1,13 @@
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
+import { isNotBeingDeletedOf, isVisibleQuestOf, questsFrom, readQuestPlacement } from "../quests/index.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { updateJournal } from "./journal.ts";
 import { isHeldForOf, isRunningOf, releaseThread } from "./lifecycle.ts";
 import { requireActiveOutpost } from "./outpostAccess.ts";
 import { placeQuestOrigin } from "./questOrigins.ts";
-import { placeQuest, readQuestPlacement, resolvePlacementRealm } from "./questPlacement.ts";
-import { isNotBeingDeletedOf, isVisibleQuestOf, questsFrom } from "./questVisibility.ts";
+import { placeQuest, resolvePlacementRealm } from "./questPlacement.ts";
 
 // Quest moves (mission-tracking, Quest placement and moves): a quest's outpost is its top thread's workspace, inherited
 // by its errands, so a move rewrites that one column across the whole tree. Outpost lore and standing permissions

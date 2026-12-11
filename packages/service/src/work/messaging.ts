@@ -2,12 +2,12 @@ import type { HarnessName, SendMessageResult, SendToParentScope } from "@outlore
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
+import { isErrandArchivedOf, isNotBeingDeletedOf } from "../quests/index.ts";
 import { attachToMessage } from "./attachments.ts";
 import { resetOwnerChatter, resetResultChatter } from "./chatter.ts";
 import { appendMessage } from "./messageStorage.ts";
 import { requireActiveQuestOutpost } from "./outpostAccess.ts";
 import { recordQuestRequest } from "./questRequestsStore.ts";
-import { isErrandArchivedOf, isNotBeingDeletedOf } from "./questVisibility.ts";
 import { RecordedWakes } from "./recordedWakes.ts";
 
 // The thread inbox routes messages and tracks what still waits for delivery (thread-messaging).

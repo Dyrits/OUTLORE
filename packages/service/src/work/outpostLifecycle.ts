@@ -11,7 +11,8 @@ import type {
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound, realFolderOf, ServiceFailure } from "../core/index.ts";
-import { deleteLoreEntryByOwner } from "../lore/index.ts";
+import { deleteLoreEntryByOwner, listOutpostLoreIds, readOutpostLore } from "../lore/index.ts";
+import { isVisibleQuestOf, questsFrom, standingOf } from "../quests/index.ts";
 import { endMission, readWorkingIds } from "./ending.ts";
 import { changed, changedWith, type WithFollowUps } from "./followUps.ts";
 import { updateJournal } from "./journal.ts";
@@ -19,7 +20,6 @@ import { haltThreads } from "./lifecycle.ts";
 import { requireOutpostRealmActive } from "./outpostAccess.ts";
 import { validateOutpostName } from "./outpostNames.ts";
 import { moveQuest } from "./questMoves.ts";
-import { isVisibleQuestOf, questsFrom, standingOf } from "./questVisibility.ts";
 import { renameOutpost } from "./workspaces.ts";
 
 /** The complete outpost state covered by a confirmation, including lore identity rather than only a count. */
@@ -41,8 +41,7 @@ export const previewOutpostArchive = Effect.fn("previewOutpostArchive")(function
   const rituals = yield* sql<{ id: RitualId; title: string; isOn: number }>`SELECT r.id, m.title, r.is_on AS isOn
     FROM rituals r JOIN missions m ON m.id = r.mission_id JOIN threads top ON top.id = m.top_thread_id
     WHERE top.workspace_id = ${workspaceId} ORDER BY r.id`;
-  const lore = yield* sql<{ id: string; text: string; updatedAt: number }>`SELECT id, text, updated_at AS updatedAt
-    FROM intels WHERE scope = 'Workspace' AND workspace_id = ${workspaceId} ORDER BY id`;
+  const lore = yield* readOutpostLore(workspaceId);
   const threads = yield* sql`SELECT t.id, t.parent_id, t.state, t.generation, t.workspace_id FROM threads t
     JOIN missions m ON m.id = t.mission_id JOIN threads top ON top.id = m.top_thread_id
     WHERE top.workspace_id = ${workspaceId} AND ${isVisibleQuestOf(sql)} ORDER BY t.id`;
@@ -169,9 +168,7 @@ export const restoreOutpost = Effect.fn("restoreOutpost")(function* (given: type
     yield* renameOutpost(current.outpost.id, given.appearance.name, given.allowDuplicateName ?? false);
   }
   if (given.shouldStartAfresh) {
-    const lore = yield* sql<{ id: string }>`SELECT id FROM intels
-      WHERE scope = 'Workspace' AND workspace_id = ${given.workspaceId}`;
-    for (const entry of lore) yield* deleteLoreEntryByOwner(entry.id);
+    for (const loreEntryId of yield* listOutpostLoreIds(given.workspaceId)) yield* deleteLoreEntryByOwner(loreEntryId);
   } else {
     const quests = yield* sql<{ id: string; ending: string | null }>`SELECT a.mission_id AS id,
       a.previous_ending AS ending FROM outpost_archived_quests a

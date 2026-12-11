@@ -2,9 +2,8 @@ import type { MissionSummary } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { dayMillis, readSettings, wordsOf } from "../core/index.ts";
+import { isQuestStandingOf, isVisibleQuestOf, readChannelRealm } from "../quests/index.ts";
 import { listMissionSummaries } from "./missionSummaries.ts";
-import { readChannelRealm } from "./questPlacement.ts";
-import { isQuestStandingOf, isVisibleQuestOf } from "./questVisibility.ts";
 
 /** The dashboard summaries of the missions, by mission id; a mission that no longer stands has none. */
 export const readMissionSummaryMap = Effect.fnUntraced(function* (ids: ReadonlyArray<string>) {

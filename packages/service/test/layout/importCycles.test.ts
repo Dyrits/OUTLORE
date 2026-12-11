@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -52,6 +52,21 @@ const cyclesOf = (graph: ReadonlyMap<string, ReadonlyArray<string>>) => {
 
 const graph = new Map(sources.map((path) => [path, importsOf(path)]));
 
+/** The folder of `src/` a file is in, or null for the entry points beside the folders. */
+const folderOf = (path: string) => {
+  const parent = dirname(relative(sourceFolder, path));
+  return parent === "." ? null : join(sourceFolder, parent.split(sep)[0] ?? parent);
+};
+
+/** Which folders each folder's files load, itself left out. */
+const folderGraph = new Map<string, Array<string>>();
+for (const [path, imported] of graph) {
+  const folder = folderOf(path);
+  if (folder === null) continue;
+  const others = imported.map(folderOf).filter((other): other is string => other !== null && other !== folder);
+  folderGraph.set(folder, [...(folderGraph.get(folder) ?? []), ...others]);
+}
+
 describe("checking the service's imports", () => {
   it("reads the files each file imports, so the graph is not empty", () => {
     expect(graph.get(join(sourceFolder, "work/threads.ts"))).toContain(join(sourceFolder, "work/turnRunner.ts"));
@@ -64,5 +79,11 @@ describe("checking the service's imports", () => {
 
   it("finds no cycle between files", () => {
     expect(cyclesOf(graph)).toEqual([]);
+  });
+
+  // A folder depends only on folders before it (documentation/architecture.md), so no two need each other.
+  it("finds no ring between folders", () => {
+    expect(folderGraph.get(join(sourceFolder, "work"))).toContain(join(sourceFolder, "connectors"));
+    expect(cyclesOf(folderGraph)).toEqual([]);
   });
 });

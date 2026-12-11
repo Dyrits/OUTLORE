@@ -1,9 +1,9 @@
 import { RealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { isNotBeingDeletedOf, isQuestKindOf } from "../quests/index.ts";
 import { ensureGuildmaster } from "./guildmasterPlace.ts";
 import { insertMessage } from "./messaging.ts";
-import { isNotBeingDeletedOf, isQuestKindOf } from "./questVisibility.ts";
 
 /** Puts the quest's originating message in its channel, keeping an existing anchor's identity. */
 export const placeQuestOrigin = Effect.fnUntraced(function* (

@@ -10,6 +10,7 @@ import {
   refusesAddedAccounts,
   type SignInStatus,
 } from "../harness/index.ts";
+import { isNotBeingDeletedOf, isQuestStandingOf } from "../quests/index.ts";
 import type { Vault } from "../vault/index.ts";
 import {
   type AccountRow,
@@ -23,7 +24,6 @@ import { AccountsRoot } from "./accountsRoot.ts";
 import { HeldAccountKeys } from "./heldAccountKeys.ts";
 import { keyAccountModelsOf, keySignInOf } from "./keyAccounts.ts";
 import { accountFolderOf, configDirectoryOf, readOwnAccountName } from "./providerAccount.ts";
-import { isNotBeingDeletedOf, isQuestStandingOf } from "./questVisibility.ts";
 import type { TerminalScope } from "./terminalHost.ts";
 import type { ConversationTerminals } from "./terminalSessions.ts";
 import { openCommandTerminal } from "./terminals.ts";

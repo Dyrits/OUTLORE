@@ -9,57 +9,64 @@ import {
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { readQuestion } from "../policy/index.ts";
+import { isNotBeingDeletedOf } from "../quests/index.ts";
 import { readStopById } from "./budgetViews.ts";
 import { lastThreadActivityAtOf } from "./chronicle.ts";
-import { isErrandShownOf, isNotBeingDeletedOf, isQuestKindOf, isQuestStandingOf } from "./questVisibility.ts";
+import { canStillAskOf, isInChannelOf } from "./ownerWaiting.ts";
 import { readSuggestion } from "./suggestionStore.ts";
+import { isFailedOf } from "./threadStatus.ts";
 
 // Reads questions, suggestions, budget stops, chatter holds, and failures of quests and errands belonging to one
 // Outpost or Borderlands channel. Nothing is stored for the channel (ADR 0033, Batch 3a).
 
 const maxChannelQuestions = 100;
 
-/** SQL predicate matching owner quests belonging to one Realm and Outpost (or Borderlands when outpostId is null). */
-const channelQuestScopeOf = (sql: SqlClient.SqlClient, realmId: RealmId, outpostId: WorkspaceId | null) =>
-  sql`m.realm_id = ${realmId}
-    AND ${isQuestKindOf(sql, "owner", "m")}
-    AND ${isNotBeingDeletedOf(sql, "top")}
-    AND (w.id IS NULL OR w.archived_at IS NULL)
-    AND ${outpostId === null ? sql`top.workspace_id IS NULL` : sql`top.workspace_id = ${outpostId}`}`;
+/** Where a request was raised, as every query here returns it. */
+type PlaceRow = {
+  readonly errandTitle: string | null;
+  readonly missionId: string;
+  readonly questTitle: string;
+  readonly threadId: string;
+};
+
+/** The columns of a `PlaceRow` for a request of thread `thread`, whose quest is `m`. */
+const placeColumnsOf = (sql: SqlClient.SqlClient, thread = "t") =>
+  sql.literal(`m.id AS missionId, m.title AS questTitle, ${thread}.id AS threadId,
+      CASE WHEN ${thread}.id = m.top_thread_id THEN NULL ELSE ${thread}.title END AS errandTitle`);
+
+/** The quest `m` of thread `thread`, with its top thread `top` and its Outpost `w`. */
+const questJoinsOf = (sql: SqlClient.SqlClient, thread = "t") =>
+  sql.literal(`JOIN missions m ON m.id = ${thread}.mission_id
+      JOIN threads top ON top.id = m.top_thread_id
+      LEFT JOIN workspaces w ON w.id = top.workspace_id`);
+
+const placeOf = ({ errandTitle, missionId, questTitle, threadId }: PlaceRow) => ({
+  errandTitle,
+  missionId: MissionId.make(missionId),
+  questTitle,
+  threadId: ThreadId.make(threadId),
+});
 
 const readChannelQuestions = Effect.fnUntraced(function* (realmId: RealmId, outpostId: WorkspaceId | null) {
   const sql = yield* SqlClient.SqlClient;
-  const rows = yield* sql<{
-    askedAt: number;
-    errandTitle: string | null;
-    missionId: string;
-    questionId: string;
-    questTitle: string;
-    threadId: string;
-  }>`
+  const rows = yield* sql<PlaceRow & { askedAt: number; questionId: string }>`
     WITH scoped AS (
       SELECT q.id AS questionId, q.asked_at AS askedAt, q.rowid AS qRowid, (q.outcome IS NULL) AS isPending,
-        m.id AS missionId, m.title AS questTitle, t.id AS threadId,
-        CASE WHEN t.id = m.top_thread_id THEN NULL ELSE t.title END AS errandTitle
+        ${placeColumnsOf(sql)}
       FROM questions q
         JOIN threads t ON t.id = q.thread_id
-        JOIN missions m ON m.id = t.mission_id
-        JOIN threads top ON top.id = m.top_thread_id
-        LEFT JOIN workspaces w ON w.id = top.workspace_id
-      WHERE ${channelQuestScopeOf(sql, realmId, outpostId)}
+        ${questJoinsOf(sql)}
+      WHERE ${isInChannelOf(sql, realmId, outpostId)}
         AND ${isNotBeingDeletedOf(sql, "t")}
         AND (q.outcome IS NULL OR q.outcome NOT IN ('AllowedByPermission', 'AllowedByMessage', 'AllowedAutomatically'))
       UNION ALL
       SELECT q.id AS questionId, q.asked_at AS askedAt, q.rowid AS qRowid, (q.outcome IS NULL) AS isPending,
-        m.id AS missionId, m.title AS questTitle, pt.id AS threadId,
-        CASE WHEN pt.id = m.top_thread_id THEN NULL ELSE pt.title END AS errandTitle
+        ${placeColumnsOf(sql, "pt")}
       FROM questions q
         JOIN companion_threads ct ON ct.thread_id = q.thread_id
         JOIN threads pt ON pt.id = ct.parent_thread_id
-        JOIN missions m ON m.id = pt.mission_id
-        JOIN threads top ON top.id = m.top_thread_id
-        LEFT JOIN workspaces w ON w.id = top.workspace_id
-      WHERE ${channelQuestScopeOf(sql, realmId, outpostId)}
+        ${questJoinsOf(sql, "pt")}
+      WHERE ${isInChannelOf(sql, realmId, outpostId)}
         AND ${isNotBeingDeletedOf(sql, "pt")}
         AND (q.outcome IS NULL OR q.outcome NOT IN ('AllowedByPermission', 'AllowedByMessage', 'AllowedAutomatically'))
     )
@@ -79,11 +86,8 @@ const readChannelQuestions = Effect.fnUntraced(function* (realmId: RealmId, outp
     items.push({
       _tag: "Question",
       at: row.askedAt,
-      errandTitle: row.errandTitle,
-      missionId: MissionId.make(row.missionId),
+      ...placeOf(row),
       question,
-      questTitle: row.questTitle,
-      threadId: ThreadId.make(row.threadId),
     });
   }
   return items;
@@ -91,26 +95,15 @@ const readChannelQuestions = Effect.fnUntraced(function* (realmId: RealmId, outp
 
 const readChannelSuggestions = Effect.fnUntraced(function* (realmId: RealmId, outpostId: WorkspaceId | null) {
   const sql = yield* SqlClient.SqlClient;
-  const rows = yield* sql<{
-    askedAt: number;
-    errandTitle: string | null;
-    missionId: string;
-    questTitle: string;
-    suggestionId: string;
-    threadId: string;
-  }>`
+  const rows = yield* sql<PlaceRow & { askedAt: number; suggestionId: string }>`
     SELECT s.id AS suggestionId, s.asked_at AS askedAt,
-      m.id AS missionId, m.title AS questTitle, t.id AS threadId,
-      CASE WHEN t.id = m.top_thread_id THEN NULL ELSE t.title END AS errandTitle
+      ${placeColumnsOf(sql)}
     FROM suggestions s
       JOIN threads t ON t.id = s.thread_id
-      JOIN missions m ON m.id = t.mission_id
-      JOIN threads top ON top.id = m.top_thread_id
-      LEFT JOIN workspaces w ON w.id = top.workspace_id
+      ${questJoinsOf(sql)}
     WHERE s.outcome IS NULL
-      AND ${isQuestStandingOf(sql, ["open"], "m")}
-      AND ${isErrandShownOf(sql, "t")}
-      AND ${channelQuestScopeOf(sql, realmId, outpostId)}`;
+      AND ${canStillAskOf(sql)}
+      AND ${isInChannelOf(sql, realmId, outpostId)}`;
 
   const items: Array<ChannelRequestItem> = [];
   for (const row of rows) {
@@ -119,11 +112,8 @@ const readChannelSuggestions = Effect.fnUntraced(function* (realmId: RealmId, ou
     items.push({
       _tag: "Suggestion",
       at: row.askedAt,
-      errandTitle: row.errandTitle,
-      missionId: MissionId.make(row.missionId),
-      questTitle: row.questTitle,
+      ...placeOf(row),
       suggestion,
-      threadId: ThreadId.make(row.threadId),
     });
   }
   return items;
@@ -131,26 +121,15 @@ const readChannelSuggestions = Effect.fnUntraced(function* (realmId: RealmId, ou
 
 const readChannelBudgetStops = Effect.fnUntraced(function* (realmId: RealmId, outpostId: WorkspaceId | null) {
   const sql = yield* SqlClient.SqlClient;
-  const rows = yield* sql<{
-    errandTitle: string | null;
-    missionId: string;
-    questTitle: string;
-    reachedAt: number;
-    stopId: string;
-    threadId: string;
-  }>`
+  const rows = yield* sql<PlaceRow & { reachedAt: number; stopId: string }>`
     SELECT bs.id AS stopId, bs.reached_at AS reachedAt,
-      m.id AS missionId, m.title AS questTitle, t.id AS threadId,
-      CASE WHEN t.id = m.top_thread_id THEN NULL ELSE t.title END AS errandTitle
+      ${placeColumnsOf(sql)}
     FROM budget_stops bs
       JOIN threads t ON t.id = bs.thread_id
-      JOIN missions m ON m.id = t.mission_id
-      JOIN threads top ON top.id = m.top_thread_id
-      LEFT JOIN workspaces w ON w.id = top.workspace_id
+      ${questJoinsOf(sql)}
     WHERE bs.resolution IS NULL
-      AND ${isQuestStandingOf(sql, ["open"], "m")}
-      AND ${isErrandShownOf(sql, "t")}
-      AND ${channelQuestScopeOf(sql, realmId, outpostId)}`;
+      AND ${canStillAskOf(sql)}
+      AND ${isInChannelOf(sql, realmId, outpostId)}`;
 
   const items: Array<ChannelRequestItem> = [];
   const seenStopIds = new Set<string>();
@@ -163,11 +142,8 @@ const readChannelBudgetStops = Effect.fnUntraced(function* (realmId: RealmId, ou
     items.push({
       _tag: "BudgetStop",
       at: row.reachedAt,
+      ...placeOf(row),
       budgetStop,
-      errandTitle: row.errandTitle,
-      missionId: MissionId.make(row.missionId),
-      questTitle: row.questTitle,
-      threadId: ThreadId.make(row.threadId),
     });
   }
   return items;
@@ -175,34 +151,28 @@ const readChannelBudgetStops = Effect.fnUntraced(function* (realmId: RealmId, ou
 
 const readChannelChatterHolds = Effect.fnUntraced(function* (realmId: RealmId, outpostId: WorkspaceId | null) {
   const sql = yield* SqlClient.SqlClient;
-  const rows = yield* sql<{
-    at: number;
-    count: number;
-    errandTitle: string | null;
-    firstId: string;
-    firstTitle: string;
-    id: string;
-    missionId: string;
-    questTitle: string;
-    secondId: string;
-    secondTitle: string;
-    threadId: string;
-  }>`
+  const rows = yield* sql<
+    PlaceRow & {
+      at: number;
+      count: number;
+      firstId: string;
+      firstTitle: string;
+      id: string;
+      secondId: string;
+      secondTitle: string;
+    }
+  >`
     SELECT c.pause_id AS id, c.first_id AS firstId, f.title AS firstTitle,
       c.second_id AS secondId, s.title AS secondTitle, c.count,
       ${sql.literal(lastThreadActivityAtOf("f", "m"))} AS at,
-      m.id AS missionId, m.title AS questTitle, f.id AS threadId,
-      CASE WHEN f.id = m.top_thread_id THEN NULL ELSE f.title END AS errandTitle
+      ${placeColumnsOf(sql, "f")}
     FROM chatter c
       JOIN threads f ON f.id = c.first_id
       JOIN threads s ON s.id = c.second_id
-      JOIN missions m ON m.id = f.mission_id
-      JOIN threads top ON top.id = m.top_thread_id
-      LEFT JOIN workspaces w ON w.id = top.workspace_id
+      ${questJoinsOf(sql, "f")}
     WHERE c.pause_id IS NOT NULL
-      AND ${isQuestStandingOf(sql, ["open"], "m")}
-      AND ${isErrandShownOf(sql, "f")}
-      AND ${channelQuestScopeOf(sql, realmId, outpostId)}`;
+      AND ${canStillAskOf(sql, "f")}
+      AND ${isInChannelOf(sql, realmId, outpostId)}`;
 
   return rows.map(
     (row): ChannelRequestItem => ({
@@ -216,46 +186,29 @@ const readChannelChatterHolds = Effect.fnUntraced(function* (realmId: RealmId, o
         secondId: ThreadId.make(row.secondId),
         secondTitle: row.secondTitle,
       },
-      errandTitle: row.errandTitle,
-      missionId: MissionId.make(row.missionId),
-      questTitle: row.questTitle,
-      threadId: ThreadId.make(row.threadId),
+      ...placeOf(row),
     }),
   );
 });
 
 const readChannelFailures = Effect.fnUntraced(function* (realmId: RealmId, outpostId: WorkspaceId | null) {
   const sql = yield* SqlClient.SqlClient;
-  const rows = yield* sql<{
-    at: number;
-    errandTitle: string | null;
-    failure: string | null;
-    missionId: string;
-    questTitle: string;
-    threadId: string;
-  }>`
-    SELECT t.id AS threadId, t.failure,
+  const rows = yield* sql<PlaceRow & { at: number; failure: string | null }>`
+    SELECT t.failure,
       ${sql.literal(lastThreadActivityAtOf("t", "m"))} AS at,
-      m.id AS missionId, m.title AS questTitle,
-      CASE WHEN t.id = m.top_thread_id THEN NULL ELSE t.title END AS errandTitle
+      ${placeColumnsOf(sql)}
     FROM threads t
-      JOIN missions m ON m.id = t.mission_id
-      JOIN threads top ON top.id = m.top_thread_id
-      LEFT JOIN workspaces w ON w.id = top.workspace_id
-    WHERE t.state = 'Failed'
-      AND ${isQuestStandingOf(sql, ["open"], "m")}
-      AND ${isErrandShownOf(sql, "t")}
-      AND ${channelQuestScopeOf(sql, realmId, outpostId)}`;
+      ${questJoinsOf(sql)}
+    WHERE ${isFailedOf(sql)}
+      AND ${canStillAskOf(sql)}
+      AND ${isInChannelOf(sql, realmId, outpostId)}`;
 
   return rows.map(
     (row): ChannelRequestItem => ({
       _tag: "Failure",
       at: row.at,
-      errandTitle: row.errandTitle,
+      ...placeOf(row),
       failure: row.failure,
-      missionId: MissionId.make(row.missionId),
-      questTitle: row.questTitle,
-      threadId: ThreadId.make(row.threadId),
     }),
   );
 });

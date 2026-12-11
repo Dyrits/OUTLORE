@@ -2,8 +2,8 @@ import type { ThreadPermissionMode } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { type ModeTerms, notFound, readSettings } from "../core/index.ts";
+import { isNotBeingDeletedOf, isQuestKindOf } from "../quests/index.ts";
 import { changed } from "./followUps.ts";
-import { isNotBeingDeletedOf, isQuestKindOf } from "./questVisibility.ts";
 
 /** The permission mode set directly on a thread, or null when it inherits the Workshop default. */
 export const readThreadPermissionMode = Effect.fnUntraced(function* (threadId: string) {

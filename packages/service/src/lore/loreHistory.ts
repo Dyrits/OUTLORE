@@ -34,6 +34,13 @@ const snapshotSchema = Schema.Struct({
 /** A lore entry's stored state, kept with each history entry so the owner can undo the change. */
 export type Snapshot = typeof snapshotSchema.Type;
 
+/**
+ * Whether history row `h` is its entry's last change, fading steps aside: for an entry that is gone, the row that
+ * says where it was and what removed it.
+ */
+export const isLastChangeOf = (sql: SqlClient.SqlClient) =>
+  sql.literal("h.rowid = (SELECT MAX(rowid) FROM intel_history WHERE intel_id = h.intel_id AND actor != 'Fading')");
+
 /** Who made a change: a thread, or the owner. */
 export type Actor = { readonly kind: "Thread"; readonly threadId: string } | { readonly kind: "Owner" };
 

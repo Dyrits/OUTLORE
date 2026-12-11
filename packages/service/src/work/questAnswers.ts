@@ -2,11 +2,12 @@ import { type HarnessName, MessageId, MissionId, type QuestAnswer, RealmId } fro
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { notFound, touchMission } from "../core/index.ts";
+import { isNotArchivedErrandOf, isNotBeingDeletedOf, isQuestKindOf } from "../quests/index.ts";
 import { changed } from "./followUps.ts";
 import { ensureGuildmaster } from "./guildmasterPlace.ts";
 import { appendMessage } from "./messageStorage.ts";
 import { isPendingDeliveryOf } from "./pendingMessages.ts";
-import { isNotArchivedErrandOf, isNotBeingDeletedOf, isQuestKindOf } from "./questVisibility.ts";
+import { isAtWorkOf } from "./threadStatus.ts";
 
 // Owns posting settled quest replies to their Outpost or Borderlands channel (ADR 0033).
 
@@ -101,7 +102,7 @@ export const answerRequests = Effect.fnUntraced(function* (missionId: string, ha
       OR EXISTS (
         SELECT 1 FROM threads t
         WHERE t.mission_id = ${missionId} AND t.is_aside = 0 AND ${isNotArchivedErrandOf(sql, "t")}
-          AND t.state IN ('Underway', 'Waiting', 'Attention')
+          AND ${isAtWorkOf(sql)}
       )
     ) AS isUnsettled`;
   if (unsettled?.isUnsettled === 1) return;

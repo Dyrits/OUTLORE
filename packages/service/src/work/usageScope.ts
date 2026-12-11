@@ -8,7 +8,7 @@ import {
   type UsagePeriod,
 } from "@outlore/contracts";
 import { dayKeyOf, dayStartOf, dayStartOfKey, shiftDays } from "../core/index.ts";
-import { questKindTextOf } from "./questVisibility.ts";
+import { questKindTextOf } from "../quests/index.ts";
 
 // What the usage page reads from (budget-control, Reserves usage page): the local calendar days of a period, and the
 // SQL that selects the rows of a breakdown. Dates are local to the computer the service runs on, as the owner reads them.

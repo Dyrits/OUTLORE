@@ -9,11 +9,11 @@ import {
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { notFound } from "../core/index.ts";
+import { isChroniclerThread } from "../quests/index.ts";
 import { openExchange, refuseExchanges } from "./companionExchanges.ts";
 import { readCompanionRefusal } from "./companionRefusals.ts";
 import { ensureCompanionThread } from "./companionThreads.ts";
 import { insertMessage, insertUserMessage } from "./messaging.ts";
-import { isChroniclerThread } from "./questVisibility.ts";
 
 // Asking the Companions a message names (thread-messaging, Mentioning a Companion with @; CHG-0781). The owner's message
 // is already in the conversation, delivered to nobody; each Companion gets its own thread, the owner's words, and what

@@ -11,14 +11,13 @@ import {
   threadInstructionsOf,
 } from "../harness/index.ts";
 import { loreContextOf, loreInstructions } from "../lore/index.ts";
+import { isQuestKindOf, readThreadRealm } from "../quests/index.ts";
 import { budgetLineOf } from "./budgetScopes.ts";
 import { readGuildmasterContextOf } from "./guildmasterContext.ts";
 import { journalContextOf, journalInstructions } from "./journal.ts";
 import { openerContextOf } from "./openerContext.ts";
 import { readOwnCopy } from "./ownCopies.ts";
 import { readThreadAccount } from "./providerAccount.ts";
-import { readThreadRealm } from "./questPlacement.ts";
-import { isQuestKindOf } from "./questVisibility.ts";
 import { type ThreadKind, threadKindOf, threadKindRules } from "./threadKind.ts";
 import { namingLineOf } from "./titles.ts";
 import { prepareWorkingFolder, readThreadWorkspace, ScratchRoot } from "./workspaces.ts";

@@ -1,10 +1,10 @@
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { touchMission } from "../core/index.ts";
+import { isNotBeingDeletedOf } from "../quests/index.ts";
 import { abandonBackgroundWork } from "./backgroundAbandonment.ts";
 import { BackgroundWork, PendingBackgroundAbandonment } from "./backgroundWork.ts";
 import { changed, unchanged } from "./followUps.ts";
-import { isNotBeingDeletedOf } from "./questVisibility.ts";
 import { hasWorkBeneath, relaxAncestors } from "./relaxation.ts";
 import { type HoldReason, isAtWorkOf, isHeldForOf, isWaitingInTurnOf } from "./threadStatus.ts";
 import type { MainTurnScope } from "./turnScopes.ts";

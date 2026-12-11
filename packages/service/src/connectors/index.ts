@@ -4,6 +4,7 @@ export { connectorBackendsLayer } from "./backends/index.ts";
 export { type CatalogEntry, oauthSecretKind } from "./catalog.ts";
 export { CodeExecutor } from "./codeExecutor.ts";
 export { answerCodeModeCall, codeToolName, type OwnTools, offeredToolsOf } from "./codeMode.ts";
+export { eraseRealmChoices } from "./connectorStore.ts";
 export { Connectors, connectorServicesLayer } from "./connectors.ts";
 export { ConnectorGateway } from "./gateway.ts";
 export { connectorsLayer } from "./layers.ts";

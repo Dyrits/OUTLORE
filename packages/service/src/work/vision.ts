@@ -1,9 +1,9 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { HarnessTools, harnessFacts, harnessLabels, type Runner } from "../harness/index.ts";
+import { isNotBeingDeletedOf } from "../quests/index.ts";
 import { AccountsRoot } from "./accountsRoot.ts";
 import { configDirectoryOf } from "./providerAccount.ts";
-import { isNotBeingDeletedOf } from "./questVisibility.ts";
 
 // Whether a runner reads images (message-attachments): the service refuses a message with images for one that
 // does not, instead of letting the harness drop them without a word.

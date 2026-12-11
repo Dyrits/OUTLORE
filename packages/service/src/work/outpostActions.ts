@@ -1,9 +1,9 @@
 import { Effect, Match } from "effect";
 import { SqlClient } from "effect/sql";
 import type { NamedAction } from "../policy/index.ts";
+import { readChannelRealm, readThreadRealm } from "../quests/index.ts";
 import { checkOutpostCreation, checkOutpostRename } from "./outpostChecks.ts";
 import { listOutpostCollisions } from "./outpostResolution.ts";
-import { readChannelRealm, readThreadRealm } from "./questPlacement.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 
 type OutpostAction = {
