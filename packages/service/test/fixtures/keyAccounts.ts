@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { HarnessInfo, KeyProviderName } from "@outlore/contracts";
+import type { AccountId, HarnessInfo, KeyProviderName } from "@outlore/contracts";
 import { Effect, Layer, Redacted } from "effect";
 import { Harness } from "../../src/core/index.ts";
 import { fakeHarnessLayer, type fakeHarnessToolsLayer } from "../../src/harness/index.ts";
@@ -65,6 +65,22 @@ export const claudeOf = (harnesses: ReadonlyArray<HarnessInfo>) =>
 
 export const claudeAccountOf = (harnesses: ReadonlyArray<HarnessInfo>, label: string) =>
   claudeOf(harnesses)?.accounts.find((candidate) => candidate.label === label);
+
+/** A key holder no harness's sandbox can read, so the Vault stores a key under any harness report. */
+export const protectedCustody = () => fakeCustody("keyFile", false);
+
+/** Starts a quest on a key account, on a model its provider serves. */
+export const startOn = (accountId: AccountId, text: string) =>
+  call({
+    _tag: "StartMission",
+    accountId,
+    effort: "low",
+    harness: "claude",
+    model: "glm-5.4",
+    requestId: crypto.randomUUID(),
+    text,
+    workspacePath: null,
+  });
 
 /** What a turn on the key account launches with, from the keys the running service holds. */
 export const readHeldKey = (accountId: string) => Effect.map(HeldAccountKeys, (keys) => keys.launchOf(accountId));

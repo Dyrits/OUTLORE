@@ -4,16 +4,12 @@ import { describe, expect, it } from "@effect/vitest";
 import { type AccountId, keyProviders } from "@outlore/contracts";
 import { Effect, Redacted } from "effect";
 import { withClaude } from "../fixtures/claude.ts";
-import { dropHeldKey } from "../fixtures/keyAccounts.ts";
+import { dropHeldKey, protectedCustody, startOn } from "../fixtures/keyAccounts.ts";
 import { call, read, sendTo, settle } from "../fixtures/service.ts";
 import { idleWith, linkedFolders, linkInPlace, openQuestionOf } from "../fixtures/standIns.ts";
-import { type FakeCustody, fakeCustody } from "../fixtures/vault.ts";
 
 // API key accounts on Claude Code (provider-accounts, ADR 0029): a turn on a key account runs with the key the Vault
 // holds, only ever with it, and a replaced key reaches the next turn.
-
-/** A key holder no harness's sandbox can read, so the Vault stores a key under any harness report. */
-const protectedCustody = (): FakeCustody => fakeCustody("keyFile", false);
 
 /** Adds a Z.ai key account holding `key` and gives its id. */
 const addZai = (key: string) =>
@@ -23,18 +19,6 @@ const addZai = (key: string) =>
       .find((harness) => harness.name === "claude")
       ?.accounts.find((account) => account.label === "Z.ai plan")?.id as AccountId;
     return { id };
-  });
-
-const startOn = (accountId: AccountId, text: string) =>
-  call({
-    _tag: "StartMission",
-    accountId,
-    effort: "low",
-    harness: "claude",
-    model: "glm-5.4",
-    requestId: crypto.randomUUID(),
-    text,
-    workspacePath: null,
   });
 
 describe("a turn on an API key account", () => {

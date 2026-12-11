@@ -70,7 +70,8 @@ const wakeKeyPartsOf = (
   request.access.isUsingCodeMode,
   request.configDirectory,
   // An API key account's key is in the process's environment from its start: a replaced key restarts it. Only a version number joins the key.
-  launched === undefined ? (request.keyAccount?.version ?? null) : launched.keyVersion,
+  // The version held now, not the one the turn captured: a key replaced while the turn waited still restarts a kept one.
+  launched === undefined ? (request.keyAccount?.readCurrent()?.version ?? null) : launched.keyVersion,
   request.cwd,
   // Where the folder really points: a link pointed elsewhere restarts the process, whose start checks it again.
   launched === undefined ? resolvedFolderOf(request.cwd) : launched.resolvedFolder,
@@ -107,6 +108,9 @@ const claudeProtocolOf = (
   start: Effect.fnUntraced(function* (request: TurnRequest, signals: ProcessSignals) {
     // A thread folder that is a link asks the owner; allowed, Claude Code starts where it really points, under its own sandbox, which then writes there (threadFolder.ts).
     const cwd = yield* resolveStartFolder(request, "Claude Code");
+    // Resolved before the process starts, as the next turn resolves it: a link retargeted afterwards still differs, and a
+    // folder below a linked one does not differ every turn.
+    const resolvedFolder = resolvedFolderOf(cwd);
     // Re-read after folder approval: a key replaced while waiting must be what launches, and a dropped key launches nothing.
     const keyAccount = request.keyAccount === null ? null : request.keyAccount.readCurrent();
     if (request.keyAccount !== null && keyAccount === null)
@@ -144,7 +148,7 @@ const claudeProtocolOf = (
     const launched = wakeKeyPartsOf(request, options, {
       accessArgs,
       keyVersion: keyAccount?.version ?? null,
-      resolvedFolder: cwd,
+      resolvedFolder,
     });
     return {
       background,

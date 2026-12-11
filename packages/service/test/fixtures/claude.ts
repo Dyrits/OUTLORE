@@ -53,6 +53,8 @@ export const withClaude = (
     /** Key holders for the Vault, as a test of API key accounts gives its own. */
     keyCustodies?: ReadonlyArray<KeyCustody>;
     sandboxProblem?: string;
+    /** The scratch root, as a test of folders below a link gives its own. */
+    scratchRoot?: string;
   } = {},
 ) => {
   const directory = temporary("outlore-claude-");
@@ -74,7 +76,7 @@ export const withClaude = (
       options.keyCustodies !== undefined,
     ),
     homeFolder: directory,
-    scratchRoot: join(directory, "missions"),
+    scratchRoot: options.scratchRoot ?? join(directory, "missions"),
   });
   const starts = (): Array<{
     pid: number;
