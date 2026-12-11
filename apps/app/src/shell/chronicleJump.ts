@@ -1,5 +1,5 @@
 import type { MissionId } from "@outlore/contracts";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChronicleTarget } from "../conversation/chronicleTarget";
 import type { windowViewOf } from "./windowView";
 
@@ -31,7 +31,7 @@ export function useChronicleJump(view: JumpView): {
   readonly setJump: (jump: Jump | null) => void;
   readonly target: ChronicleTarget | null;
 } {
-  const [jump, setJumpState] = useState<Jump | null>(null);
+  const [jump, setJump] = useState<Jump | null>(null);
   const shown = useRef<Jump | null>(null);
   const isOnShow = jump !== null && isOnShowOf(jump, view);
   useEffect(() => {
@@ -39,9 +39,8 @@ export function useChronicleJump(view: JumpView): {
     if (isOnShow) shown.current = jump;
     else if (isOverOf(jump, view, shown.current === jump)) {
       shown.current = null;
-      setJumpState(null);
+      setJump(null);
     }
   }, [isOnShow, jump, view]);
-  const setJump = useCallback((next: Jump | null) => setJumpState(next), []);
   return { setJump, target: isOnShow ? jump.target : null };
 }
