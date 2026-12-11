@@ -1,6 +1,5 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
-import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { memo, type ReactNode, useCallback, useMemo, useRef } from "react";
 import { ChronicleJumpContext, type ChronicleTarget, ChronicleTargetContext } from "../conversation/chronicleTarget";
 import { ChroniclerConversation } from "../conversation/guildmaster";
 import type { QuestTabMemory } from "../conversation/questTabMemory";
@@ -15,14 +14,17 @@ import { UsageScreen } from "../usage";
 import { ArchiveScreen } from "./archivePage";
 import type { ChannelTabMemory } from "./channelPane";
 import { ChronicleActivity } from "./chronicleActivity";
+import { useChronicleJump } from "./chronicleJump";
 import { ColumnHost } from "./columns";
 import { HomeScreen } from "./homeScreen";
 import { InboxPage } from "./inboxPage";
 import type { QuestOrigin } from "./location";
 import { NarrowAppScreen } from "./narrowAppScreen";
+import { ParkedLayer } from "./parkedLayer";
 import type { Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
 import { useHomeChannel } from "./useHomeChannel";
+import { wideLayersOf } from "./windowLayers";
 import type { windowViewOf } from "./windowView";
 
 /** Derived view of the window's active destination, open conversation, and covering layers. */
@@ -50,10 +52,6 @@ export interface Navigation {
   showDetails: (isOpen: boolean) => void;
 }
 
-type TargetSelection =
-  | { readonly kind: "mission"; readonly missionId: MissionId; readonly target: ChronicleTarget }
-  | { readonly kind: "channel"; readonly outpostId: string | null; readonly target: ChronicleTarget };
-
 /** Exhaustive destination rendering; adding a place requires choosing its screen at compile time. */
 export const AppScreen = memo(function AppScreen({
   client,
@@ -64,43 +62,14 @@ export const AppScreen = memo(function AppScreen({
   navigation: Navigation;
   view: Destination;
 }) {
-  const [selection, setSelection] = useState<TargetSelection | null>(null);
-  const opened = useRef<TargetSelection | null>(null);
-  const openChannelId = view.channel?.id ?? null;
-  const isShowingChannel = view.place === "Channel" && view.openMission === null;
-  useEffect(() => {
-    if (selection === null) return;
-    if (selection.kind === "mission") {
-      if (view.errandsRequest !== null || (opened.current === selection && view.openMission !== selection.missionId)) {
-        opened.current = null;
-        setSelection(null);
-      } else if (view.openMission === selection.missionId) opened.current = selection;
-      return;
-    }
-    if (opened.current === selection && (!isShowingChannel || openChannelId !== selection.outpostId)) {
-      opened.current = null;
-      setSelection(null);
-    } else if (isShowingChannel && openChannelId === selection.outpostId) {
-      opened.current = selection;
-    }
-  }, [isShowingChannel, openChannelId, selection, view.errandsRequest, view.openMission]);
-  const target =
-    selection === null
-      ? null
-      : selection.kind === "mission"
-        ? selection.missionId === view.openMission && view.errandsRequest === null
-          ? selection.target
-          : null
-        : isShowingChannel && openChannelId === selection.outpostId
-          ? selection.target
-          : null;
+  const { setJump, target } = useChronicleJump(view);
   const jumpToMissionTarget = useCallback(
     (missionId: MissionId, nextTarget: ChronicleTarget) => {
-      setSelection({ kind: "mission", missionId, target: nextTarget });
+      setJump({ kind: "mission", missionId, target: nextTarget });
       // An excerpt jump starts in a channel, so Back returns there like any quest link from it.
       navigation.openMission(missionId, "channel");
     },
-    [navigation],
+    [navigation, setJump],
   );
   return (
     <ChronicleJumpContext.Provider value={jumpToMissionTarget}>
@@ -109,10 +78,10 @@ export const AppScreen = memo(function AppScreen({
           client={client}
           navigation={navigation}
           onChannelTarget={(outpostId, nextTarget) =>
-            setSelection(nextTarget === null ? null : { kind: "channel", outpostId, target: nextTarget })
+            setJump(nextTarget === null ? null : { kind: "channel", outpostId, target: nextTarget })
           }
           onTarget={(missionId, nextTarget) =>
-            setSelection(nextTarget === null ? null : { kind: "mission", missionId, target: nextTarget })
+            setJump(nextTarget === null ? null : { kind: "mission", missionId, target: nextTarget })
           }
           view={view}
         />
@@ -139,11 +108,11 @@ function AppScreenContent({
   // Likewise the tab a quest's pane showed: the next quest opens on it, so Errands can be browsed quest by quest.
   const questTab: QuestTabMemory = useRef(null);
   // A narrow window has no sidebar and shows a quest as one conversation at a time; a wide one shows the columns.
-  const hasPanes = useHasSidebar();
+  const isWide = useHasSidebar();
   // The channel the wide window's Home stands on: the last Outpost this device showed, else the Borderlands (task 09).
-  const homeChannel = useHomeChannel(client, hasPanes);
+  const homeChannel = useHomeChannel(client, isWide);
   // A place the side menu opened goes back to the Chronicle; a wide window goes back to Home, which is the columns.
-  const leave = () => navigation.goTo(hasPanes ? "Home" : "Chronicle");
+  const leave = () => navigation.goTo(isWide ? "Home" : "Chronicle");
   const home = <HomeScreen client={client} onOpen={navigation.openMission} />;
   const chronicle = (
     <ChronicleActivity
@@ -220,17 +189,7 @@ function AppScreenContent({
         target={view.ritualForm}
       />
     );
-  const quest =
-    view.openMission === null
-      ? view.parkedQuest
-      : {
-          errandOpenCount: view.errandOpenCount,
-          errandsRequest: view.errandsRequest,
-          openCount: view.openCount,
-          openMission: view.openMission,
-          openThread: view.openThread,
-        };
-  const { channel } = view;
+  const { channel, quest } = view;
   // The channel's identity, so the panes skip rendering while the same channel is listed.
   const channelId = channel?.id;
   const channelName = channel?.name;
@@ -238,43 +197,7 @@ function AppScreenContent({
     () => (channelName === undefined ? undefined : { id: channelId ?? null, name: channelName }),
     [channelId, channelName],
   );
-  // The Workshop parks what stands under it; the Ritual form covers the conversation area the same way (CHG-0643).
-  // The wide window's Home is the columns, on the last Outpost's channel, else the Borderlands (task 09).
-  const isParked = view.place !== "Channel" && view.place !== "Home" && view.openMission === null;
-  const isHostHidden = isParked || view.ritualForm !== null;
-  const standsOnColumns = quest !== null || channel !== null || view.place === "Home";
-  if (standsOnColumns && hasPanes) {
-    // One host for the channel alone and for the channel beside a quest, so a quest opening or closing never remounts the
-    // channel's column. The Workshop covers the whole content area, and the columns wait beneath it as they were, then
-    // come back (CHG-0563).
-    return (
-      <>
-        <View style={isHostHidden ? local.parked : local.fill}>
-          <CompanionDockActions.Provider value={null}>
-            <ColumnHost
-              channelRequest={view.channelRequest}
-              client={client}
-              errandOpenCount={quest?.errandOpenCount ?? 0}
-              errandsRequest={quest?.errandsRequest ?? null}
-              isParked={isHostHidden}
-              listedChannel={quest === null && channel === null ? homeChannel : listedChannel}
-              missionId={quest?.openMission ?? null}
-              onOpenErrand={navigation.openThread}
-              onOpenMission={navigation.openMission}
-              onOpenThread={navigation.selectThread}
-              openCount={quest?.openCount ?? 0}
-              openThread={quest?.openThread ?? null}
-              questsRequest={quest === null ? (channel?.questsRequest ?? null) : null}
-              questTabMemory={questTab}
-              tabMemory={channelTab}
-            />
-          </CompanionDockActions.Provider>
-        </View>
-        {view.ritualForm !== null ? ritualForm : isParked && screens[view.place]}
-      </>
-    );
-  }
-  if (!hasPanes) {
+  if (!isWide) {
     return (
       <NarrowAppScreen
         channelTab={channelTab}
@@ -286,11 +209,35 @@ function AppScreenContent({
       />
     );
   }
-  return view.ritualForm !== null ? ritualForm : screens[view.place];
+  const layers = wideLayersOf(view);
+  const cover = layers.cover === null ? null : layers.cover === "RitualForm" ? ritualForm : screens[layers.cover];
+  if (layers.columns === null) return cover;
+  // One host for the channel alone and for the channel beside a quest, so a quest opening or closing never remounts the
+  // channel's column.
+  return (
+    <>
+      <ParkedLayer isShown={layers.columns.isShown}>
+        <CompanionDockActions.Provider value={null}>
+          <ColumnHost
+            channelRequest={view.channelRequest}
+            client={client}
+            errandOpenCount={quest?.errandOpenCount ?? 0}
+            errandsRequest={quest?.errandsRequest ?? null}
+            isParked={!layers.columns.isShown}
+            listedChannel={quest === null && channel === null ? homeChannel : listedChannel}
+            missionId={quest?.openMission ?? null}
+            onOpenErrand={navigation.openThread}
+            onOpenMission={navigation.openMission}
+            onOpenThread={navigation.selectThread}
+            openCount={quest?.openCount ?? 0}
+            openThread={quest?.openThread ?? null}
+            questsRequest={quest === null ? (channel?.questsRequest ?? null) : null}
+            questTabMemory={questTab}
+            tabMemory={channelTab}
+          />
+        </CompanionDockActions.Provider>
+      </ParkedLayer>
+      {cover}
+    </>
+  );
 }
-
-const local = StyleSheet.create({
-  fill: { flex: 1 },
-  // Out of sight and out of the layout, but mounted: the panes keep their folds, shares and drafts for the way back.
-  parked: { display: "none" },
-});
