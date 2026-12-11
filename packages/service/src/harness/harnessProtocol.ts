@@ -10,8 +10,12 @@ export interface HarnessConnection {
   /** Whether the process still runs work in the background that will wake it when it ends; left out, it never does. */
   readonly hasBackgroundWork?: () => boolean;
   readonly hasExited: () => boolean;
+  /** The restart key of the inputs this process actually launched with; absent uses the pre-start key. */
+  readonly restartKey?: string;
   /** The harness's own conversation, which the thread's next turn continues. */
   readonly sessionId: string;
+  /** The wake key of the inputs this process actually launched with; absent uses `restartKey` or the pre-start wake key. */
+  readonly wakeKey?: string;
 }
 
 /** The pool's side of a running turn, which the protocol reads and reports to. */

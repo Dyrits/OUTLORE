@@ -139,19 +139,17 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
       },
       resume: () => resume(runKey, request.threadId),
     });
-    // Record the key after start: a key replaced while waiting on folder approval is already on the launched process.
-    const launchedKey = yield* Effect.sync(() => protocol.restartKeyOf(request));
-    const launchedWakeKey = yield* Effect.sync(() => protocol.wakeKeyOf?.(request) ?? launchedKey);
+    // Record the launch identity returned by start, when given, without resampling mutable inputs after startup.
     const entry: ProcessEntry<Connection> = {
       connection,
       idleTimer: null,
       isRetired: false,
       isTakingBackgroundWake: false,
-      key: launchedKey,
+      key: connection.restartKey ?? key,
       settling: null,
       threadId: request.threadId,
       turn: null,
-      wakeKey: launchedWakeKey,
+      wakeKey: connection.wakeKey ?? connection.restartKey ?? wakeKey,
     };
     owner = entry;
     entries.set(runKey, entry);

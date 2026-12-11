@@ -6,7 +6,7 @@ import { Effect, Redacted } from "effect";
 import { withClaude } from "../fixtures/claude.ts";
 import { dropHeldKey } from "../fixtures/keyAccounts.ts";
 import { call, read, sendTo, settle } from "../fixtures/service.ts";
-import { idleWith, linkedFolders, openQuestionOf } from "../fixtures/standIns.ts";
+import { idleWith, linkedFolders, linkInPlace, openQuestionOf } from "../fixtures/standIns.ts";
 import { type FakeCustody, fakeCustody } from "../fixtures/vault.ts";
 
 // API key accounts on Claude Code (provider-accounts, ADR 0029): a turn on a key account runs with the key the Vault
@@ -116,12 +116,17 @@ describe("a turn on an API key account", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.live("launches with the replacement key when the key is replaced while waiting on folder approval", () => {
-    const { directory, layer, starts } = withClaude({ keyCustodies: [protectedCustody()] });
+  const withLinkedScratch = () => {
+    const claude = withClaude({ keyCustodies: [protectedCustody()] });
     const { elsewhere } = linkedFolders();
     const target = join(elsewhere, "missions");
     mkdirSync(target);
-    symlinkSync(target, join(directory, "missions"));
+    symlinkSync(target, join(claude.directory, "missions"));
+    return { ...claude, elsewhere, target };
+  };
+
+  it.live("launches with the replacement key when the key is replaced while waiting on folder approval", () => {
+    const { layer, starts } = withLinkedScratch();
     return Effect.gen(function* () {
       const { id } = yield* addZai("old-key");
       const started = yield* startOn(id, "One");
@@ -138,12 +143,33 @@ describe("a turn on an API key account", () => {
     }).pipe(Effect.provide(layer));
   });
 
+  it.live("restarts in the new folder when the scratch link is retargeted while waiting on folder approval", () => {
+    const { directory, elsewhere, layer, starts, target } = withLinkedScratch();
+    const moved = join(elsewhere, "moved");
+    mkdirSync(moved);
+    return Effect.gen(function* () {
+      const { id } = yield* addZai("old-key");
+      const started = yield* startOn(id, "One");
+      const firstQuestion = yield* openQuestionOf();
+      linkInPlace(join(directory, "missions"), moved);
+      mkdirSync(join(moved, started.missionId), { recursive: true });
+      yield* call({ _tag: "ReplaceAccountKey", accountId: id, key: Redacted.make("new-key") });
+      yield* call({ _tag: "AnswerQuestion", answer: "Allow", message: null, questionId: firstQuestion.id });
+      yield* settle(started.missionId, idleWith(1));
+      expect(starts()).toMatchObject([{ cwd: join(target, started.missionId), token: "new-key" }]);
+      yield* sendTo(started.threadId, "Two");
+      const secondQuestion = yield* openQuestionOf();
+      yield* call({ _tag: "AnswerQuestion", answer: "Allow", message: null, questionId: secondQuestion.id });
+      yield* settle(started.missionId, idleWith(2));
+      expect(starts()).toMatchObject([
+        { cwd: join(target, started.missionId), token: "new-key" },
+        { cwd: join(moved, started.missionId), token: "new-key" },
+      ]);
+    }).pipe(Effect.provide(layer));
+  });
+
   it.live("starts no Claude Code when the held key is dropped while waiting on folder approval", () => {
-    const { directory, layer, starts } = withClaude({ keyCustodies: [protectedCustody()] });
-    const { elsewhere } = linkedFolders();
-    const target = join(elsewhere, "missions");
-    mkdirSync(target);
-    symlinkSync(target, join(directory, "missions"));
+    const { layer, starts } = withLinkedScratch();
     return Effect.gen(function* () {
       const { id } = yield* addZai("old-key");
       const started = yield* startOn(id, "One");

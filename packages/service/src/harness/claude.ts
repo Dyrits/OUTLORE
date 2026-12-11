@@ -54,16 +54,26 @@ const childEnvironment = ({ configDirectory, keyAccount }: Pick<TurnRequest, "co
   );
 
 /** What a changed level, set of permissions, set of workspace instructions, model, effort, folder, or account restarts the process over, whatever turn asks (the connector tools are apart: a wake may run beside them). */
-const wakeKeyPartsOf = (request: TurnRequest, options: ClaudeOptions) => [
-  accessArgsOf(request.access, request.context, options, listThreadWorktrees(request)),
+const wakeKeyPartsOf = (
+  request: TurnRequest,
+  options: ClaudeOptions,
+  launched?: {
+    readonly accessArgs: ReadonlyArray<string>;
+    readonly keyVersion: number | null;
+    readonly resolvedFolder: string;
+  },
+) => [
+  launched === undefined
+    ? accessArgsOf(request.access, request.context, options, listThreadWorktrees(request))
+    : launched.accessArgs,
   // The tools are listed when the process starts, so a change of Code Mode restarts it.
   request.access.isUsingCodeMode,
   request.configDirectory,
   // An API key account's key is in the process's environment from its start: a replaced key restarts it. Only a version number joins the key.
-  request.keyAccount === null ? null : (request.keyAccount.readCurrent()?.version ?? request.keyAccount.version),
+  launched === undefined ? (request.keyAccount?.version ?? null) : launched.keyVersion,
   request.cwd,
   // Where the folder really points: a link pointed elsewhere restarts the process, whose start checks it again.
-  resolvedFolderOf(request.cwd),
+  launched === undefined ? resolvedFolderOf(request.cwd) : launched.resolvedFolder,
   request.effort,
   request.model,
 ];
@@ -106,11 +116,12 @@ const claudeProtocolOf = (
     const isResuming = request.sessionId !== null;
     const sessionId = request.sessionId ?? crypto.randomUUID();
     const background = makeClaudeBackgroundState();
+    const accessArgs = accessArgsOf(request.access, request.context, options, listThreadWorktrees(request));
     const process = yield* startStreamJsonProcess({
       args: [
         ...(options.prefixArgs ?? []),
         ...baseArgsOf(request.access.unaskedTools),
-        ...accessArgsOf(request.access, request.context, options, listThreadWorktrees(request)),
+        ...accessArgs,
         ...(isResuming ? ["--resume", sessionId] : ["--session-id", sessionId]),
         ...(request.model === "default" ? [] : ["--model", request.model]),
         ...(request.effort === "default" ? [] : ["--effort", request.effort]),
@@ -129,6 +140,12 @@ const claudeProtocolOf = (
       // Between turns nothing reads the process either: its own exit tells the pool, which abandons its background work.
       onExited: signals.exited,
     });
+    // Record the exact access args, folder, and key version this process launched with, never a later filesystem read.
+    const launched = wakeKeyPartsOf(request, options, {
+      accessArgs,
+      keyVersion: keyAccount?.version ?? null,
+      resolvedFolder: cwd,
+    });
     return {
       background,
       billing: "Unknown",
@@ -139,7 +156,9 @@ const claudeProtocolOf = (
       isKeyAccount: request.keyAccount !== null,
       lastTotalCost: 0,
       process,
+      restartKey: JSON.stringify([request.access.connectorTools, ...launched]),
       sessionId,
+      wakeKey: JSON.stringify(launched),
     } satisfies ClaudeConnection;
   }),
 
