@@ -69,10 +69,9 @@ export type NavigationEvent =
   | { type: "menu"; isOpen: boolean }
   | { type: "restore"; location: Location };
 
-/**
- * Shows a quest's own conversation. Unlike a `quest` event, it counts no new opening of the quest already open, so
- * stepping back from its errand is not undone by the errand being restored.
- */
+// Unlike a `quest` event it counts no new opening of the quest already open, so stepping back from an errand is not
+// undone by the errand being restored.
+/** Shows a quest's own conversation. */
 export const showQuestItself = (missionId: MissionId): NavigationEvent => ({ id: null, missionId, type: "thread" });
 
 /** Starts without a quest; only destinations independent of a saved selection resume. */

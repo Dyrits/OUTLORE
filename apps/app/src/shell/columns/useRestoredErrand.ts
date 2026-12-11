@@ -4,10 +4,8 @@ import { restoredErrandOf } from "../errandMemory";
 import type { OutpostView } from "../outpostViews";
 import type { ColumnMemoryInput } from "./columnMemoryInput";
 
-/**
- * Opens a quest the owner chose on the errand left open in it on this device; a closed errand panel stays closed. The
- * quest's own read carries its errands, so the restore waits for it.
- */
+// The quest's own read carries its errands, so the restore waits for it; a closed errand panel stays closed.
+/** Opens a quest the owner chose on the errand left open in it on this device. */
 export function useRestoredErrand(
   { missionId, onOpenThread, openCount, openThread, quest }: ColumnMemoryInput,
   viewRef: RefObject<OutpostView>,
