@@ -4,7 +4,7 @@ The Inbox and the Channels take their scope from one module, `connectors/` no lo
 
 - **Date:** 2026-12-10
 - **Starting commit:** `a1b5ad0a` (batch 3's tip, with its review fixes)
-- **End state:** the commit that adds this record, on `worktree/arch-b4` (figures rerun on 2026-12-11, after rebasing onto those fixes)
+- **End state:** the commit that last changes this record (figures rerun on 2026-12-11, after rebasing onto those fixes)
 - **Agreement:** CHG-1007, CHG-1008; candidates 10 and 11 of the [architecture audit](../architecture-audit/architecture-audit-2026-12-09-1619.html)
 - **Environment:** macOS (Darwin 25.6.0), the service's tests with the fake harness
 - **Overall verdict:** proven by tests. The live app was not run.
@@ -55,7 +55,7 @@ Each claim is shown able to fail by a mutation of the end state; the count is th
 From the repository root:
 
 ```sh
-git worktree add --detach .worktrees/batch-4-proof worktree/arch-b4
+git worktree add --detach .worktrees/batch-4-proof HEAD
 cd .worktrees/batch-4-proof
 sh .agents/worktree-setup.sh
 sh documentation/verification/2026-12-10-waiting-and-folders/reproduce.sh

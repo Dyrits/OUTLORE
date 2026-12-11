@@ -1,8 +1,8 @@
 # Work in progress
 
-## Architecture audit of 2026-12-09, batch 4 of 9 (0.3.1-Experimental) · 2026-12-10 · Built, tested and reviewed on `worktree/arch-b4`; pushed once batch 3 is merged
+## Architecture audit of 2026-12-09, batch 4 of 9 (0.3.1-Experimental) · 2026-12-10 · Built, tested and reviewed; in review as its own pull request
 
-CHG-1007, CHG-1008: one scope for what waits on the owner, and no ring between service folders; erasing a Realm now also erases its deleted lore's history ([proof](verification/2026-12-10-waiting-and-folders.md), proven by tests, live app not run). Stacked on batch 3.
+CHG-1007, CHG-1008: one scope for what waits on the owner, and no ring between service folders; erasing a Realm now also erases its deleted lore's history ([proof](verification/2026-12-10-waiting-and-folders.md), proven by tests, live app not run). Starting revision `a1b5ad0a` (batch 3's tip, merged as pull request 41).
 
 ## Architecture audit of 2026-12-09, batch 3 of 9 (0.3.1-Experimental) · 2026-12-10 · Built, tested and reviewed; in review as its own pull request
 

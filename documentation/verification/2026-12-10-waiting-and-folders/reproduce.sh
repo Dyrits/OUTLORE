@@ -9,9 +9,29 @@ bun run test 2>&1 | grep -E "^ +(Test Files|Tests) "
 echo "== imports from work/ left in connectors/"
 grep -rn 'from "\.\./work/' packages/service/src/connectors | wc -l
 names=$(python3 "$mutate" check) || exit 1
+report=$(mktemp)
+trap 'rm -f "$report"' EXIT
 for mutation in $names; do
   python3 "$mutate" "$mutation" || exit 1
   printf '== %s: ' "$mutation"
-  bunx vitest run packages/service --retry=0 2>&1 | grep -E "^ +Tests "
+  rm -f "$report"
+  output=$(bun run test packages/service --retry=0 --reporter=default --reporter=json --outputFile="$report" 2>&1)
   git checkout -q -- packages/service/src
+  tests=$(printf '%s\n' "$output" | grep -E "^ +Tests ")
+  errors=$(printf '%s\n' "$output" | grep -E "^ +Errors ")
+  # A suite that fails to load, or an unhandled error, would count as a breakage noticed without being one.
+  if [ -z "$tests" ] || [ -n "$errors" ] || ! python3 -c '
+import json, sys
+data = json.load(open(sys.argv[1]))
+load_failures = [
+    r["name"] for r in data.get("testResults", [])
+    if r.get("status") == "failed" and not any(a.get("status") == "failed" for a in r.get("assertionResults", []))
+]
+if load_failures:
+    sys.exit(f"suite load failure(s): {load_failures}")
+' "$report"; then
+    printf '\n%s\n' "$output" >&2
+    exit 1
+  fi
+  printf '%s\n' "$tests"
 done
