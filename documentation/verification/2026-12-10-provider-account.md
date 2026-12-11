@@ -4,25 +4,27 @@ What an account is called and what a turn on it launches with is resolved in one
 
 - **Date:** 2026-12-10
 - **Starting commit:** `babb897f` (batch 2's tip)
-- **End state:** the commit that adds this record
+- **End state:** the commit that last changes this record, with the pull request 41 review fixes (C9, C10; figures rerun on 2026-12-11)
 - **Agreement:** CHG-1006; candidate 3 of the [architecture audit](../architecture-audit/architecture-audit-2026-12-09-1619.html)
 - **Environment:** macOS (Darwin 25.6.0), the service's tests with the fake harness, a stand-in Claude Code and a fake Vault holder
 - **Overall verdict:** proven by tests. The live app, real harnesses and a real key store were not run.
 
 ## Claims
 
-Each claim is shown able to fail by a mutation of the end state; the count is the number of the 2,670 `packages/service` tests that then fail.
+Each claim is shown able to fail by a mutation of the end state; the count is the number of the 2,675 `packages/service` tests that then fail.
 
 | | Claim | Mutation | Failing | Verdict |
 | --- | --- | --- | --- | --- |
-| C1 | A turn on a key account launches with its key | `key` | 4 | proven |
-| C2 | A replaced key restarts the process | `restart` | 1 | proven |
+| C1 | A turn on a key account launches with its key | `key` | 8 | proven |
+| C2 | A replaced key restarts the process | `restart` | 2 | proven |
 | C3 | A turn whose key cannot be read launches nothing | `unreadable` | 2 | proven |
-| C4 | A removed account is called "Removed account", on a Companion's reply too | `removed` | 2 | proven |
+| C4 | A removed account is called "Removed account", on a Companion's reply too | `removed` | 3 | proven |
 | C5 | A key account's plan limits are never probed | `probe` | 1 | proven |
 | C6 | Removing an account drops its held key | `drop` | 1 | proven |
 | C7 | A harness's own sign-in goes by the name the owner gave it | `own` | 1 | proven |
 | C8 | Startup recovery, moved to its own file, still runs | `recovery` | 3 | proven |
+| C9 | A key replaced while a turn waits for its tools is not used again | `captured` | 1 | proven |
+| C10 | A thread below a linked folder keeps its process between turns | `unresolved` | 14 | proven |
 
 ## Evidence
 
@@ -36,7 +38,7 @@ Each claim is shown able to fail by a mutation of the end state; the count is th
 
 | Check | Command | Starting commit | End state |
 | --- | --- | --- | --- |
-| Tests | `bun run test` | 5,366 passed (batch 2 record) | 649 files passed, 4 skipped; 5,366 tests passed, 28 skipped |
+| Tests | `bun run test` | 5,366 passed (batch 2 record) | 650 files passed, 4 skipped; 5,371 tests passed, 28 skipped |
 | Types | `bun run typecheck` | no errors (batch 2 record) | no errors |
 | Lint | `bunx biome check .` | 6 warnings, 1 info (batch 2 record) | 6 warnings, 1 info |
 
@@ -59,8 +61,8 @@ sh documentation/verification/2026-12-10-provider-account/reproduce.sh
 
 ## Reproduction
 
-Run on 2026-12-10 with `reproduce.sh` in a fresh worktree of the end state, which gave the figures above. The script was not rerun by a second agent.
+Run on 2026-12-11 with `reproduce.sh` in a fresh worktree of the end state, which gave the figures above. The script was not rerun by a second agent.
 
 ## New files
 
-`mutate.py` and `reproduce.sh` beside this record; the tests are committed with the work.
+`mutate.py` and `reproduce.sh` beside this record; the tests are committed with the work. The review fixes add `packages/service/test/harness/claudeProcessReuse.test.ts`.
