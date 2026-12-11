@@ -14,7 +14,7 @@ MUTATIONS = {
     "phone-forget": ("shell/usePhoneViews.ts", "isQuestItself ? null : `${shown}`", "`${shown}`"),
     "recent": ("shell/useRecentQuestRecord.ts", "recordRecentQuest(hostKey, `${missionId}`);", ""),
     "one-start": ("shell/useStartAndOpenQuest.ts", "    if (pending.current) return;\n", ""),
-    "refusal": ("shell/useStartAndOpenQuest.ts", "(quest) => open(quest.missionId), refuse);", "(quest) => open(quest.missionId));"),
+    "refusal": ("shell/useStartQuest.ts", "setFailure(messageOf(reason));", "setFailure(null);"),
     "json": ("foundation/storedJson.ts", "  } catch {\n    return null;\n  }", "  } catch (error) {\n    throw error;\n  }"),
     "same-quest": ("shell/location.ts", 'id: null, missionId, type: "thread" });', 'id: missionId, type: "quest" });'),
 }
