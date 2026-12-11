@@ -15,7 +15,7 @@ MUTATIONS = {
     "parking": ("shell/parkedLayer.tsx", "isShown ? local.fill : local.parked", "local.fill"),
     "jump-left": ("shell/chronicleJump.ts", "return wasShown || (", "return ("),
     "jump-errands": ("shell/chronicleJump.ts", 'view.openMission === jump.missionId && view.errandsRequest === null', "view.openMission === jump.missionId"),
-    "cover-order": ("shell/phoneShell.ts", """  { close: { target: null, type: "ritualForm" }, hidesBar: true, isUp: ({ ritualForm }) => ritualForm !== null },
+    "cover-order": ("shell/phoneShell.ts", """  { close: { target: null, type: "ritualForm" }, isUp: ({ ritualForm }) => ritualForm !== null, shouldHideBar: true },
 """, ""),
     "workshop": ("shell/location.ts", 'place === "Settings" && openMission === null;', 'place === "Settings";'),
     "pinned-side": ("shell/columns/sidebarStance.ts", 'placement === "pinned" ? input.side : "left"', '"left"'),
