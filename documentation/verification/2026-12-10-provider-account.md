@@ -4,7 +4,7 @@ What an account is called and what a turn on it launches with is resolved in one
 
 - **Date:** 2026-12-10
 - **Starting commit:** `babb897f` (batch 2's tip)
-- **End state:** the commit that adds this record, on `worktree/arch-b3`
+- **End state:** the commit that adds this record
 - **Agreement:** CHG-1006; candidate 3 of the [architecture audit](../architecture-audit/architecture-audit-2026-12-09-1619.html)
 - **Environment:** macOS (Darwin 25.6.0), the service's tests with the fake harness, a stand-in Claude Code and a fake Vault holder
 - **Overall verdict:** proven by tests. The live app, real harnesses and a real key store were not run.
@@ -51,7 +51,7 @@ Each claim is shown able to fail by a mutation of the end state; the count is th
 From the repository root:
 
 ```sh
-git worktree add --detach .worktrees/batch-3-proof worktree/arch-b3
+git worktree add --detach .worktrees/batch-3-proof HEAD
 cd .worktrees/batch-3-proof
 sh .agents/worktree-setup.sh
 sh documentation/verification/2026-12-10-provider-account/reproduce.sh

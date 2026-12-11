@@ -127,6 +127,8 @@ export type PromptAnswer = {
 /** What an API key account adds to a launch (provider-accounts). */
 export type KeyAccountLaunch = {
   readonly environment: Readonly<Record<string, string>>;
+  /** Reads the account's currently held launch, or null once dropped, so a start that waited on folder approval never launches with a replaced or dropped key. */
+  readonly readCurrent: () => KeyAccountLaunch | null;
   /** How many times the key was replaced: a kept process holds the environment it started with, so this restarts it. */
   readonly version: number;
 };

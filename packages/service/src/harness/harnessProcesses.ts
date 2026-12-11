@@ -126,29 +126,32 @@ export const makeHarnessProcesses = Effect.fnUntraced(function* <Connection exte
       return yield* new HarnessFailure({ reason: "The harness process that woke this thread is no longer available." });
     // Set once the entry exists: only the process that owns the run's entry, idle and not retired, reports its work.
     let owner: ProcessEntry<Connection> | undefined;
+    const connection = yield* protocol.start(request, {
+      backgroundWork: (tasks) => {
+        const current = entries.get(runKey);
+        if (current !== undefined && current === owner && current.turn === null && !current.isRetired)
+          notifyBackgroundWork(runKey, request.threadId, tasks);
+      },
+      // A process that dies between turns is closed at once, not when its hold ends: an hour, with background work.
+      exited: () => {
+        const current = entries.get(runKey);
+        if (current !== undefined && current === owner && current.turn === null && !starting.has(runKey)) close(runKey);
+      },
+      resume: () => resume(runKey, request.threadId),
+    });
+    // Record the key after start: a key replaced while waiting on folder approval is already on the launched process.
+    const launchedKey = yield* Effect.sync(() => protocol.restartKeyOf(request));
+    const launchedWakeKey = yield* Effect.sync(() => protocol.wakeKeyOf?.(request) ?? launchedKey);
     const entry: ProcessEntry<Connection> = {
-      connection: yield* protocol.start(request, {
-        backgroundWork: (tasks) => {
-          const current = entries.get(runKey);
-          if (current !== undefined && current === owner && current.turn === null && !current.isRetired)
-            notifyBackgroundWork(runKey, request.threadId, tasks);
-        },
-        // A process that dies between turns is closed at once, not when its hold ends: an hour, with background work.
-        exited: () => {
-          const current = entries.get(runKey);
-          if (current !== undefined && current === owner && current.turn === null && !starting.has(runKey))
-            close(runKey);
-        },
-        resume: () => resume(runKey, request.threadId),
-      }),
+      connection,
       idleTimer: null,
       isRetired: false,
       isTakingBackgroundWake: false,
-      key,
+      key: launchedKey,
       settling: null,
       threadId: request.threadId,
       turn: null,
-      wakeKey,
+      wakeKey: launchedWakeKey,
     };
     owner = entry;
     entries.set(runKey, entry);

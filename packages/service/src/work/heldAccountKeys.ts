@@ -27,8 +27,11 @@ const makeHeldKeys = (): HeldKeys => {
       environments.set(accountId, environment);
     },
     launchOf: (accountId) => {
-      const environment = environments.get(accountId);
-      return environment === undefined ? null : { environment, version: versions.get(accountId) ?? 0 };
+      const readCurrent = (): KeyAccountLaunch | null => {
+        const environment = environments.get(accountId);
+        return environment === undefined ? null : { environment, readCurrent, version: versions.get(accountId) ?? 0 };
+      };
+      return readCurrent();
     },
     noteReplaced: (accountId) => {
       versions.set(accountId, (versions.get(accountId) ?? 0) + 1);

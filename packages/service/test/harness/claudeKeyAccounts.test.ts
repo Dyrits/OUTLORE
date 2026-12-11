@@ -1,10 +1,12 @@
+import { mkdirSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { type AccountId, keyProviders } from "@outlore/contracts";
 import { Effect, Redacted } from "effect";
 import { withClaude } from "../fixtures/claude.ts";
 import { dropHeldKey } from "../fixtures/keyAccounts.ts";
 import { call, read, sendTo, settle } from "../fixtures/service.ts";
-import { idleWith } from "../fixtures/standIns.ts";
+import { idleWith, linkedFolders, openQuestionOf } from "../fixtures/standIns.ts";
 import { type FakeCustody, fakeCustody } from "../fixtures/vault.ts";
 
 // API key accounts on Claude Code (provider-accounts, ADR 0029): a turn on a key account runs with the key the Vault
@@ -111,6 +113,46 @@ describe("a turn on an API key account", () => {
       yield* sendTo(started.threadId, "Two");
       yield* settle(started.missionId, idleWith(2));
       expect(starts().map((start) => start.token)).toEqual(["old-key", "new-key"]);
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.live("launches with the replacement key when the key is replaced while waiting on folder approval", () => {
+    const { directory, layer, starts } = withClaude({ keyCustodies: [protectedCustody()] });
+    const { elsewhere } = linkedFolders();
+    const target = join(elsewhere, "missions");
+    mkdirSync(target);
+    symlinkSync(target, join(directory, "missions"));
+    return Effect.gen(function* () {
+      const { id } = yield* addZai("old-key");
+      const started = yield* startOn(id, "One");
+      const question = yield* openQuestionOf();
+      expect(starts()).toEqual([]);
+      yield* call({ _tag: "ReplaceAccountKey", accountId: id, key: Redacted.make("new-key") });
+      yield* call({ _tag: "AnswerQuestion", answer: "Allow", message: null, questionId: question.id });
+      yield* settle(started.missionId, idleWith(1));
+      expect(starts().map((start) => start.token)).toEqual(["new-key"]);
+      // The pool recorded the new key's version on the launched process, so the next turn reuses it.
+      yield* sendTo(started.threadId, "Two");
+      yield* settle(started.missionId, idleWith(2));
+      expect(starts()).toHaveLength(1);
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.live("starts no Claude Code when the held key is dropped while waiting on folder approval", () => {
+    const { directory, layer, starts } = withClaude({ keyCustodies: [protectedCustody()] });
+    const { elsewhere } = linkedFolders();
+    const target = join(elsewhere, "missions");
+    mkdirSync(target);
+    symlinkSync(target, join(directory, "missions"));
+    return Effect.gen(function* () {
+      const { id } = yield* addZai("old-key");
+      const started = yield* startOn(id, "One");
+      const question = yield* openQuestionOf();
+      yield* dropHeldKey(id);
+      yield* call({ _tag: "AnswerQuestion", answer: "Allow", message: null, questionId: question.id });
+      const detail = yield* settle(started.missionId, (current) => current.thread.state === "Failed");
+      expect(detail.thread.failure).toContain("API key");
+      expect(starts()).toEqual([]);
     }).pipe(Effect.provide(layer));
   });
 

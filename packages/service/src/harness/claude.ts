@@ -4,6 +4,7 @@ import {
   type Containment,
   Harness,
   type HarnessAdapter,
+  HarnessFailure,
   type PlanLimitsReport,
   reducedEnvironmentOf,
   startStreamJsonProcess,
@@ -59,7 +60,7 @@ const wakeKeyPartsOf = (request: TurnRequest, options: ClaudeOptions) => [
   request.access.isUsingCodeMode,
   request.configDirectory,
   // An API key account's key is in the process's environment from its start: a replaced key restarts it. Only a version number joins the key.
-  request.keyAccount?.version ?? null,
+  request.keyAccount === null ? null : (request.keyAccount.readCurrent()?.version ?? request.keyAccount.version),
   request.cwd,
   // Where the folder really points: a link pointed elsewhere restarts the process, whose start checks it again.
   resolvedFolderOf(request.cwd),
@@ -96,6 +97,12 @@ const claudeProtocolOf = (
   start: Effect.fnUntraced(function* (request: TurnRequest, signals: ProcessSignals) {
     // A thread folder that is a link asks the owner; allowed, Claude Code starts where it really points, under its own sandbox, which then writes there (threadFolder.ts).
     const cwd = yield* resolveStartFolder(request, "Claude Code");
+    // Re-read after folder approval: a key replaced while waiting must be what launches, and a dropped key launches nothing.
+    const keyAccount = request.keyAccount === null ? null : request.keyAccount.readCurrent();
+    if (request.keyAccount !== null && keyAccount === null)
+      return yield* new HarnessFailure({
+        reason: "Claude Code did not start: this account's API key is no longer available.",
+      });
     const isResuming = request.sessionId !== null;
     const sessionId = request.sessionId ?? crypto.randomUUID();
     const background = makeClaudeBackgroundState();
@@ -111,7 +118,7 @@ const claudeProtocolOf = (
       command: options.command,
       cwd,
       // The folder it was started in, as a shell it starts takes it.
-      env: { ...childEnvironment(request), PWD: cwd },
+      env: { ...childEnvironment({ configDirectory: request.configDirectory, keyAccount }), PWD: cwd },
       label: "Claude Code",
       // Between turns nothing reads the process: a background task ending wakes Claude Code, which then works on its own, and the pool asks for a turn so that work is recorded and its commands may run.
       observe: (message) => {

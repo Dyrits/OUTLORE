@@ -10,6 +10,12 @@ grep -c "new Map" packages/service/src/harness/accountKeys.ts
 for mutation in key restart unreadable removed probe drop own recovery; do
   python3 documentation/verification/2026-12-10-provider-account/mutate.py "$mutation" || exit 1
   printf '== %s: ' "$mutation"
-  bunx vitest run packages/service --retry=0 2>&1 | grep -E "^ +Tests "
+  output=$(bun run test packages/service --retry=0 2>&1)
+  tests=$(printf '%s\n' "$output" | grep -E "^ +Tests ")
   git checkout -q -- packages/service/src
+  if [ -z "$tests" ]; then
+    printf '\n%s\n' "$output" >&2
+    exit 1
+  fi
+  printf '%s\n' "$tests"
 done
