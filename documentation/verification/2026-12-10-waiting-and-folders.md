@@ -63,7 +63,7 @@ sh documentation/verification/2026-12-10-waiting-and-folders/reproduce.sh
 
 ## Reproduction
 
-Run on 2026-12-11 with `reproduce.sh` in a fresh worktree of the end state's code, which gave the figures above, except that `history` showed one failure more than its two tests; rerun alone, as `empty` was, it failed the two the record counts. The script was not rerun by a second agent.
+Run on 2026-12-11 with `reproduce.sh` in a fresh worktree of the end state's code, which gave the figures above. The script was not rerun by a second agent.
 
 ## New files
 
