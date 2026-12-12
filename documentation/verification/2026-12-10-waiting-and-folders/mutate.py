@@ -1,7 +1,7 @@
 """Applies one named mutation to the service source, so a run of the tests shows it is noticed.
 
-Usage, from the repository root: python3 mutate.py <name>. Restore with `git checkout -- packages/service/src`.
-Run as `mutate.py check` to confirm every mutation still finds its one match.
+Usage, from the repository root: python3 documentation/verification/2026-12-10-waiting-and-folders/mutate.py <name>. Restore with `git checkout -- packages/service/src`.
+Run as `python3 documentation/verification/2026-12-10-waiting-and-folders/mutate.py check` to confirm every mutation still finds its one match.
 """
 
 import sys

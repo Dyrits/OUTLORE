@@ -17,7 +17,7 @@ import { AppStatusBar } from "./src/shell/appStatusBar";
 import { useAppStyles } from "./src/shell/appStyles";
 import { ConnectingScreen } from "./src/shell/connectingScreen";
 import { HostBanner } from "./src/shell/hostBanner";
-import { initialLocation, navigate, panelScopeOf } from "./src/shell/location";
+import { initialLocation, isWorkshopOpenOf, navigate, panelScopeOf } from "./src/shell/location";
 import { useAttentionNotice } from "./src/shell/notifications";
 import { Shell } from "./src/shell/shell";
 import { useAppNavigation } from "./src/shell/useAppNavigation";
@@ -110,17 +110,17 @@ function AppWindow({ connection, dispatch, hostMenu, location }: AppWindowProps)
     status,
   } = connection;
   useRealmLocations(location, dispatch, hostId);
-  const { openMission, openThread, place } = location;
+  const { openMission, openThread } = location;
   const rightPanel = useRightPanel(hostId, panelScopeOf(location));
   const { archiveNavigation, details, navigation, pageNavigation, ritualFormNavigation, sidebar, view } =
     useAppNavigation(location, dispatch, rightPanel);
 
   const onWorkshop = useWorkshopTrip({
     dispatch,
-    isWorkshopOpen: place === "Settings" && openMission === null,
+    isWorkshopOpen: isWorkshopOpenOf(location),
     panel: rightPanel,
   });
-  useWorkshopMenu(place === "Settings" && openMission === null, onWorkshop);
+  useWorkshopMenu(isWorkshopOpenOf(location), onWorkshop);
   useAttentionNotice(client);
   const keyboardHeight = useKeyboardHeight();
   useEffect(startAndroidUpdates, []);
@@ -221,7 +221,7 @@ function AppWindow({ connection, dispatch, hostMenu, location }: AppWindowProps)
                     client={client}
                     details={details}
                     dispatch={dispatch}
-                    isWorkshopOpen={place === "Settings" && location.openMission === null}
+                    isWorkshopOpen={isWorkshopOpenOf(location)}
                     location={location}
                     onOpenArchive={sidebar.onOpenArchive}
                     onOpenChannel={sidebar.onOpenChannel}

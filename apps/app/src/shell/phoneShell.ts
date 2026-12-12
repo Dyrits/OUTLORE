@@ -33,10 +33,48 @@ const scrollsBeneathBar: ReadonlySet<Place> = new Set(["Home", "Chronicle", "Arc
 
 const withoutBar: PhoneShell = { hasBar: false, isClearOfBar: false, tab: null, title: null };
 
+/** What closes one layer over the narrow window's content: a navigation event, or closing the quest panel. */
+export type PhoneCover = NavigationEvent | { type: "closeDetails" };
+
+/** The layers over the narrow window's content, topmost first: whether one is up, how it closes, and whether it should hide the bar. */
+const covers: ReadonlyArray<{
+  close: PhoneCover;
+  shouldHideBar: boolean;
+  isUp: (location: Location, isDetailsOpen: boolean) => boolean;
+}> = [
+  { close: { target: null, type: "ritualForm" }, isUp: ({ ritualForm }) => ritualForm !== null, shouldHideBar: true },
+  {
+    close: { isOpen: false, type: "errandStarter" },
+    isUp: (location) => location.isErrandStarterOpen,
+    shouldHideBar: true,
+  },
+  {
+    close: { isOpen: false, type: "chroniclerBudget" },
+    isUp: (location) => location.isChroniclerBudgetOpen,
+    shouldHideBar: false,
+  },
+  { close: { type: "closeDetails" }, isUp: (_, isDetailsOpen) => isDetailsOpen, shouldHideBar: true },
+];
+
+const coversUpOf = (location: Location, isDetailsOpen: boolean) =>
+  covers.filter((cover) => cover.isUp(location, isDetailsOpen));
+
+/**
+ * What closes everything that hides the bar, topmost first: a Ritual form, the New errand starter, and the quest panel,
+ * which may still be open beneath a form. None of them changes the quest or screen on show, so a chooser opened with them
+ * stays open.
+ */
+export const barCoversOf = (location: Location, isDetailsOpen: boolean): ReadonlyArray<PhoneCover> =>
+  coversUpOf(location, isDetailsOpen)
+    .filter((cover) => cover.shouldHideBar)
+    .map((cover) => cover.close);
+
 /** Says what the narrow window shows: whether the bar does, the lit tab, and the top bar's title. `showsDetails` is whether the quest's side panel takes the content's place. */
 export const phoneShellOf = (location: Location, showsDetails: boolean): PhoneShell => {
-  if (location.ritualForm !== null || showsDetails) return withoutBar;
-  if (location.isErrandStarterOpen && location.openMission !== null)
+  const hiding = barCoversOf(location, showsDetails);
+  // The errand starter hides the bar over a quest only, and names itself in the top bar when nothing else covers it.
+  if (hiding.some((cover) => cover.type !== "errandStarter")) return withoutBar;
+  if (hiding.length > 0 && location.openMission !== null)
     return { hasBar: false, isClearOfBar: false, tab: null, title: "New errand" };
   if (location.openMission !== null)
     return {
@@ -59,7 +97,7 @@ export const phoneShellOf = (location: Location, showsDetails: boolean): PhoneSh
 };
 
 /** What the phone's Back (the hardware button or gesture) asks: a navigation event, closing the chooser sheet, closing a full-screen sheet, or closing the quest panel. */
-export type PhoneBack = NavigationEvent | { type: "closeChooser" } | { type: "closeSheet" } | { type: "closeDetails" };
+export type PhoneBack = PhoneCover | { type: "closeChooser" } | { type: "closeSheet" };
 
 /**
  * What Back does on the phone: it peels the topmost layer or goes up one level, so it never leaves the app from a
@@ -78,10 +116,8 @@ export const phoneBackOf = (
   if (location.isMenuOpen) return { isOpen: false, type: "menu" };
   if (isChooserOpen) return { type: "closeChooser" };
   if (isSheetOpen) return { type: "closeSheet" };
-  if (location.ritualForm !== null) return { target: null, type: "ritualForm" };
-  if (location.isErrandStarterOpen) return { isOpen: false, type: "errandStarter" };
-  if (location.isChroniclerBudgetOpen) return { isOpen: false, type: "chroniclerBudget" };
-  if (showsDetails) return { type: "closeDetails" };
+  const [topmost] = coversUpOf(location, showsDetails);
+  if (topmost !== undefined) return topmost.close;
   if (location.openMission !== null) {
     if (location.page !== null) return { page: null, type: "page" };
     if (location.openThread !== null) return { id: null, missionId: location.openMission, type: "thread" };
@@ -96,22 +132,6 @@ export const phoneBackOf = (
   if (place === "Channel" || menuPlaces.some((entry) => entry.place === place))
     return { place: "Chronicle", type: "place" };
   return null;
-};
-
-/** What closes one layer that hides the bar: a navigation event, or closing the quest panel. */
-export type PhoneBarCover = NavigationEvent | { type: "closeDetails" };
-
-/**
- * What closes everything that hides the bar, topmost first: a Ritual form, the New errand starter, and the quest panel,
- * which may still be open beneath a form. None of them changes the quest or screen on show, so a chooser opened with them
- * stays open.
- */
-export const barCoversOf = (location: Location, isDetailsOpen: boolean): ReadonlyArray<PhoneBarCover> => {
-  const covers: Array<PhoneBarCover> = [];
-  if (location.ritualForm !== null) covers.push({ target: null, type: "ritualForm" });
-  if (location.isErrandStarterOpen) covers.push({ isOpen: false, type: "errandStarter" });
-  if (isDetailsOpen) covers.push({ type: "closeDetails" });
-  return covers;
 };
 
 /** What choosing the Chronicle tab asks of the window: the other tabs choose through `tappedTabOf`. */
