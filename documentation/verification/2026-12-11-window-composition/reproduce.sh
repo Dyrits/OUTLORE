@@ -68,9 +68,16 @@ names=$(python3 "$mutate" check) || exit 1
 for mutation in $names; do
   python3 "$mutate" "$mutation" || exit 1
   echo "== $mutation, repository tests, then with the screen tests"
-  app_tests
+  repository=$(app_tests) || exit 1
+  printf '%s\n' "$repository"
   screens
-  app_tests
+  with_screens=$(app_tests) || exit 1
+  printf '%s\n' "$with_screens"
   without_screens
   git checkout -q -- apps/app/src
+  # A breakage that neither run notices would leave every test passing; some are seen only with the screen tests.
+  case "$repository$with_screens" in
+    *failed*) ;;
+    *) echo "no test failed: the breakage went unnoticed" >&2; exit 1 ;;
+  esac
 done

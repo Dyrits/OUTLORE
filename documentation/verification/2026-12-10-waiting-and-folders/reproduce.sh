@@ -29,6 +29,9 @@ load_failures = [
 ]
 if load_failures:
     sys.exit(f"suite load failure(s): {load_failures}")
+# A breakage the tests do not notice would leave every assertion passing.
+if not any(a.get("status") == "failed" for r in data.get("testResults", []) for a in r.get("assertionResults", [])):
+    sys.exit("no test failed: the breakage went unnoticed")
 ' "$report"; then
     printf '\n%s\n' "$output" >&2
     exit 1
