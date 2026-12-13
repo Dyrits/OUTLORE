@@ -6,8 +6,10 @@ import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { Fold, useOpenFold } from "../ui/fold";
 import { SortableItem } from "../ui/sortable";
-import { chainLabelOf } from "./presetChain";
-import { RunnerPickers } from "./runnerPickers";
+import { chainLabelOf, movedIn, newRunnerOf, replacedIn } from "./presetChain";
+import { RunnerButton } from "./runnerControls";
+import { RunnerFields } from "./runnerFields";
+import { RunnerPanel } from "./runnerPanel";
 
 /** A bin: removes a backup. A line drawing in the sidebar's style, in the danger color. */
 function BinIcon({ color }: { color: string }) {
@@ -54,26 +56,13 @@ export function BackupsEditor({
   const styles = useStyles();
   const local = useLocalStyles();
   const reorder = (from: number, to: number) => {
-    const next = [...backups];
-    const [moved] = next.splice(from, 1);
-    if (moved === undefined) return;
-    next.splice(to, 0, moved);
-    onChange(next);
+    const next = movedIn(backups, from, to);
+    if (next !== backups) onChange(next);
   };
   const move = (index: number, by: -1 | 1) => reorder(index, index + by);
   const openFold = useOpenFold();
   const add = () => {
-    // The first installed harness, on its first listed model.
-    const first = harnesses?.harnesses.find((candidate) => candidate.problem === null && candidate.models.length > 0);
-    onChange([
-      ...backups,
-      {
-        accountId: null,
-        effort: "default",
-        harness: first?.name ?? "claude",
-        model: first?.models[0]?.id ?? "default",
-      },
-    ]);
+    onChange([...backups, newRunnerOf(harnesses, false)]);
     // The one just added is unfolded, to choose it.
     openFold(`backup-${backups.length}`);
   };
@@ -122,11 +111,9 @@ export function BackupsEditor({
                 title={chainLabelOf(harnesses, backup)}
               >
                 {controls(index)}
-                <RunnerPickers
+                <RunnerPanel
                   harnesses={harnesses}
-                  isCompact={false}
-                  isPanel={true}
-                  onChange={(next) => onChange(backups.map((current, other) => (other === index ? next : current)))}
+                  onChange={(next) => onChange(replacedIn(backups, index, next))}
                   value={backup}
                 />
               </Fold>
@@ -176,12 +163,19 @@ export function BackupsEditor({
             </Pressable>
           </View>
           <View style={[local.pickers, !isCompact && local.pickersNamed]}>
-            <RunnerPickers
-              harnesses={harnesses}
-              isCompact={isCompact}
-              onChange={(next) => onChange(backups.map((current, other) => (other === index ? next : current)))}
-              value={backup}
-            />
+            {isCompact ? (
+              <RunnerButton
+                harnesses={harnesses}
+                onChange={(next) => onChange(replacedIn(backups, index, next))}
+                value={backup}
+              />
+            ) : (
+              <RunnerFields
+                harnesses={harnesses}
+                onChange={(next) => onChange(replacedIn(backups, index, next))}
+                value={backup}
+              />
+            )}
           </View>
         </View>
       ))}

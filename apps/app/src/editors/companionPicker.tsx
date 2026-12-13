@@ -172,6 +172,7 @@ export function CompanionPicker({
         <Pressable
           accessibilityLabel="Companion (model)"
           accessibilityRole="button"
+          aria-expanded={isOpen}
           onPress={press}
           style={[styles.menuButton, local.trigger, isOpen && styles.menuButtonOpen]}
         >

@@ -1,5 +1,11 @@
-import type { BackupCompanion, CompanionPresets, Settings, Tier } from "@outlore/contracts";
-import { TierName } from "@outlore/contracts";
+import {
+  type BackupCompanion,
+  type CompanionPresets,
+  type Settings,
+  type Tier,
+  TierName,
+  tierLabelOf,
+} from "@outlore/contracts";
 
 export type { Preset, PresetChoice } from "../foundation/companionPickerProps";
 
@@ -19,7 +25,7 @@ export const presetsOf = (tiers: Settings["tiers"], library?: CompanionPresets):
     const tier = tiers[key];
     if (tier === null) return [];
     const { backups, ...runner } = tier;
-    return [{ backups, name: library?.tierNames[key] ?? key, runner }];
+    return [{ backups, name: tierLabelOf(library?.tierNames, key), runner }];
   }),
   ...(library?.custom.map(({ name, stack: { backups, ...runner } }) => ({ backups, name, runner })) ?? []),
 ];

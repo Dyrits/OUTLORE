@@ -9,7 +9,7 @@ import { modelsMatching } from "../ui/modelSearch";
 import { ProviderMark } from "../ui/providerMarks";
 import { type PickerTab, tabsOf } from "./accountModels";
 
-/** What the by-hand picker shows and can change; `RunnerPickers` owns the rules for each change. */
+/** What the by-hand picker shows and can change; `useRunnerPicker` owns the rules for each change. */
 export type CompanionBodyProps = {
   accountId: AccountId | null;
   effort: EffortChoice;

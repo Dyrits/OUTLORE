@@ -1,7 +1,7 @@
-import type { Realm, Settings, Tier, TierName } from "@outlore/contracts";
+import { type Realm, type Settings, type Tier, type TierName, tierLabelOf } from "@outlore/contracts";
 import { Text, View } from "react-native";
 import { BackupsEditor } from "../editors/backupsEditor";
-import { RunnerPickers } from "../editors/runnerPickers";
+import { RunnerFields } from "../editors/runnerFields";
 import { type Runner, useHarnesses } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
@@ -49,7 +49,7 @@ export function RealmPresetsCard({ client, realm }: { client: ServiceClient; rea
         const latestStackOf = (shown: Tier) => tierStackOf(presets(), tier) ?? shown;
         return (
           <View key={tier} style={local.tier}>
-            <Text style={local.tierName}>{shownPresets?.tierNames[tier] ?? tier}</Text>
+            <Text style={local.tierName}>{tierLabelOf(shownPresets?.tierNames, tier)}</Text>
             <Text style={styles.muted}>{hint}</Text>
             {stack === null ? (
               <>
@@ -65,11 +65,10 @@ export function RealmPresetsCard({ client, realm }: { client: ServiceClient; rea
               </>
             ) : (
               <>
-                <RunnerPickers
+                <RunnerFields
                   client={client}
                   harnesses={harnesses}
                   isAccountShown={false}
-                  isCompact={false}
                   onChange={(runner: Runner) => change({ ...runner, backups: latestStackOf(stack).backups })}
                   value={stack}
                 />

@@ -1,7 +1,7 @@
 import type { MissionId, Suggestion, ThreadId, Tier, WorkspaceId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { RunnerPickers } from "../editors/runnerPickers";
+import { RunnerFields } from "../editors/runnerFields";
 import { type Runner, useHarnesses } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
 import { companionLabelOf, harnessLabels } from "../foundation/formatting";
@@ -169,10 +169,9 @@ function ProposalCard({
               </Text>
             </Pressable>
             {isCustomizing && (
-              <RunnerPickers
+              <RunnerFields
                 client={client}
                 harnesses={harnesses}
-                isCompact={false}
                 onChange={(next) => setRunner({ ...next, backups: runner.backups })}
                 value={runner}
               />
@@ -220,13 +219,7 @@ function OffTopicCard({
       setup={
         isChanging && (
           <View style={local.setup}>
-            <RunnerPickers
-              client={client}
-              harnesses={harnesses}
-              isCompact={false}
-              onChange={setRunner}
-              value={runner}
-            />
+            <RunnerFields client={client} harnesses={harnesses} onChange={setRunner} value={runner} />
           </View>
         )
       }

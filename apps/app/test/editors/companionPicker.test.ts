@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { CompanionPanel, CompanionPicker } from "../../src/editors/companionPicker";
 import { PresetEditor } from "../../src/editors/presetEditor";
-import { RunnerPickers } from "../../src/editors/runnerPickers";
+import { RunnerButton } from "../../src/editors/runnerControls";
 
 // The picker is drawn with react-native, which loads only on a device or in a browser; react-native-web renders the
 // same tree to static markup, and the drawn shapes of the provider marks are nothing this test reads.
@@ -14,9 +14,8 @@ vi.mock("react-native-svg", () => ({ default: () => null, Path: () => null }));
 
 const markupOf = (effort: EffortChoice) =>
   renderToStaticMarkup(
-    createElement(RunnerPickers, {
+    createElement(RunnerButton, {
       harnesses: null,
-      isCompact: true,
       onChange: () => {},
       value: { accountId: null, effort, harness: "claude", model: "claude-haiku-4-5" },
     }),

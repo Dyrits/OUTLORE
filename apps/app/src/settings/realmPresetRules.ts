@@ -1,17 +1,12 @@
-import type { CompanionPresets, Tier, TierName } from "@outlore/contracts";
+import { type CompanionPresets, presetNameKeyOf, type Tier, type TierName, tierLabelOf } from "@outlore/contracts";
 import { tierNames } from "./tierNames";
 
 // The Realm's Companion presets' pure side (realm-workspaces, What belongs to a Realm), matching the service: a preset of the Realm named for a tier, by the tier's own name or the name the Realm gave it, replaces the Workshop's stack for that tier there, and every other tier is the Workshop's.
 
-const nameKeyOf = (name: string) => name.trim().toLowerCase();
-
 const noPresets: CompanionPresets = { custom: [], tierNames: {} };
 
-/** The name a Realm's preset must carry to be the tier's: the one the Realm gave the tier, else the tier's own. */
-const tierLabelOf = (presets: CompanionPresets, tier: TierName) => presets.tierNames[tier] ?? tier;
-
 const isNamedFor = (name: string, presets: CompanionPresets, tier: TierName) =>
-  nameKeyOf(name) === nameKeyOf(tierLabelOf(presets, tier));
+  presetNameKeyOf(name) === presetNameKeyOf(tierLabelOf(presets.tierNames, tier));
 
 /** The Companion a Realm brings to a tier, or null when the tier is the Workshop's there. */
 export const tierStackOf = (presets: CompanionPresets | null, tier: TierName): Tier | null => {
@@ -25,22 +20,24 @@ export const withTierStackOf = (presets: CompanionPresets | null, tier: TierName
   const isHeld = tierStackOf(held, tier) !== null;
   const custom = isHeld
     ? held.custom.map((preset) => (isNamedFor(preset.name, held, tier) ? { name: preset.name, stack } : preset))
-    : [...held.custom, { name: tierLabelOf(held, tier), stack }];
+    : [...held.custom, { name: tierLabelOf(held.tierNames, tier), stack }];
   return { custom, tierNames: held.tierNames };
 };
 
 /** The first name from a tier's own that no preset carries and no other tier is called. */
 const freeNameOf = (presets: CompanionPresets, tier: TierName, users: ReadonlyArray<TierName>) => {
-  const labels = tierNames.filter(({ name }) => !users.includes(name)).map(({ name }) => tierLabelOf(presets, name));
-  const taken = new Set([...presets.custom.map((preset) => preset.name), ...labels].map(nameKeyOf));
+  const labels = tierNames
+    .filter(({ name }) => !users.includes(name))
+    .map(({ name }) => tierLabelOf(presets.tierNames, name));
+  const taken = new Set([...presets.custom.map((preset) => preset.name), ...labels].map(presetNameKeyOf));
   let name: string = tier;
-  for (let suffix = 2; taken.has(nameKeyOf(name)); suffix += 1) name = `${tier} ${suffix}`;
+  for (let suffix = 2; taken.has(presetNameKeyOf(name)); suffix += 1) name = `${tier} ${suffix}`;
   return name;
 };
 
 /** The presets with none left under a tier's own name, which that tier would resolve: one other tiers use is renamed for them. */
 const withOwnNameFreedOf = (presets: CompanionPresets, tier: TierName): CompanionPresets => {
-  const isUnderOwnName = (name: string) => nameKeyOf(name) === nameKeyOf(tier);
+  const isUnderOwnName = (name: string) => presetNameKeyOf(name) === presetNameKeyOf(tier);
   const resolved = presets.custom.find((preset) => isUnderOwnName(preset.name));
   if (resolved === undefined) return presets;
   const users = tierNames

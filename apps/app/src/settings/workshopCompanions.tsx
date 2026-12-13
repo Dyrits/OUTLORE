@@ -1,4 +1,4 @@
-import type { Tier } from "@outlore/contracts";
+import { type Tier, tierLabelOf } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { PresetChainEditor } from "../editors/presetChainEditor";
@@ -39,7 +39,7 @@ export function WorkshopCompanions({ client }: { client: ServiceClient }) {
     ...tierNames.map(({ hint, name }) => ({
       focus: name as WorkshopFocus,
       hint: `${hint} Chronicler picks it for work of this weight.`,
-      name: settings.companionPresets?.tierNames[name] ?? name,
+      name: tierLabelOf(settings.companionPresets?.tierNames, name),
       save: (stack: Tier) =>
         workshopSession.track(name, () =>
           client.request({ _tag: "ChangeSettings", change: { tiers: { [name]: stack } } }),

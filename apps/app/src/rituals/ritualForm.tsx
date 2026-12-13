@@ -1,28 +1,21 @@
-import {
-  type MissionId,
-  type Ritual,
-  type RitualSchedule,
-  type RitualScopeEntry,
-  RitualScopeOperation,
-  startingModel,
-  type WorkspaceId,
-} from "@outlore/contracts";
+import { type MissionId, type Ritual, type RitualSchedule, startingModel, type WorkspaceId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import type { Runner } from "../editors/runners";
-import { messageOf, newRequestId, type ServiceClient } from "../foundation/client";
+import { newRequestId, type ServiceClient } from "../foundation/client";
 import { Emblem } from "../foundation/emblems";
 import { allMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { OutpostChooser } from "../outposts/workspaces";
 import { creationRealmIdOf, useRealmListing, useRealms } from "../realms";
 import { Toggle } from "../ui/controls";
-import { Menu } from "../ui/pickers";
 import { outpostSentenceOf } from "./newRitualButton";
 import { RitualCompanionFields } from "./ritualCompanionFields";
 import { createRequestOf } from "./ritualCreate";
-import { isScheduleValid, isValued, scopeOperationLabels } from "./ritualRules";
+import { isScheduleValid, isValued } from "./ritualRules";
+import { type DraftRitualScopeEntry, RitualScopeFields } from "./ritualScopeFields";
 import { useRitualStyles } from "./ritualStyles";
 import { Part, ScheduleRow } from "./scheduleRow";
 
@@ -64,7 +57,7 @@ export function RitualForm({
   const { data: known } = useRealmListing(client, allMissions);
   const [title, setTitle] = useState(ritual?.title ?? "");
   const [instruction, setInstruction] = useState(ritual?.instruction ?? "");
-  const [scope, setScope] = useState<ReadonlyArray<RitualScopeEntry & { readonly id: string }>>(
+  const [scope, setScope] = useState<ReadonlyArray<DraftRitualScopeEntry>>(
     (ritual?.scope ?? []).map((entry) => ({ ...entry, id: newRequestId() })),
   );
   const [schedule, setSchedule] = useState<RitualSchedule>(ritual?.schedule ?? { _tag: "Daily", time: "07:00" });
@@ -78,8 +71,8 @@ export function RitualForm({
   const [outpostId, setOutpostId] = useState<WorkspaceId | null>(
     initialWorkspacePath === null ? initialOutpostId : null,
   );
-  const [error, setError] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const saveAction = useOwnerAction();
+  const { error, isPending: isSaving } = saveAction;
   const canSave =
     title.trim() !== "" &&
     instruction.trim() !== "" &&
@@ -93,44 +86,44 @@ export function RitualForm({
     payload: isValued(operation) ? (payload ?? "").trim() : null,
     target: target.trim(),
   }));
-  const changeEntry = (index: number, change: Partial<RitualScopeEntry>) =>
-    setScope(scope.map((entry, at) => (at === index ? { ...entry, ...change } : entry)));
   const save = () => {
-    setIsSaving(true);
-    setError(null);
-    const saved =
-      ritual === null
-        ? client
-            .request(
-              createRequestOf({
+    void saveAction
+      .run(() =>
+        ritual === null
+          ? client
+              .request(
+                createRequestOf({
+                  fallbacks,
+                  instruction: instruction.trim(),
+                  originMissionId,
+                  outpostId,
+                  primary,
+                  realmId: creationRealmIdOf(realms),
+                  requestId: newRequestId(),
+                  schedule,
+                  scope: scopeToSave,
+                  title: title.trim(),
+                  workspacePath,
+                }),
+              )
+              .then((created) => created.missionId)
+          : client
+              .request({
+                _tag: "UpdateRitual",
                 fallbacks,
                 instruction: instruction.trim(),
-                originMissionId,
-                outpostId,
+                isOn,
                 primary,
-                realmId: creationRealmIdOf(realms),
-                requestId: newRequestId(),
+                ritualId: ritual.id,
                 schedule,
                 scope: scopeToSave,
                 title: title.trim(),
-                workspacePath,
-              }),
-            )
-            .then((created) => created.missionId)
-        : client
-            .request({
-              _tag: "UpdateRitual",
-              fallbacks,
-              instruction: instruction.trim(),
-              isOn,
-              primary,
-              ritualId: ritual.id,
-              schedule,
-              scope: scopeToSave,
-              title: title.trim(),
-            })
-            .then(() => ritual.missionId);
-    saved.then(onDone, (reason) => setError(messageOf(reason))).finally(() => setIsSaving(false));
+              })
+              .then(() => ritual.missionId),
+      )
+      .then((outcome) => {
+        if (outcome._tag === "Done") onDone(outcome.value);
+      });
   };
   return (
     <View style={ritualStyles.form}>
@@ -161,55 +154,7 @@ export function RitualForm({
           value={instruction}
         />
       </Part>
-      <Part name="Actions its runs may take without asking">
-        <Text style={styles.muted}>
-          Commands run on their own in the sandbox. Only these exact actions on a quest or a setting run unasked in this
-          Ritual's runs; anything else asks you. Remove one to revoke it.
-        </Text>
-        {scope.map((entry, index) => (
-          <View key={entry.id}>
-            <Menu
-              accessibilityLabel={`Allowed action ${index + 1}`}
-              label={(operation) => scopeOperationLabels[operation]}
-              onChange={(operation) =>
-                changeEntry(index, { operation, payload: isValued(operation) ? entry.payload : null })
-              }
-              options={RitualScopeOperation.literals}
-              value={entry.operation}
-            />
-            <TextInput
-              accessibilityLabel={`Allowed action target ${index + 1}`}
-              onChangeText={(target) => changeEntry(index, { target })}
-              placeholder={
-                entry.operation === "ChangeSetting"
-                  ? "Setting name, such as shouldShowFinishedQuests"
-                  : "Quest title or id"
-              }
-              placeholderTextColor={colors.placeholder}
-              style={styles.input}
-              value={entry.target}
-            />
-            {isValued(entry.operation) ? (
-              <TextInput
-                accessibilityLabel={`Allowed action new value ${index + 1}`}
-                onChangeText={(payload) => changeEntry(index, { payload })}
-                placeholder={entry.operation === "ChangeSetting" ? "New value as JSON, such as true" : "New title"}
-                placeholderTextColor={colors.placeholder}
-                style={styles.input}
-                value={entry.payload ?? ""}
-              />
-            ) : null}
-            <Pressable onPress={() => setScope(scope.filter((_, at) => at !== index))}>
-              <Text style={styles.link}>Remove this action</Text>
-            </Pressable>
-          </View>
-        ))}
-        <Pressable
-          onPress={() => setScope([...scope, { id: newRequestId(), operation: "Archive", payload: null, target: "" }])}
-        >
-          <Text style={styles.link}>Allow an action</Text>
-        </Pressable>
-      </Part>
+      <RitualScopeFields onChange={setScope} scope={scope} />
       <Part name="Runs">
         <ScheduleRow onChange={setSchedule} value={schedule} />
       </Part>

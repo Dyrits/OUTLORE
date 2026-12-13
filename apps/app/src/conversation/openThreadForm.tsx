@@ -4,8 +4,8 @@ import { Pressable, Text, View } from "react-native";
 import { imageRefusalOf } from "../attachments/attachmentRules";
 import { BackupsEditor } from "../editors/backupsEditor";
 import { sendPresetEdit } from "../editors/presetSession";
-import { presetsOf } from "../editors/presets";
-import { RunnerPickers } from "../editors/runnerPickers";
+import { type Preset, presetsOf } from "../editors/presets";
+import { RunnerButton, RunnerFullPanel } from "../editors/runnerControls";
 import { type Runner, useHarnesses } from "../editors/runners";
 import { newRequestId, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
@@ -75,52 +75,48 @@ export function OpenThreadForm({
     onOpened(opened.threadId);
   };
   const isOverWarning = context?.isOverWarning === true;
-  const picker = (isFullPanel: boolean) => (
-    <RunnerPickers
-      client={client}
-      // Offered once the parent's list is read, so an edit never starts from an empty list standing in for it.
-      {...(parentPanel === null
-        ? {}
+  const sharedPickerProps = {
+    client,
+    // Offered once the parent's list is read, so an edit never starts from an empty list standing in for it.
+    ...(parentPanel === null
+      ? {}
+      : {
+          extra: (
+            <BackupsEditor
+              backups={backups ?? parentPanel.backups}
+              harnesses={harnesses}
+              isCompact={false}
+              isFolded
+              onChange={setBackups}
+            />
+          ),
+        }),
+    harnesses,
+    onChange: setRunner,
+    presetChoice:
+      settings === null
+        ? null
         : {
-            extra: (
-              <BackupsEditor
-                backups={backups ?? parentPanel.backups}
-                harnesses={harnesses}
-                isCompact={false}
-                isFolded
-                onChange={setBackups}
-              />
-            ),
-          })}
-      harnesses={harnesses}
-      isCompact
-      isFullPanel={isFullPanel}
-      isTabOpen={companions?.isSelected === true}
-      onChange={setRunner}
-      onOpenTab={companions?.onOpen}
-      presetChoice={
-        settings === null
-          ? null
-          : {
-              backups: backups ?? parentPanel?.backups ?? null,
-              onEdit: sendPresetEdit(client),
-              onPreset: (preset) => {
-                setRunner(preset.runner);
-                setBackups(preset.backups);
-              },
-              presets: presetsOf(settings.tiers, settings.companionPresets),
-            }
-      }
-      value={runner}
-    />
+            backups: backups ?? parentPanel?.backups ?? null,
+            onEdit: sendPresetEdit(client),
+            onPreset: (preset: Preset) => {
+              setRunner(preset.runner);
+              setBackups(preset.backups);
+            },
+            presets: presetsOf(settings.tiers, settings.companionPresets),
+          },
+    value: runner,
+  };
+  const pickerButton = (
+    <RunnerButton {...sharedPickerProps} isTabOpen={companions?.isSelected === true} onOpenTab={companions?.onOpen} />
   );
   return (
     <View style={companions === undefined ? styles.pane : styles.flex}>
       {companions?.isSelected && (
         <>
-          {picker(true)}
+          <RunnerFullPanel {...sharedPickerProps} />
           {/* The composer holds the draft's compact picker and is hidden while the tab is open, so the tab carries its own. */}
-          <View style={styles.composerAccessory}>{picker(false)}</View>
+          <View style={styles.composerAccessory}>{pickerButton}</View>
         </>
       )}
       <View
@@ -155,7 +151,7 @@ export function OpenThreadForm({
           </View>
         )}
         <Composer
-          accessory={picker(false)}
+          accessory={pickerButton}
           attachments={{ client, refusal: imageRefusalOf(harnesses, runner.harness, model) }}
           dictation={{ client }}
           mentions={{ client, workspacePath: parent.workspace?.path ?? null }}

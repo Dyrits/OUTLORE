@@ -61,3 +61,37 @@ export const CompanionPresets = Schema.Struct({
   }),
 });
 export type CompanionPresets = typeof CompanionPresets.Type;
+
+/** Normalizes a preset name for case-insensitive matching. */
+export const presetNameKeyOf = (name: string): string => name.trim().toLowerCase();
+
+/** The display label of a built-in tier: its configured name, else the tier's own name. */
+export const tierLabelOf = (tierNames: CompanionPresets["tierNames"] | null | undefined, tier: TierName): string =>
+  tierNames?.[tier] ?? tier;
+
+const reservedDefaultKey = presetNameKeyOf("Default");
+
+/** Error message shown when a preset or tier uses the reserved name Default. */
+export const reservedPresetNameError = "Default is reserved. Choose another name.";
+
+/** Error message shown when two presets share the same normalized name. */
+export const duplicatePresetNameError = "That preset name is already in use. Choose another name.";
+
+/** Whether a preset or tier label matches the reserved name Default. */
+export const isReservedPresetName = (name: string): boolean => presetNameKeyOf(name) === reservedDefaultKey;
+
+/** Validates a CompanionPresets collection for reserved or duplicate names, returning the reason or null when valid. */
+export const companionPresetsErrorOf = (presets: CompanionPresets): string | null => {
+  for (const tier of TierName.literals) {
+    const label = presets.tierNames[tier];
+    if (label !== undefined && isReservedPresetName(label)) return reservedPresetNameError;
+  }
+  const seen = new Set<string>();
+  for (const preset of presets.custom) {
+    const key = presetNameKeyOf(preset.name);
+    if (isReservedPresetName(preset.name)) return reservedPresetNameError;
+    if (seen.has(key)) return duplicatePresetNameError;
+    seen.add(key);
+  }
+  return null;
+};
