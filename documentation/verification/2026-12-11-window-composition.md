@@ -67,6 +67,8 @@ sh documentation/verification/2026-12-11-window-composition/reproduce.sh
 
 Run on 2026-12-11 with `reproduce.sh` in a fresh worktree of the end state's code, which gave the figures above. The script was not rerun by a second agent.
 
+Rerun on 2026-12-13 on batch 5's merged code (`fa29163b`), with the script now also stopping on a failing unbroken run or differing traces: same figures.
+
 ## New files
 
 `mutate.py`, `reproduce.sh`, `windowTrace.test.ts` and `screens/` beside this record; the other tests are committed with the work.

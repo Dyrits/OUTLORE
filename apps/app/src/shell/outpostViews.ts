@@ -1,5 +1,6 @@
 import { Option, Schema } from "effect";
 import { type DeviceStorage, deviceStorage, readDeviceItem } from "../foundation/deviceStorage";
+import { parsedJsonOf } from "../foundation/storedJson";
 
 // What each Outpost, and each Realm's Borderlands, had open on this device, and the quests each host opened lately.
 // Pressing an Outpost restores it as it was left, also after a restart (specification: Outposts come back as left).
@@ -116,14 +117,7 @@ const readState = (storage: DeviceStorage): ViewState => {
   } catch {
     return unreadState;
   }
-  if (text === null) return emptyState;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return emptyState;
-  }
-  const root = decodeRoot(parsed);
+  const root = decodeRoot(parsedJsonOf(text));
   if (Option.isNone(root)) return emptyState;
   return {
     entries: decodedEach(decodeViewEntry, root.value.views),

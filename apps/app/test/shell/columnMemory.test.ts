@@ -7,13 +7,13 @@ import {
   isPressWaitingOf,
   openedColumnsOf,
   questTabOf,
-  restoredErrandOf,
   restoredQuestOf,
   savedViewOf,
   viewToSaveOf,
   type WindowOpening,
 } from "../../src/shell/columns";
 import { expandedColumn, foldedColumn, initialColumnState } from "../../src/shell/columns/columnState";
+import { restoredErrandOf } from "../../src/shell/errandMemory";
 import {
   createMemoryViewStorage,
   defaultOutpostView,

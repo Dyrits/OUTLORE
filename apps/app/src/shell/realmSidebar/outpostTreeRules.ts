@@ -1,6 +1,7 @@
 import type { MissionSummary, RealmId, WorkspaceId } from "@outlore/contracts";
 import { type DeviceStorage, deviceStorage } from "../../foundation/deviceStorage";
 import { type OutpostMark, outpostMarkOf } from "../../foundation/outpostMark";
+import { parsedJsonOf } from "../../foundation/storedJson";
 import {
   type Destination,
   type MoveConfirmation,
@@ -30,14 +31,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const parseStoredFolds = (raw: string | null): StoredFoldsByRealm => {
-  if (raw === null) return {};
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed)) return {};
-    return Object.fromEntries(Object.entries(parsed));
-  } catch {
-    return {};
-  }
+  const parsed = parsedJsonOf(raw);
+  return isRecord(parsed) ? Object.fromEntries(Object.entries(parsed)) : {};
 };
 
 /** Reads the unfolded Outposts and quests for one Realm on this device; defaults to all folded. */

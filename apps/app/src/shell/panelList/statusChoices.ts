@@ -1,6 +1,7 @@
 import type { MissionState } from "@outlore/contracts";
 import { useSyncExternalStore } from "react";
 import { type DeviceStorage, deviceStorage } from "../../foundation/deviceStorage";
+import { parsedJsonOf } from "../../foundation/storedJson";
 import { statusOrder } from "./statusGroups";
 
 // The statuses the owner shows and folds in each panel list, kept in the device's own store.
@@ -38,17 +39,9 @@ const fieldOf = (record: unknown, name: string): unknown =>
 const statusesOf = (stored: unknown, fallback: ReadonlyArray<MissionState>): ReadonlyArray<MissionState> =>
   Array.isArray(stored) ? statusOrder.filter((status) => stored.includes(status)) : fallback;
 
-const recordOf = (stored: string | null): unknown => {
-  try {
-    return JSON.parse(stored ?? "null");
-  } catch {
-    return null;
-  }
-};
-
 /** One list's choices as read from the stored text; whatever is missing or unreadable keeps its default. */
 export const statusChoicesOf = (stored: string | null, listName: PanelListName): StatusChoices => {
-  const list = fieldOf(recordOf(stored), listName);
+  const list = fieldOf(parsedJsonOf(stored), listName);
   return {
     folded: statusesOf(fieldOf(list, "folded"), defaultStatusChoices.folded),
     shown: statusesOf(fieldOf(list, "shown"), defaultStatusChoices.shown),

@@ -2,6 +2,7 @@
 // shares, and the browser's storage of them. The plan scales the shares to the room it has; nothing here knows of a window.
 
 import { deviceStorage, readDeviceItem } from "../../foundation/deviceStorage";
+import { parsedJsonOf } from "../../foundation/storedJson";
 import type { ColumnKind, PlannedColumn } from "./columnPlan";
 
 /** The width each column kind was last dragged to, in points; a drag keeps only the columns it showed. */
@@ -94,13 +95,7 @@ export function readColumnShares(): ColumnShares {
     return {};
   }
   const shares: Partial<Record<ColumnKind, number>> = {};
-  if (text === null) return shares;
-  let parsed: unknown = null;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return shares;
-  }
+  const parsed = parsedJsonOf(text);
   if (!isRecord(parsed)) return shares;
   for (const kind of columnKinds) {
     const width = parsed[kind];

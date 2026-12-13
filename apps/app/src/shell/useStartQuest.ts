@@ -1,9 +1,9 @@
 import type { MissionId, WorkspaceId } from "@outlore/contracts";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { messageOf, type ServiceClient } from "../foundation/client";
-import { useOpenInStartingRealm, useStartEmptyQuest } from "../realms";
+import { useStartAndOpenQuest } from "./useStartAndOpenQuest";
 
-/** Starts an empty quest in an Outpost, or in the active Realm's Borderlands, one request at a time. */
+/** Starts an empty quest in an Outpost, or in the active Realm's Borderlands, and keeps the host's refusal to show. */
 export function useStartQuest(
   client: ServiceClient,
   outpostId: WorkspaceId | null,
@@ -11,30 +11,18 @@ export function useStartQuest(
   /** Hears of a refused start, for a caller whose place to show the refusal is closed by then. */
   onRefused: (() => void) | null = null,
 ) {
-  const startEmptyQuest = useStartEmptyQuest(client);
-  const openInStartingRealm = useOpenInStartingRealm();
-  const pending = useRef(false);
-  const [isStarting, setStarting] = useState(false);
+  const { isStarting, startAndOpen } = useStartAndOpenQuest(client);
   const [failure, setFailure] = useState<string | null>(null);
-  const start = async () => {
-    if (pending.current) return;
-    pending.current = true;
-    setStarting(true);
+  const start = () => {
     setFailure(null);
-    try {
-      await openInStartingRealm(
-        startEmptyQuest(outpostId),
-        (quest) => onOpen(quest.missionId),
-        // A refusal belongs to the Realm it was asked in, and another Realm chosen meanwhile keeps what it shows.
-        (reason) => {
-          setFailure(messageOf(reason));
-          onRefused?.();
-        },
-      );
-    } finally {
-      pending.current = false;
-      setStarting(false);
-    }
+    return startAndOpen(outpostId, {
+      open: onOpen,
+      // A refusal belongs to the Realm it was asked in, and another Realm chosen meanwhile keeps what it shows.
+      refuse: (reason) => {
+        setFailure(messageOf(reason));
+        onRefused?.();
+      },
+    });
   };
   return { dismissFailure: () => setFailure(null), failure, isStarting, start };
 }

@@ -1,6 +1,7 @@
-import { MissionId, type MissionSummary, ThreadId } from "@outlore/contracts";
+import { MissionId, type MissionSummary, type ThreadId } from "@outlore/contracts";
 import type { PaneTabName } from "../../conversation/questTabMemory";
 import type { ChannelTab } from "../channelPane";
+import { errandsKeptOf } from "../errandMemory";
 import type { OutpostView } from "../outpostViews";
 import { type ColumnState, revealedColumn, settledColumns } from "./columnState";
 
@@ -85,23 +86,20 @@ export function isOpeningOwnedOf(atLoad: WindowOpening, now: WindowOpening): boo
   );
 }
 
+/** Whether the owner went from an open errand back to its quest, which is not the same as opening the quest again. */
+export function isErrandLeftOf(before: WindowOpening, now: WindowOpening): boolean {
+  return (
+    before.openThread !== null &&
+    now.openThread === null &&
+    now.missionId !== null &&
+    now.missionId === before.missionId &&
+    now.openCount === before.openCount
+  );
+}
+
 /** What to save of a place's quest and errand: what the window shows when that is the place's truth, else what it kept. */
 function openedToSaveOf(earlier: OutpostView, open: OpenedOfPlace, isOwned: boolean): OpenedOfPlace {
   return isOwned ? open : { ...open, errandThreadId: null, questId: earlier.questId };
-}
-
-/**
- * The errand a quest opens on: the last one its owner opened on this device, dropped when it is no longer one of the
- * quest's threads or was archived, so a vanished or put-away errand leaves the list to show.
- */
-export function restoredErrandOf(
-  view: OutpostView,
-  questId: MissionId,
-  threads: ReadonlyArray<{ readonly id: string; readonly isArchived?: boolean | undefined }>,
-): ThreadId | null {
-  const errand = view.errandByQuest[`${questId}`];
-  const isListed = threads.some((thread) => thread.id === errand && thread.isArchived !== true);
-  return errand !== undefined && isListed ? ThreadId.make(errand) : null;
 }
 
 /** What a place shows of the quest and errand open in it, and of its tabs, when its view is saved. */
@@ -118,15 +116,16 @@ export type OpenedOfPlace = {
 
 /**
  * The view to save of what a place shows: the columns' state without the expand, the quest and errand now open, and
- * each tab as its pane left it. A quest with no errand open keeps the last errand its owner opened on this device.
+ * each tab as its pane left it. No errand open says nothing of the quest's errand: a restore may still be on its way, so
+ * only the owner's own step back forgets it (isErrandLeftOf).
  */
 export function savedViewOf(earlier: OutpostView, columns: ColumnState, open: OpenedOfPlace): OutpostView {
-  const isErrandOpen = open.questId !== null && open.errandThreadId !== null;
   return {
     channelTab: open.channelTab,
-    errandByQuest: isErrandOpen
-      ? { ...earlier.errandByQuest, [`${open.questId}`]: `${open.errandThreadId}` }
-      : earlier.errandByQuest,
+    errandByQuest:
+      open.questId === null || open.errandThreadId === null
+        ? earlier.errandByQuest
+        : errandsKeptOf(earlier.errandByQuest, open.questId, `${open.errandThreadId}`),
     foldedColumns: [...columns.foldedColumns],
     isQuestPanelShown: columns.isQuestPanelShown,
     lastPanel: columns.lastPanel,

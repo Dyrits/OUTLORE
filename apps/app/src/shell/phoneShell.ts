@@ -1,4 +1,4 @@
-import type { Location, NavigationEvent } from "./location";
+import { type Location, type NavigationEvent, showQuestItself } from "./location";
 import type { PhoneOutpost, PhoneTab } from "./phoneSelection";
 import { menuPlaces, type Place } from "./placeCatalog";
 
@@ -120,7 +120,7 @@ export const phoneBackOf = (
   if (topmost !== undefined) return topmost.close;
   if (location.openMission !== null) {
     if (location.page !== null) return { page: null, type: "page" };
-    if (location.openThread !== null) return { id: null, missionId: location.openMission, type: "thread" };
+    if (location.openThread !== null) return showQuestItself(location.openMission);
     if (location.questReturn === "chronicle" || outpost === null) return { type: "backFromQuest" };
     return {
       quest: { workspaceId: outpost.id, workspaceName: outpost.id === null ? null : outpost.name },

@@ -1,5 +1,6 @@
 import { Option, Schema } from "effect";
 import { type DeviceStorage, deviceStorage, readDeviceItem } from "../foundation/deviceStorage";
+import { parsedJsonOf } from "../foundation/storedJson";
 import { channelOf } from "./windowView";
 
 // The Outpost the wide window's columns last stood on, remembered for each host and Realm (realm-workspaces, task 09):
@@ -45,13 +46,7 @@ const readEntries = (storage: DeviceStorage): ReadonlyArray<Entry> | null => {
   } catch {
     return null;
   }
-  if (text === null) return [];
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return [];
-  }
+  const parsed = parsedJsonOf(text);
   if (!Array.isArray(parsed)) return [];
   const kept: Entry[] = [];
   for (const item of parsed) {

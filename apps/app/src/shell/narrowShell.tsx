@@ -10,7 +10,7 @@ import { makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
 import { hasAttentionOf, useRealms } from "../realms";
-import type { Location, NavigationEvent } from "./location";
+import { type Location, type NavigationEvent, showQuestItself } from "./location";
 import { barBottom, PhoneBar } from "./phoneBar";
 import { choiceTitleOf, creationOf } from "./phoneChoices";
 import { PhoneChooser } from "./phoneChooser";
@@ -95,13 +95,13 @@ export function NarrowShell({
     if (shouldCloseLocation) dispatch({ type: "host" });
   }, [dispatch, shouldCloseLocation]);
   const openInRealm = usePendingRealmQuest(activeRealmId, location, (missionId) =>
-    dispatch({ id: null, missionId, type: "thread" }),
+    dispatch(showQuestItself(missionId)),
   );
   // Quick open is away by the time the host answers a quest start, so it comes back to show a refusal.
   const quickOpenQuest = useStartQuest(
     client,
     null,
-    (missionId) => dispatch({ id: null, missionId, type: "thread" }),
+    (missionId) => dispatch(showQuestItself(missionId)),
     () => setQuickOpen(true),
   );
   const closeQuickOpen = () => {
@@ -198,7 +198,7 @@ export function NarrowShell({
             onClose={() => dispatch({ isOpen: false, type: "menu" })}
             onOpen={(next) => dispatch({ place: next, type: "place" })}
             onOpenChannel={(listing) => dispatch({ listing, type: "channel" })}
-            onOpenMission={(missionId) => dispatch({ id: null, missionId, type: "thread" })}
+            onOpenMission={(missionId) => dispatch(showQuestItself(missionId))}
             onOpenQuickOpen={() => setQuickOpen(true)}
             onOpenThread={(missionId, threadId) => dispatch({ id: threadId, missionId, type: "thread" })}
           />
@@ -208,7 +208,7 @@ export function NarrowShell({
             isOpen={isQuickOpen}
             onClose={closeQuickOpen}
             onOpenChannel={(listing) => dispatch({ listing, type: "channel" })}
-            onOpenMission={(missionId) => dispatch({ id: null, missionId, type: "thread" })}
+            onOpenMission={(missionId) => dispatch(showQuestItself(missionId))}
             onOpenOutpostChooser={openOutpostChooser}
             onOpenQuestInRealm={openInRealm}
             onPlace={(next) => dispatch({ place: next, type: "place" })}

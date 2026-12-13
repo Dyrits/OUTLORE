@@ -8,7 +8,9 @@ before=$(git log -1 --format=%H --grep='^Test what each window draws before movi
 echo "== checks"
 bun run typecheck 2>&1 | grep -c "error TS"
 bunx biome check . 2>&1 | grep "^Found"
-bun run test 2>&1 | grep -E "^ +(Test Files|Tests) "
+# A breakage is seen only against a passing run, so a failing one stops here.
+output=$(bun run test 2>&1) || { printf '%s\n' "$output" >&2; exit 1; }
+printf '%s\n' "$output" | grep -E "^ +(Test Files|Tests) "
 
 # The screen tests and the trace replace modules to see what mounts, so they are kept here and copied in to run.
 screens() {
@@ -34,9 +36,10 @@ git checkout -q "$before" -- apps/app/src apps/app/App.tsx
 trace "$traces/before.txt"
 git restore -q --source=HEAD --staged --worktree apps/app
 wc -l < "$traces/after.txt"
-if cmp -s "$traces/before.txt" "$traces/after.txt"; then echo "identical"; else echo "different: $traces"; fi
+if cmp -s "$traces/before.txt" "$traces/after.txt"; then echo "identical"; else echo "different: $traces"; exit 1; fi
 echo "== screen tests on the end state"
-bun run test apps/app/test/shell/windowScreens.test.ts --retry=0 2>&1 | grep -E "^ +Tests "
+output=$(bun run test apps/app/test/shell/windowScreens.test.ts --retry=0 2>&1) || { printf '%s\n' "$output" >&2; exit 1; }
+printf '%s\n' "$output" | grep -E "^ +Tests "
 without_screens
 
 mutate="$proof/mutate.py"
