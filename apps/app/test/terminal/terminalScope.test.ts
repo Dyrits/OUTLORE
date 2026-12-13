@@ -14,25 +14,25 @@ import {
 
 describe("whether this screen may open a terminal", () => {
   it("always opens one on the host's own window, settings or no settings", () => {
-    expect(isTerminalAvailable({ isNativeApp: false, isRemoteHost: false }, null)).toBe(true);
-    expect(
-      isTerminalAvailable({ isNativeApp: false, isRemoteHost: false }, { shouldAllowRemoteTerminals: false }),
-    ).toBe(true);
-  });
-
-  it("opens one on a paired device's screens only while the host's switch allows it", () => {
-    expect(isTerminalAvailable({ isNativeApp: false, isRemoteHost: true }, null)).toBe(false);
-    expect(isTerminalAvailable({ isNativeApp: false, isRemoteHost: true }, { shouldAllowRemoteTerminals: false })).toBe(
-      false,
-    );
-    expect(isTerminalAvailable({ isNativeApp: false, isRemoteHost: true }, { shouldAllowRemoteTerminals: true })).toBe(
+    expect(isTerminalAvailable({ isRemoteHost: false, kind: "browser" }, null)).toBe(true);
+    expect(isTerminalAvailable({ isRemoteHost: false, kind: "browser" }, { shouldAllowRemoteTerminals: false })).toBe(
       true,
     );
   });
 
-  it("stays off on the native app, which has no shell surface yet", () => {
-    expect(isTerminalAvailable({ isNativeApp: true, isRemoteHost: false }, null)).toBe(false);
-    expect(isTerminalAvailable({ isNativeApp: true, isRemoteHost: true }, { shouldAllowRemoteTerminals: true })).toBe(
+  it("opens one on a paired device's screens only while the host's switch allows it", () => {
+    expect(isTerminalAvailable({ isRemoteHost: true, kind: "browser" }, null)).toBe(false);
+    expect(isTerminalAvailable({ isRemoteHost: true, kind: "browser" }, { shouldAllowRemoteTerminals: false })).toBe(
+      false,
+    );
+    expect(isTerminalAvailable({ isRemoteHost: true, kind: "browser" }, { shouldAllowRemoteTerminals: true })).toBe(
+      true,
+    );
+  });
+
+  it("stays off on the phone, which has no shell surface yet", () => {
+    expect(isTerminalAvailable({ isRemoteHost: false, kind: "phone" }, null)).toBe(false);
+    expect(isTerminalAvailable({ isRemoteHost: true, kind: "phone" }, { shouldAllowRemoteTerminals: true })).toBe(
       false,
     );
   });

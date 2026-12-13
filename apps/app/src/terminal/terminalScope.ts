@@ -1,4 +1,5 @@
 import type { Settings } from "@outlore/contracts";
+import { hasTerminalSurface, type ScreenKind } from "../foundation/screenKind";
 
 /** The scope a screen opens terminals in: the host's own window runs them plainly, every paired device fenced. */
 export type TerminalScope = "host" | "remote";
@@ -9,15 +10,13 @@ export const bareTerminalIdOf = (threadId: string, cwd: string | null) => `${thr
 /** The full session key the shell's frames carry everywhere: its bare id with the asking screen's scope. */
 export const terminalKeyOf = (scope: TerminalScope, bareId: string) => `${scope}:${bareId}`;
 
-/**
- * Whether `!` opens a shell on the screen the owner writes on. Only the native app has no shell surface yet; a paired
- * device's screens may open one only while the host's "Allow terminals from paired devices" switch is on
- * (conversation-terminal, ADR 0020).
- */
+// A paired device's screens may open one only while the host's "Allow terminals from paired devices" switch is on
+// (conversation-terminal, ADR 0020).
+/** Whether `!` opens a shell on the screen the owner writes on. */
 export const isTerminalAvailable = (
-  screen: { readonly isNativeApp: boolean; readonly isRemoteHost: boolean },
+  screen: { readonly isRemoteHost: boolean; readonly kind: ScreenKind },
   settings: Pick<Settings, "shouldAllowRemoteTerminals"> | null,
-) => !screen.isNativeApp && (!screen.isRemoteHost || settings?.shouldAllowRemoteTerminals === true);
+) => hasTerminalSurface(screen.kind) && (!screen.isRemoteHost || settings?.shouldAllowRemoteTerminals === true);
 
 /** Default, minimum, and maximum heights (in pixels) for a manually resizable inline terminal. */
 export const defaultShellHeight = 160;

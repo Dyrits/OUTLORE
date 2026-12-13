@@ -2,18 +2,23 @@ import { directSettingsOfPage, type PageSettings } from "@outlore/controller/bro
 import { Platform } from "react-native";
 import { version } from "../../../package.json";
 import { directSettingsOfPhone } from "../native/phoneDirect";
+import { screenKindOf, usesPairedHostOnly } from "../screenKind";
 
 /** The release of this app, the same as the desktop app's when both are built from one tag. */
 export const appRelease: string = version;
 
+/** The kind of screen this app is drawing on now. */
+export const screenKind = () =>
+  screenKindOf({ os: Platform.OS, page: typeof window === "undefined" ? undefined : window });
+
 /** Whether the app runs on the phone. */
-export const isMobileApp = Platform.OS !== "web";
+export const isMobileApp = screenKind() === "phone";
 
 /**
  * Whether the app has no local service and only uses a host: a plain browser (no desktop bridge) or the mobile app. It
  * keeps its own pairings and opens the encrypted link to a host itself.
  */
-export const isRemoteOnly = () => isMobileApp || (typeof window !== "undefined" && window.outlore === undefined);
+export const isRemoteOnly = () => usesPairedHostOnly(screenKind());
 
 const directOf = (direct: PageSettings["direct"]) => (direct === void 0 ? {} : { direct });
 

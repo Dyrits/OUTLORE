@@ -1,7 +1,9 @@
 import { type Ref, useRef, useState } from "react";
 import { PanResponder, Pressable, Text, View } from "react-native";
+import { screenKind } from "../foundation/browser/page";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useIsRemoteHost } from "../foundation/hostContext";
+import { hasTerminalSurface } from "../foundation/screenKind";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles, outlineOf, roundOf } from "../foundation/theme";
 import { rowResizeCursor as resizeCursor } from "../ui/pointer";
@@ -104,7 +106,7 @@ export function InlineTerminal({
     if (mode === "command") setCommandStatus({ _tag: "Exited", exitCode });
     onExit?.(exitCode);
   };
-  const isNative = typeof window === "undefined";
+  const canDraw = hasTerminalSurface(screenKind());
   const resolvedCloseLabel = closeLabel ?? (mode === "command" ? "Close" : "Close shell");
   return (
     <View style={local.card}>
@@ -127,7 +129,7 @@ export function InlineTerminal({
           {error}
         </Text>
       )}
-      {isNative ? (
+      {!canDraw ? (
         <Text style={styles.muted}>Interactive terminals are available in the desktop or web app.</Text>
       ) : (
         <View style={{ display: isVisible ? "flex" : "none" }}>

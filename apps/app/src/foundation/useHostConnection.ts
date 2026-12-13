@@ -3,7 +3,7 @@ import { createPairedHosts } from "@outlore/controller";
 import { openBrowserTransport, pairFromBrowser } from "@outlore/controller/browser";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePhoneUse } from "../phone/usePhoneUse";
-import { isMobileApp, isRemoteOnly, pageSettings } from "./browser/page";
+import { isMobileApp, isRemoteOnly, pageSettings, screenKind } from "./browser/page";
 import { ServiceClient } from "./client";
 import { removeAndReselect } from "./hostRemoval";
 import { type HostLink, hostStatusOf } from "./hostStatus";
@@ -11,6 +11,7 @@ import { openUpdateLinkOf, watchTransportOf } from "./hostTransports";
 import { pairingStorage } from "./native/pairingStorage";
 import type { PairingOffer } from "./pairingOffer";
 import { pairingOfferOf } from "./pairingOffer";
+import { deviceNounOf } from "./screenKind";
 import { useConnectivityWake } from "./useConnectivityWake";
 import { usePairingLinks } from "./usePairingLinks";
 
@@ -20,7 +21,7 @@ import { usePairingLinks } from "./usePairingLinks";
  */
 export function useHostConnection() {
   const usesRemoteHost = useMemo(isRemoteOnly, []);
-  const deviceNoun: "browser" | "computer" | "phone" = isMobileApp ? "phone" : usesRemoteHost ? "browser" : "computer";
+  const deviceNoun = deviceNounOf(screenKind());
   const pairedHosts = useMemo(() => (usesRemoteHost ? createPairedHosts(pairingStorage()) : null), [usesRemoteHost]);
   // The local service always stays connected: it lists the hosts and pairs with them. The window shows either its own
   // data or, through it, a paired host's (device-pairing).
