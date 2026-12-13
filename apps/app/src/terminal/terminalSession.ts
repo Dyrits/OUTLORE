@@ -20,18 +20,18 @@ type ShellSnapshot = {
 };
 
 /** The requests and announcements of one shell on the host. */
-export type TerminalShell = {
+export interface TerminalShell {
   readonly close: () => Promise<unknown>;
   readonly open: () => Promise<ShellSnapshot>;
   readonly resize: (size: TerminalSize) => Promise<unknown>;
   readonly subscribe: (listener: (frame: ShellFrame) => void) => () => void;
   readonly write: (data: string) => Promise<unknown>;
-};
+}
 
 type TerminalSize = { readonly cols: number; readonly rows: number };
 
 /** The emulator that draws a shell. */
-export type TerminalSurface = {
+export interface TerminalSurface {
   readonly dispose: () => void;
   /** Sizes the emulator to its room, or answers null where it has none. */
   readonly fit: () => TerminalSize | null;
@@ -41,17 +41,17 @@ export type TerminalSurface = {
   readonly watchSize: (listener: () => void) => () => void;
   /** Draws text; `done` runs once everything written before it has been parsed. */
   readonly write: (text: string, done?: () => void) => void;
-};
+}
 
 /** What the screen is told as the shell's life goes on. */
-export type TerminalSessionListener = {
+export interface TerminalSessionListener {
   readonly onError: (message: string | null) => void;
   readonly onExit: (exitCode: number | null) => void;
   /** The shell is being replaced: attach a fresh emulator. */
   readonly onNewShell: () => void;
   readonly onReady: () => void;
   readonly onRunningChange: (isRunning: boolean) => void;
-};
+}
 
 const largestSize: TerminalSize = { cols: 500, rows: 200 };
 

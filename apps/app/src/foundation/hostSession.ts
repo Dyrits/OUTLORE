@@ -6,10 +6,9 @@ import type { HostLink } from "./hostStatus";
 
 type Closable = { readonly close: () => void };
 
-/**
- * Opens a link and publishes it while it is wanted. The function answered gives it up: a link already open is closed
- * and withdrawn, and one that opens afterwards is closed unseen, so a slow connection never replaces a newer choice.
- */
+// The function answered gives the link up: one already open is closed and withdrawn, and one that opens afterwards is
+// closed unseen, so a slow connection never replaces a newer choice.
+/** Opens a link and publishes it while it is wanted. */
 export function holdLink<Link extends Closable>(
   connect: () => Promise<Link>,
   publish: (link: Link | null) => void,
@@ -35,12 +34,12 @@ export function holdLink<Link extends Closable>(
 }
 
 /** What the local service tells of this computer and the hosts it is paired with. */
-export type HostDirectory = {
+export interface HostDirectory {
   readonly readHosts: () => Promise<readonly KnownHost[]>;
   readonly readName: () => Promise<string>;
   readonly subscribeHosts: (listener: () => void) => () => unknown;
   readonly subscribeName: (listener: () => void) => () => unknown;
-};
+}
 
 /** Reads the paired hosts and this computer's name, and reads each again when it changes; a failed read changes nothing. */
 export function followHostDirectory(

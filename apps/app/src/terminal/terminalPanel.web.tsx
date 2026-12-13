@@ -10,15 +10,6 @@ import { terminalShellOf } from "./terminalShell";
 import { terminalLookOf } from "./terminalTheme";
 import { xtermSurfaceOf } from "./xtermSurface";
 
-// Stands in only until the first render has set the listener, which it does before any shell is opened.
-const silentListener: TerminalSessionListener = {
-  onError: () => {},
-  onExit: () => {},
-  onNewShell: () => {},
-  onReady: () => {},
-  onRunningChange: () => {},
-};
-
 /** The host's conversation shell, whose output can be attached to the next message from any screen (ADR 0020). */
 export function TerminalPanel({
   client,
@@ -40,15 +31,17 @@ export function TerminalPanel({
   const [error, setError] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(true);
   const [generation, setGeneration] = useState(0);
-  const listener = useRef<TerminalSessionListener>(null);
-  listener.current = {
+  // The session outlives every render, so it reads the latest callbacks through a ref.
+  const callbacks: TerminalSessionListener = {
     onError: setError,
     onExit: (exitCode) => onExit?.(exitCode),
     onNewShell: () => setGeneration((value) => value + 1),
     onReady,
     onRunningChange: setIsRunning,
   };
-  const [session] = useState(() => terminalSessionOf(() => listener.current ?? silentListener));
+  const listener = useRef(callbacks);
+  listener.current = callbacks;
+  const [session] = useState(() => terminalSessionOf(() => listener.current));
   useImperativeHandle(ref, () => ({ focus: session.focus, run: session.run, snapshot: session.snapshot }), [session]);
   // A new shell deliberately recreates the emulator even when its conversation and folder stay the same.
   // biome-ignore lint/correctness/useExhaustiveDependencies: generation explicitly resets the terminal after its shell exits.

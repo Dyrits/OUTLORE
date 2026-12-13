@@ -11,6 +11,7 @@ export function fakeTerminal() {
   const drawn: string[] = [];
   let frames: (frame: ShellFrame) => void = () => {};
   let type: (data: string) => void = () => {};
+  let resize: () => void = () => {};
   let answerOpen: (opened: Awaited<ReturnType<TerminalShell["open"]>>) => void = () => {};
   let refuseOpen: (reason: Error) => void = () => {};
   const record = (call: string) => {
@@ -32,16 +33,20 @@ export function fakeTerminal() {
     },
     write: (data) => record(`write ${data}`),
   };
+  let size = { cols: 900, rows: 40 };
   const surface: TerminalSurface = {
     dispose: () => calls.push("dispose"),
-    fit: () => ({ cols: 900, rows: 40 }),
+    fit: () => size,
     focus: () => {},
     onData: (listener) => {
       type = listener;
-      return () => {};
+      return () => calls.push("stop typing");
     },
     text: () => drawn.join(""),
-    watchSize: () => () => {},
+    watchSize: (listener) => {
+      resize = listener;
+      return () => calls.push("stop watching size");
+    },
     write: (text, done) => {
       drawn.push(text);
       done?.();
@@ -68,6 +73,11 @@ export function fakeTerminal() {
     refuse: async (reason: string) => {
       refuseOpen(new Error(reason));
       await settled();
+    },
+    /** Gives the emulator a new size and says so, as its observer would. */
+    resizeTo: (next: { cols: number; rows: number }) => {
+      size = next;
+      resize();
     },
     shell,
     surface,

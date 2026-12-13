@@ -41,7 +41,8 @@ describe("a conversation's shell", () => {
   it("keeps the size it asks for within the host's limits", async () => {
     const { host } = opened();
     await host.answer();
-    expect(host.calls).toContain("resize 500x40");
+    host.resizeTo({ cols: 80, rows: 900 });
+    expect(host.calls.filter((call) => call.startsWith("resize "))).toEqual(["resize 500x40", "resize 80x200"]);
   });
 
   it("says once that the shell has exited, and replaces it for the next command", async () => {
@@ -95,6 +96,13 @@ describe("a conversation's shell", () => {
     host.emit({ _tag: "Exited", exitCode: 1 });
     expect(host.drawn).toEqual([]);
     expect(host.heard).toEqual([]);
-    expect(host.calls).toContain("dispose");
+    expect(host.calls).toEqual(["open", "stop typing", "unsubscribe", "dispose"]);
+  });
+
+  it("lets go of typing, frames, size and emulator when an open shell is detached", async () => {
+    const { detach, host } = opened();
+    await host.answer();
+    detach();
+    expect(host.calls.slice(-4)).toEqual(["stop watching size", "stop typing", "unsubscribe", "dispose"]);
   });
 });

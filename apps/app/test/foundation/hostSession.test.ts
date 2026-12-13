@@ -69,8 +69,9 @@ describe("a link while it is wanted", () => {
 });
 
 describe("the hosts the local service knows", () => {
-  it("are read at once, again on each change, and no more once left", async () => {
+  it("are read at once, again on each change, and both listeners are let go when left", async () => {
     let changed = () => {};
+    let hostsChanged = () => {};
     let name = "Desk";
     const stopped: string[] = [];
     const seen: string[] = [];
@@ -79,7 +80,10 @@ describe("the hosts the local service knows", () => {
       {
         readHosts: () => Promise.resolve([host]),
         readName: () => Promise.resolve(name),
-        subscribeHosts: () => () => stopped.push("hosts"),
+        subscribeHosts: (listener) => {
+          hostsChanged = listener;
+          return () => stopped.push("hosts");
+        },
         subscribeName: (listener) => {
           changed = listener;
           return () => stopped.push("name");
@@ -91,8 +95,10 @@ describe("the hosts the local service knows", () => {
     name = "Study";
     changed();
     await settled();
+    hostsChanged();
+    await settled();
     stop();
-    expect(seen).toEqual(["1 host", "Desk", "Study"]);
+    expect(seen).toEqual(["1 host", "Desk", "Study", "1 host"]);
     expect(stopped).toEqual(["hosts", "name"]);
   });
 });

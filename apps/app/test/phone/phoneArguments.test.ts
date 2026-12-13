@@ -4,7 +4,10 @@ import { clipboardTextOf, notificationOf, openingOf } from "../../src/phone/phon
 describe("what a phone tool's arguments give", () => {
   it("takes the clipboard's text, and says what is missing", () => {
     expect(clipboardTextOf({ text: "hello" })).toEqual({ _tag: "Valid", value: "hello" });
-    expect(clipboardTextOf({})._tag).toBe("Invalid");
+    expect(clipboardTextOf({})).toEqual({
+      _tag: "Invalid",
+      reason: "The call needs the text to put on the clipboard.",
+    });
   });
 
   it("titles a notification Outlore when the thread gives no title", () => {
