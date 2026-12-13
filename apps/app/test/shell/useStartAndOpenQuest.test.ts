@@ -40,6 +40,22 @@ describe("starting a quest and opening it", () => {
     expect(mounted.viewOf().extra.isStarting).toBe(false);
   });
 
+  it("answers a dropped start only when the one on its way is answered", async () => {
+    const { host, mounted } = await mount();
+    const answered: string[] = [];
+    const start = (name: string) =>
+      mounted.perform((view) => {
+        void view.extra.startAndOpen(null, { open: () => {} }).then(() => answered.push(name));
+      });
+    await start("first");
+    await start("second");
+    expect(answered).toEqual([]);
+    await mounted.perform(() => {
+      for (const release of host.deferredStarts) release();
+    });
+    expect(answered).toEqual(["first", "second"]);
+  });
+
   it("rejects with the refusal when the caller gives no one to hear it", async () => {
     const { mounted } = await mount({ shouldRejectStart: true });
     let refusal: unknown = null;
