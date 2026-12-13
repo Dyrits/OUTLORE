@@ -62,7 +62,7 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
-- To resume addressing the 2026-12-09 architecture audit (all 15 candidates in nine batches; batches 1 to 6 are merged; batch 7, CHG-1013 and 1014, is in review; batch 8, candidates 8 and 12, is next), read the [current handoff](.agents/handoffs/2026-12-13-1110-architecture-audit-batch-8.md). Handoffs are shared and committed.
+- To resume addressing the 2026-12-09 architecture audit (all 15 candidates in nine batches; batches 1 to 6 are merged; batch 7, CHG-1013 and 1014, is in review; batch 8, candidates 8 and 12, is next), read the [current handoff](.agents/handoffs/2026-12-13-1138-architecture-audit-batch-8.md). Handoffs are shared and committed.
 
 - To resume pull request 36 (the fixes of the open review findings, on `origin/claude/review-fixes-1796828244` against `main`; CodeRabbit's findings fixed and tested, CHG-1001; the review of the fixes, the owner's say on watch links and on merging, and the live checks remain), read the [current handoff](.agents/handoffs/2026-12-09-1915-review-feedback-pr36.md). Handoffs are shared and committed.
 
