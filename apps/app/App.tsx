@@ -8,6 +8,7 @@ import { useKeyboardHeight } from "./src/foundation/keyboardHeight";
 import { PageNavigation } from "./src/foundation/pageNavigation";
 import { useHostConnection } from "./src/foundation/useHostConnection";
 import { useRightPanel } from "./src/foundation/useRightPanel";
+import { usePhoneUse } from "./src/phone/usePhoneUse";
 import { CreateRealmModal, creationHostsOf, RealmCreationProvider, useRealmCreation } from "./src/realmManagement";
 import { localHostKey, RealmProvider, RealmThemeBridge, removeHostRealmCards } from "./src/realms";
 import { RitualFormNavigation } from "./src/rituals/ritualFormNavigation";
@@ -28,6 +29,7 @@ import { useWorkshopTrip } from "./src/shell/useWorkshopTrip";
 /** Root application mounting one Realm-fed ThemeProvider above pairing, connecting, and shell screens. */
 export function App() {
   const connection = useHostConnection();
+  usePhoneUse(connection.phoneLink.client, connection.phoneLink.deviceId);
   const [location, dispatch] = useReducer(navigate, null, initialLocation);
 
   const hostMenu = useMemo<HostMenuProps>(
