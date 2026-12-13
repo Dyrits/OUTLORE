@@ -3,7 +3,7 @@
 The wide window and the phone keep each quest's errand by one rule (`shell/errandMemory.ts`) and record recently opened quests by one hook, a quest is started and opened through one path (`shell/useStartAndOpenQuest.ts`), and stored JSON is read in one place (`foundation/storedJson.ts`).
 
 - **Date:** 2026-12-11
-- **Starting commit:** `1118c6fe` (batch 5's tip)
+- **Starting commit:** `fa29163b` (batch 5's merge, pull request 43); the work was first built on batch 5's tip and rebased
 - **End state:** the commit that last changes this record
 - **Agreement:** CHG-1011, CHG-1012; candidates 7 and 13 of the [architecture audit](../architecture-audit/architecture-audit-2026-12-09-1619.html); the owner's choice of 2026-12-11 that both windows open a quest, not its last errand
 - **Environment:** macOS (Darwin 25.6.0), the app's tests with fake hosts and a memory store
@@ -64,7 +64,7 @@ sh documentation/verification/2026-12-11-view-memory/reproduce.sh
 
 ## Reproduction
 
-Run on 2026-12-11 with `reproduce.sh` in a fresh worktree of the end state's code, which gave the figures above. The script was not rerun by a second agent.
+Run on 2026-12-11 with `reproduce.sh` in a fresh worktree of the end state's code, and again on 2026-12-13 after the rebase, with the script also stopping on a failing unbroken run; both gave the figures above. The script was not rerun by a second agent.
 
 ## New files
 
