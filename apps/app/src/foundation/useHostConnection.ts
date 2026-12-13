@@ -2,10 +2,10 @@ import type { HostId, KnownHost } from "@outlore/contracts";
 import { createPairedHosts } from "@outlore/controller";
 import { openBrowserTransport, pairFromBrowser } from "@outlore/controller/browser";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePhoneUse } from "../phone/usePhoneUse";
 import { isMobileApp, isRemoteOnly, pageSettings, screenKind } from "./browser/page";
 import { ServiceClient } from "./client";
 import { removeAndReselect } from "./hostRemoval";
+import { followHostDirectory, followLinkState, holdLink } from "./hostSession";
 import { type HostLink, hostStatusOf } from "./hostStatus";
 import { openUpdateLinkOf, watchTransportOf } from "./hostTransports";
 import { pairingStorage } from "./native/pairingStorage";
@@ -62,73 +62,40 @@ export function useHostConnection() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt explicitly restarts a failed connection.
   useEffect(() => {
     if (usesRemoteHost) return;
-    let isCurrent = true;
-    let opened: ServiceClient | null = null;
-    ServiceClient.connect().then(
-      (connected) => {
-        if (!isCurrent) return connected.close();
-        opened = connected;
-        setLocalClient(connected);
-      },
-      (error: Error) => {
-        if (isCurrent) setFailure(error.message);
-      },
-    );
-    return () => {
-      isCurrent = false;
-      opened?.close();
-      setLocalClient(null);
-    };
+    return holdLink(() => ServiceClient.connect(), setLocalClient, setFailure);
   }, [usesRemoteHost, attempt]);
   // The hosts this installation is paired with, and its own computer's name, read from the local service.
   useEffect(() => {
     if (localClient === null) return;
-    const loadHosts = () =>
-      void localClient.request({ _tag: "ListHosts" }).then(
-        (next) => {
+    return followHostDirectory(
+      {
+        readHosts: () => localClient.request({ _tag: "ListHosts" }),
+        readName: () => localClient.request({ _tag: "ReadHostName" }),
+        subscribeHosts: (listener) => localClient.subscribe(listener, "ListHosts"),
+        subscribeName: (listener) => localClient.subscribe(listener, "ReadHostName"),
+      },
+      {
+        hosts: (next) => {
           setHosts(next);
           setHasLoadedHosts(true);
         },
-        () => {},
-      );
-    const loadName = () => void localClient.request({ _tag: "ReadHostName" }).then(setComputerName, () => {});
-    loadHosts();
-    loadName();
-    const unsubscribeHosts = localClient.subscribe(loadHosts, "ListHosts");
-    const unsubscribeName = localClient.subscribe(loadName, "ReadHostName");
-    return () => {
-      unsubscribeHosts();
-      unsubscribeName();
-    };
+        name: setComputerName,
+      },
+    );
   }, [localClient]);
   // The link to the chosen host opens when it is chosen and closes when another is.
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt explicitly restarts a failed connection.
   useEffect(() => {
     if (hostId === null) return;
-    let isCurrent = true;
-    let opened: ServiceClient | null = null;
-    const connecting =
-      pairedHosts === null
-        ? ServiceClient.connect(hostId)
-        : ServiceClient.connectThrough(openBrowserTransport(pairedHosts, hostId, pageSettings()), hostId);
-    connecting.then(
-      (connected) => {
-        if (!isCurrent) return connected.close();
-        opened = connected;
-        setHostClient(connected);
-      },
-      (error: Error) => {
-        if (isCurrent) setFailure(error.message);
-      },
+    return holdLink(
+      () =>
+        pairedHosts === null
+          ? ServiceClient.connect(hostId)
+          : ServiceClient.connectThrough(openBrowserTransport(pairedHosts, hostId, pageSettings()), hostId),
+      setHostClient,
+      setFailure,
     );
-    return () => {
-      isCurrent = false;
-      opened?.close();
-      setHostClient(null);
-    };
   }, [hostId, pairedHosts, attempt]);
-  // The phone app serves the host's phone_* calls over this link; no other screen does (phone-control).
-  usePhoneUse(isMobileApp ? hostClient : null, hostId === null ? null : (pairedHosts?.link(hostId)?.deviceId ?? null));
   // Foregrounding the app or regaining connectivity wakes the active client so backoff ends and dead sockets are probed.
   const wakeActive = useCallback(() => client?.wake(), [client]);
   useConnectivityWake(client === null ? null : wakeActive);
@@ -194,17 +161,7 @@ export function useHostConnection() {
       setLink(null);
       return;
     }
-    const update = () =>
-      setLink({
-        failure: client.failure,
-        hasConnected: client.hasConnected,
-        hasGivenUp: client.hasGivenUp,
-        hasReleaseMismatch: client.hasReleaseMismatch,
-        isPairingNeeded: client.isPairingNeeded,
-      });
-    update();
-    const unsubscribe = client.subscribeFailure(update);
-    return () => void unsubscribe();
+    return followLinkState(client, setLink);
   }, [client]);
   const activeHost = useMemo(
     () => ({
@@ -236,6 +193,11 @@ export function useHostConnection() {
     openUpdateLink,
     openWatchTransport,
     pair,
+    // The phone app serves the host's phone_* calls over the link to the host shown; no other screen does (phone-control).
+    phoneLink: {
+      client: isMobileApp ? hostClient : null,
+      deviceId: hostId === null ? null : (pairedHosts?.link(hostId)?.deviceId ?? null),
+    },
     readHostId,
     removeHost,
     retry,
