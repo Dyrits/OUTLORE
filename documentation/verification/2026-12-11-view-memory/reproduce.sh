@@ -5,7 +5,9 @@ mutate=documentation/verification/2026-12-11-view-memory/mutate.py
 echo "== checks"
 bun run typecheck 2>&1 | grep -c "error TS"
 bunx biome check . 2>&1 | grep "^Found"
-bun run test 2>&1 | grep -E "^ +(Test Files|Tests) "
+# A breakage is seen only against a passing run, so a failing one stops here.
+output=$(bun run test 2>&1) || { printf '%s\n' "$output" >&2; exit 1; }
+printf '%s\n' "$output" | grep -E "^ +(Test Files|Tests) "
 names=$(python3 "$mutate" check) || exit 1
 report=$(mktemp)
 trap 'rm -f "$report"' EXIT
