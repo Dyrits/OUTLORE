@@ -1,6 +1,10 @@
 # Work in progress
 
-## Architecture audit of 2026-12-09, batch 6 of 9 (0.3.1-Experimental) · 2026-12-11 · Built, tested and reviewed; in review as its own pull request
+## Architecture audit of 2026-12-09, batch 7 of 9 (0.3.1-Experimental) · 2026-12-13 · Built, tested and reviewed; in review as its own pull request
+
+CHG-1013, CHG-1014: the kind of screen is decided in one place (the phone is no longer offered a terminal it cannot draw), and the terminal's and host links' sequencing have their own modules and tests ([proof](verification/2026-12-13-screen-and-sessions.md), proven by tests, live app not run). Starting revision `47c47fbb` (batch 6's merge, pull request 44).
+
+## Architecture audit of 2026-12-09, batch 6 of 9 (0.3.1-Experimental) · 2026-12-11 · Merged into `main` as pull request 44
 
 CHG-1011, CHG-1012: both windows keep a quest's errand by one rule (the owner chose the phone's: going back to the quest forgets the errand), and a quest is started and opened through one path ([proof](verification/2026-12-11-view-memory.md), proven by tests, live app not run). Candidate 13's drilled callbacks are left as they were. Starting revision `fa29163b` (batch 5's merge, pull request 43).
 

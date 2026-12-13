@@ -10,9 +10,11 @@ printf '%s\n' "$output" | grep "^Found"
 # A breakage is seen only against a passing run, so a failing one stops here.
 output=$(bun run test 2>&1) || { printf '%s\n' "$output" >&2; exit 1; }
 printf '%s\n' "$output" | grep -E "^ +(Test Files|Tests) "
+echo "== imports from phone/ left in foundation/"
+grep -rnE 'from ["'\''](\.\./)+phone(/|["'\''])' apps/app/src/foundation | wc -l
 names=$(python3 "$mutate" check) || exit 1
 report=$(mktemp)
-trap 'rm -f "$report"' EXIT
+trap 'rm -f "$report"; git checkout -q -- apps/app/src' EXIT
 for mutation in $names; do
   python3 "$mutate" "$mutation" || exit 1
   printf '== %s: ' "$mutation"
@@ -26,13 +28,18 @@ for mutation in $names; do
 import json, sys
 data = json.load(open(sys.argv[1]))
 load_failures = [
-    r["name"] for r in data.get("testResults", [])
-    if r.get("status") == "failed" and not any(a.get("status") == "failed" for a in r.get("assertionResults", []))
+    suite["name"] for suite in data.get("testResults", [])
+    if suite.get("status") == "failed"
+    and not any(assertion.get("status") == "failed" for assertion in suite.get("assertionResults", []))
 ]
 if load_failures:
     sys.exit(f"suite load failure(s): {load_failures}")
 # A breakage the tests do not notice would leave every assertion passing.
-if not any(a.get("status") == "failed" for r in data.get("testResults", []) for a in r.get("assertionResults", [])):
+if not any(
+    assertion.get("status") == "failed"
+    for suite in data.get("testResults", [])
+    for assertion in suite.get("assertionResults", [])
+):
     sys.exit("no test failed: the breakage went unnoticed")
 ' "$report"; then
     printf '\n%s\n' "$output" >&2
