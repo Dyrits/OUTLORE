@@ -91,6 +91,10 @@ export const initialLocation = (resumed: string | null): Location => ({
   workshopReturn: null,
 });
 
+/** Whether the Workshop is what the window shows: its place, with no quest open over it. */
+export const isWorkshopOpenOf = ({ openMission, place }: Pick<Location, "openMission" | "place">): boolean =>
+  place === "Settings" && openMission === null;
+
 const uncovered = (location: Location): Location => ({
   ...location,
   channelRequest: null,
@@ -120,7 +124,7 @@ const leavingEvents: ReadonlyArray<NavigationEvent["type"]> = [
 export const navigate = (location: Location, event: NavigationEvent): Location => {
   if (event.type === "workshop") {
     // Pressed while open, the icon closes the Workshop and returns to where the owner was before it.
-    if (location.place === "Settings" && location.openMission === null)
+    if (isWorkshopOpenOf(location))
       return location.workshopReturn ?? navigate(location, { place: "Home", type: "place" });
     return {
       ...navigate(location, { place: "Settings", type: "place" }),

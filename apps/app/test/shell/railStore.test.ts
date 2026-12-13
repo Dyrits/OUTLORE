@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { sidebarInputOf } from "../../src/shell/columns/columnHostRules";
 import { createRailStore, type RailMemory, railWidthIn } from "../../src/shell/railStore";
 
 // The store the window's frame and the column host share for the docked rail (realm-workspaces, review fix B).
@@ -70,23 +69,9 @@ describe("the rail's shared state", () => {
   });
 });
 
-describe("what the plan and the shell read of the sidebar", () => {
+describe("the rail's width in a window", () => {
   it("holds the remembered width within a quarter of the window", () => {
     expect(railWidthIn({ isHidden: false, width: 500 }, 1600)).toBe(400);
     expect(railWidthIn({ isHidden: false, width: 288 }, 1600)).toBe(288);
-  });
-
-  it("is docked only in the docked mode with the rail shown, at the clamped width", () => {
-    const rail = { isHidden: false, width: 500 };
-    expect(sidebarInputOf({ mode: "docked", rail, windowWidth: 1600 })).toEqual({
-      isSidebarShownDocked: true,
-      sidebarWidth: 400,
-    });
-    expect(sidebarInputOf({ mode: "docked", rail: { ...rail, isHidden: true }, windowWidth: 1600 })).toMatchObject({
-      isSidebarShownDocked: false,
-    });
-    expect(sidebarInputOf({ mode: "overlay", rail, windowWidth: 1600 })).toMatchObject({
-      isSidebarShownDocked: false,
-    });
   });
 });

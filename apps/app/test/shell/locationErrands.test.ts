@@ -18,7 +18,7 @@ describe("counting the errands the window opens", () => {
     expect(again.openCount).toBe(opened.openCount);
     expect(again.openThread).toBe(thread);
     expect(again.errandOpenCount).toBe(2);
-    expect(windowViewOf(again).errandOpenCount).toBe(2);
+    expect(windowViewOf(again).quest?.errandOpenCount).toBe(2);
     const list = navigate(again, { id: null, missionId: quest, type: "thread" });
     expect(list.errandOpenCount).toBe(2);
     expect(navigate(list, { id: quest, type: "quest" }).errandOpenCount).toBe(2);
@@ -27,6 +27,6 @@ describe("counting the errands the window opens", () => {
   it("keeps the count for the Workshop's parked quest", () => {
     const opened = navigate(initialLocation(null), { id: thread, missionId: quest, type: "thread" });
     const workshop = navigate(opened, { type: "workshop" });
-    expect(windowViewOf(workshop).parkedQuest?.errandOpenCount).toBe(1);
+    expect(windowViewOf(workshop).quest?.errandOpenCount).toBe(1);
   });
 });

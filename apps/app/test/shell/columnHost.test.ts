@@ -5,12 +5,11 @@ import { describe, expect, it } from "vitest";
 import type { ColumnHostProps } from "../../src/shell/columns";
 import {
   errandNeedsOwnerOf,
-  isSidebarDockedOf,
   missionNeedsOwnerOf,
   mountedColumnsOf,
   shownThreadIdsOf,
 } from "../../src/shell/columns/columnHostRules";
-import { columnPlanOf, shellSidebarOf } from "../../src/shell/columns/columnPlan";
+import { columnPlanOf } from "../../src/shell/columns/columnPlan";
 import { closedColumn, initialColumnState } from "../../src/shell/columns/columnState";
 import {
   busy,
@@ -34,27 +33,6 @@ import { createStandInPage, typeInto } from "../fixtures/standInPage";
 describe("which columns mount and which conversations show", () => {
   const wide = { islandGap: 0, isSidebarShownDocked: false, sidebarWidth: 284, windowWidth: 1600 };
   const narrow = { ...wide, windowWidth: 900 };
-
-  it("says the sidebar stands docked beside the columns only in the docked mode and never hidden", () => {
-    expect(isSidebarDockedOf({ isRailHidden: false, mode: "docked" })).toBe(true);
-    expect(isSidebarDockedOf({ isRailHidden: true, mode: "docked" })).toBe(false);
-    // An unpinned overlay floats; a pinned overlay stands in-frame (when the window is wide enough).
-    expect(isSidebarDockedOf({ isRailHidden: false, mode: "overlay" })).toBe(false);
-    expect(isSidebarDockedOf({ isPinned: true, isRailHidden: false, mode: "overlay" })).toBe(true);
-  });
-
-  it("answers the shell's sidebar from the plan: tucked below 1400 px, the owner's width capped above it", () => {
-    const chosen = { islandGap: 15, isSidebarShownDocked: true, railWidth: 400 } as const;
-    const docked = shellSidebarOf({ ...chosen, windowWidth: 1600 });
-    expect(docked).toEqual({ gap: 12, isDocked: true, sidebarWidth: 400 });
-    // At 1400 px the sidebar takes the plan's least width, never under 240 px, and the gap yields to its own least.
-    const atDock = shellSidebarOf({ ...chosen, windowWidth: 1400 });
-    expect(atDock).toEqual({ gap: 4, isDocked: true, sidebarWidth: 240 });
-    const tucked = shellSidebarOf({ ...chosen, windowWidth: 1300 });
-    expect(tucked).toEqual({ gap: 15, isDocked: false, sidebarWidth: 0 });
-    const hidden = shellSidebarOf({ islandGap: 15, isSidebarShownDocked: false, railWidth: 400, windowWidth: 1600 });
-    expect(hidden.isDocked).toBe(false);
-  });
 
   it("shows the errand button's dot only when an errand needs the owner", () => {
     const errand = (state: string) => ({ state: state as ThreadState });

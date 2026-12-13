@@ -10,7 +10,7 @@ import {
   TopBarShown,
 } from "../foundation/shellContext";
 import { chooseSidebarPinned, useSidebarPreference } from "../foundation/sidebarPreference";
-import { dockFrom, shellSidebarOf, sidebarInputOf } from "./columns";
+import { sidebarStanceOf } from "./columns";
 import { DesktopQuickOpen } from "./desktopQuickOpen";
 import { EdgeResizer } from "./edgeResizer";
 import { minRailWidth } from "./railStorage";
@@ -18,8 +18,6 @@ import { railStore, toggleDockedRail, useRailState } from "./railStore";
 import type { QuickOpenWindowState, ShellProps } from "./shellProps";
 import { handleSize, useShellStyles } from "./shellStyles";
 import { Sidebar, withSidebarClosed } from "./sidebar";
-import { sidebarHotkeyOf } from "./sidebarHotkeyRules";
-import { sidebarPlacementOf } from "./sidebarMode";
 import { SidebarOverlay } from "./sidebarOverlay";
 import { PanelIcon, TopBar } from "./topBar";
 import type { useDetailsColumn } from "./useDetailsColumn";
@@ -59,34 +57,29 @@ export function WideShell({
   // The Islands layout floats the sidebar, each pane, the content, and the quest panel as panels on a canvas, in any
   // theme (CHG-0672).
   const islands = useIslandFrame();
-  const gap = islands?.gap ?? 0;
   const { isPinned, mode, side } = useSidebarPreference();
-  // The columns are the wide window (realm-workspaces, task 09), so the shell follows the plan's sidebar answer:
-  // below 1400 px the sidebar is tucked whatever the rail was, and a docked one takes the plan's width and gap.
-  // The rail's hidden state and width live in a store the column host reads too, so both plan from one answer.
+  // The rail's hidden state and width live in a store the column host reads too, so both stand on one answer.
   const rail = useRailState();
   const { isHidden } = rail;
   const { isVisible: isQuickOpenShown, onClose: closeQuickOpen, onOpen: openQuickOpen } = quickOpen;
-  const { isSidebarShownDocked, sidebarWidth: clampedRailWidth } = sidebarInputOf({
+  const {
+    frameSide,
+    gap: frameGap,
+    hotkey,
+    placement,
+    railWidth,
+  } = sidebarStanceOf({
+    islandGap: islands?.gap ?? 0,
     isPinned,
     mode,
     rail,
+    side,
     windowWidth: width,
   });
-  const sidebarAnswer = shellSidebarOf({
-    islandGap: gap,
-    isSidebarShownDocked,
-    railWidth: clampedRailWidth,
-    windowWidth: width,
-  });
-  const placement = width < dockFrom ? "floating" : sidebarPlacementOf({ isPinned, mode });
   // The overlay's own pointer, button and key rules apply in both of its states; a pinned sidebar stands in the frame.
   const isOverlay = mode === "overlay";
   const isFloating = placement === "floating";
   const togglePin = useCallback(() => chooseSidebarPinned(!isPinned), [isPinned]);
-  // Held to a quarter of the window again whenever the window changes size; the remembered width stays as dragged.
-  const railWidth = sidebarAnswer.isDocked ? sidebarAnswer.sidebarWidth : clampedRailWidth;
-  const frameGap = sidebarAnswer.gap;
   const overlay = useSidebarOverlay({ isEnabled: isFloating, panelWidth: railWidth, side, windowWidth: width });
   const { ritualForm } = location;
   const { close: closeSidebar } = overlay;
@@ -94,13 +87,9 @@ export function WideShell({
     if (ritualForm !== null) closeSidebar();
   }, [closeSidebar, ritualForm]);
   const hasPanes = hasConversationPanes(location);
-  // Below 1400 px the key floats the sidebar; from there it pins or hides the rail.
   const hotkeyAction = useMemo(
-    () =>
-      ({ "toggle-floating": overlay.toggle, "toggle-pin": togglePin, "toggle-rail": toggleDockedRail })[
-        sidebarHotkeyOf({ mode, windowWidth: width })
-      ],
-    [mode, overlay.toggle, togglePin, width],
+    () => ({ "toggle-floating": overlay.toggle, "toggle-pin": togglePin, "toggle-rail": toggleDockedRail })[hotkey],
+    [hotkey, overlay.toggle, togglePin],
   );
   useSidebarHotkey(hotkeyAction);
   // The sidebar and the top bar are panels of their own: they get only what they show, each with one identity, so
@@ -145,20 +134,18 @@ export function WideShell({
   );
   // Choosing something in the floating sidebar puts it away, so the panes are not left covered.
   const overlayProps = useMemo(() => withSidebarClosed(sidebarProps, closeSidebar), [closeSidebar, sidebarProps]);
-  const isTucked = isFloating || (placement === "docked" && isHidden);
   const topBarSidebar = useTuckedSidebarButton({
     client,
     hotkeyAction,
     isOverlay,
     isPinned,
-    isTucked,
+    isTucked: frameSide === null,
     side,
     togglePin,
   });
   const { companionDock, isCompanionShown, pillId, questWidth } = column;
-  // A docked or pinned sidebar stands in the frame, at the left, or at the window's right edge when pinned there.
-  const hasLeftRail = placement === "docked" ? !isHidden : placement === "pinned" && side === "left";
-  const hasRightRail = placement === "pinned" && side === "right";
+  const hasLeftRail = frameSide === "left";
+  const hasRightRail = frameSide === "right";
   // In the Islands layout the content is an island of its own, except where it holds the panes, which are islands each:
   // a quest's panes, or the outpost's channel alone.
   const isPaneRow = hasPanes && ritualForm === null;

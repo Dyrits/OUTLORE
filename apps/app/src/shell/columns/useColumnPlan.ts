@@ -3,10 +3,11 @@ import { useWindowDimensions } from "react-native";
 import { useIslandFrame } from "../../foundation/islands";
 import { useSidebarPreference } from "../../foundation/sidebarPreference";
 import { useRailState } from "../railStore";
-import { mountedColumnsOf, sidebarInputOf } from "./columnHostRules";
+import { mountedColumnsOf } from "./columnHostRules";
 import { type ColumnKind, type ColumnPlan, columnPlanOf } from "./columnPlan";
 import type { ColumnShares } from "./columnShares";
 import type { ColumnState } from "./columnState";
+import { sidebarInputOf } from "./sidebarStance";
 
 /**
  * The plan of the columns for this window (realm-workspaces, tasks 06 and 08, review fix B), and the columns that

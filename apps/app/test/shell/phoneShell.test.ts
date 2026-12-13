@@ -218,3 +218,24 @@ describe("uncovering the phone's bar", () => {
     expect(uncovered.openMission).toBe(quest);
   });
 });
+
+describe("the order of the layers Back peels", () => {
+  const all = {
+    ...start,
+    isChroniclerBudgetOpen: true,
+    isErrandStarterOpen: true,
+    openMission: quest,
+    ritualForm: { kind: "create", originMissionId: null, outpostId: null, outpostPath: null } as const,
+  };
+
+  it("is the form, then the errand starter, then Chronicler's budget, then the quest panel", () => {
+    expect(phoneBackOf(all, true, outpost)).toEqual({ target: null, type: "ritualForm" });
+    const noForm = { ...all, ritualForm: null };
+    expect(phoneBackOf(noForm, true, outpost)).toEqual({ isOpen: false, type: "errandStarter" });
+    const noStarter = { ...noForm, isErrandStarterOpen: false };
+    expect(phoneBackOf(noStarter, true, outpost)).toEqual({ isOpen: false, type: "chroniclerBudget" });
+    expect(phoneBackOf({ ...noStarter, isChroniclerBudgetOpen: false }, true, outpost)).toEqual({
+      type: "closeDetails",
+    });
+  });
+});

@@ -5,7 +5,6 @@ import {
   isOutsideOverlay,
   overlayDelays,
   overlayWishOf,
-  sidebarPlacementOf,
 } from "../../src/shell/sidebarMode";
 
 const base = {
@@ -83,18 +82,6 @@ describe("the overlay sidebar's delays", () => {
   it("waits before opening so that a stray pointer does not trigger it, and a shorter time before closing", () => {
     expect(overlayDelays.open).toBeGreaterThanOrEqual(120);
     expect(overlayDelays.close).toBeLessThan(overlayDelays.open);
-  });
-});
-
-describe("where the sidebar stands", () => {
-  it("floats until it is pinned, and then takes its place in the frame", () => {
-    expect(sidebarPlacementOf({ isPinned: false, mode: "overlay" })).toBe("floating");
-    expect(sidebarPlacementOf({ isPinned: true, mode: "overlay" })).toBe("pinned");
-  });
-
-  it("is docked in the docked mode, pinned or not", () => {
-    expect(sidebarPlacementOf({ isPinned: false, mode: "docked" })).toBe("docked");
-    expect(sidebarPlacementOf({ isPinned: true, mode: "docked" })).toBe("docked");
   });
 });
 

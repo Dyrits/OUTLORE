@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
 import { Conversation } from "../conversation/conversation";
 import type { ServiceClient } from "../foundation/client";
 import type { Destination, Navigation } from "./appScreen";
 import { ChannelPane, type ChannelTabMemory } from "./channelPane";
 import { HeaderScope } from "./headerScope";
+import { ParkedLayer } from "./parkedLayer";
 import { PhoneErrandStarter } from "./phoneErrandStarter";
 import type { Place } from "./placeCatalog";
+import { narrowLayersOf } from "./windowLayers";
 
-/** Renders the active screen in a narrow window, keeping the channel and quest mounted beneath covering layers. */
+/** Draws a narrow window's layers: the channel and quest that stay mounted, and what covers them. */
 export function NarrowAppScreen({
   channelTab,
   client,
@@ -24,49 +25,46 @@ export function NarrowAppScreen({
   screens: Record<Place, ReactNode>;
   view: Destination;
 }) {
-  const { channel } = view;
-  const conversation =
-    view.openMission === null ? null : (
-      <Conversation
-        client={client}
-        key={`${view.openMission}:${view.openCount}`}
-        missionId={view.openMission}
-        onBack={navigation.backFromQuest}
-        onNewErrand={() => navigation.setErrandStarter(true)}
-        onOpenMission={(id) => navigation.openMission(id, view.questReturn ?? void 0)}
-        onSelectThread={navigation.selectThread}
-        onSetDetails={navigation.showDetails}
-        selectedThreadId={view.openThread}
-        shouldShowErrandsInitially={view.errandsRequest !== null}
-      />
-    );
-  const isStartingHere = view.isErrandStarterOpen && view.openMission !== null;
-  const isConversationActive = view.ritualForm === null && !isStartingHere;
+  const { channel, openMission } = view;
+  const layers = narrowLayersOf(view);
+  const cover = layers.cover === null ? null : layers.cover === "RitualForm" ? ritualForm : screens[layers.cover];
   const conversationLayer =
-    conversation === null ? null : (
+    layers.quest === null || openMission === null ? null : (
       <>
-        <View style={isConversationActive ? local.fill : local.parked}>
-          <HeaderScope isActive={isConversationActive}>{conversation}</HeaderScope>
-        </View>
-        {isStartingHere && view.openMission !== null && view.ritualForm === null && (
-          <View style={local.fill}>
+        <ParkedLayer isShown={layers.quest.isShown}>
+          <HeaderScope isActive={layers.quest.isShown}>
+            <Conversation
+              client={client}
+              key={`${openMission}:${view.openCount}`}
+              missionId={openMission}
+              onBack={navigation.backFromQuest}
+              onNewErrand={() => navigation.setErrandStarter(true)}
+              onOpenMission={(id) => navigation.openMission(id, view.questReturn ?? void 0)}
+              onSelectThread={navigation.selectThread}
+              onSetDetails={navigation.showDetails}
+              selectedThreadId={view.openThread}
+              shouldShowErrandsInitially={view.errandsRequest !== null}
+            />
+          </HeaderScope>
+        </ParkedLayer>
+        {layers.isErrandStarterShown && (
+          <ParkedLayer isShown={true}>
             <PhoneErrandStarter
               client={client}
-              missionId={view.openMission}
+              missionId={openMission}
               onClose={() => navigation.setErrandStarter(false)}
               onOpened={(threadId) => navigation.selectThread(threadId)}
             />
-          </View>
+          </ParkedLayer>
         )}
       </>
     );
 
-  if (channel !== null) {
-    const isChannelShown = view.place === "Channel" && conversation === null && view.ritualForm === null;
+  if (layers.channel !== null && channel !== null) {
     return (
       <>
-        <View style={isChannelShown ? local.fill : local.parked}>
-          <HeaderScope isActive={isChannelShown}>
+        <ParkedLayer isShown={layers.channel.isShown}>
+          <HeaderScope isActive={layers.channel.isShown}>
             <ChannelPane
               channel={channel}
               client={client}
@@ -77,26 +75,19 @@ export function NarrowAppScreen({
               tabMemory={channelTab}
             />
           </HeaderScope>
-        </View>
+        </ParkedLayer>
         {conversationLayer}
-        {ritualForm ?? (conversation === null && view.place !== "Channel" && screens[view.place])}
+        {cover}
       </>
     );
   }
   if (conversationLayer !== null) {
-    // The Ritual form can cover the quest's conversation, which stays mounted beneath it (CHG-0643).
     return (
       <>
         {conversationLayer}
-        {ritualForm}
+        {cover}
       </>
     );
   }
-  return view.ritualForm !== null ? ritualForm : screens[view.place];
+  return cover;
 }
-
-const local = StyleSheet.create({
-  fill: { flex: 1 },
-  // Out of sight and out of the layout, but mounted: the channel and quest keep their drafts for the way back.
-  parked: { display: "none" },
-});

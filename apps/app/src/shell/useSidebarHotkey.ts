@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 /**
  * Shows or hides the sidebar with Command or Control and B, as in editors: what the key does at each width is
- * `sidebarHotkeyOf`'s to say (it floats the sidebar, pins the overlay, or hides the docked rail); the browser's own
+ * `sidebarStanceOf`'s to say (it floats the sidebar, pins the overlay, or hides the docked rail); the browser's own
  * handling is kept elsewhere.
  */
 export function useSidebarHotkey(toggle: () => void) {

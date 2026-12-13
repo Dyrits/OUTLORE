@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { narrowBelow, tripleFrom } from "../../src/foundation/windowWidths";
 import {
   type ColumnKind,
   type ColumnPlan,
@@ -7,8 +8,6 @@ import {
   type FoldableColumn,
   minColumnWidth,
   minDockedSidebarWidth,
-  narrowBelow,
-  tripleFrom,
 } from "../../src/shell/columns";
 import { presentColumnsOf } from "../../src/shell/columns/columnPlan";
 
