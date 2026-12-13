@@ -59,6 +59,8 @@ export function createTerminalSession(listener: () => TerminalSessionListener): 
         isRestarting = false;
         pendingCommands.length = 0;
         hasAutoRestarted = false;
+        // A shell that never became ready has nothing to write to or to close again, so the next Run opens a new one.
+        hasOpenFailed = !isReady;
         listener().onError(messageOf(reason));
       },
     );
@@ -208,8 +210,10 @@ export function createTerminalSession(listener: () => TerminalSessionListener): 
         reject(new Error("Wait for the terminal to open before sending."));
         return;
       }
+      // The folder is read now: a shell attached before the flush finishes replaces it, but not this text's.
+      const cwd = folder;
       // xterm parses asynchronously, so a flush must finish before reading its buffer.
-      open.write("", () => resolve({ cwd: folder, text: open.text() }));
+      open.write("", () => resolve({ cwd, text: open.text() }));
     });
 
   return { attach, focus: () => surface?.focus(), restart, run, snapshot };

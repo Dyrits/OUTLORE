@@ -6,8 +6,14 @@ import type {
 } from "../../src/terminal/terminalSession";
 import { waitUntilSettled } from "./async";
 
-/** A host's shell and an emulator that record what is asked of them, and answer when the test says. */
-export function fakeTerminal(options: { readonly shouldDeferClose?: boolean } = {}) {
+/**
+ * A host's shell and an emulator that record what is asked of them, and answer when the test says. The emulator
+ * finishes parsing a write at once unless `shouldDeferParse` holds it until `finishParsing`; a close is answered at once
+ * unless `shouldDeferClose` holds it until `answerClose` or `refuseClose`.
+ */
+export function fakeTerminal(
+  options: { readonly shouldDeferClose?: boolean; readonly shouldDeferParse?: boolean } = {},
+) {
   const calls: string[] = [];
   const drawn: string[] = [];
   let frames: (frame: ShellFrame) => void = () => {};
@@ -16,6 +22,8 @@ export function fakeTerminal(options: { readonly shouldDeferClose?: boolean } = 
   let answerOpen: (opened: Awaited<ReturnType<TerminalShell["open"]>>) => void = () => {};
   let refuseOpen: (reason: Error) => void = () => {};
   let answerClose: () => void = () => {};
+  let refuseClose: (reason: Error) => void = () => {};
+  const parsing: (() => void)[] = [];
   const record = (call: string) => {
     calls.push(call);
     return Promise.resolve();
@@ -23,9 +31,10 @@ export function fakeTerminal(options: { readonly shouldDeferClose?: boolean } = 
   const shell: TerminalShell = {
     close: () => {
       if (!options.shouldDeferClose) return record("close");
-      return new Promise<void>((resolve) => {
+      return new Promise<void>((resolve, reject) => {
         calls.push("close");
         answerClose = resolve;
+        refuseClose = reject;
       });
     },
     open: () =>
@@ -57,7 +66,9 @@ export function fakeTerminal(options: { readonly shouldDeferClose?: boolean } = 
     },
     write: (text, done) => {
       drawn.push(text);
-      done?.();
+      if (!done) return;
+      if (options.shouldDeferParse) parsing.push(done);
+      else done();
     },
   };
   const heard: string[] = [];
@@ -80,10 +91,19 @@ export function fakeTerminal(options: { readonly shouldDeferClose?: boolean } = 
     calls,
     drawn,
     emit: (frame: ShellFrame) => frames(frame),
+    /** Lets the emulator finish parsing what it was given, in order, and so call each write's `done`. */
+    finishParsing: async () => {
+      for (const done of parsing.splice(0)) done();
+      await waitUntilSettled();
+    },
     heard,
     listener,
     refuse: async (reason: string) => {
       refuseOpen(new Error(reason));
+      await waitUntilSettled();
+    },
+    refuseClose: async (reason: string) => {
+      refuseClose(new Error(reason));
       await waitUntilSettled();
     },
     /** Gives the emulator a new size and says so, as its observer would. */

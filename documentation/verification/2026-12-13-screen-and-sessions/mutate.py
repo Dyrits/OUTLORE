@@ -1,10 +1,12 @@
 """Applies one named mutation to the app source, so a run of the tests shows it is noticed.
 
 Usage, from the repository root: python3 documentation/verification/2026-12-13-screen-and-sessions/mutate.py <name>.
-Restore with `git checkout -- apps/app/src`. Give `check` as the name to confirm every mutation finds its one match.
+It refuses to mutate a file that has unstaged changes, and prints the one command that restores the file it mutated.
+Give `check` as the name to confirm every mutation finds its one match; that mode changes nothing.
 """
 
 from pathlib import Path
+import subprocess
 import sys
 
 SCREEN = "foundation/screenKind.ts"
@@ -47,6 +49,10 @@ def source_of(name: str):
     return path, source
 
 
+def has_unstaged_changes(path: Path):
+    return subprocess.run(["git", "diff", "--quiet", "--", str(path)]).returncode != 0
+
+
 if len(sys.argv) != 2:
     sys.exit("usage: mutate.py <check|name>")
 
@@ -59,4 +65,7 @@ else:
     if name not in MUTATIONS:
         sys.exit(f"unknown mutation: {name}")
     path, source = source_of(name)
+    if has_unstaged_changes(path):
+        sys.exit(f"{path} has unstaged changes that a restore would discard: stage or stash them first")
     path.write_text(source.replace(MUTATIONS[name][1], MUTATIONS[name][2]))
+    print(f"restore with: git checkout -- {path}", file=sys.stderr)
