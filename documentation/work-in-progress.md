@@ -2,9 +2,13 @@
 
 ## Architecture audit of 2026-12-09, batch 8 of 9 (0.3.1-Experimental) · 2026-12-13 · Built, tested and reviewed; open as its own pull request
 
-CHG-1015, CHG-1016: Companion preset naming and validation move to `@outlore/contracts` (enforced on submitted Realm updates while preserving legacy rows), `newRunnerOf` unifies new-row selection, the shallow `RunnerPickers` hub is dissolved into explicit components, and `createOwnerAction`/`useOwnerAction` replace `acting.ts` across six write callers ([proof](verification/2026-12-13-companion-chain-and-writes.md), proven by tests and independently reproduced, live app not run). Both candidates 8 and 12 are met in part as the proof records. Starting revision `47c47fbb` (batch 6's merge, pull request 44; batch 7 is in parallel review as pull request 45).
+CHG-1015, CHG-1016: Companion preset naming and validation move to `@outlore/contracts` (enforced on submitted Realm updates while preserving legacy rows), `newRunnerOf` unifies new-row selection, the shallow `RunnerPickers` hub is dissolved into explicit components, and `createOwnerAction`/`useOwnerAction` replace `acting.ts` across six write callers ([proof](verification/2026-12-13-companion-chain-and-writes.md), proven by tests and independently reproduced, live app not run). Both candidates 8 and 12 are met in part as the proof records. Starting revision `47c47fbb` (batch 6's merge, pull request 44; batch 7 merged meanwhile as pull request 45).
 
-## Architecture audit of 2026-12-09, batch 6 of 9 (0.3.1-Experimental) · 2026-12-11 · Built, tested and reviewed; in review as its own pull request
+## Architecture audit of 2026-12-09, batch 7 of 9 (0.3.1-Experimental) · 2026-12-13 · Built, tested, reviewed, and proved; merged into `main` as pull request 45
+
+CHG-1013, CHG-1014: the kind of screen is decided in one place (the phone is no longer offered a terminal it cannot draw, verified at `useTerminal`), the terminal's and host links' sequencing have their own modules and tests, `foundation/` no longer imports `phone/`, and pull request 44's two CodeRabbit comments are answered ([proof](verification/2026-12-13-screen-and-sessions.md), proven by tests with 19 mutations caught; live app not run). Candidates 9 and 14 are met in part as their records say. Starting revision `47c47fbb` (batch 6's merge, pull request 44).
+
+## Architecture audit of 2026-12-09, batch 6 of 9 (0.3.1-Experimental) · 2026-12-11 · Merged into `main` as pull request 44
 
 CHG-1011, CHG-1012: both windows keep a quest's errand by one rule (the owner chose the phone's: going back to the quest forgets the errand), and a quest is started and opened through one path ([proof](verification/2026-12-11-view-memory.md), proven by tests, live app not run). Candidate 13's drilled callbacks are left as they were. Starting revision `fa29163b` (batch 5's merge, pull request 43).
 

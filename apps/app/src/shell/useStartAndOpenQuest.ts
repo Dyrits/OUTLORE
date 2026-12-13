@@ -12,22 +12,27 @@ export type QuestStart = {
   readonly realmId?: RealmId;
 };
 
-/** Starts an empty quest and opens it, one at a time: a start asked while one is on its way is dropped. */
+// A start asked while one is on its way starts nothing more, and is answered when that one is, so a caller that reads
+// an answer as success does not do so early.
+/** Starts an empty quest and opens it, one at a time. */
 export function useStartAndOpenQuest(client: ServiceClient) {
   const startEmptyQuest = useStartEmptyQuest(client);
   const openInStartingRealm = useOpenInStartingRealm();
-  const pending = useRef(false);
+  const pending = useRef<Promise<void> | null>(null);
   const [isStarting, setStarting] = useState(false);
-  const startAndOpen = async (outpostId: WorkspaceId | null, { open, realmId, refuse }: QuestStart) => {
-    if (pending.current) return;
-    pending.current = true;
+  const startNow = async (outpostId: WorkspaceId | null, { open, realmId, refuse }: QuestStart) => {
     setStarting(true);
-    try {
-      await openInStartingRealm(startEmptyQuest(outpostId, realmId), (quest) => open(quest.missionId), refuse);
-    } finally {
-      pending.current = false;
+    await openInStartingRealm(startEmptyQuest(outpostId, realmId), (quest) => open(quest.missionId), refuse);
+  };
+  const startAndOpen = (outpostId: WorkspaceId | null, start: QuestStart) => {
+    if (pending.current !== null) return pending.current;
+    // Chaining cleanup after assignment ensures even a synchronous throw inside startNow clears pending.current.
+    const run = startNow(outpostId, start).finally(() => {
+      pending.current = null;
       setStarting(false);
-    }
+    });
+    pending.current = run;
+    return run;
   };
   return { isStarting, startAndOpen };
 }

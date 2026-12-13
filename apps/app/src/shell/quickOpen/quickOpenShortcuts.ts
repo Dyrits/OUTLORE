@@ -1,4 +1,4 @@
-import { Platform } from "react-native";
+import { readScreenKind } from "../../foundation/browser/page";
 import type { QuickOpenActionId } from "./quickOpenActions";
 
 // The shortcuts of Quick open and its actions (realm-workspaces, Quick open; owner default D3, 2026-12-02).
@@ -80,7 +80,7 @@ export function quickOpenShortcutLabelOf(id: QuickOpenShortcutId, platform: Shor
 
 /** Reads where the app runs: a plain browser takes the Option chords (D3) and a Mac shows the Command glyphs. */
 export function shortcutPlatformOf(): ShortcutPlatform {
-  const isBrowser = Platform.OS === "web" && typeof window !== "undefined" && window.outlore === undefined;
+  const isBrowser = readScreenKind() === "browser";
   const described =
     typeof navigator === "undefined" ? "" : `${navigator.platform ?? ""} ${navigator.userAgent ?? ""}`.toLowerCase();
   return { isBrowser, isMac: described.includes("mac") };
