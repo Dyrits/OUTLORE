@@ -11,7 +11,7 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-const mount = async (options: { readonly shouldRejectStart?: boolean } = {}) => {
+const mount = async (options: { readonly shouldDeferRefusal?: boolean; readonly shouldRejectStart?: boolean } = {}) => {
   const host = await connectFakeHost("studio", [makeRealm({ id: "iskios", name: "Iskios" })], options);
   const mounted = await mountRealmWindow(
     { client: host.client, hostId: "studio" },
@@ -66,5 +66,28 @@ describe("starting a quest and opening it", () => {
     });
     expect(String(refusal)).toContain("No room for a quest");
     expect(mounted.viewOf().extra.isStarting).toBe(false);
+  });
+
+  it("rejects a concurrent second caller with the same refusal and allows a later retry", async () => {
+    const { host, mounted, starts } = await mount({ shouldDeferRefusal: true, shouldRejectStart: true });
+    const refusals: string[] = [];
+    const start = (name: string) =>
+      mounted.perform((view) => {
+        void view.extra.startAndOpen(null, { open: () => {} }).catch((reason: unknown) => {
+          refusals.push(`${name}: ${String(reason)}`);
+        });
+      });
+    await start("first");
+    await start("second");
+    expect(refusals).toEqual([]);
+    await mounted.perform(() => {
+      for (const release of host.deferredStarts) release();
+    });
+    expect(refusals).toHaveLength(2);
+    expect(refusals[0]).toContain("first:");
+    expect(refusals[1]).toContain("second:");
+    expect(mounted.viewOf().extra.isStarting).toBe(false);
+    await start("retry");
+    expect(starts()).toHaveLength(2);
   });
 });

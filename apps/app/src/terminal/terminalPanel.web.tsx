@@ -5,10 +5,10 @@ import { Pressable, Text, View } from "react-native";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
 import type { TerminalPanelProps } from "./terminalPanelTypes";
-import { type TerminalSessionListener, terminalSessionOf } from "./terminalSession";
+import { createTerminalSession, type TerminalSessionListener } from "./terminalSession";
 import { terminalShellOf } from "./terminalShell";
 import { terminalLookOf } from "./terminalTheme";
-import { xtermSurfaceOf } from "./xtermSurface";
+import { mountXtermSurface } from "./xtermSurface";
 
 /** The host's conversation shell, whose output can be attached to the next message from any screen (ADR 0020). */
 export function TerminalPanel({
@@ -41,14 +41,14 @@ export function TerminalPanel({
   };
   const listener = useRef(callbacks);
   listener.current = callbacks;
-  const [session] = useState(() => terminalSessionOf(() => listener.current));
+  const [session] = useState(() => createTerminalSession(() => listener.current));
   useImperativeHandle(ref, () => ({ focus: session.focus, run: session.run, snapshot: session.snapshot }), [session]);
   // A new shell deliberately recreates the emulator even when its conversation and folder stay the same.
   // biome-ignore lint/correctness/useExhaustiveDependencies: generation explicitly resets the terminal after its shell exits.
   useEffect(() => {
     const element = container.current;
     if (element === null) return;
-    const { surface, terminal } = xtermSurfaceOf(element, lookRef.current);
+    const { surface, terminal } = mountXtermSurface(element, lookRef.current);
     emulator.current = terminal;
     const detach = session.attach(terminalShellOf(client, { cwd, id, scope }), surface);
     return () => {

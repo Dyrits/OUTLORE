@@ -22,16 +22,17 @@ export function useStartAndOpenQuest(client: ServiceClient) {
   const [isStarting, setStarting] = useState(false);
   const startNow = async (outpostId: WorkspaceId | null, { open, realmId, refuse }: QuestStart) => {
     setStarting(true);
-    try {
-      await openInStartingRealm(startEmptyQuest(outpostId, realmId), (quest) => open(quest.missionId), refuse);
-    } finally {
-      pending.current = null;
-      setStarting(false);
-    }
+    await openInStartingRealm(startEmptyQuest(outpostId, realmId), (quest) => open(quest.missionId), refuse);
   };
   const startAndOpen = (outpostId: WorkspaceId | null, start: QuestStart) => {
-    pending.current ??= startNow(outpostId, start);
-    return pending.current;
+    if (pending.current !== null) return pending.current;
+    // Chaining cleanup after assignment ensures even a synchronous throw inside startNow clears pending.current.
+    const run = startNow(outpostId, start).finally(() => {
+      pending.current = null;
+      setStarting(false);
+    });
+    pending.current = run;
+    return run;
   };
   return { isStarting, startAndOpen };
 }

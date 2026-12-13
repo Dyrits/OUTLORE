@@ -4,7 +4,9 @@
 import type { KnownHost } from "@outlore/contracts";
 import type { HostLink } from "./hostStatus";
 
-type Closable = { readonly close: () => void };
+interface Closable {
+  readonly close: () => void;
+}
 
 // The function answered gives the link up: one already open is closed and withdrawn, and one that opens afterwards is
 // closed unseen, so a slow connection never replaces a newer choice.
@@ -22,13 +24,15 @@ export function holdLink<Link extends Closable>(
       held = link;
       publish(link);
     },
-    (error: Error) => {
-      if (isWanted) fail(error.message);
+    (reason: unknown) => {
+      if (isWanted) fail(reason instanceof Error ? reason.message : String(reason));
     },
   );
   return () => {
     isWanted = false;
-    held?.close();
+    const open = held;
+    held = null;
+    open?.close();
     publish(null);
   };
 }
@@ -46,13 +50,33 @@ export function followHostDirectory(
   directory: HostDirectory,
   publish: { readonly hosts: (hosts: readonly KnownHost[]) => void; readonly name: (name: string) => void },
 ): () => void {
-  const loadHosts = () => void directory.readHosts().then(publish.hosts, () => {});
-  const loadName = () => void directory.readName().then(publish.name, () => {});
+  let isWanted = true;
+  let hostsGeneration = 0;
+  let nameGeneration = 0;
+  const loadHosts = () => {
+    const generation = ++hostsGeneration;
+    void directory.readHosts().then(
+      (hosts) => {
+        if (isWanted && generation === hostsGeneration) publish.hosts(hosts);
+      },
+      () => {},
+    );
+  };
+  const loadName = () => {
+    const generation = ++nameGeneration;
+    void directory.readName().then(
+      (name) => {
+        if (isWanted && generation === nameGeneration) publish.name(name);
+      },
+      () => {},
+    );
+  };
   loadHosts();
   loadName();
   const stopHosts = directory.subscribeHosts(loadHosts);
   const stopName = directory.subscribeName(loadName);
   return () => {
+    isWanted = false;
     stopHosts();
     stopName();
   };

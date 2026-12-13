@@ -3,8 +3,8 @@ import { type ITerminalOptions, Terminal } from "@xterm/xterm";
 import type { TerminalSurface } from "./terminalSession";
 import { terminalTextOf } from "./terminalSnapshot";
 
-/** An xterm emulator drawn into an element of the page, and the emulator itself for restyling. */
-export function xtermSurfaceOf(element: HTMLElement, look: ITerminalOptions) {
+/** Mounts an xterm emulator into an element of the page, returning its surface and the emulator itself for restyling. */
+export function mountXtermSurface(element: HTMLElement, look: ITerminalOptions) {
   const terminal = new Terminal({ ...look, cursorBlink: true, fontSize: 13, scrollback: 3000 });
   const fit = new FitAddon();
   terminal.loadAddon(fit);

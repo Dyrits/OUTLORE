@@ -4,59 +4,30 @@
 
 import { messageOf } from "../foundation/client";
 import { nextTerminalRunActionOf, shouldAutoRestartTerminalOf } from "./terminalScope";
+import type {
+  TerminalSession,
+  TerminalSessionListener,
+  TerminalShell,
+  TerminalSize,
+  TerminalSurface,
+} from "./terminalSessionTypes";
 
-/** What the host says of a shell as it runs: a numbered piece of output, or that it has exited. */
-export type ShellFrame =
-  | { readonly _tag: "Data"; readonly data: string; readonly sequence: number }
-  | { readonly _tag: "Exited"; readonly exitCode: number | null };
-
-/** A shell as it stands when opened. */
-type ShellSnapshot = {
-  readonly cwd: string;
-  readonly exitCode?: number | null;
-  readonly isRunning: boolean;
-  readonly output: string;
-  readonly sequence: number;
-};
-
-/** The requests and announcements of one shell on the host. */
-export interface TerminalShell {
-  readonly close: () => Promise<unknown>;
-  readonly open: () => Promise<ShellSnapshot>;
-  readonly resize: (size: TerminalSize) => Promise<unknown>;
-  readonly subscribe: (listener: (frame: ShellFrame) => void) => () => void;
-  readonly write: (data: string) => Promise<unknown>;
-}
-
-type TerminalSize = { readonly cols: number; readonly rows: number };
-
-/** The emulator that draws a shell. */
-export interface TerminalSurface {
-  readonly dispose: () => void;
-  /** Sizes the emulator to its room, or answers null where it has none. */
-  readonly fit: () => TerminalSize | null;
-  readonly focus: () => void;
-  readonly onData: (listener: (data: string) => void) => () => void;
-  readonly text: () => string;
-  readonly watchSize: (listener: () => void) => () => void;
-  /** Draws text; `done` runs once everything written before it has been parsed. */
-  readonly write: (text: string, done?: () => void) => void;
-}
-
-/** What the screen is told as the shell's life goes on. */
-export interface TerminalSessionListener {
-  readonly onError: (message: string | null) => void;
-  readonly onExit: (exitCode: number | null) => void;
-  /** The shell is being replaced: attach a fresh emulator. */
-  readonly onNewShell: () => void;
-  readonly onReady: () => void;
-  readonly onRunningChange: (isRunning: boolean) => void;
-}
+export type {
+  ShellFrame,
+  TerminalSession,
+  TerminalSessionListener,
+  TerminalShell,
+  TerminalSurface,
+} from "./terminalSessionTypes";
 
 const largestSize: TerminalSize = { cols: 500, rows: 200 };
+const clampSize = (size: TerminalSize): TerminalSize => ({
+  cols: Math.min(largestSize.cols, size.cols),
+  rows: Math.min(largestSize.rows, size.rows),
+});
 
-/** One screen's shell over its whole life, across the shells that replace one another. */
-export function terminalSessionOf(listener: () => TerminalSessionListener) {
+/** Creates a stateful controller for one screen's terminal across shells that replace one another. */
+export function createTerminalSession(listener: () => TerminalSessionListener): TerminalSession {
   let isReady = false;
   let isRestarting = false;
   let isRunning = true;
@@ -74,14 +45,17 @@ export function terminalSessionOf(listener: () => TerminalSessionListener) {
 
   const restart = () => {
     if (isRestarting || shell === null) return;
+    const target = shell;
     isRestarting = true;
-    void shell.close().then(
+    void target.close().then(
       () => {
+        if (shell !== target) return;
         isRestarting = false;
         listener().onError(null);
         listener().onNewShell();
       },
       (reason) => {
+        if (shell !== target) return;
         isRestarting = false;
         pendingCommands.length = 0;
         hasAutoRestarted = false;
@@ -163,10 +137,7 @@ export function terminalSessionOf(listener: () => TerminalSessionListener) {
     const resize = () => {
       if (!isActive) return;
       const size = nextSurface.fit();
-      if (size === null) return;
-      void nextShell
-        .resize({ cols: Math.min(largestSize.cols, size.cols), rows: Math.min(largestSize.rows, size.rows) })
-        .catch(onFailure);
+      if (size !== null) void nextShell.resize(clampSize(size)).catch(onFailure);
     };
     const unsubscribe = nextShell.subscribe((frame) => {
       if (!isActive) return;
@@ -194,7 +165,7 @@ export function terminalSessionOf(listener: () => TerminalSessionListener) {
         }
         sequence = opened.sequence;
         nextSurface.write(opened.output);
-        for (const chunk of early) draw(chunk.data, chunk.sequence);
+        for (const chunk of early.splice(0)) draw(chunk.data, chunk.sequence);
         nextSurface.write("", () => {
           if (!isActive) return;
           if (!isRunning && pendingCommands.length > 0 && tryAutoRestart()) return;
@@ -214,8 +185,14 @@ export function terminalSessionOf(listener: () => TerminalSessionListener) {
       });
     return () => {
       isActive = false;
-      isReady = false;
-      surface = null;
+      if (surface === nextSurface) {
+        isReady = false;
+        surface = null;
+      }
+      if (shell === nextShell) {
+        shell = null;
+        isRestarting = false;
+      }
       stopWatchingSize();
       stopTyping();
       unsubscribe();

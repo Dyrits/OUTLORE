@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
-import { screenKind } from "../foundation/browser/page";
+import { readScreenKind } from "../foundation/browser/page";
 import type { ServiceClient } from "../foundation/client";
 import { useIsRemoteHost } from "../foundation/hostContext";
 import { useStyles } from "../foundation/styles";
@@ -20,7 +20,7 @@ export function useTerminal(client: ServiceClient, id: string, cwd: string | nul
   const queuedInput = useRef<string | null>(null);
   const isRemote = useIsRemoteHost();
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
-  const isAvailable = isTerminalAvailable({ isRemoteHost: isRemote, kind: screenKind() }, settings);
+  const isAvailable = isTerminalAvailable({ isRemoteHost: isRemote, kind: readScreenKind() }, settings);
   const sessionId = bareTerminalIdOf(id, cwd);
   const focusPanel = useCallback(() => requestAnimationFrame(() => panel.current?.focus()), []);
   const dispatchToPanel = useCallback(

@@ -2,7 +2,7 @@ import type { HostId, KnownHost } from "@outlore/contracts";
 import { createPairedHosts } from "@outlore/controller";
 import { openBrowserTransport, pairFromBrowser } from "@outlore/controller/browser";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { isMobileApp, isRemoteOnly, pageSettings, screenKind } from "./browser/page";
+import { isRemoteOnly, pageSettings, readScreenKind } from "./browser/page";
 import { ServiceClient } from "./client";
 import { removeAndReselect } from "./hostRemoval";
 import { followHostDirectory, followLinkState, holdLink } from "./hostSession";
@@ -20,8 +20,10 @@ import { usePairingLinks } from "./usePairingLinks";
  * browser keeps its own pairings and opens the encrypted link to a host itself (browser access, 0019).
  */
 export function useHostConnection() {
+  const kind = readScreenKind();
+  const isPhone = kind === "phone";
   const usesRemoteHost = useMemo(isRemoteOnly, []);
-  const deviceNoun = deviceNounOf(screenKind());
+  const deviceNoun = deviceNounOf(kind);
   const pairedHosts = useMemo(() => (usesRemoteHost ? createPairedHosts(pairingStorage()) : null), [usesRemoteHost]);
   // The local service always stays connected: it lists the hosts and pairs with them. The window shows either its own
   // data or, through it, a paired host's (device-pairing).
@@ -112,13 +114,13 @@ export function useHostConnection() {
         hasHosts: hasHostsRef.current,
         isBrowser: usesRemoteHost,
         // The mobile app has no address bar and asks before pairing.
-        isPhone: isMobileApp,
+        isPhone,
       });
       if (next === null) return;
       setOffer(next);
       setIsAddingHostState(true);
     },
-    [usesRemoteHost],
+    [isPhone, usesRemoteHost],
   );
   // Listens to pairing links from the phone URL, browser hash fragment, or desktop protocol handler.
   usePairingLinks(offerPairing, usesRemoteHost);
@@ -195,7 +197,7 @@ export function useHostConnection() {
     pair,
     // The phone app serves the host's phone_* calls over the link to the host shown; no other screen does (phone-control).
     phoneLink: {
-      client: isMobileApp ? hostClient : null,
+      client: isPhone ? hostClient : null,
       deviceId: hostId === null ? null : (pairedHosts?.link(hostId)?.deviceId ?? null),
     },
     readHostId,

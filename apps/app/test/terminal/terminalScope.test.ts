@@ -12,15 +12,15 @@ import {
   terminalKeyOf,
 } from "../../src/terminal/terminalScope";
 
-describe("whether this screen may open a terminal", () => {
-  it("always opens one on the host's own window, settings or no settings", () => {
-    expect(isTerminalAvailable({ isRemoteHost: false, kind: "browser" }, null)).toBe(true);
-    expect(isTerminalAvailable({ isRemoteHost: false, kind: "browser" }, { shouldAllowRemoteTerminals: false })).toBe(
+describe("deciding whether a screen may open a terminal", () => {
+  it("always opens one on the host's own desktop window, settings or no settings", () => {
+    expect(isTerminalAvailable({ isRemoteHost: false, kind: "desktop" }, null)).toBe(true);
+    expect(isTerminalAvailable({ isRemoteHost: false, kind: "desktop" }, { shouldAllowRemoteTerminals: false })).toBe(
       true,
     );
   });
 
-  it("opens one on a paired device's screens only while the host's switch allows it", () => {
+  it("opens one on a paired browser or desktop only while the host's switch allows it", () => {
     expect(isTerminalAvailable({ isRemoteHost: true, kind: "browser" }, null)).toBe(false);
     expect(isTerminalAvailable({ isRemoteHost: true, kind: "browser" }, { shouldAllowRemoteTerminals: false })).toBe(
       false,
@@ -28,17 +28,24 @@ describe("whether this screen may open a terminal", () => {
     expect(isTerminalAvailable({ isRemoteHost: true, kind: "browser" }, { shouldAllowRemoteTerminals: true })).toBe(
       true,
     );
+    expect(isTerminalAvailable({ isRemoteHost: true, kind: "desktop" }, { shouldAllowRemoteTerminals: false })).toBe(
+      false,
+    );
+    expect(isTerminalAvailable({ isRemoteHost: true, kind: "desktop" }, { shouldAllowRemoteTerminals: true })).toBe(
+      true,
+    );
   });
 
-  it("stays off on the phone, which has no shell surface yet", () => {
+  it("stays off on the phone and static renders, which have no terminal surface", () => {
     expect(isTerminalAvailable({ isRemoteHost: false, kind: "phone" }, null)).toBe(false);
     expect(isTerminalAvailable({ isRemoteHost: true, kind: "phone" }, { shouldAllowRemoteTerminals: true })).toBe(
       false,
     );
+    expect(isTerminalAvailable({ isRemoteHost: false, kind: "static" }, null)).toBe(false);
   });
 });
 
-describe("the key one conversation's shell is named by", () => {
+describe("naming a conversation's terminal key", () => {
   it("carries its thread and starting folder, with the owner's home when there is none", () => {
     expect(bareTerminalIdOf("quest", "/code/outpost")).toBe("quest:/code/outpost");
     expect(bareTerminalIdOf("quest", null)).toBe("quest:home");
@@ -50,7 +57,7 @@ describe("the key one conversation's shell is named by", () => {
   });
 });
 
-describe("the inline terminal status and height bounds", () => {
+describe("formatting inline terminal status and clamping height", () => {
   it("reports running, clean exit, non-zero exit code, and unknown exit", () => {
     expect(commandTerminalStatusOf({ _tag: "Running" })).toBe("Running…");
     expect(commandTerminalStatusOf({ _tag: "Exited", exitCode: 0 })).toBe("Finished");

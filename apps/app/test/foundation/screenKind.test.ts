@@ -1,26 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { deviceNounOf, hasTerminalSurface, screenKindOf, usesPairedHostOnly } from "../../src/foundation/screenKind";
+import { deviceNounOf, hasTerminalSurface, isPairedHostOnly, screenKindOf } from "../../src/foundation/screenKind";
 
 const desktop = screenKindOf({ os: "web", page: { outlore: {} } });
 const browser = screenKindOf({ os: "web", page: {} });
 const phone = screenKindOf({ os: "android", page: {} });
-const unrendered = screenKindOf({ os: "web", page: undefined });
+const unrendered = screenKindOf({ os: "web", page: null });
 
-describe("the kind of screen", () => {
-  it("is told from the platform first, since the phone has a page object too", () => {
+describe("deciding the kind of screen", () => {
+  it("reads the platform before the page object because the phone defines window too", () => {
     expect([desktop, browser, phone, unrendered]).toEqual(["desktop", "browser", "phone", "static"]);
-    expect(screenKindOf({ os: "ios", page: undefined })).toBe("phone");
+    expect(screenKindOf({ os: "ios", page: null })).toBe("phone");
   });
 
-  it("offers a terminal only where one can be drawn", () => {
+  it("offers a terminal only on screens that can draw one", () => {
     expect([desktop, browser, phone, unrendered].map(hasTerminalSurface)).toEqual([true, true, false, false]);
   });
 
-  it("uses a paired host only where there is no local service", () => {
-    expect([desktop, browser, phone, unrendered].map(usesPairedHostOnly)).toEqual([false, true, true, false]);
+  it("marks paired-host-only screens where no local service runs", () => {
+    expect([desktop, browser, phone, unrendered].map(isPairedHostOnly)).toEqual([false, true, true, false]);
   });
 
-  it("names the device it runs on", () => {
+  it("names the device each screen kind runs on", () => {
     expect([desktop, browser, phone, unrendered].map(deviceNounOf)).toEqual([
       "computer",
       "browser",

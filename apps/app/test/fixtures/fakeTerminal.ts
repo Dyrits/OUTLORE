@@ -4,9 +4,10 @@ import type {
   TerminalShell,
   TerminalSurface,
 } from "../../src/terminal/terminalSession";
+import { waitUntilSettled } from "./async";
 
 /** A host's shell and an emulator that record what is asked of them, and answer when the test says. */
-export function fakeTerminal() {
+export function fakeTerminal(options: { readonly shouldDeferClose?: boolean } = {}) {
   const calls: string[] = [];
   const drawn: string[] = [];
   let frames: (frame: ShellFrame) => void = () => {};
@@ -14,12 +15,19 @@ export function fakeTerminal() {
   let resize: () => void = () => {};
   let answerOpen: (opened: Awaited<ReturnType<TerminalShell["open"]>>) => void = () => {};
   let refuseOpen: (reason: Error) => void = () => {};
+  let answerClose: () => void = () => {};
   const record = (call: string) => {
     calls.push(call);
     return Promise.resolve();
   };
   const shell: TerminalShell = {
-    close: () => record("close"),
+    close: () => {
+      if (!options.shouldDeferClose) return record("close");
+      return new Promise<void>((resolve) => {
+        calls.push("close");
+        answerClose = resolve;
+      });
+    },
     open: () =>
       new Promise((resolve, reject) => {
         calls.push("open");
@@ -63,7 +71,11 @@ export function fakeTerminal() {
   return {
     answer: async (opened: Partial<Awaited<ReturnType<TerminalShell["open"]>>> = {}) => {
       answerOpen({ cwd: "/work", isRunning: true, output: "", sequence: 0, ...opened });
-      await settled();
+      await waitUntilSettled();
+    },
+    answerClose: async () => {
+      answerClose();
+      await waitUntilSettled();
     },
     calls,
     drawn,
@@ -72,7 +84,7 @@ export function fakeTerminal() {
     listener,
     refuse: async (reason: string) => {
       refuseOpen(new Error(reason));
-      await settled();
+      await waitUntilSettled();
     },
     /** Gives the emulator a new size and says so, as its observer would. */
     resizeTo: (next: { cols: number; rows: number }) => {
@@ -84,6 +96,3 @@ export function fakeTerminal() {
     type: (data: string) => type(data),
   };
 }
-
-/** Lets every promise already answered run its handlers. */
-export const settled = () => new Promise((resolve) => setTimeout(resolve, 0));

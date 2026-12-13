@@ -1,17 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { terminalSessionOf } from "../../src/terminal/terminalSession";
-import { fakeTerminal, settled } from "../fixtures/fakeShell";
+import { createTerminalSession } from "../../src/terminal/terminalSession";
+import { waitUntilSettled } from "../fixtures/async";
+import { fakeTerminal } from "../fixtures/fakeTerminal";
 
-const opened = () => {
-  const host = fakeTerminal();
-  const session = terminalSessionOf(() => host.listener);
+const opened = (options?: { readonly shouldDeferClose?: boolean }) => {
+  const host = fakeTerminal(options);
+  const session = createTerminalSession(() => host.listener);
   const detach = session.attach(host.shell, host.surface);
   return { detach, host, session };
 };
 const writes = (calls: ReadonlyArray<string>) => calls.filter((call) => call.startsWith("write "));
 
-describe("a conversation's shell", () => {
-  it("holds typed and run input until it has opened, typed input first", async () => {
+describe("running a conversation's terminal session", () => {
+  it("holds typed and run input until the shell opens, typed input first", async () => {
     const { host, session } = opened();
     session.run("ls\r");
     host.type("y");
@@ -21,14 +22,14 @@ describe("a conversation's shell", () => {
     expect(host.heard).toContain("ready");
   });
 
-  it("writes a command at once when it is open and running", async () => {
+  it("writes a command immediately when the shell is open and running", async () => {
     const { host, session } = opened();
     await host.answer();
     session.run("pwd\r");
     expect(writes(host.calls)).toEqual(["write pwd\r"]);
   });
 
-  it("draws the snapshot, then only the output the snapshot lacks", async () => {
+  it("draws the snapshot, then only output newer than the snapshot", async () => {
     const { host } = opened();
     host.emit({ _tag: "Data", data: "old", sequence: 4 });
     host.emit({ _tag: "Data", data: "new", sequence: 6 });
@@ -38,58 +39,67 @@ describe("a conversation's shell", () => {
     expect(host.drawn.join("")).toBe("snapshot;newnext");
   });
 
-  it("keeps the size it asks for within the host's limits", async () => {
+  it("clamps requested terminal dimensions to the host's limits", async () => {
     const { host } = opened();
     await host.answer();
     host.resizeTo({ cols: 80, rows: 900 });
     expect(host.calls.filter((call) => call.startsWith("resize "))).toEqual(["resize 500x40", "resize 80x200"]);
   });
 
-  it("says once that the shell has exited, and replaces it for the next command", async () => {
-    const { host, session } = opened();
+  it("notifies exit at most once per shell", async () => {
+    const { host } = opened();
     await host.answer();
     host.emit({ _tag: "Exited", exitCode: 2 });
     host.emit({ _tag: "Exited", exitCode: 2 });
     expect(host.heard.filter((event) => event.startsWith("exit"))).toEqual(["exit 2"]);
+  });
+
+  it("replaces an exited shell when a new command is run", async () => {
+    const { detach, host, session } = opened();
+    await host.answer();
+    host.emit({ _tag: "Exited", exitCode: 2 });
     session.run("again\r");
-    await settled();
+    await waitUntilSettled();
     expect(host.calls).toContain("close");
     expect(host.heard).toContain("new shell");
+    detach();
     session.attach(host.shell, host.surface);
     await host.answer();
     expect(writes(host.calls)).toEqual(["write again\r"]);
   });
 
   it("restarts a shell found already exited once for a waiting command, then drops it", async () => {
-    const { host, session } = opened();
+    const { detach, host, session } = opened();
     session.run("make\r");
     await host.answer({ exitCode: 0, isRunning: false });
     expect(host.calls.filter((call) => call === "close")).toEqual(["close"]);
+    detach();
     session.attach(host.shell, host.surface);
     await host.answer({ exitCode: 0, isRunning: false });
     expect(host.calls.filter((call) => call === "close")).toEqual(["close"]);
     expect(writes(host.calls)).toEqual([]);
   });
 
-  it("opens again for the next command after it could not open", async () => {
-    const { host, session } = opened();
+  it("reopens for the next command after opening failed", async () => {
+    const { detach, host, session } = opened();
     await host.refuse("no folder");
     expect(host.heard).toContain("error Error: no folder");
     session.run("ls\r");
     expect(host.heard.slice(-2)).toEqual(["error null", "new shell"]);
+    detach();
     session.attach(host.shell, host.surface);
     await host.answer();
     expect(writes(host.calls)).toEqual(["write ls\r"]);
   });
 
-  it("gives its text to attach only once it has opened", async () => {
+  it("returns the terminal text to attach only once it has opened", async () => {
     const { host, session } = opened();
     await expect(session.snapshot()).rejects.toThrow("Wait for the terminal to open");
     await host.answer({ output: "$ done" });
     await expect(session.snapshot()).resolves.toEqual({ cwd: "/work", text: "$ done" });
   });
 
-  it("hears nothing more once detached", async () => {
+  it("ignores late events after detaching before open completes", async () => {
     const { detach, host } = opened();
     detach();
     await host.answer({ output: "ignored" });
@@ -99,7 +109,16 @@ describe("a conversation's shell", () => {
     expect(host.calls).toEqual(["open", "stop typing", "unsubscribe", "dispose"]);
   });
 
-  it("lets go of typing, frames, size and emulator when an open shell is detached", async () => {
+  it("ignores a restart close that finishes after the shell has been detached", async () => {
+    const { detach, host, session } = opened({ shouldDeferClose: true });
+    await host.answer();
+    session.restart();
+    detach();
+    await host.answerClose();
+    expect(host.heard).not.toContain("new shell");
+  });
+
+  it("releases typing, frames, size and emulator when an open shell is detached", async () => {
     const { detach, host } = opened();
     await host.answer();
     detach();

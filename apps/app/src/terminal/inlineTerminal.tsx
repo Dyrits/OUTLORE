@@ -1,6 +1,6 @@
 import { type Ref, useRef, useState } from "react";
 import { PanResponder, Pressable, Text, View } from "react-native";
-import { screenKind } from "../foundation/browser/page";
+import { readScreenKind } from "../foundation/browser/page";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useIsRemoteHost } from "../foundation/hostContext";
 import { hasTerminalSurface } from "../foundation/screenKind";
@@ -106,7 +106,7 @@ export function InlineTerminal({
     if (mode === "command") setCommandStatus({ _tag: "Exited", exitCode });
     onExit?.(exitCode);
   };
-  const canDraw = hasTerminalSurface(screenKind());
+  const canDraw = hasTerminalSurface(readScreenKind());
   const resolvedCloseLabel = closeLabel ?? (mode === "command" ? "Close" : "Close shell");
   return (
     <View style={local.card}>
