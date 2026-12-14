@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { ModelChoice } from "./companions.ts";
+import { ModelChoice, maxBackups } from "./companions.ts";
 import { EffortChoice, HarnessName } from "./harnesses.ts";
 import { AccountId, MissionId, RealmId, RitualId, ThreadId, WorkspaceId } from "./ids.ts";
 import { NewOutpostAppearance } from "./outpostRequests.ts";
@@ -43,7 +43,7 @@ export const RitualScope = Schema.Array(RitualScopeEntry).check(Schema.isMaxLeng
 export type RitualScope = typeof RitualScope.Type;
 
 /** The Companions tried in order after the primary one fails a run. */
-const Fallbacks = Schema.Array(RitualCompanion).check(Schema.isMaxLength(5));
+const Fallbacks = Schema.Array(RitualCompanion).check(Schema.isMaxLength(maxBackups));
 
 /** A Ritual with everything its form edits. */
 export const Ritual = Schema.Struct({

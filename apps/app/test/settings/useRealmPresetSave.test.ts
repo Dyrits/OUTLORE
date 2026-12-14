@@ -107,7 +107,7 @@ describe("editing a Realm's presets before the host's answer shows", () => {
     });
     expect(handleOf().presets()).toBe(second);
     expect(handleOf().shownPresets).toBe(second);
-    expect(handleOf().error).not.toBeNull();
+    expect(handleOf().error).toBeNull();
   });
 
   it("sends both tier edits in the second request when the first has not shown yet", async () => {

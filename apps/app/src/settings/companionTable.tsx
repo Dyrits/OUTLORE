@@ -1,7 +1,7 @@
 import type { HarnessList } from "@outlore/contracts";
 import { type ReactNode, useEffect } from "react";
 import { Pressable, View } from "react-native";
-import { RunnerPickers } from "../editors/runnerPickers";
+import { RunnerButton } from "../editors/runnerControls";
 import type { Runner } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
 import { makeThemedStyles, useTheme } from "../foundation/theme";
@@ -81,12 +81,11 @@ export function CompanionTable({
     <View style={local.table}>
       <View style={local.rows}>{rows}</View>
       <View style={local.column}>
-        <RunnerPickers
+        <RunnerButton
           client={client}
           dockRank={rank}
           harnesses={harnesses}
           isAccountShown={false}
-          isCompact={true}
           onChange={onChange}
           onDismiss={tabs.clearDrafts}
           // The tab's own content, the same from every table: it follows the shared Workshop session.

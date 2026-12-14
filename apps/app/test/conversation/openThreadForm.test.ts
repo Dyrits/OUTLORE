@@ -4,24 +4,8 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { OpenThreadForm } from "../../src/conversation/threadTree";
-import type { Runner } from "../../src/editors/runners";
 import type { ServiceClient } from "../../src/foundation/client";
 
-// The form is drawn with react-native, which loads only on a device or in a browser; react-native-web renders the
-// same tree to static markup, and the drawn shapes of the provider marks are nothing this test reads.
-vi.mock("react-native", async () => await import("react-native-web"));
-vi.mock("react-native-svg", () => ({ default: () => null, Path: () => null }));
-
-// The pickers stand in as markers of what they were given, so the layout is checked on its own: which picker sits
-// where, and whether the compact one is the selected tab's own.
-vi.mock("../../src/editors/runnerPickers", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../src/editors/runnerPickers")>();
-  return {
-    ...actual,
-    RunnerPickers: (props: { isFullPanel?: boolean; isTabOpen?: boolean; value: Runner }) =>
-      `pickers ${props.isFullPanel === true ? "panel" : `compact ${props.isTabOpen === true ? "selected" : "plain"}`} ${props.value.model}`,
-  };
-});
 // The composer is a boundary of its own, and its own module reaches the device's attachments and dictation; only
 // that it stays mounted with its accessory matters here.
 vi.mock("../../src/ui/controls", () => ({
@@ -65,21 +49,23 @@ const markupOf = (isSelected: boolean) =>
     }),
   );
 
-describe("a new errand's draft in the Companions tab", () => {
-  it("carries its own compact picker beside the full panel, selected as a saved errand's pane does", () => {
+describe("rendering a new errand's draft in the Companions tab", () => {
+  it("draws its own compact Companion button beside the full panel while the Companions tab is selected", () => {
     const markup = markupOf(true);
-    expect(markup).toContain("pickers panel");
-    expect(markup).toContain("pickers compact selected claude-haiku-4-5");
-    // The composer stays mounted with its own accessory, so the draft's typed text survives the tab switch.
+    // The full CompanionPanel renders the model search; each compact button carries aria-label "Companion (model)".
+    expect(markup).toContain('aria-label="Search models"');
+    expect(markup).toContain("Haiku 4.5");
     expect(markup).toContain("<composer");
-    expect(markup.match(/pickers compact/g) ?? []).toHaveLength(2);
+    expect(markup.match(/aria-label="Companion \(model\)"/g) ?? []).toHaveLength(2);
+    expect(markup.match(/aria-expanded="true"/g) ?? []).toHaveLength(2);
   });
 
-  it("keeps the composer's single compact picker in the Missives tab", () => {
+  it("keeps only the composer's single unselected Companion button in the Missives tab", () => {
     const markup = markupOf(false);
-    expect(markup).not.toContain("pickers panel");
-    expect(markup).toContain("pickers compact plain claude-haiku-4-5");
-    expect(markup.match(/pickers compact/g) ?? []).toHaveLength(1);
+    expect(markup).not.toContain('aria-label="Search models"');
+    expect(markup).toContain("Haiku 4.5");
     expect(markup).toContain("<composer");
+    expect(markup.match(/aria-label="Companion \(model\)"/g) ?? []).toHaveLength(1);
+    expect(markup.match(/aria-expanded="false"/g) ?? []).toHaveLength(1);
   });
 });

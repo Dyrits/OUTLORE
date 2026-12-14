@@ -1,6 +1,7 @@
 import { type MissionDetail, ThreadPermissionMode } from "@outlore/contracts";
 import { permissionModeLabels } from "../editors/permissionModes";
-import { RunnerPickers } from "../editors/runnerPickers";
+import { RunnerButton, RunnerFullPanel } from "../editors/runnerControls";
+import type { Runner } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Menu } from "../ui/pickers";
@@ -26,6 +27,16 @@ export function ConversationRunner({
   onOpenTab?: (() => void) | undefined;
 }) {
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
+  const sharedProps = {
+    client,
+    extra: <ThreadBackups client={client} key={thread.id} threadId={thread.id} />,
+    harnesses: conversation.harnesses,
+    isChronicler,
+    onChange: (next: Runner) =>
+      conversation.act(client.request({ _tag: "ChangeThreadRunner", ...next, threadId: thread.id })),
+    presetChoice: conversation.presetChoice,
+    value: thread,
+  };
   return (
     <>
       {!isFullPanel && (
@@ -45,22 +56,16 @@ export function ConversationRunner({
           value={thread.permissionMode ?? null}
         />
       )}
-      <RunnerPickers
-        client={client}
-        {...(isChronicler ? { dockRank: 1 } : {})}
-        extra={<ThreadBackups client={client} key={thread.id} threadId={thread.id} />}
-        harnesses={conversation.harnesses}
-        isChronicler={isChronicler}
-        isCompact
-        isFullPanel={isFullPanel}
-        isTabOpen={isTabOpen}
-        onChange={(next) =>
-          conversation.act(client.request({ _tag: "ChangeThreadRunner", ...next, threadId: thread.id }))
-        }
-        onOpenTab={onOpenTab}
-        presetChoice={conversation.presetChoice}
-        value={thread}
-      />
+      {isFullPanel ? (
+        <RunnerFullPanel {...sharedProps} />
+      ) : (
+        <RunnerButton
+          {...sharedProps}
+          {...(isChronicler ? { dockRank: 1 } : {})}
+          isTabOpen={isTabOpen}
+          onOpenTab={onOpenTab}
+        />
+      )}
     </>
   );
 }

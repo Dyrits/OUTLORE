@@ -28,7 +28,7 @@ export type PresetChoice = {
   readonly presets: ReadonlyArray<Preset>;
 };
 
-/** What the picker shows and can change; `RunnerPickers` owns the rules for each change. */
+/** What the picker shows and can change; `useRunnerPicker` owns the rules for each change. */
 export type CompanionPickerProps = {
   accountId: AccountId | null;
   effort: EffortChoice;

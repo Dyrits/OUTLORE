@@ -74,12 +74,13 @@ describe("editing a Realm's value before the host's answer shows", () => {
     expect(handleOf().error).toBe("Read-only host");
   });
 
-  it("keeps the latest sent when an earlier save is refused", async () => {
+  it("keeps the latest sent and ignores the stale error when an earlier save is refused", async () => {
     const { handleOf, host, settle } = await mountEditing();
     act(() => handleOf().save(second));
     act(() => handleOf().save(third));
     await settle(() => host.deferredUpdates[0]?.reject("Read-only host"));
     expect(handleOf().value).toBe(third);
+    expect(handleOf().error).toBeNull();
   });
 
   it("shows the host's value again once its answer reaches the screen", async () => {

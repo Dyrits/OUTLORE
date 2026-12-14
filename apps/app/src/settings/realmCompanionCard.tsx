@@ -2,7 +2,7 @@ import type { BackupCompanion, Realm, Settings, Tier } from "@outlore/contracts"
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BackupsEditor } from "../editors/backupsEditor";
-import { RunnerPickers } from "../editors/runnerPickers";
+import { RunnerFields } from "../editors/runnerFields";
 import { type Runner, useHarnesses } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
@@ -69,11 +69,10 @@ export function RealmCompanionCard({ client, realm }: { client: ServiceClient; r
       )}
       {shown !== null && (isSetting || current !== null) && (
         <View style={local.stack}>
-          <RunnerPickers
+          <RunnerFields
             client={client}
             harnesses={harnesses}
             isAccountShown={false}
-            isCompact={false}
             onChange={(runner) =>
               current === null
                 ? setDraft({ backups: draft?.backups ?? [], runner })

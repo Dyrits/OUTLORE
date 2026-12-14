@@ -5,10 +5,7 @@ import type { PresetChoice } from "./presets";
 import type { Runner } from "./runner";
 import { useRunnerPicker } from "./useRunnerPicker";
 
-/**
- * A runner's pickers as the content of a fold, as `RunnerPickers` draws them with `isPanel`. The preset editor draws
- * this and not `RunnerPickers`, which reaches the Companion picker, which draws the preset editor.
- */
+/** A runner's pickers as the content of a fold (harness tabs, model search, and effort). */
 export function RunnerPanel({
   client,
   harnesses,

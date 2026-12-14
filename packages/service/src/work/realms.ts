@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   CompanionPresets,
   type CreateRealm,
+  companionPresetsErrorOf,
   defaultRealmId,
   defaultRealmTheme,
   isSeededRealmAppearance,
@@ -139,6 +140,11 @@ export const updateRealm = Effect.fnUntraced(function* (given: typeof UpdateReal
   const nextLook = given.look ?? current.look;
   const nextDefaultCompanion = given.defaultCompanion === undefined ? current.defaultCompanion : given.defaultCompanion;
   const nextPresets = given.presets === undefined ? current.presets : given.presets;
+  // Validate only newly submitted presets so legacy rows with unchecked presets do not block unrelated Realm updates.
+  if (given.presets !== undefined && given.presets !== null) {
+    const presetError = companionPresetsErrorOf(given.presets);
+    if (presetError !== null) return yield* invalid(presetError);
+  }
   yield* sql`UPDATE realms SET
     name = ${nextName},
     crest_number = ${nextCrest.number},

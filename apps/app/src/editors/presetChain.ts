@@ -1,4 +1,4 @@
-import { type AccountId, type HarnessList, maxBackups, type Tier } from "@outlore/contracts";
+import { type AccountId, type HarnessList, type HarnessName, maxBackups, type Tier } from "@outlore/contracts";
 import { effortName, modelLabelOf } from "../foundation/formatting";
 import { modelsOf } from "./accountModels";
 import type { Runner } from "./runner";
@@ -62,16 +62,40 @@ export const replacedIn = (chain: ReadonlyArray<Runner>, index: number, runner: 
 export const removedFrom = (chain: ReadonlyArray<Runner>, index: number): ReadonlyArray<Runner> =>
   canRemoveFrom(chain) ? chain.filter((_, place) => place !== index) : chain;
 
-/** The Companion a new row starts as: the first installed harness, on its first account (none where accounts are not shown) and that account's first listed model. */
-export const newRunnerOf = (harnesses: HarnessList | null, isAccountShown = true): Runner => {
-  const first = harnesses?.harnesses.find((candidate) => candidate.problem === null && candidate.models.length > 0);
-  const accountId = isAccountShown ? (first?.accounts[0]?.id ?? null) : null;
+/**
+ * The Companion a new row starts as: the first installed harness with models (preferring one with an active sign-in and
+ * one other than `preferredOtherThan` when given), on its first non-signed-out account (none where accounts are not
+ * shown) and that account's first listed model.
+ */
+export const newRunnerOf = (
+  harnesses: HarnessList | null,
+  isAccountShown = true,
+  preferredOtherThan: HarnessName | null = null,
+): Runner => {
+  const usable = harnesses?.harnesses.filter((candidate) => candidate.problem === null && candidate.models.length > 0);
+  const signedIn = usable?.filter(
+    (candidate) =>
+      candidate.accounts.length === 0 || candidate.accounts.some((account) => account.signIn !== "SignedOut"),
+  );
+  const pool = signedIn !== undefined && signedIn.length > 0 ? signedIn : usable;
+  const preferred =
+    preferredOtherThan === null ? null : (pool?.find((candidate) => candidate.name !== preferredOtherThan) ?? null);
+  const first = preferred ?? pool?.[0] ?? null;
+  const account =
+    !isAccountShown || first === null
+      ? null
+      : (first.accounts.find((candidate) => candidate.signIn !== "SignedOut") ?? first.accounts[0] ?? null);
+  const accountId = account?.id ?? null;
+  const model =
+    first === null
+      ? "default"
+      : (modelsOf(first, accountId)[0]?.id ?? (!isAccountShown ? first.models[0]?.id : null) ?? "default");
   return {
     // Where no account can be chosen, none is chosen for the row either.
     accountId,
     effort: "default",
     harness: first?.name ?? "claude",
-    model: modelsOf(first, accountId)[0]?.id ?? "default",
+    model,
   };
 };
 

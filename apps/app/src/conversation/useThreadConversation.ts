@@ -1,10 +1,10 @@
 import type { AttachmentId, MessageId, MissionDetail, SendToParentScope, ThreadId } from "@outlore/contracts";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { imageRefusalOf } from "../attachments/attachmentRules";
 import { useHarnesses } from "../editors/runners";
 import { useThreadPresets } from "../editors/useThreadPresets";
-import { actWith } from "../foundation/acting";
 import type { ServiceClient } from "../foundation/client";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useSkills } from "../foundation/useSkills";
 import { useTerminal } from "../terminal/useTerminal";
@@ -38,8 +38,8 @@ export function useThreadConversation(
   const skills = useSkills(client, path);
   const terminal = useTerminal(client, threadId, terminalPath);
   const comments = useThreadComments(threadId);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const presetChoice = useThreadPresets(client, threadId, setActionError);
+  const action = useOwnerAction({ concurrency: "latest" });
+  const presetChoice = useThreadPresets(client, threadId, action.run);
   const { data: harnesses } = useHarnesses(client);
   const thread = detail?.thread ?? null;
   const state = conversationStateOf(
@@ -75,8 +75,12 @@ export function useThreadConversation(
       threadId,
     });
   return {
-    act: actWith(setActionError),
-    actionError,
+    act: (request: Promise<unknown>) => {
+      // Attach a fallback handler so an eager request cannot trigger an unhandled rejection if the action is disposed.
+      request.catch(() => {});
+      return action.run(() => request).then(() => {});
+    },
+    actionError: action.error,
     anchors: anchors ?? [],
     comments,
     draft,

@@ -1,4 +1,11 @@
-import type { HarnessList, Settings, SettingsChange, Tier, TierName } from "@outlore/contracts";
+import {
+  type HarnessList,
+  type Settings,
+  type SettingsChange,
+  type Tier,
+  type TierName,
+  tierLabelOf,
+} from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
 import { useHarnesses } from "../editors/runners";
 import type { ServiceClient } from "../foundation/client";
@@ -44,7 +51,7 @@ function PresetRow({
     harness: settings.defaultHarness,
     model: settings.defaultModel,
   };
-  const displayName = settings.companionPresets?.tierNames[name] ?? name;
+  const displayName = tierLabelOf(settings.companionPresets?.tierNames, name);
   return (
     <View style={local.tier}>
       <View style={local.tierHead}>

@@ -4,8 +4,9 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useActiveHost } from "../foundation/hostContext";
 import { fontSizes, makeThemedStyles, outlineOf, useTheme } from "../foundation/theme";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { Button } from "../ui/button";
-import { parentLabelOf } from "./folderPickerLabels";
+import { FolderPickerRow } from "./folderPickerRow";
 
 /** How long typing pauses before the host is asked, so a fast typist sends one search and not one per key. */
 const searchDelayMs = 180;
@@ -35,7 +36,9 @@ export function FolderPicker({
   const [browsed, setBrowsed] = useState<string | null>(null);
   const [isHiddenShown, setIsHiddenShown] = useState(false);
   const [newName, setNewName] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const createAction = useOwnerAction();
+  const error = createAction.error ?? loadError;
 
   // The search follows the field; a stale answer is dropped.
   useEffect(() => {
@@ -45,10 +48,10 @@ export function FolderPicker({
         (folders) => {
           if (!isCurrent) return;
           setFound(folders);
-          setError(null);
+          setLoadError(null);
         },
         (reason) => {
-          if (isCurrent) setError(messageOf(reason));
+          if (isCurrent) setLoadError(messageOf(reason));
         },
       );
     }, searchDelayMs);
@@ -65,10 +68,10 @@ export function FolderPicker({
       (next) => {
         if (!isCurrent) return;
         setListing(next);
-        setError(null);
+        setLoadError(null);
       },
       (reason) => {
-        if (isCurrent) setError(messageOf(reason));
+        if (isCurrent) setLoadError(messageOf(reason));
       },
     );
     return () => {
@@ -83,14 +86,13 @@ export function FolderPicker({
   const current = listing?.path ?? null;
   const makeFolder = () => {
     if (current === null) return;
-    client.request({ _tag: "CreateFolder", name: newName, parent: current }).then(
-      (folder) => {
+    void createAction
+      .run(() => client.request({ _tag: "CreateFolder", name: newName, parent: current }))
+      .then((outcome) => {
+        if (outcome._tag !== "Done") return;
         setNewName("");
-        setError(null);
-        setBrowsed(folder.path);
-      },
-      (reason) => setError(messageOf(reason)),
-    );
+        setBrowsed(outcome.value.path);
+      });
   };
 
   const isSearching = query.trim() !== "";
@@ -124,7 +126,7 @@ export function FolderPicker({
               <Text style={local.muted}>{isSearching ? "No folder matches." : "No folders used yet."}</Text>
             )}
             {found.map((folder) => (
-              <Row folder={folder} key={folder.path} onOpen={stepInto} onUse={onChoose} />
+              <FolderPickerRow folder={folder} key={folder.path} onOpen={stepInto} onUse={onChoose} />
             ))}
             {!isSearching && (
               <>
@@ -146,7 +148,7 @@ export function FolderPicker({
                 </View>
                 {listing !== null && listing.folders.length === 0 && <Text style={local.muted}>No folders here.</Text>}
                 {listing?.folders.map((folder) => (
-                  <Row folder={folder} key={folder.path} onOpen={stepInto} onUse={onChoose} />
+                  <FolderPickerRow folder={folder} key={folder.path} onOpen={stepInto} onUse={onChoose} />
                 ))}
               </>
             )}
@@ -161,7 +163,12 @@ export function FolderPicker({
                 style={[local.input, local.flex]}
                 value={newName}
               />
-              <Button isDisabled={newName.trim() === ""} isPrimary={false} label="New folder" onPress={makeFolder} />
+              <Button
+                isDisabled={newName.trim() === "" || createAction.isPending}
+                isPrimary={false}
+                label="New folder"
+                onPress={makeFolder}
+              />
             </View>
           )}
           <View style={local.footer}>
@@ -175,38 +182,6 @@ export function FolderPicker({
         </View>
       </View>
     </Modal>
-  );
-}
-
-/** One folder: its name and where it lies; pressing the row steps into it, Use chooses it. */
-function Row({
-  folder,
-  onOpen,
-  onUse,
-}: {
-  folder: Folder;
-  onOpen: (path: string) => void;
-  onUse: (path: string) => void;
-}) {
-  const local = useLocalStyles();
-  return (
-    <View style={local.row}>
-      <Pressable accessibilityRole="button" onPress={() => onOpen(folder.path)} style={local.flex}>
-        <Text numberOfLines={1} style={local.rowName}>
-          📁 {folder.name}
-        </Text>
-        <Text numberOfLines={1} style={local.rowPath}>
-          {parentLabelOf(folder.path)}
-        </Text>
-      </Pressable>
-      <Pressable
-        accessibilityLabel={`Use ${folder.name}`}
-        accessibilityRole="button"
-        onPress={() => onUse(folder.path)}
-      >
-        <Text style={local.link}>Use</Text>
-      </Pressable>
-    </View>
   );
 }
 
@@ -249,9 +224,6 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii })
     muted: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.base },
     newFolder: { alignItems: "center", flexDirection: "row", gap: 10 },
     path: { color: colors.textMuted, fontFamily: fonts.mono, fontSize: fontSizes.sm },
-    row: { alignItems: "center", flexDirection: "row", gap: 10, paddingVertical: 6 },
-    rowName: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base },
-    rowPath: { color: colors.textMuted, fontFamily: fonts.mono, fontSize: fontSizes.sm },
     title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.xl, fontWeight: "700" },
   };
 });
