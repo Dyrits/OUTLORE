@@ -39,5 +39,5 @@ Address all 15 candidates of the whole-codebase architecture audit, in nine batc
 
 - `documentation/architecture-audit/architecture-audit-2026-12-09-1619.html`
 - `documentation/verification/2026-12-10-provider-account.md`
-- `documentation/changelog/0.3.1-Experimental.md` (CHG-1006), `documentation/work-in-progress.md`
+- `documentation/changelog/0.4.0-Experimental.md` (CHG-1006), `documentation/work-in-progress.md`
 - https://github.com/Dyrits/OUTLORE/pull/40

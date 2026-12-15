@@ -1,7 +1,7 @@
 # 29 · A finished quest posts one answer to its Outpost's conversation
 
 Status: **Approved** (CHG-0979).
-Batch 3a of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
+Batch 3a of the [Realm workspaces](../specifications.md) revision for 0.4.0-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Heavy**.
 Blocked by: Task 28.
 Do not run at the same time as: 30, 34, 41 (turn completion).

@@ -36,6 +36,6 @@ Bring the fixes of the open review findings to `main`. Done means pull request 3
 ## Sources
 
 - `documentation/verification/2026-12-08-review-feedback.md` and its folder
-- `documentation/changelog/0.3.1-Experimental.md` (CHG-0993 to CHG-0999, CHG-1001)
+- `documentation/changelog/0.4.0-Experimental.md` (CHG-0993 to CHG-0999, CHG-1001)
 - `documentation/capabilities/realm-workspaces/` (`blueprint.md`, task 29)
 - `documentation/work-in-progress.md`

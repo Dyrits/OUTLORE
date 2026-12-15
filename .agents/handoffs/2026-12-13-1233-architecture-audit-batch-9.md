@@ -23,7 +23,7 @@ Address all 15 candidates of the whole-codebase architecture audit, in nine batc
 ## Decisions
 
 - The owner asked on 2026-12-09 for all 15 candidates, and on 2026-12-13 asked to take each remaining batch in sequence: build it, run the `wrap-up` skill, open a PR, request `@coderabbitai review`, make no fixes after the review unless asked, and stop after each PR. Never merge a pull request.
-- Batch 7 (PR #45 on `claude/project-thread-gsthbm`) remained open while Batch 8 was built; Batch 8 uses `origin/worktree/arch-b8` against `main` so both PRs stay independent. When merging PR #45 and PR #46 sequentially, expect minor doc merge updates in `AGENTS.md`, `documentation/changelog/0.3.1-Experimental.md`, and `documentation/work-in-progress.md`.
+- Batch 7 (PR #45 on `claude/project-thread-gsthbm`) remained open while Batch 8 was built; Batch 8 uses `origin/worktree/arch-b8` against `main` so both PRs stay independent. When merging PR #45 and PR #46 sequentially, expect minor doc merge updates in `AGENTS.md`, `documentation/changelog/0.4.0-Experimental.md`, and `documentation/work-in-progress.md`.
 - Every commit message ends with a standalone attribution line (`<Provider> - <Model>`).
 - A pull request's proof record names no local branch: its worktree command uses `HEAD`, and its script runs `bun run typecheck`, `bunx biome check .`, and `bun run test`, failing on any broken check, suite load failure, unhandled error, or unnoticed mutation.
 - Do not watch or poll for CodeRabbit's reply after requesting `@coderabbitai review`.
@@ -43,5 +43,5 @@ Address all 15 candidates of the whole-codebase architecture audit, in nine batc
 
 - `documentation/architecture-audit/architecture-audit-2026-12-09-1619.html`
 - `documentation/verification/2026-12-13-companion-chain-and-writes.md`
-- `documentation/changelog/0.3.1-Experimental.md` (CHG-1006 to CHG-1012, CHG-1015, CHG-1016), `documentation/work-in-progress.md`
+- `documentation/changelog/0.4.0-Experimental.md` (CHG-1006 to CHG-1012, CHG-1015, CHG-1016), `documentation/work-in-progress.md`
 - `documentation/architecture-decision-record/` (ADR 0004, ADR 0018)

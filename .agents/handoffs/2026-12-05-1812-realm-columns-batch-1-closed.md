@@ -36,12 +36,12 @@ Build the revised Realm interface for 0.3.1-Experimental (three columns, sidebar
 
 ## Open questions
 
-The four of Next 2. The owner decides; answers go into `documentation/changelog/0.3.1-Experimental.md` and the blueprint.
+The four of Next 2. The owner decides; answers go into `documentation/changelog/0.4.0-Experimental.md` and the blueprint.
 
 ## Sources
 
 - `documentation/verification/2026-12-05-three-columns.md`
-- `documentation/changelog/0.3.1-Experimental.md` (CHG-0954 to CHG-0957, CHG-0974 to CHG-0976)
+- `documentation/changelog/0.4.0-Experimental.md` (CHG-0954 to CHG-0957, CHG-0974 to CHG-0976)
 - `documentation/capabilities/realm-workspaces/specifications.md`, `blueprint.md`, `tasks/`
 - `documentation/work-in-progress.md`
 - the quest "Three columns batch 1" journal, entries 4 to 32 (each task, review and fix report)

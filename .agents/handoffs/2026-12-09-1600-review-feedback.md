@@ -39,6 +39,6 @@ Fix the review findings left open on the repository's pull requests, with the ve
 ## Sources
 
 - `documentation/verification/2026-12-08-review-feedback.md` and its folder
-- `documentation/changelog/0.3.1-Experimental.md` (CHG-0993 to CHG-0998)
+- `documentation/changelog/0.4.0-Experimental.md` (CHG-0993 to CHG-0998)
 - `documentation/capabilities/realm-workspaces/` (`blueprint.md`, `specifications.md`, tasks 29, 45 and 55)
 - `documentation/work-in-progress.md`

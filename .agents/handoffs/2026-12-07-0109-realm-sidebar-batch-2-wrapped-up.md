@@ -34,7 +34,7 @@ Ship Batch 2 of the `0.3.1-Experimental` Realm interface revision (tasks `17`–
 
 ## Decisions
 
-- Batch 1's four open questions were settled in `CHG-0977` (`documentation/changelog/0.3.1-Experimental.md`): archived open errand falls back to list; last errand after returning to list stays per form factor; unreachable moved-open-quest row removed from `blueprint.md`; column resizer remains pointer-only.
+- Batch 1's four open questions were settled in `CHG-0977` (`documentation/changelog/0.4.0-Experimental.md`): archived open errand falls back to list; last errand after returning to list stays per form factor; unreachable moved-open-quest row removed from `blueprint.md`; column resizer remains pointer-only.
 - Wide `BottomBar` renders one flat row (`[toggle] [Workshop] [Crests] [Archive] [+ New Realm]`) via `CrestPill`/`CrestSwitcher` `isFlat`, while narrow/phone `SideMenu` keeps the floating pill and Chronicle unchanged.
 - `InboxRow` carries `targetKind: "Channel" | "Quest" | "Errand"` so Rituals, Ritual runs, quests, errands, and channels route directly without depending on `ListMissions`. Channel scroll-to-target waits for `useAppNavigation.openChannel` to accept a `ChronicleTarget`.
 
@@ -55,5 +55,5 @@ Ship Batch 2 of the `0.3.1-Experimental` Realm interface revision (tasks `17`–
 - `documentation/capabilities/realm-workspaces/blueprint.md`
 - `documentation/architecture-decision-record/0032-each-realms-borderlands-has-its-own-channel.md`
 - `documentation/verification/2026-12-06-realm-sidebar-and-inbox.md`
-- `documentation/changelog/0.3.1-Experimental.md` (`CHG-0977`, `CHG-0978`)
+- `documentation/changelog/0.4.0-Experimental.md` (`CHG-0977`, `CHG-0978`)
 - `documentation/work-in-progress.md`

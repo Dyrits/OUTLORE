@@ -1,7 +1,7 @@
 # 18 · An Outpost's or Borderlands' assistant sees and acts on its own Realm only
 
 Status: **Approved** (CHG-0977).
-Batch 2 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
+Batch 2 of the [Realm workspaces](../specifications.md) revision for 0.4.0-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Heavy**.
 Blocked by: Task 17.
 Do not run at the same time as: 34, 35 (channel tools).

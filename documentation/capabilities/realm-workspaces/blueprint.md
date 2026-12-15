@@ -1,6 +1,6 @@
 # Realm workspaces blueprint
 
-Status: design of the 0.3.1-Experimental revision, drafted 2026-12-04, revised the same day for pane folding (CHG-0955) and settled (CHG-0957); **batch 1** (2026-12-05, CHG-0974, open questions settled in CHG-0977) and **batch 2** (2026-12-06, CHG-0978) are **built and await the owner's live acceptance**, and batches 3 to 5 are **not built**; for the [specifications](specifications.md) (CHG-0931 to CHG-0957, CHG-0974 to CHG-0978, in the [0.3.1-Experimental changelog](../../changelog/0.3.1-Experimental.md)).
+Status: design of the 0.4.0-Experimental revision, drafted 2026-12-04, revised the same day for pane folding (CHG-0955) and settled (CHG-0957); **all five batches are built** (batch 1 CHG-0974, batch 2 CHG-0978, batch 3 CHG-0980, batches 4 and 5 CHG-0988 to CHG-0992) and checked by tests, **not seen on a live app**; the verdict of each acceptance line is in the [proof](../../verification/2026-12-15-realm-workspaces-revision.md) (CHG-1019); for the [specifications](specifications.md) (CHG-0931 to CHG-0957, CHG-0974 to CHG-0992, in the [0.4.0-Experimental changelog](../../changelog/0.4.0-Experimental.md)).
 It starts from the 0.3.0 code (commit `76bb8d21`), with 0.2.15-Pre-Alpha as the behavior reference for the panes.
 The Realm record, the Outpost rename, Realm lore, connector and Companion scopes, the reactive theme provider, Quick open and Realm management stay as 0.3.0-Experimental built them; the earlier text of this file describes that build and is in git.
 It lives in the host service and the app, inside the parts of the [architecture](../../architecture.md), under [0030](../../architecture-decision-record/0030-a-realm-is-a-top-level-entity-of-its-host-and-todays-realm-becomes-an-outpost.md), [0031](../../architecture-decision-record/0031-the-theme-is-reactive-so-a-realm-switch-recolors-the-app-at-once.md) and the proposed [0032](../../architecture-decision-record/0032-each-realms-borderlands-has-its-own-channel.md), [0033](../../architecture-decision-record/0033-a-channel-shows-requests-as-records-and-takes-quests-words-as-the-quests.md), [0034](../../architecture-decision-record/0034-desktop-and-web-watch-every-paired-host-over-a-light-link.md) and [0035](../../architecture-decision-record/0035-crest-artwork-ships-with-the-app-and-a-realm-stores-its-number.md).
@@ -23,7 +23,7 @@ Under 820 px, and on the phone, today's narrow view stays unless a rule says oth
 | 5 | Dots for other hosts | none | medium |
 
 Each batch leaves the typecheck and the tests green and a usable app under `bun run dev`.
-The batches are broken into tasks `01` to `63` in [tasks](tasks/); batch 1 holds `01` to `16` and `60` to `63`. The owner approved `01`, `02`, `03`, `14` and `15` (CHG-0954) and the rest of batch 1, `04` to `13`, `16` and `60` to `63` (CHG-0957), to be built one after another; the other batches' tasks are proposed; while batch 1 is being built, the columns are reached behind a development switch until they replace the splits.
+The batches are broken into tasks `01` to `63` in [tasks](tasks/); batch 1 holds `01` to `16` and `60` to `63`. The owner approved `01`, `02`, `03`, `14` and `15` (CHG-0954) and the rest of batch 1, `04` to `13`, `16` and `60` to `63` (CHG-0957), to be built one after another; batches 2 to 5 were approved later (CHG-0977, CHG-0979, CHG-0981, CHG-0986) and all are built; task 59 closed the revision (CHG-1019); while batch 1 was being built, the columns were reached behind a development switch until they replaced the splits.
 Until its batch, an older part keeps working: the 0.3.0 sidebar through batch 1, writable errands until 3c, drawn Crests and Custom themes until 4.
 
 Each Realm's Borderlands channel is in batch 2, not 3: today one conversation is shared by every Realm (`ensureGuildmaster` keys it `borderlands`), so batch 2's Inbox and Borderlands row would be wrong without it.
@@ -215,7 +215,7 @@ The specification has no numbered criterion for requests, quest answers, forward
 | Local data | The device keeps cards, views and list choices. |
 | Approval per action | Cards answer the one stored question; forwarding grants no permission of its own. |
 | Nearly free to run | Watch links are frugal; their cost is measured before release. |
-| Stored data readable where it can be; breaking changes listed | Custom themes read as their base. The 0.3.1-Experimental notes list, from 0.2.15-Pre-Alpha: Outposts and Realms, the Borderlands conversation per Realm, the Inbox, read-only errands, no Reply in quests; and from 0.3.0-Experimental: splits, quest Pins, Custom themes and drawn Crests gone. |
+| Stored data readable where it can be; breaking changes listed | Custom themes read as their base. The 0.4.0-Experimental notes list, from 0.2.15-Pre-Alpha: Outposts and Realms, the Borderlands conversation per Realm, the Inbox, read-only errands, no Reply in quests; and from 0.3.0-Experimental: splits, quest Pins, Custom themes and drawn Crests gone. |
 
 ## Specification challenge
 

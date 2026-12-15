@@ -1,6 +1,6 @@
 # App updates
 
-Status: **agreed and built (CHG-0266), released in 0.1.2-Prototype. The look, an update from a published release, and the Windows and Linux updaters await the owner** (2026-11-13). The changes of CHG-0970 to CHG-0973 are built for 0.3.1-Experimental and not yet tried on a real phone, computer or release run.
+Status: **agreed and built (CHG-0266), released in 0.1.2-Prototype. The look, an update from a published release, and the Windows and Linux updaters await the owner** (2026-11-13). The changes of CHG-0970 to CHG-0973 are built for 0.4.0-Experimental and not yet tried on a real phone, computer or release run.
 
 The [Android app](#the-android-app) uses the same release channel and its own installer.
 

@@ -1,43 +1,53 @@
 # Work in progress
 
-## Architecture audit of 2026-12-09, batch 8 of 9 (0.3.1-Experimental) · 2026-12-13 · Built, tested and reviewed; open as its own pull request
+## Realm workspaces revision closed, task 59 (0.4.0-Experimental) · 2026-12-15 · Built and checked by tests; not seen on a live app
+
+CHG-1018, CHG-1019: the next release is 0.4.0-Experimental (it was 0.3.1-Experimental; dated records keep the old number), every acceptance line of the Realm revision has a verdict, and the changelog lists what the release breaks ([proof](verification/2026-12-15-realm-workspaces-revision.md), overall not proven). On `3d999f6d`: typecheck, Biome and the whole suite pass (668 files and 5,451 tests; 5 files and 64 tests skipped); lines 1, 2, 7, 9 and 11 were re-run.
+For the owner:
+
+1. The live checks of the five batch records, which stay yours, with the one task 59 names: switch between two Realms and see Quick open list the current Realm first. Also `bun run package` and its launch check.
+2. 0.3.0-Experimental: its tag and `archive/0.3.0-Experimental` stand at `6ceb581f`, and no release exists for it (the 2026-12-03 run failed at its publish step). It is not republished yet: the repository's pre-push hook and the session's GitHub proxy refuse deleting a remote tag, so the tag has to be deleted by you before it can be pushed again.
+3. The 0.4.0-Experimental tag is cut from `main` after this pull request is merged.
+4. Decide: icon colors per theme on the desktop (not built); sort the themes and the Crests after the release.
+
+## Architecture audit of 2026-12-09, batch 8 of 9 (0.4.0-Experimental) · 2026-12-13 · Built, tested and reviewed; open as its own pull request
 
 CHG-1015, CHG-1016: Companion preset naming and validation move to `@outlore/contracts` (enforced on submitted Realm updates while preserving legacy rows), `newRunnerOf` unifies new-row selection, the shallow `RunnerPickers` hub is dissolved into explicit components, and `createOwnerAction`/`useOwnerAction` replace `acting.ts` across six write callers ([proof](verification/2026-12-13-companion-chain-and-writes.md), proven by tests and independently reproduced, live app not run). Both candidates 8 and 12 are met in part as the proof records. Starting revision `47c47fbb` (batch 6's merge, pull request 44; batch 7 merged meanwhile as pull request 45).
 
-## Architecture audit of 2026-12-09, batch 7 of 9 (0.3.1-Experimental) · 2026-12-13 · Built, tested, reviewed, and proved; merged into `main` as pull request 45
+## Architecture audit of 2026-12-09, batch 7 of 9 (0.4.0-Experimental) · 2026-12-13 · Built, tested, reviewed, and proved; merged into `main` as pull request 45
 
 CHG-1013, CHG-1014: the kind of screen is decided in one place (the phone is no longer offered a terminal it cannot draw, verified at `useTerminal`), the terminal's and host links' sequencing have their own modules and tests, `foundation/` no longer imports `phone/`, and pull request 44's two CodeRabbit comments are answered ([proof](verification/2026-12-13-screen-and-sessions.md), proven by tests with 19 mutations caught; live app not run). Candidates 9 and 14 are met in part as their records say. Starting revision `47c47fbb` (batch 6's merge, pull request 44).
 
-## Architecture audit of 2026-12-09, batch 6 of 9 (0.3.1-Experimental) · 2026-12-11 · Merged into `main` as pull request 44
+## Architecture audit of 2026-12-09, batch 6 of 9 (0.4.0-Experimental) · 2026-12-11 · Merged into `main` as pull request 44
 
 CHG-1011, CHG-1012: both windows keep a quest's errand by one rule (the owner chose the phone's: going back to the quest forgets the errand), and a quest is started and opened through one path ([proof](verification/2026-12-11-view-memory.md), proven by tests, live app not run). Candidate 13's drilled callbacks are left as they were. Starting revision `fa29163b` (batch 5's merge, pull request 43).
 
-## Architecture audit of 2026-12-09, batch 5 of 9 (0.3.1-Experimental) · 2026-12-11 · Merged into `main` as pull request 43
+## Architecture audit of 2026-12-09, batch 5 of 9 (0.4.0-Experimental) · 2026-12-11 · Merged into `main` as pull request 43
 
 CHG-1009, CHG-1010: the window's layers are decided in one place, and the sidebar's stance and window widths have one place each ([proof](verification/2026-12-11-window-composition.md), proven by tests, live app not run). Starting revision `8b4c873a` (batch 4's merge, pull request 42).
 
-## Architecture audit of 2026-12-09, batch 4 of 9 (0.3.1-Experimental) · 2026-12-10 · Merged into `main` as pull request 42
+## Architecture audit of 2026-12-09, batch 4 of 9 (0.4.0-Experimental) · 2026-12-10 · Merged into `main` as pull request 42
 
 CHG-1007, CHG-1008: one scope for what waits on the owner, and no ring between service folders; erasing a Realm now also erases its deleted lore's history ([proof](verification/2026-12-10-waiting-and-folders.md), proven by tests, live app not run). Starting revision `a1b5ad0a` (batch 3's tip, merged as pull request 41).
 
-## Architecture audit of 2026-12-09, batch 3 of 9 (0.3.1-Experimental) · 2026-12-10 · Merged into `main` as pull request 41
+## Architecture audit of 2026-12-09, batch 3 of 9 (0.4.0-Experimental) · 2026-12-10 · Merged into `main` as pull request 41
 
 CHG-1006: provider accounts have one module, and the running service holds key environments in place of a process-wide map ([proof](verification/2026-12-10-provider-account.md), proven by tests, live app not run). Starting revision `babb897f` (batch 2's tip, merged as pull request 40).
 
-## Architecture audit of 2026-12-09, batch 2 of 9 (0.3.1-Experimental) · 2026-12-10 · Built and tested; pull request 40 against `main`
+## Architecture audit of 2026-12-09, batch 2 of 9 (0.4.0-Experimental) · 2026-12-10 · Built and tested; pull request 40 against `main`
 
 CHG-1003 to CHG-1005: a recorded message wakes its thread by itself, a new quest is recorded in one pass, and nested follow-ups are combined in one place ([proof](verification/2026-12-10-thread-opening.md), proven by tests, live app not run). Starting revision `36cb8e17`, rebased onto `1927efce` before the push. The batch list is under batch 1.
 
-## No answer after an interrupted or failed turn (0.3.1-Experimental) · 2026-12-10 · Fixed and tested; not seen on a live app
+## No answer after an interrupted or failed turn (0.4.0-Experimental) · 2026-12-10 · Fixed and tested; not seen on a live app
 
 CHG-1002: found by the review of pull request 36's merged fixes ([proof](verification/2026-12-08-review-feedback.md#review-of-the-merged-fixes-2026-12-10)). Open from the same review: a Stop saved while a background command ends can leave the quest Failed; an answer can be posted before the wake turn starts; nothing limits the watch links one paired device holds, and a relay room holds 8 connections.
 
-## Architecture audit of 2026-12-09, batch 1 of 9 (0.3.1-Experimental) · 2026-12-09 · Merged into `main`
+## Architecture audit of 2026-12-09, batch 1 of 9 (0.4.0-Experimental) · 2026-12-09 · Merged into `main`
 
 CHG-1000: no runtime import cycle is left in the service (type-only ones remain; [proof](verification/2026-12-09-no-import-cycle.md), proven by tests, live app not run). Stacked on the review fixes (`claude/review-fixes-1796828244`, starting revision `c40b813e`), with the [audit report](architecture-audit/architecture-audit-2026-12-09-1619.html) itself.
 The owner asked for all 15 candidates. Next batches, one pull request each: 2 thread opening and wakes (candidates 4, 2) · 3 provider account (3) · 4 owner-waiting reads and the `work`/`connectors` ring (10, 11) · 5 window composition and geometry (5, 6) · 6 view memory and navigation (7, 13; the owner chooses the errand-memory rule) · 7 where the app runs, terminal and host connection (9, 14) · 8 Companion chain and write seam (8, 12; after pull request 37) · 9 desktop bridge (15; the owner confirms ADR 0004 and 0018).
 
-## Review findings of pull requests 1 to 34 (0.3.1-Experimental) · 2026-12-09 · Fixed on top of `main`, tested and checked in Chromium; not seen on a live app
+## Review findings of pull requests 1 to 34 (0.4.0-Experimental) · 2026-12-09 · Fixed on top of `main`, tested and checked in Chromium; not seen on a live app
 
 CHG-1001: CodeRabbit's seven line findings, one nitpick and architecture finding A on pull request 36 are fixed ([proof](verification/2026-12-08-review-feedback.md#review-of-the-pull-request-2026-12-09-and-2026-12-10)). The answer rule is wider: any later turn of a reported errand, and a clean end of background work, check the quest again. Open: nothing limits the watch links one paired device holds, and a relay room holds 8 connections. The replies on the line findings are posted on the pull request.
 
@@ -51,12 +61,12 @@ For the owner:
 
 Next: task 59 (the only Proposed one; it closes the Realm revision) when you approve it.
 
-## Task 58, the editors' import cycle (0.3.1-Experimental) · 2026-12-09 · Built and tested on `worktree/task-58` (from `origin/main` `7e522c3a`, not stacked on pull request 36)
+## Task 58, the editors' import cycle (0.4.0-Experimental) · 2026-12-09 · Built and tested on `worktree/task-58` (from `origin/main` `7e522c3a`, not stacked on pull request 36)
 
 CHG-0999: the preset chain rows draw `editors/runnerPanel.tsx` instead of `RunnerPickers`, which reached the Companion picker and so back to the preset editor; a test fails on any import cycle in `editors/`. The task's own plan (a move) would not have broken the cycle.
 The warning was seen on Metro's web server before the change and not after it; `bun run dev` itself was not run. For the owner: run `OUTLORE_DATA_DIR="$(mktemp -d)" bun run dev` and see no `Require cycle` line naming these files.
 
-## Realm interface batches 4 and 5 (0.3.1-Experimental) · 2026-12-08 · Built, reviewed and tested; not seen on a live app
+## Realm interface batches 4 and 5 (0.4.0-Experimental) · 2026-12-08 · Built, reviewed and tested; not seen on a live app
 
 CHG-0986 to CHG-0992: tasks 44 and 46 to 57, built on `iterate/realm-columns` with `main` merged in (starting revision `14a3c479`) and pushed to `claude/project-thread-6cu04u`, in [pull request 34](https://github.com/Dyrits/OUTLORE/pull/34) against `iterate/realm-columns`. The owner's 500 Crests are in, and the phone and narrow header carry the needs-you dot. Proofs: [batches 4 and 5](verification/2026-12-08-themes-and-crests.md), then [the dot and the Crests](verification/2026-12-08-dot-and-crests.md); overall not proven. Migration `0089_realm_gallery` is a breaking change that cannot be undone on a database it has run on.
 For the owner:
@@ -68,7 +78,7 @@ For the owner:
 
 Batches 2 and 3 and tasks 45 and 47 are not on `main`: pull requests 29 to 31 were merged into each other and end on `iterate/realm-columns`.
 
-## Sidebar row anatomy, audit P5 (0.3.1-Experimental) · 2026-12-08 · Built, reviewed and tested on `worktree/row-anatomy` (starting revision `ca0b9844`); no live app or Android check
+## Sidebar row anatomy, audit P5 (0.4.0-Experimental) · 2026-12-08 · Built, reviewed and tested on `worktree/row-anatomy` (starting revision `ca0b9844`); no live app or Android check
 
 CHG-0985: the History tab's quest, errand and Ritual rows use one row ([`ui/listRow.tsx`](../apps/app/src/ui/listRow.tsx)) that holds no button inside another ([proof](verification/2026-12-08-row-anatomy.md), overall not proven: see the two points below).
 For the owner:
@@ -78,10 +88,10 @@ For the owner:
 
 Next: the pull request's review; CodeRabbit's findings are not to be fixed until the owner says so.
 
-## Update fixes (0.3.1-Experimental) · 2026-12-04 · Built, tested and merged; the owner's real-device checks are pending
+## Update fixes (0.4.0-Experimental) · 2026-12-04 · Built, tested and merged; the owner's real-device checks are pending
 
 CHG-0970 to CHG-0973 (the last two apply the findings of two reviews): a failed update shows in the phone's top bar, the apps look again on return after half an hour, a newer release replaces a waiting one on phone and computer, and the release workflow refuses renamed, repeated or mismatched releases ([proof](verification/2026-12-04-update-fixes/README.md)). The version number is not set and no release is cut.
-For the owner, after 0.3.1-Experimental is published and installed:
+For the owner, after 0.4.0-Experimental is published and installed:
 
 1. Phone: leave the app for more than half an hour with a newer release published, come back, and see it found without pressing **Check now**.
 2. Phone: switch on airplane mode, press **Check now** in Workshop > Updates, and see **Update failed** in the top bar.
@@ -91,12 +101,12 @@ For the owner, after 0.3.1-Experimental is published and installed:
 6. The first release run of the changed workflow: both **Check the tag can be released** and the publish step pass.
 
 Accepted by the owner (CHG-0954): a patch of an older number can no longer be published after a higher one, and on mobile data a downloaded update stays until Wi-Fi fetches the newer one. The failure notice is on the phone only; the desktop shows failures in Workshop > Updates as before.
-Known, not fixed: on Windows and Linux `electron-updater` only offers releases with the installed release's word, so an install on a `Pre-Alpha` release is not offered `0.3.1-Experimental` there.
+Known, not fixed: on Windows and Linux `electron-updater` only offers releases with the installed release's word, so an install on a `Pre-Alpha` release is not offered `0.4.0-Experimental` there.
 
-## Realm interface revision (0.3.1-Experimental) · 2026-12-07 · Batches 1, 2, and 3 built and checked by tests; the owner's live checks and acceptance are pending
+## Realm interface revision (0.4.0-Experimental) · 2026-12-07 · Batches 1, 2, and 3 built and checked by tests; the owner's live checks and acceptance are pending
 
 CHG-0931 and CHG-0933 to CHG-0951: the sidebar, three columns, the Outpost as main conversation, a theme gallery and the owner's Crest set are agreed in the [realm-workspaces specifications](capabilities/realm-workspaces/specifications.md) and challenged ([report](research/realm-ui-spec-challenge-2026-12-04.md)).
-The next release is 0.3.1-Experimental, with the accepted update fixes; there is no 0.2.16.
+The next release is 0.4.0-Experimental, with the accepted update fixes; there is no 0.2.16.
 The [blueprint](capabilities/realm-workspaces/blueprint.md), proposed decision records 0032 to 0035 and the 63 [tasks](capabilities/realm-workspaces/tasks/) are written (CHG-0951, revised for pane folding in CHG-0955): batch 1 (tasks 01 to 16 and 60 to 63; CHG-0954, CHG-0957), batch 2 (tasks 17 to 27; CHG-0977), and batch 3 (tasks 28 to 43; CHG-0979) are approved and built; the remaining 16 tasks of batches 4 and 5 are Proposed. Batch order: three columns, sidebar, Outpost as main conversation, themes and Crests, attention from other hosts.
 Batch 1 is on `iterate/realm-columns` (up to `76a3b3cf`, 20 commits not pushed; PR #28 open; CHG-0974 to CHG-0976; four open questions settled in CHG-0977; [batch 1 verification](verification/2026-12-05-three-columns.md)).
 Batch 2 is on `iterate/realm-sidebar` (branched from `iterate/realm-columns` at `76a3b3cf`, pushed up to `7cee4e04` with wrap-up review fixes; CHG-0978; [batch 2 verification](verification/2026-12-06-realm-sidebar-and-inbox.md)).
@@ -105,7 +115,7 @@ Checked by tests and by the three commands, recorded in the [batch 3 verificatio
 For the owner: the live checks in the [batch 1](verification/2026-12-05-three-columns.md), [batch 2](verification/2026-12-06-realm-sidebar-and-inbox.md), and [batch 3](verification/2026-12-07-outpost-main-conversation.md) verification records (on throwaway data with `OUTLORE_DATA_DIR="$(mktemp -d)" bun run dev`), plus `bun run package` and its launch check, then acceptance and approval to push `iterate/realm-channel` and start batches 4 and 5.
 Batches 4 and 5 are the first entry of this file.
 
-## Live development server (0.3.1-Experimental) · 2026-12-04 · built, proved with a hidden window, and run by the owner
+## Live development server (0.4.0-Experimental) · 2026-12-04 · built, proved with a hidden window, and run by the owner
 
 CHG-0932: `bun run dev` reloads the interface as files are saved, and Outlore Dev keeps its one database ([proof](verification/2026-12-03-dev-hot-reload.md)).
 The owner's first run failed on a development database left by unfinished November work; it was set aside on 2026-12-04, and the next run loaded the interface.
@@ -134,7 +144,7 @@ Final review fixes (CHG-0903 to CHG-0906, from the independent reviews of Batche
 Final correctness review (CHG-0903): phone Quick open matches host and Realm, `CreateRitual` names the Realm in view, the phone's reopen is scoped to the Realm, the data-folder guard covers `--user-data-dir`, Realm presets edits no longer undo each other, arrangement records are bounded.
 Batches 7 and 8 joined (CHG-0901): Quick open's ⌘Enter opens an errand in a new split, and Reopen the last closed pane is an action and the chord ⇧⌘T.
 Next: merge the stack, answer the review rounds, then live desktop, browser and Android checks.
-Note of 2026-12-05 (CHG-0974, CHG-0976): the records above describe 0.3.0-Experimental. In 0.3.1-Experimental the quests' Pins and Unpin, the Pinned section, the pane map, the split panes, the saved Arrangements, Reopen last closed pane and the split commands of Quick open are removed from the wide window; Outpost pins stay.
+Note of 2026-12-05 (CHG-0974, CHG-0976): the records above describe 0.3.0-Experimental. In 0.4.0-Experimental the quests' Pins and Unpin, the Pinned section, the pane map, the split panes, the saved Arrangements, Reopen last closed pane and the split commands of Quick open are removed from the wide window; Outpost pins stay.
 
 ## Dependencies updated and audited · 2026-12-01 · built and tested; no packaged build
 

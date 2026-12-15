@@ -1,7 +1,7 @@
 # 38 · Errands are read-only in the wide window
 
 Status: **Approved** (CHG-0979).
-Batch 3c of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
+Batch 3c of the [Realm workspaces](../specifications.md) revision for 0.4.0-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Balanced**.
 Blocked by: Tasks 09, 37.
 Do not run at the same time as: 33, 42 (`threadPane.tsx`).
