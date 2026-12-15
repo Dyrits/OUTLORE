@@ -6,11 +6,11 @@ Keep a piece of work in one quest, delegate parts of it into errands, and choose
 Follow quests and errands side by side in conversation panes, answer approval requests from one Chronicle, and hand a thread over to another harness with its history intact.
 
 > [!WARNING]
-> **Use [0.2.15-Pre-Alpha](https://github.com/Dyrits/OUTLORE/releases/tag/0.2.15-Pre-Alpha).**
-> 0.3.0-Experimental is newer, but it is rough and not recommended.
+> **The experimental releases are very unstable and still not recommended. Use [0.2.15-Pre-Alpha](https://github.com/Dyrits/OUTLORE/releases/tag/0.2.15-Pre-Alpha).**
+> 0.3.0-Experimental and 0.4.0-Experimental are newer, but they are rough and break often.
 >
-> - On macOS and Android, 0.2.15-Pre-Alpha offers 0.3.0-Experimental as an update: do not install it.
-> - 0.2.15-Pre-Alpha cannot safely read data that 0.3.0-Experimental has upgraded. To go back, restore the copy that the upgrade saved in the data folder's `backups/`.
+> - On macOS and Android, 0.2.15-Pre-Alpha offers the newest experimental release as an update: do not install it.
+> - 0.2.15-Pre-Alpha cannot safely read data that an experimental release has upgraded, and 0.3.0-Experimental cannot read what 0.4.0-Experimental has upgraded. To go back, restore the copy that the upgrade saved in the data folder's `backups/`.
 > - The hosted web app follows the newest release, so with a 0.2.15-Pre-Alpha host, use the desktop or Android app of that same release.
 
 Outlore is in early development and serves one user.
