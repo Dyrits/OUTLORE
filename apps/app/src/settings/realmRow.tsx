@@ -49,7 +49,7 @@ export function RealmRow({
         onPress={onChoose}
         style={({ pressed }) => [local.choose, (pressed || isChosen) && local.chosen, handCursor]}
       >
-        <CrestArtView isActive={isActive} name={realm.name} number={realm.crest.number} size={22} />
+        <CrestArtView name={realm.name} number={realm.crest.number} size={22} />
         <View style={local.names}>
           <Text style={local.name}>{realm.name}</Text>
           <Text style={local.detail}>{isActive ? "The Realm you are in" : "Choose to manage it below"}</Text>

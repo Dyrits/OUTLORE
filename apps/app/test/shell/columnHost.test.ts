@@ -85,7 +85,7 @@ describe("the columns the wide window draws", () => {
     const { client } = await connectHost();
     await prime(client, channelRequests);
     const markup = markupOf(client);
-    for (const expected of ["Tell Chronicler what you need.", "+ New quest", "Quest calm", "Quest busy"]) {
+    for (const expected of ["Tell Chronicler what you need.", "New quest", "Quest calm", "Quest busy"]) {
       expect(markup).toContain(expected);
     }
     expect(markup).toContain('aria-label="Close the quest panel"');

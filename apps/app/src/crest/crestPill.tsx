@@ -157,13 +157,7 @@ export function CrestPill({ activeKey, isFlat = false, onAddRealm, onSelectRealm
                   style={[styles.dot, isActive ? styles.dotActive : styles.dotInactive, isDimmed && styles.dotDimmed]}
                 />
               ) : (
-                <CrestArtView
-                  isActive={isActive}
-                  isDimmed={isDimmed}
-                  name={realm.name}
-                  number={realm.crest.number}
-                  size={24}
-                />
+                <CrestArtView isDimmed={isDimmed} name={realm.name} number={realm.crest.number} size={24} />
               )}
               {isDimmed && <View style={styles.unreachableMark} testID="crest-unreachable" />}
               {realm.hasAttention === true && <AttentionMark place="pill" />}

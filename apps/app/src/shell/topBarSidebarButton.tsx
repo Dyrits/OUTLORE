@@ -62,7 +62,7 @@ export function TopBarSidebarButton({ activeStyle, baseStyle, icon, sidebar }: P
       {icon}
       {sidebar.crest !== undefined && (
         <View>
-          <CrestArtView isActive name={sidebar.realmName ?? ""} number={sidebar.crest.number} size={16} />
+          <CrestArtView name={sidebar.realmName ?? ""} number={sidebar.crest.number} size={16} />
           {sidebar.hasAttention === true && <AttentionMark place="small" />}
         </View>
       )}

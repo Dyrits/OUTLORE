@@ -271,7 +271,7 @@ describe("rendering the quest column's list", () => {
     const { client } = await connectColumnHost(world);
     await prime(client, [listedMissions]);
     const markup = columnMarkupOf(client);
-    for (const expected of ['aria-label="Resting, 1"', 'aria-label="Fulfilled, 1"', "Quest calm", "+ New quest"]) {
+    for (const expected of ['aria-label="Resting, 1"', 'aria-label="Fulfilled, 1"', "Quest calm", "New quest"]) {
       expect(markup).toContain(expected);
     }
     expect(markup).toContain('aria-label="Close the quest panel"');

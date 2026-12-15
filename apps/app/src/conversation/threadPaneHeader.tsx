@@ -1,6 +1,6 @@
 import type { MissionDetail, MissionId, ThreadId } from "@outlore/contracts";
 import { type ReactNode, useContext } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { QuestTabButtonContext } from "../foundation/shellContext";
 import { useStyles } from "../foundation/styles";
@@ -172,15 +172,17 @@ export function ThreadPaneHeader({
         <View style={styles.header}>
           {onBack === undefined && (
             <>
-              <View style={styles.flex}>
+              <View style={local.titleRow}>
                 {leading}
-                <ThreadTitle
-                  client={client}
-                  detail={detail}
-                  onOpenMission={onOpenMission}
-                  onSelect={onSelect}
-                  {...(onShowParent === undefined ? {} : { onShowParent })}
-                />
+                <View style={local.titleWrap}>
+                  <ThreadTitle
+                    client={client}
+                    detail={detail}
+                    onOpenMission={onOpenMission}
+                    onSelect={onSelect}
+                    {...(onShowParent === undefined ? {} : { onShowParent })}
+                  />
+                </View>
               </View>
               {canResume && (
                 <Pressable onPress={() => act(client.request({ _tag: "ResumeThread", threadId: thread.id }))}>
@@ -231,3 +233,8 @@ export function ThreadPaneHeader({
     </>
   );
 }
+
+const local = StyleSheet.create({
+  titleRow: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8, minWidth: 0 },
+  titleWrap: { flex: 1, minWidth: 0 },
+});

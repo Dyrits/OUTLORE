@@ -140,7 +140,7 @@ export function RealmSidebar({
     <View style={styles.root}>
       <View style={[styles.container, frameStyle]}>
         <View style={styles.header}>
-          {crest === undefined ? null : <CrestArtView isActive name={realmName} number={crest.number} size={22} />}
+          {crest === undefined ? null : <CrestArtView name={realmName} number={crest.number} size={22} />}
           <View style={styles.headerIdentity}>
             <Text numberOfLines={1} style={styles.realmName}>
               {realmName}
