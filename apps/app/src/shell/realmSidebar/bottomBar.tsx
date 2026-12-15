@@ -1,10 +1,8 @@
-import { type ComponentRef, type ReactNode, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered, tooltipOf } from "../../ui/pointer";
-import { SettingsIcon } from "../../ui/settingsIcons";
-import { PanelIcon } from "../topBar";
-import { WorkshopMenu } from "./workshopMenu";
+import { SettingsIcon, type SettingsIconName } from "../../ui/settingsIcons";
 
 /** Props for the wide sidebar's flat bottom bar (task 26). */
 export type BottomBarProps = {
@@ -17,8 +15,6 @@ export type BottomBarProps = {
   readonly onOpenChronicler: () => void;
   readonly onOpenLore: () => void;
   readonly onOpenWorkshop: () => void;
-  readonly onToggleSidebar?: (() => void) | undefined;
-  readonly side?: "left" | "right" | undefined;
 };
 
 const barControlSize = 32;
@@ -60,9 +56,45 @@ const useBottomBarStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   },
 }));
 
+/** One icon button of the bar: its own mark, a fill while its page is open, and the dot of what needs the owner. */
+function BarButton({
+  hasDot = false,
+  icon,
+  isActive = false,
+  label,
+  onPress,
+}: {
+  hasDot?: boolean;
+  icon: SettingsIconName;
+  isActive?: boolean;
+  label: string;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const local = useBottomBarStyles();
+  return (
+    <Pressable
+      {...tooltipOf(label)}
+      accessibilityLabel={hasDot ? `${label}, needs you` : label}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={(state) => [
+        local.button,
+        handCursor,
+        isActive && { backgroundColor: colors.controlActive },
+        !isActive && isHovered(state) && { backgroundColor: colors.controlHover },
+      ]}
+    >
+      <SettingsIcon name={icon} size={16} tint={colors.textSecondary} />
+      {hasDot && <View style={local.dot} />}
+    </Pressable>
+  );
+}
+
 /**
- * One flat bottom bar for the wide sidebar (task 26): sidebar toggle, Workshop gear (with menu for Workshop,
- * Chronicler, and Lore), the Realm Crests, the Archive button, and New Realm (+), all on one baseline with equal gaps.
+ * One flat bottom bar for the wide sidebar (task 26): the Workshop, Chronicler and Lore, each with an icon of its own,
+ * the Realm Crests, the Archive button, and New Realm (+), all on one baseline with equal gaps. The sidebar's toggle
+ * stands once, at the window's top left.
  */
 export function BottomBar({
   crests,
@@ -73,86 +105,27 @@ export function BottomBar({
   onOpenChronicler,
   onOpenLore,
   onOpenWorkshop,
-  onToggleSidebar,
-  side = "left",
 }: BottomBarProps) {
   const { colors } = useTheme();
   const local = useBottomBarStyles();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const gearRef = useRef<ComponentRef<typeof View>>(null);
-
   return (
-    <View>
-      {isMenuOpen && (
-        <WorkshopMenu
-          hasChroniclerAttention={hasChroniclerAttention}
-          onClose={() => setIsMenuOpen(false)}
-          onOpenChronicler={onOpenChronicler}
-          onOpenLore={onOpenLore}
-          onOpenWorkshop={onOpenWorkshop}
-          trigger={gearRef}
-        />
-      )}
-      <View style={local.bar}>
-        {onToggleSidebar !== undefined && (
-          <Pressable
-            {...tooltipOf("Toggle sidebar (⌘B)")}
-            accessibilityLabel="Toggle sidebar"
-            accessibilityRole="button"
-            onPress={() => {
-              setIsMenuOpen(false);
-              onToggleSidebar();
-            }}
-            style={(state) => [local.button, handCursor, isHovered(state) && { backgroundColor: colors.controlHover }]}
-          >
-            <PanelIcon side={side} />
-          </Pressable>
-        )}
+    <View style={local.bar}>
+      <BarButton icon="gear" isActive={isWorkshopOpen} label="Workshop" onPress={onOpenWorkshop} />
+      <BarButton hasDot={hasChroniclerAttention} icon="quill" label="Chronicler" onPress={onOpenChronicler} />
+      <BarButton icon="gem" label="Lore" onPress={onOpenLore} />
+      <View style={local.crests}>{crests}</View>
+      <BarButton icon="hourglass" label="Archive and history" onPress={onOpenArchive} />
+      {onAddRealm !== undefined && (
         <Pressable
-          {...tooltipOf("Workshop menu")}
-          accessibilityLabel={hasChroniclerAttention ? "Workshop menu, Chronicler needs you" : "Workshop menu"}
+          {...tooltipOf("New Realm")}
+          accessibilityLabel="New Realm"
           accessibilityRole="button"
-          aria-expanded={isMenuOpen}
-          onPress={() => setIsMenuOpen((open) => !open)}
-          ref={gearRef}
-          style={(state) => [
-            local.button,
-            handCursor,
-            (isWorkshopOpen || isMenuOpen) && { backgroundColor: colors.controlActive },
-            !isWorkshopOpen && !isMenuOpen && isHovered(state) && { backgroundColor: colors.controlHover },
-          ]}
-        >
-          <SettingsIcon name="gear" size={16} tint={colors.textSecondary} />
-          {hasChroniclerAttention && <View style={local.dot} />}
-        </Pressable>
-        <View style={local.crests}>{crests}</View>
-        <Pressable
-          {...tooltipOf("Archive and history")}
-          accessibilityLabel="Archive and history"
-          accessibilityRole="button"
-          onPress={() => {
-            setIsMenuOpen(false);
-            onOpenArchive();
-          }}
+          onPress={onAddRealm}
           style={(state) => [local.button, handCursor, isHovered(state) && { backgroundColor: colors.controlHover }]}
         >
-          <SettingsIcon name="hourglass" size={16} tint={colors.textSecondary} />
+          <Text style={local.addLabel}>+</Text>
         </Pressable>
-        {onAddRealm !== undefined && (
-          <Pressable
-            {...tooltipOf("New Realm")}
-            accessibilityLabel="New Realm"
-            accessibilityRole="button"
-            onPress={() => {
-              setIsMenuOpen(false);
-              onAddRealm();
-            }}
-            style={(state) => [local.button, handCursor, isHovered(state) && { backgroundColor: colors.controlHover }]}
-          >
-            <Text style={local.addLabel}>+</Text>
-          </Pressable>
-        )}
-      </View>
+      )}
     </View>
   );
 }

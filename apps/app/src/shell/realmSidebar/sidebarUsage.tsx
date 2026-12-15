@@ -5,10 +5,8 @@ import type { ServiceClient } from "../../foundation/client";
 import { makeThemedStyles } from "../../foundation/theme";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
 
-const useSidebarUsageStyles = makeThemedStyles((colors) => ({
+const useSidebarUsageStyles = makeThemedStyles(() => ({
   section: {
-    borderColor: colors.edge,
-    borderTopWidth: 1,
     gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -17,7 +15,8 @@ const useSidebarUsageStyles = makeThemedStyles((colors) => ({
 
 /**
  * The wide sidebar's usage section (task 26): budget meters when global limits are set, and provider marks with
- * status dots whose limits show on hover, with no usage ring. Renders nothing when neither is present.
+ * status dots, centered, whose limits show on hover, with no usage ring and no rule above (the bottom bar's rule
+ * closes the section). Renders nothing when neither is present.
  */
 export function SidebarUsage({ client }: { client: ServiceClient }) {
   const local = useSidebarUsageStyles();

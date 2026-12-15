@@ -183,7 +183,7 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
     fontWeight: "700",
     textTransform: "capitalize",
   },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 7 },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: "center", paddingHorizontal: 7 },
   track: { backgroundColor: colors.ground, borderRadius: radii.pill, height: 6, overflow: "hidden" },
   window: { gap: 5 },
   windowLeft: {

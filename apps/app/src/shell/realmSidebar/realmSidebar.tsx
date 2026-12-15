@@ -11,7 +11,6 @@ import { type ReactNode, useMemo, useState } from "react";
 import { Pressable, ScrollView, type StyleProp, Text, View, type ViewStyle } from "react-native";
 import { CrestArtView } from "../../crest";
 import type { ServiceClient } from "../../foundation/client";
-import type { SidebarSide } from "../../foundation/sidebarPreferenceRules";
 import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { checkboxSpacePropsOf } from "../panelList/checkboxKeys";
@@ -60,11 +59,9 @@ export type RealmSidebarProps = {
   readonly onOpenWorkshop: () => void;
   readonly onPinOutpost: (outpostId: WorkspaceId, isPinned: boolean) => void;
   readonly onReorderOutposts: (workspaceIds: ReadonlyArray<WorkspaceId>) => void;
-  readonly onToggleSidebar?: (() => void) | undefined;
   readonly outposts: ReadonlyArray<ListedOutpost>;
   readonly realmId: RealmId;
   readonly realmName: string;
-  readonly side?: SidebarSide | undefined;
   readonly usageSlot?: ReactNode;
 };
 
@@ -118,11 +115,9 @@ export function RealmSidebar({
   onOpenWorkshop,
   onPinOutpost,
   onReorderOutposts,
-  onToggleSidebar,
   outposts,
   realmId,
   realmName,
-  side = "left",
   usageSlot = null,
 }: RealmSidebarProps) {
   const { colors } = useTheme();
@@ -166,7 +161,7 @@ export function RealmSidebar({
           <Text style={styles.searchShortcut}>{quickOpenShortcutLabelOf("quick-open", platform)}</Text>
         </Pressable>
 
-        <View style={{ paddingHorizontal: 8 }}>
+        <View style={{ paddingHorizontal: 8, paddingVertical: 8 }}>
           <InboxRow count={inboxCount} isSelected={isInboxSelected} onPress={onOpenInbox} />
         </View>
 
@@ -242,8 +237,6 @@ export function RealmSidebar({
           onOpenChronicler={onOpenChronicler}
           onOpenLore={onOpenLore}
           onOpenWorkshop={onOpenWorkshop}
-          onToggleSidebar={onToggleSidebar}
-          side={side}
         />
       </View>
     </View>

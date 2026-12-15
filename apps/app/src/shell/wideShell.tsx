@@ -108,14 +108,12 @@ export function WideShell({
       onOpenMission,
       onOpenQuickOpen: openQuickOpen,
       onOpenThread,
-      onToggleSidebar: hotkeyAction,
       onWorkshop,
       openMission,
       openThread,
     }),
     [
       client,
-      hotkeyAction,
       isWorkshopOpen,
       location.listedOutpost?.id,
       location.place,
@@ -151,12 +149,10 @@ export function WideShell({
   const isPaneRow = hasPanes && ritualForm === null;
   const panelStyle =
     islands === null ? hasLeftRail && local.panelDivider : isPaneRow ? local.panelOfIslands : islands.island;
-  const sidebar = (
-    <Sidebar {...sidebarProps} hasLeftDivider={hasRightRail} side={hasRightRail ? "right" : "left"} width={railWidth} />
-  );
+  const sidebar = <Sidebar {...sidebarProps} hasLeftDivider={hasRightRail} width={railWidth} />;
   const floatingSidebar = (
     <SidebarOverlay isOpen={overlay.isOpen} side={side} width={railWidth}>
-      <Sidebar {...overlayProps} side={side} width={railWidth} />
+      <Sidebar {...overlayProps} width={railWidth} />
       <EdgeResizer
         label="Resize the sidebar"
         leastWidth={minRailWidth}

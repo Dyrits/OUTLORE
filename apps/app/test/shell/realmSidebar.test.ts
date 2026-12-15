@@ -17,8 +17,8 @@ import { ThemeProvider } from "../../src/foundation/theme";
 import { wideQuickOpenActions } from "../../src/shell/quickOpen/quickOpenActions";
 import { RealmSidebar } from "../../src/shell/realmSidebar";
 import { ActivitySection } from "../../src/shell/realmSidebar/activitySection";
+import { BottomBar } from "../../src/shell/realmSidebar/bottomBar";
 import { readSidebarView, saveSidebarView } from "../../src/shell/realmSidebar/sidebarViewStore";
-import { WorkshopMenu } from "../../src/shell/realmSidebar/workshopMenu";
 import { hasChroniclerAttentionOf } from "../../src/shell/useRealmSidebarData";
 
 const workspaceId = (value: string) => value as WorkspaceId;
@@ -91,7 +91,6 @@ describe("wide RealmSidebar (task 26)", () => {
           onOpenWorkshop: noop,
           onPinOutpost: noop,
           onReorderOutposts: noop,
-          onToggleSidebar: noop,
           outposts: [workspaceChoice("w1", "Outlore", 100)],
           realmId: RealmId.make("iskios"),
           realmName: "Iskios",
@@ -131,24 +130,26 @@ describe("wide RealmSidebar (task 26)", () => {
     expect(wideQuickOpenActions.find((action) => action.id === "open-chronicle")?.label).toBe("Open the Inbox");
   });
 
-  it("renders Chronicler with an attention label in WorkshopMenu when global Chronicler needs the owner", () => {
+  it("draws the Workshop, Chronicler and Lore as icons of their own, with no sidebar toggle, and the dot on Chronicler", () => {
     const html = renderToStaticMarkup(
       createElement(
         ThemeProvider,
         null,
-        createElement(WorkshopMenu, {
+        createElement(BottomBar, {
+          crests: null,
           hasChroniclerAttention: true,
-          onClose: noop,
+          onOpenArchive: noop,
           onOpenChronicler: noop,
           onOpenLore: noop,
           onOpenWorkshop: noop,
-          trigger: { current: null },
         }),
       ),
     );
-    expect(html).toContain("Workshop");
-    expect(html).toContain("Chronicler, needs you");
-    expect(html).toContain("Lore");
+    for (const label of ["Workshop", "Chronicler, needs you", "Lore", "Archive and history"]) {
+      expect(html).toContain(`aria-label="${label}"`);
+    }
+    expect(html).not.toContain("Workshop menu");
+    expect(html).not.toContain("Toggle sidebar");
   });
 
   it("derives global Chronicler attention only when an open question matches the global Chronicler thread", () => {
