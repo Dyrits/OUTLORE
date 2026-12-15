@@ -3,7 +3,7 @@ import { createTerminalSession } from "../../src/terminal/terminalSession";
 import { waitUntilSettled } from "../fixtures/async";
 import { fakeTerminal } from "../fixtures/fakeTerminal";
 
-const opened = (options?: { readonly shouldDeferClose?: boolean }) => {
+const opened = (options?: { readonly shouldDeferClose?: boolean; readonly shouldDeferParse?: boolean }) => {
   const host = fakeTerminal(options);
   const session = createTerminalSession(() => host.listener);
   const detach = session.attach(host.shell, host.surface);
@@ -80,6 +80,27 @@ describe("running a conversation's terminal session", () => {
     expect(writes(host.calls)).toEqual([]);
   });
 
+  it("reopens for the next command after the close of an automatic restart is refused", async () => {
+    const { host, session } = opened({ shouldDeferClose: true });
+    session.run("make\r");
+    await host.answer({ exitCode: 0, isRunning: false });
+    await host.refuseClose("no host");
+    expect(host.heard).toContain("error no host");
+    session.run("again\r");
+    expect(host.heard.slice(-2)).toEqual(["error null", "new shell"]);
+  });
+
+  it("retries the close, not a new shell, when a ready exited shell's close is refused", async () => {
+    const { host, session } = opened({ shouldDeferClose: true });
+    await host.answer();
+    host.emit({ _tag: "Exited", exitCode: 1 });
+    session.run("make\r");
+    await host.refuseClose("no host");
+    session.run("again\r");
+    expect(host.calls.filter((call) => call === "close")).toEqual(["close", "close"]);
+    expect(host.heard).not.toContain("new shell");
+  });
+
   it("reopens for the next command after opening failed", async () => {
     const { detach, host, session } = opened();
     await host.refuse("no folder");
@@ -97,6 +118,31 @@ describe("running a conversation's terminal session", () => {
     await expect(session.snapshot()).rejects.toThrow("Wait for the terminal to open");
     await host.answer({ output: "$ done" });
     await expect(session.snapshot()).resolves.toEqual({ cwd: "/work", text: "$ done" });
+  });
+
+  it("is not ready, and sends nothing held, until the emulator has parsed the shell's output", async () => {
+    const { host, session } = opened({ shouldDeferParse: true });
+    host.type("y");
+    session.run("ls\r");
+    await host.answer({ output: "$ " });
+    expect(host.heard).not.toContain("ready");
+    expect(writes(host.calls)).toEqual([]);
+    await expect(session.snapshot()).rejects.toThrow("Wait for the terminal to open");
+    await host.finishParsing();
+    expect(host.heard).toContain("ready");
+    expect(writes(host.calls)).toEqual(["write y", "write ls\r"]);
+  });
+
+  it("returns the folder that belongs to the text when a new shell opens before the snapshot is read", async () => {
+    const { detach, host, session } = opened({ shouldDeferParse: true });
+    await host.answer({ cwd: "/a", output: "in a" });
+    await host.finishParsing();
+    const snapshot = session.snapshot();
+    detach();
+    session.attach(host.shell, host.surface);
+    await host.answer({ cwd: "/b" });
+    await host.finishParsing();
+    await expect(snapshot).resolves.toMatchObject({ cwd: "/a" });
   });
 
   it("ignores late events after detaching before open completes", async () => {

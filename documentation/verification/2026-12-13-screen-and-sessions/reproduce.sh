@@ -2,6 +2,8 @@
 # Run from the root of a throwaway worktree of the end state, prepared with `sh .agents/worktree-setup.sh`.
 set -u
 mutate=documentation/verification/2026-12-13-screen-and-sessions/mutate.py
+# Each mutation is undone with `git checkout -- apps/app/src`, which would also discard an edit made there.
+git diff --quiet -- apps/app/src || { echo "apps/app/src has unstaged changes: stage or stash them first." >&2; exit 1; }
 echo "== checks"
 output=$(bun run typecheck 2>&1) || { printf '%s\n' "$output" >&2; exit 1; }
 printf '%s\n' "$output" | grep -c "error TS"
