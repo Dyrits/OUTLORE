@@ -38,5 +38,5 @@ For the owner: the unconfirmed design choices, including whether the whole Crest
 ## Sources
 
 - [Specifications](../../documentation/capabilities/realm-workspaces/specifications.md), [blueprint](../../documentation/capabilities/realm-workspaces/blueprint.md), [tasks](../../documentation/capabilities/realm-workspaces/tasks/)
-- [Changelog 0.3.1-Experimental](../../documentation/changelog/0.3.1-Experimental.md), [work in progress](../../documentation/work-in-progress.md)
+- [Changelog 0.3.1-Experimental](../../documentation/changelog/0.4.0-Experimental.md), [work in progress](../../documentation/work-in-progress.md)
 - [Wrap-up proof](../../documentation/verification/2026-12-04-wrap-up-merge.md)

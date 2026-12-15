@@ -1,7 +1,7 @@
 # 15 · New Ritual button at the head of the Rituals list
 
 Status: **Approved by the owner on 2026-12-04 (CHG-0954).**
-Batch 1 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
+Batch 1 of the [Realm workspaces](../specifications.md) revision for 0.4.0-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Light**.
 Blocked by: None
 Do not run at the same time as: None.

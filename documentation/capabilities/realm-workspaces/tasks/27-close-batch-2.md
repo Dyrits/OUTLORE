@@ -1,7 +1,7 @@
 # 27 · Verify batch 2 and record the evidence
 
 Status: **Approved** (CHG-0977).
-Batch 2 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
+Batch 2 of the [Realm workspaces](../specifications.md) revision for 0.4.0-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Light**.
 Blocked by: Tasks 18, 26.
 Do not run at the same time as: Run alone.

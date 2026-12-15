@@ -1,7 +1,7 @@
 # 57 · Measure a watch link's cost and record the evidence
 
 Status: **Approved** (CHG-0986).
-Batch 5 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
+Batch 5 of the [Realm workspaces](../specifications.md) revision for 0.4.0-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Balanced**.
 Blocked by: Task 56. Relay analytics, and the owner's approval for anything outward.
 Do not run at the same time as: Run alone.

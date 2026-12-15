@@ -33,11 +33,11 @@ Build the revised Realm interface for 0.3.1-Experimental (three columns, sidebar
 
 ## Open questions
 
-Q72 to Q77 above. The owner decides; answers go into `documentation/changelog/0.3.1-Experimental.md` and the blueprint's Open list.
+Q72 to Q77 above. The owner decides; answers go into `documentation/changelog/0.4.0-Experimental.md` and the blueprint's Open list.
 
 ## Sources
 
 - `documentation/capabilities/realm-workspaces/specifications.md`, `blueprint.md`, `tasks/`
-- `documentation/changelog/0.3.1-Experimental.md` (CHG-0953 to CHG-0956)
+- `documentation/changelog/0.4.0-Experimental.md` (CHG-0953 to CHG-0956)
 - `documentation/verification/2026-12-04-column-batch-1-review-fixes.md`
 - `documentation/work-in-progress.md`

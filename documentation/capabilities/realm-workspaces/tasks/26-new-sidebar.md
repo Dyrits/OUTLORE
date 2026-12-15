@@ -1,7 +1,7 @@
 # 26 · Put the new sidebar in place
 
 Status: **Approved** (CHG-0977).
-Batch 2 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
+Batch 2 of the [Realm workspaces](../specifications.md) revision for 0.4.0-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Balanced**.
 Blocked by: Tasks 21, 22, 23, 24, 25.
 Do not run at the same time as: Everything in `shell/realmSidebar` and `shell/sidebar.tsx`; run alone there.

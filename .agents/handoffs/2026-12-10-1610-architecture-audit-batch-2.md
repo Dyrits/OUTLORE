@@ -16,7 +16,7 @@ Address all 15 candidates of the whole-codebase architecture audit, in nine batc
 - Not pushed and no pull request; the owner is asked first. Verified: nothing was pushed for batch 2.
 - Review: every Standards finding resolved or dismissed with a reason (the wake set stays a plain `Set`, as `PendingBackgroundAbandonment` is). Candidate 4 is not met to the letter: quests, errands and a Companion's hidden quest keep separate inserts, and an errand's anchor is written after its row inside `work/errandRecording.ts`.
 - Proof: `documentation/verification/2026-12-10-thread-opening.md`, proven by tests, rerun by a fresh agent with matching figures; the live app and real harnesses were not run. `bun run test` 5,364 passed, 28 skipped; typecheck clean; Biome 6 warnings and 1 info (verified: run).
-- Pull request 39 (quest answers, open on 2026-12-10) conflicts with batch 2 only in `documentation/changelog/0.3.1-Experimental.md` and `documentation/work-in-progress.md`; its service change type-checks on batch 2 and its test file passes (verified: applied, run, undone). Whichever merges second resolves the two records.
+- Pull request 39 (quest answers, open on 2026-12-10) conflicts with batch 2 only in `documentation/changelog/0.4.0-Experimental.md` and `documentation/work-in-progress.md`; its service change type-checks on batch 2 and its test file passes (verified: applied, run, undone). Whichever merges second resolves the two records.
 
 ## Decisions
 
@@ -38,5 +38,5 @@ Address all 15 candidates of the whole-codebase architecture audit, in nine batc
 
 - `documentation/architecture-audit/architecture-audit-2026-12-09-1619.html`
 - `documentation/verification/2026-12-10-thread-opening.md`
-- `documentation/changelog/0.3.1-Experimental.md` (CHG-1002 to CHG-1004), `documentation/work-in-progress.md`
+- `documentation/changelog/0.4.0-Experimental.md` (CHG-1002 to CHG-1004), `documentation/work-in-progress.md`
 - https://github.com/Dyrits/OUTLORE/pull/38 and https://github.com/Dyrits/OUTLORE/pull/39

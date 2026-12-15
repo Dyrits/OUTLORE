@@ -1,7 +1,7 @@
 # 36 · Mark forwarded messages in both conversations
 
 Status: **Approved** (CHG-0979).
-Batch 3b of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
+Batch 3b of the [Realm workspaces](../specifications.md) revision for 0.4.0-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Light**.
 Blocked by: Tasks 09, 34.
 Do not run at the same time as: 31, 33.

@@ -1,7 +1,7 @@
 # 54 · A frugal link for watching: its own path, no direct channel, slow ping
 
 Status: **Approved** (CHG-0986).
-Batch 5 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
+Batch 5 of the [Realm workspaces](../specifications.md) revision for 0.4.0-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Heavy**.
 Blocked by: Task 53.
 Do not run at the same time as: 55.

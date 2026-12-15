@@ -36,7 +36,7 @@ One row anatomy for list rows that carry buttons of their own, with no button in
 
 ## Sources
 
-- `documentation/changelog/0.3.1-Experimental.md` (CHG-0985)
+- `documentation/changelog/0.4.0-Experimental.md` (CHG-0985)
 - `documentation/verification/2026-12-08-row-anatomy.md`
 - `documentation/architecture-audit/architecture-audit-2026-11-24-0731.html` (P5)
 - `apps/app/src/ui/listRow.tsx`, `apps/app/src/shell/questListRows.tsx`

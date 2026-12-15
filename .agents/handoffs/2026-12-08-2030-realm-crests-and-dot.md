@@ -40,6 +40,6 @@ Finish batches 4 (themes and Crests) and 5 (attention from other paired computer
 ## Sources
 
 - `documentation/capabilities/realm-workspaces/` (`specifications.md`, `blueprint.md`, `tasks/`), decision records 0034 and 0035
-- `documentation/changelog/0.3.1-Experimental.md` (CHG-0986 to CHG-0992)
+- `documentation/changelog/0.4.0-Experimental.md` (CHG-0986 to CHG-0992)
 - `documentation/verification/2026-12-08-themes-and-crests.md`, `2026-12-08-dot-and-crests.md`
 - `documentation/work-in-progress.md`

@@ -35,4 +35,4 @@ Build the part of batch 4 (themes and Crests) that does not touch the files of p
 ## Sources
 
 - `documentation/capabilities/realm-workspaces/tasks/` (`45`, `46`, `47`), `blueprint.md` (Batch 4), [ADR 0035](../../documentation/architecture-decision-record/0035-crest-artwork-ships-with-the-app-and-a-realm-stores-its-number.md)
-- `documentation/changelog/0.3.1-Experimental.md` (`CHG-0981`, `CHG-0982`)
+- `documentation/changelog/0.4.0-Experimental.md` (`CHG-0981`, `CHG-0982`)

@@ -1,7 +1,7 @@
 # 56 · A dot on a Realm's Crest when it needs the owner
 
 Status: **Approved** (CHG-0986).
-Batch 5 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
+Batch 5 of the [Realm workspaces](../specifications.md) revision for 0.4.0-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Balanced**.
 Blocked by: Tasks 26, 55.
 Do not run at the same time as: Sidebar bar and Crest files.

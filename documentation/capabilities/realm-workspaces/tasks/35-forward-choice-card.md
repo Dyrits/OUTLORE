@@ -1,7 +1,7 @@
 # 35 · When several quests fit, the owner is asked which
 
 Status: **Approved** (CHG-0979).
-Batch 3b of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
+Batch 3b of the [Realm workspaces](../specifications.md) revision for 0.4.0-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Heavy**.
 Blocked by: Task 34.
 Do not run at the same time as: 34, 36 (suggestion files).

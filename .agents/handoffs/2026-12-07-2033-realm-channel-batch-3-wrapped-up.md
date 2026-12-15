@@ -40,7 +40,7 @@ Deliver, review, verify, push, and open a pull request for Batch 3 (tasks `28` t
 - `documentation/capabilities/realm-workspaces/blueprint.md`
 - `documentation/architecture-decision-record/0033-a-channel-shows-requests-as-records-and-takes-quests-words-as-the-quests.md`
 - `documentation/capabilities/realm-workspaces/tasks/` (`28` through `43`)
-- `documentation/changelog/0.3.1-Experimental.md` (`CHG-0979`, `CHG-0980`)
+- `documentation/changelog/0.4.0-Experimental.md` (`CHG-0979`, `CHG-0980`)
 - `documentation/verification/2026-12-07-claude-background-tasks.md`
 - `documentation/verification/2026-12-07-outpost-main-conversation.md`
 - `documentation/verification/2026-12-07-realm-channel-wrap-up.md`

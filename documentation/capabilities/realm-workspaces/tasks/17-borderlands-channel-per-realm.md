@@ -1,7 +1,7 @@
 # 17 · Each Realm gets its own Borderlands conversation (migration 0086)
 
 Status: **Approved** (CHG-0977).
-Batch 2 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
+Batch 2 of the [Realm workspaces](../specifications.md) revision for 0.4.0-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Heavy**.
 Blocked by: None. It changes a few app callers (below); it may run beside batch 1 tasks that do not touch those files.
 Do not run at the same time as: 18, 19, 28, 32, 34 (Chronicler and channel files). Migration order: merges and first runs before 0087.

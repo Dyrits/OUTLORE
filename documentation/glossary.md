@@ -102,15 +102,15 @@ It asks for the user's confirmation before opening a quest.
 _Avoid_: Coordinator, dispatcher, orchestrator, main thread, Mission control
 
 **Reply**:
-The action that starts a quest from a channel message or an errand from a quest message; from 0.3.1-Experimental (agreed, not built) a message in a quest has no Reply on desktop and web. Comment holds a note for the next message. [Conversation panes](capabilities/conversation-panes/specifications.md#reply-and-comment)
+The action that starts a quest from a channel message or an errand from a quest message; from 0.4.0-Experimental (built, not seen on a live app) a message in a quest has no Reply on desktop and web. Comment holds a note for the next message. [Conversation panes](capabilities/conversation-panes/specifications.md#reply-and-comment)
 _Avoid_: Sub-thread, fork (alone)
 
 **Chronicle**:
-The desktop sidebar destination, and the first tab of the narrow screen's bar, for updates and reminders across realms and the Borderlands. From 0.3.1-Experimental (agreed, not built) the phone keeps it, and on desktop and web the **Inbox** replaces it. The attention feed and History split are specified in CHG-0569. [Conversation panes](capabilities/conversation-panes/specifications.md#main-conversations-and-channels)
+The desktop sidebar destination, and the first tab of the narrow screen's bar, for updates and reminders across realms and the Borderlands. From 0.4.0-Experimental (built, not seen on a live app) the phone keeps it, and on desktop and web the **Inbox** replaces it. The attention feed and History split are specified in CHG-0569. [Conversation panes](capabilities/conversation-panes/specifications.md#main-conversations-and-channels)
 _Avoid_: Log, Guild Hall (the retired hub's name, kept for Chronicler's permanent conversation in the older specifications)
 
 **Inbox**:
-From 0.3.1-Experimental (agreed, not built), the desktop and web sidebar entry listing what needs the owner across the Outposts of the current Realm, each row opening the exact quest. [Realm workspaces](capabilities/realm-workspaces/specifications.md#the-sidebar-of-a-realm)
+From 0.4.0-Experimental (built, not seen on a live app), the desktop and web sidebar entry listing what needs the owner across the Outposts of the current Realm, each row opening the exact quest. [Realm workspaces](capabilities/realm-workspaces/specifications.md#the-sidebar-of-a-realm)
 _Avoid_: Notifications, Needs you (a former sidebar section)
 
 **Missive**:
@@ -118,14 +118,14 @@ A message in a quest's, an errand's or a channel's conversation, as the Missives
 _Avoid_: Message (for the tab's name)
 
 **Pane**:
-One conversation on screen. In 0.3.0-Experimental the desktop splits a quest's panes into up to 4 columns and 2 rows, beside which its Outpost's channel can stand; from 0.3.1-Experimental the wide window shows them as at most three **columns**: the channel, a quest and an errand (CHG-0974). [Conversation panes](capabilities/conversation-panes/specifications.md), [Realm workspaces: Panes and Pins](capabilities/realm-workspaces/specifications.md#panes-and-pins)
+One conversation on screen. In 0.3.0-Experimental the desktop splits a quest's panes into up to 4 columns and 2 rows, beside which its Outpost's channel can stand; from 0.4.0-Experimental the wide window shows them as at most three **columns**: the channel, a quest and an errand (CHG-0974). [Conversation panes](capabilities/conversation-panes/specifications.md), [Realm workspaces: Panes and Pins](capabilities/realm-workspaces/specifications.md#panes-and-pins)
 _Avoid_: Panel (but see **Quest panel** and **Errand panel**), window, tab
 
 **Quest panel**:
-From 0.3.1-Experimental (CHG-0974), the column beside an Outpost's channel that lists its quests by status or shows one of them. The older column of a quest's details, which the code also calls a quest panel, is the _details column_ here. [Realm workspaces](capabilities/realm-workspaces/specifications.md#panes-and-pins)
+From 0.4.0-Experimental (CHG-0974), the column beside an Outpost's channel that lists its quests by status or shows one of them. The older column of a quest's details, which the code also calls a quest panel, is the _details column_ here. [Realm workspaces](capabilities/realm-workspaces/specifications.md#panes-and-pins)
 
 **Errand panel**:
-From 0.3.1-Experimental (CHG-0974), the column that lists the open quest's errands or shows one of them. [Realm workspaces](capabilities/realm-workspaces/specifications.md#panes-and-pins)
+From 0.4.0-Experimental (CHG-0974), the column that lists the open quest's errands or shows one of them. [Realm workspaces](capabilities/realm-workspaces/specifications.md#panes-and-pins)
 
 **Notch**:
 A small button on the edge of a pane that brings back a folded pane or column, or opens what hangs from it, such as its list of quests or errands. [Realm workspaces](capabilities/realm-workspaces/specifications.md#folding-and-notches)
@@ -143,7 +143,7 @@ Giving one column all the room of the columns while the sidebar stays as it is (
 _Avoid_: Maximize, zoom, full screen
 
 **Status view**:
-From 0.3.1-Experimental (agreed, not built), the sidebar view grouping a Realm's quests and errands by status, beside the Outposts view. [Realm workspaces](capabilities/realm-workspaces/specifications.md#the-sidebar-of-a-realm)
+From 0.4.0-Experimental (built, not seen on a live app), the sidebar view grouping a Realm's quests and errands by status, beside the Outposts view. [Realm workspaces](capabilities/realm-workspaces/specifications.md#the-sidebar-of-a-realm)
 
 **Reply line**:
 A link on the originating message that shows the quest or errand and opens its conversation. [Conversation panes](capabilities/conversation-panes/specifications.md#errands-as-replies)
@@ -167,7 +167,7 @@ _Avoid_: Skin, style
 One of the ten ready-made themes with dark and light pairs: **One**, **Iskios**, **Black & white**, **Catppuccin** (Latte/Mocha), **Rosé Pine** (Dawn/Main), **Flexoki** (Light/Dark), **Tokyo Night** (Day/Night), **Deep Night**, **Tide**, and **Parchment**. The owner keeps all ten, and will sort them after the next release.
 
 **Custom**:
-An OKLCH theme the owner built from a Classic palette in 0.3.0-Experimental. Withdrawn on 2026-12-03 (CHG-0933) and removed in 0.3.1-Experimental, where a Realm that had one takes its base theme (CHG-0988).
+An OKLCH theme the owner built from a Classic palette in 0.3.0-Experimental. Withdrawn on 2026-12-03 (CHG-0933) and removed in 0.4.0-Experimental, where a Realm that had one takes its base theme (CHG-0988).
 
 **Look**:
 A theme's dark or light variant; the owner may follow the system's. Called the color scheme in code. From 0.3.0-Experimental it is set for each Realm.
@@ -268,11 +268,11 @@ The light link the desktop and web apps hold to each other paired computer. It b
 _Avoid_: Background connection, subscription
 
 **Arrangement**:
-Withdrawn on 2026-12-03 (CHG-0933), deleted in 0.3.1-Experimental (CHG-0974); 0.3.0-Experimental still has it. The panes a quest has open and how they are split (up to 4 columns and 2 rows), remembered for each quest on each device and restored when the quest is opened.
+Withdrawn on 2026-12-03 (CHG-0933), deleted in 0.4.0-Experimental (CHG-0974); 0.3.0-Experimental still has it. The panes a quest has open and how they are split (up to 4 columns and 2 rows), remembered for each quest on each device and restored when the quest is opened.
 _Avoid_: Layout (taken by Islands and Flat), saved view, workspace
 
 **Pin**:
-The mark that keeps an Outpost first in the sidebar's list. Unpinning never removes the Outpost. Quests can no longer be pinned: the control, the sidebar's Pinned section and the `PinQuest` request are gone from 0.3.1-Experimental (CHG-0933, CHG-0974); an Outpost can still be pinned (`PinOutpost`).
+The mark that keeps an Outpost first in the sidebar's list. Unpinning never removes the Outpost. Quests can no longer be pinned: the control, the sidebar's Pinned section and the `PinQuest` request are gone from 0.4.0-Experimental (CHG-0933, CHG-0974); an Outpost can still be pinned (`PinOutpost`).
 _Avoid_: Favorite, bookmark
 
 **Quick open**:
@@ -282,7 +282,7 @@ _Avoid_: Command palette, launcher
 **Borderlands**:
 The sidebar section and stored placement for quests with no realm (from 0.3.0-Experimental, no Outpost: each Realm has its own Borderlands).
 These quests have their own lore, their Realm's lore and global lore.
-The desktop sidebar also opens the Borderlands conversation, which from 0.3.1-Experimental (agreed, not built) is one for each Realm. [ADR 0015](architecture-decision-record/0015-realms-tied-or-not-and-one-borderlands.md)
+The desktop sidebar also opens the Borderlands conversation, which from 0.4.0-Experimental (built, not seen on a live app) is one for each Realm. [ADR 0015](architecture-decision-record/0015-realms-tied-or-not-and-one-borderlands.md)
 _Avoid_: Free Realm, Realmless
 
 **Browsable root**:

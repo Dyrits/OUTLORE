@@ -2,7 +2,7 @@
 
 Status: **Approved by the owner on 2026-12-04 (CHG-0957).**
 Revised for pane folding on 2026-12-04 (CHG-0955).
-Batch 1 of the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
+Batch 1 of the [Realm workspaces](../specifications.md) revision for 0.4.0-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Heavy**.
 Blocked by: Tasks 01, 02, 04, 05, 60.
 Do not run at the same time as: 07, 08, 09, 62, 63 (same host); anything touching `shell/appScreen.tsx`.

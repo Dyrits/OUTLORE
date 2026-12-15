@@ -1,7 +1,7 @@
 # 59 · Prove the remaining acceptance lines and write the release notes
 
-Status: **Proposed, awaiting the owner's approval.**
-Closes the [Realm workspaces](../specifications.md) revision for 0.3.1-Experimental; design in the [blueprint](../blueprint.md).
+Status: **Built** (CHG-1019), approved by the owner on 2026-12-15. The record is [2026-12-15-realm-workspaces-revision.md](../../../verification/2026-12-15-realm-workspaces-revision.md); the live checks are the owner's.
+Closes the [Realm workspaces](../specifications.md) revision for 0.4.0-Experimental; design in the [blueprint](../blueprint.md).
 Suggested model tier: **Balanced**.
 Blocked by: Tasks 16, 27, 43, 52, 57.
 Do not run at the same time as: Run alone.
@@ -20,7 +20,7 @@ Specification line numbers are those of [the specification](../specifications.md
 ## Read and change
 
 - Create `documentation/verification/YYYY-MM-DD-realm-workspaces-revision.md`.
-- Append to `documentation/changelog/0.3.1-Experimental.md` the breaking-changes entry: splits, Pins of quests, Custom themes and drawn Crests removed, and what changed since 0.2.15-Pre-Alpha.
+- Append to `documentation/changelog/0.4.0-Experimental.md` the breaking-changes entry: splits, Pins of quests, Custom themes and drawn Crests removed, and what changed since 0.2.15-Pre-Alpha.
 - Update the status lines of the specification, glossary, blueprint and `documentation/work-in-progress.md`; this task names them, so they may be edited.
 
 ## Decisions already taken
