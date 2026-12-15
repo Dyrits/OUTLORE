@@ -49,6 +49,8 @@ describe("folding the columns and the notches on their edges", () => {
     const markup = markupOf(client, { missionId: calm.id });
     expect(markup).toContain('aria-label="Fold the channel"');
     expect(markup).toContain('aria-label="Fold the quest"');
+    // The quest column is shown, so the head's button hides it.
+    expect(markup).toContain('aria-label="Hide quests"');
     // The errand panel is closed on this device, so the errand column offers nothing.
     expect(markup).not.toContain('aria-label="Fold the errand"');
     client.close();
@@ -134,6 +136,8 @@ describe("folding the columns and the notches on their edges", () => {
     // The channel alone: New quest and Quests hang from its right edge, and no column offers a Fold.
     expect(markup).toContain('aria-label="New quest"');
     expect(markup).toContain('aria-label="Open Quests"');
+    // The notch alone leads back to the quest list: the head has no second button with the same crossed swords.
+    expect(markup).not.toContain('aria-label="Show quests"');
     for (const fold of ["Fold the channel", "Fold the quest", "Fold the errand"]) {
       expect(markup).not.toContain(`aria-label="${fold}"`);
     }

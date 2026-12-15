@@ -195,7 +195,7 @@ A **notch** is a small button on the edge of a shown column.
 
 ### With the panel buttons and with opening
 
-- The channel's quest-panel button and the errand panel's button read **Hide** while their column is shown, and close it; otherwise they read **Show** and bring it back as it was left, whether it was folded, closed or had given way.
+- The channel's quest-panel button and the errand panel's button read **Hide** while their column is shown, and close it; otherwise they read **Show** and bring it back as it was left, whether it was folded, closed or had given way. The exception is the channel's button while the channel is the last column shown and the quest column is away: the **Quests** notch on its right edge stands for it with the same crossed swords, so the head shows no second button (the owner, 2026-12-15).
 - Opening a quest, from anywhere, brings the quest panel back unfolded. Opening an errand brings the errand panel back, and the quest panel with it when that was closed; a folded quest panel stays folded.
 - Anything that points at the channel — an Inbox or Chronicle row, a quest's answer, a forwarded link to a channel message or conversation — brings the channel back unfolded, as going to a channel did in 0.2.15-Pre-Alpha. Pressing an Outpost itself reopens it as left, without unfolding a channel that was left folded while something else shows.
 - Opening or switching quests and errands never folds or unfolds the channel.

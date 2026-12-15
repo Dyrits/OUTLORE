@@ -158,6 +158,7 @@ export const ColumnHost = memo(function ColumnHost({
     isChannelExpanded: columns.expanded === "channel",
     isErrandUrgent,
     isFoldShown,
+    isLastShown: shownKinds.at(-1) === "channel",
     isQuestShown,
     isQuestUrgent,
     shrinkColumns,
