@@ -4,7 +4,6 @@ import { type DimensionValue, View } from "react-native";
 import { CrestSwitcher } from "../crest";
 import type { ServiceClient } from "../foundation/client";
 import { useIslandFrame } from "../foundation/islands";
-import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
 import { useRealmCreation } from "../realmManagement";
 import { realmKeyOf, useRealms } from "../realms";
@@ -32,10 +31,7 @@ export type SidebarProps = {
   readonly onOpenMission: (id: MissionId) => void;
   /** Opens an errand of a quest. */
   readonly onOpenThread: (missionId: MissionId, threadId: ThreadId) => void;
-  readonly onToggleSidebar?: (() => void) | undefined;
   readonly hasLeftDivider?: boolean;
-  /** The window edge the sidebar stands at; the left one while none is given. */
-  readonly side?: SidebarSide;
   readonly isInboxSelected?: boolean | undefined;
   /** Whether the Workshop (Settings) is the screen shown, which its button shows. */
   readonly isWorkshopOpen: boolean;
@@ -95,11 +91,9 @@ function SidebarOfRealm({
   onOpenMission,
   onOpenQuickOpen,
   onOpenThread,
-  onToggleSidebar,
   onWorkshop,
   openMission,
   openThread,
-  side = "left",
   width,
 }: SidebarProps) {
   const rail = useRailStyles();
@@ -152,11 +146,9 @@ function SidebarOfRealm({
         onOpenWorkshop={onWorkshop}
         onPinOutpost={pinOutpost}
         onReorderOutposts={reorderOutposts}
-        onToggleSidebar={onToggleSidebar}
         outposts={outposts}
         realmId={activeRealm.id}
         realmName={activeRealm.name}
-        side={side}
         usageSlot={<SidebarUsage client={client} />}
       />
       {isCreating && (

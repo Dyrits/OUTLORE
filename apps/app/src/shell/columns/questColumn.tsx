@@ -13,6 +13,7 @@ import { makeThemedStyles, useTheme } from "../../foundation/theme";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
 import { useChannelListing } from "../../realms";
 import { ClosePaneButton, ExpandPaneButton, FoldPaneButton, ShrinkPaneButton } from "../../ui/questHeaderButtons";
+import { NewQuestIcon } from "../../ui/questIcons";
 import { PanelList } from "../panelList";
 import { useStatusChoices } from "../panelList/statusChoices";
 import { useStartQuest } from "../useStartQuest";
@@ -185,7 +186,12 @@ export function QuestColumn({
           <View>
             <View style={local.head}>
               <View style={local.grow}>
-                <NewReplyCard isDisabled={isStarting} label="New quest" onPress={() => void start()} />
+                <NewReplyCard
+                  Icon={NewQuestIcon}
+                  isDisabled={isStarting}
+                  label="New quest"
+                  onPress={() => void start()}
+                />
               </View>
               {buttons}
             </View>

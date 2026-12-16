@@ -13,6 +13,11 @@ export type ChannelChromeInput = {
   readonly isErrandUrgent: boolean;
   /** Whether two or more columns show, which the Fold and Expand buttons need. */
   readonly isFoldShown: boolean;
+  /**
+   * Whether the channel is the last column shown, so that its right edge carries the Quests notch. While that notch
+   * stands and the quest column is away, the notch alone leads back: the head shows no second button with the same mark.
+   */
+  readonly isLastShown: boolean;
   readonly isQuestShown: boolean;
   /** Whether the open quest itself needs the owner. */
   readonly isQuestUrgent: boolean;
@@ -23,6 +28,7 @@ export type ChannelChromeInput = {
 /**
  * The channel's head (tasks 07, 62 and 08): Shrink while it has all the room, Expand before Fold while another column
  * shows, and the quest panel's own button beside them, with the dot of what needs the owner while its column is away.
+ * The button gives way to the Quests notch while the channel is the last column shown and the quest column is away.
  */
 export function useChannelChrome(input: ChannelChromeInput): ReactNode {
   const {
@@ -31,11 +37,13 @@ export function useChannelChrome(input: ChannelChromeInput): ReactNode {
     isChannelExpanded,
     isErrandUrgent,
     isFoldShown,
+    isLastShown,
     isQuestShown,
     isQuestUrgent,
     shrinkColumns,
     toggleQuestPanel,
   } = input;
+  const isQuestButtonShown = isQuestShown || !isLastShown;
   return useMemo(
     () => (
       <>
@@ -53,15 +61,17 @@ export function useChannelChrome(input: ChannelChromeInput): ReactNode {
             {isFoldShown && <FoldPaneButton label="Fold the channel" onPress={() => foldColumn("channel")} />}
           </>
         )}
-        <ColumnPanelButton
-          isShown={isQuestShown}
-          label={isQuestShown ? "Hide quests" : "Show quests"}
-          nativeID={panelButtonIdOf("quest")}
-          needsOwner={!isQuestShown && (isErrandUrgent || isQuestUrgent)}
-          onPress={toggleQuestPanel}
-        >
-          <QuestsMark />
-        </ColumnPanelButton>
+        {isQuestButtonShown && (
+          <ColumnPanelButton
+            isShown={isQuestShown}
+            label={isQuestShown ? "Hide quests" : "Show quests"}
+            nativeID={panelButtonIdOf("quest")}
+            needsOwner={!isQuestShown && (isErrandUrgent || isQuestUrgent)}
+            onPress={toggleQuestPanel}
+          >
+            <QuestsMark />
+          </ColumnPanelButton>
+        )}
       </>
     ),
     [
@@ -70,6 +80,7 @@ export function useChannelChrome(input: ChannelChromeInput): ReactNode {
       isChannelExpanded,
       isErrandUrgent,
       isFoldShown,
+      isQuestButtonShown,
       isQuestShown,
       isQuestUrgent,
       shrinkColumns,

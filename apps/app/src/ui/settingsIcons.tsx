@@ -16,6 +16,7 @@ const iconPaths = {
     "M16 4.5a3.2 3.2 0 0 1 0 6",
     "M18 14.3c2.2.6 3.5 2.6 3.5 5.7",
   ],
+  quill: emblemPaths.quill,
   scroll: emblemPaths.scroll,
   shield: emblemPaths.shield,
   sliders: ["M4 7h3", "M11 7h9", "M9 4v6", "M4 17h9", "M17 17h3", "M15 14v6"],

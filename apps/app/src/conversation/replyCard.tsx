@@ -1,5 +1,5 @@
 import type { LastExchange, MissionState, ThreadState } from "@outlore/contracts";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { stateLabels, useTheme } from "../foundation/theme";
 import { ChipIcon } from "../ui/chips";
@@ -7,16 +7,22 @@ import { isHovered } from "../ui/pointer";
 import { oneLineOf, shortenedTitleOf } from "./replyLineLabels";
 import { useReplyLineStyles } from "./replyLineStyles";
 
-/** A creation action that sits alongside the cards for existing quests and errands. */
+/**
+ * A creation action that sits alongside the cards for existing quests and errands. It leads with a plus, or with the
+ * mark of what it creates when it has one (the sword with a plus for a quest).
+ */
 export function NewReplyCard({
+  Icon,
   isDisabled = false,
   label,
   onPress,
 }: {
+  Icon?: ComponentType<{ color: string }>;
   isDisabled?: boolean;
   label: string;
   onPress: () => void;
 }) {
+  const { colors } = useTheme();
   const local = useReplyLineStyles();
   return (
     <Pressable
@@ -32,7 +38,8 @@ export function NewReplyCard({
       ]}
     >
       <View style={local.row}>
-        <Text style={local.title}>+ {label}</Text>
+        {Icon !== undefined && <Icon color={colors.text} />}
+        <Text style={local.title}>{Icon === undefined ? `+ ${label}` : label}</Text>
       </View>
     </Pressable>
   );

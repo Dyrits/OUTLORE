@@ -12,6 +12,7 @@ import { newRitualButtonTargetOf } from "../rituals/newRitualButton";
 import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
 import { ArchiveButton } from "../ui/archiveButton";
 import { DoneButton } from "../ui/questHeaderButtons";
+import { NewQuestIcon } from "../ui/questIcons";
 import { inOutpostOf } from "./outpostRoster";
 import { latestFirstOf } from "./questRecency";
 import { useStartQuest } from "./useStartQuest";
@@ -49,7 +50,9 @@ export function ChannelQuests({
   });
   return (
     <ScrollView contentContainerStyle={[local.list, isTouch && local.touchList]} style={local.page}>
-      {!showRituals && <NewReplyCard isDisabled={isStarting} label="New quest" onPress={() => void start()} />}
+      {!showRituals && (
+        <NewReplyCard Icon={NewQuestIcon} isDisabled={isStarting} label="New quest" onPress={() => void start()} />
+      )}
       {showRituals && ritualTarget !== null && (
         <NewReplyCard label="New Ritual" onPress={() => openRitualForm(ritualTarget)} />
       )}

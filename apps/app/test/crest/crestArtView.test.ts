@@ -68,31 +68,19 @@ describe("drawing a Crest", () => {
     expect(markup).not.toContain("data:image/svg+xml");
   });
 
-  it("rings the Crest with a thin border", () => {
+  it("draws the Crest without a ring around it", () => {
     const markup = render(createElement(CrestDrawing, { name: "Iskios", size: 24, svg: fakeSvg }));
-    expect(markup).toContain("r-borderWidth-");
-    expect(markup).toContain("r-borderColor-");
-  });
-
-  it("rings the active Crest in another color than an inactive one", () => {
-    const borderColorOf = (isActive: boolean) =>
-      render(createElement(CrestDrawing, { isActive, name: "Iskios", size: 24, svg: fakeSvg })).match(
-        /r-borderColor-\w+/,
-      )?.[0];
-    expect(borderColorOf(true)).toBeDefined();
-    expect(borderColorOf(true)).not.toBe(borderColorOf(false));
+    expect(markup).not.toContain("r-borderWidth-");
+    expect(markup).not.toContain("r-borderColor-");
   });
 
   it.each([
     ["art", fakeSvg],
     ["initial", null],
-  ])("dims the %s of an unreachable Crest and keeps its ring whole", (_drawn, svg) => {
+  ])("dims the %s of an unreachable Crest", (_drawn, svg) => {
     const drawn = (isDimmed: boolean) =>
-      render(createElement(CrestDrawing, { isActive: true, isDimmed, name: "Iskios", size: 24, svg }));
-    // The ring is the first element drawn, and the art or the initial lies inside it.
-    const ringClassesOf = (markup: string) => /^<div class="([^"]*)"/.exec(markup)?.[1];
+      render(createElement(CrestDrawing, { isDimmed, name: "Iskios", size: 24, svg }));
     expect(drawn(false)).not.toContain("r-opacity-");
-    expect(ringClassesOf(drawn(true))).toBe(ringClassesOf(drawn(false)));
     expect(drawn(true)).toContain("r-opacity-");
   });
 });

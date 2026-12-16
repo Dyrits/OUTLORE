@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { crestRingColorsOf } from "../../src/crest/crestArtRules";
 import { contrastOf } from "../../src/foundation/colorMix";
 import type { ColorScheme } from "../../src/foundation/colorSchemeRules";
 import { controlStylesOf } from "../../src/foundation/controlStyles";
@@ -92,31 +91,9 @@ const drawn = themeGallery.flatMap(({ name }) =>
   ),
 );
 
-// Where a Crest is drawn: the sidebar and its bar, the headers, Quick open, and the Workshop's cards.
-const crestSurfaces: ReadonlyArray<Token> = ["page", "surface", "canvas", "control", "sidebar"];
-
-/** The themes whose `ring` is below the graphic floor on some surface a Crest lies on. */
-const faintRingsOf = (ring: "active" | "neutral") =>
-  drawn
-    .filter(({ accessibility, theme }) => {
-      const floor = accessibility.increasedContrast ? 4.5 : 3;
-      const color = crestRingColorsOf(theme.colors)[ring];
-      return crestSurfaces.some((surface) => contrastOf(color, theme.colors[surface]) < floor);
-    })
-    .map(({ name }) => name)
-    .sort();
-
 describe("keeping every theme readable (acceptance 12)", () => {
   it("meets the floors in every theme of the gallery, in each Look and accessibility setting", () => {
     const failures = drawn.flatMap(({ accessibility, name, theme }) => failuresOf(name, theme, accessibility));
     expect(failures.slice(0, 20)).toEqual([]);
-  });
-
-  it("rings a Crest in a neutral color seen on every surface it lies on", () => {
-    expect(faintRingsOf("neutral")).toEqual([]);
-  });
-
-  it("rings the Realm in use in a readable accent on every surface it lies on", () => {
-    expect(faintRingsOf("active")).toEqual([]);
   });
 });
