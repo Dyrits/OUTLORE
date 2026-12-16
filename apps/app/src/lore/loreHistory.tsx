@@ -6,6 +6,8 @@ import { timeOf } from "../foundation/formatting";
 import { loreHistoryLineOf, scopeNameOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { LoreRowFrame } from "./loreRowFrame";
+import { useLoreStyles } from "./loreStyles";
 
 // Stored and wire names keep `intel` so existing data and agents still work: request tags (`"ListIntel"`, ...).
 
@@ -81,25 +83,31 @@ export function LoreHistoryScreen({
   );
 }
 
-/** A deleted lore entry under the Deleted filter, with Undo deletion and its history. */
+/** A deleted lore entry under the Deleted filter: a row that opens to Undo deletion and its History. */
 export function DeletedLoreEntryRow({
   client,
+  isOpen,
   loreEntry,
   onHistory,
+  onToggle,
 }: {
   client: ServiceClient;
+  isOpen: boolean;
   loreEntry: DeletedLoreEntry;
   onHistory: () => void;
+  onToggle: () => void;
 }) {
   const styles = useStyles();
+  const local = useLoreStyles();
   const undoing = useUndo(client);
   return (
-    <View style={styles.section}>
-      <Text style={styles.muted}>
-        {scopeNameOf(loreEntry.scopeLabel)} · {loreEntry.kind} · deleted {timeOf(loreEntry.deletedAt)}
-      </Text>
-      <View style={styles.row}>
-        <Text style={[styles.body, styles.flex]}>{loreEntry.text}</Text>
+    <LoreRowFrame
+      isOpen={isOpen}
+      meta={`${scopeNameOf(loreEntry.scopeLabel)} · ${loreEntry.kind} · deleted ${timeOf(loreEntry.deletedAt)}`}
+      onToggle={onToggle}
+      text={loreEntry.text}
+    >
+      <View style={local.actions}>
         <Pressable onPress={() => undoing.undo(loreEntry.entryId)}>
           <Text style={styles.link}>Undo deletion</Text>
         </Pressable>
@@ -108,6 +116,6 @@ export function DeletedLoreEntryRow({
         </Pressable>
       </View>
       {undoing.error !== null && <Text style={styles.error}>{undoing.error}</Text>}
-    </View>
+    </LoreRowFrame>
   );
 }

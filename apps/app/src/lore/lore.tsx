@@ -1,10 +1,11 @@
 import { type LoreEntryId, LoreScope, type LoreStateFilter, type ThreadId, type WorkspaceId } from "@outlore/contracts";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
 import { useHasSidebar, useHasTopBar } from "../foundation/shellContext";
 import { useStyles } from "../foundation/styles";
+import { useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useRealmSelection, useRealms } from "../realms";
 import { Choice } from "../ui/pickers";
@@ -12,6 +13,8 @@ import { LoreChangeCard, LoreProposalCard } from "./loreChanges";
 import { LoreEntryRow } from "./loreEntryRow";
 import { DeletedLoreEntryRow, LoreHistoryScreen } from "./loreHistory";
 import { loreListRequestOf } from "./loreRequests";
+import { loreMatchesSearch } from "./loreRows";
+import { useLoreStyles } from "./loreStyles";
 import { NewLoreForm } from "./newLoreForm";
 
 // The changes are drawn in their own file; they are re-exported so the conversation keeps importing them from here.
@@ -57,17 +60,27 @@ export function LoreScreen({
   workspaceId?: WorkspaceId | null;
 }) {
   const styles = useStyles();
+  const local = useLoreStyles();
+  const { colors } = useTheme();
   const hasSidebar = useHasSidebar();
   const hasTopBar = useHasTopBar();
   const barClearance = useBarClearance();
   const [scope, setScope] = useState<LoreScope | null>(null);
   const [state, setState] = useState<LoreStateFilter | null>(null);
+  const [search, setSearch] = useState("");
+  const [isAdding, setIsAdding] = useState(false);
+  // One row is open at a time, so the list stays short enough to scan.
+  const [openId, setOpenId] = useState<LoreEntryId | null>(null);
   const { activeRealm, activeRealmId, isActiveRealmListed } = useRealms();
   const [historyOf, setHistoryOf] = useRealmSelection<LoreEntryId>();
   const { data, error } = useServiceQuery(
     client,
     loreListRequestOf({ realmId: activeRealmId, scope, state, threadId, workspaceId }),
   );
+  const entries = (data?.loreEntries ?? []).filter((entry) => loreMatchesSearch(entry, search));
+  const deleted = (data?.deleted ?? []).filter((entry) => loreMatchesSearch(entry, search));
+  const canWrite = threadId === null && workspaceId === null && isActiveRealmListed;
+  const now = Date.now();
   if (historyOf !== null) {
     return <LoreHistoryScreen client={client} loreEntryId={historyOf} onBack={() => setHistoryOf(null)} />;
   }
@@ -113,7 +126,15 @@ export function LoreScreen({
               ))}
             </View>
           )}
-          <View style={[styles.filters, styles.raised]}>
+          <View style={local.toolbar}>
+            <TextInput
+              accessibilityLabel="Search the lore"
+              onChangeText={setSearch}
+              placeholder="Search the lore…"
+              placeholderTextColor={colors.textMuted}
+              style={local.search}
+              value={search}
+            />
             {/* An outpost's lore is all of its own scope, so there is nothing to choose between. */}
             {workspaceId === null && (
               <Choice
@@ -131,30 +152,66 @@ export function LoreScreen({
               options={states}
               value={state}
             />
+            {/* The page of all lore is where the owner writes lore at the active Realm's scope. */}
+            {canWrite && (
+              <Pressable
+                accessibilityLabel="Add lore"
+                accessibilityRole="button"
+                aria-expanded={isAdding}
+                onPress={() => setIsAdding(!isAdding)}
+                style={local.add}
+              >
+                <Text style={local.addText}>{isAdding ? "Close" : "+ Add lore"}</Text>
+              </Pressable>
+            )}
           </View>
-          {/* The page of all lore is where the owner writes lore at the active Realm's scope. */}
-          {threadId === null && workspaceId === null && isActiveRealmListed && (
-            <NewLoreForm client={client} realmId={activeRealmId} realmName={activeRealm.name} />
+          {canWrite && isAdding && (
+            <View style={local.composer}>
+              <NewLoreForm
+                client={client}
+                onSaved={() => setIsAdding(false)}
+                realmId={activeRealmId}
+                realmName={activeRealm.name}
+              />
+            </View>
           )}
-          {data.loreEntries.length === 0 && data.deleted.length === 0 && (
-            <Text style={styles.muted}>{state === "Deleted" ? "No deleted lore." : "No lore here yet."}</Text>
+          {entries.length === 0 && deleted.length === 0 && (
+            <Text style={styles.muted}>
+              {search.trim() !== ""
+                ? "No lore matches your search."
+                : state === "Deleted"
+                  ? "No deleted lore."
+                  : "No lore here yet."}
+            </Text>
           )}
-          {data.loreEntries.map((loreEntry) => (
-            <LoreEntryRow
-              client={client}
-              key={loreEntry.id}
-              loreEntry={loreEntry}
-              onHistory={() => setHistoryOf(loreEntry.id)}
-            />
-          ))}
-          {data.deleted.map((loreEntry) => (
-            <DeletedLoreEntryRow
-              client={client}
-              key={loreEntry.id}
-              loreEntry={loreEntry}
-              onHistory={() => setHistoryOf(loreEntry.id)}
-            />
-          ))}
+          {entries.length + deleted.length > 0 && (
+            <Text style={local.count}>
+              {entries.length + deleted.length} {entries.length + deleted.length === 1 ? "entry" : "entries"}
+            </Text>
+          )}
+          <View style={local.list}>
+            {entries.map((loreEntry) => (
+              <LoreEntryRow
+                client={client}
+                isOpen={openId === loreEntry.id}
+                key={loreEntry.id}
+                loreEntry={loreEntry}
+                now={now}
+                onHistory={() => setHistoryOf(loreEntry.id)}
+                onToggle={() => setOpenId(openId === loreEntry.id ? null : loreEntry.id)}
+              />
+            ))}
+            {deleted.map((loreEntry) => (
+              <DeletedLoreEntryRow
+                client={client}
+                isOpen={openId === loreEntry.id}
+                key={loreEntry.id}
+                loreEntry={loreEntry}
+                onHistory={() => setHistoryOf(loreEntry.id)}
+                onToggle={() => setOpenId(openId === loreEntry.id ? null : loreEntry.id)}
+              />
+            ))}
+          </View>
         </ScrollView>
       )}
     </View>

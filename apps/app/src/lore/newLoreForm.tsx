@@ -19,10 +19,13 @@ const kindLabels = {
 /** The owner saves lore at the active Realm's scope, from the Lore page of all lore (realm-workspaces, Realm scopes). */
 export function NewLoreForm({
   client,
+  onSaved,
   realmId,
   realmName,
 }: {
   client: ServiceClient;
+  /** Hears that the host saved the lore, which the list uses to close the form. */
+  onSaved?: (() => void) | undefined;
   realmId: RealmId;
   realmName: string;
 }) {
@@ -49,6 +52,7 @@ export function NewLoreForm({
           unanswered.current.delete(realmId);
           keepText("");
           setError(null);
+          onSaved?.();
         },
         (reason) => setError(messageOf(reason)),
       )
