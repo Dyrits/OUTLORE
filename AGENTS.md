@@ -66,4 +66,4 @@ Latest handoffs:
 
 - To resume the Realm workspaces revision (closed as 0.4.0-Experimental on `claude/close-realm-revision`: every acceptance line has a verdict and the breaking changes are listed; the owner's live checks, the republish of the 0.3.0-Experimental tag and the 0.4.0-Experimental tag remain), read the [current handoff](.agents/handoffs/2026-12-15-0756-realm-revision-closed.md). Handoffs are shared and committed.
 
-- To resume the follow-up of pull request 49 (the Crest highlight, the Quests notch and the Inbox sections, CHG-1020 to 1024; the push, if `main` is still ahead, and the owner's live checks remain), read the [current handoff](.agents/handoffs/2026-12-16-0815-pr49-follow-up.md). Handoffs are shared and committed.
+- To resume the release of 0.4.1-Experimental (CHG-1020 to 1025; confirm the publication, then the owner's live checks of the Crest highlight, the Quests notch and the Inbox sections), read the [current handoff](.agents/handoffs/2026-12-16-0846-release-0-4-1.md). Handoffs are shared and committed.
