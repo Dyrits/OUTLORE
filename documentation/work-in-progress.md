@@ -1,5 +1,14 @@
 # Work in progress
 
+## Pull request 49 follow-up and the Inbox sections (0.4.1-Experimental) · 2026-12-16 · Built, reviewed and tested; not seen on a live app
+
+CHG-1020 to CHG-1024: the current Realm's Crest is highlighted among Icons, the Quests notch brings the quest panel back as it was left, and the Inbox lists what needs you apart from unread messages ([proof](verification/2026-12-16-pr49-follow-up.md), overall not proven). Typecheck, lint and the whole suite pass (668 files and 5,444 tests; 7 files and 80 tests skipped by the sandbox).
+For the owner:
+
+1. Look at the Crest highlight and the Inbox in a few themes, light and dark, on a running window.
+2. Fold an open quest with only the channel left and press the Quests notch: the quest should come back.
+3. The next version's name: the changelog file assumes 0.4.1-Experimental.
+
 ## Realm workspaces revision closed, task 59 (0.4.0-Experimental) · 2026-12-15 · Built and checked by tests; not seen on a live app
 
 CHG-1018, CHG-1019: the next release is 0.4.0-Experimental (it was 0.3.1-Experimental; dated records keep the old number), every acceptance line of the Realm revision has a verdict, and the changelog lists what the release breaks ([proof](verification/2026-12-15-realm-workspaces-revision.md), overall not proven). On `3d999f6d`: typecheck, Biome and the whole suite pass (668 files and 5,451 tests; 5 files and 64 tests skipped); lines 1, 2, 7, 9 and 11 were re-run.
