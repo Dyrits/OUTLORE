@@ -1,0 +1,3 @@
+name: optimize-process
+version: 0.2.0
+description: "Estimate what a change to a recurring work process would save, counting agent runtime, human attention, and waiting separately, without invented figures."

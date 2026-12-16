@@ -1,0 +1,3 @@
+interface:
+  display_name: "Sync Tree"
+  short_description: "Sync committed work to the original local branch"

@@ -1,101 +1,430 @@
 {
-  "version": 2,
   "skills": {
+    "accessibility-audit": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "003ae55dcf3ecfba4971650fac05d66d4ac28845631f074d635b815b12fc8ee2",
+      "skillPath": "skills/upkeep/accessibility-audit/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "address-feedback": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "10546c4e224aeec72136e7a864473f1a632789667982fb20ab3ba9c2d227ab65",
+      "skillPath": "skills/workflow/address-feedback/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "architect": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "d722d4d2a9b3a03773a01b4dbdfcdf4a479378b071d5738af68362cdb8dfa844",
+      "skillPath": "skills/workflow/architect/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
     "cf-cli": {
-      "source": "cloudflare/skills",
-      "sourceType": "github",
+      "computedHash": "2e05ef054a100c652513e6028ed478b16f7db01a4b397544bd20ced39a4591e9",
       "skillPath": "skills/cf-cli/SKILL.md",
-      "computedHash": "2e05ef054a100c652513e6028ed478b16f7db01a4b397544bd20ced39a4591e9"
+      "source": "cloudflare/skills",
+      "sourceType": "github"
     },
     "cloudflare": {
-      "source": "cloudflare/skills",
-      "sourceType": "github",
+      "computedHash": "a40c5c77e4b96b0f6603a54e67bf2ff401a872366af48ff8f6ae0e872d4ad324",
       "skillPath": "skills/cloudflare/SKILL.md",
-      "computedHash": "a40c5c77e4b96b0f6603a54e67bf2ff401a872366af48ff8f6ae0e872d4ad324"
+      "source": "cloudflare/skills",
+      "sourceType": "github"
+    },
+    "codify": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "b05af11e9bce41668ee07771ed83db219405f184d7ec3f46d51ef1fe1fff57f3",
+      "skillPath": "skills/upkeep/codify/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "debug": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "db2a00292034d872db2b2b0bd5b76edcf9b39428999839bca850b1c34f7fb41e",
+      "skillPath": "skills/upkeep/debug/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "delineate": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "7fe7baa9a3cf7a014720404cfbf26e21743944c7000f00003bf3742615b713d2",
+      "skillPath": "skills/workflow/delineate/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "design-workflow": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "41b5209129d4be34a78f91cf7d3210ef9e9374c4833e1572afc52f832d15ba8b",
+      "skillPath": "skills/productivity/design-workflow/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "dig-deeper": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "611b4535ff9561e76cedbd1ba36452085fe19719a103befe644323da919e77b2",
+      "skillPath": "skills/productivity/dig-deeper/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "divide-and-conquer": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "c8b5cc7309b55daf2c4ab66c5828c5bf3c60cb275eeca9e7252be49723209652",
+      "skillPath": "skills/workflow/divide-and-conquer/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
     },
     "durable-objects": {
-      "source": "cloudflare/skills",
-      "sourceType": "github",
+      "computedHash": "659669f02a6e1b37020b799be0f71e3fecc7b5111f3f406d9f844a0a21994113",
       "skillPath": "skills/durable-objects/SKILL.md",
-      "computedHash": "659669f02a6e1b37020b799be0f71e3fecc7b5111f3f406d9f844a0a21994113"
+      "source": "cloudflare/skills",
+      "sourceType": "github"
     },
     "effect-ts": {
-      "source": "effect-ts/skills",
-      "sourceType": "github",
+      "computedHash": "0e5d926566561f7fe206f5f60c1c53e21d1519fd6de8408a7e3c9934d55ad04f",
       "skillPath": "skills/effect-ts/SKILL.md",
-      "computedHash": "0e5d926566561f7fe206f5f60c1c53e21d1519fd6de8408a7e3c9934d55ad04f"
+      "source": "effect-ts/skills",
+      "sourceType": "github"
+    },
+    "engineer": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "1ccfb121892d9cd8f3c44c0354d15f029aeca444401057c9c94ef6e2489d0048",
+      "skillPath": "skills/workflow/engineer/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
     },
     "expo-data-fetching": {
-      "source": "expo/skills",
-      "sourceType": "github",
+      "computedHash": "5566b445229ee4751aca90f0f08e06af0c53aa16d2227f20e9137c264cb9bc6e",
       "skillPath": "plugins/expo/skills/expo-data-fetching/SKILL.md",
-      "computedHash": "5566b445229ee4751aca90f0f08e06af0c53aa16d2227f20e9137c264cb9bc6e"
+      "source": "expo/skills",
+      "sourceType": "github"
     },
     "expo-design-system": {
-      "source": "expo/skills",
-      "sourceType": "github",
+      "computedHash": "e2fe37e041433e6f73702cc7dd8e8f2736c5e6fa62ce32cccc630c5f4ce76309",
       "skillPath": "plugins/expo/skills/expo-design-system/SKILL.md",
-      "computedHash": "e2fe37e041433e6f73702cc7dd8e8f2736c5e6fa62ce32cccc630c5f4ce76309"
+      "source": "expo/skills",
+      "sourceType": "github"
     },
     "expo-dom": {
-      "source": "expo/skills",
-      "sourceType": "github",
+      "computedHash": "eb211170e3cd6b72c6bed26c18586a5ad6d48a45fc481f1b411682c4f7c39ae2",
       "skillPath": "plugins/expo/skills/expo-dom/SKILL.md",
-      "computedHash": "eb211170e3cd6b72c6bed26c18586a5ad6d48a45fc481f1b411682c4f7c39ae2"
+      "source": "expo/skills",
+      "sourceType": "github"
     },
     "expo-overview": {
-      "source": "expo/skills",
-      "sourceType": "github",
+      "computedHash": "06a4c16a5e14819b54fd419f2009119ffcb6f8694b067ad589255cf03f5c6671",
       "skillPath": "plugins/expo/skills/expo-overview/SKILL.md",
-      "computedHash": "06a4c16a5e14819b54fd419f2009119ffcb6f8694b067ad589255cf03f5c6671"
+      "source": "expo/skills",
+      "sourceType": "github"
     },
     "expo-router": {
-      "source": "expo/skills",
-      "sourceType": "github",
+      "computedHash": "9c3a05a145ceec25ccca5c733b9403b03c7174c60c48c017009c2c5a1a68c8cb",
       "skillPath": "plugins/expo/skills/expo-router/SKILL.md",
-      "computedHash": "9c3a05a145ceec25ccca5c733b9403b03c7174c60c48c017009c2c5a1a68c8cb"
+      "source": "expo/skills",
+      "sourceType": "github"
     },
     "expo-upgrade": {
-      "source": "expo/skills",
-      "sourceType": "github",
+      "computedHash": "e7963891b55078eec241470f30ebd45afe0d3b7f1363d62e26f5af1b32382f7e",
       "skillPath": "plugins/expo/skills/expo-upgrade/SKILL.md",
-      "computedHash": "e7963891b55078eec241470f30ebd45afe0d3b7f1363d62e26f5af1b32382f7e"
+      "source": "expo/skills",
+      "sourceType": "github"
     },
     "frontend-design": {
-      "source": "anthropics/skills",
-      "sourceType": "github",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
       "skillPath": "skills/frontend-design/SKILL.md",
-      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c"
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "graphify": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "3925b0934c2d8f1fa9d44437cd77cd57a7d97b36a4c8fb2aedb7747d56b31fcb",
+      "skillPath": "skills/shaping/graphify/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "hand-off": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "2ae06256ecf499696c93a3a2249b8d071ed0ba7ea810ff55a093ff6f51f2a2af",
+      "skillPath": "skills/productivity/hand-off/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "illustrate": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "961ae4a624328233a37380a3a315a9e97ac3cb99ed69731995204b128d0cbcdd",
+      "skillPath": "skills/productivity/illustrate/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "implement": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "b2948341aa52ac736e75619e987fd5c8ab762d165c3e21c3292784e236c38664",
+      "skillPath": "skills/workflow/implement/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "improve-codebase-architecture": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "a5033c22c851615968ca666b5b662cb7eb80661c5cc388b4d7659dc3fc24fb7b",
+      "skillPath": "skills/upkeep/improve-codebase-architecture/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "improve-environment": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "f5ba08d0e54d4aaffdffec7ac0ca8cd307e6cc8d927267bedbabab92b1378657",
+      "skillPath": "skills/upkeep/improve-environment/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "improve-skills": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "930f025ce4d8b3f81ca5a3bf29a2464c1f3ead2d282c4e02fedd30954cccbe8a",
+      "skillPath": "skills/upkeep/improve-skills/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "interview": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "97bff4288d2e6ab9654bf43ce82113e8d2c717c882b83d7e0260f1c4317c8f47",
+      "skillPath": "skills/shaping/interview/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "iterate": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "236d1dd64d484c406bff44aaaabe2e5fe9244328dfb97ab01844b9e57e7ed2b8",
+      "skillPath": "skills/workflow/iterate/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
     },
     "mcp-builder": {
-      "source": "anthropics/skills",
-      "sourceType": "github",
+      "computedHash": "5a699fa929d99d7e6b1ebe10f13bf960d9ad452b70bd0733efd5d1de9524e285",
       "skillPath": "skills/mcp-builder/SKILL.md",
-      "computedHash": "5a699fa929d99d7e6b1ebe10f13bf960d9ad452b70bd0733efd5d1de9524e285"
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "memorize": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "b15a45842d8034c13a537e5e4942aa15069b16c2fe197732e7699ab3f38bcec2",
+      "skillPath": "skills/productivity/memorize/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "monitor-ai-tooling": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "7bc5d33c3ab6526cdb27619f674e47eae07173cfbb1a206fd8c3999eb924d253",
+      "skillPath": "skills/upkeep/monitor-ai-tooling/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "optimize-process": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "48f25ddbac49ac9917189eca91384e78f791be579d335ca912df697a7966e0ec",
+      "skillPath": "skills/productivity/optimize-process/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "prioritize": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "bed9d0412464074389f5080702fbd1be60640ffde11c5d2c1d82f8968abddcf1",
+      "skillPath": "skills/shaping/prioritize/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "prototype": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "bbb4713a1a0f16a60037db1246634c47e5e108fffbbacb0647f9273662fd4baa",
+      "skillPath": "skills/shaping/prototype/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "prune": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "9420b033d2ab21f9f0a8bc23e946454011e646bfd45f809cbb0e735077113fe4",
+      "skillPath": "skills/upkeep/prune/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "publish-message": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "d860621d311c4701866faa45d5837a8bb8f6013a15c996c3d243a60afb5c302b",
+      "skillPath": "skills/productivity/publish-message/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "quality-constraints": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "45697d72f041fef3670f2bd60b7c276387ffe654d46637899632e4126848a8c3",
+      "skillPath": "skills/upkeep/quality-constraints/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "re-document": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "59643efa67c81cc0d2e0d884b1ae53b513e9bf9c5f7b72d35ee4d3df2c3cc3c5",
+      "skillPath": "skills/upkeep/re-document/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "re-explain": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "db5448247108baa37369aabcf933fe1db57e1681c1ec98dd88e787d0ce4830b6",
+      "skillPath": "skills/productivity/re-explain/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
     },
     "react-native-best-practices": {
-      "source": "callstackincubator/agent-skills",
-      "sourceType": "github",
+      "computedHash": "03a527a04426ca72763396170997a51d6d07600100a549f09915a6b4e8dc10c1",
       "skillPath": "skills/react-native-best-practices/SKILL.md",
-      "computedHash": "03a527a04426ca72763396170997a51d6d07600100a549f09915a6b4e8dc10c1"
+      "source": "callstackincubator/agent-skills",
+      "sourceType": "github"
+    },
+    "rebase": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "eb508644b535d4df16ab8bf5998f7411bb72d5fa68b2b187c663bc30aff2e256",
+      "skillPath": "skills/version-control/rebase/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "research": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "66e399acbf6bad6fe5db8161858c2fbb9a9e4aa5276e82a55869a4a36ac5ccf5",
+      "skillPath": "skills/shaping/research/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "resolve-merge-conflicts": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "9702f705bdc71d0df5a9d8b9ae7d71939ba905d3b9b6816e3b8466783ea00594",
+      "skillPath": "skills/version-control/resolve-merge-conflicts/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "review-and-refactor": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "8d25985b09e70d1d92d61fa998c38853fc0499ec67f338e9bc21ce2d83123107",
+      "skillPath": "skills/workflow/review-and-refactor/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
     },
     "security-audit": {
-      "source": "cloudflare/security-audit-skill",
-      "sourceType": "github",
+      "computedHash": "8513eb3b2c39b8d05ef4f47b32ef4d18280b93a5efb91d8df6272f7435034af5",
       "skillPath": "skills/security-audit/SKILL.md",
-      "computedHash": "8513eb3b2c39b8d05ef4f47b32ef4d18280b93a5efb91d8df6272f7435034af5"
+      "source": "cloudflare/security-audit-skill",
+      "sourceType": "github"
+    },
+    "setup": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "45d1cb9adf82707442ef4fc561113a07c4927a6661c9291f32a441dec1562bd2",
+      "skillPath": "skills/upkeep/setup/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "specify": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "e7841caf5fedffd3615fb9ad8747a61daf483f837d3463ab70f8e356b878bf07",
+      "skillPath": "skills/workflow/specify/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "swarm": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "444239c56ce34cd626893ad30e13d051a23413a33532baf17856fbcf1afa77a3",
+      "skillPath": "skills/productivity/swarm/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "sync-tree": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "e3e5edfb6a98c0865df125a1d0cd1fcff511b751be98f7c1506e3af4da8de9b3",
+      "skillPath": "skills/version-control/sync-tree/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "taskify": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "25530c09edb49ef065dceae02875fdc08cdfbbd5b7c47e82d4f4ea29a4814224",
+      "skillPath": "skills/workflow/taskify/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "teach": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "c6033e7ec3199161f1b58a0e0d04f79a2e6663cba1a44e9e46f3eb6ace9cf816",
+      "skillPath": "skills/productivity/teach/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "test-first": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "6881a5accb2b4536bd8270478bcbd6e5609a47d837c428418d386741a817bb7a",
+      "skillPath": "skills/workflow/test-first/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "triage": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "dcf501725f5105f46661c6d2b9432f48ba7dd1c1230e400bb94469c9999f2e2b",
+      "skillPath": "skills/upkeep/triage/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "unslop": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "c4bb03ea905253f2ce5f387165e1cd3a799e816173a6d2741df06d3091e600d1",
+      "skillPath": "skills/productivity/unslop/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "verify": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "8f0ee907863231215c68335c994a0a79f034eb30d256275fe2cf3a4ab35aae1d",
+      "skillPath": "skills/workflow/verify/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "walk-through": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "279c79aaf11b65102493bbc591584c0f6af581fef6493823d057c89c1e44005e",
+      "skillPath": "skills/productivity/walk-through/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "work-in-tree": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "a919707a964bbe8e0a08e219e01ed9cd729ebf8d6c140ab878ca6437f526e5a6",
+      "skillPath": "skills/version-control/work-in-tree/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
     },
     "workers-best-practices": {
-      "source": "cloudflare/skills",
-      "sourceType": "github",
+      "computedHash": "7f941bbc549454872a4c7c261bf75a1ef7aaa69666bc85cec91e97cf40c11cc6",
       "skillPath": "skills/workers-best-practices/SKILL.md",
-      "computedHash": "7f941bbc549454872a4c7c261bf75a1ef7aaa69666bc85cec91e97cf40c11cc6"
+      "source": "cloudflare/skills",
+      "sourceType": "github"
     },
     "wrangler": {
-      "source": "cloudflare/skills",
-      "sourceType": "github",
+      "computedHash": "182e370d8c26e6bcb896a57a63e6cab006b253b9278cc3515f7b9db2c4d07661",
       "skillPath": "skills/wrangler/SKILL.md",
-      "computedHash": "182e370d8c26e6bcb896a57a63e6cab006b253b9278cc3515f7b9db2c4d07661"
+      "source": "cloudflare/skills",
+      "sourceType": "github"
+    },
+    "wrap-up": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "030b9b133cd74ab6b985e014c075f9e48d8cb87112fd79b8b8d0a4521f8198c1",
+      "skillPath": "skills/workflow/wrap-up/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
+    },
+    "write-for-agents": {
+      "commit": "1669ecf0297805569edfdd1728492c9b60271472",
+      "computedHash": "467939ebeaeba3f48552a214615a23b24860dd24f73dce0527e29487886391d8",
+      "skillPath": "skills/productivity/write-for-agents/SKILL.md",
+      "source": "Dyrits/SKILLS",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

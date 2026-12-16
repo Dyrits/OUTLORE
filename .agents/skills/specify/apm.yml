@@ -1,0 +1,3 @@
+name: specify
+version: 0.2.0
+description: "Resolve the open decisions about one capability's observable behavior and synthesize its living repository specification: behavior, edge cases, acceptance, and capability requirements."

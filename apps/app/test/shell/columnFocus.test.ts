@@ -39,7 +39,6 @@ const notchIdsAfter = (state: ColumnState, quest: ColumnNotchesInput["quest"] = 
     gap: plan.gap,
     onErrandList: noop,
     onNewQuest: noop,
-    onQuestList: noop,
     onReveal: noop,
     outpost: { id: "outpost-a", name: "Outpost A" },
     quest,

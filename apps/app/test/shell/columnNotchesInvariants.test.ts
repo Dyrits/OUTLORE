@@ -34,7 +34,6 @@ describe("columnNotchesOf over every arrangement", () => {
             gap,
             onErrandList: () => {},
             onNewQuest: () => {},
-            onQuestList: () => {},
             onReveal,
             outpost: { id: "harbor", name: "Harbor" },
             quest,

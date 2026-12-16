@@ -1,0 +1,3 @@
+interface:
+  display_name: "Re-explain"
+  short_description: "Explain again, with the context I am missing"

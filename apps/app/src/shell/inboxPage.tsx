@@ -1,17 +1,17 @@
 import type { InboxRow, MissionId, ThreadId } from "@outlore/contracts";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import type { ChronicleTarget } from "../conversation/chronicleTarget";
 import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
-import { agoOf } from "../foundation/formatting";
 import { listedMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles, outlineOf, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useRealmListing, useRealms } from "../realms";
 import { Button } from "../ui/button";
-import { handCursor, isHovered } from "../ui/pointer";
-import { inboxDestinationOf, inboxLabelOf } from "./inboxRules";
+import { SettingsIcon } from "../ui/settingsIcons";
+import { InboxRowView } from "./inboxRowView";
+import { inboxDestinationOf, inboxSectionsOf, inboxSummaryOf } from "./inboxRules";
 import type { OutpostListing } from "./questTree";
 
 /** Props for the wide window's Inbox destination (task 24). */
@@ -25,25 +25,66 @@ export type InboxPageProps = {
 const useInboxStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
   const outline = outlineOf(colors, outlineWidth);
   return {
-    age: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
-    body: { flex: 1, gap: 2, minWidth: 0 },
-    content: { gap: 10, maxWidth: 720, padding: 20, width: "100%" },
-    empty: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.base, paddingVertical: 16 },
-    heading: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.xl, fontWeight: "700" },
-    label: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-    list: { gap: 6 },
-    page: { alignItems: "center", backgroundColor: colors.page, flex: 1 },
-    row: {
+    column: { alignSelf: "center", gap: 24, maxWidth: 680, width: "100%" },
+    empty: {
       ...outline,
       alignItems: "center",
       backgroundColor: colors.canvas,
       borderRadius: radii.lg,
+      gap: 8,
+      paddingHorizontal: 28,
+      paddingVertical: 40,
+    },
+    emptyHint: {
+      color: colors.textMuted,
+      fontFamily: fonts.sans,
+      fontSize: fontSizes.sm,
+      lineHeight: 18,
+      maxWidth: 360,
+      textAlign: "center",
+    },
+    emptyTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
+    errorCard: {
+      alignItems: "center",
+      backgroundColor: colors.dangerSoft,
+      borderColor: colors.dangerText,
+      borderRadius: radii.lg,
+      borderWidth: 1,
       flexDirection: "row",
       gap: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
+      justifyContent: "space-between",
+      paddingHorizontal: 16,
+      paddingVertical: 12,
     },
-    title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
+    header: {
+      alignItems: "baseline",
+      borderBottomColor: colors.border,
+      borderBottomWidth: 1,
+      flexDirection: "row",
+      gap: 12,
+      justifyContent: "space-between",
+      paddingBottom: 14,
+    },
+    heading: {
+      color: colors.text,
+      fontFamily: fonts.sans,
+      fontSize: fontSizes.title,
+      fontWeight: "600",
+      lineHeight: 28,
+    },
+    page: { backgroundColor: colors.page, flex: 1 },
+    scrollContent: { flexGrow: 1, paddingHorizontal: 28, paddingVertical: 28 },
+    section: { gap: 8 },
+    sectionCard: {
+      ...outline,
+      backgroundColor: colors.canvas,
+      borderRadius: radii.lg,
+      overflow: "hidden",
+    },
+    sectionCount: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "500" },
+    sectionHeader: { alignItems: "baseline", flexDirection: "row", gap: 8, paddingHorizontal: 2 },
+    sectionTitle: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "600" },
+    summary: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   };
 });
 
@@ -58,6 +99,8 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
   const { data: listing } = useRealmListing(client, listedMissions);
   const outpostsById = new Map((listing?.workspaces ?? []).map((outpost) => [outpost.id, outpost]));
   const rows = data?.rows ?? [];
+  const sections = inboxSectionsOf(rows);
+  const summary = inboxSummaryOf(rows);
   const now = Date.now();
 
   const openRow = (row: InboxRow) => {
@@ -78,11 +121,16 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
   };
 
   return (
-    <View style={local.page}>
-      <ScrollView contentContainerStyle={[local.content, barClearance]}>
-        <Text style={local.heading}>Inbox</Text>
+    <ScrollView contentContainerStyle={[local.scrollContent, barClearance]} style={local.page}>
+      <View style={local.column}>
+        <View style={local.header}>
+          <Text accessibilityRole="header" style={local.heading}>
+            Inbox
+          </Text>
+          {summary !== null && <Text style={local.summary}>{summary}</Text>}
+        </View>
         {error !== null && (
-          <View style={styles.inlineRow}>
+          <View style={local.errorCard}>
             <Text accessibilityRole="alert" style={styles.error}>
               {error}
             </Text>
@@ -90,40 +138,36 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
           </View>
         )}
         {data === null && error === null && <Text style={styles.muted}>Loading Inbox…</Text>}
-        {data !== null && rows.length === 0 && <Text style={local.empty}>Nothing needs you.</Text>}
-        {rows.length > 0 && (
-          <View style={local.list}>
-            {rows.map((row) => {
-              const outpostName =
-                row.outpostId === null ? "Borderlands" : (outpostsById.get(row.outpostId)?.name ?? "Outpost");
-              const label = inboxLabelOf(row);
-              return (
-                <Pressable
-                  accessibilityLabel={`${row.title}, ${label}`}
-                  accessibilityRole="button"
-                  key={`${row.kind}:${row.threadId}:${row.questionId ?? row.suggestionId ?? row.messageId ?? ""}`}
-                  onPress={() => openRow(row)}
-                  style={(state) => [
-                    local.row,
-                    handCursor,
-                    isHovered(state) && { backgroundColor: colors.controlHover },
-                  ]}
-                >
-                  <View style={local.body}>
-                    <Text numberOfLines={1} style={local.title}>
-                      {row.title}
-                    </Text>
-                    <Text numberOfLines={1} style={local.label}>
-                      {label} · {outpostName}
-                    </Text>
-                  </View>
-                  <Text style={local.age}>{agoOf(row.at, now)}</Text>
-                </Pressable>
-              );
-            })}
+        {data !== null && rows.length === 0 && (
+          <View style={local.empty}>
+            <SettingsIcon name="scroll" size={24} tint={colors.textMuted} />
+            <Text style={local.emptyTitle}>Nothing needs you.</Text>
+            <Text style={local.emptyHint}>What needs you and unread messages in this Realm appear here.</Text>
           </View>
         )}
-      </ScrollView>
-    </View>
+        {sections.map((section) => (
+          <View key={section.kind} style={local.section}>
+            <View style={local.sectionHeader}>
+              <Text style={local.sectionTitle}>{section.title}</Text>
+              <Text style={local.sectionCount}>{section.rows.length}</Text>
+            </View>
+            <View style={local.sectionCard}>
+              {section.rows.map((row, index) => (
+                <InboxRowView
+                  isFirst={index === 0}
+                  key={`${row.kind}:${row.threadId}:${row.questionId ?? row.suggestionId ?? row.messageId ?? ""}`}
+                  now={now}
+                  onPress={() => openRow(row)}
+                  outpostName={
+                    row.outpostId === null ? "Borderlands" : (outpostsById.get(row.outpostId)?.name ?? "Outpost")
+                  }
+                  row={row}
+                />
+              ))}
+            </View>
+          </View>
+        ))}
+      </View>
+    </ScrollView>
   );
 }

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { ColumnHostProps } from "../../src/shell/columns";
 import {
   errandNeedsOwnerOf,
+  isQuestButtonShownOf,
   missionNeedsOwnerOf,
   mountedColumnsOf,
   shownThreadIdsOf,
@@ -76,6 +77,15 @@ describe("which columns mount and which conversations show", () => {
     ]);
     expect(shownThreadIdsOf(shown, { errandThreadId: errandThread, questThreadId: null })).toEqual([errandThread]);
     expect(shownThreadIdsOf(["channel"], { errandThreadId: errandThread, questThreadId: questThread })).toEqual([]);
+  });
+});
+
+describe("deciding the channel head's quest button", () => {
+  it("shows the button unless the Quests notch stands for it", () => {
+    expect(isQuestButtonShownOf(["channel"])).toBe(false);
+    expect(isQuestButtonShownOf(["channel", "quest"])).toBe(true);
+    // The errand panel is the last column, so the channel's edge carries no notch.
+    expect(isQuestButtonShownOf(["channel", "errand"])).toBe(true);
   });
 });
 

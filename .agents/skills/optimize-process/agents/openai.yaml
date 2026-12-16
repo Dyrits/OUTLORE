@@ -1,0 +1,3 @@
+interface:
+  display_name: "Optimize Process"
+  short_description: "Estimate what a process change would save"

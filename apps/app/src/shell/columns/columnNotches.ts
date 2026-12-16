@@ -24,8 +24,6 @@ export type ColumnNotchesInput = {
   readonly onErrandList: () => void;
   /** Starts a quest and opens it. */
   readonly onNewQuest: () => void;
-  /** Opens the Outpost's quest list. */
-  readonly onQuestList: () => void;
   /** Brings an away column back. */
   readonly onReveal: (kind: ColumnKind) => void;
   /** The Outpost of the channel: the Borderlands when it has no id. */
@@ -60,7 +58,7 @@ const noNotches: ColumnNotches = { isStraddling: false, left: [], paddingLeft: 0
  * it on its left, each bringing its column back, and on the last shown column what hangs from it.
  */
 export function columnNotchesOf(input: ColumnNotchesInput): (kind: ColumnKind) => ColumnNotches {
-  const { away, errands, gap, onErrandList, onNewQuest, onQuestList, onReveal, outpost, quest, quests, shown } = input;
+  const { away, errands, gap, onErrandList, onNewQuest, onReveal, outpost, quest, quests, shown } = input;
   // The notch an away column leaves on the next shown column. The errand column is the last one, so it never leaves one.
   const notchOf = {
     channel: {
@@ -105,7 +103,7 @@ export function columnNotchesOf(input: ColumnNotchesInput): (kind: ColumnKind) =
   /** What hangs from the last shown column: the channel's quests, or an open quest's errands. */
   const rightOf = (kind: ColumnKind): ReadonlyArray<NotchPart> => {
     const parts = {
-      channel: () => childPartsOf("quest", childStatusOf(quests), onNewQuest, onQuestList),
+      channel: () => childPartsOf("quest", childStatusOf(quests), onNewQuest, () => onReveal("quest")),
       errand: () => [],
       quest: () => (quest === null ? [] : childPartsOf("errand", childStatusOf(errands), null, onErrandList)),
     } satisfies Record<ColumnKind, () => ReadonlyArray<NotchPart>>;

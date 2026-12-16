@@ -30,7 +30,6 @@ const channelNotchesOf = (quests: ReadonlyArray<{ readonly state: MissionState }
     gap: 0,
     onErrandList: () => {},
     onNewQuest: () => {},
-    onQuestList: () => {},
     onReveal: () => {},
     outpost: { id: "outpost-a", name: "Outpost A" },
     quest: null,

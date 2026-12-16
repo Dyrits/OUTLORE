@@ -72,8 +72,6 @@ export type ColumnGestures = {
   readonly onFoldErrand: (() => void) | undefined;
   /** Folds the quest column; undefined while the host offers no Fold. */
   readonly onFoldQuest: (() => void) | undefined;
-  /** Opens the Outpost's quest list from its notch. */
-  readonly onQuestList: () => void;
   /** Brings an away column back, which its own notch makes. */
   readonly onReveal: (kind: ColumnKind) => void;
   /** Ends the Expand of the errand column; undefined while it is not expanded. */
@@ -182,15 +180,7 @@ export function useColumnGestures({
   const onShrinkQuest = columns.expanded === "quest" ? shrinkColumns : void 0;
   const onShrinkErrand = columns.expanded === "errand" ? shrinkColumns : void 0;
 
-  // The list notches bring their panel back on its list: the quest panel's list, and the errand panel's with no errand.
-  const onQuestList = useCallback(
-    () =>
-      gesture({ target: { column: "quest", focus: startFocus } }, () => {
-        setColumns((state) => revealedColumn(state, "quest"));
-        setQuestListShown(true);
-      }),
-    [gesture, setColumns, setQuestListShown],
-  );
+  // The Errands notch brings the errand panel back on its list; the Quests notch reveals the quest panel as it was left.
   const onErrandList = useCallback(
     () =>
       gesture({ target: { column: "errand", focus: startFocus } }, () => {
@@ -231,7 +221,6 @@ export function useColumnGestures({
     onExpandQuest,
     onFoldErrand,
     onFoldQuest,
-    onQuestList,
     onReveal,
     onShrinkErrand,
     onShrinkQuest,

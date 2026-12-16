@@ -1,0 +1,3 @@
+name: graphify
+version: 0.2.0
+description: "Build and work through a shared decision graph for an effort too large for one session."

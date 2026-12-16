@@ -122,6 +122,22 @@ describe("rendering CrestPill", () => {
     );
   });
 
+  it("highlights only the active Realm's Crest icon", () => {
+    const markup = renderThemed(
+      createElement(CrestPill, {
+        activeKey: "local/iskios",
+        onSelectRealm: () => {},
+        realms: sampleRealms,
+        style: "Icons",
+      }),
+    );
+    const openingTagOf = (name: string): string =>
+      markup.match(new RegExp(`<[a-z]+[^>]*aria-label="${name}"[^>]*>`))?.[0] ?? "";
+    expect(openingTagOf("Iskios")).toContain("r-backgroundColor-");
+    expect(openingTagOf("Work")).toContain('aria-label="Work"');
+    expect(openingTagOf("Work")).not.toContain("r-backgroundColor-");
+  });
+
   it("renders Realms as dots with active filled, inactive outlined, unreachable dimmed and marked, and hover handlers", () => {
     const markup = renderThemed(
       createElement(CrestPill, {

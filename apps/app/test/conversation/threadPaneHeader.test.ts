@@ -1,12 +1,4 @@
-import {
-  type MissionDetail,
-  MissionId,
-  type MissionSummary,
-  ThreadId,
-  type ThreadSummary,
-  type ThreadView,
-  WorkspaceId,
-} from "@outlore/contracts";
+import { type MissionDetail, MissionId, ThreadId, type ThreadSummary, type ThreadView } from "@outlore/contracts";
 import type { OpenTransport } from "@outlore/controller";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -15,9 +7,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ThreadPaneHeader } from "../../src/conversation/threadPaneHeader";
 import { ServiceClient } from "../../src/foundation/client";
 import { ThemeProvider } from "../../src/foundation/theme";
+import { missionSummaryOf } from "../fixtures/missionSummary";
 
 const noop = () => {};
-const zeroTokens = { cacheCreation: 0, cacheRead: 0, input: 0, output: 0 };
 const noExchange = { owner: null, reply: null };
 
 let fakeClient: ServiceClient;
@@ -37,27 +29,7 @@ afterAll(() => {
 const detailOf = (title: string): MissionDetail => {
   const missionId = MissionId.make("quest-1");
   const topThreadId = ThreadId.make("thread-1");
-  const mission: MissionSummary = {
-    budget: { limits: { cost: null, tokens: null }, spent: { cost: 0, tokens: 0 } },
-    consumption: { earlierTurns: 0, estimated: 0, reported: 0, tokens: zeroTokens, turns: 1, unpricedTurns: 0 },
-    harness: "claude",
-    id: missionId,
-    isEmpty: false,
-    isTitleByUser: true,
-    lastActivityAt: 1_000,
-    lastExchange: noExchange,
-    model: "default",
-    prompt: null,
-    ritual: null,
-    runningCount: 0,
-    state: "Resting",
-    threadCount: 1,
-    title,
-    topThreadId,
-    usage: zeroTokens,
-    workspaceId: WorkspaceId.make("outpost-a"),
-    workspaceName: "Outpost A",
-  };
+  const mission = missionSummaryOf(missionId, "outpost-a", { title, topThreadId });
   const thread: ThreadView = {
     accountId: null,
     accountLabel: "",
@@ -120,7 +92,7 @@ const rowClassNameOf = (): string => {
   return match?.[1] ?? "";
 };
 
-describe("thread pane header title row", () => {
+describe("drawing the thread pane header's title row", () => {
   it("places a leading back button on the left of the title in a horizontal row", () => {
     const markup = renderToStaticMarkup(
       createElement(

@@ -20,7 +20,7 @@ export type SidebarProps = {
   readonly width: DimensionValue;
   /** Opens the page that lists all of an Outpost's quests, or the Borderlands' with null. */
   readonly onOpenChannel: (listing: OutpostListing | null) => void;
-  /** Opens the host's global Chronicler conversation, from the Workshop menu (task 25). */
+  /** Opens the host's global Chronicler conversation, from the bar's Chronicler button (task 25). */
   readonly onOpenChronicler: () => void;
   /** Opens the Realm's Inbox page (task 24). */
   readonly onOpenInbox: () => void;

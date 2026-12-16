@@ -271,6 +271,8 @@ describe("rendering the quest column's list", () => {
     const { client } = await connectColumnHost(world);
     await prime(client, [listedMissions]);
     const markup = columnMarkupOf(client);
+    // The card leads with the quest's own mark, so it needs no plus before its words.
+    expect(markup).not.toContain("+ New quest");
     for (const expected of ['aria-label="Resting, 1"', 'aria-label="Fulfilled, 1"', "Quest calm", "New quest"]) {
       expect(markup).toContain(expected);
     }

@@ -1,5 +1,6 @@
 import type { InboxRow, InboxRowKind, MissionId, ThreadId, WorkspaceId } from "@outlore/contracts";
 import type { ChronicleTarget } from "../conversation/chronicleTarget";
+import { countedOf } from "../foundation/countLabels";
 
 const staticLabels = {
   BudgetHold: "Budget reached",
@@ -30,6 +31,61 @@ export type InboxDestination =
       readonly target: ChronicleTarget | null;
       readonly threadId: ThreadId;
     };
+
+/** The visual urgency tone of an Inbox row: danger for failures, warning for what waits on an answer or a hold. */
+export type InboxTone = "accent" | "danger" | "warning";
+
+const rowTones = {
+  BudgetHold: "warning",
+  ChatterHold: "warning",
+  Failure: "danger",
+  MissingFolder: "danger",
+  Question: "warning",
+  Suggestion: "warning",
+  Unread: "accent",
+} as const satisfies Record<InboxRowKind, InboxTone>;
+
+/** Returns the semantic tone for an Inbox row kind. */
+export const inboxToneOf = (kind: InboxRowKind): InboxTone => rowTones[kind];
+
+/** A titled group of Inbox rows: what needs the owner apart from unread messages. */
+export type InboxSection<Row> = {
+  readonly kind: "attention" | "unread";
+  readonly rows: ReadonlyArray<Row>;
+  readonly title: string;
+};
+
+/** Splits Inbox rows into Needs you and Unread sections, preserving each group's order and omitting empty groups. */
+export const inboxSectionsOf = <Row extends Pick<InboxRow, "kind">>(
+  rows: ReadonlyArray<Row>,
+): ReadonlyArray<InboxSection<Row>> => {
+  const sections: ReadonlyArray<InboxSection<Row>> = [
+    { kind: "attention", rows: rows.filter((row) => row.kind !== "Unread"), title: "Needs you" },
+    { kind: "unread", rows: rows.filter((row) => row.kind === "Unread"), title: "Unread" },
+  ];
+  return sections.filter((section) => section.rows.length > 0);
+};
+
+/** Returns the quiet context line beneath an Inbox row's title without repeating a channel's own name. */
+export const inboxSubtitleOf = (row: Pick<InboxRow, "targetKind">, outpostName: string): string => {
+  const subtitles = {
+    Channel: "Channel",
+    Errand: `Errand in ${outpostName}`,
+    Quest: outpostName,
+  } satisfies Record<InboxRow["targetKind"], string>;
+  return subtitles[row.targetKind];
+};
+
+const summaryOfSection = {
+  attention: (count: number) => `${count} ${count === 1 ? "needs" : "need"} you`,
+  unread: (count: number) => countedOf(count, "unread conversation"),
+} satisfies Record<InboxSection<InboxRow>["kind"], (count: number) => string>;
+
+/** Summarizes the Inbox in plain words for its header, or null when nothing is in it. */
+export const inboxSummaryOf = (rows: ReadonlyArray<Pick<InboxRow, "kind">>): string | null => {
+  const parts = inboxSectionsOf(rows).map((section) => summaryOfSection[section.kind](section.rows.length));
+  return parts.length === 0 ? null : parts.join(", ");
+};
 
 /**
  * Resolves where clicking an Inbox row goes directly from its `targetKind` (channel, quest, or errand),

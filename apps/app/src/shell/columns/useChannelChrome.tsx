@@ -13,11 +13,8 @@ export type ChannelChromeInput = {
   readonly isErrandUrgent: boolean;
   /** Whether two or more columns show, which the Fold and Expand buttons need. */
   readonly isFoldShown: boolean;
-  /**
-   * Whether the channel is the last column shown, so that its right edge carries the Quests notch. While that notch
-   * stands and the quest column is away, the notch alone leads back: the head shows no second button with the same mark.
-   */
-  readonly isLastShown: boolean;
+  /** Whether the head draws the quest button, which the Quests notch stands for otherwise. */
+  readonly isQuestButtonShown: boolean;
   readonly isQuestShown: boolean;
   /** Whether the open quest itself needs the owner. */
   readonly isQuestUrgent: boolean;
@@ -37,13 +34,12 @@ export function useChannelChrome(input: ChannelChromeInput): ReactNode {
     isChannelExpanded,
     isErrandUrgent,
     isFoldShown,
-    isLastShown,
+    isQuestButtonShown,
     isQuestShown,
     isQuestUrgent,
     shrinkColumns,
     toggleQuestPanel,
   } = input;
-  const isQuestButtonShown = isQuestShown || !isLastShown;
   return useMemo(
     () => (
       <>

@@ -1,0 +1,3 @@
+name: codify
+version: 0.2.0
+description: "Define the project's code conventions by drafting candidate rules from how the code is already written and confirming each with the user and its reason, or audit an existing conventions file."

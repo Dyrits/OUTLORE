@@ -1,0 +1,3 @@
+name: divide-and-conquer
+version: 0.2.0
+description: "Implement an authorized task graph in parallel: route each task to the least expensive capable agent, build on one integration branch, then review once."

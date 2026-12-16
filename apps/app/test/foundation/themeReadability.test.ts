@@ -8,7 +8,7 @@ import type { Palette } from "../../src/foundation/palettes";
 import { themeGallery } from "../../src/foundation/themeGallery";
 
 // Realm workspaces, acceptance 12: for every ready-made theme and Look, each text color reaches 4.5:1 on its surfaces and
-// each icon, control border and Crest ring 3:1.
+// each icon and control border 3:1.
 
 const schemes: ReadonlyArray<ColorScheme> = ["dark", "light"];
 const floors: ReadonlyArray<AccessibilityFloors> = [{ increasedContrast: false }, { increasedContrast: true }];

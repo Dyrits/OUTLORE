@@ -65,7 +65,8 @@ function BarButton({
   onPress,
 }: {
   hasDot?: boolean;
-  icon: SettingsIconName;
+  /** The button's mark; without one it shows the plus of New Realm. */
+  icon?: SettingsIconName | undefined;
   isActive?: boolean;
   label: string;
   onPress: () => void;
@@ -85,7 +86,11 @@ function BarButton({
         !isActive && isHovered(state) && { backgroundColor: colors.controlHover },
       ]}
     >
-      <SettingsIcon name={icon} size={16} tint={colors.textSecondary} />
+      {icon === undefined ? (
+        <Text style={local.addLabel}>+</Text>
+      ) : (
+        <SettingsIcon name={icon} size={16} tint={colors.textSecondary} />
+      )}
       {hasDot && <View style={local.dot} />}
     </Pressable>
   );
@@ -94,7 +99,7 @@ function BarButton({
 /**
  * One flat bottom bar for the wide sidebar (task 26): the Workshop, Chronicler and Lore, each with an icon of its own,
  * the Realm Crests, the Archive button, and New Realm (+), all on one baseline with equal gaps. The sidebar's toggle
- * stands once, at the window's top left.
+ * is not here: a docked sidebar has the handle on its edge, and otherwise the top bar holds it.
  */
 export function BottomBar({
   crests,
@@ -106,7 +111,6 @@ export function BottomBar({
   onOpenLore,
   onOpenWorkshop,
 }: BottomBarProps) {
-  const { colors } = useTheme();
   const local = useBottomBarStyles();
   return (
     <View style={local.bar}>
@@ -115,17 +119,7 @@ export function BottomBar({
       <BarButton icon="gem" label="Lore" onPress={onOpenLore} />
       <View style={local.crests}>{crests}</View>
       <BarButton icon="hourglass" label="Archive and history" onPress={onOpenArchive} />
-      {onAddRealm !== undefined && (
-        <Pressable
-          {...tooltipOf("New Realm")}
-          accessibilityLabel="New Realm"
-          accessibilityRole="button"
-          onPress={onAddRealm}
-          style={(state) => [local.button, handCursor, isHovered(state) && { backgroundColor: colors.controlHover }]}
-        >
-          <Text style={local.addLabel}>+</Text>
-        </Pressable>
-      )}
+      {onAddRealm !== undefined && <BarButton label="New Realm" onPress={onAddRealm} />}
     </View>
   );
 }

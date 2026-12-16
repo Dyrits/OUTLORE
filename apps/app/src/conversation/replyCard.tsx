@@ -4,6 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { stateLabels, useTheme } from "../foundation/theme";
 import { ChipIcon } from "../ui/chips";
 import { isHovered } from "../ui/pointer";
+import { NewQuestIcon } from "../ui/questIcons";
 import { oneLineOf, shortenedTitleOf } from "./replyLineLabels";
 import { useReplyLineStyles } from "./replyLineStyles";
 
@@ -43,6 +44,17 @@ export function NewReplyCard({
       </View>
     </Pressable>
   );
+}
+
+/** The New quest card at the head of a list of quests, the same wherever a quest is started by hand. */
+export function NewQuestCard({
+  isStarting,
+  onStart,
+}: {
+  isStarting: boolean;
+  onStart: () => Promise<unknown> | unknown;
+}) {
+  return <NewReplyCard Icon={NewQuestIcon} isDisabled={isStarting} label="New quest" onPress={() => void onStart()} />;
 }
 
 /**

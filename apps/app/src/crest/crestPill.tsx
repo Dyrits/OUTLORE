@@ -84,7 +84,9 @@ const useStyles = makeThemedStyles((colors, { fonts, radii }) => ({
     position: "absolute",
   },
   hoverText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  iconButton: { alignItems: "center", borderRadius: radii.pill, justifyContent: "center", padding: 1 },
+  iconButton: { alignItems: "center", borderRadius: radii.pill, justifyContent: "center", padding: 3 },
+  // The Crest keeps its own colors and no ring, so the Realm in use stands on a soft highlight.
+  iconButtonActive: { backgroundColor: colors.controlActive },
   pill: {
     alignItems: "center",
     backgroundColor: colors.surface,
@@ -150,7 +152,11 @@ export function CrestPill({ activeKey, isFlat = false, onAddRealm, onSelectRealm
               onHoverIn={() => setHoveredLabel(label)}
               onHoverOut={() => setHoveredLabel((current) => (current === label ? null : current))}
               onPress={() => onSelectRealm(realm.key)}
-              style={[displayStyle === "Dots" ? styles.dotButton : styles.iconButton, styles.target]}
+              style={[
+                displayStyle === "Dots" ? styles.dotButton : styles.iconButton,
+                displayStyle === "Icons" && isActive && styles.iconButtonActive,
+                styles.target,
+              ]}
             >
               {displayStyle === "Dots" ? (
                 <View

@@ -55,6 +55,14 @@ export function missionNeedsOwnerOf(state: MissionState): boolean {
   return state === "Attention" || state === "Failed";
 }
 
+/**
+ * Whether the channel's head draws its quest button. While the channel is the last column shown and the quest column is
+ * away, the Quests notch on its right edge carries the same mark and leads back, so the head draws no second one.
+ */
+export function isQuestButtonShownOf(shown: ReadonlyArray<ColumnKind>): boolean {
+  return shown.includes("quest") || shown.at(-1) !== "channel";
+}
+
 /** Which columns mount: the ones on, except one the window has never shown, which waits until it has room for it. */
 export function mountedColumnsOf(
   state: ColumnState,

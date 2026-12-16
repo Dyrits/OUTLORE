@@ -9,7 +9,7 @@ import { ChannelPane, QuestStartFailure } from "../channelPane";
 import { ColumnResizers, EqualWidthsBar } from "./columnEdges";
 import { notchIdsOf } from "./columnFocus";
 import type { ColumnHostProps } from "./columnHostProps";
-import { shownThreadIdsOf } from "./columnHostRules";
+import { isQuestButtonShownOf, shownThreadIdsOf } from "./columnHostRules";
 import { columnNotchesOf } from "./columnNotches";
 import type { ColumnKind } from "./columnPlan";
 import { ColumnSlot } from "./columnSlot";
@@ -81,7 +81,6 @@ export const ColumnHost = memo(function ColumnHost({
     onExpandQuest,
     onFoldErrand,
     onFoldQuest,
-    onQuestList,
     onReveal,
     onShrinkErrand,
     onShrinkQuest,
@@ -145,7 +144,6 @@ export const ColumnHost = memo(function ColumnHost({
     gap: plan.gap,
     onErrandList,
     onNewQuest: () => void quest.startQuest(),
-    onQuestList,
     onReveal,
     outpost: channel,
     quest: columnQuest,
@@ -158,7 +156,7 @@ export const ColumnHost = memo(function ColumnHost({
     isChannelExpanded: columns.expanded === "channel",
     isErrandUrgent,
     isFoldShown,
-    isLastShown: shownKinds.at(-1) === "channel",
+    isQuestButtonShown: isQuestButtonShownOf(shownKinds),
     isQuestShown,
     isQuestUrgent,
     shrinkColumns,

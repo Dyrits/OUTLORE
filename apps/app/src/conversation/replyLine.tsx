@@ -11,7 +11,7 @@ import { ReplyCard } from "./replyCard";
 
 // The cards and lines of the quests and errands a conversation hangs from messages (conversation panes). The shell
 // imports them from here, so the creation card is passed on from its own file.
-export { NewReplyCard } from "./replyCard";
+export { NewQuestCard, NewReplyCard } from "./replyCard";
 
 /** The threads open as panes beside the one drawing, so a reply line can show that its errand is already open. */
 export const OpenPanes = createContext<ReadonlySet<ThreadId>>(new Set());

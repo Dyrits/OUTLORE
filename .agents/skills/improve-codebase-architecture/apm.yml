@@ -1,0 +1,3 @@
+name: improve-codebase-architecture
+version: 0.2.0
+description: "Scan a codebase for deepening opportunities, present them as a visual HTML report, then interview through the chosen one."

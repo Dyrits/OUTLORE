@@ -1,0 +1,3 @@
+interface:
+  display_name: "Quality Constraints"
+  short_description: "Record quality criteria and audit weakened gates"

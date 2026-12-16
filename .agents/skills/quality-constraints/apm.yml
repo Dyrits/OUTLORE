@@ -1,0 +1,3 @@
+name: quality-constraints
+version: 0.2.0
+description: "Record testable quality criteria and audit changes that may weaken them."

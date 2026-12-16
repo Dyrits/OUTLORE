@@ -1,0 +1,3 @@
+interface:
+  display_name: "Work in Tree"
+  short_description: "Work in an isolated checkout without changing the original"

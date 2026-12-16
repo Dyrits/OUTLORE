@@ -1,23 +1,21 @@
 import { MissionId, type ThreadId, type WorkspaceId } from "@outlore/contracts";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
 import { paneGutter } from "../../conversation/paneTabs";
 import { PaneThread } from "../../conversation/paneThread";
 import type { QuestTabMemory } from "../../conversation/questTabMemory";
-import { NewReplyCard } from "../../conversation/replyCard";
+import { NewQuestCard } from "../../conversation/replyCard";
 import { messageOf, type ServiceClient } from "../../foundation/client";
 import { archivedMissions, listedMissions } from "../../foundation/queries";
 import { useStyles } from "../../foundation/styles";
-import { makeThemedStyles, useTheme } from "../../foundation/theme";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
 import { useChannelListing } from "../../realms";
 import { ClosePaneButton, ExpandPaneButton, FoldPaneButton, ShrinkPaneButton } from "../../ui/questHeaderButtons";
-import { NewQuestIcon } from "../../ui/questIcons";
 import { PanelList } from "../panelList";
 import { useStatusChoices } from "../panelList/statusChoices";
 import { useStartQuest } from "../useStartQuest";
-import { backIdOf, columnFocusIdsOf, expandIdOf, type FocusRequest, focusPlaceOf, shrinkIdOf } from "./columnFocus";
+import { columnFocusIdsOf, expandIdOf, type FocusRequest, focusPlaceOf, shrinkIdOf } from "./columnFocus";
+import { QuestBackButton } from "./questBackButton";
 import { isQuestGone, questRowsOf } from "./questColumnRows";
 import { useColumnFocusTarget } from "./useColumnFocus";
 
@@ -132,7 +130,7 @@ export function QuestColumn({
       return (
         <View style={local.column}>
           <View style={local.head}>
-            <BackButton label="Back to the quest list" onPress={onBack} />
+            <QuestBackButton onPress={onBack} />
             {buttons}
           </View>
           {openError !== null && (
@@ -168,7 +166,7 @@ export function QuestColumn({
           client={client}
           isErrandsTabShown={false}
           key={outpostId ?? "borderlands"}
-          leading={<BackButton label="Back to the quest list" onPress={onBack} />}
+          leading={<QuestBackButton onPress={onBack} />}
           missionId={questId}
           onOpenMission={onOpenMission}
           onOpenThread={onOpenThread}
@@ -186,12 +184,7 @@ export function QuestColumn({
           <View>
             <View style={local.head}>
               <View style={local.grow}>
-                <NewReplyCard
-                  Icon={NewQuestIcon}
-                  isDisabled={isStarting}
-                  label="New quest"
-                  onPress={() => void start()}
-                />
+                <NewQuestCard isStarting={isStarting} onStart={start} />
               </View>
               {buttons}
             </View>
@@ -241,35 +234,6 @@ function ColumnButtons({
   );
 }
 
-/** The back arrow at the head of an open quest's title, which returns to the list. */
-function BackButton({ label, onPress }: { label: string; onPress: () => void }) {
-  const { colors } = useTheme();
-  const themed = useBackStyles();
-  return (
-    <Pressable
-      accessibilityLabel={label}
-      accessibilityRole="button"
-      hitSlop={6}
-      nativeID={backIdOf("quest")}
-      onPress={onPress}
-      style={({ pressed }) => [themed.control, pressed && themed.controlPressed]}
-    >
-      <Svg
-        fill="none"
-        height={20}
-        stroke={colors.textSecondary}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        viewBox="0 0 24 24"
-        width={20}
-      >
-        <Path d="M15 6l-6 6 6 6" />
-      </Svg>
-    </Pressable>
-  );
-}
-
 const local = StyleSheet.create({
   archived: { alignItems: "center", flexDirection: "row", gap: 8, paddingHorizontal: paneGutter, paddingTop: 12 },
   buttons: { alignItems: "center", flexDirection: "row", gap: 4 },
@@ -277,8 +241,3 @@ const local = StyleSheet.create({
   grow: { flex: 1 },
   head: { alignItems: "center", flexDirection: "row", gap: 8, paddingBottom: 8 },
 });
-
-const useBackStyles = makeThemedStyles((colors, { radii }) => ({
-  control: { alignItems: "center", borderRadius: radii.sm, height: 28, justifyContent: "center", width: 28 },
-  controlPressed: { backgroundColor: colors.controlHover },
-}));

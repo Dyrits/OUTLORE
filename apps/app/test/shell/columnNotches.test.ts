@@ -12,7 +12,6 @@ const inputWith = (changes: Partial<ColumnNotchesInput> = {}): ColumnNotchesInpu
   gap: 0,
   onErrandList: vi.fn(),
   onNewQuest: vi.fn(),
-  onQuestList: vi.fn(),
   onReveal: vi.fn(),
   outpost: { id: "harbor", name: "Harbor" },
   quest: openQuest,
@@ -152,13 +151,10 @@ describe("columnNotchesOf on the left edge", () => {
 });
 
 describe("columnNotchesOf on the right edge", () => {
-  it("puts New quest and Quests on the channel when the quest column is away, each calling its own function", () => {
+  it("has the Quests notch reveal the quest column as it was left, apart from New quest", () => {
     const onNewQuest = vi.fn();
-    const onQuestList = vi.fn();
     const onReveal = vi.fn();
-    const notchesOf = columnNotchesOf(
-      inputWith({ away: ["quest"], onNewQuest, onQuestList, onReveal, shown: ["channel"] }),
-    );
+    const notchesOf = columnNotchesOf(inputWith({ away: ["quest"], onNewQuest, onReveal, shown: ["channel"] }));
     const channel = notchesOf("channel");
     expect(channel.right.map((part) => [part.id, part.title])).toEqual([
       ["new:quest", "New quest"],
@@ -168,8 +164,7 @@ describe("columnNotchesOf on the right edge", () => {
     channel.right[0].onReveal();
     channel.right[1].onReveal();
     expect(onNewQuest).toHaveBeenCalledExactlyOnceWith();
-    expect(onQuestList).toHaveBeenCalledExactlyOnceWith();
-    expect(onReveal).not.toHaveBeenCalled();
+    expect(onReveal).toHaveBeenCalledExactlyOnceWith("quest");
   });
 
   it("puts only Errands on an open quest when the errand column is away", () => {
