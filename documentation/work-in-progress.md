@@ -2,12 +2,12 @@
 
 ## Quest toolbar, Chronicler screen, Lore list and Inbox mailbox (0.4.2-Experimental) · 2026-12-16 · Built and tested; not seen on a live app
 
-CHG-1026 to CHG-1030 on `iterate/quest-panel-toolbar`: the top bar loses its errands button, the quest list's search row ends with a filter and a sword-plus New quest icon, the Chronicler screen and its sidebar button are gone, the Lore list is compact rows that open on a press, and the Inbox is a list with a preview you can reply in from 1000 px ([proof](verification/2026-12-16-quest-toolbar-lore-inbox.md), overall not proven). App, contracts, controller, channel and relay tests pass (355 files); the service tests could not run in the cloud container.
+CHG-1026 to CHG-1031 on `iterate/quest-panel-toolbar`: the top bar loses its errands button, the quest list's search row ends with a filter and a sword-plus New quest icon, the Chronicler screen and its sidebar button are gone, the Lore list is compact rows that open on a press, and the Inbox is a list with a preview you can reply in from 1000 px ([proof](verification/2026-12-16-quest-toolbar-lore-inbox.md), overall not proven). App, contracts, controller, channel and relay tests pass (355 files); the service tests could not run in the cloud container.
 For the owner:
 
 1. Look at all four on a running window, in a few themes, wide and narrow; reply from the Inbox preview.
 2. Decide what else the Chronicler removal covers: the channel conversations and the service's global thread are kept.
-3. The release-stamp fix on `fix/desktop-screens-release-stamp` is not in this branch: its uncommitted files were out of reach of the cloud session.
+3. The release-stamp fix (CHG-1031, handed over as a patch by another thread) is in the branch; its workflow is not run on a tag yet.
 
 ## Pull request 49 follow-up and the Inbox sections (0.4.1-Experimental) · 2026-12-16 · Built, reviewed and tested; released at the owner's request without a live check
 

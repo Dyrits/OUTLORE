@@ -62,7 +62,7 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
-- To resume the quest toolbar, the removed Chronicler screen, the Lore list and the Inbox mailbox (CHG-1026 to 1030 on `iterate/quest-panel-toolbar`; the owner's live check and the Chronicler question remain), read the [current handoff](.agents/handoffs/2026-12-16-1115-quest-toolbar-lore-inbox.md). Handoffs are shared and committed.
+- To resume the quest toolbar, the removed Chronicler screen, the Lore list and the Inbox mailbox (CHG-1026 to 1031 on `iterate/quest-panel-toolbar`; the owner's live check and the Chronicler question remain), read the [current handoff](.agents/handoffs/2026-12-16-1130-quest-toolbar-lore-inbox.md). Handoffs are shared and committed.
 
 - To resume the Realm workspaces revision (closed as 0.4.0-Experimental on `claude/close-realm-revision`: every acceptance line has a verdict and the breaking changes are listed; the owner's live checks, the republish of the 0.3.0-Experimental tag and the 0.4.0-Experimental tag remain), read the [current handoff](.agents/handoffs/2026-12-15-0756-realm-revision-closed.md). Handoffs are shared and committed.
 
