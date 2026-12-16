@@ -97,3 +97,19 @@ export const inboxDestinationOf = (row: InboxRow): InboxDestination => {
   if (row.targetKind === "Quest") return { kind: "quest", missionId: row.missionId, target };
   return { kind: "errand", missionId: row.missionId, target, threadId: row.threadId };
 };
+
+/** What one Inbox row is called in a list and a selection: its kind, its thread, and the one thing it asks or reports. */
+export const inboxRowKeyOf = (row: Pick<InboxRow, "kind" | "messageId" | "questionId" | "suggestionId" | "threadId">) =>
+  `${row.kind}:${row.threadId}:${row.questionId ?? row.suggestionId ?? row.messageId ?? ""}`;
+
+/** The selected row, or null when nothing is selected or the row left the Inbox (answered, or read). */
+export const selectedInboxRowOf = <Row extends Parameters<typeof inboxRowKeyOf>[0]>(
+  rows: ReadonlyArray<Row>,
+  key: string | null,
+): Row | null => (key === null ? null : (rows.find((row) => inboxRowKeyOf(row) === key) ?? null));
+
+/** The window width from which the Inbox is a mailbox: room for the list and a conversation beside it. */
+const mailboxMinWidth = 1000;
+
+/** Whether the window is wide enough to draw the Inbox as a list with a preview beside it. */
+export const isMailboxWidth = (windowWidth: number): boolean => windowWidth >= mailboxMinWidth;

@@ -3,11 +3,14 @@ import { describe, expect, it } from "vitest";
 import {
   inboxDestinationOf,
   inboxLabelOf,
+  inboxRowKeyOf,
   inboxSectionsOf,
   inboxSubtitleOf,
   inboxSummaryOf,
   inboxTargetOf,
   inboxToneOf,
+  isMailboxWidth,
+  selectedInboxRowOf,
 } from "../../src/shell/inboxRules";
 
 describe("Inbox labels and navigation targets", () => {
@@ -148,5 +151,43 @@ describe("grouping and describing Inbox rows", () => {
 
   it("gives the header no count while the Inbox is empty", () => {
     expect(inboxSummaryOf([])).toBeNull();
+  });
+});
+
+const rowOf = (overrides: Partial<InboxRow> = {}): InboxRow => ({
+  at: 100,
+  count: 1,
+  kind: "Question",
+  messageId: null,
+  missionId: MissionId.make("m1"),
+  outpostId: null,
+  questionId: QuestionId.make("q1"),
+  suggestionId: null,
+  targetKind: "Quest",
+  threadId: ThreadId.make("t1"),
+  title: "Quest one",
+  ...overrides,
+});
+
+describe("the Inbox as a mailbox (preview beside the list)", () => {
+  it("keys a row by its kind, its thread and the one thing it asks, so two rows of a thread stay apart", () => {
+    const question = rowOf();
+    const unread = rowOf({ kind: "Unread", messageId: MessageId.make("msg"), questionId: null });
+    expect(inboxRowKeyOf(question)).not.toBe(inboxRowKeyOf(unread));
+    expect(inboxRowKeyOf(question)).toBe(inboxRowKeyOf(rowOf()));
+  });
+
+  it("finds the selected row by its key, and none once it left the Inbox (answered, read)", () => {
+    const first = rowOf();
+    const second = rowOf({ kind: "Failure", questionId: null, threadId: ThreadId.make("t2") });
+    expect(selectedInboxRowOf([first, second], inboxRowKeyOf(second))).toBe(second);
+    expect(selectedInboxRowOf([first], inboxRowKeyOf(second))).toBeNull();
+    expect(selectedInboxRowOf([first, second], null)).toBeNull();
+  });
+
+  it("draws the preview only when the window is wide enough to hold a list and a conversation side by side", () => {
+    expect(isMailboxWidth(1280)).toBe(true);
+    expect(isMailboxWidth(900)).toBe(false);
+    expect(isMailboxWidth(390)).toBe(false);
   });
 });
