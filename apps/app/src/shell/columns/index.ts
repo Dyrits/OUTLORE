@@ -16,5 +16,5 @@ export {
 } from "./columnMemory";
 export type { ColumnKind, ColumnPlan, ColumnPlanInput, FoldableColumn } from "./columnPlan";
 export { columnPlanOf, minColumnWidth, minDockedSidebarWidth } from "./columnPlan";
-export { useErrandPanelButton } from "./errandPanelButton";
+export { useEqualWidthsButton } from "./equalWidthsButton";
 export { sidebarStanceOf } from "./sidebarStance";

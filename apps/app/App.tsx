@@ -228,7 +228,6 @@ function AppWindow({ connection, dispatch, hostMenu, location }: AppWindowProps)
                     onOpenArchive={sidebar.onOpenArchive}
                     onOpenChannel={sidebar.onOpenChannel}
                     onOpenChronicle={sidebar.onOpenChronicle}
-                    onOpenChronicler={sidebar.onOpenChronicler}
                     onOpenInbox={sidebar.onOpenInbox}
                     onOpenLore={sidebar.onOpenLore}
                     onOpenMission={sidebar.onOpenMission}

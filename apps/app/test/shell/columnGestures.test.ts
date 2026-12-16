@@ -16,7 +16,6 @@ describe("bringing the quest column back from a notch", () => {
       createElement(() => {
         gestures = useColumnGestures({
           columns: closed,
-          isErrandShown: false,
           isFoldShown: false,
           isParked: false,
           isQuestShown: false,

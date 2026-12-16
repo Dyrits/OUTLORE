@@ -18,7 +18,7 @@ import { allMissions, listedMissions } from "../../src/foundation/queries";
 import { ThemeProvider } from "../../src/foundation/theme";
 import { useServiceQuery } from "../../src/foundation/useServiceQuery";
 import { ColumnHost, type ColumnHostProps } from "../../src/shell/columns";
-import { publishErrandPanelButton } from "../../src/shell/columns/errandPanelButton";
+import { publishEqualWidthsButton } from "../../src/shell/columns/equalWidthsButton";
 import {
   createMemoryViewStorage,
   defaultOutpostView,
@@ -242,8 +242,8 @@ describe("the host's resizing and expanding buttons", () => {
     ]) {
       expect(markup).toContain(expected);
     }
-    // In Islands, Equal widths is rendered inside TopBar's control row beside Show/Hide errands so they never overlap.
-    publishErrandPanelButton({ isShown: true, needsOwner: false, onEqualizeWidths: noop, onToggle: noop });
+    // In Islands, Equal widths is rendered inside TopBar's control row; the errand panel has no button there.
+    publishEqualWidthsButton({ onEqualize: noop });
     try {
       const topBarMarkup = renderToStaticMarkup(
         createElement(
@@ -253,12 +253,9 @@ describe("the host's resizing and expanding buttons", () => {
         ),
       );
       expect(topBarMarkup).toContain('aria-label="Equal widths"');
-      expect(topBarMarkup).toContain('aria-expanded="true"');
-      expect(topBarMarkup.indexOf('aria-label="Equal widths"')).toBeLessThan(
-        topBarMarkup.indexOf('aria-label="Hide errands"'),
-      );
+      expect(topBarMarkup).not.toContain("errands");
     } finally {
-      publishErrandPanelButton(null);
+      publishEqualWidthsButton(null);
     }
     // The channel's Expand stands before its Fold, and nothing offers Shrink while nothing is expanded.
     expect(markup.indexOf('aria-label="Expand the channel"')).toBeLessThan(

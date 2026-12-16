@@ -14,8 +14,8 @@ import { columnNotchesOf } from "./columnNotches";
 import type { ColumnKind } from "./columnPlan";
 import { ColumnSlot } from "./columnSlot";
 import { type ColumnState, initialColumnState } from "./columnState";
+import { usePublishedEqualWidthsButton } from "./equalWidthsButton";
 import { ErrandColumn } from "./errandColumn";
-import { usePublishedErrandPanelButton } from "./errandPanelButton";
 import { QuestColumn } from "./questColumn";
 import { questStatesOf } from "./questColumnRows";
 import { useChannelChrome } from "./useChannelChrome";
@@ -63,7 +63,6 @@ export const ColumnHost = memo(function ColumnHost({
   // The buttons of the panels, which read the plan: Hide while their column shows, Show otherwise. While two or more
   // columns show, each head has a Fold and an Expand; a column shown alone has neither (task 08).
   const shownKinds = plan.columns.map((column) => column.kind);
-  const isErrandShown = shownKinds.includes("errand");
   const isQuestShown = shownKinds.includes("quest");
   const isFoldShown = plan.columns.length > 1;
 
@@ -87,11 +86,9 @@ export const ColumnHost = memo(function ColumnHost({
     openErrand,
     openQuest,
     shrinkColumns,
-    toggleErrandPanel,
     toggleQuestPanel,
   } = useColumnGestures({
     columns,
-    isErrandShown,
     isFoldShown,
     isParked,
     isQuestShown,
@@ -126,14 +123,8 @@ export const ColumnHost = memo(function ColumnHost({
 
   const shownQuestId = isQuestListShown ? null : missionId;
   const { columnQuest, errands, isErrandUrgent, isQuestUrgent } = useOpenQuestFacts(quest, shownQuestId);
-  // The top bar's errand and Equal widths buttons stand beside the columns; hidden while the host is parked.
-  usePublishedErrandPanelButton({
-    isParked,
-    isShown: isErrandShown,
-    needsOwner: isErrandUrgent,
-    onEqualizeWidths: isFoldShown && islands !== null ? equalizeWidths : void 0,
-    onToggle: toggleErrandPanel,
-  });
+  // The top bar's Equal widths button stands beside the columns; hidden while the host is parked.
+  usePublishedEqualWidthsButton({ isParked, onEqualize: isFoldShown && islands !== null ? equalizeWidths : void 0 });
   const questThreadId = shownQuestId === null ? null : topThreadId;
   const revealComposer = useQuestComposerReveal({ isQuestShown, questThreadId, setColumns });
 

@@ -4,13 +4,18 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { paneGutter } from "../../conversation/paneTabs";
 import { PaneThread } from "../../conversation/paneThread";
 import type { QuestTabMemory } from "../../conversation/questTabMemory";
-import { NewQuestCard } from "../../conversation/replyCard";
 import { messageOf, type ServiceClient } from "../../foundation/client";
 import { archivedMissions, listedMissions } from "../../foundation/queries";
 import { useStyles } from "../../foundation/styles";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
 import { useChannelListing } from "../../realms";
-import { ClosePaneButton, ExpandPaneButton, FoldPaneButton, ShrinkPaneButton } from "../../ui/questHeaderButtons";
+import {
+  ClosePaneButton,
+  ExpandPaneButton,
+  FoldPaneButton,
+  NewQuestButton,
+  ShrinkPaneButton,
+} from "../../ui/questHeaderButtons";
 import { PanelList } from "../panelList";
 import { useStatusChoices } from "../panelList/statusChoices";
 import { useStartQuest } from "../useStartQuest";
@@ -47,7 +52,7 @@ export type QuestColumnProps = {
 };
 
 /**
- * The quest column: the Outpost's quests as a panel list headed by New quest, or one quest opened in place with a back
+ * The quest column: the Outpost's quests as a panel list whose search row ends with the New quest icon, or one quest opened in place with a back
  * arrow, its own tabs and Restore while it is archived (realm-workspaces, task 04). Built but not mounted: the host
  * hands it Expand, Fold, Shrink and Close, and decides which of them show. When the host asks, the focus starts at the
  * column's back arrow or in its list (task 63).
@@ -179,15 +184,11 @@ export function QuestColumn({
   return (
     <View style={local.column}>
       <PanelList
+        actions={<NewQuestButton isDisabled={isStarting} onPress={() => void start()} />}
         emptyText="No quest here yet."
         header={
           <View>
-            <View style={local.head}>
-              <View style={local.grow}>
-                <NewQuestCard isStarting={isStarting} onStart={start} />
-              </View>
-              {buttons}
-            </View>
+            <View style={[local.head, local.headEnd]}>{buttons}</View>
             {startFailure !== null && (
               <Text accessibilityRole="alert" style={styles.error}>
                 {startFailure}
@@ -238,6 +239,6 @@ const local = StyleSheet.create({
   archived: { alignItems: "center", flexDirection: "row", gap: 8, paddingHorizontal: paneGutter, paddingTop: 12 },
   buttons: { alignItems: "center", flexDirection: "row", gap: 4 },
   column: { flex: 1 },
-  grow: { flex: 1 },
   head: { alignItems: "center", flexDirection: "row", gap: 8, paddingBottom: 8 },
+  headEnd: { justifyContent: "flex-end" },
 });

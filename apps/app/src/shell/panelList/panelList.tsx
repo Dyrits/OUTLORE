@@ -21,16 +21,27 @@ export type PanelListProps = {
   /** What the list says when it is given no row. */
   readonly emptyText: string;
   readonly header?: ReactNode;
+  /** Icon buttons drawn in the search row after the filter, such as the one that starts a quest. */
+  readonly actions?: ReactNode;
   /** Hears the shown statuses, at first and when they change, so that a caller can read Archived rows only when shown. */
   readonly onShownChange?: (statuses: ReadonlyArray<MissionState>) => void;
 };
 
 /**
- * Rows grouped by status under headings that count and fold, below a search field and a filter that shows or hides
- * statuses; what is shown and folded is kept on this device for each list. The search field and each row carry the
+ * Rows grouped by status under headings that count and fold, below a search field, a filter that shows or hides
+ * statuses, and the icon buttons a caller adds after it; what is shown and folded is kept on this device for each list. The search field and each row carry the
  * ids a column gives the focus to by (realm-workspaces, task 63).
  */
-export function PanelList({ emptyText, header, listName, onOpen, onShownChange, rows, selectedId }: PanelListProps) {
+export function PanelList({
+  actions,
+  emptyText,
+  header,
+  listName,
+  onOpen,
+  onShownChange,
+  rows,
+  selectedId,
+}: PanelListProps) {
   const { colors } = useTheme();
   const styles = usePanelListStyles();
   const choices = useStatusChoices(listName);
@@ -77,6 +88,7 @@ export function PanelList({ emptyText, header, listName, onOpen, onShownChange, 
             <Path d="M4 6h16M7 12h10M10 18h4" strokeWidth={2} />
           </Svg>
         </Pressable>
+        {actions}
       </View>
       {isFilterOpen && (
         <View style={styles.filter}>
@@ -201,7 +213,7 @@ const usePanelListStyles = makeThemedStyles((colors, { fonts, outlineWidth, radi
   const muted = { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm };
   const field = { ...outlineOf(colors, outlineWidth), ...roundOf(radii), backgroundColor: colors.control };
   return {
-    bar: { flexDirection: "row", gap: 6, paddingHorizontal: 8, paddingVertical: 6 },
+    bar: { alignItems: "center", flexDirection: "row", gap: 6, paddingHorizontal: 8, paddingVertical: 6 },
     check: { ...text, width: 14 },
     context: { ...muted, color: colors.textDim, fontSize: fontSizes.xs },
     empty: { ...muted, textAlign: "center" },

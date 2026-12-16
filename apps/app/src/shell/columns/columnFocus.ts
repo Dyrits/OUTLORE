@@ -13,7 +13,7 @@ export type ColumnFocus = { readonly place: "start" } | { readonly id: string; r
 export type FocusElement =
   | { readonly expand: ColumnKind }
   | { readonly notch: string }
-  | { readonly panelButton: PanelKind }
+  | { readonly panelButton: "quest" }
   | { readonly shrink: ColumnKind };
 
 /** A column's own place: the column takes the focus where its content starts, or on the row of what was just left. */
@@ -78,8 +78,8 @@ export const expandIdOf = (column: ColumnKind): string => `expand-${column}`;
 /** The Shrink button in an expanded column's head, which takes focus when Expand removes its own button. */
 export const shrinkIdOf = (column: ColumnKind): string => `shrink-${column}`;
 
-/** The button that shows a panel: the channel's for the quest panel, the top bar's for the errand panel. */
-export const panelButtonIdOf = (panel: PanelKind): string => `panel-${panel}`;
+/** The button that shows the quest panel, the channel's: the errand panel has none, its notches and an opened errand bring it back. */
+export const panelButtonIdOf = (panel: "quest"): string => `panel-${panel}`;
 
 /** The list a panel's column shows: the Outpost's quests, or the open quest's errands. */
 const listNameOf = (panel: PanelKind): PanelListName => (panel === "errand" ? "errands" : "quests");
@@ -90,14 +90,16 @@ const ownNotchIdOf = (column: ColumnKind): string => `column-notch-${column}`;
 /**
  * Where the focus goes after a column folds or closes: the first of its own notch, the list notch that brings the
  * panel back on its list, and the button that shows the panel, among the notch ids shown once it is away. The channel
- * has no list notch and no button: only its own notch brings it back.
+ * has no list notch and no button: only its own notch brings it back. The errand panel has no button either, so the
+ * focus rests on the channel.
  */
-export function returnFocusOf(column: ColumnKind, notchIds: ReadonlyArray<string>): FocusElement | null {
+export function returnFocusOf(column: ColumnKind, notchIds: ReadonlyArray<string>): FocusElement | FocusPlace | null {
   const isShown = (id: string) => notchIds.includes(id);
   if (isShown(ownNotchIdOf(column))) return { notch: ownNotchIdOf(column) };
   if (column === "channel") return null;
   const listNotchId = `list:${listNameOf(column)}`;
-  return isShown(listNotchId) ? { notch: listNotchId } : { panelButton: column };
+  if (isShown(listNotchId)) return { notch: listNotchId };
+  return column === "quest" ? { panelButton: column } : { column: "channel", focus: startFocus };
 }
 
 /** The ids of the notches on the shown columns' edges, from the left column to the right. */

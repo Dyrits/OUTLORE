@@ -20,8 +20,6 @@ export type SidebarProps = {
   readonly width: DimensionValue;
   /** Opens the page that lists all of an Outpost's quests, or the Borderlands' with null. */
   readonly onOpenChannel: (listing: OutpostListing | null) => void;
-  /** Opens the host's global Chronicler conversation, from the bar's Chronicler button (task 25). */
-  readonly onOpenChronicler: () => void;
   /** Opens the Realm's Inbox page (task 24). */
   readonly onOpenInbox: () => void;
   /** Opens the page of the Archive and History, from the bottom bar (task 26). */
@@ -60,7 +58,6 @@ export const withSidebarClosed = (
     ...props,
     onOpenArchive: choosing(props.onOpenArchive),
     onOpenChannel: choosing(props.onOpenChannel),
-    onOpenChronicler: choosing(props.onOpenChronicler),
     onOpenInbox: choosing(props.onOpenInbox),
     onOpenLore: choosing(props.onOpenLore),
     onOpenMission: choosing(props.onOpenMission),
@@ -85,7 +82,6 @@ function SidebarOfRealm({
   isWorkshopOpen,
   onOpenArchive,
   onOpenChannel,
-  onOpenChronicler,
   onOpenInbox,
   onOpenLore,
   onOpenMission,
@@ -102,7 +98,6 @@ function SidebarOfRealm({
   const {
     activeRealm,
     failure,
-    hasChroniclerAttention,
     inboxCount,
     isUnreachable,
     missions,
@@ -124,7 +119,6 @@ function SidebarOfRealm({
         client={client}
         crest={activeRealm.crest}
         frameStyle={[rail.sidebarDesktop, hasLeftDivider && rail.sidebarLeftDivider, islands?.island]}
-        hasChroniclerAttention={hasChroniclerAttention}
         hostName={activeRealm.hostName}
         inboxCount={inboxCount}
         isInboxSelected={isInboxSelected}
@@ -136,7 +130,6 @@ function SidebarOfRealm({
         onNewOutpost={() => setIsCreating(true)}
         onOpenArchive={onOpenArchive}
         onOpenBorderlands={() => onOpenChannel(null)}
-        onOpenChronicler={onOpenChronicler}
         onOpenErrand={onOpenThread}
         onOpenInbox={onOpenInbox}
         onOpenLore={onOpenLore}

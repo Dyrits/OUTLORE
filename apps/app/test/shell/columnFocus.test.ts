@@ -69,11 +69,15 @@ describe("where the focus goes after a column folds or closes", () => {
     expect(returnFocusOf("errand", notchIdsAfter(closed, calmQuest))).toEqual({ notch: "list:errands" });
   });
 
-  it("goes to the panel's own button when no notch brings the column back", () => {
-    // With the quest column on its list no Errands notch stands: only the top bar's button brings the errand panel back.
+  it("goes to the channel when no notch brings the errand column back", () => {
+    // With the quest column on its list no Errands notch stands, and the errand panel has no button of its own: opening
+    // an errand brings it back, so the focus rests on the channel.
     const closed = closedColumn(openErrand, "errand");
     expect(notchIdsAfter(closed)).toEqual([]);
-    expect(returnFocusOf("errand", notchIdsAfter(closed))).toEqual({ panelButton: "errand" });
+    expect(returnFocusOf("errand", notchIdsAfter(closed))).toEqual({ column: "channel", focus: startFocus });
+  });
+
+  it("goes to the channel's Quests button when no notch brings the quest column back", () => {
     // Nothing shows a quest once its column is away but the channel's button, and nothing brings a channel back but
     // its own notch.
     expect(returnFocusOf("quest", [])).toEqual({ panelButton: "quest" });
@@ -125,7 +129,7 @@ describe("the elements each place offers the focus", () => {
   it("names the one element the host draws, or the channel's frame, and leaves a panel's column to itself", () => {
     expect(hostFocusIdsOf({ notch: "list:quests" })).toEqual(["list:quests"]);
     expect(hostFocusIdsOf({ expand: "channel" })).toEqual([expandIdOf("channel")]);
-    expect(hostFocusIdsOf({ panelButton: "errand" })).toEqual(["panel-errand"]);
+    expect(hostFocusIdsOf({ panelButton: "quest" })).toEqual(["panel-quest"]);
     expect(hostFocusIdsOf({ column: "channel", focus: startFocus })).toEqual(["column-channel"]);
     expect(hostFocusIdsOf({ column: "quest", focus: startFocus })).toBeNull();
     expect(hostFocusIdsOf(null)).toBeNull();

@@ -8,9 +8,7 @@ import type { PhoneHeader } from "../foundation/shellContext";
 import { useTheme } from "../foundation/theme";
 import { HeaderSeparator, QuestPanelButton } from "../ui/questHeaderButtons";
 import { UpdateNotice } from "../updates";
-import { panelButtonIdOf } from "./columns/columnFocus";
-import { useErrandPanelButton } from "./columns/errandPanelButton";
-import { ErrandsMark } from "./notchMarks";
+import { useEqualWidthsButton } from "./columns/equalWidthsButton";
 import { PaneButton } from "./paneStrip";
 import { PhoneIcon } from "./phoneIcons";
 import { type TopBarSidebar, TopBarSidebarButton } from "./topBarSidebarButton";
@@ -43,9 +41,10 @@ export function PanelIcon({ side = "left" }: { side?: "left" | "right" }) {
 }
 
 /**
- * The wide window's top bar: the host menu at its start and, at the end, the quest panel's icon, the errand panel's
- * button while the columns show (realm-workspaces, task 07), and the sidebar's pin button. It names no place: the rail
- * and the screens say where the owner is.
+ * The wide window's top bar: the host menu at its start and, at the end, the quest panel's icon, the Equal widths
+ * button while the Islands columns show (realm-workspaces, task 07), and the sidebar's pin button. The errand panel has
+ * no button here: its notches and an opened errand bring it back. It names no place: the rail and the screens say
+ * where the owner is.
  */
 export const TopBar = memo(function TopBar({
   details,
@@ -61,29 +60,8 @@ export const TopBar = memo(function TopBar({
   // On the Islands canvas, the canvas's own color would hide the pressed state.
   const isOnCanvas = islands !== null;
   const active = isOnCanvas ? local.topIconOnCanvas : local.topIconActive;
-  // The errand panel's own button, published by the column host while the columns show (realm-workspaces, task 07).
-  // It carries the id the host gives the focus to, after the panel it brings back or takes away (task 63).
-  const errands = useErrandPanelButton();
-  const { colors, stateTones } = useTheme();
-  const errandButton = errands !== null && (
-    <Pressable
-      accessibilityLabel={errands.isShown ? "Hide errands" : "Show errands"}
-      accessibilityRole="button"
-      accessibilityState={{ expanded: errands.isShown }}
-      aria-expanded={errands.isShown}
-      nativeID={panelButtonIdOf("errand")}
-      onPress={errands.onToggle}
-      style={({ pressed }) => [local.topIcon, (pressed || errands.isShown) && active, noDragRegion]}
-    >
-      <ErrandsMark />
-      {errands.needsOwner && (
-        <View
-          accessibilityLabel="Needs you"
-          style={[local.needsOwnerDot, { backgroundColor: stateTones.Attention.color, borderColor: colors.page }]}
-        />
-      )}
-    </Pressable>
-  );
+  // The Equal widths button, published by the column host while its columns show (realm-workspaces, task 07).
+  const equalWidths = useEqualWidthsButton();
   const sidebarButton = sidebar !== undefined && (
     <TopBarSidebarButton
       activeStyle={active}
@@ -118,12 +96,11 @@ export const TopBar = memo(function TopBar({
           <PanelIcon side="right" />
         </Pressable>
       )}
-      {errands?.onEqualizeWidths !== undefined && (
+      {equalWidths !== null && (
         <View style={noDragRegion}>
-          <PaneButton glyph="↔" label="Equal widths" onPress={errands.onEqualizeWidths} />
+          <PaneButton glyph="↔" label="Equal widths" onPress={equalWidths.onEqualize} />
         </View>
       )}
-      {errandButton}
       {sidebar?.side === "right" && sidebarButton}
     </View>
   );
