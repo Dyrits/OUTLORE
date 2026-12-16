@@ -92,6 +92,21 @@ jobs:
       # Electron's download must exist even when Bun skips dependency lifecycle scripts.
       - name: Download Electron
         run: node node_modules/electron/install.js
+      - name: Stamp the tag into the app's release
+        if: github.ref_type == 'tag'
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          # The window's screens are exported from apps/app and compare the host's release with their own to offer
+          # Update host, so they carry the tag's release as the service and the Android app do.
+          node -e '
+            const fs = require("node:fs");
+            const file = "apps/app/package.json";
+            const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
+            manifest.version = process.env.RELEASE_TAG.replace(/^v/, "");
+            fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");
+          '
+          grep '"version"' apps/app/package.json
       - name: Build installer
         shell: bash
         run: |
