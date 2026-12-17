@@ -14,12 +14,14 @@ import { SettingsIcon } from "../ui/settingsIcons";
 import { InboxPreview } from "./inboxPreview";
 import { InboxRowView } from "./inboxRowView";
 import {
+  type InboxSelection,
   inboxDestinationOf,
   inboxRowKeyOf,
   inboxSectionsOf,
   inboxSummaryOf,
   isMailboxWidth,
   selectedInboxRowOf,
+  selectionOf,
 } from "./inboxRules";
 import { useInboxStyles } from "./inboxStyles";
 import type { OutpostListing } from "./questTree";
@@ -53,8 +55,10 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
 
   const { width: windowWidth } = useWindowDimensions();
   const isMailbox = isMailboxWidth(windowWidth);
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const selected = selectedInboxRowOf(rows, isMailbox ? selectedKey : null);
+  // The selection keeps its row, so reading a conversation (which marks it read and so takes its row out of the Inbox)
+  // does not close it under the owner.
+  const [selection, setSelection] = useState<InboxSelection<InboxRow> | null>(null);
+  const selected = selectedInboxRowOf(rows, isMailbox ? selection : null);
   const outpostNameOf = (row: InboxRow) =>
     row.outpostId === null ? "Borderlands" : (outpostsById.get(row.outpostId)?.name ?? "Outpost");
 
@@ -112,7 +116,7 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
                 isSelected={selected !== null && inboxRowKeyOf(selected) === inboxRowKeyOf(row)}
                 key={inboxRowKeyOf(row)}
                 now={now}
-                onPress={() => (isMailbox ? setSelectedKey(inboxRowKeyOf(row)) : openRow(row))}
+                onPress={() => (isMailbox ? setSelection(selectionOf(row)) : openRow(row))}
                 outpostName={outpostNameOf(row)}
                 row={row}
               />
@@ -142,7 +146,7 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
         ) : (
           <InboxPreview
             client={client}
-            key={inboxRowKeyOf(selected)}
+            key={selection?.key ?? ""}
             onOpenMission={(missionId) => onOpenMission(missionId, null)}
             onOpenRow={() => openRow(selected)}
             onOpenThread={(missionId, threadId) => onOpenThread(missionId, threadId, null)}

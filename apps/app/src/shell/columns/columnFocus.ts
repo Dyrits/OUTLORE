@@ -91,7 +91,7 @@ const ownNotchIdOf = (column: ColumnKind): string => `column-notch-${column}`;
  * Where the focus goes after a column folds or closes: the first of its own notch, the list notch that brings the
  * panel back on its list, and the button that shows the panel, among the notch ids shown once it is away. The channel
  * has no list notch and no button: only its own notch brings it back. The errand panel has no button either, so the
- * focus rests on the channel.
+ * focus rests on the channel's own notch while the channel is folded (its frame is hidden then), else on its frame.
  */
 export function returnFocusOf(column: ColumnKind, notchIds: ReadonlyArray<string>): FocusElement | FocusPlace | null {
   const isShown = (id: string) => notchIds.includes(id);
@@ -99,7 +99,10 @@ export function returnFocusOf(column: ColumnKind, notchIds: ReadonlyArray<string
   if (column === "channel") return null;
   const listNotchId = `list:${listNameOf(column)}`;
   if (isShown(listNotchId)) return { notch: listNotchId };
-  return column === "quest" ? { panelButton: column } : { column: "channel", focus: startFocus };
+  if (column === "quest") return { panelButton: column };
+  return isShown(ownNotchIdOf("channel"))
+    ? { notch: ownNotchIdOf("channel") }
+    : { column: "channel", focus: startFocus };
 }
 
 /** The ids of the notches on the shown columns' edges, from the left column to the right. */

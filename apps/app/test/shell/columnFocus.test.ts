@@ -77,6 +77,14 @@ describe("where the focus goes after a column folds or closes", () => {
     expect(returnFocusOf("errand", notchIdsAfter(closed))).toEqual({ column: "channel", focus: startFocus });
   });
 
+  it("goes to the channel's own notch, not its hidden frame, when the channel is folded and no notch brings the errand column back", () => {
+    // Folding the channel hides its frame (display none), so a request for it reaches no visible control: its notch,
+    // which stands on the next column, is the one control that shows it again.
+    const closed = closedColumn(foldedColumn(openErrand, "channel"), "errand");
+    expect(notchIdsAfter(closed)).toContain("column-notch-channel");
+    expect(returnFocusOf("errand", notchIdsAfter(closed))).toEqual({ notch: "column-notch-channel" });
+  });
+
   it("goes to the channel's Quests button when no notch brings the quest column back", () => {
     // Nothing shows a quest once its column is away but the channel's button, and nothing brings a channel back but
     // its own notch.

@@ -29,7 +29,7 @@ Specification line numbers are those of [the specification](../specifications.md
 
 ## Decisions already taken
 
-- Superseded by CHG-1026: the errand panel has no top bar button; its notches and an opened errand bring it back, and the focus after it closes with no notch rests on the channel. The channel's quest button stays.
+- Superseded by CHG-1026: the errand panel has no top bar button; its notches and an opened errand bring it back, and the focus after it closes with no notch rests on the channel (on the channel's own notch while the channel is folded, CHG-1032). The channel's quest button stays.
 - Both buttons apply `toggledColumn` (`columns/columnState.ts`) with whether their column is in the plan's `columns`. The errand button reads `Hide errands` when the errand column is shown, else `Show errands`; the channel's reads `Hide quests` or `Show quests` likewise.
 - The errand button's dot shows when any errand of the open quest has `shownState` Attention or Failed. The channel's button carries the same dot, plus the quest's own, while the quest column is not shown.
 - Errand panel open or closed: one value for the device (`readErrandPanelOpen`). Quest panel shown, folded columns, `lastPanel`, open quest, open errand per quest, channel tab and quest tab: per Outpost. Expanded is never saved.

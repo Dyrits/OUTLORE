@@ -1,9 +1,13 @@
 import type { MissionId } from "@outlore/contracts";
 import { isWorkshopOpenOf, type Location } from "./location";
 
-/** Whether the current destination owns the conversation area of the wide window. */
+/**
+ * Whether the current destination owns the conversation area of the wide window: a channel, an open quest, and Home,
+ * which is the columns on the last Outpost's channel (task 09). The columns draw an island each, so the frame must not
+ * wrap them in one more: that would show its panel color, hairline and shadow in the gaps between them.
+ */
 export const hasConversationPanes = ({ openMission, place }: Pick<Location, "openMission" | "place">): boolean =>
-  place === "Channel" || openMission !== null;
+  place === "Channel" || place === "Home" || openMission !== null;
 
 /** An outpost channel or the Borderlands when no outpost is selected. */
 export const channelOf = (id: string | null | undefined, name: string | null | undefined) => ({

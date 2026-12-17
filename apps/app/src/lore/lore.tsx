@@ -1,5 +1,13 @@
-import { type LoreEntryId, LoreScope, type LoreStateFilter, type ThreadId, type WorkspaceId } from "@outlore/contracts";
-import { useState } from "react";
+import {
+  type LoreEntryId,
+  LoreScope,
+  type LoreStateFilter,
+  type RealmId,
+  type Request,
+  type ThreadId,
+  type WorkspaceId,
+} from "@outlore/contracts";
+import { useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
@@ -12,7 +20,7 @@ import { Choice } from "../ui/pickers";
 import { LoreChangeCard, LoreProposalCard } from "./loreChanges";
 import { LoreEntryRow } from "./loreEntryRow";
 import { DeletedLoreEntryRow, LoreHistoryScreen } from "./loreHistory";
-import { loreListRequestOf } from "./loreRequests";
+import { composerAfterSaveOf, loreListRequestOf } from "./loreRequests";
 import { loreMatchesSearch } from "./loreRows";
 import { useLoreStyles } from "./loreStyles";
 import { NewLoreForm } from "./newLoreForm";
@@ -68,7 +76,13 @@ export function LoreScreen({
   const [scope, setScope] = useState<LoreScope | null>(null);
   const [state, setState] = useState<LoreStateFilter | null>(null);
   const [search, setSearch] = useState("");
-  const [isAdding, setIsAdding] = useState(false);
+  // The composer open now, by the number of its lifetime, or null while it is closed; each opening is a new one.
+  const [composer, setComposer] = useState<number | null>(null);
+  const isAdding = composer !== null;
+  const composersOpened = useRef(0);
+  // Each Realm's save the host has not confirmed. It outlives the composer, so a save whose answer was lost and a retry
+  // of the same text after Close and reopening are one request, which the service answers rather than makes twice.
+  const unanswered = useRef(new Map<RealmId, Extract<Request, { readonly _tag: "SaveIntel" }>>());
   // One row is open at a time, so the list stays short enough to scan.
   const [openId, setOpenId] = useState<LoreEntryId | null>(null);
   const { activeRealm, activeRealmId, isActiveRealmListed } = useRealms();
@@ -158,20 +172,22 @@ export function LoreScreen({
                 accessibilityLabel="Add lore"
                 accessibilityRole="button"
                 aria-expanded={isAdding}
-                onPress={() => setIsAdding(!isAdding)}
+                onPress={() => setComposer(isAdding ? null : ++composersOpened.current)}
                 style={local.add}
               >
                 <Text style={local.addText}>{isAdding ? "Close" : "+ Add lore"}</Text>
               </Pressable>
             )}
           </View>
-          {canWrite && isAdding && (
+          {canWrite && composer !== null && (
             <View style={local.composer}>
               <NewLoreForm
                 client={client}
-                onSaved={() => setIsAdding(false)}
+                // A save that is answered after the composer was closed and opened again leaves the new one open.
+                onSaved={() => setComposer((open) => composerAfterSaveOf(open, composer))}
                 realmId={activeRealmId}
                 realmName={activeRealm.name}
+                unanswered={unanswered}
               />
             </View>
           )}

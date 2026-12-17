@@ -8,6 +8,9 @@ import { ThemeProvider } from "../../src/foundation/theme";
 import { useServiceQuery } from "../../src/foundation/useServiceQuery";
 import { LoreScreen } from "../../src/lore/lore";
 import { loreListRequestOf } from "../../src/lore/loreRequests";
+import { createMemoryCardStorage } from "../../src/realms/realmCards";
+import { RealmProvider } from "../../src/realms/realmContext";
+import { createRealmStore } from "../../src/realms/realmStore";
 import { flush } from "../fixtures/fakeRealmHost";
 import { createStandInRoot } from "../fixtures/standInRoot";
 
@@ -71,7 +74,16 @@ function Probe({ client }: { client: ServiceClient }) {
   return null;
 }
 
-const markupOf = async (entries: ReadonlyArray<LoreEntry>) => {
+/** A Realm store whose active Realm the host lists, as a connected window's is, or does not list, as a stand-in is. */
+const realmStoreOf = (isListed: boolean) => {
+  const store = createRealmStore(
+    { client: null, hostId: null, hostName: "Host", isReachable: true, knownHostKeys: null, onChooseHost: noop },
+    createMemoryCardStorage(),
+  );
+  return { ...store, getSnapshot: () => ({ ...store.getSnapshot(), isActiveRealmListed: isListed }) };
+};
+
+const markupOf = async (entries: ReadonlyArray<LoreEntry>, isListed = false) => {
   const client = await connectLoreHost(entries);
   const root = createStandInRoot();
   root.render(createElement(Probe, { client }));
@@ -83,7 +95,11 @@ const markupOf = async (entries: ReadonlyArray<LoreEntry>) => {
     createElement(
       ThemeProvider,
       null,
-      createElement(LoreScreen, { client, onBack: noop, threadId: null, title: "All lore" }),
+      createElement(
+        RealmProvider,
+        { store: realmStoreOf(isListed) },
+        createElement(LoreScreen, { client, onBack: noop, threadId: null, title: "All lore" }),
+      ),
     ),
   );
   client.close();
@@ -91,14 +107,27 @@ const markupOf = async (entries: ReadonlyArray<LoreEntry>) => {
 };
 
 describe("rendering the Lore list", () => {
-  it("draws one toolbar row with the search field, the filters and an Add lore button, and the composer closed", async () => {
+  it("draws one toolbar row with the search field and the filters, and the composer closed", async () => {
     const markup = await markupOf([entryOf("one")]);
     const toolbar = ['aria-label="Search the lore"', 'aria-label="Scope"', 'aria-label="State"'];
     expect(toolbar.map((label) => markup.indexOf(label))).toEqual(
       toolbar.map((label) => markup.indexOf(label)).toSorted((first, second) => first - second),
     );
     for (const label of toolbar) expect(markup).toContain(label);
-    // The Realm in this stand-in is not listed, so the composer's button is absent; the composer is never drawn unasked.
+    expect(markup).not.toContain('aria-label="New lore for the Realm"');
+  });
+
+  it("offers Add lore, with the composer still closed, where the host lists the active Realm", async () => {
+    const markup = await markupOf([entryOf("one")], true);
+    const button = markup.match(/<[^>]*aria-label="Add lore"[^>]*>/)?.[0];
+    expect(button).toContain('aria-expanded="false"');
+    // The composer is never drawn unasked: only pressing Add lore opens it.
+    expect(markup).not.toContain('aria-label="New lore for the Realm"');
+  });
+
+  it("offers no Add lore where the host does not list the active Realm", async () => {
+    const markup = await markupOf([entryOf("one")], false);
+    expect(markup).not.toContain('aria-label="Add lore"');
     expect(markup).not.toContain('aria-label="New lore for the Realm"');
   });
 
