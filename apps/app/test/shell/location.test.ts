@@ -13,6 +13,9 @@ describe("opening the window", () => {
     expect(initialLocation("Lore").place).toBe("Lore");
     expect(initialLocation("Settings").place).toBe("Settings");
   });
+  it("resumes at Home a window that was left on the Chronicler screen, which no longer exists", () => {
+    expect(initialLocation("Chronicler").place).toBe("Home");
+  });
   it("opens the Workshop at its first section, Look and feel, however the window resumed", () => {
     for (const resumed of [null, "Settings", "Outposts", "unknown"])
       expect(initialLocation(resumed).settingsSection).toBe("defaults");

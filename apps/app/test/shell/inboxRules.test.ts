@@ -3,11 +3,16 @@ import { describe, expect, it } from "vitest";
 import {
   inboxDestinationOf,
   inboxLabelOf,
+  inboxRowKeyOf,
   inboxSectionsOf,
   inboxSubtitleOf,
   inboxSummaryOf,
   inboxTargetOf,
   inboxToneOf,
+  isMailboxWidth,
+  isRowConversationShown,
+  selectedInboxRowOf,
+  selectionOf,
 } from "../../src/shell/inboxRules";
 
 describe("Inbox labels and navigation targets", () => {
@@ -148,5 +153,64 @@ describe("grouping and describing Inbox rows", () => {
 
   it("gives the header no count while the Inbox is empty", () => {
     expect(inboxSummaryOf([])).toBeNull();
+  });
+});
+
+const rowOf = (overrides: Partial<InboxRow> = {}): InboxRow => ({
+  at: 100,
+  count: 1,
+  kind: "Question",
+  messageId: null,
+  missionId: MissionId.make("m1"),
+  outpostId: null,
+  questionId: QuestionId.make("q1"),
+  suggestionId: null,
+  targetKind: "Quest",
+  threadId: ThreadId.make("t1"),
+  title: "Quest one",
+  ...overrides,
+});
+
+describe("the Inbox as a mailbox (preview beside the list)", () => {
+  it("keys a row by its kind, its thread and the one thing it asks, so two rows of a thread stay apart", () => {
+    const question = rowOf();
+    const unread = rowOf({ kind: "Unread", messageId: MessageId.make("msg"), questionId: null });
+    expect(inboxRowKeyOf(question)).not.toBe(inboxRowKeyOf(unread));
+    expect(inboxRowKeyOf(question)).toBe(inboxRowKeyOf(rowOf()));
+  });
+
+  it("finds the selected row by its key, and keeps the row as it was selected once it left the Inbox (read, answered)", () => {
+    const first = rowOf();
+    const second = rowOf({ kind: "Failure", questionId: null, threadId: ThreadId.make("t2") });
+    expect(selectedInboxRowOf([first, second], selectionOf(second))).toBe(second);
+    // Marking a conversation read removes its Unread row; the conversation the owner is reading stays.
+    expect(selectedInboxRowOf([first], selectionOf(second))).toBe(second);
+    expect(selectedInboxRowOf([first, second], null)).toBeNull();
+  });
+
+  it("refreshes the selected row's details from the Inbox while the row is still there", () => {
+    const before = rowOf({ count: 1 });
+    const after = rowOf({ count: 2 });
+    expect(selectedInboxRowOf([after], selectionOf(before))).toBe(after);
+  });
+
+  it("follows an Unread row to its newer message, which gives it a new key", () => {
+    const before = rowOf({ kind: "Unread", messageId: MessageId.make("m1"), questionId: null });
+    const after = rowOf({ count: 2, kind: "Unread", messageId: MessageId.make("m2"), questionId: null });
+    expect(inboxRowKeyOf(after)).not.toBe(inboxRowKeyOf(before));
+    expect(selectedInboxRowOf([after], selectionOf(before))).toBe(after);
+  });
+
+  it("counts a conversation as shown once the one loaded is the row's thread", () => {
+    const row = rowOf({ threadId: ThreadId.make("t-top") });
+    expect(isRowConversationShown(row, null)).toBe(false);
+    expect(isRowConversationShown(row, ThreadId.make("other"))).toBe(false);
+    expect(isRowConversationShown(row, ThreadId.make("t-top"))).toBe(true);
+  });
+
+  it("draws the preview only when the window is wide enough to hold a list and a conversation side by side", () => {
+    expect(isMailboxWidth(1280)).toBe(true);
+    expect(isMailboxWidth(900)).toBe(false);
+    expect(isMailboxWidth(390)).toBe(false);
   });
 });

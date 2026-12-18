@@ -20,6 +20,17 @@ describe("the release workflow's check job", () => {
   });
 });
 
+describe("the release workflow's installer job", () => {
+  const packageJob = workflow.slice(workflow.indexOf("\n  package:"), workflow.indexOf("\n  android:"));
+
+  it("stamps the tag into the app's release before the screens are exported, so the window knows its own release (Update host)", () => {
+    const stamp = packageJob.indexOf("apps/app/package.json");
+    expect(stamp).toBeGreaterThan(-1);
+    expect(packageJob).toContain("RELEASE_TAG");
+    expect(stamp).toBeLessThan(packageJob.indexOf("bun run package"));
+  });
+});
+
 describe("the release workflow's publish step", () => {
   const releaseJob = workflow.slice(workflow.indexOf("\n  release:"), workflow.indexOf("\n  relay:"));
 

@@ -19,7 +19,6 @@ import { RealmSidebar } from "../../src/shell/realmSidebar";
 import { ActivitySection } from "../../src/shell/realmSidebar/activitySection";
 import { BottomBar } from "../../src/shell/realmSidebar/bottomBar";
 import { readSidebarView, saveSidebarView } from "../../src/shell/realmSidebar/sidebarViewStore";
-import { hasChroniclerAttentionOf } from "../../src/shell/useRealmSidebarData";
 
 const workspaceId = (value: string) => value as WorkspaceId;
 const missionId = (value: string) => value as MissionId;
@@ -81,7 +80,6 @@ describe("wide RealmSidebar (task 26)", () => {
           onNewOutpost: noop,
           onOpenArchive: noop,
           onOpenBorderlands: noop,
-          onOpenChronicler: noop,
           onOpenErrand: noop,
           onOpenInbox: noop,
           onOpenLore: noop,
@@ -130,47 +128,32 @@ describe("wide RealmSidebar (task 26)", () => {
     expect(wideQuickOpenActions.find((action) => action.id === "open-chronicle")?.label).toBe("Open the Inbox");
   });
 
-  const barMarkup = (hasChroniclerAttention: boolean): string =>
+  const barMarkup = (): string =>
     renderToStaticMarkup(
       createElement(
         ThemeProvider,
         null,
         createElement(BottomBar, {
           crests: null,
-          hasChroniclerAttention,
           onAddRealm: noop,
           onOpenArchive: noop,
-          onOpenChronicler: noop,
           onOpenLore: noop,
           onOpenWorkshop: noop,
         }),
       ),
     );
 
-  it("draws a button each for the Workshop, Chronicler, Lore, the Archive and New Realm", () => {
-    const html = barMarkup(false);
-    for (const label of ["Workshop", "Chronicler", "Lore", "Archive and history", "New Realm"]) {
+  it("draws a button each for the Workshop, Lore, the Archive and New Realm, and none for Chronicler", () => {
+    const html = barMarkup();
+    for (const label of ["Workshop", "Lore", "Archive and history", "New Realm"]) {
       expect(html).toContain(`aria-label="${label}"`);
     }
+    expect(html).not.toContain("Chronicler");
     expect(html).not.toContain("Workshop menu");
   });
 
   it("leaves the sidebar's toggle off the bar", () => {
-    expect(barMarkup(false)).not.toContain("Toggle sidebar");
-  });
-
-  it("says on Chronicler's button that it needs the owner", () => {
-    expect(barMarkup(true)).toContain('aria-label="Chronicler, needs you"');
-  });
-
-  it("derives global Chronicler attention only when an open question matches the global Chronicler thread", () => {
-    const gm = { threadId: threadId("t-global-gm") };
-    expect(hasChroniclerAttentionOf(null, [{ threadId: threadId("t-global-gm") }])).toBe(false);
-    expect(hasChroniclerAttentionOf(gm, null)).toBe(false);
-    expect(hasChroniclerAttentionOf(gm, [{ threadId: threadId("t-other") }])).toBe(false);
-    expect(
-      hasChroniclerAttentionOf(gm, [{ threadId: threadId("t-other") }, { threadId: threadId("t-global-gm") }]),
-    ).toBe(true);
+    expect(barMarkup()).not.toContain("Toggle sidebar");
   });
 
   it("keeps ActivitySection rendering cleanly for the phone side menu", () => {

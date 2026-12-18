@@ -29,7 +29,6 @@ export const locations: Readonly<Record<string, Location>> = {
   channelQuestWorkshop: walk(channel, openInChannel, workshop),
   channelWorkshop: walk(channel, workshop),
   chronicle: walk(place("Chronicle")),
-  chronicler: walk(place("Chronicler")),
   errand: walk(open, { id: errand, missionId: quest, type: "thread" }),
   errandsList: walk({ id: quest, shouldShowErrands: true, type: "quest" }),
   home: walk(),

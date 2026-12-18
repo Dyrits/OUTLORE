@@ -5,6 +5,7 @@ import type { Palette } from "../foundation/palettes";
 import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { handCursor, isHovered } from "../ui/pointer";
 import { type InboxTone, inboxLabelOf, inboxSubtitleOf, inboxToneOf } from "./inboxRules";
+import { rowCurrentPropsOf } from "./panelList";
 
 const toneColorsOf = (colors: Palette): Record<InboxTone, { mark: string; soft: string; text: string }> => ({
   accent: { mark: colors.accent, soft: colors.accentSoft, text: colors.accentText },
@@ -43,12 +44,15 @@ const useRowStyles = makeThemedStyles((colors, { fonts, radii }) => ({
 /** One row of the Inbox: its urgency mark, what it is about, why it is there and how long ago. */
 export function InboxRowView({
   isFirst,
+  isSelected = false,
   now,
   onPress,
   outpostName,
   row,
 }: {
   readonly isFirst: boolean;
+  /** Whether the row's conversation is the one the mailbox preview shows. */
+  readonly isSelected?: boolean;
   readonly now: number;
   readonly onPress: () => void;
   readonly outpostName: string;
@@ -65,12 +69,14 @@ export function InboxRowView({
     <Pressable
       accessibilityLabel={`${row.title}, ${label}, ${subtitle}`}
       accessibilityRole="button"
+      {...rowCurrentPropsOf(isSelected)}
       onPress={onPress}
       style={(state) => [
         local.row,
         !isFirst && local.rowDivider,
         handCursor,
         (state.pressed || isHovered(state)) && { backgroundColor: colors.controlHover },
+        isSelected && { backgroundColor: colors.controlActive },
       ]}
     >
       <View style={local.indicatorSlot}>

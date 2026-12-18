@@ -20,8 +20,6 @@ import { useColumnFocus } from "./useColumnFocus";
 export type ColumnGesturesInput = {
   /** The columns' state, which the gestures move. */
   readonly columns: ColumnState;
-  /** Whether the errand column shows: its button hides it then, and shows it otherwise. */
-  readonly isErrandShown: boolean;
   /** Whether two or more columns show, which is when each head offers Fold and Expand. */
   readonly isFoldShown: boolean;
   /** Whether the columns are in view: a parked host neither hears Escape nor moves a focus. */
@@ -84,8 +82,6 @@ export type ColumnGestures = {
   readonly openQuest: (id: MissionId) => void;
   /** Ends the Expand, which the channel's Shrink button makes; a panel's Shrink comes made for its column. */
   readonly shrinkColumns: () => void;
-  /** Hides the errand panel while its column shows, and shows it otherwise; the top bar's button makes it. */
-  readonly toggleErrandPanel: () => void;
   /** Hides the quest panel while its column shows, and shows it otherwise; the channel's button makes it. */
   readonly toggleQuestPanel: () => void;
 };
@@ -97,7 +93,6 @@ export type ColumnGestures = {
  */
 export function useColumnGestures({
   columns,
-  isErrandShown,
   isFoldShown,
   isParked,
   isQuestShown,
@@ -129,17 +124,7 @@ export function useColumnGestures({
     [gesture, onOpenMission, setQuestListShown],
   );
 
-  // A panel's own button keeps the focus when it is pressed, so the request names it as the origin the focus moves from.
-  const toggleErrandPanel = useCallback(
-    () =>
-      gesture(
-        isErrandShown
-          ? { originId: panelButtonIdOf("errand"), target: { returnOf: "errand" } }
-          : { originId: panelButtonIdOf("errand"), target: { column: "errand", focus: startFocus } },
-        () => setColumns((state) => toggledColumn(state, "errand", isErrandShown)),
-      ),
-    [gesture, isErrandShown, setColumns],
-  );
+  // The quest panel's own button keeps the focus when it is pressed, so the request names it as the origin the focus moves from.
   const toggleQuestPanel = useCallback(
     () =>
       gesture(
@@ -227,7 +212,6 @@ export function useColumnGestures({
     openErrand,
     openQuest,
     shrinkColumns,
-    toggleErrandPanel,
     toggleQuestPanel,
   };
 }

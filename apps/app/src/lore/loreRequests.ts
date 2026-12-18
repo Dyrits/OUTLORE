@@ -25,3 +25,11 @@ export const loreSaveRequestOf = (
   unanswered !== null && unanswered.kind === kind && unanswered.realmId === realmId && unanswered.text === text
     ? unanswered
     : { _tag: "SaveIntel", kind, realmId, requestId: newId(), text };
+
+/**
+ * The composer open once a save is confirmed: closed when it is the one that made the save, else as it was. Each time
+ * the composer opens it is a new lifetime, so an answer that arrives after it was closed and opened again (with a new
+ * draft in it) does not close that one.
+ */
+export const composerAfterSaveOf = (open: number | null, saved: number): number | null =>
+  open === saved ? null : open;

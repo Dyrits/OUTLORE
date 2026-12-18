@@ -97,3 +97,45 @@ export const inboxDestinationOf = (row: InboxRow): InboxDestination => {
   if (row.targetKind === "Quest") return { kind: "quest", missionId: row.missionId, target };
   return { kind: "errand", missionId: row.missionId, target, threadId: row.threadId };
 };
+
+/** What one Inbox row is called in a list and a selection: its kind, its thread, and the one thing it asks or reports. */
+export const inboxRowKeyOf = (row: Pick<InboxRow, "kind" | "messageId" | "questionId" | "suggestionId" | "threadId">) =>
+  `${row.kind}:${row.threadId}:${row.questionId ?? row.suggestionId ?? row.messageId ?? ""}`;
+
+/** What the owner selected in the mailbox: the row's key and the row as it was then, which outlasts its place in the Inbox. */
+export type InboxSelection<Row> = { readonly key: string; readonly row: Row };
+
+/** The selection of a row, which the page keeps in place of the row itself. */
+export const selectionOf = <Row extends Parameters<typeof inboxRowKeyOf>[0]>(row: Row): InboxSelection<Row> => ({
+  key: inboxRowKeyOf(row),
+  row,
+});
+
+/**
+ * The selected row, or null when nothing is selected. While the Inbox still lists it, that is the row to draw, so its
+ * count and title stay current: the row of the same key, or for an Unread row the thread's newer one, which has a new
+ * key. Once it left the Inbox (read, answered), the row as it was selected stays, because the conversation the owner is
+ * reading or answering does not depend on whether it still waits on them.
+ */
+export const selectedInboxRowOf = <Row extends Parameters<typeof inboxRowKeyOf>[0]>(
+  rows: ReadonlyArray<Row>,
+  selection: InboxSelection<Row> | null,
+): Row | null => {
+  if (selection === null) return null;
+  const { key, row } = selection;
+  return (
+    rows.find((each) => inboxRowKeyOf(each) === key) ??
+    (row.kind === "Unread" ? rows.find((each) => each.kind === "Unread" && each.threadId === row.threadId) : void 0) ??
+    row
+  );
+};
+
+/** Whether the conversation loaded for a selected row is the row's own, so that showing it is reading it. */
+export const isRowConversationShown = (row: Pick<InboxRow, "threadId">, shownThreadId: ThreadId | null): boolean =>
+  shownThreadId !== null && shownThreadId === row.threadId;
+
+/** The window width from which the Inbox is a mailbox: room for the list and a conversation beside it. */
+const mailboxMinWidth = 1000;
+
+/** Whether the window is wide enough to draw the Inbox as a list with a preview beside it. */
+export const isMailboxWidth = (windowWidth: number): boolean => windowWidth >= mailboxMinWidth;

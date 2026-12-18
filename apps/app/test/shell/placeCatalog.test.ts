@@ -14,4 +14,8 @@ describe("the menu of places (CHG-0449)", () => {
     for (const place of resumablePlaces) expect(screenNames[place]).toBeDefined();
     expect(resumablePlaces).not.toContain("Rituals");
   });
+  it("has no Chronicler place: the global conversation no longer has a screen, and a saved one resumes at Home", () => {
+    expect(Object.keys(screenNames)).not.toContain("Chronicler");
+    expect(resumablePlaces).not.toContain("Chronicler" as never);
+  });
 });

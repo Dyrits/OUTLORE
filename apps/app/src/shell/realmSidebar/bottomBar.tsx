@@ -8,11 +8,9 @@ import { SettingsIcon, type SettingsIconName } from "../../ui/settingsIcons";
 export type BottomBarProps = {
   /** The flat Realm Crest switcher (`CrestSwitcher` with Icons or Dots, no nested pill). */
   readonly crests: ReactNode;
-  readonly hasChroniclerAttention?: boolean | undefined;
   readonly isWorkshopOpen?: boolean | undefined;
   readonly onAddRealm?: (() => void) | undefined;
   readonly onOpenArchive: () => void;
-  readonly onOpenChronicler: () => void;
   readonly onOpenLore: () => void;
   readonly onOpenWorkshop: () => void;
 };
@@ -97,17 +95,15 @@ function BarButton({
 }
 
 /**
- * One flat bottom bar for the wide sidebar (task 26): the Workshop, Chronicler and Lore, each with an icon of its own,
+ * One flat bottom bar for the wide sidebar (task 26): the Workshop and Lore, each with an icon of its own,
  * the Realm Crests, the Archive button, and New Realm (+), all on one baseline with equal gaps. The sidebar's toggle
  * is not here: a docked sidebar has the handle on its edge, and otherwise the top bar holds it.
  */
 export function BottomBar({
   crests,
-  hasChroniclerAttention = false,
   isWorkshopOpen = false,
   onAddRealm,
   onOpenArchive,
-  onOpenChronicler,
   onOpenLore,
   onOpenWorkshop,
 }: BottomBarProps) {
@@ -115,7 +111,6 @@ export function BottomBar({
   return (
     <View style={local.bar}>
       <BarButton icon="gear" isActive={isWorkshopOpen} label="Workshop" onPress={onOpenWorkshop} />
-      <BarButton hasDot={hasChroniclerAttention} icon="quill" label="Chronicler" onPress={onOpenChronicler} />
       <BarButton icon="gem" label="Lore" onPress={onOpenLore} />
       <View style={local.crests}>{crests}</View>
       <BarButton icon="hourglass" label="Archive and history" onPress={onOpenArchive} />

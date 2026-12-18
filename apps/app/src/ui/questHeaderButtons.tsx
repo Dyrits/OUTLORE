@@ -4,6 +4,7 @@ import Svg, { Path, Rect } from "react-native-svg";
 import { emblemPaths } from "../foundation/emblems";
 import { makeThemedStyles, useTheme } from "../foundation/theme";
 import { errandIconPath } from "./composerIcons";
+import { tooltipOf } from "./pointer";
 
 // The icons at the right of a quest's header, after its title: Archive, Mark as done, a separator, the quest's panel.
 
@@ -96,16 +97,27 @@ export function NewErrandButton({
   );
 }
 
-/** Starts a new quest in the current outpost. */
-export function NewQuestButton({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
+/** Starts a new quest in the current outpost; greyed while one is starting. */
+export function NewQuestButton({
+  isDisabled = false,
+  onPress,
+  style,
+}: {
+  isDisabled?: boolean;
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
   const { colors } = useTheme();
   const local = useLocalStyles();
   return (
     <Pressable
+      {...tooltipOf("New quest")}
       accessibilityLabel="New quest"
       accessibilityRole="button"
+      accessibilityState={{ disabled: isDisabled }}
+      disabled={isDisabled}
       onPress={onPress}
-      style={({ pressed }) => [local.panel, pressed && local.panelActive, style]}
+      style={({ pressed }) => [local.panel, pressed && local.panelActive, isDisabled && local.panelDisabled, style]}
     >
       <HeaderIcon color={colors.textSecondary}>
         {emblemPaths.sword.map((path) => (
@@ -303,5 +315,6 @@ const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
   },
   panel: { alignItems: "center", borderRadius: radii.sm, height: 28, justifyContent: "center", width: 28 },
   panelActive: { backgroundColor: colors.controlActive },
+  panelDisabled: { opacity: 0.5 },
   separator: { alignSelf: "stretch", backgroundColor: colors.edge, marginVertical: 4, width: 1 },
 }));

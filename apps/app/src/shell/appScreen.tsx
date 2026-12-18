@@ -1,7 +1,6 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
 import { memo, type ReactNode, useCallback, useMemo, useRef } from "react";
 import { ChronicleJumpContext, type ChronicleTarget, ChronicleTargetContext } from "../conversation/chronicleTarget";
-import { ChroniclerConversation } from "../conversation/guildmaster";
 import type { QuestTabMemory } from "../conversation/questTabMemory";
 import { PermissionsScreen } from "../editors/permissions";
 import type { ServiceClient } from "../foundation/client";
@@ -150,17 +149,6 @@ function AppScreenContent({
     Archived: <ArchiveScreen client={client} onOpen={navigation.openMission} />,
     Channel: home,
     Chronicle: chronicle,
-    Chronicler: (
-      <ChroniclerConversation
-        chrome={null}
-        client={client}
-        onBack={leave}
-        onOpenMission={navigation.openMission}
-        onOutpost={() => {}}
-        outpostPath={null}
-        viewing={{ missionId: null, screen: "Chronicler" }}
-      />
-    ),
     // The phone's first screen is its Chronicle tab (CHG-0761); the wide window's Home is the columns (task 09).
     Home: chronicle,
     Inbox: inbox,

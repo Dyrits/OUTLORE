@@ -37,7 +37,6 @@ export type RealmSidebarProps = {
   readonly client: ServiceClient;
   readonly crest?: RealmCrest;
   readonly frameStyle?: StyleProp<ViewStyle>;
-  readonly hasChroniclerAttention?: boolean | undefined;
   readonly hostName: string;
   readonly inboxCount?: number | undefined;
   readonly isInboxSelected?: boolean | undefined;
@@ -49,7 +48,6 @@ export type RealmSidebarProps = {
   readonly onNewOutpost: () => void;
   readonly onOpenArchive: () => void;
   readonly onOpenBorderlands: () => void;
-  readonly onOpenChronicler: () => void;
   readonly onOpenErrand: (missionId: MissionId, threadId: ThreadId) => void;
   readonly onOpenInbox: () => void;
   readonly onOpenLore: () => void;
@@ -93,7 +91,6 @@ export function RealmSidebar({
   client,
   crest,
   frameStyle,
-  hasChroniclerAttention = false,
   hostName,
   inboxCount = 0,
   isInboxSelected = false,
@@ -105,7 +102,6 @@ export function RealmSidebar({
   onNewOutpost,
   onOpenArchive,
   onOpenBorderlands,
-  onOpenChronicler,
   onOpenErrand,
   onOpenInbox,
   onOpenLore,
@@ -230,11 +226,9 @@ export function RealmSidebar({
 
         <BottomBar
           crests={bottomSlot}
-          hasChroniclerAttention={hasChroniclerAttention}
           isWorkshopOpen={isWorkshopOpen}
           onAddRealm={onAddRealm}
           onOpenArchive={onOpenArchive}
-          onOpenChronicler={onOpenChronicler}
           onOpenLore={onOpenLore}
           onOpenWorkshop={onOpenWorkshop}
         />

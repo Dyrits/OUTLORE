@@ -262,7 +262,7 @@ describe("reading the quest column's rows", () => {
 });
 
 describe("rendering the quest column's list", () => {
-  it("draws the quests under New quest and only Close when the host offers no fold or expand", async () => {
+  it("draws the quests under the search field, the filter and the New quest icon, with only Close when the host offers no fold or expand", async () => {
     const world: ColumnWorld = {
       archived: [questOf("gone", { state: "Archived" })],
       details: {},
@@ -271,11 +271,17 @@ describe("rendering the quest column's list", () => {
     const { client } = await connectColumnHost(world);
     await prime(client, [listedMissions]);
     const markup = columnMarkupOf(client);
-    // The card leads with the quest's own mark, so it needs no plus before its words.
-    expect(markup).not.toContain("+ New quest");
-    for (const expected of ['aria-label="Resting, 1"', 'aria-label="Fulfilled, 1"', "Quest calm", "New quest"]) {
+    for (const expected of ['aria-label="Resting, 1"', 'aria-label="Fulfilled, 1"', "Quest calm"]) {
       expect(markup).toContain(expected);
     }
+    // One toolbar row: the search field first, then the filter, then the sword with a plus that starts a quest. The
+    // icon names itself for a screen reader and draws no words.
+    const toolbar = ['aria-label="Search this list"', 'aria-label="Filter statuses"', 'aria-label="New quest"'];
+    expect(toolbar.map((label) => markup.indexOf(label))).toEqual(
+      toolbar.map((label) => markup.indexOf(label)).toSorted((first, second) => first - second),
+    );
+    for (const label of toolbar) expect(markup).toContain(label);
+    expect(markup).not.toContain(">New quest<");
     expect(markup).toContain('aria-label="Close the quest panel"');
     expect(markup).not.toContain('aria-label="Expand the quest"');
     expect(markup).not.toContain('aria-label="Fold the quest"');

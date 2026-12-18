@@ -1,5 +1,5 @@
 import { LoreKind, type RealmId, type Request } from "@outlore/contracts";
-import { useRef, useState } from "react";
+import { type MutableRefObject, useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { messageOf, newRequestId, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
@@ -19,12 +19,18 @@ const kindLabels = {
 /** The owner saves lore at the active Realm's scope, from the Lore page of all lore (realm-workspaces, Realm scopes). */
 export function NewLoreForm({
   client,
+  onSaved,
   realmId,
   realmName,
+  unanswered,
 }: {
   client: ServiceClient;
+  /** Hears that the host saved the lore, which the list uses to close the form. */
+  onSaved?: (() => void) | undefined;
   realmId: RealmId;
   realmName: string;
+  /** Each Realm's save the host has not confirmed, kept by the list so that it outlives this form. */
+  unanswered: MutableRefObject<Map<RealmId, Extract<Request, { readonly _tag: "SaveIntel" }>>>;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -35,8 +41,6 @@ export function NewLoreForm({
   const [kind, setKind] = useState<LoreKind>("Fact");
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setBusy] = useState(false);
-  // Each Realm's save the host has not confirmed, kept so that trying again repeats it.
-  const unanswered = useRef(new Map<RealmId, Extract<Request, { readonly _tag: "SaveIntel" }>>());
   const save = () => {
     const request = loreSaveRequestOf(unanswered.current.get(realmId) ?? null, { kind, realmId, text }, newRequestId);
     unanswered.current.set(realmId, request);
@@ -49,6 +53,7 @@ export function NewLoreForm({
           unanswered.current.delete(realmId);
           keepText("");
           setError(null);
+          onSaved?.();
         },
         (reason) => setError(messageOf(reason)),
       )

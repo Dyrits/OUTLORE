@@ -1,6 +1,6 @@
 import { RealmId, ThreadId, WorkspaceId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
-import { loreListRequestOf, loreSaveRequestOf } from "../../src/lore/loreRequests";
+import { composerAfterSaveOf, loreListRequestOf, loreSaveRequestOf } from "../../src/lore/loreRequests";
 
 const forge = RealmId.make("forge");
 const filters = { realmId: forge, scope: null, state: null, threadId: null, workspaceId: null };
@@ -34,5 +34,19 @@ describe("asking to save the lore the owner wrote", () => {
     for (const change of [{ text: "Other words." }, { kind: "Rule" as const }, { realmId: RealmId.make("den") }]) {
       expect(loreSaveRequestOf(first, { ...draft, ...change }, newId).requestId).not.toBe(first.requestId);
     }
+  });
+});
+
+describe("closing the composer when a save is confirmed", () => {
+  it("closes the composer that made the save", () => {
+    expect(composerAfterSaveOf(3, 3)).toBeNull();
+  });
+
+  it("leaves a composer opened since the save alone, so a late answer does not discard its draft", () => {
+    expect(composerAfterSaveOf(4, 3)).toBe(4);
+  });
+
+  it("leaves a closed composer closed", () => {
+    expect(composerAfterSaveOf(null, 3)).toBeNull();
   });
 });

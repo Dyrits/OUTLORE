@@ -1,6 +1,7 @@
 import { type InboxRowKind, RealmId } from "@outlore/contracts";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { Dimensions } from "react-native";
 import { describe, expect, it } from "vitest";
 import { ThemeProvider } from "../../src/foundation/theme";
 import { InboxPage } from "../../src/shell/inboxPage";
@@ -8,6 +9,7 @@ import { prime } from "../fixtures/columnHostFixtures";
 import { connectFakeHost } from "../fixtures/fakeRealmHost";
 
 const noop = () => {};
+const windowOf = (width: number) => ({ fontScale: 1, height: 900, scale: 1, width });
 
 const inboxMarkupOf = async (kinds: ReadonlyArray<InboxRowKind>): Promise<string> => {
   const host = await connectFakeHost(null, []);
@@ -47,5 +49,25 @@ describe("drawing the Inbox page", () => {
     expect(markup).toContain("What needs you and unread messages in this Realm appear here.");
     expect(markup).not.toContain("All clear");
     expect(markup).not.toContain("need you,");
+  });
+});
+
+describe("drawing the Inbox as a mailbox", () => {
+  it("keeps the list on the left and an empty preview on the right in a wide window, until a row is selected", async () => {
+    Dimensions.set({ window: windowOf(1600) });
+    const markup = await inboxMarkupOf(["Question", "Failure"]);
+    expect(markup).toContain("Needs you");
+    expect(markup).toContain('aria-label="Inbox preview"');
+    expect(markup).toContain("Select a conversation to read and reply here.");
+    // Only a selection opens a conversation: none is drawn, and no row claims to be selected yet.
+    expect(markup).not.toContain('aria-current="true"');
+  });
+
+  it("stays a plain list in a narrow window, where a press opens the conversation itself", async () => {
+    Dimensions.set({ window: windowOf(720) });
+    const markup = await inboxMarkupOf(["Question"]);
+    expect(markup).toContain("Needs you");
+    expect(markup).not.toContain('aria-label="Inbox preview"');
+    expect(markup).not.toContain("Select a conversation");
   });
 });

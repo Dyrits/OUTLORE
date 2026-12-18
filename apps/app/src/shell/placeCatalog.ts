@@ -1,14 +1,5 @@
 /** The places the sidebar leads to; a quest is opened from its own row instead, an outpost's quests from its channel. */
-export type Place =
-  | "Home"
-  | "Chronicle"
-  | "Chronicler"
-  | "Inbox"
-  | "Channel"
-  | "Lore"
-  | "Archived"
-  | "Reserves"
-  | "Settings";
+export type Place = "Home" | "Chronicle" | "Inbox" | "Channel" | "Lore" | "Archived" | "Reserves" | "Settings";
 
 type Entry = { label: string; note: string; place: Place };
 
@@ -25,7 +16,6 @@ export const screenNames: Record<Place, string> = {
   Archived: "Archive",
   Channel: "Channel",
   Chronicle: "Chronicle",
-  Chronicler: "Chronicler",
   Home: "Home",
   Inbox: "Inbox",
   Lore: "Lore",
@@ -34,4 +24,4 @@ export const screenNames: Record<Place, string> = {
 };
 
 /** Destinations safe to resume without a quest or outpost selection. */
-export const resumablePlaces: readonly Place[] = ["Archived", "Chronicler", "Inbox", "Lore", "Reserves", "Settings"];
+export const resumablePlaces: readonly Place[] = ["Archived", "Inbox", "Lore", "Reserves", "Settings"];
