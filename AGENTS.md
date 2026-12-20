@@ -62,8 +62,8 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
+- To resume the Island frame as named roles (CHG-1035 on `iterate/island-frame`; the owner's live look in Islands and Flat, the merge and the Chronicler removal's scope remain), read the [current handoff](.agents/handoffs/2026-12-20-2330-island-frame-roles.md). Handoffs are shared and committed.
+
 - To resume the sidebar's tree rows (CHG-1034 on `iterate/sidebar-tree-rows`; the owner's live look at the tree and the merge remain), read the [current handoff](.agents/handoffs/2026-12-20-2300-sidebar-tree-rows.md). Handoffs are shared and committed.
 
 - To resume the quest toolbar, the removed Chronicler screen, the Lore list and the Inbox mailbox (CHG-1026 to 1031 on `iterate/quest-panel-toolbar`; the owner's live check and the Chronicler question remain), read the [current handoff](.agents/handoffs/2026-12-16-1130-quest-toolbar-lore-inbox.md). Handoffs are shared and committed.
-
-- To resume the Realm workspaces revision (closed as 0.4.0-Experimental on `claude/close-realm-revision`: every acceptance line has a verdict and the breaking changes are listed; the owner's live checks, the republish of the 0.3.0-Experimental tag and the 0.4.0-Experimental tag remain), read the [current handoff](.agents/handoffs/2026-12-15-0756-realm-revision-closed.md). Handoffs are shared and committed.
