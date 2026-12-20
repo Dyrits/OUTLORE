@@ -20,6 +20,7 @@ import {
   saveOutpostFolds,
   toggledIdOf,
 } from "./outpostTreeRules";
+import { TreeRow } from "./treeRow";
 
 type ListedOutpost = MissionList["workspaces"][number];
 
@@ -42,20 +43,8 @@ export type OutpostTreeProps = {
 };
 
 const useTreeStyles = makeThemedStyles((colors, { fonts, radii }) => ({
-  arrow: { alignItems: "center", borderRadius: radii.sm, height: 22, justifyContent: "center", width: 20 },
-  arrowText: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
   divider: { backgroundColor: colors.edge, height: 1, marginHorizontal: 8, marginVertical: 6 },
-  heading: {
-    alignItems: "center",
-    borderRadius: radii.md,
-    flexDirection: "row",
-    gap: 4,
-    minHeight: 30,
-    paddingHorizontal: 6,
-  },
-  headingMain: { alignItems: "center", flex: 1, flexDirection: "row", gap: 6, minWidth: 0, paddingVertical: 4 },
   list: { gap: 2 },
-  name: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "500" },
   newRow: {
     alignItems: "center",
     borderRadius: radii.md,
@@ -190,33 +179,19 @@ export function OutpostTree({
       <View style={local.divider} />
 
       <DropTarget onDropQuest={(missionId) => dropQuestOn(missionId, { ...noOutpostDestination, name: "Borderlands" })}>
-        <View
-          style={[
-            local.heading,
-            activeChannelId === null && activeMissionId === null && { backgroundColor: colors.controlActive },
-          ]}
-        >
-          <Pressable
-            accessibilityLabel={`${folds.isBorderlandsOpen ? "Collapse" : "Expand"} Borderlands`}
-            accessibilityRole="button"
-            aria-expanded={folds.isBorderlandsOpen}
-            onPress={() => updateFolds({ ...folds, isBorderlandsOpen: !folds.isBorderlandsOpen })}
-            style={(state) => [local.arrow, handCursor, isHovered(state) && { backgroundColor: colors.controlHover }]}
-          >
-            <Text style={local.arrowText}>{folds.isBorderlandsOpen ? "▾" : "▸"}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityLabel="Borderlands"
-            accessibilityRole="button"
-            onPress={onOpenBorderlands}
-            style={(state) => [local.headingMain, handCursor, isHovered(state) && { opacity: 0.85 }]}
-          >
-            {borderlandsDot !== null && <StateIndicator state={borderlandsDot} />}
-            <Text numberOfLines={1} style={local.name}>
-              Borderlands
-            </Text>
-          </Pressable>
-        </View>
+        <TreeRow
+          density="heading"
+          fold={{
+            isOpen: folds.isBorderlandsOpen,
+            name: "Borderlands",
+            onToggle: () => updateFolds({ ...folds, isBorderlandsOpen: !folds.isBorderlandsOpen }),
+          }}
+          isSelected={activeChannelId === null && activeMissionId === null}
+          label="Borderlands"
+          mark={borderlandsDot === null ? null : <StateIndicator state={borderlandsDot} />}
+          onPress={onOpenBorderlands}
+          title="Borderlands"
+        />
         {folds.isBorderlandsOpen && borderlandsQuests.length > 0 && renderQuestList(borderlandsQuests)}
       </DropTarget>
 

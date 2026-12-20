@@ -30,7 +30,8 @@
 
 - **Sidebar row anatomy and future display modes (audit P5)** (owner note, 2026-11-24). Unify sidebar row anatomy (quests, Rituals, realm headers, section titles) into one component that prevents nested buttons, alongside a future sidebar rework exploring different ways to display the sidebar.
   The History tab's quest, errand and Ritual rows share one such row since CHG-0985 ([`ui/listRow.tsx`](../apps/app/src/ui/listRow.tsx)).
-  Remaining: the sidebar's own tree rows once the Realm interface stack is on `main` (they already draw their buttons side by side), headings and section titles, and the display modes.
+  The sidebar's tree rows (Outpost headings, Borderlands, quests, errands) share one `TreeRow` since CHG-1034 ([`shell/realmSidebar/treeRow.tsx`](../apps/app/src/shell/realmSidebar/treeRow.tsx)).
+  Remaining: the Activity cards, the Inbox row and section titles, and the display modes.
 
 - **Antigravity T3-parity follow-ups** (owner focus, 2026-11-25; [research note](research/acp-antigravity-t3code-paseo-2026-11-24.md)).
   Mid-turn steering via a second `session/prompt` on `agy >= 1.5.0` landed in CHG-0726 (pending an owner-approved live turn check); Outlore's existing interrupt path already matches T3 Code's `cancelBehavior: "wait-for-prompt"`.
