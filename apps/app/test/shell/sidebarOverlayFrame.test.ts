@@ -1,12 +1,18 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { View } from "react-native";
 import { afterEach, describe, expect, it } from "vitest";
 import { chooseIslands } from "../../src/foundation/islands";
 import { ThemeProvider } from "../../src/foundation/theme";
 import { SidebarOverlay } from "../../src/shell/sidebarOverlay";
 
 const overlayMarkup = (isOpen: boolean): string => {
-  const props: Parameters<typeof SidebarOverlay>[0] = { children: "sidebar", isOpen, side: "left", width: 280 };
+  const props: Parameters<typeof SidebarOverlay>[0] = {
+    children: createElement(View),
+    isOpen,
+    side: "left",
+    width: 280,
+  };
   return renderToStaticMarkup(createElement(ThemeProvider, null, createElement(SidebarOverlay, props)));
 };
 
