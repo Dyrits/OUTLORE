@@ -1,5 +1,12 @@
 # Work in progress
 
+## Sidebar tree rows (0.4.2-Experimental) · 2026-12-20 · Built and tested; not seen on a live app
+
+CHG-1034 on `iterate/sidebar-tree-rows`: Outpost headings, Borderlands, quests and errands in the sidebar tree share one `TreeRow` with the look unchanged ([proof](verification/2026-12-20-sidebar-tree-rows.md), overall not proven). Typecheck, Biome and the 292 `apps/app` test files pass; the service tests cannot run in the cloud container.
+For the owner:
+
+1. Look at the tree on a running window in a few themes (hover, selected, fold, menu, drag).
+
 ## Quest toolbar, Chronicler screen, Lore list and Inbox mailbox (0.4.2-Experimental) · 2026-12-16 · Built and tested; not seen on a live app
 
 CHG-1026 to CHG-1031 on `iterate/quest-panel-toolbar`: the top bar loses its errands button, the quest list's search row ends with a filter and a sword-plus New quest icon, the Chronicler screen and its sidebar button are gone, the Lore list is compact rows that open on a press, and the Inbox is a list with a preview you can reply in from 1000 px ([proof](verification/2026-12-16-quest-toolbar-lore-inbox.md), overall not proven). App, contracts, controller, channel and relay tests pass (355 files); the service tests could not run in the cloud container.
