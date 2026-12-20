@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Platform, View } from "react-native";
-import type { IslandFrame } from "../../foundation/islands";
+import type { FrameRoles } from "../../foundation/frameRoles";
 import { makeThemedStyles } from "../../foundation/theme";
 import { webStyleOf } from "../../foundation/webStyle";
 import { PaneNotches } from "../paneStrip";
@@ -14,8 +14,8 @@ export type ColumnSlotProps = {
   readonly children: ReactNode;
   /** The row's gap, which a notch straddling the line to the column before reaches across. */
   readonly gap: number;
-  /** The Islands frame the column draws as, or null in the Flat layout. */
-  readonly islands: IslandFrame | null;
+  /** The roles of the frame the column draws as. */
+  readonly frame: FrameRoles;
   /** Whether the column is the last one shown, which stretches to the room the row leaves. */
   readonly isLastShown: boolean;
   /** The column in the slot, which names its frame. */
@@ -43,7 +43,7 @@ const frameNames = {
  * planned width, or kept mounted out of sight while it is away, with the notches of the plan standing on its edges.
  * The Tab order follows the drawing (task 63): the left notches, the content, the right notches.
  */
-export function ColumnSlot({ children, gap, islands, isLastShown, kind, notches, planned }: ColumnSlotProps) {
+export function ColumnSlot({ children, frame, gap, isLastShown, kind, notches, planned }: ColumnSlotProps) {
   const local = useLocalStyles();
   return (
     <View
@@ -64,7 +64,7 @@ export function ColumnSlot({ children, gap, islands, isLastShown, kind, notches,
         nativeID={columnFrameIdOf(kind)}
         style={[
           local.frame,
-          islands === null ? local.flat : islands.island,
+          frame.columnSurface,
           { paddingLeft: notches.paddingLeft, paddingRight: notches.paddingRight },
         ]}
         tabIndex={-1}
@@ -77,9 +77,8 @@ export function ColumnSlot({ children, gap, islands, isLastShown, kind, notches,
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors) => ({
+const useLocalStyles = makeThemedStyles(() => ({
   away: { display: "none" },
-  flat: { backgroundColor: colors.page, borderColor: colors.edge, borderWidth: 1, overflow: "hidden" },
   frame: { flex: 1 },
   slot: { flexDirection: "row" },
 }));

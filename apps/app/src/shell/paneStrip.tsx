@@ -2,7 +2,7 @@ import type { MissionState, ThreadState } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Emblem, type EmblemName } from "../foundation/emblems";
-import { useIslandFrame } from "../foundation/islands";
+import { useFrameRoles } from "../foundation/frameRoles";
 import { fontSizes, makeThemedStyles, stateLabels, useTheme } from "../foundation/theme";
 import { ChipIcon } from "../ui/chips";
 import { NewQuestIcon } from "../ui/questIcons";
@@ -50,8 +50,8 @@ export function PaneNotches({
   const [shown, setShown] = useState<string | null>(null);
   // In the Islands layout a notch is a bite out of its island seen from the outside: it takes the background of the app
   // as the gap between islands shows it, and the island's hairline runs around it. The flat layout keeps the sidebar's color.
-  const islands = useIslandFrame();
-  const fill = islands === null ? { backgroundColor: colors.sidebar } : islands.gapOf(isStraddling ? 2 : 1);
+  const frame = useFrameRoles();
+  const fill = frame.notchFill(isStraddling ? 2 : 1);
   return (
     <View
       pointerEvents="box-none"
@@ -82,7 +82,7 @@ export function PaneNotches({
             side === "left" ? (isStraddling ? local.notchOnLine : local.notchLeft) : local.notchRight,
             fill,
             // The gap's image covers a background color, so a pressed notch in the Islands layout dims instead.
-            pressed && (islands === null ? local.pressed : local.pressedOnIsland),
+            pressed && frame.notchPressed,
           ]}
         >
           {part.kind === "list" ? (
@@ -181,7 +181,6 @@ const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
   notchOnLine: { borderRadius: radii.md },
   notchRight: { borderBottomLeftRadius: radii.md, borderRightWidth: 0, borderTopLeftRadius: radii.md },
   pressed: { backgroundColor: colors.controlActive },
-  pressedOnIsland: { opacity: 0.7 },
   titleAtLeft: { left: "100%", marginLeft: 6 },
   titleAtRight: { marginRight: 6, right: "100%" },
   titleCard: {

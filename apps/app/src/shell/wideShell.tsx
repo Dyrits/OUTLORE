@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
-import { useIslandFrame } from "../foundation/islands";
+import { useFrameRoles } from "../foundation/frameRoles";
 import {
   CompanionDockActions,
   CompanionTabOf,
@@ -55,7 +55,7 @@ export function WideShell({
   const { width } = useWindowDimensions();
   // The Islands layout floats the sidebar, each pane, the content, and the quest panel as panels on a canvas, in any
   // theme (CHG-0672).
-  const islands = useIslandFrame();
+  const frame = useFrameRoles();
   const { isPinned, mode, side } = useSidebarPreference();
   // The rail's hidden state and width live in a store the column host reads too, so both stand on one answer.
   const rail = useRailState();
@@ -68,7 +68,7 @@ export function WideShell({
     placement,
     railWidth,
   } = sidebarStanceOf({
-    islandGap: islands?.gap ?? 0,
+    islandGap: frame.gap,
     isPinned,
     mode,
     rail,
@@ -144,8 +144,7 @@ export function WideShell({
   // In the Islands layout the content is an island of its own, except where it holds the panes, which are islands each:
   // a quest's panes, or the outpost's channel alone.
   const isPaneRow = hasPanes && ritualForm === null;
-  const panelStyle =
-    islands === null ? hasLeftRail && local.panelDivider : isPaneRow ? local.panelOfIslands : islands.island;
+  const panelStyle = frame.panelOf({ hasLeftRail, isPaneRow });
   const sidebar = <Sidebar {...sidebarProps} hasLeftDivider={hasRightRail} width={railWidth} />;
   const floatingSidebar = (
     <SidebarOverlay isOpen={overlay.isOpen} side={side} width={railWidth}>
@@ -174,15 +173,10 @@ export function WideShell({
           <CompanionTabOf.Provider value={isCompanionShown ? pillId : null}>
             <TopBarShown.Provider value={true}>
               <QuestTabButtonContext.Provider value={column.questTabButton}>
-                <View style={[local.window, islands !== null && local.islandWindow]}>
+                <View style={[local.window, frame.window]}>
                   <TopBar details={null} sidebar={topBarSidebar} />
-                  <View
-                    style={[
-                      local.body,
-                      islands !== null && { gap: frameGap, paddingBottom: frameGap, paddingHorizontal: frameGap },
-                    ]}
-                  >
-                    <View style={[local.frame, islands !== null && [local.islandFrame, { gap: frameGap }]]}>
+                  <View style={[local.body, frame.body]}>
+                    <View style={[local.frame, frame.frame]}>
                       {hasLeftRail && sidebar}
                       {hasLeftRail && (
                         <EdgeResizer

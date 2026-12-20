@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { useIslandFrame } from "../foundation/islands";
+import { useFrameRoles } from "../foundation/frameRoles";
 import type { SidebarSide } from "../foundation/sidebarPreferenceRules";
 import { makeThemedStyles } from "../foundation/theme";
 import { overlayPanelId } from "./sidebarMode";
@@ -26,9 +26,9 @@ export function SidebarOverlay({
   width: number;
 }) {
   const local = useLocalStyles();
-  // In the Islands theme the sidebar is an island of its own, standing off the window's edges by the gap.
-  const islands = useIslandFrame();
-  const gap = islands?.gap ?? 0;
+  // In the Islands layout the sidebar is an island of its own, standing off the window's edges by the gap.
+  const frame = useFrameRoles();
+  const { gap } = frame;
   const hiddenOffset = side === "left" ? -width - gap - 16 : width + gap + 16;
   return (
     <View
@@ -37,8 +37,7 @@ export function SidebarOverlay({
       style={[
         local.panel,
         side === "left" ? local.left : local.right,
-        isOpen && islands === null && local.raised,
-        islands !== null && [local.island, { bottom: gap, [side]: gap }],
+        frame.overlayOf({ isOpen, side }),
         { transform: [{ translateX: isOpen ? 0 : hiddenOffset }], width },
         slide,
         { pointerEvents: isOpen ? "auto" : "none" },
@@ -50,7 +49,6 @@ export function SidebarOverlay({
 }
 
 const useLocalStyles = makeThemedStyles((colors) => ({
-  island: { backgroundColor: "transparent", borderLeftWidth: 0, borderRightWidth: 0 },
   left: { borderRightWidth: 1, left: 0 },
   panel: {
     backgroundColor: colors.page,
@@ -63,6 +61,5 @@ const useLocalStyles = makeThemedStyles((colors) => ({
     // Above the panes and the columns, and above the handles that straddle their edges.
     zIndex: 20,
   },
-  raised: { boxShadow: "0 0 24px rgba(0, 0, 0, 0.28)" },
   right: { borderLeftWidth: 1, right: 0 },
 }));

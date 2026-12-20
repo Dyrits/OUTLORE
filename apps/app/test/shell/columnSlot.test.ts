@@ -1,14 +1,16 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
+import { frameRolesOf } from "../../src/foundation/frameRoles";
+import { palettes } from "../../src/foundation/palettes";
 import { ColumnSlot, type ColumnSlotProps } from "../../src/shell/columns/columnSlot";
 import { markupOf } from "../fixtures/renderedButtons";
 
 const slotMarkupOf = (isStraddling: boolean): string => {
   const props: ColumnSlotProps = {
     children: null,
+    frame: frameRolesOf(null, palettes.one.light),
     gap: 0,
     isLastShown: true,
-    islands: null,
     kind: "errand",
     notches: { isStraddling, left: [], paddingLeft: 0, paddingRight: 0, right: [] },
     planned: { kind: "errand", width: 400 },

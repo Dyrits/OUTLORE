@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useWindowDimensions } from "react-native";
-import { useIslandFrame } from "../../foundation/islands";
+import { useFrameRoles } from "../../foundation/frameRoles";
 import { useSidebarPreference } from "../../foundation/sidebarPreference";
 import { useRailState } from "../railStore";
 import { mountedColumnsOf } from "./columnHostRules";
@@ -20,7 +20,7 @@ export function useColumnPlan(input: { readonly columns: ColumnState; readonly s
   readonly plan: ColumnPlan;
 } {
   const { columns, shares } = input;
-  const islands = useIslandFrame();
+  const { gap } = useFrameRoles();
   const { width: windowWidth } = useWindowDimensions();
   const { isPinned, mode } = useSidebarPreference();
   const rail = useRailState();
@@ -30,14 +30,14 @@ export function useColumnPlan(input: { readonly columns: ColumnState; readonly s
         expanded: columns.expanded,
         foldedColumns: columns.foldedColumns,
         isErrandPanelOpen: columns.isErrandPanelOpen,
-        islandGap: islands?.gap ?? 0,
+        islandGap: gap,
         isQuestPanelShown: columns.isQuestPanelShown,
         ...sidebarInputOf({ isPinned, mode, rail, windowWidth }),
         lastPanel: columns.lastPanel,
         weights: shares,
         windowWidth,
       }),
-    [columns, islands, isPinned, mode, rail, shares, windowWidth],
+    [columns, gap, isPinned, mode, rail, shares, windowWidth],
   );
   const shownBefore = useRef<Set<ColumnKind>>(new Set());
   useLayoutEffect(() => {

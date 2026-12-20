@@ -49,12 +49,6 @@ export const useShellStyles = makeThemedStyles((colors, { radii }) => ({
     paddingRight: 3,
     width: handleSize * 0.75,
   },
-  // The Islands layout's frame: the canvas shows through, and the islands' shadows are not cut at its edge.
-  islandFrame: { backgroundColor: "transparent", overflow: "visible" },
-  islandWindow: { backgroundColor: "transparent" },
   panel: { backgroundColor: colors.page, flex: 1, overflow: "hidden" },
-  panelDivider: { borderColor: colors.edge, borderLeftWidth: 1 },
-  // The content when it holds the panes: they are the islands, so the panel is nothing and the shadows are not cut.
-  panelOfIslands: { backgroundColor: "transparent", overflow: "visible" },
   window: { backgroundColor: colors.ground, flex: 1 },
 }));

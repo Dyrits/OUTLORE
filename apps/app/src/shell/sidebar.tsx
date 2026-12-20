@@ -3,7 +3,7 @@ import { memo, useState } from "react";
 import { type DimensionValue, View } from "react-native";
 import { CrestSwitcher } from "../crest";
 import type { ServiceClient } from "../foundation/client";
-import { useIslandFrame } from "../foundation/islands";
+import { useFrameRoles } from "../foundation/frameRoles";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
 import { useRealmCreation } from "../realmManagement";
 import { realmKeyOf, useRealms } from "../realms";
@@ -93,7 +93,7 @@ function SidebarOfRealm({
   width,
 }: SidebarProps) {
   const rail = useRailStyles();
-  const islands = useIslandFrame();
+  const frame = useFrameRoles();
   const { open: openRealmCreation } = useRealmCreation();
   const {
     activeRealm,
@@ -118,7 +118,7 @@ function SidebarOfRealm({
         bottomSlot={<CrestSwitcher activeRealm={activeRealm} isFlat realms={realms} switchRealm={switchRealm} />}
         client={client}
         crest={activeRealm.crest}
-        frameStyle={[rail.sidebarDesktop, hasLeftDivider && rail.sidebarLeftDivider, islands?.island]}
+        frameStyle={[rail.sidebarDesktop, hasLeftDivider && rail.sidebarLeftDivider, frame.island]}
         hostName={activeRealm.hostName}
         inboxCount={inboxCount}
         isInboxSelected={isInboxSelected}

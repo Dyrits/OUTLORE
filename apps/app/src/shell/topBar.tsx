@@ -3,7 +3,7 @@ import { memo, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { headerIconTarget } from "../conversation/mobileHeader";
 import { AttentionMark, CrestArtView } from "../crest";
-import { useIslandFrame } from "../foundation/islands";
+import { useFrameRoles } from "../foundation/frameRoles";
 import type { PhoneHeader } from "../foundation/shellContext";
 import { useTheme } from "../foundation/theme";
 import { HeaderSeparator, QuestPanelButton } from "../ui/questHeaderButtons";
@@ -56,10 +56,9 @@ export const TopBar = memo(function TopBar({
   sidebar?: TopBarSidebar;
 }) {
   const local = useTopBarStyles();
-  const islands = useIslandFrame();
+  const frame = useFrameRoles();
   // On the Islands canvas, the canvas's own color would hide the pressed state.
-  const isOnCanvas = islands !== null;
-  const active = isOnCanvas ? local.topIconOnCanvas : local.topIconActive;
+  const active = frame.topIconActive;
   // The Equal widths button, published by the column host while its columns show (realm-workspaces, task 07).
   const equalWidths = useEqualWidthsButton();
   const sidebarButton = sidebar !== undefined && (
@@ -73,14 +72,7 @@ export const TopBar = memo(function TopBar({
   return (
     // As the macOS title bar the bar drags the window, and leaves room for the traffic lights at its start.
     // In the Islands layout, the wide window's bar lies on the canvas above the islands.
-    <View
-      style={[
-        local.topBar,
-        isOnCanvas && local.topBarIsland,
-        hasOwnTitleBar && local.topBarTitle,
-        hasOwnTitleBar && dragRegion,
-      ]}
-    >
+    <View style={[local.topBar, frame.topBar, hasOwnTitleBar && local.topBarTitle, hasOwnTitleBar && dragRegion]}>
       {sidebar?.side === "left" && sidebarButton}
       <View style={local.spacer} />
       <View style={noDragRegion}>
@@ -209,12 +201,12 @@ export function QuestColumn({
   width: number;
 }) {
   const local = useTopBarStyles();
-  const islands = useIslandFrame();
+  const frame = useFrameRoles();
   if (isWide)
     return (
-      <View style={[local.questColumn, islands !== null && local.questColumnIsland, { width }]}>
+      <View style={[local.questColumn, frame.questColumn, { width }]}>
         {edge}
-        <View style={[local.questBody, islands?.island]}>
+        <View style={[local.questBody, frame.island]}>
           {tabs}
           {children}
         </View>
