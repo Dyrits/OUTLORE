@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { OpenPanes } from "../../conversation/replyLine";
 import { ComposerRevealProvider } from "../../conversation/useComments";
 import { useShownThreadsRead } from "../../conversation/useShownThreadsRead";
-import { useIslandFrame } from "../../foundation/islands";
+import { useFrameRoles } from "../../foundation/frameRoles";
 import { ChannelPane, QuestStartFailure } from "../channelPane";
 import { ColumnResizers, EqualWidthsBar } from "./columnEdges";
 import { notchIdsOf } from "./columnFocus";
@@ -53,7 +53,7 @@ export const ColumnHost = memo(function ColumnHost({
   questsRequest = null,
   tabMemory,
 }: ColumnHostProps) {
-  const islands = useIslandFrame();
+  const frame = useFrameRoles();
   const { dragEdge, endDrag, equalizeWidths, shares, startDrag } = useColumnShares();
   const [columns, setColumns] = useState<ColumnState>(initialColumnState);
   // The back arrow of an open quest returns the quest column to its list; the next quest to open shows in place again.
@@ -124,7 +124,10 @@ export const ColumnHost = memo(function ColumnHost({
   const shownQuestId = isQuestListShown ? null : missionId;
   const { columnQuest, errands, isErrandUrgent, isQuestUrgent } = useOpenQuestFacts(quest, shownQuestId);
   // The top bar's Equal widths button stands beside the columns; hidden while the host is parked.
-  usePublishedEqualWidthsButton({ isParked, onEqualize: isFoldShown && islands !== null ? equalizeWidths : void 0 });
+  usePublishedEqualWidthsButton({
+    isParked,
+    onEqualize: isFoldShown && frame.equalWidthsAt === "topBar" ? equalizeWidths : void 0,
+  });
   const questThreadId = shownQuestId === null ? null : topThreadId;
   const revealComposer = useQuestComposerReveal({ isQuestShown, questThreadId, setColumns });
 
@@ -225,13 +228,13 @@ export const ColumnHost = memo(function ColumnHost({
   return (
     <OpenPanes.Provider value={shownThreadIds}>
       <ComposerRevealProvider value={revealComposer}>
-        {isFoldShown && islands === null && <EqualWidthsBar onPress={equalizeWidths} />}
+        {isFoldShown && frame.equalWidthsAt === "column" && <EqualWidthsBar onPress={equalizeWidths} />}
         <View style={[local.stage, { gap: plan.gap }]}>
           {mounted.map((kind) => (
             <ColumnSlot
+              frame={frame}
               gap={plan.gap}
               isLastShown={kind === lastKind}
-              islands={islands}
               key={kind}
               kind={kind}
               notches={notchesAt(kind)}

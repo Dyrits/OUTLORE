@@ -1,5 +1,7 @@
 import { act, createElement } from "react";
 import { describe, expect, it } from "vitest";
+import { frameRolesOf } from "../../src/foundation/frameRoles";
+import { palettes } from "../../src/foundation/palettes";
 import { ThemeProvider } from "../../src/foundation/theme";
 import { startFocus } from "../../src/shell/columns/columnFocus";
 import { ColumnSlot, type ColumnSlotProps } from "../../src/shell/columns/columnSlot";
@@ -28,9 +30,9 @@ describe("taking the focus in the quest column", () => {
     });
     const slot: ColumnSlotProps = {
       children: column,
+      frame: frameRolesOf(null, palettes.one.light),
       gap: 0,
       isLastShown: true,
-      islands: null,
       kind: "quest",
       notches: { isStraddling: false, left: [], paddingLeft: 0, paddingRight: 0, right: [] },
       planned: { kind: "quest", width: 500 },

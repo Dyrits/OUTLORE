@@ -28,7 +28,6 @@ export const useTopBarStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   questBody: { backgroundColor: colors.page, flex: 1 },
   questClose: { color: colors.highlight, fontSize: fontSizes.base, paddingHorizontal: 4 },
   questColumn: { borderColor: colors.edge, borderLeftWidth: 1 },
-  questColumnIsland: { borderLeftWidth: 0 },
   questColumnNarrow: { flex: 1 },
   spacer: { flex: 1 },
   topBar: {
@@ -41,9 +40,7 @@ export const useTopBarStyles = makeThemedStyles((colors, { fonts, radii }) => ({
     height: 40,
     paddingHorizontal: 10,
   },
-  topBarIsland: { backgroundColor: "transparent", borderBottomWidth: 0 },
   topBarTitle: { paddingLeft: 82 },
   topIcon: { alignItems: "center", borderRadius: radii.sm, height: 28, justifyContent: "center", width: 28 },
   topIconActive: { backgroundColor: colors.ground },
-  topIconOnCanvas: { backgroundColor: colors.controlActive },
 }));

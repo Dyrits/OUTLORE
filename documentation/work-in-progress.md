@@ -1,5 +1,12 @@
 # Work in progress
 
+## Island frame as named roles (0.4.2-Experimental) · 2026-12-20 · Built and tested; not seen on a live app
+
+CHG-1035 on `iterate/island-frame`: one `foundation/frameRoles.ts` gives each part of the window its look in the Islands or the flat layout, so the thirteen null checks of the frame are gone ([proof](verification/2026-12-20-island-frame-roles.md), overall not proven). Typecheck, Biome and the 294 `apps/app` test files pass; the service tests cannot run in the cloud container. CHG-1036 records the owner's yes to removing the Chronicler (nothing built).
+For the owner:
+
+1. Look at the window in Islands and in Flat: sidebar and its overlay, top bar, content, quest column, notches, Equal widths.
+
 ## Sidebar tree rows (0.4.2-Experimental) · 2026-12-20 · Built and tested; not seen on a live app
 
 CHG-1034 on `iterate/sidebar-tree-rows`: Outpost headings, Borderlands, quests and errands in the sidebar tree share one `TreeRow` with the look unchanged ([proof](verification/2026-12-20-sidebar-tree-rows.md), overall not proven). Typecheck, Biome and the 292 `apps/app` test files pass; the service tests cannot run in the cloud container.

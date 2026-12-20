@@ -1,8 +1,8 @@
 import { useCallback, useState } from "react";
 import { useWindowDimensions } from "react-native";
 import { pageBackdropOf } from "../foundation/backdrop";
+import { useFrameRoles } from "../foundation/frameRoles";
 import { useActiveHost } from "../foundation/hostContext";
-import { useIslandFrame } from "../foundation/islands";
 import { QuestPanelSetter, TopBarShown } from "../foundation/shellContext";
 import { narrowBelow } from "../foundation/windowWidths";
 import { NarrowShell } from "./narrowShell";
@@ -22,9 +22,9 @@ export function Shell(props: ShellProps) {
   const hasRail = width >= narrowBelow;
   // The Islands layout floats the sidebar, each pane, the content, and the quest panel as panels on a canvas, in any
   // theme (CHG-0672); the narrow window below keeps its flat frame.
-  const islands = useIslandFrame();
+  const frame = useFrameRoles();
   // The Islands canvas and its glow are the page behind the app.
-  usePageBackdrop(pageBackdropOf({ hasRail, islandBase: islands?.base ?? null, islandGlow: islands?.glow ?? null }));
+  usePageBackdrop(pageBackdropOf({ hasRail, islandBase: frame.base, islandGlow: frame.glow }));
   // Quick open is a window over the panes of a wide window: the search field and its chords show it; the Shell holds its
   // state, so crossing the width breakpoint keeps the window as it was.
   const [isQuickOpenShown, setIsQuickOpenShown] = useState(false);
