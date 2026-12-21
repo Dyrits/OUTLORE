@@ -5,7 +5,7 @@ import type { AccountId, HarnessName } from "@outlore/contracts";
 import { Effect } from "effect";
 import { afterEach, vi } from "vitest";
 import { computerNameOf } from "../../src/remote/config.ts";
-import { call, read, sendTo, settle, startMission } from "../fixtures/service.ts";
+import { call, muteQuestAnswers, read, sendTo, settle, startMission } from "../fixtures/service.ts";
 import {
   answerOpen,
   idleWith,
@@ -37,6 +37,7 @@ describe.each(["claude", "codex"] as const)("checking a %s thread's folder befor
     const { layer, logged } = withHarnesses();
     const { elsewhere, workspace } = linkedFolders();
     return Effect.gen(function* () {
+      yield* muteQuestAnswers;
       const started = yield* startMission({ harness, text: "one", workspacePath: workspace });
       yield* settle(started.missionId, idleWith(1));
       // The process is kept between turns: the changed link alone must restart it.
@@ -101,6 +102,7 @@ describe.each(["claude", "codex"] as const)("checking a %s thread's folder befor
     const { directory, layer, logged } = withHarnesses();
     const { elsewhere } = linkedFolders();
     return Effect.gen(function* () {
+      yield* muteQuestAnswers;
       const started = yield* startMission({ harness, text: "one" });
       yield* settle(started.missionId, idleWith(1));
       const root = join(directory, "missions");

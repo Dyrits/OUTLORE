@@ -5,7 +5,7 @@ import type { MissionDetail } from "@outlore/contracts";
 import { Effect, Layer } from "effect";
 import { ConnectorGateway, noConnectorsLayer } from "../../src/connectors/gateway.ts";
 import { withClaude, withoutNote } from "../fixtures/claude.ts";
-import { call, read, sendTo, settle, startMission } from "../fixtures/service.ts";
+import { call, muteQuestAnswers, read, sendTo, settle, startMission } from "../fixtures/service.ts";
 import { idleWith } from "../fixtures/standIns.ts";
 
 describe("steering and interrupting Claude Code", () => {
@@ -78,6 +78,7 @@ describe("steering and interrupting Claude Code", () => {
       const { directory, layer, starts } = withClaude();
       process.env.STAND_IN_INPUT = join(directory, "input.jsonl");
       return Effect.gen(function* () {
+        yield* muteQuestAnswers;
         const started = yield* startSlow("slow 400");
         yield* settle(started.missionId, isRunning);
         yield* untilTurnWritten(directory);
@@ -131,6 +132,7 @@ describe("Claude Code woken by a background command", () => {
     );
     const { layer, starts } = withClaude({ connectorGateway });
     return Effect.gen(function* () {
+      yield* muteQuestAnswers;
       const started = yield* startMission({ effort: "low", model: "haiku", text: "background 20" });
       const detail = yield* settle(started.missionId, idleWith(2));
       expect(detail.messages.at(-1)?.text).toMatch(/^Woken 2 .* after the background command$/);

@@ -155,6 +155,8 @@ describe("channel Realm scoping", () => {
         const borderlandsB = (yield* readGuildmaster(null, realmB.id)).value;
         yield* sql`INSERT INTO messages (id, mission_id, thread_id, sender_kind, text, sequence, sent_at, is_conversation_only)
           VALUES ('msg-borderlands-b', ${borderlandsB.missionId}, ${borderlandsB.threadId}, 'user', 'Start beta task', 1, 5000, 0)`;
+        yield* sql`INSERT INTO turns (id, thread_id, status, started_at) VALUES ('turn-b', ${borderlandsB.threadId}, 'running', 5000)`;
+        yield* sql`UPDATE messages SET delivered_turn_id = 'turn-b' WHERE id = 'msg-borderlands-b'`;
         const suggestions = yield* Suggestions;
         const opened = (yield* suggestions.suggest(borderlandsB.threadId, {
           missions: [questA.missionId],

@@ -58,45 +58,51 @@ const questAnswersIn = (messages: ReadonlyArray<Message>) =>
   messages.filter((message) => message.questAnswer !== undefined && message.questAnswer !== null);
 
 describe("posting settled quest answers to the channel", () => {
-  it.live("posts one answer on a plain turn without waking the channel, and names follow-ups with an excerpt", () =>
-    Effect.gen(function* () {
-      const started = yield* start("First question");
-      yield* call({ _tag: "RenameMission", missionId: started.missionId, title: "Alpha Quest" });
-      yield* settle(started.missionId, isRestingWithReplies(1));
+  it.live(
+    "posts one answer on a plain turn, wakes the channel once with it, and names follow-ups with an excerpt",
+    () =>
+      Effect.gen(function* () {
+        const started = yield* start("First question");
+        yield* call({ _tag: "RenameMission", missionId: started.missionId, title: "Alpha Quest" });
+        yield* settle(started.missionId, isRestingWithReplies(1));
 
-      const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: defaultRealmId });
-      const channelDetail = yield* read(borderlands.missionId);
-      const answers = questAnswersIn(channelDetail.messages);
-      expect(answers).toHaveLength(1);
-      expect(answers[0]).toMatchObject({
-        questAnswer: { answers: null, missionId: started.missionId, title: "Alpha Quest" },
-        sender: "thread",
-        text: "Echo: First question",
-      });
-      // Channel Companion must not have been woken by the quest answer.
-      expect(channelDetail.messages.filter((message) => message.sender === "agent")).toHaveLength(0);
+        const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: defaultRealmId });
+        const channelDetail = yield* read(borderlands.missionId);
+        const answers = questAnswersIn(channelDetail.messages);
+        expect(answers).toHaveLength(1);
+        expect(answers[0]).toMatchObject({
+          questAnswer: { answers: null, missionId: started.missionId, title: "Alpha Quest" },
+          sender: "thread",
+          text: "Echo: First question",
+        });
+        // The answer wakes the channel's assistant once, which reads it in that turn.
+        yield* settle(borderlands.missionId, isRestingWithReplies(1));
+        yield* Effect.sleep("200 millis");
+        const woken = (yield* read(borderlands.missionId)).messages.filter((message) => message.sender === "agent");
+        expect(woken).toHaveLength(1);
+        expect(woken[0]?.text).toContain(questAnswersHeading);
 
-      // Marking the channel read advances the quest's read mark so it is no longer unread in Inbox.
-      yield* call({ _tag: "MarkThreadRead", threadId: borderlands.threadId });
-      const inbox = yield* call({ _tag: "ReadInbox", realmId: defaultRealmId });
-      expect(inbox.rows.filter((row) => row.missionId === started.missionId && row.kind === "Unread")).toEqual([]);
+        // Marking the channel read advances the quest's read mark so it is no longer unread in Inbox.
+        yield* call({ _tag: "MarkThreadRead", threadId: borderlands.threadId });
+        const inbox = yield* call({ _tag: "ReadInbox", realmId: defaultRealmId });
+        expect(inbox.rows.filter((row) => row.missionId === started.missionId && row.kind === "Unread")).toEqual([]);
 
-      // Follow-up in the quest posts a second answer naming the follow-up message.
-      const followUp = yield* send(started.threadId, "Second question line one\nline two");
-      yield* settle(started.missionId, isRestingWithReplies(2));
+        // Follow-up in the quest posts a second answer naming the follow-up message.
+        const followUp = yield* send(started.threadId, "Second question line one\nline two");
+        yield* settle(started.missionId, isRestingWithReplies(2));
 
-      const afterFollowUp = yield* read(borderlands.missionId);
-      const allAnswers = questAnswersIn(afterFollowUp.messages);
-      expect(allAnswers).toHaveLength(2);
-      expect(allAnswers[1]).toMatchObject({
-        questAnswer: {
-          answers: { excerpt: "Second question line one", messageId: followUp.messageId },
-          missionId: started.missionId,
-          title: "Alpha Quest",
-        },
-        text: "Echo: Second question line one\nline two",
-      });
-    }).pipe(Effect.provide(live())),
+        const afterFollowUp = yield* read(borderlands.missionId);
+        const allAnswers = questAnswersIn(afterFollowUp.messages);
+        expect(allAnswers).toHaveLength(2);
+        expect(allAnswers[1]).toMatchObject({
+          questAnswer: {
+            answers: { excerpt: "Second question line one", messageId: followUp.messageId },
+            missionId: started.missionId,
+            title: "Alpha Quest",
+          },
+          text: "Echo: Second question line one\nline two",
+        });
+      }).pipe(Effect.provide(live())),
   );
 
   it.live("waits for a queued follow-up and posts once covering both requests", () =>
@@ -198,13 +204,35 @@ describe("posting settled quest answers to the channel", () => {
   );
 });
 
+/** Stops the channel's conversation, so answers wait unread for a test to read them itself. */
+const muteChannel = Effect.gen(function* () {
+  const channel = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: defaultRealmId });
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`UPDATE threads SET state = 'Stopped' WHERE id = ${channel.threadId}`;
+  return channel;
+});
+
 describe("channel Companion reading quest answers", () => {
+  it.live("takes an answer that arrives during a turn in the next one", () =>
+    Effect.gen(function* () {
+      const channel = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: defaultRealmId });
+      yield* send(channel.threadId, "wait 600");
+      yield* settle(channel.missionId, (detail) => detail.thread.state === "Underway");
+      yield* start("First question");
+      const detail = yield* settle(channel.missionId, isRestingWithReplies(2));
+      expect(detail.messages.filter((message) => message.sender === "agent").at(-1)?.text).toContain(
+        "Echo: First question",
+      );
+    }).pipe(Effect.provide(live())),
+  );
+
   it.live(
     "feeds unread answers once under the exact heading, releases on failure, clips long text, excludes from readOwnerTexts, and labels replayed history",
     () =>
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
         const longText = "A".repeat(4_500);
+        yield* muteChannel;
         const started = yield* start(longText);
         yield* call({ _tag: "RenameMission", missionId: started.missionId, title: "Long Quest" });
         yield* settle(started.missionId, isRestingWithReplies(1));
@@ -254,13 +282,15 @@ describe("channel Companion reading quest answers", () => {
       });
     return Effect.gen(function* () {
       const channel = yield* Effect.gen(function* () {
+        const muted = yield* muteChannel;
         const started = yield* start("First question");
         yield* settle(started.missionId, isRestingWithReplies(1));
         const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: defaultRealmId });
         // The channel's turn reads the answer, then Outlore stops before the turn ends.
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql`UPDATE threads SET state = 'Resting' WHERE id = ${muted.threadId}`;
         yield* send(borderlands.threadId, "wait 5000");
         yield* settle(borderlands.missionId, (detail) => detail.thread.state === "Underway");
-        const sql = yield* SqlClient.SqlClient;
         const [marked] = yield* sql<{ count: number }>`
           SELECT COUNT(*) AS count FROM quest_answers WHERE read_turn_id IS NOT NULL`;
         expect(marked?.count).toBe(1);
@@ -276,6 +306,7 @@ describe("channel Companion reading quest answers", () => {
   it.live("marks read only the answers the 12,000-character budget let through", () =>
     Effect.gen(function* () {
       const missions: Array<string> = [];
+      yield* muteChannel;
       for (let index = 0; index < 6; index++) {
         const started = yield* start("B".repeat(4_500));
         missions.push(started.missionId);

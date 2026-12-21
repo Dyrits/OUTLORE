@@ -5,7 +5,7 @@ import { type AccountId, keyProviders } from "@outlore/contracts";
 import { Effect, Redacted } from "effect";
 import { withClaude } from "../fixtures/claude.ts";
 import { dropHeldKey, protectedCustody, startOn } from "../fixtures/keyAccounts.ts";
-import { call, read, sendTo, settle } from "../fixtures/service.ts";
+import { call, muteQuestAnswers, read, sendTo, settle } from "../fixtures/service.ts";
 import { idleWith, linkedFolders, linkInPlace, openQuestionOf } from "../fixtures/standIns.ts";
 
 // API key accounts on Claude Code (provider-accounts, ADR 0029): a turn on a key account runs with the key the Vault
@@ -90,6 +90,7 @@ describe("a turn on an API key account", () => {
   it.live("restarts Claude Code with the new key after the key is replaced", () => {
     const { layer, starts } = withClaude({ keyCustodies: [protectedCustody()] });
     return Effect.gen(function* () {
+      yield* muteQuestAnswers;
       const { id } = yield* addZai("old-key");
       const started = yield* startOn(id, "One");
       yield* settle(started.missionId, idleWith(1));
@@ -132,6 +133,7 @@ describe("a turn on an API key account", () => {
     const moved = join(elsewhere, "moved");
     mkdirSync(moved);
     return Effect.gen(function* () {
+      yield* muteQuestAnswers;
       const { id } = yield* addZai("old-key");
       const started = yield* startOn(id, "One");
       const firstQuestion = yield* openQuestionOf();
@@ -183,6 +185,7 @@ describe("a turn on an API key account", () => {
     const custody = protectedCustody();
     const { layer, starts } = withClaude({ keyCustodies: [custody] });
     return Effect.gen(function* () {
+      yield* muteQuestAnswers;
       const { id } = yield* addZai("locked-key");
       yield* dropHeldKey(id);
       custody.locked = "The Keychain is locked.";
@@ -211,6 +214,7 @@ describe("a turn on an API key account whose key cannot be read", () => {
     const custody = protectedCustody();
     const { layer, starts } = withClaude({ keyCustodies: [custody] });
     return Effect.gen(function* () {
+      yield* muteQuestAnswers;
       const { id } = yield* addZai("locked-key");
       const started = yield* startOn(id, "One");
       yield* settle(started.missionId, idleWith(1));

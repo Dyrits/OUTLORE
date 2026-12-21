@@ -6,7 +6,7 @@ import { ConnectorGateway } from "../../src/connectors/index.ts";
 import { unknownToolAnswer } from "../../src/core/index.ts";
 import { withClaude } from "../fixtures/claude.ts";
 import { addKeyAccount, protectedCustody, startOn } from "../fixtures/keyAccounts.ts";
-import { call, sendTo, settle, temporary } from "../fixtures/service.ts";
+import { call, muteQuestAnswers, sendTo, settle, temporary } from "../fixtures/service.ts";
 import { idleWith } from "../fixtures/standIns.ts";
 
 // When a kept Claude Code process serves the next turn, and when it is started again (provider-accounts, CHG-1006).
@@ -39,6 +39,7 @@ describe("reusing a kept Claude Code process", () => {
       const gateway = yield* heldGateway;
       const { layer, starts } = withClaude({ connectorGateway: gateway.layer, keyCustodies: [protectedCustody()] });
       yield* Effect.gen(function* () {
+        yield* muteQuestAnswers;
         const { id } = yield* addKeyAccount("zai", "Z.ai plan", "old-key");
         const started = yield* startOn(id, "One");
         yield* settle(started.missionId, idleWith(1));

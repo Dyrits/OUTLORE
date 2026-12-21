@@ -13,6 +13,7 @@ import { answerExchanges, refuseExchanges, releaseContext } from "./companionExc
 import { readCompanionOfThread } from "./companionThreads.ts";
 import { readLatestContextUsed, recordContextReading } from "./contextReadings.ts";
 import { contextLimitLineOf, hasReachedLimit } from "./contextWarning.ts";
+import { reportFailure } from "./failureReports.ts";
 import { fallBackAfterFailure } from "./fallbackChain.ts";
 import { changed, changedWith, unchanged, type WithFollowUps } from "./followUps.ts";
 import { insertThreadLine, isRunnerChangedSince, isSessionOfThread } from "./handover.ts";
@@ -227,8 +228,14 @@ export const recordTurnFailure = Effect.fnUntraced(function* (
   yield* failTurn(threadId, reason);
   yield* touchMission(turn.missionId, now);
   const nested: WithFollowUps<unknown>[] = [];
-  if (shouldFallBack && !(yield* isRunnerChangedSince(threadId, turn)))
-    nested.push(yield* fallBackAfterFailure(threadId, reason));
+  let isRetried = false;
+  if (shouldFallBack && !(yield* isRunnerChangedSince(threadId, turn))) {
+    const fallback = yield* fallBackAfterFailure(threadId, reason);
+    isRetried = fallback.followUps.isChanged;
+    nested.push(fallback);
+  }
+  // Only a failure no backup takes over is the thread above's to hear of.
+  if (!isRetried) yield* reportFailure(threadId, turn.missionId, reason);
   return changedWith(null, nested, {
     threadsToWake: yield* listThreadsWithPending(turn.missionId, threadId),
     threadsToWithdraw: [threadId],

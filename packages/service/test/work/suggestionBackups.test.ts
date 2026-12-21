@@ -151,6 +151,9 @@ describe("opening a quest from a channel", () => {
         yield* sql`INSERT INTO messages (id, mission_id, thread_id, sender_kind, text, sequence, sent_at)
           VALUES ('asked-in-channel', ${channel.missionId}, ${channel.threadId}, 'user', 'Chart the coast', 1, 1000)`;
 
+        yield* sql`INSERT INTO turns (id, thread_id, status, started_at) VALUES ('asking', ${channel.threadId}, 'running', 1000)`;
+        yield* sql`UPDATE messages SET delivered_turn_id = 'asking' WHERE id = 'asked-in-channel'`;
+
         const suggestions = yield* Suggestions;
         const asked = { missions: [], text: "Chart the coast", title: "Chart the coast" };
         const opened = (yield* suggestions.suggest(channel.threadId, asked)).value;

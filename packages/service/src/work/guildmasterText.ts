@@ -8,6 +8,10 @@ export const parseJson = Schema.decodeUnknownExit(Schema.fromJsonString(Schema.U
 /** The text cut to the length with an ellipsis, or whole when it fits. */
 export const clip = (text: string, length: number) => (text.length <= length ? text : `${text.slice(0, length - 1)}…`);
 
+/** What an assistant is told of a quest that failed. */
+export const failedQuestTextOf = (title: string, id: string, detail: string) =>
+  `Quest "${title}" (id ${id}) failed.${detail} Tell the owner in a sentence.`;
+
 /** A count of threads in words. */
 export const threadsLineOf = (count: number) => (count === 1 ? "1 thread" : `${count} threads`);
 

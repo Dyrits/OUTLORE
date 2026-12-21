@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { afterEach } from "vitest";
-import { call, fixture, settle, start } from "../fixtures/service.ts";
+import { call, fixture, muteQuestAnswers, settle, start } from "../fixtures/service.ts";
 import { dayAt, dayText, isIdle, last30, quests, seed, standard, subscriptionRow, usage } from "../fixtures/usage.ts";
 
 const fixtures: ReturnType<typeof fixture>[] = [];
@@ -101,6 +101,7 @@ describe("narrowing the usage page", () => {
   it.live("counts the turns that left no usage, the records without a price, and the empty token records", () =>
     withService(
       Effect.gen(function* () {
+        yield* muteQuestAnswers;
         const { atlas } = yield* standard;
         const sql = yield* SqlClient.SqlClient;
         // The quests' own turns lost their usage when the case replaced it: three finished turns without a record.
