@@ -1,7 +1,7 @@
 # Proof: failures and answers reach the thread above
 
 - **Verdict:** not proven overall: what the service does is proven by tests; no live app was run and no real model answered.
-- **Work:** `be7a9f7`..the commit that last changes this record, on `iterate/quest-hear-back`
+- **Work:** `237b288`..the commit that last changes this record, on `iterate/quest-hear-back`
 - **Agreement:** CHG-1038 in the [0.4.2 changelog](../changelog/0.4.2-Experimental.md)
 - **Environment:** Linux cloud container, service tests under Electron as Node, fake and stand-in harnesses
 - **Date:** 2026-12-21
@@ -21,7 +21,8 @@
 
 - Whole suite (`ELECTRON_RUN_AS_NODE=1 node_modules/.bin/electron node_modules/vitest/vitest.mjs run`) with the wake in: 20 failed, 5,509 passed, 64 skipped. The failures came from the channel's own turn (harness process and usage counts) and from tests that opened a quest with no turn.
 - After the adaptations, the failing files were run again and passed. Tests that count processes or turns switch quest answers off (`muteQuestAnswers`).
-- `bunx tsc --noEmit` in `packages/service` and `npx biome check` pass.
+- Then the whole suite once, on the branch as pushed: 677 files passed, 5,529 tests passed, 64 skipped.
+- `bunx tsc --noEmit` in `apps/app` and `packages/service` passes; `npx biome check` reports only findings in files this work does not touch.
 
 ## Not covered
 
