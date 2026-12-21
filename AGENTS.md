@@ -62,7 +62,7 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
-- To resume the Island frame as named roles (CHG-1035 on `iterate/island-frame`; the owner's live look in Islands and Flat, the merge and the Chronicler removal's scope remain), read the [current handoff](.agents/handoffs/2026-12-20-2330-island-frame-roles.md). Handoffs are shared and committed.
+- To resume the nameless assistant (CHG-1037 on `iterate/chronicler-name`; the owner's live look and the merge remain), read the [current handoff](.agents/handoffs/2026-12-21-2053-nameless-assistant.md). Handoffs are shared and committed.
 
 - To resume the sidebar's tree rows (CHG-1034 on `iterate/sidebar-tree-rows`; the owner's live look at the tree and the merge remain), read the [current handoff](.agents/handoffs/2026-12-20-2300-sidebar-tree-rows.md). Handoffs are shared and committed.
 
