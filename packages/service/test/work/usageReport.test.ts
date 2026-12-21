@@ -120,7 +120,7 @@ describe("reading the usage page", () => {
         const { breakdowns } = yield* usage();
         const outposts = breakdowns.find((breakdown) => breakdown.dimension === "Outpost")?.rows ?? [];
         expect(Object.fromEntries(outposts.map((row) => [row.key, row.name]))).toEqual({
-          "~chronicler": "Chronicler (assistant)",
+          "~chronicler": "Assistant",
           "~deleted": null,
           "outpost-atlas": "Atlas",
           "outpost-borealis": "Borealis",
@@ -128,7 +128,7 @@ describe("reading the usage page", () => {
         const questRows = breakdowns.find((breakdown) => breakdown.dimension === "Quest")?.rows ?? [];
         expect(questRows.find((row) => row.key === atlas.mission)?.name).toBe("Quest A");
         expect(questRows.find((row) => row.key === borealis.mission)?.name).toBe("Quest B");
-        expect(questRows.find((row) => row.key === borderlands.mission)?.name).toBe("Chronicler (assistant)");
+        expect(questRows.find((row) => row.key === borderlands.mission)?.name).toBe("Assistant");
         expect(questRows.find((row) => row.key === "mission-gone")?.name).toBeNull();
       }),
     ),

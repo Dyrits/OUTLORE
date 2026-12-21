@@ -124,7 +124,7 @@ describe("keeping agent-written words from authorizing a structural action", () 
         // nothing. The owner's own words reaching a thread that may act is covered with Chronicler
         // (guildmasterStructuralActions) and inside a Ritual's runs (rituals.test).
         const replies = done.messages.filter((message) => message.sender === "agent").map((message) => message.text);
-        expect(replies.some((text) => text.includes("Only Chronicler acts on quests"))).toBe(true);
+        expect(replies.some((text) => text.includes("Only the assistant acts on quests"))).toBe(true);
         expect((yield* read(target.missionId)).mission.state).not.toBe("Archived");
       }),
     ),

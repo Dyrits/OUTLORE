@@ -73,7 +73,7 @@ const readLevelPlacement = (dependencies: StateDependencies, level: ConnectorCho
         if (placement === null) return yield* notFound("No such quest.");
         if (yield* isChroniclerQuest(missionId).pipe(provided))
           return yield* invalid(
-            "Chronicler follows each connector's global switch alone: it has no choices of its own.",
+            "The assistant follows each connector's global switch alone: it has no choices of its own.",
           );
         return placement satisfies Placement;
       }),

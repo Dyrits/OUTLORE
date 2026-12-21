@@ -80,14 +80,16 @@ describe("reading references in a message", () => {
         );
         if (errand === undefined) return yield* Effect.die("No run errand");
         // The errand's opening request wears the touch of the run's trigger: it grants no reach of its own.
-        expect(yield* tool(errand.id, "read_journal", { mission: target.missionId })).toContain("Only Chronicler");
+        expect(yield* tool(errand.id, "read_journal", { mission: target.missionId })).toContain("Only the assistant");
         expect(yield* tool(errand.id, "send_thread_message", { text: "Hi", to: target.threadId })).toContain(
           "Not sent",
         );
         const run = yield* read(ritual.missionId, errand.id);
         expect(lastAgentText(run)).not.toContain("This turn you may read its journal");
         yield* say(ritual.missionId, errand.id, `Ask ${reference}`);
-        expect(yield* tool(errand.id, "read_journal", { mission: target.missionId })).not.toContain("Only Chronicler");
+        expect(yield* tool(errand.id, "read_journal", { mission: target.missionId })).not.toContain(
+          "Only the assistant",
+        );
       }),
     ),
   );
@@ -186,7 +188,7 @@ describe("reaching a quest the owner mentioned", () => {
         yield* say(here.missionId, here.threadId, "Ask the other quest");
 
         const journal = yield* tool(here.threadId, "read_journal", { mission: login.missionId });
-        expect(journal).toContain("Only Chronicler reads another quest's journal");
+        expect(journal).toContain("Only the assistant reads another quest's journal");
         const sent = yield* tool(here.threadId, "send_thread_message", { text: "Hi", to: login.threadId });
         expect(sent).toContain("Not sent");
       }),
@@ -206,8 +208,10 @@ describe("reaching a quest the owner mentioned", () => {
         );
 
         const journal = yield* tool(here.threadId, "read_journal", { mission: login.missionId });
-        expect(journal).not.toContain("Only Chronicler");
-        expect(yield* tool(here.threadId, "read_journal", { mission: other.missionId })).toContain("Only Chronicler");
+        expect(journal).not.toContain("Only the assistant");
+        expect(yield* tool(here.threadId, "read_journal", { mission: other.missionId })).toContain(
+          "Only the assistant",
+        );
         expect(yield* tool(here.threadId, "send_thread_message", { text: "How did it go?", to: login.threadId })).toBe(
           "Sent.",
         );
@@ -225,7 +229,9 @@ describe("reaching a quest the owner mentioned", () => {
 
         // The next turn, with no mention, is back to the tree's rules.
         yield* say(here.missionId, here.threadId, "Thanks");
-        expect(yield* tool(here.threadId, "read_journal", { mission: login.missionId })).toContain("Only Chronicler");
+        expect(yield* tool(here.threadId, "read_journal", { mission: login.missionId })).toContain(
+          "Only the assistant",
+        );
         expect(yield* tool(here.threadId, "send_thread_message", { text: "Again", to: login.threadId })).toContain(
           "Not sent",
         );
@@ -268,7 +274,7 @@ describe("reaching a quest the owner mentioned", () => {
         expect(reply).toContain(`(thread id ${side.threadId}`);
 
         expect(yield* tool(here.threadId, "read_journal", { mission: login.missionId })).not.toContain(
-          "Only Chronicler",
+          "Only the assistant",
         );
         expect(yield* tool(here.threadId, "send_thread_message", { text: "Done yet?", to: side.threadId })).toBe(
           "Sent.",
@@ -287,7 +293,7 @@ describe("reaching a quest the owner mentioned", () => {
         yield* archive(old.missionId);
         const here = yield* startQuest("Release notes");
         yield* say(here.missionId, here.threadId, `See ${mentionTokenOf({ id: old.missionId, kind: "quest" })}`);
-        expect(yield* tool(here.threadId, "read_journal", { mission: old.missionId })).toContain("Only Chronicler");
+        expect(yield* tool(here.threadId, "read_journal", { mission: old.missionId })).toContain("Only the assistant");
         expect(yield* tool(here.threadId, "send_thread_message", { text: "Hi", to: old.threadId })).toContain(
           "Not sent",
         );
@@ -309,7 +315,9 @@ describe("reaching a quest the owner mentioned", () => {
         );
         expect(reply).toContain(`Outpost "garden"`);
 
-        expect(yield* tool(here.threadId, "read_journal", { mission: login.missionId })).toContain("Only Chronicler");
+        expect(yield* tool(here.threadId, "read_journal", { mission: login.missionId })).toContain(
+          "Only the assistant",
+        );
         expect(yield* tool(here.threadId, "send_thread_message", { text: "Hi", to: login.threadId })).toContain(
           "Not sent",
         );
@@ -331,7 +339,9 @@ describe("reaching a quest the owner mentioned", () => {
           (detail) => detail.messages.some((message) => message.text === text) && isIdle(detail),
         );
 
-        expect(yield* tool(login.threadId, "read_journal", { mission: other.missionId })).toContain("Only Chronicler");
+        expect(yield* tool(login.threadId, "read_journal", { mission: other.missionId })).toContain(
+          "Only the assistant",
+        );
         expect(yield* tool(login.threadId, "send_thread_message", { text: "Hi", to: other.threadId })).toContain(
           "Not sent",
         );

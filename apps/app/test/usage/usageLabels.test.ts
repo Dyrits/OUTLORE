@@ -24,7 +24,7 @@ describe("naming breakdown rows", () => {
     expect(rowLabelOf("Harness", row("claude"))).toBe("Claude Code");
     expect(rowLabelOf("Harness", row(""))).toBe("Not recorded");
     expect(rowLabelOf("Outpost", row(""))).toBe("No outpost");
-    expect(rowLabelOf("Outpost", row("~chronicler", "Chronicler (assistant)"))).toBe("Chronicler (assistant)");
+    expect(rowLabelOf("Outpost", row("~chronicler", "Assistant"))).toBe("Assistant");
     expect(rowLabelOf("Outpost", row("~deleted"))).toBe("Deleted quests");
     expect(rowLabelOf("Outpost", row("outpost-1", "Atlas"))).toBe("Atlas");
     expect(rowLabelOf("Quest", row("m1", "Port the parser"))).toBe("Port the parser");

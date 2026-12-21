@@ -57,9 +57,9 @@ describe("acting on quests at the owner's request", () => {
       );
       const detail = yield* settle(
         quest.missionId,
-        (detail) => isIdle(detail) && lastAgentText(detail).includes("Only Chronicler"),
+        (detail) => isIdle(detail) && lastAgentText(detail).includes("Only the assistant"),
       );
-      expect(lastAgentText(detail)).toContain("Only Chronicler acts on quests.");
+      expect(lastAgentText(detail)).toContain("Only the assistant acts on quests.");
       expect(detail.questions).toEqual([]);
       expect(detail.mission.state).not.toBe("Fulfilled");
     }).pipe(Effect.provide(setup().layer)),

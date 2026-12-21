@@ -30,7 +30,7 @@ describe("reading and messaging across quests", () => {
       expect(yield* tool(place.threadId, "read_journal", { mission: quest.missionId })).toContain(
         "Booking flights to Lisbon",
       );
-      expect(yield* tool(quest.threadId, "read_journal", { mission: quest.missionId })).toContain("Only Chronicler");
+      expect(yield* tool(quest.threadId, "read_journal", { mission: quest.missionId })).toContain("Only the assistant");
       expect(yield* tool(place.threadId, "read_journal", { mission: place.missionId })).toBe("No such quest.");
     }).pipe(Effect.provide(setup().layer)),
   );
@@ -70,7 +70,9 @@ describe("reading and messaging across quests", () => {
       const place = yield* guildmaster;
       const quest = yield* startIdle("context");
       yield* send(quest.threadId, "context");
-      const detail = yield* settle(quest.missionId, (detail) => lastAgentText(detail).includes("Chronicler, thread"));
+      const detail = yield* settle(quest.missionId, (detail) =>
+        lastAgentText(detail).includes("the assistant, thread"),
+      );
       expect(lastAgentText(detail)).toContain(place.threadId);
     }).pipe(Effect.provide(setup().layer)),
   );

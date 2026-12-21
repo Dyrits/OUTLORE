@@ -196,11 +196,11 @@ describe("thread kind rules and tool scope", () => {
         }
 
         // Server-side call checks still refuse unlisted tools (ADR 0005).
-        expect(yield* tool(quest.threadId, "read_settings", {})).toContain("Only Chronicler reads the settings");
+        expect(yield* tool(quest.threadId, "read_settings", {})).toContain("Only the assistant reads the settings");
         expect(
           yield* tool(quest.threadId, "act_on_mission", { action: "Archive", mission: quest.missionId }),
-        ).toContain("Only Chronicler acts on quests");
-        expect(yield* tool(errand.threadId, "read_app_guide", {})).toContain("Only Chronicler reads the app guide");
+        ).toContain("Only the assistant acts on quests");
+        expect(yield* tool(errand.threadId, "read_app_guide", {})).toContain("Only the assistant reads the app guide");
         expect(yield* tool(chronicler.threadId, "open_thread", { request: "Do something" })).toContain(
           "opens no threads",
         );
@@ -212,9 +212,9 @@ describe("thread kind rules and tool scope", () => {
           "no Outlore tools beyond asking the owner",
         );
         expect(yield* tool(ritualRunId, "create_outpost", { name: "Nope" })).toContain(
-          "Only Chronicler makes outposts",
+          "Only the assistant makes outposts",
         );
-        expect(yield* tool(ritualRunId, "read_control_history", {})).toContain("Only Chronicler reads this");
+        expect(yield* tool(ritualRunId, "read_control_history", {})).toContain("Only the assistant reads this");
       }).pipe(Effect.provide(discardedWakes), Effect.provide(setup().layer)),
   );
 });

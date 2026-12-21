@@ -62,7 +62,7 @@ const ownTokensOf = (amounts: UsageAmounts) =>
 const costOf = (amounts: UsageAmounts) => (amounts.pricedTurns === 0 ? null : amounts.reported + amounts.estimated);
 
 /** Chronicler's own quest, in the owner's words. */
-const chroniclerName = "Chronicler (assistant)";
+const chroniclerName = "Assistant";
 
 /** The names a breakdown row gets from the owner's own words. */
 export const names = {

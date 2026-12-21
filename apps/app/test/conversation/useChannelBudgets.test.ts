@@ -57,11 +57,11 @@ describe("the budget editor over a channel", () => {
     expect(channel.shown()).toBeNull();
   });
 
-  it("shows Chronicler's own budget after a request's one was closed", () => {
+  it("shows the channel's own budget after a request's one was closed", () => {
     const channel = mountChannel();
     channel.raiseRequest();
     channel.back();
     channel.openOwn();
-    expect(channel.shown()).toBe("Budget · Chronicler");
+    expect(channel.shown()).toBe("Budget · Channel");
   });
 });

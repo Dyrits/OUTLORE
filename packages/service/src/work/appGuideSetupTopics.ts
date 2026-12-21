@@ -145,7 +145,7 @@ export const setupGuideTopics: ReadonlyArray<GuideTopic> = [
     body: [
       "Download the installer for the platform from GitHub Releases: a .dmg for macOS (Apple Silicon or Intel), an .exe for Windows, an .AppImage for Linux. The installed app checks for new releases at start and every few hours, downloads one in the background, and installs it only when the owner presses Restart and update; it never updates unasked, and checking can be switched off in the Workshop.",
       "macOS and Windows builds are not signed by a trusted developer yet, so the first launch may be blocked: on macOS Control-click the app and choose Open, or use Open Anyway in System Settings → Privacy & Security; on Windows choose More info → Run anyway. On Linux make the AppImage executable and run it.",
-      "First launch: open the Workshop to see which harnesses are installed and signed in (install a missing one there, or install it yourself), add an outpost if agents should work in a folder, then tell Chronicler what to do or start a quest from the sidebar.",
+      "First launch: open the Workshop to see which harnesses are installed and signed in (install a missing one there, or install it yourself), add an outpost if agents should work in a folder, then tell the assistant what to do or start a quest from the sidebar.",
       "Rituals run only while Outlore is running.",
     ].join("\n"),
     id: "install",

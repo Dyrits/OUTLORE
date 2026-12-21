@@ -33,7 +33,7 @@ export function RealmPresetsCard({ client, realm }: { client: ServiceClient; rea
   return (
     <SettingsCard
       icon="layers"
-      summary="The Companions Chronicler picks from inside this Realm, by the weight of the work"
+      summary="The Companions the assistant picks from inside this Realm, by the weight of the work"
       title={`Presets of ${realm.name}`}
     >
       {settingsError !== null && <Text style={styles.error}>{settingsError}</Text>}

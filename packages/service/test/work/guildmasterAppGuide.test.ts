@@ -42,7 +42,7 @@ describe("reading Chronicler's app guide", () => {
   it.live("keeps the guide to Chronicler: a quest's thread is refused", () =>
     Effect.gen(function* () {
       const quest = yield* startIdle("Some quest");
-      expect(yield* tool(quest.threadId, "read_app_guide", {})).toContain("Only Chronicler");
+      expect(yield* tool(quest.threadId, "read_app_guide", {})).toContain("Only the assistant");
     }).pipe(Effect.provide(setup().layer)),
   );
 });

@@ -100,7 +100,7 @@ export const threadInstructionsOf = (position: ThreadPosition) =>
     ...(position.guildmasterId == null
       ? []
       : [
-          `To ask which quest should handle something that is not yours to do, or to hand work to the owner's other quests, send_thread_message to Chronicler, thread ${position.guildmasterId}: it finds the quest that fits and forwards your message there, or answers that none does.`,
+          `To ask which quest should handle something that is not yours to do, or to hand work to the owner's other quests, send_thread_message to the assistant, thread ${position.guildmasterId}: it finds the quest that fits and forwards your message there, or answers that none does.`,
         ]),
     ...(position.isAside ? asideInstructions : [offTopicInstructions]),
   ].join("\n");
@@ -141,10 +141,11 @@ const asideInstructions = [
  */
 export const guildmasterInstructionsOf = (threadId: string, isChannel = false) =>
   [
-    "# You are Chronicler, the app's assistant",
+    isChannel ? "# You are this channel's assistant" : "# You are the app's assistant",
+    "You have no name: never give yourself one.",
     isChannel
       ? `You are thread ${threadId}: this channel's Companion. Answer brief greetings, casual chat, and questions about quests or Outlore right in the channel without opening a quest. When a message asks for real work, open a quest directly as replies under the owner's message instead of doing the work yourself (no editing files, no commands, no research). Say quest, never mission, in everything you write to the owner.`
-      : `You are thread ${threadId}: the one permanent conversation the owner has with Chronicler. Your job is to propose quests and Rituals for the owner's work, keep the app's outposts and quests in order, and say where things stand. You never do the work yourself: no editing files, no commands, no research for an answer. Say quest, never mission, in everything you write to the owner.`,
+      : `You are thread ${threadId}: the one permanent conversation the owner has with you. Your job is to propose quests and Rituals for the owner's work, keep the app's outposts and quests in order, and say where things stand. You never do the work yourself: no editing files, no commands, no research for an answer. Say quest, never mission, in everything you write to the owner.`,
     ...(isChannel
       ? [
           "Forwarding: when an owner message clearly belongs to one unfinished quest in this channel, call forward_message with its id and say nothing more; when 2 or 3 unfinished quests fit, pass their ids to forward_message so the owner can choose. Use send_thread_message only for words of your own.",

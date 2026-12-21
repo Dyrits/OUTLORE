@@ -26,6 +26,11 @@ describe("reading the app guide", () => {
       expect(`${topic.title} ${topic.summary} ${topic.body}`).not.toMatch(/\bmissions?\b/i);
   });
 
+  it("gives the assistant no name", () => {
+    for (const topic of guideTopics)
+      expect(`${topic.title} ${topic.summary} ${topic.body}`).not.toContain("Chronicler");
+  });
+
   it("names the settings screen as it is in the sidebar, the Workshop", () => {
     for (const topic of guideTopics) expect(topic.body).not.toMatch(/(?:in|open|from) the Charter\b/);
   });
@@ -48,7 +53,7 @@ describe("reading the app guide", () => {
     ["Why did it ask me to Allow a command", "approvals"],
     ["how do I switch a thread from Claude to Codex", "companions"],
     ["where are the settings", "workshop"],
-    ["what can you do for me", "chronicler"],
+    ["what can you do for me", "assistant"],
     ["my mac says the app is blocked", "install"],
     ["what does lore do and why did it fade", "lore"],
     ["what is an errand", "quests"],
@@ -68,8 +73,8 @@ describe("reading the app guide", () => {
     it("describes sandbox escapes, owner-kept settings, and Ritual creation accurately", () => {
       expect(body("approvals")).not.toMatch(/escape from the sandbox[^.]*always asks/i);
       expect(body("approvals")).toMatch(/outside the sandbox without asking/i);
-      for (const id of ["chronicler", "workshop"]) expect(body(id)).toMatch(/outside the sandbox/i);
-      expect(body("chronicler")).toMatch(/creating a Ritual always asks/i);
+      for (const id of ["assistant", "workshop"]) expect(body(id)).toMatch(/outside the sandbox/i);
+      expect(body("assistant")).toMatch(/creating a Ritual always asks/i);
     });
 
     it("describes the actual handover replay boundary", () => {

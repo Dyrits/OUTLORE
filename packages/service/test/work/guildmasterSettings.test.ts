@@ -122,13 +122,13 @@ describe("settings at the owner's request", () => {
   it.live("keeps the settings tools to Chronicler: a quest's thread is refused", () =>
     Effect.gen(function* () {
       const quest = yield* startIdle("Some quest");
-      expect(yield* tool(quest.threadId, "read_settings", {})).toContain("Only Chronicler");
+      expect(yield* tool(quest.threadId, "read_settings", {})).toContain("Only the assistant");
       expect(
         yield* tool(quest.threadId, "change_setting", {
           setting: "shouldShowFinishedQuests",
           value: "true",
         }),
-      ).toContain("Only Chronicler");
+      ).toContain("Only the assistant");
       expect((yield* settings).shouldShowFinishedQuests).toBe(false);
     }).pipe(Effect.provide(setup().layer)),
   );

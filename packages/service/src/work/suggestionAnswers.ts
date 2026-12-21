@@ -27,7 +27,7 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
       const sql = yield* SqlClient.SqlClient;
       if (suggestion.forwardMessageId != null) return yield* invalid("Choose a quest to forward to, or Keep it here.");
       if (suggestion.isFromGuildmaster)
-        return yield* invalid("Chronicler keeps no asides: continue in a quest or open a new one.");
+        return yield* invalid("The assistant keeps no asides: continue in a quest or open a new one.");
       const { value: opened } = yield* openAside(suggestion.threadId, suggestion.text, suggestion.title);
       const [row] = yield* sql<{ title: string }>`SELECT title FROM threads WHERE id = ${opened.threadId}`;
       return {

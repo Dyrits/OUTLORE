@@ -155,21 +155,21 @@ const journalWritingKinds: ReadonlySet<ThreadKind> = new Set(["chronicler", "cha
 /** Thread tools restricted to a subset of kinds, with the refusal returned to any other kind. */
 const restrictedTools: ReadonlyMap<string, ToolRestriction> = new Map(
   Object.entries({
-    act_on_mission: { allowed: structuralKinds, refusal: "Only Chronicler acts on quests." },
-    change_setting: { allowed: structuralKinds, refusal: "Only Chronicler changes the settings here." },
-    create_outpost: { allowed: chroniclerKinds, refusal: "Only Chronicler makes outposts here." },
+    act_on_mission: { allowed: structuralKinds, refusal: "Only the assistant acts on quests." },
+    change_setting: { allowed: structuralKinds, refusal: "Only the assistant changes the settings here." },
+    create_outpost: { allowed: chroniclerKinds, refusal: "Only the assistant makes outposts here." },
     forward_message: {
       allowed: channelOnlyKinds,
       refusal: "Only an Outpost or Borderlands channel forwards owner messages to quests.",
     },
     open_thread: {
       allowed: threadOpeningKinds,
-      refusal: "Not opened: Chronicler opens no threads. Propose a quest, or continue one, with suggest_mission.",
+      refusal: "Not opened: the assistant opens no threads. Propose a quest, or continue one, with suggest_mission.",
     },
-    read_app_guide: { allowed: chroniclerKinds, refusal: "Only Chronicler reads the app guide here." },
-    read_control_history: { allowed: chroniclerKinds, refusal: "Only Chronicler reads this." },
-    read_settings: { allowed: chroniclerKinds, refusal: "Only Chronicler reads the settings here." },
-    rename_outpost: { allowed: chroniclerKinds, refusal: "Only Chronicler renames outposts here." },
+    read_app_guide: { allowed: chroniclerKinds, refusal: "Only the assistant reads the app guide here." },
+    read_control_history: { allowed: chroniclerKinds, refusal: "Only the assistant reads this." },
+    read_settings: { allowed: chroniclerKinds, refusal: "Only the assistant reads the settings here." },
+    rename_outpost: { allowed: chroniclerKinds, refusal: "Only the assistant renames outposts here." },
     update_journal: {
       allowed: journalWritingKinds,
       refusal:
