@@ -62,6 +62,6 @@ describe("the budget editor over a channel", () => {
     channel.raiseRequest();
     channel.back();
     channel.openOwn();
-    expect(channel.shown()).toBe("Budget · Channel");
+    expect(channel.shown()).toBe("Budget · Channel assistant");
   });
 });

@@ -31,3 +31,14 @@
 ## Seen while checking, not changed
 
 A completed quest posts its answer back under the channel message, and an errand reports to its quest. A failed or interrupted quest posts nothing to the channel, a failed errand sends its parent no message, and the channel's agent reads a quest's answer only at its own next turn.
+
+## Follow-up: review findings (2026-12-21)
+
+CodeRabbit's review of the pull request found four things, all fixed.
+
+| # | Claim | Check | Verdict |
+| --- | --- | --- | --- |
+| F1 | `read_app_guide` still answers the former topic id `chronicler` | `appGuide.test.ts` (removing the alias failed it) | proven |
+| F2 | The guide no longer says the assistant never opens a quest on its own: a channel opens one on the owner's request | `appGuide.test.ts` (the old sentence failed it); the behaviour is `replies.test.ts` | proven |
+| F3 | The budget editor names the assistant's budget, not the channel's | `useChannelBudgets.test.ts` (the old title failed it) | proven |
+| F4 | A usage record of the assistant's own conversation shows no stored "Chronicler" title | `usageReport.test.ts` (reading the stored title failed it) | proven |

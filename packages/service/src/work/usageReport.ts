@@ -15,7 +15,16 @@ import { SqlClient } from "effect/sql";
 import { invalid, isReportedColumn, knownCostColumn } from "../core/index.ts";
 import { readOwnAccountName } from "./providerAccount.ts";
 import { readMessages, readTurnsWithoutUsage } from "./usageGaps.ts";
-import { type AmountRow, amountColumns, amountsOf, compareRows, harnessOf, names, sumAmounts } from "./usageRows.ts";
+import {
+  type AmountRow,
+  amountColumns,
+  amountsOf,
+  compareRows,
+  harnessOf,
+  names,
+  sumAmounts,
+  threadTitleColumn,
+} from "./usageRows.ts";
 import { boundsOf, keyOf, questJoinsOf, type UsageBounds, usageColumns, whereOf } from "./usageScope.ts";
 
 // The Reserves usage page's read (budget-control, Reserves usage page): the turns of a period and filters, summed, divided
@@ -136,7 +145,7 @@ const readRecords = Effect.fnUntraced(function* (scope: Scope) {
     `SELECT u.turn_id AS turnId, u.ended_at AS endedAt, u.harness AS harness, u.model AS model, u.billing AS billing,
         u.input AS input, u.output AS output, u.cache_read AS cacheRead, u.cache_creation AS cacheCreation,
         ${knownCostColumn} AS cost, ${isReportedColumn} AS isReported,
-        ${names.Quest} AS questName, th.title AS threadTitle
+        ${names.Quest} AS questName, ${threadTitleColumn} AS threadTitle
        ${scope.from} WHERE ${scope.where} ORDER BY u.ended_at DESC, u.turn_id LIMIT ${maxRecords}`,
     scope.params,
   );

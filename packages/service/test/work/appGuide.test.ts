@@ -39,6 +39,7 @@ describe("reading the app guide", () => {
     expect(idsFor("rituals")).toEqual(["rituals"]);
     expect(idsFor("  Budgets ")).toEqual(["budgets"]);
     expect(idsFor("Lore and the Archive")).toEqual(["lore"]);
+    expect(idsFor("chronicler")).toEqual(["assistant"]);
   });
 
   it.each([
@@ -75,6 +76,8 @@ describe("reading the app guide", () => {
       expect(body("approvals")).toMatch(/outside the sandbox without asking/i);
       for (const id of ["assistant", "workshop"]) expect(body(id)).toMatch(/outside the sandbox/i);
       expect(body("assistant")).toMatch(/creating a Ritual always asks/i);
+      // A channel opens a quest on the owner's own request (replies.test.ts), so the guide promises no card for it.
+      expect(body("assistant") + body("quests")).not.toMatch(/never opens (a quest|one)/i);
     });
 
     it("describes the actual handover replay boundary", () => {

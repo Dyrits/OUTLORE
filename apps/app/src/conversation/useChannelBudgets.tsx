@@ -18,7 +18,7 @@ export function useChannelBudgets(client: ServiceClient, chroniclerMissionId: Mi
     setRequested(budget);
     onChroniclerBudget(true);
   };
-  const shown = requested ?? { missionId: chroniclerMissionId, title: "Budget · Channel" };
+  const shown = requested ?? { missionId: chroniclerMissionId, title: "Budget · Channel assistant" };
   const screen: ReactNode = isChroniclerBudgetOpen ? (
     <BudgetScreen
       client={client}

@@ -91,10 +91,14 @@ const scoreOf = (topic: GuideTopic, question: string, words: ReadonlyArray<strin
   return score;
 };
 
+/** Topic ids the guide listed before, still answered for a session that remembers one; the index does not show them. */
+const formerIds = new Map([["chronicler", "assistant"]]);
+
 /** The topics a question points to, best first, at most two; none when nothing in the guide fits. */
 export const topicsOf = (question: string): ReadonlyArray<GuideTopic> => {
   const asked = question.trim().toLowerCase();
-  const exact = guideTopics.find((topic) => topic.id === asked || topic.title.toLowerCase() === asked);
+  const id = formerIds.get(asked) ?? asked;
+  const exact = guideTopics.find((topic) => topic.id === id || topic.title.toLowerCase() === asked);
   if (exact !== undefined) return [exact];
   const words = topicWordsOf(asked);
   const scored = guideTopics
