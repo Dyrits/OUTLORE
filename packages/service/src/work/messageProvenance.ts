@@ -35,8 +35,8 @@ export const insertSuggestedMessage = Effect.fnUntraced(function* (threadId: str
  */
 export const readOwnerMessages = Effect.fnUntraced(function* (threadId: string, turnId: string) {
   const sql = yield* SqlClient.SqlClient;
-  return yield* sql<{ id: string; text: string }>`
-      SELECT m.id, m.text FROM messages m
+  return yield* sql<{ id: string; sentAt: number; text: string }>`
+      SELECT m.id, m.sent_at AS sentAt, m.text FROM messages m
       WHERE m.thread_id = ${threadId} AND m.delivered_turn_id = ${turnId} AND ${isOwnerMessageOf(sql)}
       ORDER BY m.sequence ASC`;
 });

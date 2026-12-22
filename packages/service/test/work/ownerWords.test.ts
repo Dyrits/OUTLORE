@@ -90,6 +90,30 @@ describe("a quest the owner opens from the Borderlands channel's card", () => {
     ),
   );
 
+  it.live("is not moved by a message steered into the turn while the card waits", () =>
+    withService(
+      Effect.gen(function* () {
+        const { card, channel, request } = yield* askByCard;
+        yield* call({
+          _tag: "SendMessage",
+          delivery: "Steer",
+          requestId: crypto.randomUUID(),
+          text: "Steered in since",
+          threadId: channel.threadId,
+        });
+        yield* settle(
+          channel.missionId,
+          (detail) => detail.messages.some((m) => m.text === "Steered in since" && m.isDelivered),
+          channel.threadId,
+        );
+        yield* answer(card, { _tag: "NewMission", effort: "default", model: "default" });
+
+        expect(yield* anchorOf("The request")).toBe(request);
+      }),
+      fakeHarnessLayer("10 millis"),
+    ),
+  );
+
   it.live("opens with no anchor when the owner's Reply already hung a quest from that message", () =>
     withService(
       Effect.gen(function* () {
