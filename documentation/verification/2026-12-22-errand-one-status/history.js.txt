@@ -24,12 +24,21 @@ socket.onmessage = (event) => {
 const call = (request) =>
   new Promise((resolve, reject) => {
     const id = crypto.randomUUID();
-    waiting.set(id, (frame) => (frame._tag === "Success" ? resolve(frame.value) : reject(new Error(request._tag + " " + JSON.stringify(frame)))));
+    const deadline = setTimeout(() => reject(new Error(request._tag + " was never answered")), 10_000);
+    waiting.set(id, (frame) => {
+      clearTimeout(deadline);
+      if (frame._tag === "Success") resolve(frame.value);
+      else reject(new Error(request._tag + " " + JSON.stringify(frame)));
+    });
     socket.send(JSON.stringify({ id, request }));
   });
 
 (async () => {
-  await new Promise((resolve) => (socket.onopen = resolve));
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve;
+    socket.onerror = () => reject(new Error("the service did not open the socket"));
+    setTimeout(() => reject(new Error("the socket did not open in time")), 10_000).unref();
+  });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const listed = await call({ _tag: "ListMissions", isArchived: false, search: null, state: null, workspaceId: null });
   const quest = listed.missions.find((mission) => mission.title === "Card artwork");
