@@ -163,7 +163,6 @@ export const directWorld = Effect.gen(function* () {
         (view as { status: string }).status === "Off" ? view : undefined,
       ),
     );
-    yield* Effect.sleep("150 millis");
     yield* host({ _tag: "SetRemoteAccess", isEnabled: true });
     yield* until(() =>
       Effect.runPromise(host({ _tag: "ReadRemoteAccess" })).then((view) =>
