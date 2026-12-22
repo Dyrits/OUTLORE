@@ -21,6 +21,10 @@ export {
   isNotBeingDeletedOf,
   isQuestKindOf,
   isQuestStandingOf,
+  isRitualQuest,
+  isRitualQuestOf,
+  isRitualRunOf,
+  isRitualTopThread,
   isVisibleQuestOf,
   makeQuestChronicler,
   moveHostChroniclers,
@@ -28,6 +32,7 @@ export {
   questsFrom,
   readChroniclerPlace,
   refuseGuildmaster,
+  ritualQuestTextOf,
   standingOf,
   unarchivedStandings,
 } from "./questVisibility.ts";

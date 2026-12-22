@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { isNotBeingDeletedOf, isQuestKindOf } from "../quests/index.ts";
+import { isNotBeingDeletedOf, isQuestKindOf, isRitualRunOf } from "../quests/index.ts";
 import type { ThreadToolName } from "./threadTools.ts";
 
 // One module owns the thread kinds and what each kind may do: its listed and callable tools, starting instructions and
@@ -199,39 +199,37 @@ export const threadToolRefusalOf = (kind: ThreadKind, name: string): string | nu
 /** Whether a thread of this kind lists and may call the named tool. */
 export const mayCallThreadTool = (kind: ThreadKind, name: string): boolean => threadToolRefusalOf(kind, name) === null;
 
-/** Reads a thread's kind and current blocker from storage, or null when no such non-deleting thread exists. */
-export const readThreadKindAndBlocker = Effect.fnUntraced(function* (threadId: string) {
-  const sql = yield* SqlClient.SqlClient;
-  const [row] = yield* sql<{
-    blocker: string | null;
-    hasParent: number;
-    isAside: number;
-    isChannel: number;
-    isChronicler: number;
-    isCompanion: number;
-    isRitualRun: number;
-  }>`SELECT t.blocker,
-      (t.parent_id IS NOT NULL) AS hasParent,
+/** What a query returns of a thread's stored flags, one column each. */
+export type ThreadKindRow = { readonly [Flag in keyof ThreadKindFlags]: number };
+
+/** The columns of a `ThreadKindRow`, for a query with the thread `t` and its quest `m`. */
+export const threadKindColumnsOf = (sql: SqlClient.SqlClient) =>
+  sql`(t.parent_id IS NOT NULL) AS hasParent,
       t.is_aside AS isAside,
       (m.chronicler_channel IS NOT NULL) AS isChannel,
       ${isQuestKindOf(sql, "chronicler")} AS isChronicler,
       ${isQuestKindOf(sql, "companion")} AS isCompanion,
-      (t.parent_id IS NOT NULL AND t.parent_id = m.top_thread_id
-        AND EXISTS (SELECT 1 FROM rituals r WHERE r.mission_id = m.id)) AS isRitualRun
+      ${isRitualRunOf(sql)} AS isRitualRun`;
+
+/** A thread's kind, from the columns of its row. */
+export const threadKindOfRow = (row: ThreadKindRow): ThreadKind =>
+  threadKindOf({
+    hasParent: row.hasParent === 1,
+    isAside: row.isAside === 1,
+    isChannel: row.isChannel === 1,
+    isChronicler: row.isChronicler === 1,
+    isCompanion: row.isCompanion === 1,
+    isRitualRun: row.isRitualRun === 1,
+  });
+
+/** Reads a thread's kind and current blocker from storage, or null when no such non-deleting thread exists. */
+export const readThreadKindAndBlocker = Effect.fnUntraced(function* (threadId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const [row] = yield* sql<ThreadKindRow & { blocker: string | null }>`SELECT t.blocker, ${threadKindColumnsOf(sql)}
     FROM threads t JOIN missions m ON m.id = t.mission_id
     WHERE t.id = ${threadId} AND ${isNotBeingDeletedOf(sql)}`;
   if (row === undefined) return null;
-  return {
-    blocker: row.blocker,
-    kind: threadKindOf({
-      hasParent: row.hasParent === 1,
-      isAside: row.isAside === 1,
-      isChannel: row.isChannel === 1,
-      isChronicler: row.isChronicler === 1,
-      isCompanion: row.isCompanion === 1,
-      isRitualRun: row.isRitualRun === 1,
-    }),
-  };
+  return { blocker: row.blocker, kind: threadKindOfRow(row) };
 });
 
 /** Reads a thread's kind from storage, or null when no such non-deleting thread exists. */

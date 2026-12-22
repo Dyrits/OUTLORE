@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
 import { type RunnerChoice, runnerOf } from "../harness/index.ts";
-import { isNotBeingDeletedOf, isQuestStandingOf } from "../quests/index.ts";
+import { isNotBeingDeletedOf, isQuestStandingOf, isRitualTopThread } from "../quests/index.ts";
 import { budgetRefusalOf } from "./budgetScopes.ts";
 import { insertThread, recordThread } from "./errandRecording.ts";
 import { changed, unchanged } from "./followUps.ts";
@@ -25,9 +25,7 @@ const checkOwnerOpening = Effect.fnUntraced(function* (
 ) {
   const sql = yield* SqlClient.SqlClient;
   // A Ritual opens no errands by hand; its runs are the errands (CHG-0616).
-  const [beneathRitual] = yield* sql<{ id: string }>`SELECT r.id FROM rituals r
-      JOIN missions m ON m.id = r.mission_id WHERE m.top_thread_id = ${parentId}`;
-  if (beneathRitual !== undefined)
+  if (yield* isRitualTopThread(parentId))
     return yield* invalid("A Ritual opens no errands by hand: its runs are the errands. Run the Ritual again.");
   if ((yield* depthOf(parentId)) + 1 > maxOwnerDepth) {
     return yield* invalid("Open an errand from the quest conversation.");
@@ -253,11 +251,10 @@ export const reportResult = Effect.fnUntraced(function* (
   const parentText = yield* withThreadContext(threadId, result, includeContext, replyId);
   // A run errand reports into its Ritual's conversation — the run history no thread takes a turn at (CHG-0616) —
   // so the report stays in the history without waking the conversation.
-  const [beneathRitual] = yield* sql<{ id: string }>`SELECT r.id FROM rituals r
-      JOIN missions m ON m.id = r.mission_id WHERE m.top_thread_id = ${thread.parentId}`;
+  const isBeneathRitual = yield* isRitualTopThread(thread.parentId);
   yield* insertMessage({
     fromThreadId: threadId,
-    isConversationOnly: beneathRitual !== undefined,
+    isConversationOnly: isBeneathRitual,
     isQueued: false,
     isResult: true,
     text: parentText,

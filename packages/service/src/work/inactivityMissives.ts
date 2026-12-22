@@ -2,7 +2,13 @@ import type { ThreadState } from "@outlore/contracts";
 import { Clock, Effect, Layer, PubSub } from "effect";
 import { SqlClient } from "effect/sql";
 import { Changes, inactivityMissiveHours } from "../core/index.ts";
-import { isErrandShownOf, isQuestKindOf, isQuestStandingOf, isVisibleQuestOf } from "../quests/index.ts";
+import {
+  isErrandShownOf,
+  isQuestKindOf,
+  isQuestStandingOf,
+  isRitualQuestOf,
+  isVisibleQuestOf,
+} from "../quests/index.ts";
 import { Commands } from "./commands.ts";
 import { autoArchiveLayer } from "./ending.ts";
 import { changed, unchanged } from "./followUps.ts";
@@ -43,7 +49,7 @@ const postDueMissives = Effect.gen(function* () {
       ) AND last.id IS NOT t.inactivity_warned_message_id
     WHERE ${isErrandShownOf(sql)} AND w.archived_at IS NULL
       AND ${isQuestStandingOf(sql, ["open"])} AND ${isQuestKindOf(sql, "owner")}
-      AND NOT EXISTS (SELECT 1 FROM rituals WHERE mission_id = m.id)
+      AND NOT ${isRitualQuestOf(sql)}
     ORDER BY m.id, t.id`;
   const quests = Map.groupBy(threads, (thread) => thread.missionId);
   let hasPosted = false;
@@ -119,7 +125,7 @@ const inactivityMissivesLayer = Layer.effectDiscard(
         SELECT m.id FROM missions m JOIN threads top ON top.id = m.top_thread_id
           JOIN workspaces w ON w.id = top.workspace_id
         WHERE w.archived_at IS NULL AND ${isVisibleQuestOf(sql, ["open"])}
-          AND NOT EXISTS (SELECT 1 FROM rituals WHERE mission_id = m.id)
+          AND NOT ${isRitualQuestOf(sql)}
         LIMIT 1`;
       if (candidate === undefined) return null;
       const now = yield* Clock.currentTimeMillis;

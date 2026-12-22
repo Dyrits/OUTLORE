@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { isRitualQuest } from "../quests/index.ts";
 import { readThreadKind } from "./threadKind.ts";
 
 // Tracks owner messages sent to an owner quest's top thread that have not yet been answered to its Outpost channel (ADR 0033).
@@ -8,9 +9,8 @@ import { readThreadKind } from "./threadKind.ts";
 export const recordQuestRequest = Effect.fnUntraced(function* (messageId: string, missionId: string, threadId: string) {
   const kind = yield* readThreadKind(threadId);
   if (kind !== "quest") return;
+  if (yield* isRitualQuest(missionId)) return;
   const sql = yield* SqlClient.SqlClient;
-  const [ritual] = yield* sql<{ id: string }>`SELECT id FROM rituals WHERE mission_id = ${missionId} LIMIT 1`;
-  if (ritual !== undefined) return;
   yield* sql`INSERT OR IGNORE INTO quest_requests (message_id, mission_id, answered_message_id)
     VALUES (${messageId}, ${missionId}, NULL)`;
 });

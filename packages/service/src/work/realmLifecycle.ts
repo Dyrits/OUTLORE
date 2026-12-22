@@ -8,6 +8,7 @@ import {
   isHostChroniclerOf,
   isNotBeingDeletedOf,
   isQuestKindOf,
+  isRitualQuestOf,
   isVisibleQuestOf,
   moveHostChroniclers,
   questsFrom,
@@ -59,7 +60,7 @@ const archiveRealm = Effect.fn("archiveRealm")(function* (realmId: RealmId) {
   const quests = yield* sql<{ id: string; ending: string | null }>`
     SELECT m.id, m.ending FROM ${questsFrom(sql)}
     WHERE m.realm_id = ${realmId} AND top.workspace_id IS NULL AND ${isVisibleQuestOf(sql)}
-      AND NOT EXISTS (SELECT 1 FROM rituals r WHERE r.mission_id = m.id)`;
+      AND NOT ${isRitualQuestOf(sql)}`;
   for (const quest of quests) {
     if (standingOf(quest.ending) === "archived") continue;
     yield* sql`INSERT INTO realm_archived_quests (realm_id, mission_id, previous_ending)
