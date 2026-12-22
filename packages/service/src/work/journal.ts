@@ -177,7 +177,7 @@ export const missionOf = Effect.fnUntraced(function* (threadId: string) {
 /** How a thread uses the mission journal; part of its system prompt, the same every turn (mission-journal). */
 export const journalInstructions = [
   "# Quest journal",
-  "Every thread of this quest shares this journal: a briefing of where the quest stands, and a change log only ever added to. Each of your turns starts with the current briefing and latest entries.",
+  "Every thread of this quest shares this journal: a briefing of where the quest stands, and a change log only ever added to. Your session's first turn gives the current briefing and latest entries; a later turn gives them again only when they may have changed or left your context.",
   "Call read_journal for the current briefing and older entries. Call update_journal with an entry when you settle a decision, change direction, or finish a piece of work. Rewrite the briefing only when where the quest stands has changed: pass the whole new briefing and basedOn, the version you started from.",
 ].join("\n");
 

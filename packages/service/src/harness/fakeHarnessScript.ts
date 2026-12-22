@@ -127,6 +127,11 @@ export const scriptedCall = (request: TurnRequest, line: string, turn: FakeTurn)
   const failure = /^fail (\S+) (.*)$/.exec(line);
   if (failure !== null && failure[1] === request.harness)
     return Effect.fail(new HarnessFailure({ reason: failure[2] ?? "" }));
+  // `compact` reports that the harness compacted its context, as Claude Code does.
+  if (line === "compact")
+    return request
+      .onEvent({ _tag: "Notice", isCompaction: true, text: "Context compacted." })
+      .pipe(Effect.as("compacted"));
   if (line === "cwd") return Effect.succeed(request.cwd);
   // What the turn runs on, and whether it continues a harness session or starts one.
   if (line === "runner")

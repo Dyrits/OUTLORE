@@ -30,7 +30,7 @@ import { isSessionOfThread, readConversationSoFar, readInterruptedConversation }
 import type { HeldAccountKeys } from "./heldAccountKeys.ts";
 import { readAccountLaunch } from "./providerAccount.ts";
 import type { RecordedWakes } from "./recordedWakes.ts";
-import { prepareStartingContext } from "./startingContext.ts";
+import { type GivenParts, prepareStartingContext } from "./startingContext.ts";
 import { unaskedToolNamesOf } from "./threadToolAccess.ts";
 import type { Admitted } from "./turnAdmission.ts";
 import type { TurnScopes } from "./turnScopes.ts";
@@ -101,6 +101,8 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
     sql,
     vault,
   } = dependencies;
+  // What each thread's session was last given of lore and the journal. Kept in memory, so a restart gives them again.
+  const sessions = new Map<string, GivenParts & { readonly sessionId: string }>();
   const runAdmitted = Effect.fnUntraced(function* (
     threadId: string,
     turn: Admitted,
@@ -115,7 +117,18 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
     }
     const { shouldStreamReplies, shouldUseCodeMode } = yield* local(readSettings);
     const terms = yield* local(readApprovalTerms(threadId, turn.harness).pipe(Effect.provideService(Harness, harness)));
-    const { context, cwd, isInWorkspace, note } = yield* local(prepareStartingContext(threadId));
+    // Forgotten until this turn ends well: a turn that fails or is stopped may not have reached the session.
+    const held = sessions.get(threadId);
+    sessions.delete(threadId);
+    // A harness that does not report compacting may have dropped what it was given.
+    const { canCompactItself: reportsCompaction } = harnessFacts[turn.harness];
+    const { context, cwd, isInWorkspace, note, given } = yield* local(
+      prepareStartingContext(
+        threadId,
+        reportsCompaction && held !== undefined && held.sessionId === turn.sessionId ? held : null,
+      ),
+    );
+    let hasCompacted = false;
     // A new session gets the whole conversation; a harness that drops interrupted input from a resumed session gets it replayed.
     const interrupted =
       turn.sessionId !== null && !harnessFacts[turn.harness].canResumeInterruptedInput
@@ -139,7 +152,10 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
         Delivered: (delivered) => commands.run(local(deliverSteered(turn, delivered.messageId))).pipe(Effect.orDie),
         Draft: (written) =>
           shouldStreamReplies ? publishDraft(threadId, written.text).pipe(Effect.asVoid) : Effect.void,
-        Notice: (notice) => commands.run(local(saveTurnNotice(threadId, turn, notice.text))).pipe(Effect.orDie),
+        Notice: (notice) => {
+          if (notice.isCompaction) hasCompacted = true;
+          return commands.run(local(saveTurnNotice(threadId, turn, notice.text))).pipe(Effect.orDie);
+        },
         Reply: (reply) =>
           commands
             .run(local(saveTurnReply(threadId, turn, reply.text, reply.model ?? null, reply.usage ?? null)))
@@ -211,6 +227,9 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
       return yield* commands.run(local(recordTurnFailure(threadId, turn, outcome.failure.reason))).pipe(Effect.orDie);
     }
     yield* commands.run(local(completeTurn(threadId, turn, outcome.success, scope))).pipe(Effect.orDie);
+    const { isInterrupted, sessionId } = outcome.success;
+    if (reportsCompaction && !hasCompacted && !isInterrupted && sessionId !== null)
+      sessions.set(threadId, { ...given, sessionId });
     return true;
   });
 
