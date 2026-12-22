@@ -6,6 +6,14 @@ const { spawn } = require("node:child_process");
 const [bundle] = process.argv.slice(2);
 const dir = "/tmp/drive/data";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// Every wait ends: it returns what it looked for, or fails the check naming it.
+const until = async (what, find) => {
+  for (const end = Date.now() + 20000; Date.now() < end; await sleep(200)) {
+    const found = await find();
+    if (found) return found;
+  }
+  throw new Error(`Gave up waiting for ${what}.`);
+};
 let service;
 const serve = async () => {
   fs.rmSync("/tmp/drive/endpoint", { force: true });
@@ -17,11 +25,19 @@ const serve = async () => {
     const frame = JSON.parse(event.data);
     waiting.get(frame.id)?.(frame);
   };
-  await new Promise((resolve) => (socket.onopen = resolve));
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve;
+    socket.onerror = () => reject(new Error("The service did not answer."));
+  });
   return (request) =>
     new Promise((resolve, reject) => {
       const id = crypto.randomUUID();
-      waiting.set(id, (frame) => (frame._tag === "Success" ? resolve(frame.value) : reject(new Error(`${request._tag} ${JSON.stringify(frame)}`))));
+      const deadline = setTimeout(() => reject(new Error(`${request._tag} got no answer.`)), 10000);
+      waiting.set(id, (frame) => {
+        clearTimeout(deadline);
+        if (frame._tag === "Success") resolve(frame.value);
+        else reject(new Error(`${request._tag} ${JSON.stringify(frame)}`));
+      });
       socket.send(JSON.stringify({ id, request }));
     });
 };
@@ -35,18 +51,28 @@ const stop = () => new Promise((resolve) => { service.on("exit", resolve); servi
   const read = () => call({ _tag: "ReadMission", missionId, threadId: null });
   const threadId = (await read()).thread.id;
   const send = (text) => call({ _tag: "SendMessage", delivery: null, outpostPath: null, requestId: crypto.randomUUID(), text, threadId });
+  const messages = async () => (await read()).messages;
   await send("@companion:codex:-:gpt-5 which colour");
-  await sleep(2500);
-  const asked = (await read()).messages.find((message) => message.text.includes("which colour"));
+  const asked = await until("the question", async () => (await messages()).find((message) => message.text.includes("which colour")));
+  await until("the Companion's answer", async () =>
+    (await messages()).some((message) => message.isCompanionAnswer && message.replyToMessageId === asked.id),
+  );
   await call({ _tag: "ShareCompanionFrame", frameMessageId: asked.id, threadId });
+  const shared = (await messages()).find((message) => message.id === asked.id).companionFrameContext;
+  if (shared !== "Shared") throw new Error(`The answer was not shared: ${shared}.`);
   await send("wait 30000");
-  await sleep(1500);
+  // A turn takes its messages and the shared context in one transaction, so a delivered message says it has both.
+  await until("a turn to take the message", async () =>
+    (await messages()).some((message) => message.text === "wait 30000" && message.isDelivered),
+  );
   console.log("before the restart, the thread is:", (await read()).thread.state);
   await stop();
   call = await serve();
+  const before = new Set((await messages()).map((message) => message.id));
   await send("after the restart");
-  await sleep(2500);
-  const reply = (await read()).messages.filter((message) => message.sender === "agent").at(-1).text;
+  const { text: reply } = await until("a reply after the restart", async () =>
+    (await messages()).find((message) => message.sender === "agent" && !before.has(message.id)),
+  );
   console.log("the next turn was told of the answer:", reply.includes("which colour"));
   console.log("its reply:", reply.replace(/\s+/g, " ").slice(0, 220));
   await stop();
