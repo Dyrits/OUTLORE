@@ -32,6 +32,7 @@ Agreed by the owner on 2026-12-04 and built in CHG-0971.
 - The release workflow checks the tag before it builds and again before it publishes, and refuses an already published release or a number not raised, saying why on the run's page.
 - Before anything is uploaded it checks that the installers carry the tag in their names, that `SHA512SUMS.txt` lists exactly those with their hashes, and that `latest.yml` and `latest-linux.yml` name the tag's version, installer, hash and size. Before the draft is published it checks that it holds exactly those files.
 - GitHub's own pages can still rename a release; nothing in the repository prevents that.
+- Each desktop installer is started before it is uploaded, on its own system: the screen, the service, a terminal and the fuses must be ready (macOS earlier; Windows and Linux CHG-1042).
 
 ## Edge cases
 

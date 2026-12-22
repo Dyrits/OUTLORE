@@ -1,5 +1,9 @@
 # Work in progress
 
+## CI starts the Linux and Windows installers (0.4.2-Experimental) · 2026-12-22 · Run on GitHub from the branch
+
+CHG-1042 on `iterate/installer-launch`, stacked on CHG-1041: all four desktop packages started in a manual run ([proof](verification/2026-12-22-installer-launch.md)). Nothing for the owner to do.
+
 ## The update question counts the turns it stops (0.4.2-Experimental) · 2026-12-22 · Built and tested; not seen on a packaged app
 
 CHG-1041 on `iterate/restart-turn-count`, stacked on CHG-1040 ([proof](verification/2026-12-22-restart-turn-count.md), overall not proven).
