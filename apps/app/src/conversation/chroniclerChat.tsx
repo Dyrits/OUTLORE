@@ -1,5 +1,5 @@
 import type { GuildmasterPlace, MessageId, MissionId, ThreadId, Viewing, WorkspaceId } from "@outlore/contracts";
-import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { type ReactNode, useContext, useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { BudgetStopCard } from "../editors/budgets";
 import { newRequestId, type ServiceClient } from "../foundation/client";
@@ -25,8 +25,8 @@ import { type CompanionsTab, CompanionsTabLayout } from "./companionsTabLayout";
 import { ConversationFailure, ConversationFeed } from "./conversationFeed";
 import { QueuedMessageTray } from "./queuedMessageTray";
 import { RepliesProvider } from "./replies";
-import { findNewlyAnchoredQuest } from "./replyLineLabels";
 import { useChannelBudgets } from "./useChannelBudgets";
+import { useOpenNewlyAnchoredQuest } from "./useOpenNewlyAnchoredQuest";
 import { useShownThreadsRead } from "./useShownThreadsRead";
 import { useThreadConversation } from "./useThreadConversation";
 
@@ -120,18 +120,7 @@ export function ChroniclerChat({
     matchingTarget,
   );
   const { draft, skills, terminal, actionError, entries, act, anchors, hasLoadedAnchors } = conversation;
-  // Auto-open a quest pane when the outpost channel Companion opens a new quest directly under a message.
-  const seenAnchors = useRef<Set<ThreadId> | null>(null);
-  useEffect(() => {
-    if (channel === undefined || !hasLoadedAnchors) return;
-    if (seenAnchors.current === null) {
-      seenAnchors.current = new Set(anchors.map((anchor) => anchor.threadId));
-      return;
-    }
-    const opened = findNewlyAnchoredQuest(anchors, seenAnchors.current);
-    for (const anchor of anchors) seenAnchors.current.add(anchor.threadId);
-    if (opened !== null) onOpenMission(opened.missionId);
-  }, [anchors, channel, hasLoadedAnchors, onOpenMission]);
+  useOpenNewlyAnchoredQuest(anchors, channel !== undefined && hasLoadedAnchors, onOpenMission);
   const budgets = useChannelBudgets(client, place.missionId);
   if (detail === null) {
     return (

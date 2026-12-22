@@ -1,7 +1,7 @@
 # Proof: a channel on screen is marked read
 
 - **Verdict:** proven for the web app
-- **Work:** working tree on `3f5f991`
+- **Work:** `3f5f991` to the branch's end (C6 covers the refactor made after `884563d`)
 - **Agreement:** CHG-0569 (reading a conversation clears its unread) and candidate 1 of the [architecture review](../architecture-audit/architecture-audit-2026-12-22-0145.html)
 - **Environment:** Linux container; Expo web export driven by Playwright (Chromium) at 1600x900 and 390x844, with a `window.outlore` stand-in, against a throwaway service on the fake harness
 - **Date:** 2026-12-22
@@ -17,6 +17,7 @@ Each row of the driven run posts a message, then reads the channel's unread rows
 | C3 | It is not read in a column folded away, and is read when the column returns | proven |
 | C4 | It is not read under a layer parked over it on the phone | proven |
 | C5 | The reading hook does nothing while any surface around it is off screen | proven |
+| C6 | A quest opened by a Reply under a channel message still opens over the channel, after that effect moved to its own hook | proven |
 
 ## Evidence
 
@@ -47,10 +48,11 @@ Each mutant was made in a separate worktree, one at a time.
 | A column that is away counts as shown | 0 with the column folded, expected 1 (C3) |
 | A parked layer counts as shown | 0 with the quest over the channel, expected 1 (C4) |
 | The hook ignores the surface | both tests of `shownThreadsRead.test.ts` fail; both pass unbroken (C5) |
+| The call to `useOpenNewlyAnchoredQuest` dropped | phone: 0 at "a quest open over the parked channel", the refactored build reads 1 (C6) |
 
 ### Reproduced
 
-By the same agent, from fresh service data: the fixed build was driven twice with the same readings, and the starting commit and the two surface mutants were built and driven again.
+By the same agent, from fresh service data: the fixed build was driven twice with the same readings, and the starting commit and the two surface mutants were built and driven again. C6 was run once, on the phone size.
 
 ## Regressions
 
