@@ -17,11 +17,13 @@
 | C5 | Asks that arrive while a list is being read start the tool once | diff | proven |
 | C6 | A read that finds no model drops the kept list | diff | proven |
 | C7 | An update of a harness makes the next ask read its list again | diff | proven |
+| C9 | A list of one model is kept; only the default alone is not (added after review) | diff | proven |
+| C10 | A read begun before an update is neither joined nor kept after it (added after review) | CHG-1040 | proven |
 | C8 | With the owner's real harnesses, opening a picker no longer waits on a model list | backlog | unproven |
 
 ## Evidence
 
-Checks: `packages/service/test/work/modelReadAhead.test.ts` (C1 to C3) and the block "keeping a harness's model list" in `packages/service/test/harness/harnessTools.test.ts` (C4 to C7). 17 tests pass in the two files.
+Checks: `packages/service/test/work/modelReadAhead.test.ts` (C1 to C3) and the block "keeping a harness's model list" in `packages/service/test/harness/harnessTools.test.ts` (C4 to C7). 19 tests pass in the two files.
 
 Each was shown able to fail by breaking the code, in a separate worktree unless noted:
 
@@ -35,6 +37,8 @@ Each was shown able to fail by breaking the code, in a separate worktree unless 
 | C5 | a second read starts while one runs | "starts the tool once" |
 | C6 | the old list is kept | "drops a kept list" |
 | C7 | an update forgets nothing | "forgets a harness's list" |
+| C9 | before the fix, a list of one was dropped | "keeps a list of one model" |
+| C10 | before the fix, the update left the running read in place | "does not let a read begun before an update" |
 
 C3, timed once with a stand-in whose list takes 2 seconds: the first `ListHarnesses` took 251 ms with the read at start and about 2.1 s without it.
 
