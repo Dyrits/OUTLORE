@@ -30,9 +30,9 @@ export function LoreEntryRow({
 }) {
   const styles = useStyles();
   const local = useLoreStyles();
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ text: string } | null>(null);
   // One action at a time for the row: a second press while one is on its way is dropped.
-  const { error, run } = useOwnerAction();
+  const { error, isPending, run } = useOwnerAction();
   return (
     <LoreRowFrame isOpen={isOpen} meta={loreMetaLineOf(loreEntry, now)} onToggle={onToggle} text={loreEntry.text}>
       {loreDetailLinesOf(loreEntry).map((line) => (
@@ -42,7 +42,7 @@ export function LoreEntryRow({
       ))}
       {draft === null ? (
         <View style={local.actions}>
-          <Pressable onPress={() => setDraft(loreEntry.text)}>
+          <Pressable onPress={() => setDraft({ text: loreEntry.text })}>
             <Text style={styles.link}>Edit</Text>
           </Pressable>
           <Pressable
@@ -68,15 +68,17 @@ export function LoreEntryRow({
         <View style={styles.inlineRow}>
           <TextInput
             accessibilityLabel="Lore text"
+            editable={!isPending}
             multiline
-            onChangeText={setDraft}
+            onChangeText={(text) => setDraft({ text })}
             style={[styles.input, styles.flex]}
-            value={draft}
+            value={draft.text}
           />
           <Pressable
             onPress={() =>
-              run(() => client.request({ _tag: "EditIntel", loreEntryId: loreEntry.id, text: draft })).then(
-                (outcome) => outcome._tag === "Done" && setDraft(null),
+              run(() => client.request({ _tag: "EditIntel", loreEntryId: loreEntry.id, text: draft.text })).then(
+                // An edit cancelled and opened again since is another draft, which this answer does not close.
+                (outcome) => outcome._tag === "Done" && setDraft((current) => (current === draft ? null : current)),
               )
             }
           >
