@@ -9,8 +9,9 @@ const endpoint = fs.readFileSync("/tmp/drive/endpoint", "utf8");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".ttf": "font/ttf", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json" };
 const server = http.createServer((req, res) => {
-  let file = path.join(site, decodeURIComponent(req.url.split("?")[0]));
-  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(site, "index.html");
+  const root = path.resolve(site);
+  let file = path.resolve(root, `.${decodeURIComponent(req.url.split("?")[0])}`);
+  if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(root, "index.html");
   res.setHeader("content-type", types[path.extname(file)] ?? "application/octet-stream");
   fs.createReadStream(file).pipe(res);
 });
