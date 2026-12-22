@@ -90,12 +90,15 @@ export const reportFailure = Effect.fnUntraced(function* (threadId: string, miss
 /**
  * A thread's turn or background work ended well: when that can settle its quest (the quest's own thread, or an errand
  * that has reported), the channel gets the answer it is owed once no background work is left in the quest.
+ * `hadBackgroundWork` is what the thread still had when its turn ended: it holds the answer even if its process has
+ * died since, as abandoned work settles nothing.
  */
 export const answerAfterWork = Effect.fnUntraced(function* (
   threadId: string,
   missionId: string,
   kind: ThreadKind | null,
   hasBackgroundWork: ((id: string) => boolean) | null,
+  hadBackgroundWork = false,
 ) {
   if (kind !== "quest" && kind !== "errand") return;
   const sql = yield* SqlClient.SqlClient;
@@ -103,7 +106,7 @@ export const answerAfterWork = Effect.fnUntraced(function* (
     const [reported] = yield* sql`SELECT 1 FROM threads WHERE id = ${threadId} AND reported_turn_id IS NOT NULL`;
     if (reported === undefined) return;
   }
-  let hasMissionBackground = hasBackgroundWork?.(threadId) === true;
+  let hasMissionBackground = hadBackgroundWork || hasBackgroundWork?.(threadId) === true;
   if (!hasMissionBackground && hasBackgroundWork !== null) {
     const threads = yield* sql<{ id: string }>`SELECT id FROM threads
       WHERE mission_id = ${missionId} AND is_aside = 0 AND ${isNotArchivedErrandOf(sql, "threads")}`;
