@@ -1,0 +1,34 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { Effect, Layer } from "effect";
+import { fakeHarnessLayer, fakeHarnessToolsLayer, Service, serveLoopback, serviceLayer } from "./src/index.ts";
+
+// Throwaway service on the fake harness for driving the web app; never committed as code.
+const dir = process.env.SCRATCH_DIR ?? "/tmp/drive/data";
+mkdirSync(join(dir, "atlas"), { recursive: true });
+const layer = serviceLayer({
+  accountsRoot: join(dir, "accounts"),
+  filename: join(dir, "scratch.sqlite"),
+  harness: fakeHarnessLayer("100 millis"),
+  harnessTools: fakeHarnessToolsLayer(),
+  homeFolder: dir,
+  scratchRoot: join(dir, "missions"),
+});
+const program = Effect.gen(function* () {
+  const service = yield* Service;
+  yield* service.handle({
+    _tag: "StartMission",
+    accountId: null,
+    effort: "default",
+    harness: "claude",
+    model: "default",
+    requestId: crypto.randomUUID(),
+    text: 'call set_mission_title {"title":"Card artwork"}',
+    workspacePath: join(dir, "atlas"),
+  });
+  yield* Effect.sleep("1500 millis");
+  const { port } = yield* serveLoopback({ port: 0, token: "t" });
+  writeFileSync("/tmp/drive/endpoint", `ws://127.0.0.1:${port}/?token=t`);
+  return yield* Effect.never;
+}).pipe(Effect.scoped, Effect.provide(Layer.fresh(layer)));
+Effect.runFork(program);

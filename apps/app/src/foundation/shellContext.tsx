@@ -60,3 +60,7 @@ export const CompanionDockActions = createContext<CompanionDock | null>(null);
 
 /** The button whose picker the open Companion tab shows, or null while the tab is not showing. */
 export const CompanionTabOf = createContext<string | null>(null);
+
+/** Whether what is drawn here is on screen: false under a parked layer or a column that is away, which stay mounted. */
+export const SurfaceShown = createContext(true);
+export const useIsSurfaceShown = () => useContext(SurfaceShown);

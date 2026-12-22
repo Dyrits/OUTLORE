@@ -75,7 +75,8 @@ export function mountedColumnsOf(
 
 /**
  * The conversations the shown columns hold, which are then read (CHG-0569) and marked as open beside each other: the
- * open quest's thread in the quest column, and the open errand in the errand panel. A column on its list holds none.
+ * open quest's thread in the quest column, and the open errand in the errand panel. A column on its list holds none,
+ * and the channel's conversation marks itself (chroniclerChat.tsx), since its pane knows which tab is up.
  */
 export function shownThreadIdsOf(
   shown: ReadonlyArray<ColumnKind>,
