@@ -14,7 +14,7 @@
 | C2 | A quest the owner starts by hand during that turn no longer makes the channel fall back to a card | observed while proving C1 | proven |
 | C3 | Authority, forwarding and mention reach still exclude other delivery, a thread's message, a Ritual's run message and a suggested message | diff | proven |
 | C4 | Mention reach still reads the thread's latest turn | diff | proven |
-| C5 | A quest confirmed from a proposal card still hangs from the proposal | diff (an unreachable fallback removed) | proven |
+| C5 | A quest confirmed from a proposal card still hangs from the proposal | diff | proven |
 
 ## Evidence
 
@@ -52,7 +52,7 @@
 
 - **Check:** `replies.test.ts`, "anchors the confirmed quest to the proposal reply and preserves its triggering message".
 - **Shown able to fail:** `readProposalAnchorId` made to return nothing: that test fails, and 325 others pass.
-- **Result:** passes unmutated. The removed fallback served a suggestion with no proposal message, which `record` (`work/suggestions.ts`) cannot write and which cannot be answered after a restart, since waiting cards are withdrawn.
+- **Result:** passes unmutated. The claim covers a card with a proposal message only. This proof first said that the removed fallback was unreachable; it was not: a channel's card has no proposal message, and its quest lost its anchor until the [fix](2026-12-22-channel-card-anchor.md).
 
 ## Regressions
 
