@@ -12,10 +12,10 @@ import {
 } from "@outlore/contracts";
 import { Clock, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
+import { changed } from "../command/index.ts";
 import { invalid, newId, nextRunAfter, notFound } from "../core/index.ts";
 import { isNotBeingDeletedOf } from "../quests/index.ts";
 import { deleteThread, previewDeletion } from "./deleting.ts";
-import { changed } from "./followUps.ts";
 import { insertQuest } from "./missions.ts";
 import { type RitualRow, readRows } from "./ritualRows.ts";
 import { runStateOf, scheduleOf } from "./ritualSchedule.ts";

@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { Clock, Context, Deferred, Effect, FiberMap, FiberSet, Layer, PubSub } from "effect";
 import { SqlClient } from "effect/sql";
+import { BackgroundWork, Commands, changed, makeCommands } from "../command/index.ts";
 import { ConnectorGateway, Connectors } from "../connectors/index.ts";
 import {
   Changes,
@@ -17,9 +18,6 @@ import { AccountsRoot } from "./accountsRoot.ts";
 import { Approvals } from "./approvals.ts";
 import { AttachmentsRoot, type StoredAttachment } from "./attachments.ts";
 import { finishBackgroundWork } from "./backgroundEnding.ts";
-import { BackgroundWork } from "./backgroundWork.ts";
-import { Commands, makeCommands } from "./commands.ts";
-import { changed } from "./followUps.ts";
 import { HeldAccountKeys } from "./heldAccountKeys.ts";
 import { makeLifecycle, stopThread } from "./lifecycle.ts";
 import { listPending, listThreadsWithPending } from "./pendingMessages.ts";

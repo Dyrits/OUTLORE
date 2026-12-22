@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changed, changedWith, unchanged } from "../../src/work/followUps.ts";
+import { changed, changedWith, unchanged } from "../../src/command/followUps.ts";
 
 describe("combining the follow-ups of nested operations", () => {
   it("carries every list of the nested operations ahead of its own, each entry once", () => {

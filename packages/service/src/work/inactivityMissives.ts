@@ -1,6 +1,7 @@
 import type { ThreadState } from "@outlore/contracts";
 import { Clock, Effect, Layer, PubSub } from "effect";
 import { SqlClient } from "effect/sql";
+import { Commands, changed, unchanged } from "../command/index.ts";
 import { Changes, inactivityMissiveHours } from "../core/index.ts";
 import {
   isErrandShownOf,
@@ -9,9 +10,7 @@ import {
   isRitualQuestOf,
   isVisibleQuestOf,
 } from "../quests/index.ts";
-import { Commands } from "./commands.ts";
 import { autoArchiveLayer } from "./ending.ts";
-import { changed, unchanged } from "./followUps.ts";
 import { ensureGuildmaster } from "./guildmasterPlace.ts";
 import { appendMessage } from "./messageStorage.ts";
 import { questStateOf, shownStatesOf } from "./missionStates.ts";

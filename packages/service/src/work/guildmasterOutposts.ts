@@ -1,9 +1,9 @@
 import type { WorkspaceId } from "@outlore/contracts";
 import { Effect, Match } from "effect";
 import { SqlClient } from "effect/sql";
+import { changed, unchanged, type WithFollowUps } from "../command/index.ts";
 import { type ToolAnswer, toolRefusal, toolText } from "../core/index.ts";
 import { readChannelRealm, readThreadRealm } from "../quests/index.ts";
-import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { consumeReceipt, notAuthorizedText } from "./guildmasterProvenance.ts";
 import { checkOutpostCreation, checkOutpostRename } from "./outpostChecks.ts";
 import type { ArgumentsOf } from "./threadTools.ts";

@@ -1,6 +1,7 @@
 import type { Request, RequestSource, RequestTag, ResultOf } from "@outlore/contracts";
 import { Effect, Match, Semaphore } from "effect";
 import type { SqlError } from "effect/sql";
+import { Commands, changed } from "./command/index.ts";
 import { Connectors } from "./connectors/index.ts";
 import {
   Changes,
@@ -22,8 +23,6 @@ import {
   admitRequestSource,
   approvalsHandlers,
   budgetsHandlers,
-  Commands,
-  changed,
   connectorHandlers,
   hostUpdateHandlers,
   inboxHandlers,

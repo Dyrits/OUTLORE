@@ -1,6 +1,6 @@
 import type { AccountId } from "@outlore/contracts";
 import { Effect } from "effect";
-import { changed, unchanged } from "./followUps.ts";
+import { changed, unchanged } from "../command/index.ts";
 import { recordResolvedCard } from "./guildmasterCards.ts";
 import { companionLineOf, ritualStartOf } from "./guildmasterCompanions.ts";
 import { readRitualPreflight, readRitualRealm } from "./guildmasterPreflight.ts";

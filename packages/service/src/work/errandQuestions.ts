@@ -1,8 +1,8 @@
 import type { Choice } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { changed, unchanged } from "../command/index.ts";
 import { countChatter } from "./chatter.ts";
-import { changed, unchanged } from "./followUps.ts";
 import { insertMessage } from "./messaging.ts";
 import { readErrandAbove } from "./reportAbove.ts";
 import { readThreadKind } from "./threadKind.ts";

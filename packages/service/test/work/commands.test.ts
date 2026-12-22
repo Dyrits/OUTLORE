@@ -6,10 +6,10 @@ import type { MissionDetail } from "@outlore/contracts";
 import { Effect, Exit, Option } from "effect";
 import { SqlClient } from "effect/sql";
 import { afterEach } from "vitest";
+import { changed, makeCommands, noFollowUps, unchanged } from "../../src/command/index.ts";
+import { RecordedWakes } from "../../src/command/recordedWakes.ts";
 import { storeLayer } from "../../src/core/index.ts";
-import { changed, makeCommands, noFollowUps, unchanged } from "../../src/work/index.ts";
 import { insertMessage } from "../../src/work/messaging.ts";
-import { RecordedWakes } from "../../src/work/recordedWakes.ts";
 import { fixture, settle, start } from "../fixtures/service.ts";
 
 const directories: Array<string> = [];

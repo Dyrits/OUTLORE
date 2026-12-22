@@ -1,10 +1,10 @@
 import { Effect } from "effect";
+import { changed } from "../command/index.ts";
 import { readDictationStatus, transcribeDictation } from "../voice/index.ts";
 import { admitOwnerText, nonBlank, runnerOfThread } from "./admission.ts";
 import { addAttachment, discardAttachment, readAttachment } from "./attachments.ts";
 import { insertOwnerMessage } from "./companionAsking.ts";
 import { shareCompanionFrame } from "./companionExchanges.ts";
-import { changed } from "./followUps.ts";
 import { readViewingLine } from "./guildmasterContext.ts";
 import { type BriefingRewrite, ownerOutcomeOf, readJournalView, updateJournal } from "./journal.ts";
 import { echoUserMessageToParent } from "./parentEcho.ts";

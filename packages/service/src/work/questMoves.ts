@@ -1,8 +1,8 @@
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { changed, unchanged } from "../command/index.ts";
 import { invalid, notFound } from "../core/index.ts";
 import { isNotBeingDeletedOf, isVisibleQuestOf, questsFrom, readQuestPlacement } from "../quests/index.ts";
-import { changed, unchanged } from "./followUps.ts";
 import { updateJournal } from "./journal.ts";
 import { isHeldForOf, isRunningOf, releaseThread } from "./lifecycle.ts";
 import { requireActiveOutpost } from "./outpostAccess.ts";

@@ -1,11 +1,17 @@
 import { Cause, Clock, Effect, Exit, Layer, PubSub } from "effect";
 import { SqlClient } from "effect/sql";
+import {
+  Commands,
+  changed,
+  changedWith,
+  gatherWakes,
+  type RecordedWakes,
+  unchanged,
+  type WithFollowUps,
+} from "../command/index.ts";
 import { Changes, hourMillis, invalid, nextRunAfter, notFound } from "../core/index.ts";
-import { Commands } from "./commands.ts";
 import { insertThread } from "./errandRecording.ts";
-import { changed, changedWith, unchanged, type WithFollowUps } from "./followUps.ts";
 import { insertMessage } from "./messaging.ts";
-import { gatherWakes, type RecordedWakes } from "./recordedWakes.ts";
 import { type RitualRow, readRows } from "./ritualRows.ts";
 import { scheduleOf } from "./ritualSchedule.ts";
 import { decodeCompanion } from "./ritualStore.ts";

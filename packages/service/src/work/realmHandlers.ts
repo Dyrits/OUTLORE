@@ -12,9 +12,9 @@ import type {
   UpdateRealm,
 } from "@outlore/contracts";
 import { Effect } from "effect";
-import type { CommandRunner } from "./commands.ts";
+import type { CommandRunner } from "../command/index.ts";
+import { changed } from "../command/index.ts";
 import { searchErrands } from "./errandSearch.ts";
-import { changed } from "./followUps.ts";
 import { pinOutpost } from "./pins.ts";
 import { readRealmActivity } from "./realmActivity.ts";
 import { deleteRealm, eraseRealm, previewRealmDelete, restoreRealm } from "./realmLifecycle.ts";

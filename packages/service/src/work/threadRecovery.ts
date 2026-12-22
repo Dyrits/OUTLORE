@@ -1,11 +1,11 @@
 import type { ThreadState } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { changed } from "../command/index.ts";
 import { invalid } from "../core/index.ts";
 import { isNotBeingDeletedOf } from "../quests/index.ts";
 import { requireChatterDecision } from "./chatter.ts";
 import { reopenMission } from "./ending.ts";
-import { changed } from "./followUps.ts";
 import { canResume, isHeldFor, mayTakeTurn, releaseThread, resumeStopped } from "./lifecycle.ts";
 import { insertSuggestedMessage } from "./messageProvenance.ts";
 import { isPendingDeliveryOf } from "./pendingMessages.ts";

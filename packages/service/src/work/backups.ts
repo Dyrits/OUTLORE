@@ -1,10 +1,10 @@
 import type { BackupCompanion } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { changed } from "../command/index.ts";
 import { notFound, readSettings } from "../core/index.ts";
 import { checkBackups } from "../harness/index.ts";
 import { isNotBeingDeletedOf } from "../quests/index.ts";
-import { changed } from "./followUps.ts";
 
 // Backup Companions (thread-panel, Backups): the Companions a thread falls back to, in order, when a turn fails; the
 // walk through them is the fallback chain (fallbackChain.ts).

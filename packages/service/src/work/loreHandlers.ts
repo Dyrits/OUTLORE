@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { changed } from "../command/index.ts";
 import {
   deleteLoreEntryByOwner,
   editLoreEntryByOwner,
@@ -11,7 +12,6 @@ import {
   saveLoreEntryByOwner,
   undoLoreChange,
 } from "../lore/index.ts";
-import { changed } from "./followUps.ts";
 import type { HandlerDependencies, OwnerHandlers } from "./requestContext.ts";
 /** Requests for lore share the service request context. */
 export const loreHandlers = ({ change, commands }: Pick<HandlerDependencies, "change" | "commands">) =>

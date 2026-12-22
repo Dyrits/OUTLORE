@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { Effect, Exit, FiberSet, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
+import { Commands } from "../command/index.ts";
 import {
   answerCodeModeCall,
   CodeExecutor,
@@ -12,7 +13,6 @@ import { Endpoints, readSettings, unknownToolAnswer } from "../core/index.ts";
 import { harnessFacts, toolServerName } from "../harness/index.ts";
 import { Approvals } from "./approvals.ts";
 import { readCallerRefusal } from "./askOwner.ts";
-import { Commands } from "./commands.ts";
 import { PhoneLink } from "./phoneLink.ts";
 import { Suggestions } from "./suggestions.ts";
 import { readThreadKind } from "./threadKind.ts";

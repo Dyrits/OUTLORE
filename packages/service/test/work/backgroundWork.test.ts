@@ -163,8 +163,8 @@ describe("background commands keep a quest Waiting and delay channel answers (Ta
   it.live("keeps background work and the harness process intact when a Stop transaction rolls back", () => {
     const { layer } = withClaude();
     return Effect.gen(function* () {
-      const { BackgroundWork } = yield* Effect.promise(() => import("../../src/work/backgroundWork.ts"));
-      const { Commands } = yield* Effect.promise(() => import("../../src/work/commands.ts"));
+      const { BackgroundWork } = yield* Effect.promise(() => import("../../src/command/backgroundWork.ts"));
+      const { Commands } = yield* Effect.promise(() => import("../../src/command/commands.ts"));
       const { stopThread } = yield* Effect.promise(() => import("../../src/work/lifecycle.ts"));
       const backgroundWork = yield* BackgroundWork;
       const commands = yield* Commands;
