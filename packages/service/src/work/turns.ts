@@ -4,7 +4,6 @@ import { SqlClient } from "effect/sql";
 import type { FileChange } from "../core/index.ts";
 import { PriceTable, type TurnOutcome, touchMission } from "../core/index.ts";
 import { readContextLimit } from "../lore/index.ts";
-import { isNotArchivedErrandOf } from "../quests/index.ts";
 import { callDescriptionOf, saveActivityChange } from "./activities.ts";
 import { BackgroundWork } from "./backgroundWork.ts";
 import { resetBackupStep } from "./backups.ts";
@@ -13,14 +12,13 @@ import { answerExchanges, refuseExchanges } from "./companionExchanges.ts";
 import { readCompanionOfThread } from "./companionThreads.ts";
 import { readLatestContextUsed, recordContextReading } from "./contextReadings.ts";
 import { contextLimitLineOf, hasReachedLimit } from "./contextWarning.ts";
-import { reportFailure } from "./failureReports.ts";
 import { fallBackAfterFailure } from "./fallbackChain.ts";
 import { changed, changedWith, unchanged, type WithFollowUps } from "./followUps.ts";
 import { insertThreadLine, isRunnerChangedSince, isSessionOfThread } from "./handover.ts";
 import { endTurn, failTurn } from "./lifecycle.ts";
 import { insertReply } from "./messaging.ts";
 import { deliverMessages, isPendingDeliveryOf, listThreadsWithPending } from "./pendingMessages.ts";
-import { answerRequests } from "./questAnswers.ts";
+import { answerAfterWork, reportFailure } from "./reportAbove.ts";
 import { finishRitualRun } from "./rituals.ts";
 import { readThreadKind, threadKindRules } from "./threadKind.ts";
 import { type Admitted, isCurrentTurn } from "./turnAdmission.ts";
@@ -112,14 +110,6 @@ export const saveTurnNotice = (threadId: string, turn: Admitted, text: string) =
     }),
   );
 
-/** Whether the thread has reported its result. */
-const hasReported = Effect.fnUntraced(function* (threadId: string) {
-  const sql = yield* SqlClient.SqlClient;
-  const [row] = yield* sql<{ reportedTurnId: string | null }>`
-    SELECT reported_turn_id AS reportedTurnId FROM threads WHERE id = ${threadId}`;
-  return row?.reportedTurnId !== null && row?.reportedTurnId !== undefined;
-});
-
 /**
  * Ends a completed or interrupted turn (CHG-0039), with cancellation and wake follow-ups after its usage commits. The
  * thread's own state and session are written only when the run is the thread's main scope.
@@ -184,18 +174,10 @@ export const completeTurn = Effect.fnUntraced(function* (
   // Spending is known at the turn's end: a reached budget stops the work under it.
   const halted = usage === null ? [] : yield* enforceBudgets(turn.missionId, threadId);
   // A settled owner quest posts its latest reply once to its Outpost or Borderlands channel (ADR 0033). An errand that
-  // reported in this turn may end it after the quest already replied, so its end checks again; an errand that never
-  // reports does not, and stays the accepted risk (realm-workspaces blueprint, Risks).
-  const isAnsweringTurn = kind === "quest" || (kind === "errand" && (yield* hasReported(threadId)));
-  if (!isInterrupted && isAnsweringTurn && scope.kind === "main") {
-    let hasMissionBackground = hasThreadBackground;
-    if (!hasMissionBackground && backgroundWork._tag === "Some") {
-      const missionThreads = yield* sql<{ id: string }>`
-        SELECT id FROM threads WHERE mission_id = ${turn.missionId} AND is_aside = 0 AND ${isNotArchivedErrandOf(sql, "threads")}`;
-      hasMissionBackground = backgroundWork.value.hasAny(missionThreads.map((row) => row.id));
-    }
-    yield* answerRequests(turn.missionId, hasMissionBackground);
-  }
+  // reported may end it after the quest already replied, so its end checks again; an errand that never reports does
+  // not, and stays the accepted risk (realm-workspaces blueprint, Risks).
+  if (!isInterrupted && scope.kind === "main")
+    yield* answerAfterWork(threadId, turn.missionId, kind, hasBackground, hasThreadBackground);
   yield* resetBackupStep(threadId);
   return changed(null, {
     threadsToWake: yield* listThreadsWithPending(turn.missionId, threadId),
@@ -234,7 +216,7 @@ export const recordTurnFailure = Effect.fnUntraced(function* (
     // background wake, nothing does.
     const [waiting] =
       yield* sql`SELECT 1 FROM messages m WHERE m.thread_id = ${threadId} AND ${isPendingDeliveryOf(sql)} LIMIT 1`;
-    isRetried = fallback.followUps.isChanged && waiting !== undefined;
+    isRetried = fallback.value && waiting !== undefined;
     nested.push(fallback);
   }
   // Only a failure no backup takes over is the thread above's to hear of.

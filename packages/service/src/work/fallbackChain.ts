@@ -92,15 +92,17 @@ const walk = Effect.fnUntraced(function* (
 /**
  * A turn of the thread failed: it carries on with the next Companion of its chain. A Ritual's run errand follows the
  * Ritual's fallbacks, and the run is Failed once they are used up; any other thread follows its own backups and is left
- * as it is when they are used up. The failure that caused the hand-over is given on the line.
+ * as it is when they are used up. The failure that caused the hand-over is given on the line. The value says whether a
+ * Companion took the thread over.
  */
 export const fallBackAfterFailure = Effect.fnUntraced(function* (threadId: string, reason: string) {
   const ritual = yield* ritualFallbacksOf(threadId);
   const chain = ritual ?? (yield* backupsOf(threadId));
-  if (chain === null) return unchanged(null);
+  if (chain === null) return unchanged(false);
   const taken = yield* walk(threadId, reason, chain, false);
-  if (taken.followUps.isChanged || chain.whenUsedUp === null) return taken;
-  return yield* chain.whenUsedUp;
+  const isTakenOver = taken.followUps.isChanged;
+  const ended = isTakenOver || chain.whenUsedUp === null ? taken : yield* chain.whenUsedUp;
+  return { followUps: ended.followUps, value: isTakenOver } satisfies WithFollowUps<boolean>;
 });
 
 /**

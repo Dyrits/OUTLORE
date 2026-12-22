@@ -1,10 +1,10 @@
 import type { Choice } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { isErrandArchivedOf, isNotBeingDeletedOf, isQuestStandingOf } from "../quests/index.ts";
 import { countChatter } from "./chatter.ts";
 import { changed, unchanged } from "./followUps.ts";
 import { insertMessage } from "./messaging.ts";
+import { readErrandAbove } from "./reportAbove.ts";
 import { readThreadKind } from "./threadKind.ts";
 
 // Redirects an errand's multiple-choice questions to its parent quest instead of asking the owner (Task 37, Batch 3c).
@@ -34,6 +34,16 @@ export const formatErrandChoicesMessage = (
   return [`Errand "${errandTitle}" asks:`, ...lines, `Answer with send_thread_message to ${errandId}.`].join("\n");
 };
 
+/** Whether the chatter guard holds the exchange between the two threads. */
+const isChatterPaused = Effect.fnUntraced(function* (threadId: string, parentId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql`SELECT 1 FROM chatter c
+    WHERE c.pause_id IS NOT NULL
+      AND ((c.first_id = ${threadId} AND c.second_id = ${parentId}) OR (c.first_id = ${parentId} AND c.second_id = ${threadId}))
+    LIMIT 1`;
+  return rows.length > 0;
+});
+
 /**
  * Outcome of checking whether a choice prompt from `threadId` should go to its parent quest instead of the owner.
  * Only applies to thread kind `errand`; falls back to asking the owner when the parent cannot answer.
@@ -51,53 +61,30 @@ export const redirectErrandChoices = Effect.fnUntraced(function* (threadId: stri
   const kind = yield* readThreadKind(threadId);
   if (kind !== "errand") return unchanged<ErrandChoiceRedirect>({ _tag: "AskOwner" });
 
-  const sql = yield* SqlClient.SqlClient;
-  const [info] = yield* sql<{
-    errandTitle: string;
-    isChatterPaused: number;
-    isParentArchived: number;
-    isParentQuestEnded: number;
-    parentId: string | null;
-    parentState: string | null;
-  }>`SELECT e.title AS errandTitle, e.parent_id AS parentId,
-      p.state AS parentState,
-      ${isErrandArchivedOf(sql, "p")} AS isParentArchived,
-      ${isQuestStandingOf(sql, ["done", "archived"], "m")} AS isParentQuestEnded,
-      EXISTS (
-        SELECT 1 FROM chatter c
-        WHERE c.pause_id IS NOT NULL
-          AND ((c.first_id = e.id AND c.second_id = p.id) OR (c.first_id = p.id AND c.second_id = e.id))
-      ) AS isChatterPaused
-    FROM threads e
-    JOIN missions m ON m.id = e.mission_id
-    LEFT JOIN threads p ON p.id = e.parent_id AND ${isNotBeingDeletedOf(sql, "p")}
-    WHERE e.id = ${threadId}`;
-
+  const above = yield* readErrandAbove(threadId);
   if (
-    info === undefined ||
-    info.parentId === null ||
-    info.parentState === null ||
-    info.parentState === "Failed" ||
-    info.parentState === "Stopped" ||
-    info.parentState === "Fulfilled" ||
-    info.isParentArchived === 1 ||
-    info.isParentQuestEnded === 1 ||
-    info.isChatterPaused === 1
+    above === null ||
+    above.parentState === "Failed" ||
+    above.parentState === "Stopped" ||
+    above.parentState === "Fulfilled" ||
+    above.isParentArchived === 1 ||
+    above.isQuestOver === 1 ||
+    (yield* isChatterPaused(threadId, above.parentId))
   ) {
     return unchanged<ErrandChoiceRedirect>({ _tag: "AskOwner" });
   }
 
-  const text = formatErrandChoicesMessage(info.errandTitle, threadId, choices);
+  const text = formatErrandChoicesMessage(above.title, threadId, choices);
   yield* insertMessage({
     fromThreadId: threadId,
     isQueued: false,
     isResult: false,
     text,
-    threadId: info.parentId,
+    threadId: above.parentId,
   });
   // The redirected question is a thread message like any other: it counts toward the chatter threshold.
   return changed<ErrandChoiceRedirect>(
     { _tag: "Redirected", text: errandChoiceRefusalText },
-    { turnsToCancel: yield* countChatter(threadId, info.parentId) },
+    { turnsToCancel: yield* countChatter(threadId, above.parentId) },
   );
 });
