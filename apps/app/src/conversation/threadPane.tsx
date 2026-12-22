@@ -136,6 +136,7 @@ export function ThreadPane({
             ending={ending}
             isInPane={isInPane}
             leading={leading}
+            onResume={() => conversation.recover(() => client.request({ _tag: "ResumeThread", threadId: thread.id }))}
             {...(onBack === undefined ? {} : { onBack })}
             {...(onNewErrand === undefined ? {} : { onNewErrand })}
             canTakeTurns={canTakeTurns}

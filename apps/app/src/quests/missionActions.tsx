@@ -1,9 +1,10 @@
 import type { MissionEnding, MissionSummary } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, type StyleProp, Text, TextInput, type TextStyle, View } from "react-native";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useEnding } from "../foundation/useEnding";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { Button } from "../ui/button";
 
 const endingLabels = { Archived: "Archive", Fulfilled: "Mark as done" } as const satisfies Record<
@@ -97,16 +98,12 @@ export function MissionTitle({
   const styles = useStyles();
   const resolvedTextStyle = textStyle ?? styles.heading;
   const [draft, setDraft] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { error, run } = useOwnerAction();
   const save = () => {
     if (draft === null) return;
-    client.request({ _tag: "RenameMission", missionId: mission.id, title: draft }).then(
-      () => {
-        setDraft(null);
-        setError(null);
-      },
-      (reason) => setError(messageOf(reason)),
-    );
+    void run(() => client.request({ _tag: "RenameMission", missionId: mission.id, title: draft })).then((outcome) => {
+      if (outcome._tag === "Done") setDraft(null);
+    });
   };
   if (draft === null) {
     return (

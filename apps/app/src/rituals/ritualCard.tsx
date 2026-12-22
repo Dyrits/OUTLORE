@@ -7,6 +7,7 @@ import { harnessLabels, modelLabelOf } from "../foundation/formatting";
 import type { Palette } from "../foundation/palettes";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { Toggle } from "../ui/controls";
 import { nextRunLabelOf, runStateLabels, scheduleLabelOf } from "./ritualLabels";
 import { deleteRitualConfirm, deleteRitualLoss, deleteRitualQuestion } from "./ritualRow";
@@ -117,6 +118,21 @@ export function DeleteRitualButton({
   const styles = useStyles();
   const ritualStyles = useRitualStyles();
   const [isConfirming, setIsConfirming] = useState(false);
+  const deletion = useOwnerAction();
+  // The list hears the answer from inside the work, as this button may be gone with its row by then.
+  const remove = () =>
+    void deletion.run(() =>
+      client.request({ _tag: "DeleteRitual", ritualId }).then(
+        () => {
+          setIsConfirming(false);
+          onError(null);
+        },
+        (reason) => {
+          setIsConfirming(false);
+          onError(messageOf(reason));
+        },
+      ),
+    );
   if (!isConfirming) {
     return (
       <Pressable
@@ -133,22 +149,7 @@ export function DeleteRitualButton({
       <Text style={styles.body}>{deleteRitualQuestion(title)}</Text>
       <Text style={styles.muted}>{deleteRitualLoss}</Text>
       <View style={ritualStyles.sentence}>
-        <Pressable
-          accessibilityLabel={deleteRitualConfirm}
-          accessibilityRole="button"
-          onPress={() =>
-            client.request({ _tag: "DeleteRitual", ritualId }).then(
-              () => {
-                setIsConfirming(false);
-                onError(null);
-              },
-              (reason) => {
-                setIsConfirming(false);
-                onError(messageOf(reason));
-              },
-            )
-          }
-        >
+        <Pressable accessibilityLabel={deleteRitualConfirm} accessibilityRole="button" onPress={remove}>
           <Text style={ritualStyles.remove}>{deleteRitualConfirm}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => setIsConfirming(false)}>

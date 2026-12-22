@@ -1,0 +1,156 @@
+// Drives a web export: how many requests does a fast double press on a one-shot action send?
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const [site, shot] = process.argv.slice(2);
+const endpoint = fs.readFileSync("/tmp/drive/endpoint", "utf8");
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".ttf": "font/ttf", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json" };
+const server = http.createServer((req, res) => {
+  let file = path.join(site, decodeURIComponent(req.url.split("?")[0]));
+  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(site, "index.html");
+  res.setHeader("content-type", types[path.extname(file)] ?? "application/octet-stream");
+  fs.createReadStream(file).pipe(res);
+});
+
+const socket = new WebSocket(endpoint);
+const waiting = new Map();
+socket.onmessage = (event) => {
+  const frame = JSON.parse(event.data);
+  waiting.get(frame.id)?.(frame);
+};
+const call = (request) =>
+  new Promise((resolve, reject) => {
+    const id = crypto.randomUUID();
+    waiting.set(id, (frame) => (frame._tag === "Success" ? resolve(frame.value) : reject(new Error(request._tag + " " + JSON.stringify(frame)))));
+    socket.send(JSON.stringify({ id, request }));
+  });
+socket.onerror = () => process.exit(1);
+
+const atlas = "/tmp/drive/data/atlas";
+const start = (title, rest, workspacePath = atlas) =>
+  call({ _tag: "StartMission", accountId: null, effort: "default", harness: "claude", model: "default", requestId: crypto.randomUUID(), text: `call set_mission_title {"title":"${title}"}\n${rest}`, workspacePath });
+const questOf = async (title) => {
+  const listed = await call({ _tag: "ListMissions", isArchived: false, search: null, state: null, workspaceId: null });
+  const quest = listed.missions.find((mission) => mission.title === title);
+  if (quest === undefined) throw new Error(`no quest ${title}: ${listed.missions.map((each) => each.title).join(", ")}`);
+  return quest;
+};
+
+(async () => {
+  await new Promise((resolve) => (socket.onopen = resolve));
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  await start("Approval", 'ask {"action":"Push the commits","command":"git push"}');
+  await start("Choice", 'prompt AskUserQuestion {"questions":[{"question":"Which way?","options":[{"label":"Left"},{"label":"Right"}]}]}');
+  await start("Failing", "fail claude boom");
+  await call({ _tag: "CreateRitual", fallbacks: [], instruction: "Sweep the floor", primary: { accountId: null, effort: "default", harness: "claude", model: "default" }, requestId: crypto.randomUUID(), schedule: { _tag: "Daily", time: "03:00" }, title: "Sweep", workspacePath: atlas });
+  await start("Waiting", "wait 100");
+  await sleep(2500);
+  // Marking a quest done stops the errand still at work in it; a stopped errand is what offers Resume.
+  const done = await questOf("Waiting");
+  const top = (await call({ _tag: "ReadMission", missionId: done.id, threadId: null })).thread.id;
+  await call({ _tag: "OpenThread", effort: "default", model: "sonnet", parentThreadId: top, requestId: crypto.randomUUID(), shouldStartAnyway: true, text: "wait 600000" });
+  await sleep(1500);
+  const preview = await call({ _tag: "PreviewEnding", ending: "Fulfilled", missionId: done.id });
+  await call({ _tag: "EndMission", ending: "Fulfilled", missionId: done.id, snapshot: preview.snapshot });
+  await sleep(1500);
+  const tree = await call({ _tag: "ReadThreadTree", missionId: done.id });
+  console.log("threads:", tree.map((thread) => `${thread.title}=${thread.state}`).join(" / "));
+
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  const sent = [];
+  page.on("websocket", (web) => web.on("framesent", ({ payload }) => sent.push(JSON.parse(payload).request?._tag)));
+  await page.addInitScript((url) => {
+    window.outlore = {
+      endpoint: async () => url,
+      hasOwnTitleBar: false,
+      pairingLinks: { listen: () => () => {}, take: async () => null },
+      requestAttention: async () => {},
+      setTheme: async () => {},
+      workshopMenu: { listen: () => () => {} },
+    };
+  }, endpoint);
+  // Both clicks land in one task, so no answer can come between them.
+  const twice = async (locator, tag, label) => {
+    const before = sent.length;
+    await locator.evaluate((node) => {
+      node.click();
+      node.click();
+    });
+    await sleep(1500);
+    const refusals = await page.getByText(/already|not stopped|no such|not archived|has no failed|nothing to retry|cannot|can't|no longer/i).allTextContents();
+    console.log(label, "| sent", sent.slice(before).filter((each) => each === tag).length, tag, "| refusal shown:", refusals.join(" / ") || "none");
+    await page.screenshot({ path: `/tmp/drive/${shot}-${tag}.png` });
+  };
+  const open = async (title) => {
+    await page.getByText(title, { exact: true }).first().click();
+    await sleep(2000);
+  };
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await sleep(4000);
+  await page.mouse.click(26, 20);
+  await sleep(800);
+  await page.getByText(/^atlas$/i).first().click();
+  await sleep(2000);
+  await page.screenshot({ path: `/tmp/drive/${shot}-atlas.png` });
+  const step = async (name, run) => {
+    try {
+      await run();
+    } catch (error) {
+      console.log(name, "not driven:", String(error).split("\n")[0]);
+      await page.screenshot({ path: `/tmp/drive/${shot}-failed-${name}.png` });
+    }
+  };
+  await step("approval", async () => {
+    await open("Approval");
+    await twice(page.getByText("Allow", { exact: true }).last(), "AnswerQuestion", "Allow twice");
+  });
+  await step("choice", async () => {
+    await open("Choice");
+    await page.getByRole("radio", { name: "Left" }).last().click({ timeout: 5000 });
+    await twice(page.getByText("Send", { exact: true }).last(), "AnswerChoices", "Send answer twice");
+  });
+  await step("failing", async () => {
+    await open("Failing");
+    await twice(page.getByText("Retry", { exact: true }).last(), "RetryThread", "Retry twice");
+  });
+  await step("waiting", async () => {
+    await open("Waiting");
+    await page.getByText("Errand", { exact: true }).last().click({ timeout: 5000 });
+    await sleep(2000);
+    await twice(page.getByText("Resume", { exact: true }).last(), "ResumeThread", "Resume twice");
+  });
+  await step("rename", async () => {
+    await open("Approval");
+    await page.getByText("Quest", { exact: true }).last().click({ timeout: 5000 });
+    await sleep(1500);
+    await page.getByRole("button", { name: "Rename the quest" }).or(page.locator('[aria-label="Rename the quest"]')).first().click({ timeout: 5000 });
+    await page.locator('[aria-label="Quest title"]').fill("Approval renamed");
+    await twice(page.getByText("Save", { exact: true }).last(), "RenameMission", "Rename Save twice");
+  });
+  await step("ritual", async () => {
+    await page.getByText("Rituals", { exact: true }).first().click({ timeout: 5000 });
+    await sleep(2000);
+    if ((await page.locator('[aria-label="Delete Sweep"]').count()) === 0) {
+      await page.getByText(/^Open/).first().click({ timeout: 5000 });
+      await sleep(2000);
+      await page.getByText("Ritual", { exact: true }).last().click({ timeout: 5000 });
+      await sleep(2000);
+    }
+    await page.screenshot({ path: `/tmp/drive/${shot}-ritual-panel.png` });
+    await page.locator('[aria-label="Delete Sweep"]').first().click({ timeout: 5000 });
+    await sleep(500);
+    await twice(page.locator('[aria-label="Delete forever"]').first(), "DeleteRitual", "Delete forever twice");
+  });
+  console.log("page errors:", errors.length === 0 ? "none" : errors.join(" | "));
+  await browser.close();
+  process.exit(0);
+})().catch((error) => {
+  console.error(String(error).slice(0, 700));
+  process.exit(1);
+});

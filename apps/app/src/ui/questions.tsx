@@ -1,8 +1,9 @@
 import type { Answer, Choice, Question } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { choiceActions } from "./choiceCard";
 import { answersOf, type ChoiceDraft, emptyDraft, pickOption, pickOther, typeOther } from "./questionAnswers";
 import { questionOriginOf } from "./questionOrigin";
@@ -121,12 +122,9 @@ function ChoiceCard({
 }) {
   const styles = useStyles();
   const [drafts, setDrafts] = useState<ReadonlyArray<ChoiceDraft>>(() => choices.map(() => emptyDraft));
-  const [error, setError] = useState<string | null>(null);
-  const actions = choiceActions(
-    choices,
-    drafts,
-    (answers) => client.request({ _tag: "AnswerChoices", answers, questionId: question.id }),
-    setError,
+  const { error, run } = useOwnerAction();
+  const actions = choiceActions(choices, drafts, (answers) =>
+    run(() => client.request({ _tag: "AnswerChoices", answers, questionId: question.id })),
   );
   const isSendDisabled = isDisabled || actions.isSendDisabled;
   return (
@@ -196,12 +194,9 @@ function ActionCard({
 }) {
   const styles = useStyles();
   const [denial, setDenial] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const { error, run } = useOwnerAction();
   const send = (answer: Answer, message: string | null = null) =>
-    client.request({ _tag: "AnswerQuestion", answer, message, questionId: question.id }).then(
-      () => setError(null),
-      (reason) => setError(messageOf(reason)),
-    );
+    void run(() => client.request({ _tag: "AnswerQuestion", answer, message, questionId: question.id }));
   const canAlwaysAllow = answersOf(question).includes("AlwaysAllow");
   return (
     <View style={styles.question}>
