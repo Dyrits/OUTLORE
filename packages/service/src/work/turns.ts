@@ -176,7 +176,8 @@ export const completeTurn = Effect.fnUntraced(function* (
   // A settled owner quest posts its latest reply once to its Outpost or Borderlands channel (ADR 0033). An errand that
   // reported may end it after the quest already replied, so its end checks again; an errand that never reports does
   // not, and stays the accepted risk (realm-workspaces blueprint, Risks).
-  if (!isInterrupted && scope.kind === "main") yield* answerAfterWork(threadId, turn.missionId, kind, hasBackground);
+  if (!isInterrupted && scope.kind === "main")
+    yield* answerAfterWork(threadId, turn.missionId, kind, hasBackground, hasThreadBackground);
   yield* resetBackupStep(threadId);
   return changed(null, {
     threadsToWake: yield* listThreadsWithPending(turn.missionId, threadId),
