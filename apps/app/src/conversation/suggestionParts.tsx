@@ -1,10 +1,11 @@
 import type { MissionId, Suggestion, SuggestionAnswer } from "@outlore/contracts";
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { Runner } from "../editors/runners";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles, outlineOf, roundOf } from "../foundation/theme";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 
 // The pieces a suggestion card is built from (conversation panes): its frame, its rows, and the answer it sends.
 
@@ -70,12 +71,10 @@ export const useSuggestionStyles = makeThemedStyles((colors, { fonts, outlineWid
 
 /** Sends the owner's answer to an open suggestion, and keeps the reason when it is refused. */
 export function useSuggestionAnswer(client: ServiceClient, suggestion: Suggestion) {
-  const [error, setError] = useState<string | null>(null);
+  // One answer at a time: a suggestion takes only one, so a second press while the first is on its way is dropped.
+  const { error, run } = useOwnerAction();
   const send = (answer: SuggestionAnswer) =>
-    client.request({ _tag: "AnswerSuggestion", answer, suggestionId: suggestion.id }).then(
-      () => setError(null),
-      (reason) => setError(messageOf(reason)),
-    );
+    run(() => client.request({ _tag: "AnswerSuggestion", answer, suggestionId: suggestion.id }));
   return { error, send };
 }
 

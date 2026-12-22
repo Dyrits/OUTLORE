@@ -1,9 +1,9 @@
 import type { Message, MessageId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { messageOf } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { ChevronIcon, QueueIcon } from "../ui/composerIcons";
 import { QueuedMessageRow } from "./queuedMessageRow";
 import { useQueuedMessageStyles } from "./queuedMessageStyles";
@@ -34,25 +34,16 @@ export function QueuedMessageTray({
   const { colors } = useTheme();
   const local = useQueuedMessageStyles();
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [isClearing, setIsClearing] = useState(false);
-  const [trayError, setTrayError] = useState<string | null>(null);
+  const clearing = useOwnerAction();
   if (messages.length === 0) return null;
   const clearableIds = clearableMessageIdsOf(messages);
-  const clearAll = async () => {
-    if (clearableIds.length === 0 || isClearing) return;
-    setIsClearing(true);
-    setTrayError(null);
-    const errors: Array<string> = [];
-    for (const messageId of clearableIds) {
-      try {
-        await onRemove(messageId);
-      } catch (reason) {
-        errors.push(messageOf(reason));
-      }
-    }
-    if (errors.length > 0) setTrayError(errors[0] ?? null);
-    setIsClearing(false);
-  };
+  // Every message is tried; the first refusal is the one shown.
+  const clearAll = () =>
+    clearing.run(async () => {
+      const refusals: Array<unknown> = [];
+      for (const messageId of clearableIds) await onRemove(messageId).catch((reason) => refusals.push(reason));
+      if (refusals.length > 0) throw refusals[0];
+    });
   return (
     <View style={local.tray}>
       <View style={local.header}>
@@ -72,17 +63,17 @@ export function QueuedMessageTray({
           <Pressable
             accessibilityLabel="Clear all queued messages"
             accessibilityRole="button"
-            disabled={isClearing}
+            disabled={clearing.isPending}
             onPress={() => void clearAll()}
           >
-            <Text style={[local.clearAll, isClearing && local.disabled]}>Clear all</Text>
+            <Text style={[local.clearAll, clearing.isPending && local.disabled]}>Clear all</Text>
           </Pressable>
         )}
       </View>
-      {trayError !== null && (
+      {clearing.error !== null && (
         <View style={local.trayError}>
           <Text accessibilityRole="alert" style={shared.error}>
-            {trayError}
+            {clearing.error}
           </Text>
         </View>
       )}
