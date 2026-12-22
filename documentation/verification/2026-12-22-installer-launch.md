@@ -10,7 +10,7 @@
 
 | # | Claim | Source | Verdict |
 | --- | --- | --- | --- |
-| C1 | The package job starts the built Linux AppImage and passes only when the app is ready | backlog | proven |
+| C1 | The package job starts the app unpacked from the built Linux AppImage and passes only when it is ready | backlog | proven |
 | C2 | The package job installs the Windows app silently, starts it and passes only when it is ready | backlog | proven |
 | C3 | The check fails with a reason, and ends, when the packaged app stops on an error | diff | proven |
 | C4 | On Windows the check ends the whole app and passes | run 50956827201 | proven |
@@ -36,7 +36,7 @@ The container runs as root and has no access to Electron's headers: the local pa
 
 ## Not proven
 
-None.
+- **The Linux AppImage's own launcher.** The job unpacks the AppImage and starts `squashfs-root/desktop`, so neither the AppImage runtime nor `AppRun` runs.
 
 ## Reproduce
 
