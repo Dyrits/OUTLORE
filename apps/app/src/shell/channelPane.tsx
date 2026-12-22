@@ -16,6 +16,7 @@ import { ChroniclerConversation } from "../conversation/guildmaster";
 import { PaneTabs } from "../conversation/paneTabs";
 import { notifyTabChanged } from "../conversation/questTabMemory";
 import type { ServiceClient } from "../foundation/client";
+import { inOutpostOf } from "../foundation/outpostFilter";
 import { allMissions } from "../foundation/queries";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
@@ -173,7 +174,7 @@ const ChannelBody = memo(function ChannelBody({
   const openLore = useCallback(() => setLoreOpen(true), []);
   const closeLore = useCallback(() => setLoreOpen(false), []);
   const outpostMissions = useMemo(
-    () => (outpost === null ? [] : (data?.missions ?? []).filter((mission) => mission.workspaceId === outpost.id)),
+    () => (outpost === null ? [] : inOutpostOf(data?.missions ?? [], outpost.id, "Quest")),
     [data?.missions, outpost],
   );
   const channelProp = useMemo(() => ({ id, name: channel.name }), [id, channel.name]);

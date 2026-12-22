@@ -1,7 +1,7 @@
 import { MissionSummary, type RitualCard } from "@outlore/contracts";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
-import { inOutpostOf } from "../../src/shell/outpostRoster";
+import { inOutpostOf, questCountNoteOf } from "../../src/foundation/outpostFilter";
 
 const usage = { cacheCreation: 0, cacheRead: 0, input: 0, output: 0 };
 const template = Schema.decodeUnknownSync(MissionSummary)({
@@ -42,5 +42,20 @@ describe("an outpost's missions of one kind", () => {
     expect(idsOf(inOutpostOf(all, "w1", "Quest"))).toEqual(["q"]);
     expect(idsOf(inOutpostOf(all, "w1", "Ritual"))).toEqual(["r"]);
     expect(idsOf(inOutpostOf([mission("none", 1)], null, "Quest"))).toEqual(["none"]);
+  });
+});
+
+describe("how many quests a place says it holds", () => {
+  it("does not count a Ritual as a quest", () => {
+    const all = [
+      mission("q", 1, false, "w1"),
+      mission("r", 2, true, "w1"),
+      mission("loose", 3),
+      mission("r2", 4, true),
+    ];
+    expect(questCountNoteOf(all, "w1")).toBe("1 quest");
+    expect(questCountNoteOf(all, null)).toBe("1 quest");
+    expect(questCountNoteOf([...all, mission("q2", 5, false, "w1")], "w1")).toBe("2 quests");
+    expect(questCountNoteOf(all, "w2")).toBe("0 quests");
   });
 });

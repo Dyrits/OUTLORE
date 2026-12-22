@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { CrestArtView, CrestSwitcher } from "../crest";
 import type { ServiceClient } from "../foundation/client";
+import { questCountNoteOf } from "../foundation/outpostFilter";
 import { useTheme } from "../foundation/theme";
 import { useRealmCreation } from "../realmManagement";
 import { SettingsIcon } from "../ui/settingsIcons";
@@ -108,9 +109,6 @@ export function SideMenu({
           <Text style={local.note}>{entry.note}</Text>
         </Pressable>
       ));
-  const questCountOf = (outpostId: string | null) =>
-    missions.filter((mission) => mission.workspaceId === outpostId).length;
-  const countNoteOf = (count: number) => (count === 1 ? "1 quest" : `${count} quests`);
   return (
     <View pointerEvents="box-none" style={local.layer}>
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: slide }]}>
@@ -179,7 +177,7 @@ export function SideMenu({
           />
           <SidebarHeading isSpaced title="Outposts" />
           <Pressable
-            accessibilityLabel={`${borderlandsName}. ${countNoteOf(questCountOf(null))}`}
+            accessibilityLabel={`${borderlandsName}. ${questCountNoteOf(missions, null)}`}
             accessibilityRole="button"
             onPress={() => {
               onClose();
@@ -188,12 +186,12 @@ export function SideMenu({
             style={({ pressed }) => [local.row, pressed && local.rowPressed]}
           >
             <Text style={local.rowText}>{borderlandsName}</Text>
-            <Text style={local.note}>{countNoteOf(questCountOf(null))}</Text>
+            <Text style={local.note}>{questCountNoteOf(missions, null)}</Text>
           </Pressable>
           {outpostRows.map((outpost) => (
             <PhoneOutpostRow
               key={outpost.id}
-              note={countNoteOf(questCountOf(outpost.id))}
+              note={questCountNoteOf(missions, outpost.id)}
               onOpen={() => {
                 onClose();
                 onOpenChannel({ id: outpost.id, name: outpost.name });

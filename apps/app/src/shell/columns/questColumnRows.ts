@@ -1,5 +1,5 @@
 import type { ErrorKind, MissionState, MissionSummary } from "@outlore/contracts";
-import { inOutpostOf } from "../outpostRoster";
+import { inOutpostOf } from "../../foundation/outpostFilter";
 import type { PanelRow } from "../panelList";
 
 // What the quest column decides with: the rows of its list, and whether its open quest is gone (realm-workspaces, task 04).
