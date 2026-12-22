@@ -209,3 +209,20 @@ describe("the full quest list's rows", () => {
     ]);
   });
 });
+
+describe("the status an errand's line shows", () => {
+  const under = [
+    thread("top", null, 0),
+    { ...thread("parent", "top", 1), shownState: "Failed" as const },
+    { ...thread("gone", "top", 1), isArchived: true },
+  ];
+
+  it("takes what works under it into account, and says Archived once it is", () => {
+    const rows = questListRowsOf({ id: "q1" as never, threadCount: 3 }, under, none);
+    expect(rows.map((row) => [row.id, row.status])).toEqual([
+      ["q1", null],
+      ["parent", "Failed"],
+      ["gone", "Archived"],
+    ]);
+  });
+});

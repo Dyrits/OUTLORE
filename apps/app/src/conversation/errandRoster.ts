@@ -1,4 +1,4 @@
-import type { ThreadId, ThreadSummary } from "@outlore/contracts";
+import type { ThreadId, ThreadState, ThreadSummary } from "@outlore/contracts";
 import { type FoldedThread, foldThreads } from "./folding";
 
 /**
@@ -6,6 +6,14 @@ import { type FoldedThread, foldThreads } from "./folding";
  * The sidebar, the Errands tab, the thread tree and the new errand's switch menu all read it, so the next change to the
  * order (it changed in CHG-0675 and again in CHG-0679) is one edit here.
  */
+
+/** An errand as a list row holds it: without its own raw state, which no row shows. Ending buttons read the thread. */
+export type ErrandEntry = Omit<ThreadSummary, "state">;
+
+/** The status of an errand's line: what it and the work under it show, or Archived once it was archived. */
+export type ErrandStatus = ThreadState | "Archived";
+export const errandStatusOf = (errand: ErrandEntry): ErrandStatus =>
+  errand.isArchived === true ? "Archived" : errand.shownState;
 
 /** Siblings rank by latest activity, newest first, whatever their state (CHG-0679). */
 const latestFirst = (current: FoldedThread, next: FoldedThread): number =>
@@ -55,7 +63,7 @@ export type ErrandRow = {
   readonly foldedCount: number;
   /** Whether it has errands beneath it, so it can expand and collapse. */
   readonly hasChildren: boolean;
-  readonly thread: ThreadSummary;
+  readonly thread: ErrandEntry;
 };
 
 /**
@@ -122,7 +130,7 @@ export const childErrandsOf = (threads: ReadonlyArray<ThreadSummary>, parentId: 
  * Every errand beneath the quest that is not archived, nested and ranked like the sidebar, with none folded away: what
  * the new errand's switch menu offers.
  */
-export const listedErrandsOf = (threads: ReadonlyArray<ThreadSummary>): ThreadSummary[] =>
+export const listedErrandsOf = (threads: ReadonlyArray<ThreadSummary>): ErrandEntry[] =>
   rankedFoldedOf(
     threads.filter((thread) => thread.isArchived !== true),
     true,

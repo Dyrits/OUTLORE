@@ -160,7 +160,7 @@ export function RitualLine({
       {isOutpostArchived && <Text style={[local.meta, { paddingLeft: indentOf(1) }]}>{outpostArchivedNotice}</Text>}
       {questListRowsOf(mission, threads, collapsed, shouldShowAgentThreads)
         // The Ritual's own row is drawn above; only its runs' errand rows follow beneath it.
-        .flatMap(({ depth, hasChildren, id, thread }) =>
+        .flatMap(({ depth, hasChildren, id, status, thread }) =>
           thread === null
             ? []
             : [
@@ -175,7 +175,7 @@ export function RitualLine({
                   onArchive={null}
                   onOpen={() => onOpenThread(mission.id, thread.id)}
                   onToggle={hasChildren ? () => onToggle(id) : null}
-                  state={thread.state}
+                  state={status}
                   title={thread.title}
                 />,
               ],
@@ -256,7 +256,7 @@ export function QuestTreeLines({
           }
           onOpen={() => (row.thread === null ? onOpen(mission.id) : onOpenThread(mission.id, row.thread.id))}
           onToggle={row.hasChildren ? () => onToggle(row.id) : null}
-          state={row.thread?.state ?? mission.state}
+          state={row.status ?? mission.state}
           title={row.thread?.title ?? mission.title}
         />
       ))}

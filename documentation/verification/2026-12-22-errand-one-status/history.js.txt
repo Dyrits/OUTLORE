@@ -1,0 +1,101 @@
+// Drives a web export: which status does the channel's History tab show for an errand?
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const [site, mode] = process.argv.slice(2);
+const endpoint = fs.readFileSync("/tmp/drive/endpoint", "utf8");
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".ttf": "font/ttf", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json" };
+const server = http.createServer((req, res) => {
+  let file = path.join(site, decodeURIComponent(req.url.split("?")[0]));
+  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(site, "index.html");
+  res.setHeader("content-type", types[path.extname(file)] ?? "application/octet-stream");
+  fs.createReadStream(file).pipe(res);
+});
+
+const socket = new WebSocket(endpoint);
+const waiting = new Map();
+socket.onmessage = (event) => {
+  const frame = JSON.parse(event.data);
+  waiting.get(frame.id)?.(frame);
+};
+const call = (request) =>
+  new Promise((resolve, reject) => {
+    const id = crypto.randomUUID();
+    const deadline = setTimeout(() => reject(new Error(request._tag + " was never answered")), 10_000);
+    waiting.set(id, (frame) => {
+      clearTimeout(deadline);
+      if (frame._tag === "Success") resolve(frame.value);
+      else reject(new Error(request._tag + " " + JSON.stringify(frame)));
+    });
+    socket.send(JSON.stringify({ id, request }));
+  });
+
+(async () => {
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve;
+    socket.onerror = () => reject(new Error("the service did not open the socket"));
+    setTimeout(() => reject(new Error("the socket did not open in time")), 10_000).unref();
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const listed = await call({ _tag: "ListMissions", isArchived: false, search: null, state: null, workspaceId: null });
+  const quest = listed.missions.find((mission) => mission.title === "Card artwork");
+  const top = (await call({ _tag: "ReadMission", missionId: quest.id, threadId: null })).thread.id;
+  const tree = () => call({ _tag: "ReadThreadTree", missionId: quest.id });
+  const open = async (parentThreadId, model, text) => {
+    const known = new Set((await tree()).map((thread) => thread.id));
+    await call({ _tag: "OpenThread", effort: "default", model, parentThreadId, requestId: crypto.randomUUID(), shouldStartAnyway: true, text });
+    await sleep(1500);
+    return (await tree()).find((thread) => !known.has(thread.id)).id;
+  };
+  const parent = await open(top, "opus", "Paint the cards");
+  const child = await open(top, "haiku", "fail claude boom");
+  // Errands open directly beneath the quest today; an errand under an errand is data from before, so it is written in.
+  require("node:child_process").execFileSync(
+    "/home/user/outlore/node_modules/.bin/electron",
+    ["-e", `const {DatabaseSync}=require("node:sqlite"); new DatabaseSync("/tmp/drive/data/scratch.sqlite").prepare("UPDATE threads SET parent_id=? WHERE id=?").run("${parent}","${child}")`],
+    { env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" } },
+  );
+  const gone = await open(top, "sonnet", "Old sketch");
+  await call({ _tag: "ArchiveThread", threadId: gone });
+  await sleep(1000);
+  const names = new Map([[parent, "parent errand (Opus)"], [child, "its child (Haiku)"], [gone, "archived errand (Sonnet)"]]);
+  for (const thread of (await tree()).filter((each) => each.parentId !== null))
+    console.log("service:", names.get(thread.id), "| own", thread.state, "| shown", thread.shownState, "| archived", thread.isArchived === true);
+
+  const browser = await chromium.launch();
+  const size = mode === "phone" ? { width: 390, height: 844 } : { width: 1600, height: 900 };
+  const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.addInitScript((url) => {
+    window.outlore = {
+      endpoint: async () => url,
+      hasOwnTitleBar: false,
+      pairingLinks: { listen: () => () => {}, take: async () => null },
+      requestAttention: async () => {},
+      setTheme: async () => {},
+      workshopMenu: { listen: () => () => {} },
+    };
+  }, endpoint);
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await sleep(4000);
+  await page.mouse.click(26, 20);
+  await sleep(800);
+  await page.getByText(/^atlas$/i).first().click();
+  await sleep(1500);
+  await page.getByRole("tab", { name: /History/i }).first().click();
+  await sleep(2000);
+  const lines = await page.getByText("Errand", { exact: true }).evaluateAll((nodes) =>
+    nodes.map((node) => [node.previousElementSibling?.getAttribute("aria-label"), node.nextElementSibling?.textContent]).filter(([dot]) => dot));
+  for (const [dot, meta] of lines) console.log("History: dot", dot, "|", meta);
+  await page.screenshot({ path: "/tmp/drive/history.png" });
+  console.log("page errors:", errors.length === 0 ? "none" : errors.join(" | "));
+  await browser.close();
+  process.exit(0);
+})().catch((error) => {
+  console.error(String(error).slice(0, 500));
+  process.exit(1);
+});
