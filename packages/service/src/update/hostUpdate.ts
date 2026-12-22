@@ -58,7 +58,7 @@ const countRunningTurns = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const rows = yield* sql<{ total: number }>`SELECT COUNT(*) AS total FROM turns WHERE status = 'running'`;
   return rows[0]?.total ?? 0;
-}).pipe(Effect.orDie);
+});
 
 const make = Effect.gen(function* () {
   const updater = yield* HostUpdater;
@@ -66,7 +66,7 @@ const make = Effect.gen(function* () {
   const scope = yield* Effect.scope;
   const progress = yield* Ref.make(initial);
 
-  const statusOf = Effect.fnUntraced(function* (runningCount: number) {
+  const statusOf = Effect.fnUntraced(function* (counted: number | null) {
     const current = yield* Ref.get(progress);
     const status = yield* updater.state;
     if (current.isInstalling && status._tag !== "Failed")
@@ -75,17 +75,22 @@ const make = Effect.gen(function* () {
     if ((status._tag === "Idle" || status._tag === "Ready") && current.isChecking) return { _tag: "Checking" } as const;
     if ((status._tag === "Idle" || status._tag === "Ready") && !current.isArmed && current.failure !== null)
       return { _tag: "Failed", message: current.failure } as const;
-    if (status._tag === "Ready" && current.isArmed)
-      return runningCount === 0 || current.isForced
+    if (status._tag === "Ready" && current.isArmed) {
+      // Only an armed update that waits cannot answer without the count.
+      const runningCount = current.isForced ? 0 : (counted ?? (yield* countRunningTurns.pipe(Effect.orDie)));
+      return runningCount === 0
         ? ({ _tag: "Installing", version: status.version } as const)
         : ({ _tag: "WaitingForTurns", runningCount, version: status.version } as const);
+    }
     return status;
   });
 
   const read = Effect.gen(function* () {
-    const runningTurnCount = yield* countRunningTurns;
-    const status = yield* statusOf(runningTurnCount);
-    return { release, runningTurnCount, status } satisfies HostUpdateView;
+    // The count only words a question: a host that cannot read it still says where the update stands, and still
+    // acknowledges an update it armed.
+    const counted = yield* countRunningTurns.pipe(Effect.orElseSucceed(() => null));
+    const status = yield* statusOf(counted);
+    return { release, ...(counted === null ? {} : { runningTurnCount: counted }), status } satisfies HostUpdateView;
   });
 
   const stop = (failure: string | null) =>
