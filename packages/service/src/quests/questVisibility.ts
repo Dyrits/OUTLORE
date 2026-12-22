@@ -198,5 +198,5 @@ export const isVisibleQuest = Effect.fnUntraced(function* (
 
 /** Refuses to end, delete, or rename Chronicler's quest: it is permanent (quest coordination, Place). */
 export const refuseGuildmaster = Effect.fnUntraced(function* (missionId: string, action: string) {
-  if (yield* isChroniclerQuest(missionId)) return yield* invalid(`Chronicler is permanent: it cannot be ${action}.`);
+  if (yield* isChroniclerQuest(missionId)) return yield* invalid(`The assistant is permanent: it cannot be ${action}.`);
 });

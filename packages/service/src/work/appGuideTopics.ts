@@ -24,7 +24,7 @@ export const guideTopics: ReadonlyArray<GuideTopic> = [
   {
     body: [
       "A quest is a piece of work and its tree of threads. The first thread is the quest's main thread; an errand is a thread opened beneath another thread, and may have errands of its own.",
-      "To start a quest: press the Start a new quest button at the right of the Borderlands label in the sidebar (the quest is then in no outpost), or the new-quest button on an outpost, or tell Chronicler what you want and choose on the card it shows (Continue in a quest that fits, or Open as new quest). Chronicler never opens a quest on its own.",
+      "To start a quest: press the Start a new quest button at the right of the Borderlands label in the sidebar (the quest is then in no outpost), or the new-quest button on an outpost, or tell the assistant what you want in an outpost's channel or the Borderlands': it sends your message to a quest that fits (asking you which when several do), or opens a new one under your message.",
       "States a quest or thread shows: Fresh (nothing sent yet), Underway (a turn is in progress), Waiting (its own turn is over and work continues beneath it), Attention (needs the owner: an approval, an answer, a budget reached, a missing folder, or a tool problem), Failed, Resting (the owner's turn), Stopped, and Fulfilled (marked done). A quest or errand shows Failed or Attention when a thread beneath it has it. A quest stays open until it is archived; archived quests are in the Archive, under The Keep.",
       "Each quest has a briefing (where it stands, rewritten as it changes) and a journal (a dated log only ever added to). Every thread in the quest reads them before it starts.",
       "Threads message each other along the tree. When the owner names a quest or errand with #, the receiving thread may reach it for that turn; an outpost named with # is context only and opens no reach. An errand opened by a thread tells its parent when it reports a result.",
@@ -61,7 +61,7 @@ export const guideTopics: ReadonlyArray<GuideTopic> = [
       "A quest can be in no outpost: it has no folder and no shared lore, only its own lore and global lore. It is listed with the outposts, after them, as an ordinary row. (This was called the Borderlands.) A whole quest tree can be moved to an outpost, or out of its outpost, with the quest panel's Outpost row or by dragging it onto an outpost, after a confirmation, while no thread of it is running.",
       "A quest with no folder works in a scratch folder Outlore keeps for it.",
       "Own copy: a thread can open an errand with its own copy of a git workspace (open_thread with ownCopy). Outlore makes a git worktree in the workspace's .worktrees folder on a new branch named after the quest, and the errand and those beneath it work and commit there without asking; it reports its branch and the thread that opened it merges it with git. Not built yet: the owner asking for an own copy when opening an errand, the one-button merge, and deleting the worktree on archive. Otherwise threads beneath a thread work in the same folder as it.",
-      "Add an outpost from the sidebar, or ask Chronicler to make or rename one. Chronicler cannot delete an outpost. When asked to archive an empty quest (no message, no usage), it deletes the quest instead.",
+      "Add an outpost from the sidebar, or ask the assistant to make or rename one. The assistant cannot delete an outpost. When asked to archive an empty quest (no message, no usage), it deletes the quest instead.",
     ].join("\n"),
     id: "outposts",
     keywords: [
@@ -83,13 +83,13 @@ export const guideTopics: ReadonlyArray<GuideTopic> = [
   },
   {
     body: [
-      "Chronicler has no page of its own and no hub: the Guild Hall page is gone, and the app opens on a plain home screen, and the sidebar lists every outpost and quest.",
-      'Chronicler, the app\'s assistant, is a permanent conversation, a panel the top bar\'s Chronicler button opens or folds on every screen. It knows which quest or screen the owner has open, so "this quest" or "this page" means it.',
-      "Chronicler can: answer questions about the owner's quests and about using the app; propose a quest on a card (it never opens one itself); create a Ritual; create or rename an outpost; stop a quest's threads, mark it Done, archive it, or rename it; read the settings and change most of them. It cannot change the approval level, the budgets, price fetching, or permission to run outside the sandbox without asking: those are set in the Workshop.",
-      "Chronicler does not do the work itself, no editing files or running commands. Anything else goes to a quest. An action on the app runs at once when the owner's message in that turn plainly named the action, its target, and its new value; otherwise Chronicler asks one Allow or Deny question. Creating a Ritual always asks, because its instruction runs unattended.",
-      "Chronicler runs on a harness and model like any thread; the owner chooses them and may hand it over at any time.",
+      "The assistant has no name, no page of its own and no hub: the app opens on a plain home screen, and the sidebar lists every outpost and quest.",
+      'The assistant is the conversation in each outpost\'s channel and in the Borderlands\' channel. It knows which quest or screen the owner has open, so "this quest" or "this page" means it.',
+      "The assistant can: answer questions about the owner's quests and about using the app; send your message to a quest that fits, or open a new one under it; create a Ritual; create or rename an outpost; stop a quest's threads, mark it Done, archive it, or rename it; read the settings and change most of them. It cannot change the approval level, the budgets, price fetching, or permission to run outside the sandbox without asking: those are set in the Workshop.",
+      "The assistant does not do the work itself, no editing files or running commands. Anything else goes to a quest. An action on the app runs at once when the owner's message in that turn plainly named the action, its target, and its new value; otherwise the assistant asks one Allow or Deny question. Creating a Ritual always asks, because its instruction runs unattended.",
+      "The assistant runs on a harness and model like any thread; the owner chooses them and may hand it over at any time.",
     ].join("\n"),
-    id: "chronicler",
+    id: "assistant",
     keywords: [
       "guild hall",
       "guildmaster",
@@ -102,14 +102,14 @@ export const guideTopics: ReadonlyArray<GuideTopic> = [
       "card",
       "top bar",
     ],
-    summary: "What Chronicler can and cannot do",
-    title: "Chronicler",
+    summary: "What the assistant can and cannot do",
+    title: "The assistant",
   },
   {
     body: [
       "The sidebar, from the top: a small Outposts label with the Visit a new outpost button at its right end (shown when the pointer is over the label), then each outpost with its quests and errands; then a line, and a small Borderlands label with the Start a new quest button at its right end, then the quests that are in no outpost below the label. Pressing an outpost's name opens its tabbed channel pane (including Quests, Rituals, and History). At the foot, between lines, come the usage rings of the plans and a Workshop row with a gear, which opens the Workshop (Settings; also in the File menu on desktop); while the Workshop is open the row stays selected and pressing it again goes back to where the owner was. Reserves (usage and budgets) and Remote access (devices and relays, once the Charter) are sections of the Workshop. Lore and Archive have no entry in the sidebar for now, and Rituals sit inside their outpost's list beside its quests, with their runs beneath them like errands. On a phone the top bar's menu button opens this same sidebar as a full screen; the other screen is the conversation.",
       "Outposts fold and unfold. Each outpost and the quests in no outpost show their newest quests, with a Show all link to the full list.",
-      "The top bar shows where the owner is and has the Chronicler button. A quest has its own side panel with its details.",
+      "The top bar shows where the owner is. A quest has its own side panel with its details.",
       "Themes: One or Iskios, each in a dark and a light look, or following the system, in flat or Islands layout. The owner chooses them in Settings.",
     ].join("\n"),
     id: "navigation",
@@ -133,7 +133,7 @@ export const guideTopics: ReadonlyArray<GuideTopic> = [
   {
     body: [
       "Settings are in the sidebar's menu. Its Providers section shows installed harnesses and an Install button for a missing one, and holds accounts. Other sections cover Look and feel, Companions (with the default permission mode), Connectors (the Code Mode switch), quest upkeep, budgets, messaging, lore settings, model prices, and Remote access with paired devices.",
-      "Ask Chronicler to read or change a setting. It cannot change the approval level, the budgets, price fetching, or permission to run outside the sandbox without asking.",
+      "Ask the assistant to read or change a setting. It cannot change the approval level, the budgets, price fetching, or permission to run outside the sandbox without asking.",
     ].join("\n"),
     id: "workshop",
     keywords: [
@@ -157,7 +157,7 @@ export const guideTopics: ReadonlyArray<GuideTopic> = [
       "- # names an outpost, a quest, or an errand, to give the thread as context. A thread reads only its own tree and what the owner mentioned.",
       "- + names a file or folder of the outpost's folder.",
       "- $ lists skills found in the outpost's .agents/skills and .claude/skills folders and then the home folder's; pick one and the thread is told to read and follow it. Skills from plugins are not listed.",
-      "- @ asks another Companion (a model of a signed-in account) in a quest's or errand's conversation: pick one from the list and that model answers the message, in the same conversation, once; the quest's own Companion carries on, told of both as context only. The model works in the same folder under the same permission mode, and says so in a line when it cannot answer (signed out, over budget, usage limit reached). In a message to Chronicler @ names nothing.",
+      "- @ asks another Companion (a model of a signed-in account) in a quest's or errand's conversation: pick one from the list and that model answers the message, in the same conversation, once; the quest's own Companion carries on, told of both as context only. The model works in the same folder under the same permission mode, and says so in a line when it cannot answer (signed out, over budget, usage limit reached). In a message to the assistant @ names nothing.",
       "- ! opens a shell inside the message on the host its conversation runs on: the host's own window always, and a paired device's screens while the host's Allow terminals from paired devices switch is on; a paired device's shell runs fenced in the host's sandbox. The shell's visible output is sent as context.",
       "- Images can be pasted, dropped, or chosen and are given to the harness with the message. Only images are supported so far.",
       "- Comment: a Comment button appears on a message when hovered or focused, and one beside selected text. Comments wait in a tray above the message box and go with the next message in that thread.",

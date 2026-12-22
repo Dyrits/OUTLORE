@@ -136,7 +136,7 @@ const sentToParentNoteOf = (scope: SendToParentScope, hasParent: boolean) =>
     ? scope === "FullContext"
       ? '[The owner also sent this message with this thread\'s conversation to your parent thread ("Also send to").]'
       : '[The owner also sent this message to your parent thread ("Also send to").]'
-    : '[The owner also posted this message to the channel ("Also send to") without waking Chronicler.]';
+    : '[The owner also posted this message to the channel ("Also send to") without waking the assistant.]';
 
 /** A message as the receiving thread's harness reads it: a thread message names its sender. */
 const deliveredTextOf = (message: {

@@ -79,7 +79,7 @@ export const errandToolDefinitions = {
         }),
       ),
       mission: optionalText(
-        "The id of another quest whose journal to read: Chronicler reads any; another thread only one the owner mentioned with # in this turn.",
+        "The id of another quest whose journal to read: the assistant reads any; another thread only one the owner mentioned with # in this turn.",
       ),
     }),
   }),
@@ -136,7 +136,7 @@ export const errandToolDefinitions = {
   }),
   send_thread_message: definitionOf({
     description:
-      "Send a message to your parent thread or to a thread directly beneath you, by its id. Any thread may also message Chronicler by its id, to ask it to find the right quest, and Chronicler may message any quest's top thread. During a turn, you may also message the top thread of a quest, or an errand, the owner mentioned with # in a message of that turn, and answer a thread that wrote to you in it. It joins that thread's current turn if it is running, and wakes it if it is idle.",
+      "Send a message to your parent thread or to a thread directly beneath you, by its id. Any thread may also message the assistant by its id, to ask it to find the right quest, and the assistant may message any quest's top thread. During a turn, you may also message the top thread of a quest, or an errand, the owner mentioned with # in a message of that turn, and answer a thread that wrote to you in it. It joins that thread's current turn if it is running, and wakes it if it is idle.",
     invalid: toolRefusal("Invalid arguments: give to and text."),
     isUnasked: true,
     schema: Schema.Struct({
@@ -159,7 +159,7 @@ export const errandToolDefinitions = {
   }),
   suggest_mission: definitionOf({
     description:
-      "Ask the owner where an off-topic message goes: continue in a matching mission, open a new mission, or keep it as an aside beneath you. Wait for the answer, then carry on as if the message had not been sent to you. Chronicler uses it for every request that calls for a quest, with the ids of the quests that fit, or none: the owner chooses Continue in or Open a new quest, and it offers no aside. Chronicler opens no quest without that choice.",
+      "Ask the owner where an off-topic message goes: continue in a matching mission, open a new mission, or keep it as an aside beneath you. Wait for the answer, then carry on as if the message had not been sent to you. The assistant uses it for every request that calls for a quest, with the ids of the quests that fit, or none: the owner chooses Continue in or Open a new quest, and it offers no aside. The assistant opens no quest without that choice.",
     invalid: toolRefusal("Invalid arguments: give text, title, and missions."),
     isUnasked: true,
     schema: Schema.Struct({
@@ -168,7 +168,7 @@ export const errandToolDefinitions = {
           description: "The ids of the missions from find_missions that fit, best first, at most 3.",
         }),
       ),
-      outpost: optionalText("Chronicler only: the outpost for a new quest, when the owner chose or named one."),
+      outpost: optionalText("The assistant only: the outpost for a new quest, when the owner chose or named one."),
       text: text("The off-topic part of the owner's message, as written."),
       tier: Schema.optionalKey(
         TierName.annotate({

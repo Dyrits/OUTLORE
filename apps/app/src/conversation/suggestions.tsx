@@ -126,7 +126,7 @@ function ProposalCard({
   return (
     <SuggestionFrame
       error={error}
-      heading={hasMatches ? "Where should this go?" : "Chronicler suggests a new quest"}
+      heading={hasMatches ? "Where should this go?" : "Suggested new quest"}
       setup={
         isChanging && (
           <View style={local.setup}>

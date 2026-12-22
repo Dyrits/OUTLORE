@@ -133,7 +133,7 @@ export function ChroniclerChat({
     return (
       <View style={local.page}>
         {onBack !== undefined && <ChannelHeader name={channel?.name} onBack={onBack} />}
-        <Text style={styles.muted}>{error ?? "Calling Chronicler…"}</Text>
+        <Text style={styles.muted}>{error ?? "Opening the conversation…"}</Text>
       </View>
     );
   }
@@ -197,7 +197,7 @@ export function ChroniclerChat({
         <ConversationFailure client={client} conversation={conversation} linkStyle={local.link} thread={thread} />
         {channel === undefined && (
           <Text numberOfLines={1} style={local.sub}>
-            Chronicler · {harnessLabels[thread.harness]} · {companionLabelOf(thread.harness, null, thread.model)}
+            {harnessLabels[thread.harness]} · {companionLabelOf(thread.harness, null, thread.model)}
           </Text>
         )}
         {alternateBody !== undefined && <View style={local.body}>{alternateBody}</View>}
@@ -238,7 +238,7 @@ export function ChroniclerChat({
             feed={
               entries.length === 0 && channelRequests.length === 0 && draft === "" && terminal.panel === null ? (
                 <View style={local.empty}>
-                  <Text style={local.emptyTitle}>Tell Chronicler what you need.</Text>
+                  <Text style={local.emptyTitle}>Say what you need.</Text>
                   <Text style={local.emptyText}>
                     It looks for a quest that already covers it and offers to continue that one, or proposes a new quest
                     for you to open.

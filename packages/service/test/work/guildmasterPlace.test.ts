@@ -16,13 +16,13 @@ afterEach(() => {
   for (const value of fixtures.splice(0)) value.remove();
 });
 
-describe("carrying the Chronicler name", () => {
-  it.live("is Chronicler: its quest and its thread carry that title", () =>
+describe("carrying the assistant's title", () => {
+  it.live("is titled Assistant: its quest and its thread carry that title", () =>
     Effect.gen(function* () {
       const place = yield* guildmaster;
       const detail = yield* read(place.missionId);
-      expect(detail.mission.title).toBe("Chronicler");
-      expect(detail.threads.find((thread) => thread.id === place.threadId)?.title).toBe("Chronicler");
+      expect(detail.mission.title).toBe("Assistant");
+      expect(detail.threads.find((thread) => thread.id === place.threadId)?.title).toBe("Assistant");
     }).pipe(Effect.provide(setup().layer)),
   );
 });
@@ -56,7 +56,7 @@ describe("keeping the Guildmaster's place", () => {
         yield* Effect.flip(call({ _tag: "RenameMission", missionId: place.missionId, title: "Mine" })),
         yield* Effect.flip(call({ _tag: "PreviewDeletion", threadId: place.threadId })),
       ];
-      for (const refusal of refusals) expect(JSON.stringify(refusal)).toContain("Chronicler is permanent");
+      for (const refusal of refusals) expect(JSON.stringify(refusal)).toContain("The assistant is permanent");
     }).pipe(Effect.provide(setup().layer)),
   );
 
@@ -80,7 +80,7 @@ describe("keeping the Guildmaster's place", () => {
       yield* say(place.threadId, "context");
       const detail = yield* settle(
         place.missionId,
-        (detail) => lastAgentText(detail).includes("# You are Chronicler"),
+        (detail) => lastAgentText(detail).includes("# You are the app's assistant"),
         place.threadId,
       );
       const context = lastAgentText(detail);
@@ -101,7 +101,7 @@ describe("keeping the Guildmaster's place", () => {
       yield* say(place.threadId, "context");
       const detail = yield* settle(
         place.missionId,
-        (detail) => lastAgentText(detail).includes("# You are Chronicler"),
+        (detail) => lastAgentText(detail).includes("# You are the app's assistant"),
         place.threadId,
       );
       const context = lastAgentText(detail);

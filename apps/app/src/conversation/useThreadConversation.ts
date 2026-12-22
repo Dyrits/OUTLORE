@@ -45,7 +45,7 @@ export function useThreadConversation(
   const state = conversationStateOf(
     thread?.state ?? "Resting",
     thread?.actions.isInTurn ?? false,
-    options.isChronicler ? "Chronicler" : thread?.parentId === null ? "this quest" : "this errand",
+    options.isChronicler ? "this channel" : thread?.parentId === null ? "this quest" : "this errand",
   );
   const runInTerminal = terminal.run;
   const runCommand =

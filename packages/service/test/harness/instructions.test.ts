@@ -121,10 +121,10 @@ describe("telling a thread how the threads around it work", () => {
     }
   });
 
-  it("points a thread at Chronicler only while Chronicler's thread exists", () => {
-    expect(threadInstructionsOf(child)).not.toContain("Chronicler");
+  it("points a thread at the assistant only while its thread exists", () => {
+    expect(threadInstructionsOf(child)).not.toContain("send_thread_message to the assistant");
     const withGuildmaster = threadInstructionsOf({ ...child, guildmasterId: "gm-1" });
-    expect(withGuildmaster).toContain("send_thread_message to Chronicler, thread gm-1");
+    expect(withGuildmaster).toContain("send_thread_message to the assistant, thread gm-1");
   });
 
   it("teaches a normal thread the off-topic move, and an aside that it answers beside the quest", () => {
@@ -144,6 +144,15 @@ describe("Chronicler's own instructions", () => {
     expect(text).toContain("You never do the work yourself");
     expect(text).toContain("You never open a quest yourself");
     expect(text).toContain("You open no threads and keep no journal.");
+  });
+
+  it("has no name, in the app's conversation or in a channel's", () => {
+    for (const isChannel of [false, true]) {
+      const text = guildmasterInstructionsOf("gm-1", isChannel);
+      expect(text).toContain("You have no name");
+      expect(text).not.toContain("Chronicler");
+    }
+    expect(guildmasterInstructionsOf("gm-1", true)).toContain("# You are this channel's assistant");
   });
 
   it("uses the quest words in everything it writes to the owner", () => {

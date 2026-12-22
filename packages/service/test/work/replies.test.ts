@@ -735,7 +735,7 @@ describe("Batch 2: parent echoes and one-message reporting", () => {
       });
       yield* settle(started.missionId, isIdle);
       expect((yield* receivedFor(received, started.threadId)).text).toContain(
-        '[The owner also posted this message to the channel ("Also send to") without waking Chronicler.]',
+        '[The owner also posted this message to the channel ("Also send to") without waking the assistant.]',
       );
     }).pipe(Effect.provide(f.layer));
   });

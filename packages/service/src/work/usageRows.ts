@@ -62,7 +62,10 @@ const ownTokensOf = (amounts: UsageAmounts) =>
 const costOf = (amounts: UsageAmounts) => (amounts.pricedTurns === 0 ? null : amounts.reported + amounts.estimated);
 
 /** Chronicler's own quest, in the owner's words. */
-const chroniclerName = "Chronicler (assistant)";
+const chroniclerName = "Assistant";
+
+/** A record's thread title: the assistant's own conversation goes by its name here, not by the title it was stored with. */
+export const threadTitleColumn = `CASE WHEN ${questKindTextOf("chronicler", "mi")} AND th.id = mi.top_thread_id THEN '${chroniclerName}' ELSE th.title END`;
 
 /** The names a breakdown row gets from the owner's own words. */
 export const names = {

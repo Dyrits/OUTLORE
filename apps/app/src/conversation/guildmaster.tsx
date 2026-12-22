@@ -65,7 +65,7 @@ export function ChroniclerConversation({
     return (
       <View style={local.page}>
         {onBack !== undefined && <ChannelHeader name={channel?.name} onBack={onBack} />}
-        <Text style={styles.muted}>{error ?? "Calling Chronicler…"}</Text>
+        <Text style={styles.muted}>{error ?? "Opening the conversation…"}</Text>
       </View>
     );
   return (

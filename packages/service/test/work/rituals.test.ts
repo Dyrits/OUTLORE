@@ -175,16 +175,16 @@ describe("a Ritual's reviewed scope", () => {
       const created = yield* withScope("Hello", [{ operation: "Archive", payload: null, target: quest.missionId }]);
       const done = yield* runErrandDetail(created);
       const errandId = done.thread.id;
-      expect(yield* tool(errandId, "create_outpost", { name: "Ideas" })).toContain("Only Chronicler makes outposts");
+      expect(yield* tool(errandId, "create_outpost", { name: "Ideas" })).toContain("Only the assistant makes outposts");
       expect(yield* tool(errandId, "rename_outpost", { name: "Ideas", outpost: "Borderlands" })).toContain(
-        "Only Chronicler renames outposts",
+        "Only the assistant renames outposts",
       );
       const settingArgs = { setting: "shouldShowFinishedQuests", value: "true" };
       expect(yield* tool(quest.threadId, "change_setting", settingArgs)).toContain(
-        "Only Chronicler changes the settings",
+        "Only the assistant changes the settings",
       );
       expect(yield* tool(quest.threadId, "act_on_mission", { action: "Archive", mission: quest.missionId })).toContain(
-        "Only Chronicler acts on quests",
+        "Only the assistant acts on quests",
       );
       expect((yield* call({ _tag: "ReadSettings" })).shouldShowFinishedQuests).toBe(false);
       expect((yield* read(quest.missionId)).mission.state).not.toBe("Archived");

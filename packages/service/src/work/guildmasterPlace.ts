@@ -22,7 +22,7 @@ import { readRealm } from "./realms.ts";
 // This file is the place itself, which the other Chronicler files build on.
 
 /** Chronicler's title, in its thread tree and its usage; data made as Guildmaster is renamed by migrations 0041 and 0050. */
-export const guildmasterTitle = "Chronicler";
+export const guildmasterTitle = "Assistant";
 
 /** Chronicler's quest and thread, made on first use. Callers run it in a transaction. */
 export const ensureGuildmaster = Effect.fnUntraced(function* (

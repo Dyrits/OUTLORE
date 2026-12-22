@@ -115,12 +115,15 @@ describe("reading the usage page", () => {
         const sql = yield* SqlClient.SqlClient;
         // A quest of Chronicler's own, and a quest deleted since it spent.
         yield* sql`UPDATE missions SET is_guildmaster = 1 WHERE id = ${borderlands.mission}`;
+        // Its conversation as stored before it lost its name.
+        yield* sql`UPDATE threads SET title = 'Chronicler' WHERE id = ${borderlands.thread}`;
         yield* sql`INSERT INTO usage (turn_id, mission_id, thread_id, ended_at, input, output, cache_read, cache_creation, billing, harness, model, estimate)
           VALUES ('turn-gone', 'mission-gone', 'thread-gone', ${dayAt(1)}, 1, 1, 0, 0, 'Subscription', 'claude', 'claude-sonnet-5-5', 0.25)`;
-        const { breakdowns } = yield* usage();
+        const { breakdowns, records } = yield* usage();
+        expect(records.rows.map((record) => record.threadTitle)).not.toContain("Chronicler");
         const outposts = breakdowns.find((breakdown) => breakdown.dimension === "Outpost")?.rows ?? [];
         expect(Object.fromEntries(outposts.map((row) => [row.key, row.name]))).toEqual({
-          "~chronicler": "Chronicler (assistant)",
+          "~chronicler": "Assistant",
           "~deleted": null,
           "outpost-atlas": "Atlas",
           "outpost-borealis": "Borealis",
@@ -128,7 +131,7 @@ describe("reading the usage page", () => {
         const questRows = breakdowns.find((breakdown) => breakdown.dimension === "Quest")?.rows ?? [];
         expect(questRows.find((row) => row.key === atlas.mission)?.name).toBe("Quest A");
         expect(questRows.find((row) => row.key === borealis.mission)?.name).toBe("Quest B");
-        expect(questRows.find((row) => row.key === borderlands.mission)?.name).toBe("Chronicler (assistant)");
+        expect(questRows.find((row) => row.key === borderlands.mission)?.name).toBe("Assistant");
         expect(questRows.find((row) => row.key === "mission-gone")?.name).toBeNull();
       }),
     ),

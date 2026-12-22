@@ -38,7 +38,7 @@ export function WorkshopCompanions({ client }: { client: ServiceClient }) {
   const presets = [
     ...tierNames.map(({ hint, name }) => ({
       focus: name as WorkshopFocus,
-      hint: `${hint} Chronicler picks it for work of this weight.`,
+      hint: `${hint} The assistant picks it for work of this weight.`,
       name: tierLabelOf(settings.companionPresets?.tierNames, name),
       save: (stack: Tier) =>
         workshopSession.track(name, () =>

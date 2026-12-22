@@ -18,8 +18,8 @@ User-authored text and historical service messages are not rewritten.
 | Thread opened beneath another thread | Errand (formerly Side-quest, renamed 2026-11-18, CHG-0449 and CHG-0456) |
 | Grouping of missions with shared lore, tied or not to a workspace | Realm (Outpost from 0.3.0-Experimental, inside a Realm) |
 | Autonomous mission, with no workspace and no shared lore | A quest in the Borderlands |
-| Control conversation | Chronicler's conversation (formerly Guild Hall) |
-| Entity the user talks with in Control | Chronicler (formerly Guildmaster, CHG-0173) |
+| Control conversation | The assistant's conversation (formerly Guild Hall) |
+| Entity the user talks with in Control | the assistant, which has no name (CHG-1037; formerly Chronicler, and Guildmaster before CHG-0173) |
 | Workflow | Craft |
 | Workflow run | Craft run |
 | Routine | Ritual |
@@ -94,12 +94,12 @@ The one overview of all missions with their state, threads, spending, and the st
 _Avoid_: Mission dashboard, index, mission list, board, kanban
 
 **Guild Hall** (technical term: Control conversation):
-The name of Chronicler's permanent conversation outside every quest. CHG-0449 retires the Guild Hall hub page and keeps the conversation in Chronicler's own panel. [Quest coordination](capabilities/mission-coordination/specifications.md#place)
+The name of the assistant's permanent conversation outside every quest. CHG-0449 retires the Guild Hall hub page and keeps the conversation in the assistant's own panel. [Quest coordination](capabilities/mission-coordination/specifications.md#place)
 
-**Chronicler** (the assistant; formerly **Guildmaster**, CHG-0173):
-The app-wide assistant the user talks with in desktop conversation panes. The narrow screen's bar has no tab for it (CHG-0773).
+**Assistant** (no proper name since CHG-1037; formerly **Chronicler**, and **Guildmaster** before CHG-0173):
+The agent of a channel's conversation (an Outpost's or the Borderlands'): it dispatches the owner's requests to quests. The narrow screen's bar has no tab for it (CHG-0773).
 It asks for the user's confirmation before opening a quest.
-_Avoid_: Coordinator, dispatcher, orchestrator, main thread, Mission control
+_Avoid_: Chronicler (in anything the owner or an agent reads; specifications, dated records and code identifiers keep it), Coordinator, dispatcher, orchestrator, main thread, Mission control
 
 **Reply**:
 The action that starts a quest from a channel message or an errand from a quest message; from 0.4.0-Experimental (built, not seen on a live app) a message in a quest has no Reply on desktop and web. Comment holds a note for the next message. [Conversation panes](capabilities/conversation-panes/specifications.md#reply-and-comment)
@@ -107,7 +107,7 @@ _Avoid_: Sub-thread, fork (alone)
 
 **Chronicle**:
 The desktop sidebar destination, and the first tab of the narrow screen's bar, for updates and reminders across realms and the Borderlands. From 0.4.0-Experimental (built, not seen on a live app) the phone keeps it, and on desktop and web the **Inbox** replaces it. The attention feed and History split are specified in CHG-0569. [Conversation panes](capabilities/conversation-panes/specifications.md#main-conversations-and-channels)
-_Avoid_: Log, Guild Hall (the retired hub's name, kept for Chronicler's permanent conversation in the older specifications)
+_Avoid_: Log, Guild Hall (the retired hub's name, kept for the assistant's permanent conversation in the older specifications)
 
 **Inbox**:
 From 0.4.0-Experimental (built, not seen on a live app), the desktop and web sidebar entry listing what needs the owner across the Outposts of the current Realm, each row opening the exact quest. [Realm workspaces](capabilities/realm-workspaces/specifications.md#the-sidebar-of-a-realm)
@@ -328,7 +328,7 @@ _Avoid_: Key profile, custom provider
 
 **Companion preset**:
 A name for a complete stack of one primary Companion (harness, provider account, model, effort) and its ordered backup Companions, which the owner picks instead of choosing each part by hand. An empty backup list is part of the stack too. The interface says preset. Light, Balanced, and Heavy are presets; see [companion presets](capabilities/companion-presets/specifications.md).
-_Avoid_: Profile, template, tier (a tier is one of the three presets Chronicler picks among)
+_Avoid_: Profile, template, tier (a tier is one of the three presets the assistant picks among)
 
 **Backup Companion**:
 A Companion listed in order after a thread's or Ritual's primary Companion that takes over, through a handover, when a turn fails or an account's budget is reached.
@@ -354,7 +354,7 @@ The user's permission for one kind of risky action, in a workspace, a mission, o
 _Avoid_: Rule, always-allow, grant
 
 **Computer use**:
-A thread, Chronicler included, seeing and operating the host's own desktop (its screen, pointer and keyboard) through Outlore's `computer_*` tools, one approved app at a time. No sandbox contains it. Specified, not built.
+A thread, the assistant's included, seeing and operating the host's own desktop (its screen, pointer and keyboard) through Outlore's `computer_*` tools, one approved app at a time. No sandbox contains it. Specified, not built.
 _Avoid_: Remote control, desktop automation, CUA
 
 **Computer backend**:

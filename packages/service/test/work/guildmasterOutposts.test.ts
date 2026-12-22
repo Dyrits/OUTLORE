@@ -134,9 +134,9 @@ describe("managing outposts at the owner's request", () => {
   it.live("keeps the outpost tools to Chronicler: a quest's thread is refused", () =>
     Effect.gen(function* () {
       const quest = yield* startIdle("Some quest");
-      expect(yield* tool(quest.threadId, "create_outpost", { name: "Mine" })).toContain("Only Chronicler");
+      expect(yield* tool(quest.threadId, "create_outpost", { name: "Mine" })).toContain("Only the assistant");
       expect(yield* tool(quest.threadId, "rename_outpost", { name: "Mine", outpost: "Notions" })).toContain(
-        "Only Chronicler",
+        "Only the assistant",
       );
     }).pipe(Effect.provide(setup().layer)),
   );

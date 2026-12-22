@@ -1,5 +1,12 @@
 # Work in progress
 
+## The assistant has no name (0.4.2-Experimental) · 2026-12-21 · Built and tested; not seen on a live app
+
+CHG-1037 on `iterate/chronicler-name`: "Chronicler" is gone from the app's wording, the agents' instructions, tools and app guide, with behaviour unchanged ([proof](verification/2026-12-21-nameless-assistant.md), overall not proven). It replaces the removal of CHG-1036.
+For the owner:
+
+1. Open a channel on a running window: no "Chronicler" in the empty conversation, the line under it, the message box, a new quest card, the budget panel or the usage rows.
+
 ## Island frame as named roles (0.4.2-Experimental) · 2026-12-20 · Built and tested; not seen on a live app
 
 CHG-1035 on `iterate/island-frame`: one `foundation/frameRoles.ts` gives each part of the window its look in the Islands or the flat layout, so the thirteen null checks of the frame are gone ([proof](verification/2026-12-20-island-frame-roles.md), overall not proven). Typecheck, Biome and the 294 `apps/app` test files pass; the service tests cannot run in the cloud container. CHG-1036 records the owner's yes to removing the Chronicler (nothing built).
