@@ -1,6 +1,7 @@
 import { defaultRealmId, type GuildmasterPlace, MissionId, type RealmId, ThreadId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { changed, unchanged } from "../command/index.ts";
 import { invalid, readSettings, type SettingWriter } from "../core/index.ts";
 import { harnessFacts } from "../harness/index.ts";
 import {
@@ -11,7 +12,6 @@ import {
   readChroniclerPlace,
 } from "../quests/index.ts";
 import { channelKeyOf } from "./channels.ts";
-import { changed, unchanged } from "./followUps.ts";
 import { insertQuest } from "./missions.ts";
 import { requireActiveOutpost } from "./outpostAccess.ts";
 import { findOutpostMatches } from "./outpostResolution.ts";

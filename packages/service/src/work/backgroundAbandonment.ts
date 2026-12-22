@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { BackgroundWork, PendingBackgroundAbandonment } from "../command/index.ts";
 import { Harness, newId } from "../core/index.ts";
-import { BackgroundWork, PendingBackgroundAbandonment } from "./backgroundWork.ts";
 import { relaxAfterBackground } from "./relaxation.ts";
 
 // How a halted thread's background work is abandoned (Task 41): what the lifecycle calls. It answers no quest, so it

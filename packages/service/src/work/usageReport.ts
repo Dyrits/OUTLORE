@@ -12,8 +12,8 @@ import {
 } from "@outlore/contracts";
 import { Clock, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
+import { readOwnAccountName } from "../accounts/index.ts";
 import { invalid, isReportedColumn, knownCostColumn } from "../core/index.ts";
-import { readOwnAccountName } from "./providerAccount.ts";
 import { readMessages, readTurnsWithoutUsage } from "./usageGaps.ts";
 import {
   type AmountRow,

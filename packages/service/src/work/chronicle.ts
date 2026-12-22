@@ -1,16 +1,17 @@
 import type { ChronicleItem, RealmId } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { changed, unchanged } from "../command/index.ts";
 import {
   endedStandings,
   isErrandShownOf,
+  isFailedOf,
+  isInAttentionOf,
   isQuestKindOf,
   isQuestStandingOf,
   isVisibleQuestOf,
   questsFrom,
 } from "../quests/index.ts";
-import { changed, unchanged } from "./followUps.ts";
-import { isFailedOf, isInAttentionOf } from "./threadStatus.ts";
 
 /** One row of the feed, with SQLite's numbers for what the contract reads as a boolean. */
 type ChronicleRow = Omit<ChronicleItem, "isUnread"> & { readonly isUnread: number };

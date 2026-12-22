@@ -1,6 +1,7 @@
 import type { Request, RequestSource, RequestTag, ResultOf } from "@outlore/contracts";
 import { Effect, Match, Semaphore } from "effect";
 import type { SqlError } from "effect/sql";
+import { Commands, changed } from "./command/index.ts";
 import { Connectors } from "./connectors/index.ts";
 import {
   Changes,
@@ -14,6 +15,7 @@ import {
   type SettingWriter,
 } from "./core/index.ts";
 import { makeHostControl, RemoteConfig, RemoteState } from "./remote/index.ts";
+import { type TerminalScope, Terminals, terminalHandlers } from "./terminals/index.ts";
 import { HostUpdate } from "./update/index.ts";
 import { Vault } from "./vault/index.ts";
 import {
@@ -22,8 +24,6 @@ import {
   admitRequestSource,
   approvalsHandlers,
   budgetsHandlers,
-  Commands,
-  changed,
   connectorHandlers,
   hostUpdateHandlers,
   inboxHandlers,
@@ -41,10 +41,7 @@ import {
   ritualsHandlers,
   Suggestions,
   saveSettings,
-  type TerminalScope,
-  Terminals,
   Threads,
-  terminalHandlers,
   vaultHandlers,
   workspaceHandlers,
 } from "./work/index.ts";

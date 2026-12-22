@@ -1,10 +1,10 @@
 import { join } from "node:path";
 import type { AccountId, HarnessInfo, KeyProviderName } from "@outlore/contracts";
 import { Effect, Layer, Redacted } from "effect";
+import { AccountsRoot, HeldAccountKeys } from "../../src/accounts/index.ts";
 import { Harness } from "../../src/core/index.ts";
 import { fakeHarnessLayer, type fakeHarnessToolsLayer } from "../../src/harness/index.ts";
 import { serviceLayer } from "../../src/index.ts";
-import { AccountsRoot, HeldAccountKeys } from "../../src/work/index.ts";
 import { call, temporary } from "./service.ts";
 import { fakeCustody } from "./vault.ts";
 

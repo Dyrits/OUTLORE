@@ -1,12 +1,10 @@
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { BackgroundWork, changed, PendingBackgroundAbandonment, unchanged } from "../command/index.ts";
 import { touchMission } from "../core/index.ts";
-import { isNotBeingDeletedOf } from "../quests/index.ts";
+import { type HoldReason, isAtWorkOf, isHeldForOf, isNotBeingDeletedOf, isWaitingInTurnOf } from "../quests/index.ts";
 import { abandonBackgroundWork } from "./backgroundAbandonment.ts";
-import { BackgroundWork, PendingBackgroundAbandonment } from "./backgroundWork.ts";
-import { changed, unchanged } from "./followUps.ts";
 import { hasWorkBeneath, relaxAncestors } from "./relaxation.ts";
-import { type HoldReason, isAtWorkOf, isHeldForOf, isWaitingInTurnOf } from "./threadStatus.ts";
 import type { MainTurnScope } from "./turnScopes.ts";
 
 // The thread lifecycle: the one module that writes a thread's state and blocker and answers what each state
@@ -14,7 +12,6 @@ import type { MainTurnScope } from "./turnScopes.ts";
 // re-exported here. Transitions run inside the caller's transaction; the command that calls one returns what
 // follows it (commands.ts), and `makeLifecycle` owns cancelling a thread's turn outside any transaction.
 
-export { relaxAfterBackground, relaxAncestors } from "./relaxation.ts";
 export {
   canResume,
   canResumeOf,
@@ -36,7 +33,8 @@ export {
   mayTakeTurnOf,
   type ThreadStatus,
   threadActionsOf,
-} from "./threadStatus.ts";
+} from "../quests/index.ts";
+export { relaxAfterBackground, relaxAncestors } from "./relaxation.ts";
 
 /** A turn starts: the thread is Underway and its last failure clears. */
 export const startRunning = Effect.fnUntraced(function* (threadId: string) {

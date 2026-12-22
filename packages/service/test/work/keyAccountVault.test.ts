@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import { keyProviders } from "@outlore/contracts";
 import { Effect, Redacted } from "effect";
+import { accountKeyKind, keyConnectorIdOf } from "../../src/accounts/accountKeys.ts";
 import { Vault } from "../../src/vault/index.ts";
-import { accountKeyKind, keyConnectorIdOf } from "../../src/work/accountKeys.ts";
 import { addKeyAccount, claudeOf, inWorld, readHeldKey, withHarnessAnswers } from "../fixtures/keyAccounts.ts";
 import { call } from "../fixtures/service.ts";
 import { fakeCustody } from "../fixtures/vault.ts";

@@ -1,15 +1,14 @@
 import type { BackupCompanion, EffortChoice, HarnessName, ModelChoice } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { readAddedAccountName } from "../accounts/index.ts";
+import { BackgroundWork, changed, unchanged } from "../command/index.ts";
 import { Harness, newId, notFound, tokensOf } from "../core/index.ts";
 import { checkAccount, checkBackups, harnessLabels, type Runner } from "../harness/index.ts";
 import { readContextLimit } from "../lore/index.ts";
 import { isNotBeingDeletedOf } from "../quests/index.ts";
 import { readStoredAttachments } from "./attachments.ts";
 import { writeAbandonment } from "./backgroundAbandonment.ts";
-import { BackgroundWork } from "./backgroundWork.ts";
-import { changed, unchanged } from "./followUps.ts";
-import { readAddedAccountName } from "./providerAccount.ts";
 
 // Handover (thread-handover): the owner changes a thread's harness, account, model, or effort between turns.
 // A harness's own session cannot be resumed by another harness or under another account, so such a change

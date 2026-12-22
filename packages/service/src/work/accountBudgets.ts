@@ -1,6 +1,7 @@
 import type { AccountBudget, BudgetLimits, BudgetPeriod, HarnessName } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { type AccountRef, readOwnAccountName } from "../accounts/index.ts";
 import { changeTextOf, costText, dayStartOf, invalid, isEmpty, notFound, periodStartOf } from "../core/index.ts";
 import { harnessNames } from "../harness/index.ts";
 import { applyAccountBudget } from "./budgetChanges.ts";
@@ -13,7 +14,6 @@ import {
 } from "./budgetScopes.ts";
 import { readConsumptionWhere } from "./consumption.ts";
 import { PlanLimits } from "./planLimits.ts";
-import { type AccountRef, readOwnAccountName } from "./providerAccount.ts";
 
 // The owner's limits and credits on provider accounts (budget-control, Account budgets and credits). An account budget
 // counts only what Outlore's own turns used on the account, and says so.

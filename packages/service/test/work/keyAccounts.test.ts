@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Redacted } from "effect";
+import { accountKeyKind, keyConnectorIdOf } from "../../src/accounts/accountKeys.ts";
 import { fakeHarnessToolsLayer } from "../../src/harness/index.ts";
 import { Vault, VaultFailure } from "../../src/vault/index.ts";
-import { accountKeyKind, keyConnectorIdOf } from "../../src/work/accountKeys.ts";
 import {
   addKeyAccount,
   claudeAccountOf,

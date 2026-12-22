@@ -14,8 +14,8 @@ import {
   type TerminalHost,
   terminalSandboxOf,
   unpackedPathOf,
-} from "../../src/work/terminalHost.ts";
-import { type ConversationTerminals, makeConversationTerminals } from "../../src/work/terminalSessions.ts";
+} from "../../src/terminals/terminalHost.ts";
+import { type ConversationTerminals, makeConversationTerminals } from "../../src/terminals/terminalSessions.ts";
 import { canOpenTerminal } from "../support/environment.ts";
 
 // The conversation shells of the host service (conversation-terminal, ADR 0020): the class here, and the requests'

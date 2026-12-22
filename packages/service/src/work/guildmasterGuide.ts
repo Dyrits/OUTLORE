@@ -1,8 +1,8 @@
 import { Effect } from "effect";
+import { unchanged, type WithFollowUps } from "../command/index.ts";
 import { type ToolAnswer, toolText } from "../core/index.ts";
 import type { GuideTopic } from "./appGuideText.ts";
 import { guideTopics } from "./appGuideTopics.ts";
-import { unchanged, type WithFollowUps } from "./followUps.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 
 // Chronicler's app guide tool (quest coordination, "Chronicler explains how the app works"): it reads one topic of the user

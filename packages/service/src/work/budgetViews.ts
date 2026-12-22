@@ -1,6 +1,7 @@
 import type { AccountId, BudgetEvent, BudgetPart, BudgetStop, BudgetWindow, HarnessName } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient, type Statement } from "effect/sql";
+import { readAccountLabel } from "../accounts/index.ts";
 import {
   consumptionColumns,
   missionLimitsOf,
@@ -12,7 +13,6 @@ import {
 import { harnessLabels } from "../harness/index.ts";
 import { accountOfKey, type BudgetScope, stopWhere } from "./budgetScopes.ts";
 import { type ConsumptionRow, consumptionOf, readConsumptionWhere } from "./consumption.ts";
-import { readAccountLabel } from "./providerAccount.ts";
 
 // What the owner reads of budgets: open stops, budget lines, and the budget window (budget-control, Seeing use).
 

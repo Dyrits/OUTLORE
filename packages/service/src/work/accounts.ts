@@ -2,6 +2,21 @@ import { mkdirSync, rmSync } from "node:fs";
 import type { AccountId, AccountStatus, HarnessInfo, HarnessList, HarnessName } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import {
+  type AccountRow,
+  AccountsRoot,
+  accountFolderOf,
+  configDirectoryOf,
+  HeldAccountKeys,
+  isKeyProvider,
+  keyAccountModelsOf,
+  keyConnectorIdOf,
+  keySignInOf,
+  loadAccountKeys,
+  readAccount,
+  readOwnAccountName,
+  trimmedLabel,
+} from "../accounts/index.ts";
 import { invalid, newId, notFound } from "../core/index.ts";
 import {
   HarnessTools,
@@ -11,22 +26,9 @@ import {
   type SignInStatus,
 } from "../harness/index.ts";
 import { isNotBeingDeletedOf, isQuestStandingOf } from "../quests/index.ts";
+import type { ConversationTerminals, TerminalScope } from "../terminals/index.ts";
+import { openCommandTerminal } from "../terminals/index.ts";
 import type { Vault } from "../vault/index.ts";
-import {
-  type AccountRow,
-  isKeyProvider,
-  keyConnectorIdOf,
-  loadAccountKeys,
-  readAccount,
-  trimmedLabel,
-} from "./accountKeys.ts";
-import { AccountsRoot } from "./accountsRoot.ts";
-import { HeldAccountKeys } from "./heldAccountKeys.ts";
-import { keyAccountModelsOf, keySignInOf } from "./keyAccounts.ts";
-import { accountFolderOf, configDirectoryOf, readOwnAccountName } from "./providerAccount.ts";
-import type { TerminalScope } from "./terminalHost.ts";
-import type { ConversationTerminals } from "./terminalSessions.ts";
-import { openCommandTerminal } from "./terminals.ts";
 
 /** How many harnesses have their model lists read ahead at once, so a start does not launch every tool together. */
 const readAheadConcurrency = 2;

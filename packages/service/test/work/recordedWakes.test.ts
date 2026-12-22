@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Exit } from "effect";
-import { unchanged } from "../../src/work/followUps.ts";
-import { gatherWakes, RecordedWakes } from "../../src/work/recordedWakes.ts";
+import { unchanged } from "../../src/command/followUps.ts";
+import { gatherWakes, RecordedWakes } from "../../src/command/recordedWakes.ts";
 
 const record = Effect.fnUntraced(function* (threadId: string) {
   (yield* RecordedWakes).add(threadId);

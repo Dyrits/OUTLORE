@@ -50,10 +50,10 @@ index dbcc76d6..669a1639 100644
        ),
      openSignIn: (harness, configDirectory) =>
        Effect.sync(() => {
-diff --git a/packages/service/src/work/terminalSessions.ts b/packages/service/src/work/terminalSessions.ts
+diff --git a/packages/service/src/terminals/terminalSessions.ts b/packages/service/src/terminals/terminalSessions.ts
 index 7e1a77f5..5b2b383f 100644
---- a/packages/service/src/work/terminalSessions.ts
-+++ b/packages/service/src/work/terminalSessions.ts
+--- a/packages/service/src/terminals/terminalSessions.ts
++++ b/packages/service/src/terminals/terminalSessions.ts
 @@ -122,7 +122,7 @@ export const makeConversationTerminals = Effect.fnUntraced(function* (
    const loginShell = yield* Config.String("SHELL").pipe(Config.withDefault(""));
    const comspec = yield* Config.String("ComSpec").pipe(Config.withDefault(""));

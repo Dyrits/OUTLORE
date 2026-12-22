@@ -2,16 +2,9 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { afterEach } from "vitest";
-import {
-  changed,
-  noFollowUps,
-  openThreadByAgent,
-  reportResult,
-  setMissionBudget,
-  stopThread,
-  unchanged,
-} from "../../src/work/index.ts";
-import { gatherWakes } from "../../src/work/recordedWakes.ts";
+import { changed, noFollowUps, unchanged } from "../../src/command/index.ts";
+import { gatherWakes } from "../../src/command/recordedWakes.ts";
+import { openThreadByAgent, reportResult, setMissionBudget, stopThread } from "../../src/work/index.ts";
 import { isIdle } from "../fixtures/guildmaster.ts";
 import { fixture, open, send, settle, start } from "../fixtures/service.ts";
 

@@ -1,6 +1,7 @@
 import { defaultRealmId, type RealmDeletePreview, type RealmId, WorkspaceId } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { changed, changedWith, type WithFollowUps } from "../command/index.ts";
 import { eraseRealmChoices } from "../connectors/index.ts";
 import { invalid, notFound, ServiceFailure } from "../core/index.ts";
 import { eraseRealmLore } from "../lore/index.ts";
@@ -17,7 +18,6 @@ import {
 import { borderlandsChannelOf } from "./channels.ts";
 import { deleteQuests } from "./deleting.ts";
 import { endMission, readWorkingIds } from "./ending.ts";
-import { changed, changedWith, type WithFollowUps } from "./followUps.ts";
 import { updateJournal } from "./journal.ts";
 import { haltThreads, isAtWorkOf } from "./lifecycle.ts";
 import { archiveOutpost, previewOutpostArchive, restoreOutpost, switchRitualsOff } from "./outpostLifecycle.ts";

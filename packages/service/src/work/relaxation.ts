@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { BackgroundWork } from "./backgroundWork.ts";
-import { isAtWorkOf } from "./threadStatus.ts";
+import { BackgroundWork } from "../command/index.ts";
+import { isAtWorkOf } from "../quests/index.ts";
 
 // When a Waiting thread returns to Resting: nothing at work beneath it, and no background command running on its own
 // process or on a process beneath it, a Fulfilled errand's included (realm-workspaces, Task 41). Part of the thread

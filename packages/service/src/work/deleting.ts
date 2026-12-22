@@ -1,14 +1,12 @@
 import type { DeletionPreview } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { Commands, changed, changedWith, forgetOutcomesOf, type WithFollowUps } from "../command/index.ts";
 import { invalid, notFound, ServiceFailure } from "../core/index.ts";
 import { eraseThreadsLore } from "../lore/index.ts";
 import { isCompanionThread, isNotBeingDeletedOf, refuseGuildmaster } from "../quests/index.ts";
 import { forgetAttachmentsOf, removeAttachmentFiles } from "./attachments.ts";
-import { forgetOutcomesOf } from "./commandOutcomes.ts";
-import { Commands } from "./commands.ts";
 import { listCompanionThreadIds } from "./companionThreads.ts";
-import { changed, changedWith, type WithFollowUps } from "./followUps.ts";
 import { haltThreads, releaseResolvedChatter } from "./lifecycle.ts";
 import { deleteQuestRequestsAndAnswers } from "./questRequestsStore.ts";
 

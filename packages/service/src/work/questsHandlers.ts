@@ -1,5 +1,6 @@
 import { MissionId, ThreadId } from "@outlore/contracts";
 import { Effect } from "effect";
+import { changed } from "../command/index.ts";
 import type { Connectors } from "../connectors/index.ts";
 import { invalid, readStartChoices } from "../core/index.ts";
 import { readFileDiff } from "./activities.ts";
@@ -10,7 +11,6 @@ import { listMissions } from "./dashboard.ts";
 import { deleteThread, previewDeletion } from "./deleting.ts";
 import { endMission, previewEnding, reopenMission } from "./ending.ts";
 import { archiveThread, markThreadDone, reopenThread, restoreThread } from "./errandEnding.ts";
-import { changed } from "./followUps.ts";
 import { readGuildHallRecap, visitGuildHall } from "./guildHall.ts";
 import { readGuildmaster } from "./guildmasterPlace.ts";
 import { readMission, readThreadTree } from "./missionDetail.ts";

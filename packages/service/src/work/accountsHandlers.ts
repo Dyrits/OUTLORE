@@ -1,6 +1,8 @@
 import { Effect } from "effect";
 import type { SqlError } from "effect/sql";
+import { addKeyAccount, replaceAccountKey } from "../accounts/index.ts";
 import type { ServiceFailure } from "../core/index.ts";
+import type { ConversationTerminals, TerminalScope } from "../terminals/index.ts";
 import type { Vault } from "../vault/index.ts";
 import {
   addAccount,
@@ -14,10 +16,7 @@ import {
   updateHarness,
 } from "./accounts.ts";
 import { companionChoicesOf } from "./companionChoices.ts";
-import { addKeyAccount, replaceAccountKey } from "./keyAccounts.ts";
 import type { HandlerDependencies, OwnerHandlers } from "./requestContext.ts";
-import type { TerminalScope } from "./terminalHost.ts";
-import type { ConversationTerminals } from "./terminalSessions.ts";
 /** Requests for accounts share the service request context. */
 export const accountsHandlers = (
   { change }: Pick<HandlerDependencies, "change">,

@@ -1,9 +1,9 @@
 import { Effect, Match } from "effect";
 import { SqlClient } from "effect/sql";
+import type { CommandRunner } from "../command/index.ts";
 import { HarnessFailure, type HarnessPrompt, type PromptAnswer, textFieldOf } from "../core/index.ts";
 import type { ChoiceDecision } from "./approvalContracts.ts";
 import type { Approvals } from "./approvals.ts";
-import type { CommandRunner } from "./commands.ts";
 import { redirectErrandChoices } from "./errandQuestions.ts";
 import { readThreadKindAndBlocker, threadToolRefusalOf } from "./threadKind.ts";
 

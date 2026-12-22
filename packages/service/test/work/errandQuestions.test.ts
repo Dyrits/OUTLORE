@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { type Choice, defaultRealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { gatherWakes } from "../../src/command/recordedWakes.ts";
 import { threadInstructionsOf } from "../../src/harness/instructions.ts";
 import {
   errandChoiceRefusalText,
@@ -9,7 +10,6 @@ import {
   redirectErrandChoices,
 } from "../../src/work/errandQuestions.ts";
 import { insertQuest } from "../../src/work/missions.ts";
-import { gatherWakes } from "../../src/work/recordedWakes.ts";
 import { openAside, openThreadByOwner } from "../../src/work/tree.ts";
 import { withService } from "../fixtures/service.ts";
 

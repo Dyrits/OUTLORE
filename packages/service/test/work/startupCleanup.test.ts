@@ -3,10 +3,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { Commands, makeCommands } from "../../src/command/index.ts";
 import { removeScratch } from "../../src/core/index.ts";
 import { fakeHarnessLayer, serviceLayer } from "../../src/index.ts";
 import { deleteThread } from "../../src/work/deleting.ts";
-import { Commands, makeCommands, Threads } from "../../src/work/index.ts";
+import { Threads } from "../../src/work/index.ts";
 import { call, fixture, read, register, settle } from "../fixtures/service.ts";
 
 const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...Array(24).fill(0)]);

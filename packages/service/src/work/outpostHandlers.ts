@@ -9,9 +9,9 @@ import type {
   RestoreOutpost,
 } from "@outlore/contracts";
 import { Effect } from "effect";
+import type { CommandRunner } from "../command/index.ts";
+import { changed } from "../command/index.ts";
 import type { FolderAccess } from "../core/index.ts";
-import type { CommandRunner } from "./commands.ts";
-import { changed } from "./followUps.ts";
 import { createOutpostOutcome } from "./outpostCreation.ts";
 import {
   archiveOutpost,

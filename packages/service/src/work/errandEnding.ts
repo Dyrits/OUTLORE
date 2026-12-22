@@ -1,11 +1,11 @@
 import type { ThreadState } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { changed } from "../command/index.ts";
 import { invalid, notFound, touchMission } from "../core/index.ts";
 import { isNotBeingDeletedOf } from "../quests/index.ts";
 import { eraseEmptyErrand } from "./deleting.ts";
 import { emptyErrandCondition } from "./emptyQuest.ts";
-import { changed } from "./followUps.ts";
 import { haltThreads, isAtWork, relaxAncestors } from "./lifecycle.ts";
 
 // Ending an errand on its own (thread-tree, Thread states): marking it done, reopening it, archiving, and restoring.

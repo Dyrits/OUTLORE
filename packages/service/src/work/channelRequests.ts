@@ -9,12 +9,11 @@ import {
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { readQuestion } from "../policy/index.ts";
-import { isNotBeingDeletedOf } from "../quests/index.ts";
+import { isFailedOf, isNotBeingDeletedOf } from "../quests/index.ts";
 import { readStopById } from "./budgetViews.ts";
 import { lastThreadActivityAtOf } from "./chronicle.ts";
 import { canStillAskOf, isInChannelOf } from "./ownerWaiting.ts";
 import { readSuggestion } from "./suggestionStore.ts";
-import { isFailedOf } from "./threadStatus.ts";
 
 // Reads questions, suggestions, budget stops, chatter holds, and failures of quests and errands belonging to one
 // Outpost or Borderlands channel. Nothing is stored for the channel (ADR 0033, Batch 3a).
