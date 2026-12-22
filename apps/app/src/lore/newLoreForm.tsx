@@ -47,7 +47,8 @@ export function NewLoreForm({
     // What follows a save stays in the work, so that it happens even when the form has closed by then.
     run(() =>
       client.request(request).then(() => {
-        unanswered.current.delete(realmId);
+        // A form closed and opened again may have sent another save since, whose marker stays.
+        if (unanswered.current.get(realmId)?.requestId === request.requestId) unanswered.current.delete(realmId);
         keepText("");
         onSaved?.();
       }),

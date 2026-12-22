@@ -34,9 +34,10 @@ export const connectHeldHost = async ({
     };
   };
   const client = await ServiceClient.connectThrough(open, "held-host");
-  const confirmAll = () =>
+  /** Accepts the writes sent so far, or only the first `count` of them. */
+  const confirmAll = (count = writes.length) =>
     act(async () => {
-      for (const { id, request } of writes) {
+      for (const { id, request } of writes.slice(0, count)) {
         handlers?.onText(JSON.stringify({ _tag: "Success", id, value: results[request._tag] ?? null }));
       }
       await flush();
