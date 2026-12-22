@@ -134,6 +134,24 @@ describe("forwarding owner messages from channels to quests", () => {
       }).pipe(Effect.provide(live())),
   );
 
+  it.live("forwards nothing from a turn that holds only words written in the owner's place", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const quest = yield* startQuest("Initial work", "Release Prep");
+      const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null, realmId: defaultRealmId });
+      // As a retry note is: a message in the owner's place, marked as suggested.
+      yield* sql.unsafe(`CREATE TRIGGER mark_suggested AFTER INSERT ON messages
+        WHEN NEW.thread_id = '${borderlands.threadId}' AND NEW.sender_kind = 'user'
+        BEGIN INSERT INTO suggested_messages (message_id) VALUES (NEW.id); END`);
+      yield* send(borderlands.threadId, `call forward_message ${JSON.stringify({ quests: [quest.missionId] })}`);
+      yield* settle(borderlands.missionId, (current) =>
+        current.messages.some((message) => message.text.includes("this turn has no owner message to forward")),
+      );
+      const [forwards] = yield* sql<{ count: number }>`SELECT COUNT(*) AS count FROM message_forwards`;
+      expect(forwards?.count).toBe(0);
+    }).pipe(Effect.provide(live())),
+  );
+
   it.live("refuses fulfilled quests, archived quests, Rituals, other channels, and more than 3 quests", () =>
     Effect.gen(function* () {
       const fulfilled = yield* startQuest("Done work", "Done Quest");

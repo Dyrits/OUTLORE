@@ -52,6 +52,19 @@ describe("telling the thread above of a failure", () => {
     }).pipe(Effect.provide(live())),
   );
 
+  it.live("says nothing of an errand whose failed turn had already sent its result", () =>
+    Effect.gen(function* () {
+      const started = yield* startMission({ text: "Plan the work" });
+      yield* settle(started.missionId, (detail) => detail.thread.state === "Resting");
+      const report = `call report_result ${JSON.stringify({ journal: "nothing to record", result: "All done" })}`;
+      const errand = yield* open(started.threadId, `${report}\nfail claude boom`);
+      yield* settle(started.missionId, hasFailed(errand.threadId));
+      yield* Effect.sleep("200 millis");
+      const texts = threadMessages(yield* read(started.missionId)).map((message) => message.text);
+      expect(texts).toEqual(["All done"]);
+    }).pipe(Effect.provide(live())),
+  );
+
   it.live("tells the channel once that a quest owing it an answer failed", () =>
     Effect.gen(function* () {
       const started = yield* startMission({ text: "fail claude boom" });

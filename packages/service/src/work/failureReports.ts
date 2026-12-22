@@ -13,15 +13,18 @@ import { readThreadKind } from "./threadKind.ts";
 
 const reasonLimit = 400;
 
-/** The errand's parent hears it, unless the parent failed itself or the quest or the errand is over. */
-const reportErrandFailure = Effect.fnUntraced(function* (threadId: string, detail: string) {
+/**
+ * The errand's parent hears it, unless the parent failed itself, the quest or the errand is over, or the failed turn
+ * had already sent the parent its result.
+ */
+const reportErrandFailure = Effect.fnUntraced(function* (threadId: string, turnId: string, detail: string) {
   const sql = yield* SqlClient.SqlClient;
   const [errand] = yield* sql<{ parentId: string; title: string }>`
     SELECT t.parent_id AS parentId, t.title
     FROM threads t
     JOIN threads p ON p.id = t.parent_id
     JOIN missions m ON m.id = t.mission_id
-    WHERE t.id = ${threadId} AND p.state != 'Failed' AND ${isNotBeingDeletedOf(sql, "p")}
+    WHERE t.id = ${threadId} AND t.reported_turn_id IS NOT ${turnId} AND p.state != 'Failed' AND ${isNotBeingDeletedOf(sql, "p")}
       AND NOT ${isErrandArchivedOf(sql, "t")} AND NOT ${isErrandArchivedOf(sql, "p")}
       AND ${isQuestStandingOf(sql, ["open"], "m")}`;
   if (errand === undefined) return;
@@ -55,10 +58,15 @@ const reportQuestFailure = Effect.fnUntraced(function* (threadId: string, detail
 });
 
 /** Reports a failed turn of an errand or a quest to the thread above. Callers run it in the failure's transaction. */
-export const reportFailure = Effect.fnUntraced(function* (threadId: string, missionId: string, reason: string) {
+export const reportFailure = Effect.fnUntraced(function* (
+  threadId: string,
+  missionId: string,
+  turnId: string,
+  reason: string,
+) {
   if ((yield* isQuestRealmArchived(missionId)) || (yield* isQuestOutpostArchived(missionId))) return;
   const kind = yield* readThreadKind(threadId);
   const detail = reason.trim() === "" ? "" : ` Reason: ${clip(reason.trim(), reasonLimit)}`;
-  if (kind === "errand") yield* reportErrandFailure(threadId, detail);
+  if (kind === "errand") yield* reportErrandFailure(threadId, turnId, detail);
   if (kind === "quest") yield* reportQuestFailure(threadId, detail);
 });

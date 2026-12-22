@@ -235,7 +235,7 @@ export const recordTurnFailure = Effect.fnUntraced(function* (
     nested.push(fallback);
   }
   // Only a failure no backup takes over is the thread above's to hear of.
-  if (!isRetried) yield* reportFailure(threadId, turn.missionId, reason);
+  if (!isRetried) yield* reportFailure(threadId, turn.missionId, turn.turnId, reason);
   return changedWith(null, nested, {
     threadsToWake: yield* listThreadsWithPending(turn.missionId, threadId),
     threadsToWithdraw: [threadId],

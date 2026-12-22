@@ -32,3 +32,16 @@
 ## For the owner
 
 Run a quest from a channel on a live app and watch what the assistant writes when the answer arrives.
+
+## Follow-up: review findings (2026-12-22)
+
+| # | Claim | Check | Verdict |
+| --- | --- | --- | --- |
+| C7 | An errand turn that already sent its result and then fails adds no "sends no result" notice to its parent | `failureReports.test.ts`, "already sent its result" (dropping the `reported_turn_id` condition failed it) | proven |
+| C8 | `forward_message` forwards nothing written in the owner's place, such as a retry note | `forwarding.test.ts`, "written in the owner's place" (dropping the `suggested_messages` condition failed it) | proven |
+| C9 | The blueprint and thread-tree specification name the cases where no failure report goes | read against `failureReports.ts` | proven by reading only |
+
+- Both mutations ran in a separate worktree of the end state.
+- Reproduced: the two test files passed (11 tests), then the whole suite in a separate run passed (677 files, 5,531 tests, 64 skipped). `bunx tsc --noEmit` passes in `apps/app` and `packages/service`; `npx biome check` reports only findings in files this work does not touch.
+- C8 marks the message as suggested with a database trigger; no test drives a real failed turn and Retry in a channel.
+- Open for the owner: the failure report still carries the harness's own reason text into the thread above.

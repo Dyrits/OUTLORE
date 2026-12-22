@@ -30,6 +30,7 @@ export const resolveForwardSource = Effect.fnUntraced(function* (
       AND sender_kind = 'user'
       AND sender_thread_id IS NULL
       AND is_conversation_only = 0
+      AND NOT EXISTS (SELECT 1 FROM suggested_messages s WHERE s.message_id = messages.id)
     ORDER BY sequence ASC`;
   if (ownerMessages.length === 0) {
     return { _tag: "Refused" as const, reason: "Not forwarded: this turn has no owner message to forward." };
