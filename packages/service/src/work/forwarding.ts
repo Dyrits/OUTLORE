@@ -6,6 +6,7 @@ import { isNotBeingDeletedOf, isQuestKindOf } from "../quests/index.ts";
 import { refuseUnreadableImages, runnerOfThread } from "./admission.ts";
 import { copyAttachmentsToMessage } from "./attachments.ts";
 import { updateJournal } from "./journal.ts";
+import { readOwnerMessages } from "./messageProvenance.ts";
 import { insertMessage } from "./messaging.ts";
 import { readRunningTurnId } from "./turnAdmission.ts";
 
@@ -23,15 +24,7 @@ export const resolveForwardSource = Effect.fnUntraced(function* (
   if (turnId === null) {
     return { _tag: "Refused" as const, reason: "Not forwarded: this channel has no running turn." };
   }
-  const ownerMessages = yield* sql<{ id: string; text: string }>`
-    SELECT id, text FROM messages
-    WHERE thread_id = ${channelThreadId}
-      AND delivered_turn_id = ${turnId}
-      AND sender_kind = 'user'
-      AND sender_thread_id IS NULL
-      AND is_conversation_only = 0
-      AND NOT EXISTS (SELECT 1 FROM suggested_messages s WHERE s.message_id = messages.id)
-    ORDER BY sequence ASC`;
+  const ownerMessages = yield* readOwnerMessages(channelThreadId, turnId);
   if (ownerMessages.length === 0) {
     return { _tag: "Refused" as const, reason: "Not forwarded: this turn has no owner message to forward." };
   }

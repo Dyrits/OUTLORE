@@ -6,18 +6,18 @@ import { readChannelRealm } from "../quests/index.ts";
 import { setCardBackups } from "./backups.ts";
 import { forwardMessageToQuest } from "./forwarding.ts";
 import { insertSuggestedMessage } from "./messageProvenance.ts";
-import { openMission, type Resolution, readLatestOwnerMessageId } from "./suggestionOutcomes.ts";
+import { openMission, type Resolution } from "./suggestionOutcomes.ts";
 import { openAside } from "./tree.ts";
 
 // Carrying out the owner's answer to an off-topic suggestion (thread-tree): continue in a quest, keep as an aside, or open a new quest.
 
-/** The message a quest the Chronicler proposed hangs from: its proposal, or in a channel the owner's latest message. */
-const readProposalAnchorId = Effect.fnUntraced(function* (suggestion: Suggestion, isChannel: boolean) {
+/** The message a quest the Chronicler proposed hangs from: its proposal. */
+const readProposalAnchorId = Effect.fnUntraced(function* (suggestion: Suggestion) {
   if (!suggestion.isFromGuildmaster) return null;
   const sql = yield* SqlClient.SqlClient;
   const [proposal] = yield* sql<{ messageId: string | null }>`
     SELECT proposal_message_id AS messageId FROM suggestions WHERE id = ${suggestion.id}`;
-  return proposal?.messageId ?? (isChannel ? yield* readLatestOwnerMessageId(suggestion.threadId) : null);
+  return proposal?.messageId ?? null;
 });
 
 /** Carries out the owner's choice in the answer's transaction; the request's new home is then woken. */
@@ -91,7 +91,7 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
         outpostId !== undefined ? null : chosen.outpostPath === undefined ? suggestion.outpostPath : chosen.outpostPath;
       if (chosenPath !== null && (yield* sql`SELECT id FROM workspaces WHERE path = ${chosenPath}`).length === 0)
         return yield* invalid("No outpost is tied to that folder.");
-      const anchorId = yield* readProposalAnchorId(suggestion, isChannel);
+      const anchorId = yield* readProposalAnchorId(suggestion);
       // Left out, the harness and account are the suggesting thread's, as Open as new mission prefills them.
       return yield* openMission({
         anchor: anchorId === null ? null : { isMovedToChannel: isChannel, messageId: anchorId },

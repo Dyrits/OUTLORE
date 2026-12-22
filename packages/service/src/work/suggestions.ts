@@ -11,7 +11,7 @@ import { changedWith, unchanged, type WithFollowUps } from "./followUps.ts";
 import { readOptionalOutpost } from "./guildmasterPlace.ts";
 import { resumeInTurn } from "./lifecycle.ts";
 import { findMissions, findMissionsTextOf, maxMatches } from "./matching.ts";
-import { readOwnerTexts } from "./messageProvenance.ts";
+import { latestTurnOf, readOwnerMessages } from "./messageProvenance.ts";
 import { insertErrandReply } from "./messaging.ts";
 import { gatherWakes } from "./recordedWakes.ts";
 import { carryOut } from "./suggestionAnswers.ts";
@@ -188,13 +188,14 @@ export const suggestionsLayer = Layer.effect(
         if (isNamed && outpost === null)
           return unchanged<Suggested>({ _tag: "UnknownOutpost", given: args.outpost?.trim() ?? "" });
         // A turn that quests alone woke carries none of the owner's words: what they wrote opens nothing unasked.
-        const [turn] = yield* sql<{ id: string }>`
-          SELECT id FROM turns WHERE thread_id = ${threadId} ORDER BY started_at DESC, rowid DESC LIMIT 1`;
-        const hasOwnerWords = isChannel && turn !== undefined && (yield* readOwnerTexts(threadId, turn.id)).length > 0;
-        if (hasOwnerWords && named.length === 0) {
+        const [turn] = yield* sql<{ id: string | null }>`SELECT ${latestTurnOf(sql, threadId)} AS id`;
+        const turnId = turn?.id ?? null;
+        const read = isChannel && turnId !== null ? yield* readOwnerMessages(threadId, turnId) : [];
+        const latestRead = read.at(-1);
+        if (latestRead !== undefined && named.length === 0) {
           // An outpost or Borderlands channel opens a quest directly under the owner's message with the channel's Companion.
           const channelOpened = yield* gatherWakes(
-            openFromChannel(threadId, text, title, caller.outpostId, channelRealmId),
+            openFromChannel(threadId, text, title, caller.outpostId, latestRead.id, channelRealmId),
           ).pipe(Effect.catch(() => Effect.succeed(null)));
           if (channelOpened !== null)
             return changedWith<Suggested>({ _tag: "OpenedWithoutAsking", resolution: channelOpened.value }, [

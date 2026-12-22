@@ -11,6 +11,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { isNotBeingDeletedOf, isQuestKindOf, isQuestStandingOf, unarchivedStandings } from "../quests/index.ts";
 import { readMissionSummaryMap } from "./matching.ts";
+import { isOwnerMessageOf, latestTurnOf } from "./messageProvenance.ts";
 
 // Quests, errands, and outposts the owner names with `#` (thread-messaging, Who can message whom; CHG-0181, CHG-0777): what the
 // menu offers, the reference appended to the message the harness reads, and what a mention opens for the turn it reaches.
@@ -29,12 +30,6 @@ type ThreadRow = {
  */
 const isOpenQuestOf = (sql: SqlClient.SqlClient) =>
   sql`${isQuestStandingOf(sql, unarchivedStandings)} AND ${isQuestKindOf(sql, "owner")}`;
-
-/** Whether `m` is the owner's own message, rather than a service-made run or routed suggestion. */
-export const isOwnerMessageOf = (sql: SqlClient.SqlClient) =>
-  sql`m.sender_kind = 'user' AND m.sender_thread_id IS NULL
-    AND NOT EXISTS (SELECT 1 FROM ritual_run_messages r WHERE r.message_id = m.id)
-    AND NOT EXISTS (SELECT 1 FROM suggested_messages s WHERE s.message_id = m.id)`;
 
 /** The titles from a quest's top thread down to the thread, the top one being the quest's title. */
 const trailOf = (thread: ThreadRow, byId: ReadonlyMap<string, ThreadRow>, questTitle: string) => {
@@ -223,8 +218,7 @@ export const readTurnReach = Effect.fnUntraced(function* (threadId: string) {
   const delivered = yield* sql<{ text: string; senderKind: string; fromThreadId: string | null; isOwner: number }>`
       SELECT m.text, m.sender_kind AS senderKind, s.id AS fromThreadId, (${isOwnerMessageOf(sql)}) AS isOwner FROM messages m
         LEFT JOIN threads s ON s.id = m.sender_thread_id AND ${isNotBeingDeletedOf(sql, "s")}
-      WHERE m.thread_id = ${threadId} AND m.sender_kind IN ('user', 'thread') AND m.delivered_turn_id = (
-        SELECT t.id FROM turns t WHERE t.thread_id = ${threadId} ORDER BY t.started_at DESC, t.rowid DESC LIMIT 1)`;
+      WHERE m.thread_id = ${threadId} AND m.sender_kind IN ('user', 'thread') AND m.delivered_turn_id = ${latestTurnOf(sql, threadId)}`;
   const readable = new Set<string>();
   const reachable = new Set<string>();
   for (const message of delivered) {

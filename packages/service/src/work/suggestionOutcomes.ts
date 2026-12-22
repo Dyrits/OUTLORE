@@ -53,15 +53,6 @@ export const openMission = Effect.fnUntraced(function* (
   } satisfies Resolution;
 });
 
-/** The owner's latest message in a thread, which a quest opened from its channel hangs from. */
-export const readLatestOwnerMessageId = Effect.fnUntraced(function* (threadId: string) {
-  const sql = yield* SqlClient.SqlClient;
-  const [latest] = yield* sql<{ id: string }>`
-    SELECT id FROM messages WHERE thread_id = ${threadId} AND sender_kind = 'user'
-    ORDER BY sequence DESC LIMIT 1`;
-  return latest?.id ?? null;
-});
-
 /** With the setting on and nothing matching, the new mission opens without asking. */
 export const openWithoutAsking = Effect.fnUntraced(function* (threadId: string, text: string, title: string) {
   const sql = yield* SqlClient.SqlClient;
@@ -88,12 +79,16 @@ export const openWithoutAsking = Effect.fnUntraced(function* (threadId: string, 
   return resolution;
 });
 
-/** Opens a quest directly from an outpost or Borderlands channel, anchored to the owner's latest message with no second bubble. */
+/**
+ * Opens a quest directly from an outpost or Borderlands channel, anchored with no second bubble to the owner's message
+ * the channel's turn read.
+ */
 export const openFromChannel = Effect.fnUntraced(function* (
   threadId: string,
   text: string,
   title: string,
   outpostId: string | null,
+  anchorId: string,
   realmId: RealmId | null = null,
 ) {
   const sql = yield* SqlClient.SqlClient;
@@ -106,9 +101,8 @@ export const openFromChannel = Effect.fnUntraced(function* (
         }
       >`SELECT model, effort, harness, account_id AS accountId, backups, permission_mode AS permissionMode
           FROM threads WHERE id = ${threadId}`;
-      const anchorId = yield* readLatestOwnerMessageId(threadId);
       const opened = yield* openMission({
-        anchor: anchorId === null ? null : { isMovedToChannel: true, messageId: anchorId },
+        anchor: { isMovedToChannel: true, messageId: anchorId },
         channelSettings:
           channel === undefined ? null : { backups: channel.backups, permissionMode: channel.permissionMode },
         choice: choiceOf(channel),
