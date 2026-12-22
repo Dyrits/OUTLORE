@@ -1,0 +1,30 @@
+// Every renamed file, and every file edited in place, differs from its old self only in import
+// declarations, re-export declarations, comments and layout. Each side is parsed by TypeScript,
+// those declarations are dropped, and the rest is printed back without comments, so that the
+// contents of strings and templates are compared as written.
+// Run from the repository root: node - <starting commit> < same-code.js.txt
+const { execFileSync } = require("node:child_process");
+const { readFileSync } = require("node:fs");
+const ts = require(require.resolve("typescript", { paths: [process.cwd()] }));
+
+const base = process.argv[2];
+const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+const printer = ts.createPrinter({ removeComments: true });
+const moves = (statement) =>
+  ts.isImportDeclaration(statement) || (ts.isExportDeclaration(statement) && statement.moduleSpecifier !== undefined);
+const code = (text) => {
+  const source = ts.createSourceFile("file.ts", text, ts.ScriptTarget.Latest, true);
+  return source.statements
+    .filter((statement) => !moves(statement))
+    .map((statement) => printer.printNode(ts.EmitHint.Unspecified, statement, source))
+    .join("\n");
+};
+const differs = (before, after) => code(git("show", `${base}:${before}`)) !== code(readFileSync(after, "utf8"));
+
+const rows = git("diff", "-M", "--name-status", base, "--", "packages/service/src")
+  .split("\n")
+  .filter(Boolean)
+  .map((line) => line.split("\t"));
+const moved = rows.filter(([status]) => status.startsWith("R"));
+console.log("moved", moved.length, "with other changes", moved.filter(([, a, b]) => differs(a, b)).map(([, , b]) => b));
+console.log("edited in place with other changes", rows.filter(([s, a]) => s === "M" && differs(a, a)).map(([, a]) => a));
