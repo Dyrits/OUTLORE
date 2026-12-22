@@ -3,11 +3,16 @@ import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { changed, RecordedWakes } from "../command/index.ts";
 import { notFound, touchMission } from "../core/index.ts";
-import { isNotArchivedErrandOf, isNotBeingDeletedOf, isQuestKindOf, isRitualQuestOf } from "../quests/index.ts";
+import {
+  isAtWorkOf,
+  isNotArchivedErrandOf,
+  isNotBeingDeletedOf,
+  isQuestKindOf,
+  isRitualQuestOf,
+} from "../quests/index.ts";
 import { ensureGuildmaster } from "./guildmasterPlace.ts";
 import { appendMessage } from "./messageStorage.ts";
 import { isPendingDeliveryOf } from "./pendingMessages.ts";
-import { isAtWorkOf } from "./threadStatus.ts";
 
 // Owns posting settled quest replies to their Outpost or Borderlands channel (ADR 0033).
 

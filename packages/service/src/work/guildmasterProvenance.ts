@@ -2,11 +2,11 @@ import { Context, Effect, Match } from "effect";
 import type { SqlClient } from "effect/sql";
 import { type ToolAnswer, toolRefusal } from "../core/index.ts";
 import { isNamedByOwner } from "../policy/index.ts";
+import { coveringEntryOf } from "../ritualReads/index.ts";
 import type { Approvals } from "./approvals.ts";
 import { type DerivedAction, deriveAction, readRitualOfThread, type StructuralTool } from "./guildmasterDerivation.ts";
 import { clip } from "./guildmasterText.ts";
 import { isRitualRunTurn, readOwnerTexts } from "./messageProvenance.ts";
-import { coveringEntryOf } from "./ritualScope.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 import { readRunningTurnId } from "./turnAdmission.ts";
 

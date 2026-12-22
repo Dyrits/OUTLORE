@@ -1,14 +1,13 @@
 import type { Request, RequestTag, ResultOf } from "@outlore/contracts";
 import type { Effect } from "effect";
 import type { SqlClient, SqlError } from "effect/sql";
+import type { AccountsRoot, HeldAccountKeys } from "../accounts/index.ts";
 import type { BackgroundWork, CommandRunner, Commands } from "../command/index.ts";
 import type { Changes, Harness, ServiceFailure } from "../core/index.ts";
 import type { HarnessTools } from "../harness/index.ts";
 import type { makeHostControl, RemoteConfig } from "../remote/index.ts";
 import type { VaultFolder } from "../vault/index.ts";
-import type { AccountsRoot } from "./accountsRoot.ts";
 import type { AttachmentsRoot } from "./attachments.ts";
-import type { HeldAccountKeys } from "./heldAccountKeys.ts";
 import type { PlanLimits } from "./planLimits.ts";
 import type { Threads } from "./threads.ts";
 import type { ScratchRoot } from "./workspaces.ts";

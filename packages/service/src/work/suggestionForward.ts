@@ -1,9 +1,9 @@
 import type { Context } from "effect";
 import { Effect } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
+import { AccountsRoot } from "../accounts/index.ts";
 import { changedWith, gatherWakes, unchanged, type WithFollowUps } from "../command/index.ts";
 import { HarnessTools } from "../harness/index.ts";
-import { AccountsRoot } from "./accountsRoot.ts";
 import { AttachmentsRoot } from "./attachments.ts";
 import { forwardMessageToQuest, resolveForwardSource, validateForwardTargets } from "./forwarding.ts";
 import type { Resolution } from "./suggestionOutcomes.ts";

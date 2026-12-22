@@ -1,5 +1,6 @@
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { readAccountLabel, readThreadAccount } from "../accounts/index.ts";
 import { newId } from "../core/index.ts";
 import { readChroniclerPlace } from "../quests/index.ts";
 import {
@@ -12,7 +13,6 @@ import {
   threadsWhere,
 } from "./budgetScopes.ts";
 import { haltThreads, holdQuestionHolder, holdThread, isHeldForOf, isRunningOf, releaseThread } from "./lifecycle.ts";
-import { readAccountLabel, readThreadAccount } from "./providerAccount.ts";
 import { giveBackTurnLoad } from "./turnLoad.ts";
 
 // Stopping and releasing work at budget limits, and the owner's budget changes (budget-control, Reaching a limit).

@@ -1,6 +1,7 @@
 import { BackupCompanion, type ContextGauge, type ContextPart, type ThreadPanel } from "@outlore/contracts";
 import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
+import { readThreadAccount } from "../accounts/index.ts";
 import type { Connectors } from "../connectors/index.ts";
 import { missionLimitsOf, missionSpendingOf, notFound, spendingColumns } from "../core/index.ts";
 import { harnessFacts } from "../harness/index.ts";
@@ -9,7 +10,6 @@ import { readThreadConsumption } from "./consumption.ts";
 import { readLatestContextUsed } from "./contextReadings.ts";
 import type { PhoneLink } from "./phoneLink.ts";
 import { PlanLimits } from "./planLimits.ts";
-import { readThreadAccount } from "./providerAccount.ts";
 import { readSentContextSize } from "./startingContextSizing.ts";
 import { readThreadKind } from "./threadKind.ts";
 import { toolListingOf } from "./threadTools.ts";

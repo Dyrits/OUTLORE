@@ -2,6 +2,7 @@ import { join } from "node:path";
 import type { HarnessName } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { readThreadAccount } from "../accounts/index.ts";
 import { notFound, tokensOf } from "../core/index.ts";
 import {
   companionInstructionsOf,
@@ -17,7 +18,6 @@ import { readGuildmasterContextOf } from "./guildmasterContext.ts";
 import { journalContextOf, journalInstructions } from "./journal.ts";
 import { openerContextOf } from "./openerContext.ts";
 import { readOwnCopy } from "./ownCopies.ts";
-import { readThreadAccount } from "./providerAccount.ts";
 import {
   type ThreadKind,
   type ThreadKindRow,

@@ -1,6 +1,7 @@
 import type { BudgetLimits, BudgetPeriod, HarnessName, Spending } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { type AccountRef, readAccountName } from "../accounts/index.ts";
 import {
   costText,
   isEmpty,
@@ -15,7 +16,6 @@ import {
   tokenCountText,
   tokensText,
 } from "../core/index.ts";
-import { type AccountRef, readAccountName } from "./providerAccount.ts";
 
 // The scopes a budget can cover (budget-control, Budgets): a mission's own, one provider account's, and the global
 // one. Each scope says what it limits, what it has spent, which threads it stops, and how its stops are found, so

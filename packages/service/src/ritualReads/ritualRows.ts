@@ -1,7 +1,6 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { isNotBeingDeletedOf } from "../quests/index.ts";
-import { isAtWorkOf } from "./threadStatus.ts";
+import { isAtWorkOf, isNotBeingDeletedOf } from "../quests/index.ts";
 
 // How a Ritual is read with where its run stands (rituals): a leaf that the Rituals' stored side and the fallback chain
 // both read.

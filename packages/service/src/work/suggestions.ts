@@ -1,11 +1,11 @@
 import { type Suggestion, type SuggestionAnswer, withoutReachMarks } from "@outlore/contracts";
 import { Clock, Context, Effect, Layer } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
+import { AccountsRoot } from "../accounts/index.ts";
 import { changedWith, gatherWakes, unchanged, type WithFollowUps } from "../command/index.ts";
 import { Changes, invalid, notFound, readSettings, type ServiceFailure, toolText } from "../core/index.ts";
 import { HarnessTools } from "../harness/index.ts";
 import { isQuestKindOf, isVisibleQuestOf, readChannelRealm } from "../quests/index.ts";
-import { AccountsRoot } from "./accountsRoot.ts";
 import { AttachmentsRoot } from "./attachments.ts";
 import { makeOwnerWaits } from "./attention.ts";
 import { readOptionalOutpost } from "./guildmasterPlace.ts";

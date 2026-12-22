@@ -15,6 +15,7 @@ import {
   type SettingWriter,
 } from "./core/index.ts";
 import { makeHostControl, RemoteConfig, RemoteState } from "./remote/index.ts";
+import { type TerminalScope, Terminals, terminalHandlers } from "./terminals/index.ts";
 import { HostUpdate } from "./update/index.ts";
 import { Vault } from "./vault/index.ts";
 import {
@@ -40,10 +41,7 @@ import {
   ritualsHandlers,
   Suggestions,
   saveSettings,
-  type TerminalScope,
-  Terminals,
   Threads,
-  terminalHandlers,
   vaultHandlers,
   workspaceHandlers,
 } from "./work/index.ts";

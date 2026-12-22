@@ -1,5 +1,5 @@
 // The command line that starts one process inside the host's OS sandbox, shared by the harness sandbox
-// (openCodeSandbox.ts) and the conversation terminals a paired device opens (work/terminals.ts): everything allowed
+// (openCodeSandbox.ts) and the conversation terminals a paired device opens (terminals/terminals.ts): everything allowed
 // but writing, which only the given folders and the terminal devices may, and reads denied in the hidden folders.
 
 /** A sandbox to start a process inside: its tool, its kind, and the folders no process inside may read. */

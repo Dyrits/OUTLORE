@@ -12,10 +12,9 @@ import {
 } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { isQuestKindOf } from "../quests/index.ts";
+import { isFailedOf, isHeldOf, isQuestKindOf } from "../quests/index.ts";
 import { isUnreadAtOf, lastThreadActivityAtOf } from "./chronicle.ts";
 import { isInInboxOf } from "./ownerWaiting.ts";
-import { isFailedOf, isHeldOf } from "./threadStatus.ts";
 
 // One definition of what needs the owner in a Realm (realm-workspaces, Batch 2): Inbox rows and the non-Unread count
 // used for Crest dots (task 53).

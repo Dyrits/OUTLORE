@@ -1,6 +1,7 @@
 import { dirname, join } from "node:path";
 import type { DirectSettings } from "@outlore/channel";
 import { Layer } from "effect";
+import { AccountsRoot, heldAccountKeysLayer } from "./accounts/index.ts";
 import { backgroundWorkLayer } from "./command/index.ts";
 import {
   type BrowserOpener,
@@ -38,18 +39,16 @@ import {
 } from "./remote/index.ts";
 import { makeService } from "./serviceHandler.ts";
 import { Service } from "./serviceTag.ts";
+import { hostTerminalHost, type TerminalHost, terminalsLayer } from "./terminals/index.ts";
 import { type HostUpdater, hostUpdateLayer, noHostUpdaterLayer } from "./update/index.ts";
 import { type KeyCustody, vaultLayer } from "./vault/index.ts";
 import {
-  AccountsRoot,
   AttachmentsRoot,
   approvalsLayer,
   budgetPeriodsLayer,
   connectorAskingLayer,
   connectorNoticesLayer,
   guildmasterReportsLayer,
-  heldAccountKeysLayer,
-  hostTerminalHost,
   modelReadAheadLayer,
   phoneLinkLayer,
   planLimitsLayer,
@@ -60,8 +59,6 @@ import {
   ScratchRoot,
   startupCleanupLayer,
   suggestionsLayer,
-  type TerminalHost,
-  terminalsLayer,
   threadsLayer,
   toolServerLayer,
   vaultPortLayer,

@@ -1,11 +1,9 @@
 import type { PlanLimitReading } from "@outlore/contracts";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
+import { type AccountRef, AccountsRoot, configDirectoryOf, isKeyAccount } from "../accounts/index.ts";
 import { Changes, Harness } from "../core/index.ts";
-import { isKeyAccount } from "./accountKeys.ts";
-import { AccountsRoot } from "./accountsRoot.ts";
 import { accountKeyOf } from "./budgetScopes.ts";
-import { type AccountRef, configDirectoryOf } from "./providerAccount.ts";
 import { afterFailure, afterRead, type GateState, isReadDue, noReadYet } from "./usageReadGate.ts";
 
 // What each subscription's harness reports of its plan's limits (budget-control, Plan limits): the last reading kept in

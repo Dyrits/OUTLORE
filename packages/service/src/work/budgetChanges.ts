@@ -1,6 +1,7 @@
 import type { BudgetLimits } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { readAccountLabel } from "../accounts/index.ts";
 import { changed } from "../command/index.ts";
 import {
   changeTextOf,
@@ -15,7 +16,6 @@ import { type BudgetScope, isScopeReached, scopeOfStop, threadsWhere } from "./b
 import { enforceBudgets, insertEvent, insertGlobalEvent, releaseBudgets, stopScope } from "./budgets.ts";
 import { fallBackAtBudget } from "./fallbackChain.ts";
 import { haltThreads, isHeldForOf, releaseThread } from "./lifecycle.ts";
-import { readAccountLabel } from "./providerAccount.ts";
 
 // The owner's answers to a budget stop, and the budget changes they make (budget-control, Reaching a limit): carry on, switch to a backup, or raise the limit.
 

@@ -1,6 +1,7 @@
 import type { MissionDetail, ThreadSummary } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { readAccountName } from "../accounts/index.ts";
 import { BackgroundWork } from "../command/index.ts";
 import { notFound } from "../core/index.ts";
 import { listThreadLoreChanges, readGauge } from "../lore/index.ts";
@@ -19,7 +20,6 @@ import { shownStatesOf } from "./missionStates.ts";
 import { listMissionSummaries } from "./missionSummaries.ts";
 import { readOwnCopy } from "./ownCopies.ts";
 import { isPendingDeliveryOf } from "./pendingMessages.ts";
-import { readAccountName } from "./providerAccount.ts";
 import { listThreadSuggestions } from "./suggestionStore.ts";
 import { hydrateThreadMessages, readThreadMessageRows } from "./threadMessages.ts";
 import { readWorkingFolder } from "./workingFolders.ts";

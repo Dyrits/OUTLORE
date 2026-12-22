@@ -15,10 +15,9 @@ import { SqlClient } from "effect/sql";
 import { changed } from "../command/index.ts";
 import { invalid, newId, nextRunAfter, notFound } from "../core/index.ts";
 import { isNotBeingDeletedOf } from "../quests/index.ts";
+import { type RitualRow, readRows, runStateOf, scheduleOf } from "../ritualReads/index.ts";
 import { deleteThread, previewDeletion } from "./deleting.ts";
 import { insertQuest } from "./missions.ts";
-import { type RitualRow, readRows } from "./ritualRows.ts";
-import { runStateOf, scheduleOf } from "./ritualSchedule.ts";
 
 // The Rituals' stored side (rituals): creating, updating, and deleting a Ritual. Reading one with where its run stands
 // is in ritualRows.ts; starting its runs and the scheduler are in rituals.ts.
