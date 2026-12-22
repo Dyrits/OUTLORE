@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
 import { fakeHarnessLayer, serviceLayer } from "../../src/index.ts";
 import { advance, ask, endTurn, fakeUpdater, host, startRunningTurn } from "../fixtures/hostUpdate.ts";
 import { temporary } from "../fixtures/service.ts";
@@ -49,6 +50,20 @@ describe("updating the host from a paired device", () => {
         expect(yield* ask("ReadHostUpdate")).toMatchObject({ runningTurnCount: 2, status: { _tag: "Ready" } });
         yield* endTurn("turn-a");
         expect(yield* ask("ReadHostUpdate")).toMatchObject({ runningTurnCount: 1 });
+      }).pipe(Effect.provide(host(fake.layer)));
+    }),
+  );
+
+  it.effect("still says where the update stands when it cannot count the running turns", () =>
+    Effect.gen(function* () {
+      const fake = fakeUpdater({ _tag: "Idle", note: null }, { _tag: "Ready", version: "0.1.10-Prototype" });
+      yield* Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql`ALTER TABLE turns RENAME TO turns_away`;
+        const read = yield* ask("ReadHostUpdate").pipe(
+          Effect.ensuring(Effect.orDie(sql`ALTER TABLE turns_away RENAME TO turns`)),
+        );
+        expect(read).toEqual({ release: "0.1.9-Prototype", status: { _tag: "Idle", note: null } });
       }).pipe(Effect.provide(host(fake.layer)));
     }),
   );
