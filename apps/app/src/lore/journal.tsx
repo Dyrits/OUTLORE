@@ -1,10 +1,11 @@
 import type { JournalView, MissionId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { messageOf, newRequestId, type ServiceClient } from "../foundation/client";
+import { newRequestId, type ServiceClient } from "../foundation/client";
 import { timeOf } from "../foundation/formatting";
 import { briefingSizeOf, journalAuthorOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 
 /** The briefing, read or being rewritten by the owner, with its size against the limit. */
@@ -12,25 +13,19 @@ function Briefing({ client, journal }: { client: ServiceClient; journal: Journal
   const styles = useStyles();
   // The draft keeps the version it started from, so a rewrite in the meantime is refused, not overwritten.
   const [draft, setDraft] = useState<{ basedOn: number; briefing: string; entry: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { clearError, error, run } = useOwnerAction();
   const save = () => {
     if (draft === null) return;
-    client
-      .request({
+    run(() =>
+      client.request({
         _tag: "RewriteBriefing",
         basedOn: draft.basedOn,
         briefing: draft.briefing,
         entry: draft.entry.trim() === "" ? null : draft.entry,
         missionId: journal.missionId,
         requestId: newRequestId(),
-      })
-      .then(
-        () => {
-          setDraft(null);
-          setError(null);
-        },
-        (reason) => setError(messageOf(reason)),
-      );
+      }),
+    ).then((outcome) => outcome._tag === "Done" && setDraft(null));
   };
   if (draft === null) {
     return (
@@ -72,7 +67,7 @@ function Briefing({ client, journal }: { client: ServiceClient; journal: Journal
         <Pressable
           onPress={() => {
             setDraft(null);
-            setError(null);
+            clearError();
           }}
         >
           <Text style={styles.link}>Cancel</Text>
@@ -86,15 +81,12 @@ function Briefing({ client, journal }: { client: ServiceClient; journal: Journal
 function NewEntry({ client, missionId }: { client: ServiceClient; missionId: MissionId }) {
   const styles = useStyles();
   const [text, setText] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const { error, run } = useOwnerAction();
   const add = () => {
     if (text.trim() === "") return;
-    client.request({ _tag: "AddJournalEntry", missionId, requestId: newRequestId(), text }).then(
-      () => {
-        setText("");
-        setError(null);
-      },
-      (reason) => setError(messageOf(reason)),
+    run(() => client.request({ _tag: "AddJournalEntry", missionId, requestId: newRequestId(), text })).then(
+      // What was typed while the entry was on its way stays in the box.
+      (outcome) => outcome._tag === "Done" && setText((current) => (current === text ? "" : current)),
     );
   };
   return (

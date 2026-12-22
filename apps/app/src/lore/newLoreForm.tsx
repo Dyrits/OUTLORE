@@ -1,9 +1,10 @@
 import { LoreKind, type RealmId, type Request } from "@outlore/contracts";
 import { type MutableRefObject, useState } from "react";
 import { Text, TextInput, View } from "react-native";
-import { messageOf, newRequestId, type ServiceClient } from "../foundation/client";
+import { newRequestId, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { Button } from "../ui/button";
 import { Choice } from "../ui/pickers";
 import { loreSaveRequestOf } from "./loreRequests";
@@ -39,35 +40,28 @@ export function NewLoreForm({
   const text = drafts[realmId] ?? "";
   const keepText = (value: string) => setDrafts((previous) => ({ ...previous, [realmId]: value }));
   const [kind, setKind] = useState<LoreKind>("Fact");
-  const [error, setError] = useState<string | null>(null);
-  const [isBusy, setBusy] = useState(false);
+  const { clearError, error, isPending, run } = useOwnerAction();
   const save = () => {
     const request = loreSaveRequestOf(unanswered.current.get(realmId) ?? null, { kind, realmId, text }, newRequestId);
     unanswered.current.set(realmId, request);
-    setBusy(true);
-    setError(null);
-    client
-      .request(request)
-      .then(
-        () => {
-          unanswered.current.delete(realmId);
-          keepText("");
-          setError(null);
-          onSaved?.();
-        },
-        (reason) => setError(messageOf(reason)),
-      )
-      .finally(() => setBusy(false));
+    // What follows a save stays in the work, so that it happens even when the form has closed by then.
+    run(() =>
+      client.request(request).then(() => {
+        unanswered.current.delete(realmId);
+        keepText("");
+        onSaved?.();
+      }),
+    );
   };
   return (
     <View style={{ gap: 8 }}>
       <Text style={styles.muted}>Write lore every quest of {realmName} reads, at the Realm's own scope.</Text>
       <TextInput
         accessibilityLabel="New lore for the Realm"
-        editable={!isBusy}
+        editable={!isPending}
         onChangeText={(value) => {
           keepText(value);
-          setError(null);
+          clearError();
         }}
         placeholder="One fact, preference, decision, or rule per entry"
         placeholderTextColor={colors.placeholder}
@@ -82,7 +76,11 @@ export function NewLoreForm({
           options={LoreKind.literals}
           value={kind}
         />
-        <Button isDisabled={isBusy || text.trim() === ""} label={isBusy ? "Saving…" : "Save the lore"} onPress={save} />
+        <Button
+          isDisabled={isPending || text.trim() === ""}
+          label={isPending ? "Saving…" : "Save the lore"}
+          onPress={save}
+        />
       </View>
       {error !== null && (
         <Text accessibilityRole="alert" style={styles.error}>
