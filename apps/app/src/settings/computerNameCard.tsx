@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
 import { SettingsCard } from "./settingsParts";
@@ -16,16 +17,14 @@ export function ComputerNameCard({ client, onRenamed }: { client: ServiceClient;
   const local = useLocalStyles();
   const { data: current, error: readError } = useServiceQuery(client, { _tag: "ReadHostName" });
   const [name, setName] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { error, run } = useOwnerAction();
   const shown = name ?? current ?? "";
   const rename = () =>
-    client.request({ _tag: "RenameHost", name: shown }).then(
-      () => {
+    run(() =>
+      client.request({ _tag: "RenameHost", name: shown }).then(() => {
         setName(null);
-        setError(null);
         onRenamed();
-      },
-      (reason) => setError(messageOf(reason)),
+      }),
     );
   return (
     <SettingsCard icon="monitor" title="Computer name">

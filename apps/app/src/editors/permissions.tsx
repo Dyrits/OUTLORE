@@ -1,9 +1,10 @@
 import type { MissionId, StandingPermission } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { allMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Choice } from "../ui/pickers";
 import { questionOriginOf } from "../ui/questionOrigin";
@@ -31,12 +32,7 @@ export function PermissionsScreen({ client, onBack }: { client: ServiceClient; o
   const { data: view, error } = useServiceQuery(client, { _tag: "ReadPermissions", missionId: missionFilter });
   const { data: list } = useServiceQuery(client, allMissions);
   const missions = list?.missions ?? null;
-  const [actionError, setActionError] = useState<string | null>(null);
-  const act = (work: Promise<unknown>) =>
-    work.then(
-      () => setActionError(null),
-      (reason) => setActionError(messageOf(reason)),
-    );
+  const { error: actionError, run } = useOwnerAction();
   const missionTitle = (id: MissionId | null) =>
     id === null ? "All quests" : (missions?.find((mission) => mission.id === id)?.title ?? "Quest");
   return (
@@ -64,13 +60,13 @@ export function PermissionsScreen({ client, onBack }: { client: ServiceClient; o
                 </View>
                 {!isEverywhere(permission) && (
                   <Pressable
-                    onPress={() => act(client.request({ _tag: "WidenPermission", permissionId: permission.id }))}
+                    onPress={() => run(() => client.request({ _tag: "WidenPermission", permissionId: permission.id }))}
                   >
                     <Text style={styles.link}>Allow everywhere</Text>
                   </Pressable>
                 )}
                 <Pressable
-                  onPress={() => act(client.request({ _tag: "RemovePermission", permissionId: permission.id }))}
+                  onPress={() => run(() => client.request({ _tag: "RemovePermission", permissionId: permission.id }))}
                 >
                   <Text style={styles.error}>Remove</Text>
                 </Pressable>

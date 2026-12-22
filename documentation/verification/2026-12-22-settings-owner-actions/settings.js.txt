@@ -1,0 +1,92 @@
+// Drives a web export: how many requests does a fast double press on a settings action send?
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const [site, shot] = process.argv.slice(2);
+const endpoint = fs.readFileSync("/tmp/drive/endpoint", "utf8");
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".ttf": "font/ttf", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json" };
+const server = http.createServer((req, res) => {
+  let file = path.join(site, decodeURIComponent(req.url.split("?")[0]));
+  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(site, "index.html");
+  res.setHeader("content-type", types[path.extname(file)] ?? "application/octet-stream");
+  fs.createReadStream(file).pipe(res);
+});
+
+const socket = new WebSocket(endpoint);
+const waiting = new Map();
+socket.onmessage = (event) => {
+  const frame = JSON.parse(event.data);
+  waiting.get(frame.id)?.(frame);
+};
+const call = (request) =>
+  new Promise((resolve, reject) => {
+    const id = crypto.randomUUID();
+    waiting.set(id, (frame) => (frame._tag === "Success" ? resolve(frame.value) : reject(new Error(request._tag + " " + JSON.stringify(frame)))));
+    socket.send(JSON.stringify({ id, request }));
+  });
+socket.onerror = () => process.exit(1);
+
+(async () => {
+  await new Promise((resolve) => (socket.onopen = resolve));
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  // The computer's own sign-in counts credits bought today, $10 to start with.
+  await call({ _tag: "SetAccountBudget", accountId: null, harness: "claude", limits: { cost: 10, tokens: null }, period: null, since: Date.now() });
+
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  const sent = [];
+  page.on("websocket", (web) => web.on("framesent", ({ payload }) => sent.push(JSON.parse(payload).request?._tag)));
+  await page.addInitScript((url) => {
+    window.outlore = {
+      endpoint: async () => url,
+      hasOwnTitleBar: false,
+      pairingLinks: { listen: () => () => {}, take: async () => null },
+      requestAttention: async () => {},
+      setTheme: async () => {},
+      workshopMenu: { listen: () => () => {} },
+    };
+  }, endpoint);
+  // Both clicks land in one task, so no answer can come between them.
+  const twice = async (locator, tag, label) => {
+    const before = sent.length;
+    await locator.evaluate((node) => {
+      node.click();
+      node.click();
+    });
+    await sleep(1500);
+    console.log(label, "| sent", sent.slice(before).filter((each) => each === tag).length, tag);
+    await page.screenshot({ path: `/tmp/drive/${shot}-${tag}.png` });
+  };
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await sleep(4000);
+  await page.mouse.click(26, 20);
+  await sleep(800);
+  await page.getByLabel(/^(Settings|Workshop)$/).first().click();
+  await sleep(1500);
+  await page.screenshot({ path: `/tmp/drive/${shot}-settings.png` });
+  await page.getByText("Providers", { exact: true }).first().click();
+  await sleep(1500);
+  await page.getByText("+ Add account", { exact: true }).first().click();
+  await page.getByLabel("New Claude Code account name").fill("Work");
+  await twice(page.getByRole("button", { name: "Add account", exact: true }).first(), "AddAccount", "Add account twice");
+  const harnesses = await call({ _tag: "ListHarnesses" });
+  const accounts = (harnesses.harnesses ?? harnesses).flatMap((each) => each.accounts ?? []);
+  console.log("service: accounts named Work:", accounts.filter((account) => account.label === "Work").length);
+  await page.getByText("Limits", { exact: true }).first().click();
+  await sleep(1500);
+  await page.getByLabel("Credit to add, in dollars").first().fill("5");
+  await twice(page.getByRole("button", { name: "Add credit", exact: true }).first(), "AddCredit", "Add credit twice");
+  const budgets = await call({ _tag: "ReadAccountBudgets" });
+  console.log("service: credit on this computer after adding $5 to $10:", budgets.find((each) => each.harness === "claude" && each.accountId === null).limits.cost);
+  console.log("page errors:", errors.length === 0 ? "none" : errors.join(" | "));
+  await browser.close();
+  process.exit(0);
+})().catch((error) => {
+  console.error(String(error).slice(0, 700));
+  process.exit(1);
+});

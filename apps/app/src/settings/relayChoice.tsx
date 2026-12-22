@@ -1,9 +1,10 @@
 import type { RemoteAccessView } from "@outlore/contracts";
 import { useState } from "react";
 import { Linking, Text, TextInput, View } from "react-native";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { Button } from "../ui/button";
 import { cloudflareTokensUrl, ownRelayNoticeOf, relayLineOf, webAppLineOf } from "./remoteAccess";
 import { useRemoteAccessStyles } from "./remoteAccessStyles";
@@ -26,33 +27,23 @@ export function RelayChoice({
   const remoteAccessStyles = useRemoteAccessStyles();
   const [isOpen, setIsOpen] = useState(false);
   const [token, setToken] = useState("");
-  const [isWorking, setIsWorking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const deploying = useOwnerAction();
+  const returning = useOwnerAction();
+  const isWorking = deploying.isPending;
+  const error = deploying.error ?? returning.error;
   const close = () => {
     setIsOpen(false);
     setToken("");
-    setError(null);
+    deploying.clearError();
+    returning.clearError();
   };
   const deploy = () => {
-    setIsWorking(true);
-    setError(null);
-    client.request({ _tag: "UseOwnRelay", token }).then(
-      () => {
-        setIsWorking(false);
-        close();
-      },
-      (reason) => {
-        setIsWorking(false);
-        setError(messageOf(reason));
-      },
-    );
+    returning.clearError();
+    void deploying.run(() => client.request({ _tag: "UseOwnRelay", token }).then(close));
   };
   const returnToShared = () => {
-    setError(null);
-    client.request({ _tag: "UseSharedRelay" }).then(
-      () => void 0,
-      (reason) => setError(messageOf(reason)),
-    );
+    deploying.clearError();
+    void returning.run(() => client.request({ _tag: "UseSharedRelay" }));
   };
   return (
     <View style={{ gap: 8 }}>

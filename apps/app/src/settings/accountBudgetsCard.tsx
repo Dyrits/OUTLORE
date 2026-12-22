@@ -2,10 +2,11 @@ import type { AccountBudget, BudgetLimits } from "@outlore/contracts";
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { BudgetEditor } from "../editors/budgets";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { harnessLabels } from "../foundation/formatting";
 import { accountBudgetTextOf, planLimitsSummaryOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
 import { Choice } from "../ui/pickers";
@@ -41,7 +42,7 @@ function AccountBudgetRow({ budget, client }: { budget: AccountBudget; client: S
   const [kind, setKind] = useState<Kind>(budget.period ?? "Credits");
   const [day, setDay] = useState(todayOf());
   const [amount, setAmount] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const { error, run, setError } = useOwnerAction();
   const save = (limits: BudgetLimits) => {
     const since = kind === "Credits" ? dayTimeOf(day) : null;
     if (kind === "Credits" && since === null) return Promise.reject(new Error("Write the day as YYYY-MM-DD."));
@@ -57,15 +58,11 @@ function AccountBudgetRow({ budget, client }: { budget: AccountBudget; client: S
   const addCredit = () => {
     const parsed = Number(amount);
     if (!Number.isFinite(parsed) || parsed <= 0) return setError("Write the credit as an amount above 0.");
-    return client
-      .request({ _tag: "AddCredit", accountId: budget.accountId, amount: parsed, harness: budget.harness })
-      .then(
-        () => {
-          setAmount("");
-          setError(null);
-        },
-        (reason) => setError(messageOf(reason)),
-      );
+    return run(() =>
+      client
+        .request({ _tag: "AddCredit", accountId: budget.accountId, amount: parsed, harness: budget.harness })
+        .then(() => setAmount("")),
+    );
   };
   const hasCredits = budget.period === null && budget.limits.cost !== null;
   return (

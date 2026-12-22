@@ -1,22 +1,22 @@
 import type { BudgetStop } from "@outlore/contracts";
-import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { timeOf } from "../foundation/formatting";
 import { raisedLimitsOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 
 /** The quick raises of an account's budget: +25%, +50%, and double, as the quest's budget offers them (budget-control). */
 function AccountRaises({
   client,
   isDisabled,
-  onError,
+  onAnswer,
   stop,
 }: {
   client: ServiceClient;
   isDisabled: boolean;
-  onError: (message: string | null) => void;
+  onAnswer: (request: Parameters<ServiceClient["request"]>[0]) => void;
   stop: BudgetStop;
 }) {
   const styles = useStyles();
@@ -37,19 +37,14 @@ function AccountRaises({
           disabled={isDisabled}
           key={label}
           onPress={() =>
-            client
-              .request({
-                _tag: "SetAccountBudget",
-                accountId: budget.accountId,
-                harness: budget.harness,
-                limits: raisedLimitsOf(budget.limits, factor),
-                period: budget.period,
-                since: budget.period === null ? budget.since : null,
-              })
-              .then(
-                () => onError(null),
-                (reason) => onError(messageOf(reason)),
-              )
+            onAnswer({
+              _tag: "SetAccountBudget",
+              accountId: budget.accountId,
+              harness: budget.harness,
+              limits: raisedLimitsOf(budget.limits, factor),
+              period: budget.period,
+              since: budget.period === null ? budget.since : null,
+            })
           }
           style={[styles.answer, styles.answerPrimary]}
         >
@@ -74,14 +69,11 @@ export function BudgetStopCard({
   onRaise: () => void;
 }) {
   const styles = useStyles();
-  const [error, setError] = useState<string | null>(null);
+  // One answer at a time across the card: a second press while one is on its way is dropped.
+  const { error, run } = useOwnerAction();
   const isGlobal = stop.scope === "Global";
   const isAccount = stop.scope === "Account";
-  const answer = (request: Parameters<ServiceClient["request"]>[0]) =>
-    client.request(request).then(
-      () => setError(null),
-      (reason) => setError(messageOf(reason)),
-    );
+  const answer = (request: Parameters<ServiceClient["request"]>[0]) => run(() => client.request(request));
   return (
     <View style={styles.question}>
       <Text style={styles.questionText}>
@@ -94,7 +86,7 @@ export function BudgetStopCard({
       <Text style={styles.muted}>Reached {timeOf(stop.reachedAt)}</Text>
       <View style={styles.chips}>
         {isAccount ? (
-          <AccountRaises client={client} isDisabled={isDisabled} onError={setError} stop={stop} />
+          <AccountRaises client={client} isDisabled={isDisabled} onAnswer={answer} stop={stop} />
         ) : (
           <Pressable disabled={isDisabled} onPress={onRaise} style={[styles.answer, styles.answerPrimary]}>
             <Text style={[styles.answerText, styles.answerTextPrimary]}>Raise budget</Text>
@@ -111,12 +103,7 @@ export function BudgetStopCard({
         )}
         <Pressable
           disabled={isDisabled}
-          onPress={() =>
-            client.request({ _tag: "StopAtBudget", stopId: stop.id }).then(
-              () => setError(null),
-              (reason) => setError(messageOf(reason)),
-            )
-          }
+          onPress={() => answer({ _tag: "StopAtBudget", stopId: stop.id })}
           style={styles.answer}
         >
           <Text style={styles.answerText}>{isGlobal ? "Stop all" : "Stop"}</Text>

@@ -5,9 +5,9 @@ import { messageOf, type ServiceClient } from "../foundation/client";
 import { harnessLabels } from "../foundation/formatting";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { InlineTerminal } from "../terminal/inlineTerminal";
 import { ActionMenu } from "../ui/actionMenu";
-import { Button } from "../ui/button";
 import { RowIcon } from "../ui/rowIcons";
 import { ReplaceKey } from "./keyAccountForm";
 import { useProviderStyles } from "./providerStyles";
@@ -57,6 +57,8 @@ export function AccountRow({
   const [name, setName] = useState<string | null>(null);
   // Whether the field that replaces an API key account's key is open.
   const [isReplacingKey, setReplacingKey] = useState(false);
+  // One change to the account at a time: a second press while one is on its way is dropped.
+  const change = useOwnerAction();
   const refreshHarnesses = () =>
     void client.request({ _tag: "ListHarnesses" }).then(
       (list) => onChanged(list),
@@ -83,28 +85,32 @@ export function AccountRow({
     );
   };
   const remove = (accountId: AccountId) =>
-    client.request({ _tag: "RemoveAccount", accountId }).then(
-      (list) => {
-        onChanged(list);
-        onError(null);
-      },
-      (reason) => onError(messageOf(reason)),
-    );
-  const rename = (label: string) =>
-    client
-      .request(
-        account.id === null
-          ? { _tag: "RenameOwnAccount", harness, label }
-          : { _tag: "RenameAccount", accountId: account.id, label },
-      )
-      .then(
+    change.run(() =>
+      client.request({ _tag: "RemoveAccount", accountId }).then(
         (list) => {
-          setName(null);
           onChanged(list);
           onError(null);
         },
         (reason) => onError(messageOf(reason)),
-      );
+      ),
+    );
+  const rename = (label: string) =>
+    change.run(() =>
+      client
+        .request(
+          account.id === null
+            ? { _tag: "RenameOwnAccount", harness, label }
+            : { _tag: "RenameAccount", accountId: account.id, label },
+        )
+        .then(
+          (list) => {
+            setName(null);
+            onChanged(list);
+            onError(null);
+          },
+          (reason) => onError(messageOf(reason)),
+        ),
+    );
   const accountId = account.id;
   const actions = [
     // An API key account has no sign-in to run: its key is what it takes.
@@ -195,58 +201,6 @@ export function AccountRow({
           title={signingIn.title}
         />
       )}
-    </View>
-  );
-}
-
-/** The foot of a harness's accounts: Add account, which opens a name field in place. */
-export function AddAccount({
-  client,
-  harness,
-  onChanged,
-  onError,
-}: {
-  client: ServiceClient;
-  harness: HarnessName;
-  onChanged: (list: HarnessList) => void;
-  onError: (message: string | null) => void;
-}) {
-  const styles = useStyles();
-  const providerStyles = useProviderStyles();
-  // The new account's name while adding; null when not.
-  const [label, setLabel] = useState<string | null>(null);
-  if (label === null) {
-    return (
-      <View style={providerStyles.addRow}>
-        <Button isPrimary={false} label="+ Add account" onPress={() => setLabel("")} />
-      </View>
-    );
-  }
-  const add = () =>
-    client.request({ _tag: "AddAccount", harness, label }).then(
-      (list) => {
-        setLabel(null);
-        onChanged(list);
-        onError(null);
-      },
-      (reason) => onError(messageOf(reason)),
-    );
-  return (
-    <View style={providerStyles.addRow}>
-      <TextInput
-        accessibilityLabel={`New ${harnessLabels[harness]} account name`}
-        autoFocus
-        maxLength={80}
-        onChangeText={setLabel}
-        onSubmitEditing={add}
-        placeholder="Name of another account, such as Work"
-        style={[styles.input, styles.flex, providerStyles.addInput]}
-        value={label}
-      />
-      <Button label="Add account" onPress={add} />
-      <Pressable accessibilityRole="button" onPress={() => setLabel(null)}>
-        <Text style={styles.link}>Cancel</Text>
-      </Pressable>
     </View>
   );
 }
