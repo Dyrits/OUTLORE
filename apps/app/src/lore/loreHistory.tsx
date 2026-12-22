@@ -1,10 +1,10 @@
 import type { DeletedLoreEntry, LoreEntryId, LoreHistoryEntry, LoreHistoryEntryId } from "@outlore/contracts";
-import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { timeOf } from "../foundation/formatting";
 import { loreHistoryLineOf, scopeNameOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { LoreRowFrame } from "./loreRowFrame";
 import { useLoreStyles } from "./loreStyles";
@@ -15,12 +15,8 @@ import { useLoreStyles } from "./loreStyles";
 
 /** Undoes one history entry, showing the refusal when there is one. */
 function useUndo(client: ServiceClient) {
-  const [error, setError] = useState<string | null>(null);
-  const undo = (entryId: LoreHistoryEntryId) =>
-    client.request({ _tag: "UndoIntelChange", entryId }).then(
-      () => setError(null),
-      (reason) => setError(messageOf(reason)),
-    );
+  const { error, run } = useOwnerAction();
+  const undo = (entryId: LoreHistoryEntryId) => run(() => client.request({ _tag: "UndoIntelChange", entryId }));
   return { error, undo };
 }
 

@@ -1,10 +1,11 @@
 import type { JournalView, MissionId } from "@outlore/contracts";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { messageOf, newRequestId, type ServiceClient } from "../foundation/client";
+import { newRequestId, type ServiceClient } from "../foundation/client";
 import { timeOf } from "../foundation/formatting";
 import { briefingSizeOf, journalAuthorOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 
 /** The briefing, read or being rewritten by the owner, with its size against the limit. */
@@ -12,25 +13,22 @@ function Briefing({ client, journal }: { client: ServiceClient; journal: Journal
   const styles = useStyles();
   // The draft keeps the version it started from, so a rewrite in the meantime is refused, not overwritten.
   const [draft, setDraft] = useState<{ basedOn: number; briefing: string; entry: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { clearError, error, isPending, run } = useOwnerAction();
   const save = () => {
     if (draft === null) return;
-    client
-      .request({
+    run(() =>
+      client.request({
         _tag: "RewriteBriefing",
         basedOn: draft.basedOn,
         briefing: draft.briefing,
         entry: draft.entry.trim() === "" ? null : draft.entry,
         missionId: journal.missionId,
         requestId: newRequestId(),
-      })
-      .then(
-        () => {
-          setDraft(null);
-          setError(null);
-        },
-        (reason) => setError(messageOf(reason)),
-      );
+      }),
+    ).then(
+      // A rewrite cancelled and opened again since is another draft, which this answer does not close.
+      (outcome) => outcome._tag === "Done" && setDraft((current) => (current === draft ? null : current)),
+    );
   };
   if (draft === null) {
     return (
@@ -51,6 +49,7 @@ function Briefing({ client, journal }: { client: ServiceClient; journal: Journal
       <Text style={styles.label}>Briefing · editing version {draft.basedOn}</Text>
       <TextInput
         accessibilityLabel="Briefing"
+        editable={!isPending}
         multiline
         onChangeText={(briefing) => setDraft({ ...draft, briefing })}
         style={[styles.input, { minHeight: 160 }]}
@@ -59,6 +58,7 @@ function Briefing({ client, journal }: { client: ServiceClient; journal: Journal
       <Text style={styles.muted}>{briefingSizeOf(Math.ceil(draft.briefing.length / 4), journal.limit)}</Text>
       <TextInput
         accessibilityLabel="Entry for this rewrite"
+        editable={!isPending}
         onChangeText={(entry) => setDraft({ ...draft, entry })}
         placeholder="What changed (optional; Rewrote the briefing otherwise)"
         style={styles.input}
@@ -72,7 +72,7 @@ function Briefing({ client, journal }: { client: ServiceClient; journal: Journal
         <Pressable
           onPress={() => {
             setDraft(null);
-            setError(null);
+            clearError();
           }}
         >
           <Text style={styles.link}>Cancel</Text>
@@ -86,15 +86,19 @@ function Briefing({ client, journal }: { client: ServiceClient; journal: Journal
 function NewEntry({ client, missionId }: { client: ServiceClient; missionId: MissionId }) {
   const styles = useStyles();
   const [text, setText] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  // Counts the edits, so that words typed again since a send are told apart from the words sent.
+  const edits = useRef(0);
+  const type = (value: string) => {
+    edits.current += 1;
+    setText(value);
+  };
+  const { error, run } = useOwnerAction();
   const add = () => {
     if (text.trim() === "") return;
-    client.request({ _tag: "AddJournalEntry", missionId, requestId: newRequestId(), text }).then(
-      () => {
-        setText("");
-        setError(null);
-      },
-      (reason) => setError(messageOf(reason)),
+    const sent = edits.current;
+    run(() => client.request({ _tag: "AddJournalEntry", missionId, requestId: newRequestId(), text })).then(
+      // What was typed while the entry was on its way stays in the box.
+      (outcome) => outcome._tag === "Done" && edits.current === sent && setText(""),
     );
   };
   return (
@@ -102,7 +106,7 @@ function NewEntry({ client, missionId }: { client: ServiceClient; missionId: Mis
       <View style={styles.inlineRow}>
         <TextInput
           accessibilityLabel="New entry"
-          onChangeText={setText}
+          onChangeText={type}
           onSubmitEditing={add}
           placeholder="Add an entry…"
           style={[styles.input, styles.flex]}

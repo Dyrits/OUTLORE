@@ -1,20 +1,16 @@
 import type { LoreChange, LoreProposal } from "@outlore/contracts";
-import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { clockOf } from "../foundation/formatting";
 import { loreActionOf, loreChangeLineOf, loreProposalLineOf, scopeNameOf } from "../foundation/loreLabels";
 import { useStyles } from "../foundation/styles";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 
 /** Approve and Decline on a change or a proposal awaiting the owner. */
 function Decision({ onResolve }: { onResolve: (isApproved: boolean) => Promise<unknown> }) {
   const styles = useStyles();
-  const [error, setError] = useState<string | null>(null);
-  const resolve = (isApproved: boolean) =>
-    onResolve(isApproved).then(
-      () => setError(null),
-      (reason) => setError(messageOf(reason)),
-    );
+  const { error, run } = useOwnerAction();
+  const resolve = (isApproved: boolean) => run(() => onResolve(isApproved));
   return (
     <View style={styles.section}>
       <View style={styles.inlineRow}>
