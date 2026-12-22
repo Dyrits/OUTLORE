@@ -207,7 +207,11 @@ export const prepareStartingContext = Effect.fnUntraced(function* (threadId: str
   return {
     context: systemPartOf(sections),
     cwd: folder.cwd,
-    given: { journal: sections.journal, lore: sections.lore },
+    // Chronicler's journal part is its dashboard, which every turn gives in full (quest coordination, Context).
+    given: {
+      journal: threadKindRules[subject.kind].journal === "chronicler" ? "" : sections.journal,
+      lore: sections.lore,
+    },
     isInWorkspace: workspace !== null,
     note: noteOf(sections, given),
   } satisfies TurnContext;

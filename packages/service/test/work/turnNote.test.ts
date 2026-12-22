@@ -5,6 +5,7 @@ import { SqlClient } from "effect/sql";
 import { afterEach } from "vitest";
 import { Harness, type TurnRequest } from "../../src/core/index.ts";
 import { withClaude } from "../fixtures/claude.ts";
+import { guildmaster } from "../fixtures/guildmaster.ts";
 import { save } from "../fixtures/lore.ts";
 import { receivedFor, recordingHarnessLayer } from "../fixtures/recordingHarness.ts";
 import { fixture, send, settle, startMission } from "../fixtures/service.ts";
@@ -155,6 +156,39 @@ describe("the turn note of a resumed session", () => {
       expect(next.note).not.toContain("Unchanged since");
     });
   });
+
+  it.live("gives Chronicler its dashboard in full on every turn", () => {
+    const { requests, value } = service();
+    return Effect.gen(function* () {
+      const { missionId, threadId } = yield* guildmaster;
+      yield* turn(requests, missionId, threadId, "Hello");
+      const next = yield* turn(requests, missionId, threadId, "again");
+      expect(next.note).toContain(unchangedLore);
+      expect(next.note).toContain("No outpost exists yet");
+      expect(next.note).toContain("# Quests, latest first");
+    }).pipe(Effect.provide(value.layer));
+  });
+
+  // A background wake sends Claude Code no message, so the session holds only what it held before.
+  for (const [name, hasNewLore] of [
+    ["gives the next turn what changed before a background wake", true],
+    ["still holds what it was given before a background wake", false],
+  ] as const)
+    it.live(name, () => {
+      const { layer } = withClaude();
+      return Effect.gen(function* () {
+        const { missionId, threadId } = yield* startMission({ text: "background 1500" });
+        yield* settle(missionId, (detail) => detail.thread.state === "Waiting");
+        if (hasNewLore) yield* save(threadId, loreText, "thread", "rule");
+        yield* settle(missionId, idleWith(2));
+        yield* send(threadId, "Two");
+        const detail = yield* settle(missionId, idleWith(3));
+        const reply = detail.messages.findLast((message) => message.sender === "agent")?.text;
+        expect(reply).toContain("Two");
+        expect(reply?.includes(loreText)).toBe(hasNewLore);
+        expect(reply?.includes(unchangedLore)).toBe(!hasNewLore);
+      }).pipe(Effect.provide(layer));
+    });
 
   // The Claude Code stand-in echoes what it is sent, the note included.
   for (const [name, compacted] of [

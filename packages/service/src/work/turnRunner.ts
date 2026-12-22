@@ -122,12 +122,8 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
     sessions.delete(threadId);
     // A harness that does not report compacting may have dropped what it was given.
     const { canCompactItself: reportsCompaction } = harnessFacts[turn.harness];
-    const { context, cwd, isInWorkspace, note, given } = yield* local(
-      prepareStartingContext(
-        threadId,
-        reportsCompaction && held !== undefined && held.sessionId === turn.sessionId ? held : null,
-      ),
-    );
+    const stillHeld = reportsCompaction && held !== undefined && held.sessionId === turn.sessionId ? held : null;
+    const { context, cwd, isInWorkspace, note, given } = yield* local(prepareStartingContext(threadId, stillHeld));
     let hasCompacted = false;
     // A new session gets the whole conversation; a harness that drops interrupted input from a resumed session gets it replayed.
     const interrupted =
@@ -228,8 +224,10 @@ export const makeTurnRunner = (dependencies: TurnRunnerDependencies) => {
     }
     yield* commands.run(local(completeTurn(threadId, turn, outcome.success, scope))).pipe(Effect.orDie);
     const { isInterrupted, sessionId } = outcome.success;
-    if (reportsCompaction && !hasCompacted && !isInterrupted && sessionId !== null)
-      sessions.set(threadId, { ...given, sessionId });
+    // A background wake sends the session no message, so it holds only what it held before.
+    const reached = turn.isBackgroundWake ? stillHeld : given;
+    if (reportsCompaction && !hasCompacted && !isInterrupted && sessionId !== null && reached !== null)
+      sessions.set(threadId, { ...reached, sessionId });
     return true;
   });
 
