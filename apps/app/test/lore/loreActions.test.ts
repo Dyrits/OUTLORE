@@ -8,7 +8,7 @@ import { LoreHistoryScreen } from "../../src/lore/loreHistory";
 import { NewLoreForm } from "../../src/lore/newLoreForm";
 import { connectLoreHost } from "../fixtures/loreHost";
 import { buttonOf, fieldOf, mount, pressTwice, shows } from "../fixtures/mountedScreen";
-import { press, typeInto } from "../fixtures/standInPage";
+import { press, propsOf, typeInto } from "../fixtures/standInPage";
 
 // An owner's action on the lore screens is sent once however fast it is pressed again, and a refusal is shown.
 
@@ -174,5 +174,97 @@ describe("acting on lore", () => {
     typeInto(box, "Still typing.");
     await host.confirmAll();
     expect(box.value).toBe("Still typing.");
+  });
+
+  it("keeps a rewrite opened after Cancel open when the earlier save is answered", async () => {
+    const host = await connectLoreHost();
+    const page = await mount(
+      createElement(JournalScreen, {
+        client: host.client,
+        missionId: MissionId.make("quest"),
+        onBack: noop,
+        title: "Quest",
+      }),
+    );
+    press(buttonOf(page, "Edit"));
+    press(buttonOf(page, "Save"));
+    press(buttonOf(page, "Cancel"));
+    press(buttonOf(page, "Edit"));
+    await host.confirmAll();
+    expect(shows(page, "Save")).toBe(true);
+  });
+
+  it("takes no typing in a rewrite while its save is on the way", async () => {
+    const host = await connectLoreHost();
+    const page = await mount(
+      createElement(JournalScreen, {
+        client: host.client,
+        missionId: MissionId.make("quest"),
+        onBack: noop,
+        title: "Quest",
+      }),
+    );
+    press(buttonOf(page, "Edit"));
+    const isLocked = () =>
+      ["Briefing", "Entry for this rewrite"].map((label) => propsOf(fieldOf(page, label)).readOnly === true);
+    expect(isLocked()).toEqual([false, false]);
+    press(buttonOf(page, "Save"));
+    expect(isLocked()).toEqual([true, true]);
+  });
+
+  it("keeps an entry retyped to the same words while the first is on its way", async () => {
+    const host = await connectLoreHost();
+    const page = await mount(
+      createElement(JournalScreen, {
+        client: host.client,
+        missionId: MissionId.make("quest"),
+        onBack: noop,
+        title: "Quest",
+      }),
+    );
+    const box = fieldOf(page, "New entry");
+    typeInto(box, "Done.");
+    press(buttonOf(page, "Add"));
+    typeInto(box, "Other.");
+    typeInto(box, "Done.");
+    await host.confirmAll();
+    expect(box.value).toBe("Done.");
+  });
+
+  it("keeps a later save's marker when an earlier save from a closed form is confirmed", async () => {
+    const host = await connectLoreHost();
+    const realmId = RealmId.make("realm");
+    const unanswered = { current: new Map() };
+    const form = () => createElement(NewLoreForm, { client: host.client, realmId, realmName: "Realm", unanswered });
+    const first = await mount(form());
+    typeInto(fieldOf(first, "New lore for the Realm"), "First.");
+    press(buttonOf(first, "Save the lore"));
+    first.render(null);
+    const second = await mount(form());
+    typeInto(fieldOf(second, "New lore for the Realm"), "Second.");
+    press(buttonOf(second, "Save the lore"));
+    await host.confirmAll(1);
+    expect(unanswered.current.get(realmId)?.text).toBe("Second.");
+  });
+
+  it("keeps an edit opened after Cancel open when the earlier save is answered", async () => {
+    const host = await connectLoreHost();
+    const page = await mount(
+      createElement(LoreEntryRow, {
+        client: host.client,
+        isOpen: true,
+        loreEntry,
+        now: 2_000,
+        onHistory: noop,
+        onToggle: noop,
+      }),
+    );
+    press(buttonOf(page, "Edit"));
+    press(buttonOf(page, "Save"));
+    expect(propsOf(fieldOf(page, "Lore text")).readOnly).toBe(true);
+    press(buttonOf(page, "Cancel"));
+    press(buttonOf(page, "Edit"));
+    await host.confirmAll();
+    expect(shows(page, "Save")).toBe(true);
   });
 });
