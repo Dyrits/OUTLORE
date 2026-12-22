@@ -1,0 +1,58 @@
+// Stops the service in the middle of a turn that was told of a Companion's answer, starts it again on the same data, and
+// reads whether the next turn is told. Run from the repository root: node restart.js <bundled service>.
+const fs = require("node:fs");
+const { spawn } = require("node:child_process");
+
+const [bundle] = process.argv.slice(2);
+const dir = "/tmp/drive/data";
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let service;
+const serve = async () => {
+  fs.rmSync("/tmp/drive/endpoint", { force: true });
+  service = spawn("node_modules/.bin/electron", [bundle], { env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", SCRATCH_DIR: dir }, stdio: "ignore" });
+  for (let i = 0; i < 60 && !fs.existsSync("/tmp/drive/endpoint"); i++) await sleep(500);
+  const socket = new WebSocket(fs.readFileSync("/tmp/drive/endpoint", "utf8"));
+  const waiting = new Map();
+  socket.onmessage = (event) => {
+    const frame = JSON.parse(event.data);
+    waiting.get(frame.id)?.(frame);
+  };
+  await new Promise((resolve) => (socket.onopen = resolve));
+  return (request) =>
+    new Promise((resolve, reject) => {
+      const id = crypto.randomUUID();
+      waiting.set(id, (frame) => (frame._tag === "Success" ? resolve(frame.value) : reject(new Error(`${request._tag} ${JSON.stringify(frame)}`))));
+      socket.send(JSON.stringify({ id, request }));
+    });
+};
+const stop = () => new Promise((resolve) => { service.on("exit", resolve); service.kill("SIGKILL"); });
+
+(async () => {
+  fs.rmSync(dir, { force: true, recursive: true });
+  let call = await serve();
+  const listed = await call({ _tag: "ListMissions", isArchived: false, search: null, state: null, workspaceId: null });
+  const missionId = listed.missions.find((mission) => mission.title === "Card artwork").id;
+  const read = () => call({ _tag: "ReadMission", missionId, threadId: null });
+  const threadId = (await read()).thread.id;
+  const send = (text) => call({ _tag: "SendMessage", delivery: null, outpostPath: null, requestId: crypto.randomUUID(), text, threadId });
+  await send("@companion:codex:-:gpt-5 which colour");
+  await sleep(2500);
+  const asked = (await read()).messages.find((message) => message.text.includes("which colour"));
+  await call({ _tag: "ShareCompanionFrame", frameMessageId: asked.id, threadId });
+  await send("wait 30000");
+  await sleep(1500);
+  console.log("before the restart, the thread is:", (await read()).thread.state);
+  await stop();
+  call = await serve();
+  await send("after the restart");
+  await sleep(2500);
+  const reply = (await read()).messages.filter((message) => message.sender === "agent").at(-1).text;
+  console.log("the next turn was told of the answer:", reply.includes("which colour"));
+  console.log("its reply:", reply.replace(/\s+/g, " ").slice(0, 220));
+  await stop();
+  process.exit(0);
+})().catch((error) => {
+  console.error(String(error).slice(0, 600));
+  service?.kill("SIGKILL");
+  process.exit(1);
+});

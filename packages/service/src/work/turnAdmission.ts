@@ -6,17 +6,18 @@ import { isErrandShownOf, isQuestStandingOf } from "../quests/index.ts";
 import type { StoredAttachment } from "./attachments.ts";
 import { reachedScopesOf } from "./budgetScopes.ts";
 import { holdIfReached } from "./budgets.ts";
-import { markContextDelivered, readCompanionContext, refuseExchanges } from "./companionExchanges.ts";
+import { readCompanionContext, refuseExchanges } from "./companionExchanges.ts";
 import { type CompanionThread, readCompanionOfThread } from "./companionThreads.ts";
 import { recordPendingHandover } from "./handover.ts";
 import { holdThread, mayTakeTurn, startRunning } from "./lifecycle.ts";
 import { isQuestOutpostArchived, isQuestRealmArchived } from "./outpostAccess.ts";
 import { readOwnCopy } from "./ownCopies.ts";
-import { deliverMessages, listPending } from "./pendingMessages.ts";
-import { markQuestAnswersRead, readUnreadQuestAnswers } from "./questAnswers.ts";
+import { listPending } from "./pendingMessages.ts";
+import { readUnreadQuestAnswers } from "./questAnswers.ts";
 import { readThreadKind, threadKindRules } from "./threadKind.ts";
 import { effectiveModeOf } from "./threadPermissionMode.ts";
 import { maxRunning, runningCountOf } from "./treeLimits.ts";
+import { takeTurnLoad } from "./turnLoad.ts";
 import { readThreadWorkspace } from "./workspaces.ts";
 
 /** A turn admitted with the runner and messages whose execution it owns. */
@@ -135,15 +136,14 @@ const admit = Effect.fnUntraced(function* (threadId: string, isBackgroundWake: b
   yield* sql`INSERT INTO turns (id, thread_id, status, started_at, harness, model, permission_mode)
           VALUES (${turnId}, ${threadId}, 'running', ${now}, ${thread.harness}, ${thread.model}, ${mode})`;
   const taken = isBackgroundWake ? [] : pending;
-  yield* deliverMessages(
-    taken.map((message) => message.id),
-    turnId,
-  );
   // What Companions answered in this conversation since its last turn rides on a turn that runs anyway: it is context
   // only, so it never starts one (thread-messaging, Mentioning a Companion with @).
   const asked = isBackgroundWake ? { ids: [], text: "" } : yield* readCompanionContext(threadId);
-  yield* markContextDelivered(asked.ids, turnId);
-  yield* markQuestAnswersRead(questAnswers.ids, turnId);
+  yield* takeTurnLoad(turnId, {
+    exchangeIds: asked.ids,
+    messageIds: taken.map((message) => message.id),
+    questAnswerIds: questAnswers.ids,
+  });
   yield* startRunning(threadId);
   yield* touchMission(thread.missionId, now);
   yield* sql.afterCommit(changes.publishTopics(["work"]));
