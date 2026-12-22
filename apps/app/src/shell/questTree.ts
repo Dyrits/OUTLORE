@@ -5,7 +5,7 @@ import {
   type ThreadSummary,
   type WorkspaceChoice,
 } from "@outlore/contracts";
-import { errandRowsOf } from "../conversation/errandRoster";
+import { type ErrandEntry, type ErrandStatus, errandRowsOf, errandStatusOf } from "../conversation/errandRoster";
 import { latestFirstOf } from "./questRecency";
 
 /** The sidebar's two placements of quests (CHG-0161): each outpost with its quests, and the Borderlands' quests. */
@@ -57,15 +57,17 @@ export const toggledFold = (folded: ReadonlySet<string>, id: string): ReadonlySe
 };
 
 /** One row of the full quest list: the quest at depth 0, or one of its errands beneath it. */
-export interface QuestListRow {
+export type QuestListRow = {
   readonly depth: number;
   /** Whether it has errands beneath it, so it can expand and collapse. */
   readonly hasChildren: boolean;
   /** The quest's id for the quest's row, the thread's for an errand's. */
   readonly id: string;
-  /** The errand, or null for the quest's own row. */
-  readonly thread: ThreadSummary | null;
-}
+} & (
+  | { readonly status: null; readonly thread: null }
+  /** The errand and the one status its line shows; both null for the quest's own row. */
+  | { readonly status: ErrandStatus; readonly thread: ErrandEntry }
+);
 
 /**
  * The rows the full quest list shows for one quest: the quest, then its errands nested as the sidebar nests them
@@ -77,12 +79,18 @@ export const questListRowsOf = (
   collapsed: ReadonlySet<string>,
   shouldShowAgentThreads = true,
 ): ReadonlyArray<QuestListRow> => {
-  const own: QuestListRow = { depth: 0, hasChildren: quest.threadCount > 1, id: quest.id, thread: null };
+  const own: QuestListRow = { depth: 0, hasChildren: quest.threadCount > 1, id: quest.id, status: null, thread: null };
   if (threads === null || collapsed.has(quest.id)) return [own];
   return [
     own,
     ...errandRowsOf(threads, { collapsed, shouldShowAgentThreads }).map(
-      ({ depth, hasChildren, thread }): QuestListRow => ({ depth, hasChildren, id: thread.id, thread }),
+      ({ depth, hasChildren, thread }): QuestListRow => ({
+        depth,
+        hasChildren,
+        id: thread.id,
+        status: errandStatusOf(thread),
+        thread,
+      }),
     ),
   ];
 };

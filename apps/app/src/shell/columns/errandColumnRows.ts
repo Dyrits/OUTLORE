@@ -1,5 +1,5 @@
 import type { ErrorKind, ThreadSummary } from "@outlore/contracts";
-import { rankedFoldedOf } from "../../conversation/errandRoster";
+import { errandStatusOf, rankedFoldedOf } from "../../conversation/errandRoster";
 import type { PanelRow } from "../panelList";
 
 // What the errand column decides with: the rows of its list, and whether its open errand is gone (realm-workspaces, task 05).
@@ -9,7 +9,7 @@ const errandRowOf = (thread: ThreadSummary): PanelRow => ({
   at: thread.lastActivityAt,
   id: thread.id,
   news: thread.lastExchange.reply,
-  status: thread.isArchived === true ? "Archived" : thread.shownState,
+  status: errandStatusOf(thread),
   title: thread.title,
 });
 
