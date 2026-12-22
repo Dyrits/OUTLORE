@@ -42,9 +42,10 @@ export const connectHeldHost = async ({
       }
       await flush();
     });
-  const refuseAll = () =>
+  /** Refuses the writes sent so far, or only the first `count` of them. */
+  const refuseAll = (count = writes.length) =>
     act(async () => {
-      for (const { id } of writes) {
+      for (const { id } of writes.slice(0, count)) {
         const error = { kind: "InvalidInput", message: "Not now." };
         handlers?.onText(JSON.stringify({ _tag: "Failure", error, id }));
       }

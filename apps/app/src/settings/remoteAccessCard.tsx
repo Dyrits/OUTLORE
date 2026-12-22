@@ -41,8 +41,10 @@ function RemoteAccessOnHost({ client }: { client: ServiceClient }) {
   const { data: view, error: readError } = useServiceQuery(client, { _tag: "ReadRemoteAccess" });
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   const [pairing, setPairing] = useState<PairingCode | null>(null);
-  // A switch takes the newest answer; a button is sent once however fast it is pressed.
-  const switches = useOwnerAction({ concurrency: "latest" });
+  // Each switch takes its own newest answer, so one never hides the other's refusal; a button is sent once however
+  // fast it is pressed.
+  const pairedSwitch = useOwnerAction({ concurrency: "latest" });
+  const terminalsSwitch = useOwnerAction({ concurrency: "latest" });
   const buttons = useOwnerAction();
   const [now, setNow] = useState(() => Date.now());
   // The clock behind "expires in" and "last active" moves on once a minute.
@@ -51,15 +53,16 @@ function RemoteAccessOnHost({ client }: { client: ServiceClient }) {
     return () => clearInterval(timer);
   }, []);
 
-  const flip = (work: () => Promise<unknown>) => {
+  const flip = (which: typeof pairedSwitch, work: () => Promise<unknown>) => {
     buttons.clearError();
-    void switches.run(work);
+    void which.run(work);
   };
   const attempt = (work: () => Promise<unknown>) => {
-    switches.clearError();
+    pairedSwitch.clearError();
+    terminalsSwitch.clearError();
     void buttons.run(work);
   };
-  const failure = switches.error ?? buttons.error;
+  const failure = pairedSwitch.error ?? terminalsSwitch.error ?? buttons.error;
   if (view === null) {
     return (
       <SettingsCard icon="monitor" title="Remote access · paired devices">
@@ -77,7 +80,7 @@ function RemoteAccessOnHost({ client }: { client: ServiceClient }) {
         label="Allow paired devices"
         onChange={(isEnabled) => {
           if (!isEnabled) setPairing(null);
-          flip(() => client.request({ _tag: "SetRemoteAccess", isEnabled }));
+          flip(pairedSwitch, () => client.request({ _tag: "SetRemoteAccess", isEnabled }));
         }}
         value={view.isEnabled}
       />
@@ -88,7 +91,9 @@ function RemoteAccessOnHost({ client }: { client: ServiceClient }) {
       <ToggleRow
         label="Allow terminals from paired devices"
         onChange={(shouldAllowRemoteTerminals) =>
-          flip(() => client.request({ _tag: "ChangeSettings", change: { shouldAllowRemoteTerminals } }))
+          flip(terminalsSwitch, () =>
+            client.request({ _tag: "ChangeSettings", change: { shouldAllowRemoteTerminals } }),
+          )
         }
         value={settings?.shouldAllowRemoteTerminals === true}
       />
