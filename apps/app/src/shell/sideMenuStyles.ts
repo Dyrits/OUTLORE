@@ -25,17 +25,6 @@ export const useSideMenuStyles = makeThemedStyles((colors, { fonts, radii }) => 
   footerRow: { alignItems: "center", flexDirection: "row", gap: 8, justifyContent: "space-between" },
   header: { alignItems: "center", flexDirection: "row", gap: 10, paddingHorizontal: 8 },
   headerText: { flex: 1, gap: 1 },
-  heading: {
-    color: colors.textMuted,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.xs,
-    fontWeight: "600",
-    letterSpacing: 0.8,
-    marginBottom: 4,
-    marginTop: 18,
-    paddingHorizontal: 8,
-    textTransform: "uppercase",
-  },
   layer: { bottom: 0, left: 0, position: "absolute", right: 0, top: 0, zIndex: 30 },
   note: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   panel: {

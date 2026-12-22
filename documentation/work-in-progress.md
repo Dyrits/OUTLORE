@@ -1,5 +1,12 @@
 # Work in progress
 
+## One anatomy for the sidebar's entries (0.4.2-Experimental) · 2026-12-22 · Built and tested; not seen on a live app
+
+CHG-1039 on `iterate/sidebar-entries`, stacked on CHG-1038: the Inbox line, the activity cards and the sidebar's section titles each draw through one component, look unchanged ([proof](verification/2026-12-22-sidebar-entries.md), overall not proven).
+For the owner:
+
+1. Look at the wide sidebar (Inbox, Needs you, Running: hover, selected, errand count) and the phone's side menu titles.
+
 ## Failures and answers reach the thread above (0.4.2-Experimental) · 2026-12-21 · Built and tested; not seen on a live app
 
 CHG-1038 on `iterate/quest-hear-back`, stacked on CHG-1037: a failed quest or errand tells the thread above, a quest's answer wakes its channel, and a turn without the owner's words asks before opening a quest ([proof](verification/2026-12-21-hearing-back.md), overall not proven).

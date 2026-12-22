@@ -10,7 +10,13 @@ import { PhoneOutpostRow } from "./phoneOutpostRow";
 import { borderlandsName } from "./phoneSelection";
 import { menuPlaces, type Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
-import { ActivitySection, openActivityRow, outpostOrderOf, realmUnreachableNoteOf } from "./realmSidebar";
+import {
+  ActivitySection,
+  openActivityRow,
+  outpostOrderOf,
+  realmUnreachableNoteOf,
+  SidebarHeading,
+} from "./realmSidebar";
 import { useSideMenuStyles } from "./sideMenuStyles";
 import { useRealmSidebarData } from "./useRealmSidebarData";
 
@@ -171,7 +177,7 @@ export function SideMenu({
               openActivityRow(row, { onOpenMission, onOpenThread });
             }}
           />
-          <Text style={local.heading}>Outposts</Text>
+          <SidebarHeading isSpaced title="Outposts" />
           <Pressable
             accessibilityLabel={`${borderlandsName}. ${countNoteOf(questCountOf(null))}`}
             accessibilityRole="button"
@@ -196,9 +202,9 @@ export function SideMenu({
               outpost={outpost}
             />
           ))}
-          <Text style={local.heading}>The Keep</Text>
+          <SidebarHeading isSpaced title="The Keep" />
           {renderPlaces((place) => keepPlaces.includes(place))}
-          <Text style={local.heading}>More</Text>
+          <SidebarHeading isSpaced title="More" />
           {renderPlaces((place) => !keepPlaces.includes(place))}
         </ScrollView>
         <View style={local.crestFooter}>

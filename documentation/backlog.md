@@ -26,12 +26,8 @@
 
 - **Layout-editing toggle (from audit P3)** (owner note, 2026-11-24). The Island frame is one module since CHG-1035 (`foundation/frameRoles.ts`: the window's parts ask it for their role and no component branches on a null frame). Still open: a toggle to enter edition mode and tweak the layout in real time from any place in the app.
 
-- **Window composition as data or state machine (audit P4)** (owner note, 2026-11-24). Deepen `windowViewOf` into a pure window composition (or a state machine if necessary) so `appScreen.tsx` and `shell.tsx` stop duplicating layer visibility predicates.
-
-- **Sidebar row anatomy and future display modes (audit P5)** (owner note, 2026-11-24). Unify sidebar row anatomy (quests, Rituals, realm headers, section titles) into one component that prevents nested buttons, alongside a future sidebar rework exploring different ways to display the sidebar.
-  The History tab's quest, errand and Ritual rows share one such row since CHG-0985 ([`ui/listRow.tsx`](../apps/app/src/ui/listRow.tsx)).
-  The sidebar's tree rows (Outpost headings, Borderlands, quests, errands) share one `TreeRow` since CHG-1034 ([`shell/realmSidebar/treeRow.tsx`](../apps/app/src/shell/realmSidebar/treeRow.tsx)).
-  Remaining: the Activity cards, the Inbox row and section titles, and the display modes.
+- **Sidebar display modes (audit P5)** (owner note, 2026-11-24). A sidebar rework exploring different ways to display the sidebar; needs the owner's design choices.
+  The row anatomy is done: the History tab's rows ([`ui/listRow.tsx`](../apps/app/src/ui/listRow.tsx), CHG-0985), the sidebar's tree rows ([`treeRow.tsx`](../apps/app/src/shell/realmSidebar/treeRow.tsx), CHG-1034), and its Inbox line, activity cards and section titles ([`sidebarEntry.tsx`](../apps/app/src/shell/realmSidebar/sidebarEntry.tsx), CHG-1039).
 
 - **Antigravity T3-parity follow-ups** (owner focus, 2026-11-25; [research note](research/acp-antigravity-t3code-paseo-2026-11-24.md)).
   Mid-turn steering via a second `session/prompt` on `agy >= 1.5.0` landed in CHG-0726 (pending an owner-approved live turn check); Outlore's existing interrupt path already matches T3 Code's `cancelBehavior: "wait-for-prompt"`.
