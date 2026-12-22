@@ -25,6 +25,7 @@ export { stopThread } from "./lifecycle.ts";
 export { loreHandlers } from "./loreHandlers.ts";
 export { toolServerLayer } from "./mcp.ts";
 export { messagesHandlers } from "./messagesHandlers.ts";
+export { modelReadAheadLayer } from "./modelReadAhead.ts";
 export { outpostHandlers } from "./outpostHandlers.ts";
 export { phoneHandlers } from "./phoneHandlers.ts";
 export { PhoneLink, PhoneRefusal, phoneLinkLayer } from "./phoneLink.ts";

@@ -1,5 +1,5 @@
 import type { EffortChoice, HarnessName, ModelOption } from "@outlore/contracts";
-import { Clock, Effect, Layer } from "effect";
+import { Clock, Effect, Fiber, Layer } from "effect";
 import { fieldOf, invalid, runShortCommand, type ServiceFailure, textFieldOf } from "../core/index.ts";
 import { type HarnessFacts, harnessFacts } from "./harnessCatalog.ts";
 import { harnesses } from "./harnesses.ts";
@@ -13,7 +13,7 @@ const quoted = (text: string) => `'${text.replaceAll("'", "'\\''")}'`;
 /** One word of a sign-in line: left bare when a shell reads it as itself, quoted otherwise; `&&` chains two commands on purpose. */
 const shellWord = (text: string) => (text === "&&" || /^[\w@%+=:,./-]+$/u.test(text) ? text : quoted(text));
 
-/** How long a model list is reused before the harness is asked again. */
+/** How long a model list is reused before it is read again behind the next ask. */
 const modelsLifetimeMillis = 10 * 60 * 1000;
 
 /** How many models' effort levels are read ahead at once. */
@@ -104,6 +104,8 @@ export const liveHarnessToolsLayer = (commands: HarnessCommands, runUpdate: type
           `${label} did not update${run.code === null ? " (it timed out or could not run)" : ""}. ${reason}`.trim(),
         );
       }
+      // An update can bring new models, so the next ask reads this harness's lists again.
+      for (const key of models.keys()) if (key.startsWith(`${harness}:`)) models.delete(key);
     });
 
     const readSignIn = (harness: HarnessName, configDirectory: string | null) =>
@@ -112,6 +114,44 @@ export const liveHarnessToolsLayer = (commands: HarnessCommands, runUpdate: type
     const readModels = (harness: HarnessName, configDirectory: string | null) =>
       harnesses[harness].readModels(commands[harness], configDirectory);
 
+    /** The lists being read now, so one account has one read at a time. */
+    const reading = new Map<string, Fiber.Fiber<ReadonlyArray<ModelOption>>>();
+
+    const readAndKeep = (harness: HarnessName, configDirectory: string | null, key: string) =>
+      Effect.gen(function* () {
+        const at = yield* Clock.currentTimeMillis;
+        const options = yield* readModels(harness, configDirectory);
+        // A list with only the default is not kept, so a harness signed in later lists its models at once.
+        if (options.length <= 1) {
+          models.delete(key);
+          return options;
+        }
+        models.set(key, { at, options });
+        // A harness whose list does not hold the levels has them read ahead, so a pick shows them at once.
+        if (harnesses[harness].readEfforts !== undefined)
+          yield* Effect.forkDetach(
+            warmEfforts(
+              harness,
+              configDirectory,
+              options.map((option) => option.id),
+            ),
+          );
+        return options;
+      });
+
+    // The read runs on its own fiber: an asker that goes away does not end it for the others.
+    const startReading = (harness: HarnessName, configDirectory: string | null, key: string) =>
+      Effect.gen(function* () {
+        const current = reading.get(key);
+        if (current !== undefined) return current;
+        const fiber = yield* Effect.forkDetach(
+          readAndKeep(harness, configDirectory, key).pipe(Effect.ensuring(Effect.sync(() => reading.delete(key)))),
+        );
+        reading.set(key, fiber);
+        return fiber;
+      });
+
+    // A kept list is answered at once, however old, so only the first ask after a start waits for the harness's tool.
     const listModels = (
       harness: HarnessName,
       configDirectory: string | null,
@@ -121,21 +161,8 @@ export const liveHarnessToolsLayer = (commands: HarnessCommands, runUpdate: type
         const now = yield* Clock.currentTimeMillis;
         const cached = models.get(key);
         if (cached !== undefined && now - cached.at < modelsLifetimeMillis) return cached.options;
-        const options = yield* readModels(harness, configDirectory);
-        // A list with only the default is not kept, so a harness signed in later lists its models at once.
-        if (options.length > 1) {
-          models.set(key, { at: now, options });
-          // A harness whose list does not hold the levels has them read ahead, so a pick shows them at once.
-          if (harnesses[harness].readEfforts !== undefined)
-            yield* Effect.forkDetach(
-              warmEfforts(
-                harness,
-                configDirectory,
-                options.map((option) => option.id),
-              ),
-            );
-        }
-        return options;
+        const fiber = yield* startReading(harness, configDirectory, key);
+        return cached === undefined ? yield* Fiber.join(fiber) : cached.options;
       });
 
     const efforts = new Map<string, { at: number; levels: ReadonlyArray<EffortChoice> }>();
