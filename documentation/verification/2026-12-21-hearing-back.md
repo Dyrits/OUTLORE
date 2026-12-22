@@ -49,3 +49,4 @@ Run a quest from a channel on a live app and watch what the assistant writes whe
 | # | Claim | Check | Verdict |
 | --- | --- | --- | --- |
 | C10 | A failure report holds none of the failure's own text, for an errand or a quest; this replaces "with the reason" in C1 | `failureReports.test.ts` (run against the previous commit's service code, it failed) | proven |
+| C11 | A failed turn that no message started, such as a background wake, is reported even when the thread has a backup: nothing would run it again | `failureReports.test.ts`, "failed background wake" (failed before the fix: the errand stayed Failed and its parent heard nothing) | proven |

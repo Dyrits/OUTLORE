@@ -6,6 +6,9 @@ import { defaultRealmId, type MissionDetail } from "@outlore/contracts";
 import { Effect } from "effect";
 import { afterEach } from "vitest";
 import { fakeHarnessLayer, serviceLayer } from "../../src/index.ts";
+import { Commands } from "../../src/work/commands.ts";
+import { admitBackgroundWake } from "../../src/work/turnAdmission.ts";
+import { recordTurnFailure } from "../../src/work/turns.ts";
 import { listed } from "../fixtures/guildmaster.ts";
 import { call, codexBackup, open, read, sendTo, settle, startMission, tool } from "../fixtures/service.ts";
 
@@ -50,6 +53,25 @@ describe("telling the thread above of a failure", () => {
       expect(others).toEqual([]);
       expect(report?.text).toContain(`(id ${errand.threadId}) failed and sends no result.`);
       expect(report?.text).not.toContain("boom");
+    }).pipe(Effect.provide(live())),
+  );
+
+  it.live("tells of a failed background wake even with a backup, since no message waits to run again", () =>
+    Effect.gen(function* () {
+      const started = yield* startMission({ text: "Plan the work" });
+      yield* settle(started.missionId, (detail) => detail.thread.state === "Resting");
+      const errand = yield* open(started.threadId, "Hello");
+      yield* settle(started.missionId, (detail) => agentMessages(detail).length === 1);
+      yield* settle(started.missionId, (detail) =>
+        detail.threads.some((thread) => thread.id === errand.threadId && thread.state === "Resting"),
+      );
+      yield* call({ _tag: "SetThreadBackups", backups: [codexBackup], threadId: errand.threadId });
+      const turn = yield* admitBackgroundWake(errand.threadId);
+      if (turn === null || turn === "taken") throw new Error("Expected an admitted background wake turn.");
+      yield* (yield* Commands).run(recordTurnFailure(errand.threadId, turn, "boom"));
+      yield* settle(started.missionId, (detail) =>
+        threadMessages(detail).some((message) => message.text.includes("failed and sends no result")),
+      );
     }).pipe(Effect.provide(live())),
   );
 

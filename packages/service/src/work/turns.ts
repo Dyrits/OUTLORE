@@ -19,7 +19,7 @@ import { changed, changedWith, unchanged, type WithFollowUps } from "./followUps
 import { insertThreadLine, isRunnerChangedSince, isSessionOfThread } from "./handover.ts";
 import { endTurn, failTurn } from "./lifecycle.ts";
 import { insertReply } from "./messaging.ts";
-import { deliverMessages, listThreadsWithPending } from "./pendingMessages.ts";
+import { deliverMessages, isPendingDeliveryOf, listThreadsWithPending } from "./pendingMessages.ts";
 import { answerRequests, releaseQuestAnswers } from "./questAnswers.ts";
 import { finishRitualRun } from "./rituals.ts";
 import { readThreadKind, threadKindRules } from "./threadKind.ts";
@@ -231,7 +231,11 @@ export const recordTurnFailure = Effect.fnUntraced(function* (
   let isRetried = false;
   if (shouldFallBack && !(yield* isRunnerChangedSince(threadId, turn))) {
     const fallback = yield* fallBackAfterFailure(threadId, reason);
-    isRetried = fallback.followUps.isChanged;
+    // A backup runs the turn again only when messages wait for it: after a turn no message started, such as a
+    // background wake, nothing does.
+    const [waiting] =
+      yield* sql`SELECT 1 FROM messages m WHERE m.thread_id = ${threadId} AND ${isPendingDeliveryOf(sql)} LIMIT 1`;
+    isRetried = fallback.followUps.isChanged && waiting !== undefined;
     nested.push(fallback);
   }
   // Only a failure no backup takes over is the thread above's to hear of.
