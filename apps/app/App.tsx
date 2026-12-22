@@ -3,7 +3,12 @@ import { type Dispatch, useEffect, useMemo, useReducer } from "react";
 import { View } from "react-native";
 import { startAndroidUpdates } from "./src/foundation/androidUpdates/platform";
 import { ArchiveNavigation } from "./src/foundation/archiveNavigation";
-import { ActiveHostContext, HostMenuContext, type HostMenuProps } from "./src/foundation/hostContext";
+import {
+  ActiveHostContext,
+  ConnectedClientContext,
+  HostMenuContext,
+  type HostMenuProps,
+} from "./src/foundation/hostContext";
 import { useKeyboardHeight } from "./src/foundation/keyboardHeight";
 import { PageNavigation } from "./src/foundation/pageNavigation";
 import { useHostConnection } from "./src/foundation/useHostConnection";
@@ -201,52 +206,54 @@ function AppWindow({ connection, dispatch, hostMenu, location }: AppWindowProps)
     );
   }
   return (
-    <ActiveHostContext.Provider value={activeHost}>
-      <HostMenuContext.Provider value={hostMenu}>
-        <View style={[styles.screen, { paddingBottom: keyboardHeight }]}>
-          <AppStatusBar />
-          <HostBanner
-            hostId={hostId}
-            hostName={activeHost.name}
-            isBrowser={isBrowser}
-            onOpenAddHost={() => setIsAddingHost(true)}
-            onRetry={retry}
-            onUseComputer={() => hostMenu.onChoose(null)}
-            openUpdateLink={openUpdateLink}
-            status={status}
-          />
-          <ArchiveNavigation.Provider value={archiveNavigation}>
-            <PageNavigation.Provider value={pageNavigation}>
-              <RitualFormNavigation.Provider value={ritualFormNavigation}>
-                <View style={styles.root}>
-                  <Shell
-                    client={client}
-                    details={details}
-                    dispatch={dispatch}
-                    isWorkshopOpen={isWorkshopOpenOf(location)}
-                    location={location}
-                    onOpenArchive={sidebar.onOpenArchive}
-                    onOpenChannel={sidebar.onOpenChannel}
-                    onOpenChronicle={sidebar.onOpenChronicle}
-                    onOpenInbox={sidebar.onOpenInbox}
-                    onOpenLore={sidebar.onOpenLore}
-                    onOpenMission={sidebar.onOpenMission}
-                    onOpenThread={sidebar.onOpenThread}
-                    onWorkshop={onWorkshop}
-                    openMission={openMission}
-                    openThread={openThread}
-                    rightPanel={rightPanel}
-                  >
-                    <AppScreen client={client} navigation={navigation} view={view} />
-                  </Shell>
-                </View>
-              </RitualFormNavigation.Provider>
-            </PageNavigation.Provider>
-          </ArchiveNavigation.Provider>
-        </View>
-        {addHostDialog}
-        {createRealmDialog}
-      </HostMenuContext.Provider>
-    </ActiveHostContext.Provider>
+    <ConnectedClientContext.Provider value={client}>
+      <ActiveHostContext.Provider value={activeHost}>
+        <HostMenuContext.Provider value={hostMenu}>
+          <View style={[styles.screen, { paddingBottom: keyboardHeight }]}>
+            <AppStatusBar />
+            <HostBanner
+              hostId={hostId}
+              hostName={activeHost.name}
+              isBrowser={isBrowser}
+              onOpenAddHost={() => setIsAddingHost(true)}
+              onRetry={retry}
+              onUseComputer={() => hostMenu.onChoose(null)}
+              openUpdateLink={openUpdateLink}
+              status={status}
+            />
+            <ArchiveNavigation.Provider value={archiveNavigation}>
+              <PageNavigation.Provider value={pageNavigation}>
+                <RitualFormNavigation.Provider value={ritualFormNavigation}>
+                  <View style={styles.root}>
+                    <Shell
+                      client={client}
+                      details={details}
+                      dispatch={dispatch}
+                      isWorkshopOpen={isWorkshopOpenOf(location)}
+                      location={location}
+                      onOpenArchive={sidebar.onOpenArchive}
+                      onOpenChannel={sidebar.onOpenChannel}
+                      onOpenChronicle={sidebar.onOpenChronicle}
+                      onOpenInbox={sidebar.onOpenInbox}
+                      onOpenLore={sidebar.onOpenLore}
+                      onOpenMission={sidebar.onOpenMission}
+                      onOpenThread={sidebar.onOpenThread}
+                      onWorkshop={onWorkshop}
+                      openMission={openMission}
+                      openThread={openThread}
+                      rightPanel={rightPanel}
+                    >
+                      <AppScreen client={client} navigation={navigation} view={view} />
+                    </Shell>
+                  </View>
+                </RitualFormNavigation.Provider>
+              </PageNavigation.Provider>
+            </ArchiveNavigation.Provider>
+          </View>
+          {addHostDialog}
+          {createRealmDialog}
+        </HostMenuContext.Provider>
+      </ActiveHostContext.Provider>
+    </ConnectedClientContext.Provider>
   );
 }

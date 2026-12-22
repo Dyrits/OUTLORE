@@ -66,29 +66,26 @@ const make = Effect.gen(function* () {
   const scope = yield* Effect.scope;
   const progress = yield* Ref.make(initial);
 
-  const read = Effect.gen(function* () {
+  const statusOf = Effect.fnUntraced(function* (runningCount: number) {
     const current = yield* Ref.get(progress);
     const status = yield* updater.state;
-    if (current.isInstalling && status._tag !== "Failed") {
-      return { release, status: { _tag: "Installing", version: current.installingVersion } } satisfies HostUpdateView;
-    }
+    if (current.isInstalling && status._tag !== "Failed")
+      return { _tag: "Installing", version: current.installingVersion } as const;
     // A download that already waits is not announced as installing while a newer one is still being looked for.
-    if ((status._tag === "Idle" || status._tag === "Ready") && current.isChecking)
-      return { release, status: { _tag: "Checking" } } satisfies HostUpdateView;
-    if ((status._tag === "Idle" || status._tag === "Ready") && !current.isArmed && current.failure !== null) {
-      return { release, status: { _tag: "Failed", message: current.failure } } satisfies HostUpdateView;
-    }
-    if (status._tag === "Ready" && current.isArmed) {
-      const runningCount = yield* countRunningTurns;
-      return {
-        release,
-        status:
-          runningCount === 0 || current.isForced
-            ? { _tag: "Installing", version: status.version }
-            : { _tag: "WaitingForTurns", runningCount, version: status.version },
-      } satisfies HostUpdateView;
-    }
-    return { release, status } satisfies HostUpdateView;
+    if ((status._tag === "Idle" || status._tag === "Ready") && current.isChecking) return { _tag: "Checking" } as const;
+    if ((status._tag === "Idle" || status._tag === "Ready") && !current.isArmed && current.failure !== null)
+      return { _tag: "Failed", message: current.failure } as const;
+    if (status._tag === "Ready" && current.isArmed)
+      return runningCount === 0 || current.isForced
+        ? ({ _tag: "Installing", version: status.version } as const)
+        : ({ _tag: "WaitingForTurns", runningCount, version: status.version } as const);
+    return status;
+  });
+
+  const read = Effect.gen(function* () {
+    const runningTurnCount = yield* countRunningTurns;
+    const status = yield* statusOf(runningTurnCount);
+    return { release, runningTurnCount, status } satisfies HostUpdateView;
   });
 
   const stop = (failure: string | null) =>

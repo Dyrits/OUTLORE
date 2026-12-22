@@ -119,8 +119,14 @@ describe("offering Check now", () => {
 
 describe("warning before a restart", () => {
   it("names the version and what a restart costs", () => {
-    expect(restartWarningOf("0.1.2-Prototype")).toContain("0.1.2-Prototype");
-    expect(restartWarningOf("0.1.2-Prototype")).toContain("Turns still running stop");
+    expect(restartWarningOf("0.1.2-Prototype", null)).toContain("0.1.2-Prototype");
+    expect(restartWarningOf("0.1.2-Prototype", null)).toContain("Turns still running stop");
+  });
+
+  it("says how many turns stop, when the host has said how many run", () => {
+    expect(restartWarningOf("0.1.2-Prototype", 0)).toContain("No turn is running now.");
+    expect(restartWarningOf("0.1.2-Prototype", 1)).toContain("1 running turn stops when it quits.");
+    expect(restartWarningOf("0.1.2-Prototype", 3)).toContain("3 running turns stop when it quits.");
   });
 });
 

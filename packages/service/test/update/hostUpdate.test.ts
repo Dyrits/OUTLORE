@@ -17,6 +17,7 @@ describe("updating the host from a paired device", () => {
       const read = yield* ask("ReadHostUpdate").pipe(Effect.provide(host(fake.layer)));
       expect(read).toEqual({
         release: "0.1.9-Prototype",
+        runningTurnCount: 0,
         status: { _tag: "Unsupported", reason: "Updates apply to the installed app." },
       });
       const updated = yield* ask("UpdateHost").pipe(Effect.provide(host(fake.layer)));
@@ -36,6 +37,19 @@ describe("updating the host from a paired device", () => {
       });
       const read = yield* ask("ReadHostUpdate").pipe(Effect.provide(layer));
       expect(read).toMatchObject({ release: "development", status: { _tag: "Unsupported" } });
+    }),
+  );
+
+  it.effect("says how many turns are running, whether or not an update waits on them", () =>
+    Effect.gen(function* () {
+      const fake = fakeUpdater({ _tag: "Ready", version: "0.1.10-Prototype" }, { _tag: "Idle", note: null });
+      yield* Effect.gen(function* () {
+        yield* startRunningTurn("turn-a");
+        yield* startRunningTurn("turn-b");
+        expect(yield* ask("ReadHostUpdate")).toMatchObject({ runningTurnCount: 2, status: { _tag: "Ready" } });
+        yield* endTurn("turn-a");
+        expect(yield* ask("ReadHostUpdate")).toMatchObject({ runningTurnCount: 1 });
+      }).pipe(Effect.provide(host(fake.layer)));
     }),
   );
 
