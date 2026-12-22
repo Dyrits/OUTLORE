@@ -12,7 +12,7 @@ import { Commands } from "../../src/work/commands.ts";
 import { changed } from "../../src/work/followUps.ts";
 import { admitBackgroundWake } from "../../src/work/turnAdmission.ts";
 import { completeTurn, recordTurnFailure } from "../../src/work/turns.ts";
-import { call, open, read, settle } from "../fixtures/service.ts";
+import { call, open, read, settle, tool } from "../fixtures/service.ts";
 
 const directories: string[] = [];
 afterEach(() => {
@@ -158,6 +158,49 @@ describe("posting quest answers when background work finishes", () => {
 
       yield* endBackground(started.threadId);
 
+      expect(yield* channelAnswers()).toHaveLength(0);
+    }).pipe(Effect.provide(live())),
+  );
+
+  it.live("posts no answer when the harness process dies while a reporting errand's turn is ending", () =>
+    Effect.gen(function* () {
+      const backgroundWork = yield* BackgroundWork;
+      const commands = yield* Commands;
+      const started = yield* start("wait 600");
+      yield* settle(started.missionId, (detail) => detail.thread.state === "Underway");
+      const report = `call report_result ${JSON.stringify({ journal: "done", result: "Errand done" })}`;
+      const errand = yield* open(started.threadId, `${report}\nwait 300`);
+      backgroundWork.set(errand.threadId, [task], 100);
+      yield* settle(
+        started.missionId,
+        (detail: MissionDetail) =>
+          detail.thread.state === "Waiting" &&
+          detail.threads.find((thread) => thread.id === errand.threadId)?.state === "Fulfilled",
+      );
+      // The errand's next turn reports again, with its command still registered.
+      const turn = yield* wake(errand.threadId);
+      yield* tool(errand.threadId, "report_result", { journal: "done", result: "Errand done again" });
+      // The report wakes the quest, whose turn must be over for the errand's end to be what settles it.
+      yield* settle(
+        started.missionId,
+        (detail: MissionDetail) =>
+          detail.thread.state === "Waiting" &&
+          detail.messages.some((message) => message.sender === "agent" && message.text.includes("done again")),
+      );
+      expect(yield* channelAnswers()).toHaveLength(0);
+      // The process exits right after the turn's end first reads the work it left, so the registry empties under it.
+      const dying = {
+        ...backgroundWork,
+        has: (id: string) => {
+          const had = backgroundWork.has(id);
+          if (id === errand.threadId) backgroundWork.clear(id);
+          return had;
+        },
+      };
+
+      yield* commands.run(endWake(errand.threadId, turn, false).pipe(Effect.provideService(BackgroundWork, dying)));
+
+      expect(backgroundWork.has(errand.threadId)).toBe(false);
       expect(yield* channelAnswers()).toHaveLength(0);
     }).pipe(Effect.provide(live())),
   );
