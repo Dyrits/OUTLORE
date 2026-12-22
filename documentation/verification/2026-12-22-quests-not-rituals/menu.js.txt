@@ -29,7 +29,10 @@ const call = (request) =>
   });
 
 (async () => {
-  await new Promise((resolve) => (socket.onopen = resolve));
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve;
+    socket.onerror = () => reject(new Error("The service did not answer."));
+  });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const listed = await call({ _tag: "ListMissions", isArchived: false, search: null, state: null, workspaceId: null });
   const outpost = listed.workspaces.find((each) => each.path.endsWith("atlas"));
