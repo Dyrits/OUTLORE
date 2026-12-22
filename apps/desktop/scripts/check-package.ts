@@ -146,13 +146,17 @@ const check = async () => {
     throw new Error("The packaged app did not render its screen and start its terminal within 30 seconds.");
   } finally {
     if (child.pid !== undefined && child.exitCode === null && child.signalCode === null) {
-      child.kill("SIGTERM");
+      // Windows ends no process with its parent, and the ones left behind hold the data folder.
+      if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"]);
+      else child.kill("SIGTERM");
       const timeout = setTimeout(() => child.kill("SIGKILL"), 5000);
       await exited;
       clearTimeout(timeout);
     }
-    // Windows holds the app's files a moment after it exits.
-    await rm(folder, { force: true, maxRetries: 10, recursive: true, retryDelay: 500 });
+    // Windows holds the app's files a moment after it exits, and a folder left behind does not change the verdict.
+    await rm(folder, { force: true, maxRetries: 5, recursive: true, retryDelay: 500 }).catch((error: Error) =>
+      console.warn(`The check's data folder stays behind: ${error.message}`),
+    );
   }
 };
 
