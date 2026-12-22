@@ -104,8 +104,7 @@ export const liveHarnessToolsLayer = (commands: HarnessCommands, runUpdate: type
           `${label} did not update${run.code === null ? " (it timed out or could not run)" : ""}. ${reason}`.trim(),
         );
       }
-      // An update can bring new models, so the next ask reads this harness's lists again.
-      for (const key of models.keys()) if (key.startsWith(`${harness}:`)) models.delete(key);
+      forgetModels(harness);
     });
 
     const readSignIn = (harness: HarnessName, configDirectory: string | null) =>
@@ -116,13 +115,25 @@ export const liveHarnessToolsLayer = (commands: HarnessCommands, runUpdate: type
 
     /** The lists being read now, so one account has one read at a time. */
     const reading = new Map<string, Fiber.Fiber<ReadonlyArray<ModelOption>>>();
+    /** How many times each harness was updated: a read begun before the latest one is neither joined nor kept. */
+    const updates = new Map<HarnessName, number>();
+    const updatesOf = (harness: HarnessName) => updates.get(harness) ?? 0;
+
+    // An update can bring new models, so the next ask reads this harness's lists again.
+    const forgetModels = (harness: HarnessName) => {
+      updates.set(harness, updatesOf(harness) + 1);
+      for (const kept of [models, reading])
+        for (const key of kept.keys()) if (key.startsWith(`${harness}:`)) kept.delete(key);
+    };
 
     const readAndKeep = (harness: HarnessName, configDirectory: string | null, key: string) =>
       Effect.gen(function* () {
         const at = yield* Clock.currentTimeMillis;
+        const before = updatesOf(harness);
         const options = yield* readModels(harness, configDirectory);
+        if (updatesOf(harness) !== before) return options;
         // A list with only the default is not kept, so a harness signed in later lists its models at once.
-        if (options.length <= 1) {
+        if (options.every((option) => option.id === "default")) {
           models.delete(key);
           return options;
         }
@@ -144,8 +155,16 @@ export const liveHarnessToolsLayer = (commands: HarnessCommands, runUpdate: type
       Effect.gen(function* () {
         const current = reading.get(key);
         if (current !== undefined) return current;
+        const before = updatesOf(harness);
         const fiber = yield* Effect.forkDetach(
-          readAndKeep(harness, configDirectory, key).pipe(Effect.ensuring(Effect.sync(() => reading.delete(key)))),
+          readAndKeep(harness, configDirectory, key).pipe(
+            Effect.ensuring(
+              Effect.sync(() => {
+                // After an update the entry under this key belongs to a later read.
+                if (updatesOf(harness) === before) reading.delete(key);
+              }),
+            ),
+          ),
         );
         reading.set(key, fiber);
         return fiber;
