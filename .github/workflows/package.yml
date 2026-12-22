@@ -143,6 +143,29 @@ jobs:
           cp -RX "$probe/mount/Outlore.app" "$probe/install/Outlore.app"
           codesign --verify --deep --strict "$probe/install/Outlore.app"
           bun apps/desktop/scripts/check-package.ts "$probe/install/Outlore.app"
+      - name: Verify Linux installer launch
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          images=("$PWD"/apps/desktop/release/*.AppImage)
+          [[ ${#images[@]} -eq 1 ]]
+          # The runner mounts no AppImage, so it unpacks itself.
+          mkdir "$RUNNER_TEMP/unpacked"
+          (cd "$RUNNER_TEMP/unpacked" && "${images[0]}" --appimage-extract >/dev/null)
+          # Ubuntu 24.04 denies the user namespaces Chromium's sandbox needs to programs without an AppArmor profile.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          # A screen wide enough for the sidebar the check looks for.
+          xvfb-run -a -s "-screen 0 1440x900x24" bun apps/desktop/scripts/check-package.ts "$RUNNER_TEMP/unpacked/squashfs-root/desktop"
+      - name: Verify Windows installer launch
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          installers=(apps/desktop/release/*.exe)
+          [[ ${#installers[@]} -eq 1 ]]
+          folder="$RUNNER_TEMP\\outlore-installed"
+          # NSIS installs without a window on /S; /D= comes last, and Git Bash must not rewrite either as a path.
+          MSYS_NO_PATHCONV=1 "${installers[0]}" /S "/D=$folder"
+          bun apps/desktop/scripts/check-package.ts "$folder\\Outlore.exe"
       - name: Upload installer
         uses: actions/upload-artifact@v7
         with:
