@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport" >
+<title>Architecture review for Outlore, 2026-12-22</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";mermaid.initialize({securityLevel:"loose", startOnLoad:true,theme:"neutral"});</script>
+</head><body class="bg-stone-50 text-slate-900 font-sans"><main class="max-w-5xl mx-auto px-6 py-12 space-y-10">
+<header class="space-y-3">
+<h1 class="font-serif text-4xl">Outlore: architecture review</h1>
+<p class="text-sm text-slate-600">2026-12-22 · main at 6238f1db, plus PRs 53 and 54 · nothing was run or changed. English version of the French report.</p>
+<p class="text-sm text-slate-600">Box = module · dotted = leak or omission · red border = problem · dark box = deep module</p>
+<p class="text-sm">Since the 9 December audit: batches 1 to 8 are in main. Candidates 8, 12, 13 and 14 are partly done, and 15 was never done.</p>
+<ol class="list-decimal pl-5"><li><a class="underline" href="#c1">One idea of "the conversation on screen"</a> <span class="text-slate-500 text-sm">(Strong)</span></li><li><a class="underline" href="#c2">One module for "what the thread above learns"</a> <span class="text-slate-500 text-sm">(Strong)</span></li><li><a class="underline" href="#c3">What a turn carries: take, give back and recover in one place</a> <span class="text-slate-500 text-sm">(Strong)</span></li><li><a class="underline" href="#c4">An Outpost's quests, counted in one place</a> <span class="text-slate-500 text-sm">(Strong)</span></li><li><a class="underline" href="#c5">An errand has one status to show</a> <span class="text-slate-500 text-sm">(Strong)</span></li><li><a class="underline" href="#c6">The owner's words, defined once</a> <span class="text-slate-500 text-sm">(Strong)</span></li><li><a class="underline" href="#c7">"Ritual quest" is part of a thread's kind</a> <span class="text-slate-500 text-sm">(Worth exploring)</span></li><li><a class="underline" href="#c8">Take out of work/ four folders that are already separate</a> <span class="text-slate-500 text-sm">(Worth exploring)</span></li><li><a class="underline" href="#c9">Finish moving the owner's actions (rest of the previous 12)</a> <span class="text-slate-500 text-sm">(Worth exploring)</span></li><li><a class="underline" href="#c10">The per-Outpost memory is a state machine hidden in a hook</a> <span class="text-slate-500 text-sm">(Worth exploring)</span></li></ol>
+</header>
+<section class="space-y-10"><article class="space-y-4 border-t border-slate-300 pt-8" id="c1" >
+<h2 class="font-serif text-2xl">1. One idea of "the conversation on screen"</h2>
+<div class="flex flex-wrap gap-2 text-xs"><span class="border rounded px-2 py-1 bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span><span class="border rounded px-2 py-1 border-slate-300">in process</span></div>
+<ul class="font-mono text-sm text-slate-600"><li>app/src/shell/columns/columnHostRules.ts:80-88</li><li>app/src/shell/columns/columnHost.tsx:159-170</li><li>app/src/conversation/conversation.tsx:70-72</li><li>app/src/shell/inboxPreview.tsx:33-70</li><li>app/src/conversation/guildmaster.tsx:56-57</li></ul>
+<div class="grid md:grid-cols-2 gap-4"><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">Before</div><pre class="mermaid">
+flowchart TB
+ COL["Desktop columns"] --&gt;|"quest + errand"| R["mark read"]
+ PH["Phone: quest"] --&gt; R
+ PRE["Inbox preview"] --&gt; R
+ CH["Channel in a column or on the phone"] -.-&gt;|"never marked read"| X["Unread row that stays"]
+ class CH,X leak
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">After</div><pre class="mermaid">
+flowchart TB
+ COL["Columns"] --&gt; M
+ PH["Phone"] --&gt; M
+ PRE["Inbox preview"] --&gt; M
+ M["Shown conversations: quest, errand or channel, then mark read"]
+ class M deep
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div></div>
+<p><b>Problem.</b> Three screens each work out "which thread is visible, is it loaded, mark it". The channel is forgotten: reading a channel in its column leaves its Unread row in the Inbox. A test even expects an empty list for the channel (columnHost.test.ts:79).</p>
+<p><b>Change.</b> One module takes the shown conversations (quest, errand or channel), finds the thread and marks it read once loaded. Each screen only says what it shows.</p>
+<ul class="list-disc pl-5 text-sm"><li>Fixes a visible bug</li><li>Locality: the reading rule lives in one place</li><li>One table of tests: screen × kind of conversation</li></ul>
+<p class="text-sm text-slate-500">Bug checked in the code. Not run on the app.</p>
+</article><article class="space-y-4 border-t border-slate-300 pt-8" id="c2" >
+<h2 class="font-serif text-2xl">2. One module for "what the thread above learns"</h2>
+<div class="flex flex-wrap gap-2 text-xs"><span class="border rounded px-2 py-1 bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span><span class="border rounded px-2 py-1 border-slate-300">local SQLite</span></div>
+<ul class="font-mono text-sm text-slate-600"><li>service/src/work/tree.ts (errand result)</li><li>work/errandQuestions.ts (question)</li><li>work/questAnswers.ts (quest answer)</li><li>work/guildmasterReports.ts (global sweep)</li><li>work/failureReports.ts (failure, PR 54)</li><li>work/turns.ts, work/backgroundEnding.ts (triggers)</li></ul>
+<div class="grid md:grid-cols-2 gap-4"><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">Before</div><pre class="mermaid">
+flowchart LR
+ T["tree"] --&gt;|result| P["parent thread"]
+ Q["errandQuestions"] --&gt;|question| P
+ A["questAnswers"] --&gt;|answer| C["channel"]
+ F["failureReports"] --&gt;|failure| P
+ F --&gt;|failure| C
+ G["guildmasterReports"] --&gt;|report| GL["global thread"]
+ F -.-&gt;|"different SQL filters"| A
+ class F,A leak
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">After</div><pre class="mermaid">
+flowchart LR
+ E["result, question, answer, failure, attention"] --&gt; S["Upward report: recipient, right, duplicate, wake"]
+ S --&gt; P["parent, channel or global thread"]
+ class S deep
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div></div>
+<p><b>Problem.</b> Five paths each decide who learns what. Their filters already differ: a quest's failure skips an archived Realm, the answer only looks at the Outpost. Every way of staying silent must remember to call answerRequests (two calls today).</p>
+<p><b>Change.</b> One entry point: a thread and an event. The module picks the recipient, the right to receive, the message and the wake. The fallback chain says clearly whether another one took over (today it is guessed from a screen refresh flag, turns.ts on PR 54).</p>
+<ul class="list-disc pl-5 text-sm"><li>Leverage: one interface for five paths</li><li>One table: event × kind of thread × state</li><li>Duplicates become impossible</li></ul>
+<p class="text-sm text-slate-500">Read in the code, the PR 54 branch included. To do after PRs 53 and 54 merge.</p>
+<p class="text-sm bg-amber-50 border border-amber-200 rounded p-2">Touches decision 0033 (the channel shows requests and answers).</p>
+</article><article class="space-y-4 border-t border-slate-300 pt-8" id="c3" >
+<h2 class="font-serif text-2xl">3. What a turn carries: take, give back and recover in one place</h2>
+<div class="flex flex-wrap gap-2 text-xs"><span class="border rounded px-2 py-1 bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span><span class="border rounded px-2 py-1 border-slate-300">local SQLite</span></div>
+<ul class="font-mono text-sm text-slate-600"><li>work/turnAdmission.ts:134-160</li><li>work/turns.ts:215-222</li><li>work/turnRecovery.ts</li><li>work/companionExchanges.ts:192-198</li><li>work/questAnswerContext.ts</li></ul>
+<div class="grid md:grid-cols-2 gap-4"><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">Before</div><pre class="mermaid">
+flowchart TB
+ AD["admission"] --&gt; M["messages"]
+ AD --&gt; CO["Companion context"]
+ AD --&gt; QA["quest answers"]
+ FA["failure"] --&gt; M
+ FA --&gt; CO
+ FA --&gt; QA
+ RS["restart"] --&gt; QA
+ RS -.-&gt;|"forgotten"| CO
+ class CO leak
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">After</div><pre class="mermaid">
+flowchart TB
+ AD["admission"] --&gt;|take| K["Turn load"]
+ FA["end, failure, stop, restart"] --&gt;|give back| K
+ K --- A1["messages"]
+ K --- A2["Companion context"]
+ K --- A3["quest answers"]
+ class K deep
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div></div>
+<p><b>Problem.</b> Three things travel with a turn, with three different marks. Each way a turn ends picks by hand which to give back. On restart the quest answers are given back but not the Companion context, which stays marked as already shared.</p>
+<p><b>Change.</b> The module takes everything at the start of the turn and applies each item's rule at the end, however the turn ends.</p>
+<ul class="list-disc pl-5 text-sm"><li>Locality: one rule per item</li><li>One table: turn ending × item</li><li>Adding an item means one adapter</li></ul>
+<p class="text-sm text-slate-500">The omission on restart is checked. The actual loss is inferred: the tool's session may already have received the text.</p>
+</article><article class="space-y-4 border-t border-slate-300 pt-8" id="c4" >
+<h2 class="font-serif text-2xl">4. An Outpost's quests, counted in one place</h2>
+<div class="flex flex-wrap gap-2 text-xs"><span class="border rounded px-2 py-1 bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span><span class="border rounded px-2 py-1 border-slate-300">in process</span></div>
+<ul class="font-mono text-sm text-slate-600"><li>app/src/shell/sideMenu.tsx:105-107</li><li>app/src/shell/realmSidebar/outpostTree.tsx:96</li><li>app/src/foundation/outpostFilter.ts</li><li>app/src/shell/outpostRoster.ts, channelPane.tsx, questTree.ts, questRecency.ts</li></ul>
+<div class="grid md:grid-cols-2 gap-4"><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">Before</div><pre class="mermaid">
+flowchart TB
+ L["service list, Rituals included"] --&gt; SM["phone menu: counts everything"]
+ L --&gt; TR["desktop tree: drops Rituals"]
+ L --&gt; CP["channel, recents, columns: hand-written filters"]
+ class SM leak
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">After</div><pre class="mermaid">
+flowchart TB
+ L["service list"] --&gt; R["Register of a place: quests, Rituals, count, dot, name"]
+ R --&gt; SM["phone"]
+ R --&gt; TR["desktop"]
+ class R deep
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div></div>
+<p><b>Problem.</b> The phone menu counts Rituals as quests: one Outpost can show "3 quests" on the phone and list 2 on the desktop. The Outpost filter exists (inOutpostOf) but several files rewrite it.</p>
+<p><b>Change.</b> One module answers, per place (Outpost or Borderlands), with its quests, Rituals, count, state dot and name. outpostRoster.ts, a plain re-export, goes away.</p>
+<ul class="list-disc pl-5 text-sm"><li>Fixes a visible bug</li><li>Locality: a single filter</li><li>The count is tested at last</li></ul>
+<p class="text-sm text-slate-500">Bug checked in the code. Not run on the app.</p>
+</article><article class="space-y-4 border-t border-slate-300 pt-8" id="c5" >
+<h2 class="font-serif text-2xl">5. An errand has one status to show</h2>
+<div class="flex flex-wrap gap-2 text-xs"><span class="border rounded px-2 py-1 bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span><span class="border rounded px-2 py-1 border-slate-300">in process</span></div>
+<ul class="font-mono text-sm text-slate-600"><li>app/src/shell/questListRows.tsx:178 and :259</li><li>service/src/work/missionStates.ts:30-47</li><li>app/src/shell/columns/errandColumnRows.ts</li><li>app/src/conversation/replyLine.tsx</li></ul>
+<div class="grid md:grid-cols-2 gap-4"><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">Before</div><pre class="mermaid">
+flowchart LR
+ S["thread: state AND shownState"] --&gt;|shownState| A["tree, column, phone"]
+ S -.-&gt;|raw state| H["History tab"]
+ class H leak
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">After</div><pre class="mermaid">
+flowchart LR
+ S["thread"] --&gt; R["Errand list: one status, one 'waiting for you'"]
+ R --&gt; A["tree, column, phone, History"]
+ class R deep
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div></div>
+<p><b>Problem.</b> Two fields of the same type: the compiler cannot tell which one is taken. The History tab takes the raw state, while the specification says an errand also shows the state of what works under it. An errand with a failed child shows as Resting there.</p>
+<p><b>Change.</b> Errand lists return rows with a single status (archive rule included). Screens no longer see the raw state.</p>
+<ul class="list-disc pl-5 text-sm"><li>Fixes a visible bug</li><li>Smaller interface: one field</li><li>One fixture checked on every list</li></ul>
+<p class="text-sm text-slate-500">Checked in the code. Not run on the app.</p>
+</article><article class="space-y-4 border-t border-slate-300 pt-8" id="c6" >
+<h2 class="font-serif text-2xl">6. The owner's words, defined once</h2>
+<div class="flex flex-wrap gap-2 text-xs"><span class="border rounded px-2 py-1 bg-emerald-100 text-emerald-800 border-emerald-300">Strong</span><span class="border rounded px-2 py-1 border-slate-300">local SQLite</span></div>
+<ul class="font-mono text-sm text-slate-600"><li>work/mentions.ts:34-37</li><li>work/messageProvenance.ts:25-34</li><li>work/forwarding.ts:25-33</li><li>work/suggestionOutcomes.ts:57-63</li></ul>
+<div class="grid md:grid-cols-2 gap-4"><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">Before</div><pre class="mermaid">
+flowchart TB
+ R1["mentions: 4 conditions"] --&gt; D[("messages")]
+ R2["provenance: the same, copied"] --&gt; D
+ R3["forwarding: without the Ritual condition"] --&gt; D
+ R4["suggestions: only sender = user"] --&gt; D
+ class R3,R4 leak
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">After</div><pre class="mermaid">
+flowchart TB
+ U["permissions, forwarding, open without asking, anchoring"] --&gt; P["Provenance: owner words, last turn"]
+ P --&gt; D[("messages")]
+ class P deep
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div></div>
+<p><b>Problem.</b> This rule decides an authority (forward, open without asking, permissions) and its four copies already differ. An accepted card can thus attach to a message you did not write (a copy from a quest, a suggested message).</p>
+<p><b>Change.</b> One module answers "what are the owner's words in this turn" and "what is the last turn". All copies go away.</p>
+<ul class="list-disc pl-5 text-sm"><li>Locality: the authority rule in one place</li><li>One provenance table, tested once</li></ul>
+<p class="text-sm text-slate-500">Copies and differences checked. The wrong anchoring is inferred, to reproduce.</p>
+<p class="text-sm bg-amber-50 border border-amber-200 rounded p-2">Compatible with decisions 0005 and 0033.</p>
+</article><article class="space-y-4 border-t border-slate-300 pt-8" id="c7" >
+<h2 class="font-serif text-2xl">7. "Ritual quest" is part of a thread's kind</h2>
+<div class="flex flex-wrap gap-2 text-xs"><span class="border rounded px-2 py-1 bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span><span class="border rounded px-2 py-1 border-slate-300">local SQLite</span></div>
+<ul class="font-mono text-sm text-slate-600"><li>service/src/quests/questVisibility.ts</li><li>work/threadKind.ts:203-235</li><li>work/startingContext.ts:125-185</li><li>and 12 other files in work/</li></ul>
+<div class="grid md:grid-cols-2 gap-4"><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">Before</div><pre class="mermaid">
+flowchart TB
+ K["questVisibility: owner, chronicler, companion"]
+ A["15 files in work/"] -.-&gt;|"same subquery, 17 times"| R[("rituals")]
+ class A leak
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">After</div><pre class="mermaid">
+flowchart TB
+ A["work/"] --&gt; K["Quest kind: owner, channel, companion, Ritual"]
+ K --&gt; R[("rituals")]
+ class K deep
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div></div>
+<p><b>Problem.</b> The quest kind module ignores Rituals. The subquery "this mission is a Ritual" is rewritten 17 times, and a thread's flags are computed twice.</p>
+<p><b>Change.</b> The kind carries the Ritual, with its SQL fragments and a single "kind + flags" read of a thread.</p>
+<ul class="list-disc pl-5 text-sm"><li>Leverage: 17 copies removed</li><li>The classification is tested once</li></ul>
+<p class="text-sm text-slate-500">Count checked by search.</p>
+</article><article class="space-y-4 border-t border-slate-300 pt-8" id="c8" >
+<h2 class="font-serif text-2xl">8. Take out of work/ four folders that are already separate</h2>
+<div class="flex flex-wrap gap-2 text-xs"><span class="border rounded px-2 py-1 bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span><span class="border rounded px-2 py-1 border-slate-300">in process</span></div>
+<ul class="font-mono text-sm text-slate-600"><li>command: followUps, recordedWakes, commandOutcomes, commands, backgroundWork</li><li>terminals: terminalHost, terminalSessions, terminals</li><li>accounts: accountKeys, accountsRoot, heldAccountKeys, providerAccount, keyAccounts</li><li>Ritual: ritualRows, ritualSchedule, ritualScope</li></ul>
+<div class="grid md:grid-cols-2 gap-4"><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">Before</div><pre class="mermaid">
+flowchart TB
+ W["work/: 208 flat files"]
+ class W leak
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">After</div><pre class="mermaid">
+flowchart LR
+ W["work/"] --&gt; C["command/"]
+ W --&gt; T["terminals/"]
+ W --&gt; A["accounts/"]
+ W --&gt; R["ritualReads/"]
+ class C,T,A,R deep
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div></div>
+<p><b>Problem.</b> 208 files in one folder: it does not show which interface is being used. The architecture says it stays as is until its seams are settled. These four are: no import goes back up.</p>
+<p><b>Change.</b> One folder and one index.ts per group. The import cycle test keeps the direction.</p>
+<ul class="list-disc pl-5 text-sm"><li>Locality: code can be found</li><li>The direction of imports is checked</li><li>Test gain: small</li></ul>
+<p class="text-sm text-slate-500">Measured by the explorer on the import graph. A large file move: to do when no pull request is open on the service.</p>
+</article><article class="space-y-4 border-t border-slate-300 pt-8" id="c9" >
+<h2 class="font-serif text-2xl">9. Finish moving the owner's actions (rest of the previous 12)</h2>
+<div class="flex flex-wrap gap-2 text-xs"><span class="border rounded px-2 py-1 bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span><span class="border rounded px-2 py-1 border-slate-300">in process</span></div>
+<ul class="font-mono text-sm text-slate-600"><li>app/src/foundation/ownerAction.ts, useOwnerAction.ts</li><li>app/src/lore/loreEntryRow.tsx, loreChanges.tsx, loreHistory.tsx, journal.tsx</li></ul>
+<div class="grid md:grid-cols-2 gap-4"><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">Before</div><pre class="mermaid">
+flowchart TB
+ V["5 users of the module"] --&gt; M["useOwnerAction"]
+ X["73 hand-written error states, 105 messageOf calls"] -.-&gt;|beside| S["service"]
+ M --&gt; S
+ class X leak
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">After</div><pre class="mermaid">
+flowchart TB
+ X["screens, lore first"] --&gt; M["useOwnerAction: pending, error, double press, stale answer"]
+ M --&gt; S["service"]
+ class M deep
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div></div>
+<p><b>Problem.</b> The module exists but 5 places use it. In lore, Pin, Restore and Delete have no guard against a double press.</p>
+<p><b>Change.</b> Migrate folder by folder, starting with lore.</p>
+<ul class="list-disc pl-5 text-sm"><li>Leverage: the module's tests cover the screens</li><li>Less state in components</li></ul>
+<p class="text-sm text-slate-500">Counts made by the explorer.</p>
+</article><article class="space-y-4 border-t border-slate-300 pt-8" id="c10" >
+<h2 class="font-serif text-2xl">10. The per-Outpost memory is a state machine hidden in a hook</h2>
+<div class="flex flex-wrap gap-2 text-xs"><span class="border rounded px-2 py-1 bg-amber-100 text-amber-800 border-amber-300">Worth exploring</span><span class="border rounded px-2 py-1 border-slate-300">local storage + fake</span></div>
+<ul class="font-mono text-sm text-slate-600"><li>app/src/shell/columns/useColumnMemory.ts</li><li>shell/columns/columnMemory.ts:151-165</li><li>conversation/questTabMemory.ts</li></ul>
+<div class="grid md:grid-cols-2 gap-4"><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">Before</div><pre class="mermaid">
+flowchart TB
+ H["hook: 10 refs, 4 effects, writes during render"] --&gt; S[("memory")]
+ N["tab names copied by hand"] -.-&gt; S
+ class H,N leak
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div><div class="rounded-lg border border-slate-200 bg-white p-4"><div class="text-xs uppercase tracking-wider text-slate-500 mb-2">After</div><pre class="mermaid">
+flowchart TB
+ H["hook: applies"] --&gt; R["Reducer: event, next state, what to save"]
+ R --&gt; S[("memory")]
+ class R deep
+ classDef leak stroke:#dc2626,stroke-width:3px;
+ classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+</pre></div></div>
+<p><b>Problem.</b> The logic is in the hook, against the convention that logic lives in a tested .ts file. A new tab forgotten in the copied list would not be restored.</p>
+<p><b>Change.</b> A pure reducer and a single list of tabs that the types derive from.</p>
+<ul class="list-disc pl-5 text-sm"><li>Transition tables tested without rendering</li><li>Locality: the tabs in one place</li></ul>
+<p class="text-sm text-slate-500">Read by the explorer.</p>
+</article></section>
+<section class="space-y-3 border-t border-slate-300 pt-8"><h2 class="font-serif text-2xl">Also noted</h2>
+<table class="w-full text-sm border-collapse"><tr class="border-b border-slate-200 align-top"><td class="py-2 pr-3 font-semibold">Column header buttons</td><td class="py-2 pr-3">questColumn.tsx and errandColumn.tsx have the same block, one word apart (checked). A ColumnButtons(kind).</td><td class="py-2 whitespace-nowrap">Worth exploring</td></tr><tr class="border-b border-slate-200 align-top"><td class="py-2 pr-3 font-semibold">Global thread with no screen</td><td class="py-2 pr-3">Since the global screen went away, this thread still exists on older installs: other threads are invited to write to it and its requests do not reach the Inbox. Removing it changes behaviour: it needs your agreement.</td><td class="py-2 whitespace-nowrap">Your choice</td></tr><tr class="border-b border-slate-200 align-top"><td class="py-2 pr-3 font-semibold">Navigation verbs (rest of 13)</td><td class="py-2 pr-3">onOpenMission is passed through 42 files, onOpenThread through 29. appScreen and narrowShell compose "aim then navigate" by hand.</td><td class="py-2 whitespace-nowrap">Worth exploring</td></tr><tr class="border-b border-slate-200 align-top"><td class="py-2 pr-3 font-semibold">The "host only / device only" rule</td><td class="py-2 pr-3">Written twice with the same messages: remote/frames.ts and work/requestAuthority.ts.</td><td class="py-2 whitespace-nowrap">Worth exploring</td></tr><tr class="border-b border-slate-200 align-top"><td class="py-2 pr-3 font-semibold">Desktop imports the app by relative path (rest of 15)</td><td class="py-2 pr-3">Never done. First find out whether the build needs it (decisions 0004 and 0018).</td><td class="py-2 whitespace-nowrap">Speculative</td></tr><tr class="border-b border-slate-200 align-top"><td class="py-2 pr-3 font-semibold">questPanel.tsx</td><td class="py-2 pr-3">512 lines, the hard limit. The next change has to split it.</td><td class="py-2 whitespace-nowrap">Project rule</td></tr></table></section>
+<section class="space-y-2 border-t border-slate-300 pt-8"><h2 class="font-serif text-2xl">To reproduce before fixing</h2>
+<ul class="list-disc pl-5 text-sm"><li>Phone: changing thread might blank the screen for a moment (useServiceQuery hides the previous answer, conversation.tsx says it keeps it).</li><li>Channel without an answer: if the quest ends its turn while an errand is working, and the errand is then stopped or archived, nothing calls answerRequests again.</li><li>PR 54, checked since: the failing background wake was reproduced and fixed (commit e289d35). The double failure report is not one: they are two different conversations.</li></ul></section>
+<section class="rounded-xl bg-slate-900 text-white p-8 space-y-3"><h2 class="font-serif text-2xl">Where to start</h2>
+<p><a class="underline" href="#c1">The conversation on screen</a>: a bug seen every day, small, with no conflict with PRs 53 and 54 or with the running P5 batch.</p>
+<p>Then the other bugs (candidates 4, 5, 3, 6). Candidate 2 after PRs 53 and 54 merge. Candidate 8 last, when no pull request is open on the service.</p></section>
+</main></body></html>

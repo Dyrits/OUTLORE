@@ -4,6 +4,7 @@ import type { FrameRoles } from "../../foundation/frameRoles";
 import { makeThemedStyles } from "../../foundation/theme";
 import { webStyleOf } from "../../foundation/webStyle";
 import { PaneNotches } from "../paneStrip";
+import { ShownScope } from "../shownScope";
 import { columnFrameIdOf } from "./columnFocus";
 import type { ColumnNotches } from "./columnNotches";
 import type { ColumnKind, PlannedColumn } from "./columnPlan";
@@ -69,7 +70,7 @@ export function ColumnSlot({ children, frame, gap, isLastShown, kind, notches, p
         ]}
         tabIndex={-1}
       >
-        {children}
+        <ShownScope isShown={planned !== undefined}>{children}</ShownScope>
       </View>
       {/* The right notches stand flush on the column's own edge: the row's gap sits outside the slot, so they take none. */}
       {notches.right.length > 0 && <PaneNotches parts={notches.right} side="right" />}

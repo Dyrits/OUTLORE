@@ -27,6 +27,7 @@ import { QueuedMessageTray } from "./queuedMessageTray";
 import { RepliesProvider } from "./replies";
 import { findNewlyAnchoredQuest } from "./replyLineLabels";
 import { useChannelBudgets } from "./useChannelBudgets";
+import { useShownThreadsRead } from "./useShownThreadsRead";
 import { useThreadConversation } from "./useThreadConversation";
 
 /** The loaded Chronicle or outpost-channel chat: its header, notices, feed, and composer. */
@@ -79,6 +80,9 @@ export function ChroniclerChat({
     missionId: place.missionId,
     threadId: null,
   });
+  // The channel's conversation is read once it is what the pane shows (CHG-0569), not behind another of its tabs.
+  const isConversationShown = detail !== null && alternateBody === undefined && companions?.isSelected !== true;
+  useShownThreadsRead(client, [place.threadId], isConversationShown, detail);
   const activeRealmId = detail?.mission.realmId ?? realms.activeRealmId;
   const { data: channelRequestsView, error: channelRequestsError } = useServiceQuery(
     client,
