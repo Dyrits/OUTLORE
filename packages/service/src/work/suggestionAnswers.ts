@@ -5,19 +5,33 @@ import { invalid, notFound } from "../core/index.ts";
 import { readChannelRealm } from "../quests/index.ts";
 import { setCardBackups } from "./backups.ts";
 import { forwardMessageToQuest } from "./forwarding.ts";
-import { insertSuggestedMessage } from "./messageProvenance.ts";
+import { insertSuggestedMessage, latestTurnOf, readOwnerMessages } from "./messageProvenance.ts";
 import { openMission, type Resolution } from "./suggestionOutcomes.ts";
 import { openAside } from "./tree.ts";
 
 // Carrying out the owner's answer to an off-topic suggestion (thread-tree): continue in a quest, keep as an aside, or open a new quest.
 
-/** The message a quest the Chronicler proposed hangs from: its proposal. */
+/** The message a quest the Chronicler proposed hangs from: its proposal, which a channel's card does not have. */
 const readProposalAnchorId = Effect.fnUntraced(function* (suggestion: Suggestion) {
-  if (!suggestion.isFromGuildmaster) return null;
   const sql = yield* SqlClient.SqlClient;
   const [proposal] = yield* sql<{ messageId: string | null }>`
     SELECT proposal_message_id AS messageId FROM suggestions WHERE id = ${suggestion.id}`;
   return proposal?.messageId ?? null;
+});
+
+/**
+ * The message a quest opened from a channel's card hangs from: the owner's message the asking turn read, unless it
+ * already holds a quest. The card waits inside its turn's call, so the thread's latest turn is the one that asked.
+ */
+const readChannelAnchorId = Effect.fnUntraced(function* (threadId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const [turn] = yield* sql<{ id: string | null }>`SELECT ${latestTurnOf(sql, threadId)} AS id`;
+  if (turn?.id == null) return null;
+  const read = yield* readOwnerMessages(threadId, turn.id);
+  const messageId = read.at(-1)?.id;
+  if (messageId === undefined) return null;
+  const held = yield* sql`SELECT id FROM threads WHERE anchor_message_id = ${messageId}`;
+  return held.length === 0 ? messageId : null;
 });
 
 /** Carries out the owner's choice in the answer's transaction; the request's new home is then woken. */
@@ -91,7 +105,11 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
         outpostId !== undefined ? null : chosen.outpostPath === undefined ? suggestion.outpostPath : chosen.outpostPath;
       if (chosenPath !== null && (yield* sql`SELECT id FROM workspaces WHERE path = ${chosenPath}`).length === 0)
         return yield* invalid("No outpost is tied to that folder.");
-      const anchorId = yield* readProposalAnchorId(suggestion);
+      const anchorId = !suggestion.isFromGuildmaster
+        ? null
+        : isChannel
+          ? yield* readChannelAnchorId(suggestion.threadId)
+          : yield* readProposalAnchorId(suggestion);
       // Left out, the harness and account are the suggesting thread's, as Open as new mission prefills them.
       return yield* openMission({
         anchor: anchorId === null ? null : { isMovedToChannel: isChannel, messageId: anchorId },
