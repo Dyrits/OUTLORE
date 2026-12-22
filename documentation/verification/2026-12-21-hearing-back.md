@@ -44,4 +44,8 @@ Run a quest from a channel on a live app and watch what the assistant writes whe
 - Both mutations ran in a separate worktree of the end state.
 - Reproduced: the two test files passed (11 tests), then the whole suite in a separate run passed (677 files, 5,531 tests, 64 skipped). `bunx tsc --noEmit` passes in `apps/app` and `packages/service`; `npx biome check` reports only findings in files this work does not touch.
 - C8 marks the message as suggested with a database trigger; no test drives a real failed turn and Retry in a channel.
-- Open for the owner: the failure report still carries the harness's own reason text into the thread above.
+- The failure report carried the harness's own reason text into the thread above. The owner chose to remove it (2026-12-22):
+
+| # | Claim | Check | Verdict |
+| --- | --- | --- | --- |
+| C10 | A failure report holds none of the failure's own text, for an errand or a quest; this replaces "with the reason" in C1 | `failureReports.test.ts` (run against the previous commit's service code, it failed) | proven |

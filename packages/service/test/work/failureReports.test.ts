@@ -36,7 +36,7 @@ const hasFailed = (threadId: string) => (detail: MissionDetail) =>
   detail.threads.some((thread) => thread.id === threadId && thread.state === "Failed");
 
 describe("telling the thread above of a failure", () => {
-  it.live("tells an errand's quest why it failed, and the quest takes a turn on it", () =>
+  it.live("tells an errand's quest it failed, without the failure's text, and the quest takes a turn on it", () =>
     Effect.gen(function* () {
       const started = yield* startMission({ text: "Plan the work" });
       yield* settle(started.missionId, (detail) => detail.thread.state === "Resting");
@@ -48,7 +48,8 @@ describe("telling the thread above of a failure", () => {
       );
       const [report, ...others] = threadMessages(quest);
       expect(others).toEqual([]);
-      expect(report?.text).toContain(`(id ${errand.threadId}) failed and sends no result. Reason: boom`);
+      expect(report?.text).toContain(`(id ${errand.threadId}) failed and sends no result.`);
+      expect(report?.text).not.toContain("boom");
     }).pipe(Effect.provide(live())),
   );
 
@@ -74,7 +75,8 @@ describe("telling the thread above of a failure", () => {
       yield* Effect.sleep("200 millis");
       const [report, ...others] = threadMessages(detail);
       expect(others).toEqual([]);
-      expect(report?.text).toContain(`(id ${started.missionId}) failed. Reason: boom`);
+      expect(report?.text).toContain(`(id ${started.missionId}) failed.`);
+      expect(report?.text).not.toContain("boom");
       expect(report?.fromMissionId).toBe(started.missionId);
       expect(agentMessages(yield* read(channel.missionId))).toHaveLength(1);
     }).pipe(Effect.provide(live())),
