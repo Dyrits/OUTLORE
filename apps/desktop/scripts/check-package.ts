@@ -1,4 +1,5 @@
-// Exercises a packaged desktop app on isolated data: bun apps/desktop/scripts/check-package.ts /path/to/Outlore.app.
+// Exercises a packaged desktop app on isolated data: bun apps/desktop/scripts/check-package.ts <app>, where <app> is
+// Outlore.app on macOS and the installed executable on Windows and Linux.
 import { spawn, spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -123,8 +124,10 @@ const check = async () => {
       const active = await readFile(join(folder, "profile", "DevToolsActivePort"), "utf8").catch(() => null);
       const port = active?.split("\n")[0];
       if (port !== undefined && /^\d+$/.test(port)) {
-        const response = await fetch(`http://127.0.0.1:${port}/json/list`).catch(() => null);
-        const pages: unknown = response?.ok ? await response.json() : null;
+        // An app stopped on an error dialog takes the connection and never answers, so the ask gives up.
+        const pages: unknown = await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(2000) })
+          .then((response) => (response.ok ? response.json() : null))
+          .catch(() => null);
         if (Array.isArray(pages)) {
           for (const page of pages) {
             if (!isRecord(page) || page.url !== "outlore-app://app/" || typeof page.webSocketDebuggerUrl !== "string")
@@ -148,7 +151,8 @@ const check = async () => {
       await exited;
       clearTimeout(timeout);
     }
-    await rm(folder, { force: true, recursive: true });
+    // Windows holds the app's files a moment after it exits.
+    await rm(folder, { force: true, maxRetries: 10, recursive: true, retryDelay: 500 });
   }
 };
 
