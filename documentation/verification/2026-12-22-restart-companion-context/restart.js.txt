@@ -61,11 +61,11 @@ const stop = () => new Promise((resolve) => { service.on("exit", resolve); servi
   const shared = (await messages()).find((message) => message.id === asked.id).companionFrameContext;
   if (shared !== "Shared") throw new Error(`The answer was not shared: ${shared}.`);
   await send("wait 30000");
-  // A turn takes its messages and the shared context in one transaction, so a delivered message says it has both.
-  await until("a turn to take the message", async () =>
-    (await messages()).some((message) => message.text === "wait 30000" && message.isDelivered),
-  );
-  console.log("before the restart, the thread is:", (await read()).thread.state);
+  // A turn takes its messages and the shared context in one transaction; `turnHarness` is null once no turn runs.
+  await until("the turn that took the message to be running", async () => {
+    const view = await read();
+    return view.thread.turnHarness !== null && view.messages.some((message) => message.text === "wait 30000" && message.isDelivered);
+  });
   await stop();
   call = await serve();
   const before = new Set((await messages()).map((message) => message.id));
