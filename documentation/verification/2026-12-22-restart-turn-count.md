@@ -13,6 +13,7 @@
 | C1 | The host's update view carries the number of running turns, armed or not | diff | proven |
 | C2 | The words say none, one, or several turns, and keep the earlier sentence without a count | backlog item 5 | proven |
 | C3 | The update question asks the connected host once and shows its count; a host that fails or tells none leaves the plain words | diff | proven |
+| C6 | A host that cannot count the running turns still says where the update stands, without the count | review of pull request 57 | proven |
 | C4 | The window's own screens give the question the link to the host | `App.tsx` | unproven |
 | C5 | On a packaged desktop app the question reads right before a real restart | backlog item 5 | awaiting human judgment |
 
@@ -28,6 +29,8 @@ Each was shown able to fail, in a separate worktree:
 | C2 | the words ignore the count | 3 tests across the two app files |
 | C3 | the host never asked | both tests that expect a count |
 | C3 | the question keeps fixed words | "carries the count of the turns its restart stops" |
+
+C6 was added after the review: its test in `hostUpdate.test.ts` renames the turns table, and before the change the request failed with `no such table: turns`. Afterwards the `update/` and `remote/` tests (148), the three app tests and the service typecheck passed, again from a cleared environment; the whole suite was not run again.
 
 C4 was read in the diff: `App.tsx` provides `ConnectedClientContext` around the connected window, which holds the top bar, the banner and Settings. The screen that waits for a host does not, and shows the plain words.
 
