@@ -24,9 +24,9 @@ import { LoreScreen } from "../lore/lore";
 import { OutpostPanel } from "../quests/questPanel";
 import { ChannelHistory } from "./channelHistory";
 import { ChannelQuests } from "./channelQuests";
+import type { ChannelTab } from "./channelTabs";
 
-/** The tabs of a channel's pane. */
-export type ChannelTab = "Missives" | "Quests" | "Outpost" | "Rituals" | "History" | "Companions";
+export type { ChannelTab } from "./channelTabs";
 
 /** The tabs a channel's pane offers: the wide window's channel column has no Quests tab (realm-workspaces, task 09). */
 export const channelTabNamesOf = ({

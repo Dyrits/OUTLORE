@@ -1,7 +1,10 @@
 import { type MutableRefObject, useSyncExternalStore } from "react";
 
-/** The tabs of a thread's pane. */
-export type PaneTabName = "Missives" | "Errands" | "Quest" | "Ritual" | "Errand" | "Companions";
+/** The tabs of a thread's pane: the one list, which the type derives from and a saved tab is checked against. */
+export const paneTabNames = ["Missives", "Errands", "Quest", "Ritual", "Errand", "Companions"] as const;
+
+/** One tab of a thread's pane. */
+export type PaneTabName = (typeof paneTabNames)[number];
 
 /**
  * The tab a quest's pane last showed, kept by the screen: panes remount for each quest, so the quest opened next starts

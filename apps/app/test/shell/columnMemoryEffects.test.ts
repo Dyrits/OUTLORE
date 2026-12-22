@@ -2,7 +2,7 @@ import { MissionId, type MissionSummary, ThreadId, type ThreadSummary } from "@o
 import { act, createElement, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ColumnMemoryInput } from "../../src/shell/columns/columnMemoryInput";
-import { type ColumnState, initialColumnState } from "../../src/shell/columns/columnState";
+import { type ColumnState, foldedColumn, initialColumnState } from "../../src/shell/columns/columnState";
 import { useColumnMemory } from "../../src/shell/columns/useColumnMemory";
 import type { ChannelRequest } from "../../src/shell/location";
 import {
@@ -54,12 +54,19 @@ const closedWindow: Window = {
 const noThreads: ReadonlyArray<ThreadSummary> = [];
 
 /** What the probe reports back: the columns' state, and the quests and errands the memory asked to open. */
-type Seen = { columns: ColumnState; errands: Array<ThreadId | null>; opened: MissionId[] };
+type Seen = {
+  columns: ColumnState;
+  errands: Array<ThreadId | null>;
+  /** Folds the quest column, as the owner does. */
+  foldQuest: () => void;
+  opened: MissionId[];
+};
 
 function MemoryProbe({ seen, window }: { seen: Seen; window: Window }) {
   const [columns, setColumns] = useState(initialColumnState);
   const [, setQuestListShown] = useState(false);
   seen.columns = columns;
+  seen.foldQuest = () => setColumns((state) => foldedColumn(state, "quest"));
   const input: ColumnMemoryInput = {
     channelRequest: window.channelRequest,
     columns,
@@ -100,7 +107,7 @@ describe("the columns' memory across a restart and an opening", () => {
 
   const mount = () => {
     Object.defineProperty(globalThis, "localStorage", { configurable: true, value: createMemoryViewStorage() });
-    const seen: Seen = { columns: initialColumnState, errands: [], opened: [] };
+    const seen: Seen = { columns: initialColumnState, errands: [], foldQuest: () => {}, opened: [] };
     const root = createStandInRoot();
     const show = async (window: Window) => {
       root.render(createElement(MemoryProbe, { seen, window }));
@@ -179,6 +186,17 @@ describe("the columns' memory across a restart and an opening", () => {
     expect(seen.columns.isErrandPanelOpen).toBe(false);
     await show({ ...inErrand, errandOpenCount: 1 });
     expect(seen.columns.isErrandPanelOpen).toBe(true);
+    root.unmount();
+  });
+
+  it("leaves a folded quest column folded when the window opens nothing new", async () => {
+    const { root, seen, show } = mount();
+    await show(closedWindow);
+    const inErrand = { ...closedWindow, errandOpenCount: 1, missionId: calm, openCount: 1, openThread: errandOne };
+    await show(inErrand);
+    await act(async () => seen.foldQuest());
+    await show({ ...inErrand, openThread: null });
+    expect(seen.columns.foldedColumns).toContain("quest");
     root.unmount();
   });
 

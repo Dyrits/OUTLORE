@@ -1,16 +1,15 @@
-import type { MissionId, ThreadId } from "@outlore/contracts";
+import type { MissionId } from "@outlore/contracts";
 import { type RefObject, useEffect, useRef } from "react";
 import { restoredErrandOf } from "../errandMemory";
-import type { OutpostView } from "../outpostViews";
 import type { ColumnMemoryInput } from "./columnMemoryInput";
+import { errandReopened, type OutpostMemory } from "./outpostMemory";
 
 // The quest's own read carries its errands, so the restore waits for it; a closed errand panel stays closed.
 /** Opens a quest the owner chose on the errand left open in it on this device. */
 export function useRestoredErrand(
   { missionId, onOpenThread, openCount, openThread, quest }: ColumnMemoryInput,
-  viewRef: RefObject<OutpostView>,
-  /** Told which errand the memory itself opens, so that the opening unfolds nothing. */
-  restoringErrand: RefObject<ThreadId | null>,
+  /** Holds the place's view, and is told which errand the memory itself opens. */
+  memory: RefObject<OutpostMemory>,
 ): void {
   const { detail, threads } = quest;
   const restoredAt = useRef<{ missionId: MissionId | null; openCount: number } | null>(null);
@@ -24,10 +23,10 @@ export function useRestoredErrand(
     if (settled !== null && settled.missionId === missionId && settled.openCount === openCount) return;
     if (detail === null) return;
     restoredAt.current = { missionId, openCount };
-    const errand = restoredErrandOf(viewRef.current, missionId, threads);
+    const errand = restoredErrandOf(memory.current.view, missionId, threads);
     if (errand !== null) {
-      restoringErrand.current = errand;
+      memory.current = errandReopened(memory.current, errand);
       onOpenThread(errand);
     }
-  }, [detail, missionId, onOpenThread, openCount, openThread, restoringErrand, threads, viewRef]);
+  }, [detail, memory, missionId, onOpenThread, openCount, openThread, threads]);
 }
