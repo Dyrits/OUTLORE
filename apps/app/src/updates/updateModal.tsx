@@ -7,8 +7,8 @@ import {
   downloadSizeOf,
   installAllowanceText,
   newerLookTextOf,
-  restartWarningOf,
 } from "../foundation/updateText";
+import { RestartWarning } from "./restartWarning";
 import { useUpdateModalStyles } from "./updateModalStyles";
 
 /** An update the owner is asked about: one that is downloaded, or, on the phone's mobile data, one that waits. */
@@ -81,7 +81,7 @@ export function UpdateModal({
     return {
       action: install,
       actionLabel: "Restart and update",
-      body: restartWarningOf(version),
+      body: <RestartWarning version={version} />,
       busyLabel: "Restarting…",
       title: `Update to ${version}?`,
     };

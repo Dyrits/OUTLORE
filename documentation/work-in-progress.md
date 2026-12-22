@@ -1,5 +1,12 @@
 # Work in progress
 
+## The update question counts the turns it stops (0.4.2-Experimental) · 2026-12-22 · Built and tested; not seen on a packaged app
+
+CHG-1041 on `iterate/restart-turn-count`, stacked on CHG-1040 ([proof](verification/2026-12-22-restart-turn-count.md), overall not proven).
+For the owner:
+
+1. At the next real update, open Restart and update while a turn runs and read the count.
+
 ## The model lists are read ahead (0.4.2-Experimental) · 2026-12-22 · Built and tested; not timed with real harnesses
 
 CHG-1040 on `iterate/models-read-ahead`, stacked on CHG-1039: the service reads the model lists when it starts and answers a kept list at once ([proof](verification/2026-12-22-models-read-ahead.md), overall not proven).

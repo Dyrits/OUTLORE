@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
 import { fakeHarnessLayer, serviceLayer } from "../../src/index.ts";
 import { advance, ask, endTurn, fakeUpdater, host, startRunningTurn } from "../fixtures/hostUpdate.ts";
 import { temporary } from "../fixtures/service.ts";
@@ -17,6 +18,7 @@ describe("updating the host from a paired device", () => {
       const read = yield* ask("ReadHostUpdate").pipe(Effect.provide(host(fake.layer)));
       expect(read).toEqual({
         release: "0.1.9-Prototype",
+        runningTurnCount: 0,
         status: { _tag: "Unsupported", reason: "Updates apply to the installed app." },
       });
       const updated = yield* ask("UpdateHost").pipe(Effect.provide(host(fake.layer)));
@@ -36,6 +38,33 @@ describe("updating the host from a paired device", () => {
       });
       const read = yield* ask("ReadHostUpdate").pipe(Effect.provide(layer));
       expect(read).toMatchObject({ release: "development", status: { _tag: "Unsupported" } });
+    }),
+  );
+
+  it.effect("says how many turns are running, whether or not an update waits on them", () =>
+    Effect.gen(function* () {
+      const fake = fakeUpdater({ _tag: "Ready", version: "0.1.10-Prototype" }, { _tag: "Idle", note: null });
+      yield* Effect.gen(function* () {
+        yield* startRunningTurn("turn-a");
+        yield* startRunningTurn("turn-b");
+        expect(yield* ask("ReadHostUpdate")).toMatchObject({ runningTurnCount: 2, status: { _tag: "Ready" } });
+        yield* endTurn("turn-a");
+        expect(yield* ask("ReadHostUpdate")).toMatchObject({ runningTurnCount: 1 });
+      }).pipe(Effect.provide(host(fake.layer)));
+    }),
+  );
+
+  it.effect("still says where the update stands when it cannot count the running turns", () =>
+    Effect.gen(function* () {
+      const fake = fakeUpdater({ _tag: "Idle", note: null }, { _tag: "Ready", version: "0.1.10-Prototype" });
+      yield* Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql`ALTER TABLE turns RENAME TO turns_away`;
+        const read = yield* ask("ReadHostUpdate").pipe(
+          Effect.ensuring(Effect.orDie(sql`ALTER TABLE turns_away RENAME TO turns`)),
+        );
+        expect(read).toEqual({ release: "0.1.9-Prototype", status: { _tag: "Idle", note: null } });
+      }).pipe(Effect.provide(host(fake.layer)));
     }),
   );
 

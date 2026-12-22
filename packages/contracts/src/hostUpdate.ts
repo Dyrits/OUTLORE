@@ -56,6 +56,10 @@ export const HostUpdateStatus = Schema.Union([
 ]);
 export type HostUpdateStatus = typeof HostUpdateStatus.Type;
 
-/** The host's release and where updating it stands. */
-export const HostUpdate = Schema.Struct({ release: Schema.String, status: HostUpdateStatus });
+/** The host's release, where updating it stands, and the turns a restart would stop now; a host from before tells no count. */
+export const HostUpdate = Schema.Struct({
+  release: Schema.String,
+  runningTurnCount: Schema.optionalKey(Schema.Number),
+  status: HostUpdateStatus,
+});
 export type HostUpdate = typeof HostUpdate.Type;

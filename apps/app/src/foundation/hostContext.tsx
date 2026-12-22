@@ -1,5 +1,6 @@
 import type { HostId, KnownHost } from "@outlore/contracts";
 import { createContext, useContext } from "react";
+import type { ServiceClient } from "./client";
 
 /** The computer whose Outlore the window shows: this one, or a paired host's (device-pairing). */
 type ActiveHost = {
@@ -15,6 +16,9 @@ export const useActiveHost = () => useContext(ActiveHostContext);
 
 /** Whether the window shows a paired host's Outlore and not its own computer's. */
 export const useIsRemoteHost = () => useContext(ActiveHostContext).hostId !== null;
+
+/** The link to the host the window shows, for what is asked from deep in the window; null until one is up. */
+export const ConnectedClientContext = createContext<ServiceClient | null>(null);
 
 /** What the top bar's host menu and Workshop Hosts card need to list, switch, add, and remove hosts. */
 export type HostMenuProps = {

@@ -58,7 +58,7 @@ const countRunningTurns = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const rows = yield* sql<{ total: number }>`SELECT COUNT(*) AS total FROM turns WHERE status = 'running'`;
   return rows[0]?.total ?? 0;
-}).pipe(Effect.orDie);
+});
 
 const make = Effect.gen(function* () {
   const updater = yield* HostUpdater;
@@ -66,29 +66,31 @@ const make = Effect.gen(function* () {
   const scope = yield* Effect.scope;
   const progress = yield* Ref.make(initial);
 
-  const read = Effect.gen(function* () {
+  const statusOf = Effect.fnUntraced(function* (counted: number | null) {
     const current = yield* Ref.get(progress);
     const status = yield* updater.state;
-    if (current.isInstalling && status._tag !== "Failed") {
-      return { release, status: { _tag: "Installing", version: current.installingVersion } } satisfies HostUpdateView;
-    }
+    if (current.isInstalling && status._tag !== "Failed")
+      return { _tag: "Installing", version: current.installingVersion } as const;
     // A download that already waits is not announced as installing while a newer one is still being looked for.
-    if ((status._tag === "Idle" || status._tag === "Ready") && current.isChecking)
-      return { release, status: { _tag: "Checking" } } satisfies HostUpdateView;
-    if ((status._tag === "Idle" || status._tag === "Ready") && !current.isArmed && current.failure !== null) {
-      return { release, status: { _tag: "Failed", message: current.failure } } satisfies HostUpdateView;
-    }
+    if ((status._tag === "Idle" || status._tag === "Ready") && current.isChecking) return { _tag: "Checking" } as const;
+    if ((status._tag === "Idle" || status._tag === "Ready") && !current.isArmed && current.failure !== null)
+      return { _tag: "Failed", message: current.failure } as const;
     if (status._tag === "Ready" && current.isArmed) {
-      const runningCount = yield* countRunningTurns;
-      return {
-        release,
-        status:
-          runningCount === 0 || current.isForced
-            ? { _tag: "Installing", version: status.version }
-            : { _tag: "WaitingForTurns", runningCount, version: status.version },
-      } satisfies HostUpdateView;
+      // Only an armed update that waits cannot answer without the count.
+      const runningCount = current.isForced ? 0 : (counted ?? (yield* countRunningTurns.pipe(Effect.orDie)));
+      return runningCount === 0
+        ? ({ _tag: "Installing", version: status.version } as const)
+        : ({ _tag: "WaitingForTurns", runningCount, version: status.version } as const);
     }
-    return { release, status } satisfies HostUpdateView;
+    return status;
+  });
+
+  const read = Effect.gen(function* () {
+    // The count only words a question: a host that cannot read it still says where the update stands, and still
+    // acknowledges an update it armed.
+    const counted = yield* countRunningTurns.pipe(Effect.orElseSucceed(() => null));
+    const status = yield* statusOf(counted);
+    return { release, ...(counted === null ? {} : { runningTurnCount: counted }), status } satisfies HostUpdateView;
   });
 
   const stop = (failure: string | null) =>

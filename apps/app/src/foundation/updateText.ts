@@ -43,9 +43,16 @@ export const statusTextOf = (state: UpdateState): string => {
 /** Whether Check now does anything: checking is on and nothing is under way. */
 export const canCheckNow = (state: UpdateState): boolean => state.isEnabled && canLookPast(state.status);
 
+/** What a restart does to the turns: how many stop when the host has said, and that any running one does otherwise. */
+const stoppedTurnsOf = (count: number | null): string => {
+  if (count === null) return "Turns still running stop when it quits.";
+  if (count === 0) return "No turn is running now.";
+  return count === 1 ? "1 running turn stops when it quits." : `${count} running turns stop when it quits.`;
+};
+
 /** What the confirmation before restarting says, so the owner knows what the restart costs. */
-export const restartWarningOf = (version: string): string =>
-  `Outlore quits and starts again as ${version}. Turns still running stop when it quits. A release can make what an earlier one saved unreadable, so read the notes above first.`;
+export const restartWarningOf = (version: string, runningTurnCount: number | null): string =>
+  `Outlore quits and starts again as ${version}. ${stoppedTurnsOf(runningTurnCount)} A release can make what an earlier one saved unreadable, so read the notes above first.`;
 
 /** How big a download is, in words: whole megabytes, since the phone's data plan is counted that way. */
 export const downloadSizeOf = (bytes: number): string => {
