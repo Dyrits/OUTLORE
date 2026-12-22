@@ -4,7 +4,7 @@ import { Changes } from "../core/index.ts";
 import { isNotBeingDeletedOf, readChroniclerPlace } from "../quests/index.ts";
 import { Commands } from "./commands.ts";
 import { changed, unchanged } from "./followUps.ts";
-import { clip } from "./guildmasterText.ts";
+import { clip, failedQuestTextOf } from "./guildmasterText.ts";
 import { readMissionSummaryMap } from "./matching.ts";
 import { insertMessage } from "./messaging.ts";
 import { isFailedOf } from "./threadStatus.ts";
@@ -26,7 +26,7 @@ const reportOf = (summary: { readonly prompt: string | null; readonly state: str
 const reportTextOf = (title: string, id: string, report: "Attention" | "Failed" | "Reported", detail: string) =>
   ({
     Attention: `Quest "${title}" (id ${id}) needs the owner: a thread there waits on a question or a decision. Tell the owner in a sentence, and that they answer it in that quest.${detail}`,
-    Failed: `Quest "${title}" (id ${id}) failed.${detail} Tell the owner in a sentence.`,
+    Failed: failedQuestTextOf(title, id, detail),
     Reported: `Quest "${title}" (id ${id}) reported its result.${detail} Tell the owner in a sentence; do not repeat it all.`,
   })[report];
 

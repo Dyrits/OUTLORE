@@ -157,3 +157,13 @@ export const entryOf = (entries: ReadonlyArray<LoreHistoryEntry>, kind: LoreHist
 
 /** A codex BackupCompanion as the tests script it. */
 export const codexBackup: BackupCompanion = { accountId: null, effort: "default", harness: "codex", model: "gpt-5" };
+
+/**
+ * Switches off the answers of every quest made from here on, so no channel takes a turn of its own: for a test that
+ * counts harness processes or turns. Switching them off quest by quest would race the first turn's end.
+ */
+export const muteQuestAnswers = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`CREATE TRIGGER mute_quest_answers AFTER INSERT ON missions
+    BEGIN UPDATE missions SET is_answering_channel = 0 WHERE id = NEW.id; END`;
+});

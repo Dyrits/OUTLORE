@@ -6,7 +6,7 @@ import { SqlClient } from "effect/sql";
 import { markPrompted } from "../../src/work/activities.ts";
 import { unaskedToolNamesOf } from "../../src/work/threadToolAccess.ts";
 import { withClaude, withoutNote } from "../fixtures/claude.ts";
-import { call, read, sendTo, settle, startMission } from "../fixtures/service.ts";
+import { call, muteQuestAnswers, read, sendTo, settle, startMission } from "../fixtures/service.ts";
 import { idleWith } from "../fixtures/standIns.ts";
 
 // Stored and wire names keep `intel` so existing data and agents still work: settings keys (`intelHalfLives`, `intelWarningPercent`).
@@ -158,6 +158,7 @@ describe("telling a Claude Code thread its budget", () => {
   it.live("keeps one process as the budget line changes, and gives the line with the turn", () => {
     const { layer, starts } = withClaude();
     return Effect.gen(function* () {
+      yield* muteQuestAnswers;
       const started = yield* startMission({ text: "One" });
       yield* settle(started.missionId, idleWith(1));
       yield* call({ _tag: "SetMissionBudget", limits: { cost: null, tokens: 100000 }, missionId: started.missionId });

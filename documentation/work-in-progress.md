@@ -1,5 +1,12 @@
 # Work in progress
 
+## Failures and answers reach the thread above (0.4.2-Experimental) · 2026-12-21 · Built and tested; not seen on a live app
+
+CHG-1038 on `iterate/quest-hear-back`, stacked on CHG-1037: a failed quest or errand tells the thread above, a quest's answer wakes its channel, and a turn without the owner's words asks before opening a quest ([proof](verification/2026-12-21-hearing-back.md), overall not proven).
+For the owner:
+
+1. Run a quest from a channel on a live app: see what the assistant writes when the answer arrives, and whether one turn per answer costs too much.
+
 ## The assistant has no name (0.4.2-Experimental) · 2026-12-21 · Built and tested; not seen on a live app
 
 CHG-1037 on `iterate/chronicler-name`: "Chronicler" is gone from the app's wording, the agents' instructions, tools and app guide, with behaviour unchanged ([proof](verification/2026-12-21-nameless-assistant.md), overall not proven). It replaces the removal of CHG-1036.

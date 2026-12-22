@@ -7,6 +7,7 @@ import { changed } from "./followUps.ts";
 import { ensureGuildmaster } from "./guildmasterPlace.ts";
 import { appendMessage } from "./messageStorage.ts";
 import { isPendingDeliveryOf } from "./pendingMessages.ts";
+import { RecordedWakes } from "./recordedWakes.ts";
 import { isAtWorkOf } from "./threadStatus.ts";
 
 // Owns posting settled quest replies to their Outpost or Borderlands channel (ADR 0033).
@@ -44,7 +45,8 @@ export const setQuestAnswers = Effect.fnUntraced(function* (missionId: string, i
 
 /**
  * Posts one answer to the quest's Outpost or Borderlands channel when the quest is settled after open owner requests
- * and has an agent reply newer than the latest delivered request. Callers run it in the turn-completion transaction.
+ * and has an agent reply newer than the latest delivered request, and wakes that channel. Callers run it in the
+ * turn-completion transaction.
  */
 export const answerRequests = Effect.fnUntraced(function* (missionId: string, hasBackgroundWork = false) {
   const sql = yield* SqlClient.SqlClient;
@@ -166,6 +168,8 @@ export const answerRequests = Effect.fnUntraced(function* (missionId: string, ha
   yield* sql`INSERT INTO quest_answers (message_id, mission_id, reply_message_id, answers_message_id, read_turn_id)
     VALUES (${answerMessageId}, ${missionId}, ${reply.id}, ${answersMessageId}, NULL)`;
   yield* sql`UPDATE quest_requests SET answered_message_id = ${answerMessageId} WHERE message_id IN ${sql.in(openIds)}`;
+  // The answer wakes the channel's assistant once this commits, so it hears back without the owner writing first.
+  (yield* RecordedWakes).add(channel.threadId);
 });
 
 /** Reads quest-answer metadata for all messages in one thread, keyed by channel message id. */

@@ -21,3 +21,10 @@ An Outpost's channel becomes the main conversation, so three kinds of content fr
 
 Considered: approval cards posted as messages (rejected: two copies drift apart, and agent text could imitate them); the quest's answer stored as the channel Companion's own reply (rejected: text a quest read from a page or a file would gain the standing of the Companion's own words, beside the Companion's tools that change settings); forwarding as a thread message (rejected: the quest would not treat it as the owner's, which the owner asked for).
 Hard to reverse because the forward grants authority on a model's choice of target, and the stored conversations carry these distinctions.
+
+## Amended 2026-12-21 (CHG-1038)
+
+The owner asked for the channel to hear back without writing first, so a quest's answer now wakes the channel's Companion, and a quest or errand that fails for good tells the thread above.
+The words stay the quest's: they arrive quoted, and they are still no owner text.
+Because a quest's words can now start a turn with the owner away, a turn holding none of the owner's words opens no quest by itself; it asks with a card.
+

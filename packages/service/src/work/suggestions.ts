@@ -11,6 +11,7 @@ import { changedWith, unchanged, type WithFollowUps } from "./followUps.ts";
 import { readOptionalOutpost } from "./guildmasterPlace.ts";
 import { resumeInTurn } from "./lifecycle.ts";
 import { findMissions, findMissionsTextOf, maxMatches } from "./matching.ts";
+import { readOwnerTexts } from "./messageProvenance.ts";
 import { insertErrandReply } from "./messaging.ts";
 import { gatherWakes } from "./recordedWakes.ts";
 import { carryOut } from "./suggestionAnswers.ts";
@@ -186,7 +187,11 @@ export const suggestionsLayer = Layer.effect(
             : ({ isNamed: false, outpost: null } as const);
         if (isNamed && outpost === null)
           return unchanged<Suggested>({ _tag: "UnknownOutpost", given: args.outpost?.trim() ?? "" });
-        if (isChannel && named.length === 0) {
+        // A turn that quests alone woke carries none of the owner's words: what they wrote opens nothing unasked.
+        const [turn] = yield* sql<{ id: string }>`
+          SELECT id FROM turns WHERE thread_id = ${threadId} ORDER BY started_at DESC, rowid DESC LIMIT 1`;
+        const hasOwnerWords = isChannel && turn !== undefined && (yield* readOwnerTexts(threadId, turn.id)).length > 0;
+        if (hasOwnerWords && named.length === 0) {
           // An outpost or Borderlands channel opens a quest directly under the owner's message with the channel's Companion.
           const channelOpened = yield* gatherWakes(
             openFromChannel(threadId, text, title, caller.outpostId, channelRealmId),

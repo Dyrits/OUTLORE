@@ -110,6 +110,7 @@ Update, 2026-11-20: Stop ends the current turn and returns the thread to Resting
 
 - A thread reports a result when its work is done.
   An errand's result goes to its parent as a thread message (see [thread-messaging](../thread-messaging/specifications.md)), whatever the parent is doing.
+  An errand whose turn fails with no backup left tells its parent the same way, without the failure's text (the failed thread shows it), unless the parent failed itself or the failed turn had already sent its result; a stop or an interrupt tells nothing (CHG-1038).
   Reporting a result leaves the thread idle unless it has further work or needs the owner; it does not archive the quest.
 - A thread can report its result while threads beneath it still run; their results reach it whenever they come.
 - Writing in an idle thread continues it; an explicitly stopped thread still requires resume.

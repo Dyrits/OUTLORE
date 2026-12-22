@@ -5,7 +5,7 @@ import { Effect, PubSub } from "effect";
 import { Changes, makeClaudeHarness } from "../../src/index.ts";
 import { standIn, withClaude, withoutNote } from "../fixtures/claude.ts";
 import { createRepository, runGit } from "../fixtures/repositories.ts";
-import { call, sendTo, settle, startMission, temporary } from "../fixtures/service.ts";
+import { call, muteQuestAnswers, sendTo, settle, startMission, temporary } from "../fixtures/service.ts";
 import { idleWith } from "../fixtures/standIns.ts";
 import { turnRequestOf } from "../fixtures/turns.ts";
 
@@ -31,6 +31,7 @@ describe("using a workspace's git worktrees", () => {
     const { directory, layer, starts } = withClaude();
     const app = createRepository(realpathSync(directory), "app");
     return Effect.gen(function* () {
+      yield* muteQuestAnswers;
       const started = yield* startMission({ text: "One", workspacePath: app });
       yield* settle(started.missionId, idleWith(1));
       const worktree = join(realpathSync(directory), "app-late");
@@ -218,6 +219,7 @@ it.live("counts a turn as subscription tokens when Claude Code does not report h
 it.live("restarts the process, resuming its session, when the default permission mode changes", () => {
   const { layer, starts } = withClaude();
   return Effect.gen(function* () {
+    yield* muteQuestAnswers;
     const started = yield* startMission({ effort: "low", model: "haiku", text: "One" });
     yield* settle(started.missionId, idleWith(1));
     const settings = yield* call({ _tag: "ReadSettings" });
@@ -291,6 +293,7 @@ it.live("reports itself sandboxed only at the default level on a host that can s
 it.live("closes an idle process and resumes the same session for the next message", () => {
   const { layer, starts } = withClaude({ idleTimeout: "100 millis" });
   return Effect.gen(function* () {
+    yield* muteQuestAnswers;
     const started = yield* startMission({ effort: "low", model: "haiku", text: "One" });
     yield* settle(started.missionId, idleWith(1));
     yield* Effect.sleep("400 millis");
@@ -335,6 +338,7 @@ it.live("treats an error reported by Claude Code as a failure, not as a reply", 
 it.live("shows the reply as it is written only while the setting is on", () => {
   const { layer } = withClaude();
   return Effect.gen(function* () {
+    yield* muteQuestAnswers;
     const changes = yield* Changes;
     const drafts = yield* PubSub.subscribe(changes.drafts);
 

@@ -100,7 +100,10 @@ const admit = Effect.fnUntraced(function* (threadId: string, isBackgroundWake: b
   if (thread === undefined || !mayTakeTurn(thread.state)) return null;
   if ((yield* isQuestRealmArchived(thread.missionId)) || (yield* isQuestOutpostArchived(thread.missionId))) return null;
   const pending = yield* listPending(threadId, false);
-  if (pending.length === 0 && !isBackgroundWake) return null;
+  // Unread quest answers posted to this channel are reason enough for a turn, and ride on it as quoted quest words
+  // (ADR 0033).
+  const questAnswers = isBackgroundWake ? { ids: [], text: "" } : yield* readUnreadQuestAnswers(threadId);
+  if (pending.length === 0 && questAnswers.ids.length === 0 && !isBackgroundWake) return null;
   if ((yield* runningCountOf(thread.missionId)) >= maxRunning) return null;
   const now = yield* Clock.currentTimeMillis;
   const workspace = yield* readThreadWorkspace(threadId);
@@ -140,8 +143,6 @@ const admit = Effect.fnUntraced(function* (threadId: string, isBackgroundWake: b
   // only, so it never starts one (thread-messaging, Mentioning a Companion with @).
   const asked = isBackgroundWake ? { ids: [], text: "" } : yield* readCompanionContext(threadId);
   yield* markContextDelivered(asked.ids, turnId);
-  // Unread quest answers posted to this channel ride on the next turn as quoted quest words (ADR 0033).
-  const questAnswers = isBackgroundWake ? { ids: [], text: "" } : yield* readUnreadQuestAnswers(threadId);
   yield* markQuestAnswersRead(questAnswers.ids, turnId);
   yield* startRunning(threadId);
   yield* touchMission(thread.missionId, now);
