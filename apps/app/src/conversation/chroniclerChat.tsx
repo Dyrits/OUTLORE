@@ -5,6 +5,7 @@ import { BudgetStopCard } from "../editors/budgets";
 import { newRequestId, type ServiceClient } from "../foundation/client";
 import { companionLabelOf, harnessLabels } from "../foundation/formatting";
 import { HostMenuContext } from "../foundation/hostContext";
+import { inOutpostOf } from "../foundation/outpostFilter";
 import { outpostMarkOf } from "../foundation/outpostMark";
 import { allMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
@@ -162,11 +163,7 @@ export function ChroniclerChat({
   const mark =
     channel === undefined
       ? thread.state
-      : outpostMarkOf(
-          (known?.missions ?? [])
-            .filter((mission) => mission.workspaceId === channel.id)
-            .map((mission) => mission.state),
-        );
+      : outpostMarkOf(inOutpostOf(known?.missions ?? [], channel.id, "Quest").map(({ state }) => state));
   return (
     <RepliesProvider value={{ start: startReply }}>
       <View style={local.page}>

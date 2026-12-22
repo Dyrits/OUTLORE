@@ -16,3 +16,9 @@ export const inOutpostOf = (
   kind: MissionKind,
 ): MissionSummary[] =>
   missions.filter((mission) => mission.workspaceId === outpostId && missionKindOf(mission) === kind);
+
+/** What the phone's menu says a place holds: its quests, its Rituals left out as the desktop's tree leaves them. */
+export const questCountNoteOf = (missions: ReadonlyArray<MissionSummary>, outpostId: string | null): string => {
+  const { length } = inOutpostOf(missions, outpostId, "Quest");
+  return length === 1 ? "1 quest" : `${length} quests`;
+};

@@ -2,6 +2,7 @@ import type { MissionId, MissionList, MissionSummary, RealmId, ThreadId, Workspa
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../../foundation/client";
+import { inOutpostOf } from "../../foundation/outpostFilter";
 import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { MoveQuestModal } from "../../quests/moveQuestModal";
 import { type Destination, noOutpostDestination } from "../../quests/questMove";
@@ -94,7 +95,7 @@ export function OutpostTree({
 
   const ordered = outpostOrderOf(outposts);
   const nonRituals = missions.filter((mission) => mission.ritual === null);
-  const borderlandsQuests = nonRituals.filter((mission) => mission.workspaceId === null);
+  const borderlandsQuests = inOutpostOf(missions, null, "Quest");
   const borderlandsDot = outpostDotOf(borderlandsQuests);
 
   const requestMove = (mission: MissionSummary, destination: Destination) => {
@@ -130,7 +131,7 @@ export function OutpostTree({
   return (
     <View style={local.list}>
       {ordered.map((outpost) => {
-        const quests = nonRituals.filter((mission) => mission.workspaceId === outpost.id);
+        const quests = inOutpostOf(missions, outpost.id, "Quest");
         const dot = outpostDotOf(quests);
         const isOpen = folds.openOutposts.includes(outpost.id);
         const isPinned = (outpost.pinnedAt ?? null) !== null;

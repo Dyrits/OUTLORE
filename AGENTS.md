@@ -62,7 +62,7 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
-- To resume implementing the 2026-12-22 architecture review (CHG-1045 on `iterate/channel-read`; candidates 4, 5 and 3 are next, and merges need the owner's ask), read the [current handoff](.agents/handoffs/2026-12-22-0940-channel-read.md). Handoffs are shared and committed.
+- To resume implementing the 2026-12-22 architecture review (CHG-1046 on `iterate/quests-not-rituals`, stacked on pull request 61; candidates 5 and 3 are next, and merges need the owner's ask), read the [current handoff](.agents/handoffs/2026-12-22-0952-quests-not-rituals.md). Handoffs are shared and committed.
 
 - To resume failures and answers reaching the thread above (CHG-1038 on `iterate/quest-hear-back`, stacked on pull request 53; review, the owner's live look and the merges remain), read the [current handoff](.agents/handoffs/2026-12-21-2321-hearing-back.md). Handoffs are shared and committed.
 

@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { mobileIconTarget } from "../conversation/mobileHeader";
 import { NewQuestCard, NewReplyCard, QuestCard, RitualReplyCard } from "../conversation/replyLine";
 import type { ServiceClient } from "../foundation/client";
+import { inOutpostOf } from "../foundation/outpostFilter";
 import { listedMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
 import { useEnding } from "../foundation/useEnding";
@@ -12,7 +13,6 @@ import { newRitualButtonTargetOf } from "../rituals/newRitualButton";
 import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
 import { ArchiveButton } from "../ui/archiveButton";
 import { DoneButton } from "../ui/questHeaderButtons";
-import { inOutpostOf } from "./outpostRoster";
 import { latestFirstOf } from "./questRecency";
 import { useStartQuest } from "./useStartQuest";
 

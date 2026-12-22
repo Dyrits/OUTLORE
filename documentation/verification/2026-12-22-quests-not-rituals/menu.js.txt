@@ -1,0 +1,88 @@
+// Drives a web export at phone size: what does the side menu say an Outpost with one quest and one Ritual holds?
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const [site, mode] = process.argv.slice(2);
+const endpoint = fs.readFileSync("/tmp/drive/endpoint", "utf8");
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".ttf": "font/ttf", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json" };
+const server = http.createServer((req, res) => {
+  let file = path.join(site, decodeURIComponent(req.url.split("?")[0]));
+  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(site, "index.html");
+  res.setHeader("content-type", types[path.extname(file)] ?? "application/octet-stream");
+  fs.createReadStream(file).pipe(res);
+});
+
+const socket = new WebSocket(endpoint);
+const waiting = new Map();
+socket.onmessage = (event) => {
+  const frame = JSON.parse(event.data);
+  waiting.get(frame.id)?.(frame);
+};
+const call = (request) =>
+  new Promise((resolve, reject) => {
+    const id = crypto.randomUUID();
+    waiting.set(id, (frame) => (frame._tag === "Success" ? resolve(frame.value) : reject(new Error(request._tag + " " + JSON.stringify(frame)))));
+    socket.send(JSON.stringify({ id, request }));
+  });
+
+(async () => {
+  await new Promise((resolve) => (socket.onopen = resolve));
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const listed = await call({ _tag: "ListMissions", isArchived: false, search: null, state: null, workspaceId: null });
+  const outpost = listed.workspaces.find((each) => each.path.endsWith("atlas"));
+  await call({
+    _tag: "CreateRitual",
+    fallbacks: [],
+    instruction: "Look over the folder",
+    primary: { accountId: null, effort: "default", harness: "claude", model: "default" },
+    requestId: crypto.randomUUID(),
+    schedule: { _tag: "Daily", time: "09:00" },
+    title: "Morning round",
+    workspacePath: outpost.path,
+  });
+  const all = await call({ _tag: "ListMissions", includeRituals: true, isArchived: false, search: null, state: null, workspaceId: null });
+  const here = all.missions.filter((mission) => mission.workspaceId === outpost.id);
+  console.log("atlas holds, quests:", here.filter((m) => m.ritual === null).length, "Rituals:", here.filter((m) => m.ritual !== null).length);
+
+  const browser = await chromium.launch();
+  const size = mode === "phone" ? { width: 390, height: 844 } : { width: 1600, height: 900 };
+  const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.addInitScript((url) => {
+    window.outlore = {
+      endpoint: async () => url,
+      hasOwnTitleBar: false,
+      pairingLinks: { listen: () => () => {}, take: async () => null },
+      requestAttention: async () => {},
+      setTheme: async () => {},
+      workshopMenu: { listen: () => () => {} },
+    };
+  }, endpoint);
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await sleep(4000);
+  if (mode === "phone") {
+    await page.getByRole("button", { name: "Open the menu" }).click();
+    await sleep(1500);
+    const rows = await page.getByRole("button", { name: /^(atlas|Borderlands)\. / }).evaluateAll((nodes) => nodes.map((n) => n.getAttribute("aria-label")));
+    console.log("the menu says:", JSON.stringify(rows));
+    await page.screenshot({ path: "/tmp/drive/menu.png" });
+  } else {
+    await page.mouse.click(26, 20);
+    await sleep(800);
+    await page.getByRole("button", { name: "Expand atlas" }).click();
+    await sleep(1500);
+    console.log("the tree shows the quest:", (await page.getByText("Card artwork").count()) > 0);
+    console.log("the tree shows the Ritual:", (await page.getByText("Morning round").count()) > 0);
+    await page.screenshot({ path: "/tmp/drive/tree.png" });
+  }
+  console.log("page errors:", errors.length === 0 ? "none" : errors.join(" | "));
+  await browser.close();
+  process.exit(0);
+})().catch((error) => {
+  console.error(String(error));
+  process.exit(1);
+});
