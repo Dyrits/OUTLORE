@@ -28,6 +28,9 @@ import type { TerminalScope } from "./terminalHost.ts";
 import type { ConversationTerminals } from "./terminalSessions.ts";
 import { openCommandTerminal } from "./terminals.ts";
 
+/** How many harnesses have their model lists read ahead at once, so a start does not launch every tool together. */
+const readAheadConcurrency = 2;
+
 // Provider accounts (provider-accounts): each harness's own sign-in on this computer, and accounts the owner
 // adds, each with its own folder where the harness keeps that account's sign-in and sessions.
 
@@ -102,6 +105,29 @@ const readHarness = Effect.fnUntraced(function* (harness: HarnessName, rows: Rea
     update,
     version: installation.version,
   } satisfies HarnessInfo;
+});
+
+/**
+ * Asks for every installed harness's model lists, the computer's own sign-in and the owner's added accounts, so a
+ * screen finds them kept. A key account is left out: it lists its provider's models, and reading its key opens the Vault.
+ */
+export const readModelsAhead = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const tools = yield* HarnessTools;
+  const accountsRoot = yield* AccountsRoot;
+  const rows =
+    yield* sql<AccountRow>`SELECT id, harness, label, key_provider AS keyProvider, key_models AS keyModels FROM accounts ORDER BY created_at, rowid`;
+  const readHarnessLists = Effect.fnUntraced(function* (harness: HarnessName) {
+    const installation = yield* tools.inspect(harness);
+    if (installation.problem !== null) return;
+    yield* tools.listModels(harness, null);
+    for (const row of rows) {
+      if (row.harness !== harness || isKeyProvider(row.keyProvider)) continue;
+      const folder = accountFolderOf(accountsRoot, row.id);
+      if ((yield* tools.readSignIn(harness, folder)).signIn !== "SignedOut") yield* tools.listModels(harness, folder);
+    }
+  });
+  yield* Effect.forEach(harnessNames, readHarnessLists, { concurrency: readAheadConcurrency, discard: true });
 });
 
 /** The effort levels the provider offers for one model under an account's sign-in (ListModelEfforts). */

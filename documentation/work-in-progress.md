@@ -1,5 +1,12 @@
 # Work in progress
 
+## The model lists are read ahead (0.4.2-Experimental) · 2026-12-22 · Built and tested; not timed with real harnesses
+
+CHG-1040 on `iterate/models-read-ahead`, stacked on CHG-1039: the service reads the model lists when it starts and answers a kept list at once ([proof](verification/2026-12-22-models-read-ahead.md), overall not proven).
+For the owner:
+
+1. Restart the app, wait a little, then open a model picker: the lists should be there. If it still waits, a list may still be being read, or the wait comes from the other questions asked of each harness (version, sign-in, newest release).
+
 ## One anatomy for the sidebar's entries (0.4.2-Experimental) · 2026-12-22 · Built and tested; not seen on a live app
 
 CHG-1039 on `iterate/sidebar-entries`, stacked on CHG-1038: the Inbox line, the activity cards and the sidebar's section titles each draw through one component, look unchanged ([proof](verification/2026-12-22-sidebar-entries.md), overall not proven).

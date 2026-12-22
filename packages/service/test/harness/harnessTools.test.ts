@@ -1,7 +1,8 @@
-import { chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Fiber } from "effect";
+import { TestClock } from "effect/testing";
 import { vi } from "vitest";
 import { HarnessTools, liveHarnessToolsLayer } from "../../src/index.ts";
 import { callTool, listToolNames } from "../fixtures/mcp.ts";
@@ -276,5 +277,130 @@ describe("signing in to a harness", () => {
         }),
       ),
     );
+  });
+});
+
+/** An `opencode` whose `models` answer is the content of a file, one line logged for each time it runs. */
+const listingOpenCode = () => {
+  const directory = realpathSync(temporary("outlore-listing-"));
+  const models = join(directory, "models");
+  const runs = join(directory, "runs");
+  const command = join(directory, "opencode");
+  writeFileSync(
+    command,
+    `#!/bin/sh\nif [ "$1" = models ]; then echo run >> ${JSON.stringify(runs)}; answer=$(cat ${JSON.stringify(models)}); sleep 0.2; printf '%s\\n' "$answer"; exit 0; fi\nexit 1\n`,
+  );
+  chmodSync(command, 0o755);
+  return {
+    layer: liveHarnessToolsLayer(
+      {
+        antigravity: "antigravity",
+        claude: "claude",
+        cline: "cline",
+        codex: "codex",
+        copilot: "copilot",
+        cursor: "cursor",
+        devin: "devin",
+        hermes: "hermes",
+        muse: "muse",
+        opencode: command,
+        pi: "pi",
+        vibe: "vibe-acp",
+      },
+      () => Effect.succeed({ code: 0, output: "", stdout: "" }),
+    ),
+    offer: (...ids: ReadonlyArray<string>) => writeFileSync(models, ids.map((id) => `${id}\n`).join("")),
+    runs: () => (existsSync(runs) ? readFileSync(runs, "utf8").trim().split("\n").length : 0),
+  };
+};
+
+const listed = Effect.gen(function* () {
+  const tools = yield* HarnessTools;
+  return (yield* tools.listModels("opencode", null)).map((option) => option.id);
+});
+
+// The read behind an answer ends on its own; the test clock does not move while it does.
+const readEnds = Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 800)));
+
+describe("keeping a harness's model list", () => {
+  it.effect("answers an expired list at once and reads it again behind the ask", () => {
+    const openCode = listingOpenCode();
+    openCode.offer("provider/a", "provider/b");
+    return Effect.gen(function* () {
+      expect(yield* listed).toEqual(["provider/a", "provider/b"]);
+      openCode.offer("provider/a", "provider/b", "provider/c");
+      yield* TestClock.adjust("11 minutes");
+      expect(yield* listed).toEqual(["provider/a", "provider/b"]);
+      yield* readEnds;
+      expect(yield* listed).toEqual(["provider/a", "provider/b", "provider/c"]);
+      expect(openCode.runs()).toBe(2);
+    }).pipe(Effect.provide(openCode.layer));
+  });
+
+  it.effect("starts the tool once for asks that arrive while it is being read", () => {
+    const openCode = listingOpenCode();
+    openCode.offer("provider/a", "provider/b");
+    return Effect.gen(function* () {
+      const both = yield* Effect.all([listed, listed], { concurrency: "unbounded" });
+      expect(both).toEqual([
+        ["provider/a", "provider/b"],
+        ["provider/a", "provider/b"],
+      ]);
+      expect(openCode.runs()).toBe(1);
+    }).pipe(Effect.provide(openCode.layer));
+  });
+
+  it.effect("drops a kept list when the read behind it finds no model, so the next ask reads again", () => {
+    const openCode = listingOpenCode();
+    openCode.offer("provider/a", "provider/b");
+    return Effect.gen(function* () {
+      yield* listed;
+      openCode.offer();
+      yield* TestClock.adjust("11 minutes");
+      expect(yield* listed).toEqual(["provider/a", "provider/b"]);
+      yield* readEnds;
+      expect(yield* listed).toEqual([]);
+      expect(openCode.runs()).toBe(3);
+    }).pipe(Effect.provide(openCode.layer));
+  });
+
+  it.effect("keeps a list of one model, which is not the default alone", () => {
+    const openCode = listingOpenCode();
+    openCode.offer("provider/only");
+    return Effect.gen(function* () {
+      expect(yield* listed).toEqual(["provider/only"]);
+      expect(yield* listed).toEqual(["provider/only"]);
+      expect(openCode.runs()).toBe(1);
+    }).pipe(Effect.provide(openCode.layer));
+  });
+
+  it.effect("does not let a read begun before an update answer, or be kept, after it", () => {
+    const openCode = listingOpenCode();
+    openCode.offer("provider/a", "provider/b");
+    return Effect.gen(function* () {
+      const tools = yield* HarnessTools;
+      const early = yield* Effect.forkChild(listed);
+      yield* Effect.promise(async () => {
+        while (openCode.runs() === 0) await new Promise((resolve) => setTimeout(resolve, 10));
+      });
+      openCode.offer("provider/a", "provider/c");
+      yield* tools.update("opencode");
+      expect(yield* listed).toEqual(["provider/a", "provider/c"]);
+      expect(yield* Fiber.join(early)).toEqual(["provider/a", "provider/b"]);
+      expect(yield* listed).toEqual(["provider/a", "provider/c"]);
+      expect(openCode.runs()).toBe(2);
+    }).pipe(Effect.provide(openCode.layer));
+  });
+
+  it.effect("forgets a harness's list when the harness is updated", () => {
+    const openCode = listingOpenCode();
+    openCode.offer("provider/a", "provider/b");
+    return Effect.gen(function* () {
+      yield* listed;
+      openCode.offer("provider/a", "provider/c");
+      const tools = yield* HarnessTools;
+      yield* tools.update("opencode");
+      expect(yield* listed).toEqual(["provider/a", "provider/c"]);
+    }).pipe(Effect.provide(openCode.layer));
   });
 });

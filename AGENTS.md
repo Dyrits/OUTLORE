@@ -62,7 +62,7 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
-- To resume implementing the remaining agreed work (CHG-1039 on `iterate/sidebar-entries`, stacked on pull request 54; its review, the next batches and the merges remain), read the [current handoff](.agents/handoffs/2026-12-22-0205-sidebar-entries.md). Handoffs are shared and committed.
+- To resume implementing the remaining agreed work (CHG-1040 on `iterate/models-read-ahead`, stacked on pull request 55; its review, the next batches and the merges remain), read the [current handoff](.agents/handoffs/2026-12-22-0215-models-read-ahead.md). Handoffs are shared and committed.
 
 - To resume failures and answers reaching the thread above (CHG-1038 on `iterate/quest-hear-back`, stacked on pull request 53; review, the owner's live look and the merges remain), read the [current handoff](.agents/handoffs/2026-12-21-2321-hearing-back.md). Handoffs are shared and committed.
 
