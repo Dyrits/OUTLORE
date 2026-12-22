@@ -5,7 +5,7 @@
 CHG-1040 on `iterate/models-read-ahead`, stacked on CHG-1039: the service reads the model lists when it starts and answers a kept list at once ([proof](verification/2026-12-22-models-read-ahead.md), overall not proven).
 For the owner:
 
-1. Restart the app, wait a few seconds, then open a model picker: the lists should be there. If the picker still waits, the cause is one of the other questions it asks each harness.
+1. Restart the app, wait a little, then open a model picker: the lists should be there. If it still waits, a list may still be being read, or the wait comes from the other questions asked of each harness (version, sign-in, newest release).
 
 ## One anatomy for the sidebar's entries (0.4.2-Experimental) · 2026-12-22 · Built and tested; not seen on a live app
 
