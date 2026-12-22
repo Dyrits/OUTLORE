@@ -12,8 +12,8 @@
 | --- | --- | --- | --- |
 | C1 | A failed errand is told to its parent except for the same cases as before | diff | proven |
 | C2 | An errand's question goes to its parent except for the same cases as before | diff | proven |
-| C3 | A quest's channel gets its answer after a turn or background work, from the same threads, and not while background work is left | diff (two copies made one) | proven |
-| C4 | A failure a backup takes over is still not reported | diff (a screen refresh flag replaced by an explicit answer) | proven |
+| C3 | A quest's channel gets its answer after a turn or background work, from the same threads, and not while a non-aside, unarchived thread of the quest has background work | diff (two copies made one) | proven |
+| C4 | A failure a backup takes over, with a message waiting for it to run, is still not reported | diff (a screen refresh flag replaced by an explicit answer) | proven |
 
 ## Evidence
 
@@ -34,6 +34,15 @@ Every check is in `packages/service/test/work/`. Each was shown able to fail by 
 - **Reproduced:** the six files were rerun in the checkout after the worktree was removed; all pass.
 
 Seven of these mutations survived the tests as they were before this change (the conditions were untested already); `reportAbove.test.ts` was written for them, and they were then rerun.
+
+## Correction after review
+
+C3 did not hold in one case. A turn's end had read the thread's background work once, before deciding the answer; the shared function read it again. When the harness process died between the two, an errand that reported in that turn let the channel get the answer. CodeRabbit's review of pull request 66 found it. The first read holds the answer again.
+
+- **Check:** `questAnswersBackground`, "posts no answer when the harness process dies while a reporting errand's turn is ending": the registry empties right after the turn's end first reads it.
+- **Shown able to fail:** before and after. Without the fix the channel holds 1 answer. On `970366a` the test passes, as the behavior before this change.
+- **Regressions:** after the fix, the service tests pass (322 files, 2671 tests, 57 skipped), typecheck passes, and lint reports the same 6 warnings and 1 info.
+- **Reproduced:** the test file was rerun in a clean shell, and in a worktree of `0f677cb`, where that one test fails.
 
 ## Regressions
 
