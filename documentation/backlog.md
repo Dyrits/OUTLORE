@@ -52,6 +52,8 @@
 
 - **Background check-ins, specified** (2026-11-22). The [specification](capabilities/background-check-ins/specifications.md) covers opt-in daily check-ins, realm Missives, and Companion choice. [Bundled inference feasibility](capabilities/background-check-ins/draft.md#provider-feasibility) remains open.
 
+- **A read mark can cover an answer the view had not drawn yet** (review finding on pull request 61, 2026-12-22). `MarkThreadRead` names a thread, not what was seen, so a quest answer arriving between the drawn snapshot and the request is read with the rest, on every surface that marks. Fixing it means the request names the last message seen.
+
 - **Conversation panes, remaining work.**
   Desktop panes, Reply, Chronicle Attention and History views (CHG-0586), and phone navigation (CHG-0773, CHG-0782) are built.
   The desktop window review, the sidebar unread badge / Unread filter / read-clearing record (CHG-0569), and pane identity remain.

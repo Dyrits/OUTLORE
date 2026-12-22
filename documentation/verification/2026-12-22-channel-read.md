@@ -18,6 +18,7 @@ Each row of the driven run posts a message, then reads the channel's unread rows
 | C4 | It is not read under a layer parked over it on the phone | proven |
 | C5 | The reading hook does nothing while any surface around it is off screen | proven |
 | C6 | A quest opened by a Reply under a channel message still opens over the channel, after that effect moved to its own hook | proven |
+| C7 | It is not read while the budget editor covers it, and is read when the editor closes | proven |
 
 ## Evidence
 
@@ -49,10 +50,11 @@ Each mutant was made in a separate worktree, one at a time.
 | A parked layer counts as shown | 0 with the quest over the channel, expected 1 (C4) |
 | The hook ignores the surface | both tests of `shownThreadsRead.test.ts` fail; both pass unbroken (C5) |
 | The call to `useOpenNewlyAnchoredQuest` dropped | phone: 0 at "a quest open over the parked channel", the refactored build reads 1 (C6) |
+| Without the editor condition (the code as first reviewed) | 0 with the budget editor up, expected 1; with it, 1 and then 0 once closed (C7, `budget.js`, wide window) |
 
 ### Reproduced
 
-By the same agent, from fresh service data: the fixed build was driven twice with the same readings, and the starting commit and the two surface mutants were built and driven again. C6 was run once, on the phone size.
+By the same agent, from fresh service data: the fixed build was driven twice with the same readings, and the starting commit and the two surface mutants were built and driven again. C6 was run once, on the phone size, and C7 once on each build, on the wide size.
 
 ## Regressions
 
@@ -71,6 +73,8 @@ None for the web app. Not run: the Electron window, a phone device, and a live m
 
 ## Reproduce
 
+Playwright is not a dependency of this repository, and the drivers run from `/tmp/drive`, so Node must find it from there: `npm install --prefix /tmp/drive playwright` and `/tmp/drive/node_modules/.bin/playwright install chromium`, unless it is installed globally on `NODE_PATH`.
+
 ```sh
 cp documentation/verification/2026-12-22-channel-read/scratch-serve.ts.txt packages/service/scratch-serve.ts
 bun build packages/service/scratch-serve.ts --target=node --format=esm --external node-pty --outfile apps/desktop/dist/scratch-serve.mjs
@@ -81,6 +85,9 @@ mkdir -p /tmp/drive && cp documentation/verification/2026-12-22-channel-read/dri
 rm -rf /tmp/drive/data /tmp/drive/endpoint
 ELECTRON_RUN_AS_NODE=1 SCRATCH_DIR=/tmp/drive/data node_modules/.bin/electron apps/desktop/dist/scratch-serve.mjs &
 node /tmp/drive/drive.js /tmp/web desktop   # or phone
+# The budget editor case, on empty data again:
+cp documentation/verification/2026-12-22-channel-read/budget.js.txt /tmp/drive/budget.js
+node /tmp/drive/budget.js /tmp/web desktop
 node node_modules/vitest/vitest.mjs run apps/app/test/conversation/shownThreadsRead.test.ts
 ```
 

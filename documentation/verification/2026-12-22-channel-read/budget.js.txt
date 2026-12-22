@@ -1,0 +1,102 @@
+// Drives a web export of the app against the throwaway service: is the channel left unread while its budget editor covers it?
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const [site, mode] = process.argv.slice(2);
+const endpoint = fs.readFileSync("/tmp/drive/endpoint", "utf8");
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".ttf": "font/ttf", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json" };
+const server = http.createServer((req, res) => {
+  let file = path.join(site, decodeURIComponent(req.url.split("?")[0]));
+  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(site, "index.html");
+  res.setHeader("content-type", types[path.extname(file)] ?? "application/octet-stream");
+  fs.createReadStream(file).pipe(res);
+});
+
+const socket = new WebSocket(endpoint);
+const waiting = new Map();
+socket.onmessage = (event) => {
+  const frame = JSON.parse(event.data);
+  waiting.get(frame.id)?.(frame);
+};
+const call = (request) =>
+  new Promise((resolve, reject) => {
+    const id = crypto.randomUUID();
+    waiting.set(id, (frame) => (frame._tag === "Success" ? resolve(frame.value) : reject(new Error(request._tag + " " + JSON.stringify(frame)))));
+    socket.send(JSON.stringify({ id, request }));
+  });
+
+(async () => {
+  await new Promise((resolve) => (socket.onopen = resolve));
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const listed = await call({ _tag: "ListMissions", isArchived: false, search: null, state: null, workspaceId: null });
+  const outpost = listed.workspaces.find((each) => each.path.endsWith("atlas"));
+  const place = await call({ _tag: "ReadGuildmaster", channelId: outpost.id });
+  const post = (text) =>
+    call({ _tag: "SendMessage", delivery: null, outpostPath: null, requestId: crypto.randomUUID(), text, threadId: place.threadId });
+  const unread = async () =>
+    (await call({ _tag: "ReadInbox", realmId: outpost.realmId ?? "iskios" })).rows.filter((row) => row.threadId === place.threadId && row.kind === "Unread").length;
+  const settled = async (expected) => {
+    for (let i = 0; i < 30 && (await unread()) !== expected; i++) await sleep(200);
+    return unread();
+  };
+
+  const browser = await chromium.launch();
+  const size = mode === "phone" ? { width: 390, height: 844 } : { width: 1600, height: 900 };
+  const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.addInitScript((url) => {
+    window.outlore = {
+      endpoint: async () => url,
+      hasOwnTitleBar: false,
+      pairingLinks: { listen: () => () => {}, take: async () => null },
+      requestAttention: async () => {},
+      setTheme: async () => {},
+      workshopMenu: { listen: () => () => {} },
+    };
+  }, endpoint);
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await sleep(4000);
+  await post("first news");
+  console.log("away from the channel, unread rows:", await settled(1));
+  await page.screenshot({ path: `/tmp/drive/${mode}-1-away.png` });
+  if (mode === "desktop") {
+    await page.mouse.click(26, 20);
+    await sleep(800);
+  }
+  if (mode === "phone") {
+    await page.getByText(/^Outposts$/i).last().click();
+    await sleep(800);
+  }
+  await page.screenshot({ path: `/tmp/drive/${mode}-1b-list.png` });
+  await page.getByText(/^atlas$/i).first().click();
+  await sleep(1500);
+  console.log("channel on screen, unread rows:", await settled(0));
+  const { missionId } = place;
+  await call({ _tag: "SetMissionBudget", limits: { cost: null, tokens: 100 }, missionId });
+  await post("spend 500");
+  await sleep(2000);
+  const seen = await call({ _tag: "ReadMission", missionId, threadId: null });
+  console.log("budget:", JSON.stringify(seen.mission.budget), "stop:", JSON.stringify(seen.budgetStop)?.slice(0, 200), "state:", seen.thread.state);
+  await page.screenshot({ path: "/tmp/drive/stop.png" });
+  await page.getByText("Raise budget").first().click({ timeout: 4000 });
+  await sleep(800);
+  await call({ _tag: "SetMissionBudget", limits: { cost: null, tokens: 1000000000 }, missionId });
+  await call({ _tag: "ResumeThread", threadId: place.threadId }).catch(() => {});
+  await post("budget news");
+  await sleep(2500);
+  console.log("the budget editor up, unread rows:", await settled(1));
+  await page.screenshot({ path: `/tmp/drive/${mode}-budget.png` });
+  await page.getByText(/back|‹/i).first().click();
+  await sleep(1500);
+  console.log("the editor closed, unread rows:", await settled(0));
+  console.log("page errors:", errors.length === 0 ? "none" : errors.join(" | "));
+  await browser.close();
+  process.exit(0);
+})().catch((error) => {
+  console.error(String(error).slice(0, 600));
+  process.exit(1);
+});
