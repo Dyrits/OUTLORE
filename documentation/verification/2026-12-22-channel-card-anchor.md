@@ -1,7 +1,7 @@
 # Proof: a quest opened from a channel's card hangs from the message the asking turn read
 
 - **Verdict:** proven
-- **Work:** `5c3544d`..working tree on `iterate/owner-words`
+- **Work:** `5c3544d`..working tree on `iterate/owner-words` (C4 starts from `334f892`)
 - **Agreement:** CodeRabbit's review of pull request 65, which found that the [owner's words change](2026-12-22-owner-words.md) left such a quest with no anchor
 - **Environment:** Linux, Electron's Node, the real service layer over a scratch SQLite file, the fake harness with a 10 ms reply delay; no live harness and no screen
 - **Date:** 2026-12-22
@@ -13,6 +13,7 @@
 | C1 | A quest the owner opens from a channel's card hangs from the owner message the asking turn read, not from one written since | review | proven |
 | C2 | It opens, with no anchor, when the owner's Reply already hung a quest from that message | a message holds one quest | proven |
 | C3 | A quest the channel opens by itself still hangs from the message its turn read, now checked without relying on a reply delay | review | proven |
+| C4 | A message steered into the turn while the card waits does not become the anchor | self-review of C1 | proven |
 
 ## Evidence
 
@@ -36,11 +37,17 @@ Each check is in `packages/service/test/work/ownerWords.test.ts`, through the se
 - **Shown able to fail:** the thread's latest owner message in place of the turn's in `work/suggestions.ts`: `Received: "Still waiting"`. The same on `1dc3715`, before the owner's words change.
 - **Result:** passes on the end state.
 
+### C4: a steered message
+
+- **Check:** "is not moved by a message steered into the turn while the card waits": the message is sent with `Steer` and read as delivered before the card is answered.
+- **Shown able to fail:** before and after, on the source of `334f892`: `Received: "Steered in since"`.
+- **Result:** passes on the end state. The anchor is the latest owner message the turn read that was sent no later than the card was asked.
+
 ## Regressions
 
 | Check | Command | Starting commit | End state |
 | --- | --- | --- | --- |
-| Service tests | `ELECTRON_RUN_AS_NODE=1 node_modules/.bin/electron node_modules/vitest/vitest.mjs run packages/service` | 321 files, 2665 tests, 57 skipped | pass: 321 files, 2667 tests, 57 skipped |
+| Service tests | `ELECTRON_RUN_AS_NODE=1 node_modules/.bin/electron node_modules/vitest/vitest.mjs run packages/service` | 321 files, 2665 tests, 57 skipped | pass: 321 files, 2668 tests, 57 skipped |
 | Typecheck | `bunx tsc --noEmit` in `packages/service` | pass | pass |
 | Lint | `npx biome check` | 6 warnings, 1 info | 6 warnings, 1 info |
 
@@ -59,3 +66,4 @@ git worktree add /tmp/before 5c3544d   # copy ownerWords.test.ts into it, and li
 ```
 
 Reproduced: the test run and the run on `5c3544d` were repeated in a clean shell after the worktrees were removed.
+Reproduced for C4: the test run and the run on `334f892` were repeated the same way.
