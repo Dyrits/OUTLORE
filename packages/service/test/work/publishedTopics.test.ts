@@ -5,8 +5,8 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { afterEach } from "vitest";
+import { changed, makeCommands, noFollowUps } from "../../src/command/index.ts";
 import { storeLayer } from "../../src/core/index.ts";
-import { changed, makeCommands, noFollowUps } from "../../src/work/index.ts";
 
 const directories: Array<string> = [];
 afterEach(() => {

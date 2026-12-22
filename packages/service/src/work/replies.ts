@@ -11,10 +11,10 @@ import {
 } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { changed, changedWith, unchanged } from "../command/index.ts";
 import { invalid, notFound } from "../core/index.ts";
 import { isErrandArchivedOf, isNotBeingDeletedOf, isQuestKindOf, isQuestStandingOf } from "../quests/index.ts";
 import { borderlandsRealmIdOf } from "./channels.ts";
-import { changed, changedWith, unchanged } from "./followUps.ts";
 import { insertQuest } from "./missions.ts";
 import { newQuestTitle } from "./titles.ts";
 import { openEmptyThreadByOwner, openThreadByOwner } from "./tree.ts";

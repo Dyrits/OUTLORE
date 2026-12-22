@@ -1,5 +1,6 @@
 import { Clock, Effect, Match } from "effect";
 import type { SqlClient, SqlError } from "effect/sql";
+import type { BackgroundWork, CommandRunner, RecordedWakes } from "../command/index.ts";
 import {
   type Changes,
   type Endpoints,
@@ -23,13 +24,10 @@ import type { Approvals } from "./approvals.ts";
 import { readApprovalTerms } from "./approvalTerms.ts";
 import { askOwnerFor } from "./askOwner.ts";
 import type { StoredAttachment } from "./attachments.ts";
-import type { BackgroundWork } from "./backgroundWork.ts";
-import type { CommandRunner } from "./commands.ts";
 import { mightMoveFolder } from "./folderMoves.ts";
 import { isSessionOfThread, readConversationSoFar, readInterruptedConversation } from "./handover.ts";
 import type { HeldAccountKeys } from "./heldAccountKeys.ts";
 import { readAccountLaunch } from "./providerAccount.ts";
-import type { RecordedWakes } from "./recordedWakes.ts";
 import { type GivenParts, prepareStartingContext } from "./startingContext.ts";
 import { unaskedToolNamesOf } from "./threadToolAccess.ts";
 import type { Admitted } from "./turnAdmission.ts";

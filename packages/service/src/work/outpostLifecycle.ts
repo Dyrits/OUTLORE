@@ -10,11 +10,11 @@ import type {
 } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { changed, changedWith, type WithFollowUps } from "../command/index.ts";
 import { invalid, notFound, realFolderOf, ServiceFailure } from "../core/index.ts";
 import { deleteLoreEntryByOwner, listOutpostLoreIds, readOutpostLore } from "../lore/index.ts";
 import { isRitualQuestOf, isVisibleQuestOf, questsFrom, standingOf } from "../quests/index.ts";
 import { endMission, readWorkingIds } from "./ending.ts";
-import { changed, changedWith, type WithFollowUps } from "./followUps.ts";
 import { updateJournal } from "./journal.ts";
 import { haltThreads } from "./lifecycle.ts";
 import { requireOutpostRealmActive } from "./outpostAccess.ts";

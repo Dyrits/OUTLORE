@@ -2,8 +2,8 @@ import { execFile } from "node:child_process";
 import { rm } from "node:fs/promises";
 import { type CreateRepositoryOutpost, type OutpostCreation, outpostSlugOf } from "@outlore/contracts";
 import { Effect, Exit } from "effect";
+import type { CommandRunner } from "../command/index.ts";
 import { createFolder, type FolderAccess, invalid, type ServiceFailure } from "../core/index.ts";
-import type { CommandRunner } from "./commands.ts";
 import { createOutpostOutcome } from "./outpostCreation.ts";
 import { hasActiveOutpostName } from "./outpostResolution.ts";
 

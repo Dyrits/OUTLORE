@@ -1,9 +1,8 @@
 import { Effect, Layer, PubSub } from "effect";
 import { SqlClient } from "effect/sql";
+import { Commands, changed, unchanged } from "../command/index.ts";
 import { Changes } from "../core/index.ts";
 import { isNotBeingDeletedOf, readChroniclerPlace } from "../quests/index.ts";
-import { Commands } from "./commands.ts";
-import { changed, unchanged } from "./followUps.ts";
 import { clip, failedQuestTextOf } from "./guildmasterText.ts";
 import { readMissionSummaryMap } from "./matching.ts";
 import { insertMessage } from "./messaging.ts";

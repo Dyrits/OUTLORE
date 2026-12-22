@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeBackgroundWork } from "../../src/work/backgroundWork.ts";
+import { makeBackgroundWork } from "../../src/command/backgroundWork.ts";
 
 const task = { command: "sleep 60", description: "wait", id: "t1", kind: "command", output: null } as const;
 

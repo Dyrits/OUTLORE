@@ -13,10 +13,10 @@ import {
 import { Effect, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { afterEach } from "vitest";
+import { RecordedWakes } from "../../src/command/recordedWakes.ts";
 import { Endpoints, type Harness, type PriceSource } from "../../src/core/index.ts";
 import { callThreadTool } from "../../src/harness/fakeHarness.ts";
 import { fakeHarnessLayer, type HarnessTools, Service, serviceLayer } from "../../src/index.ts";
-import { RecordedWakes } from "../../src/work/recordedWakes.ts";
 
 /** An isolated service with the scripted fake harness and real temporary SQLite. */
 export const fixture = (

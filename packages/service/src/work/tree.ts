@@ -1,12 +1,12 @@
 import type { BackupCompanion, HarnessName, ThreadId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { changed, unchanged } from "../command/index.ts";
 import { invalid, notFound } from "../core/index.ts";
 import { type RunnerChoice, runnerOf } from "../harness/index.ts";
 import { isNotBeingDeletedOf, isQuestStandingOf, isRitualTopThread } from "../quests/index.ts";
 import { budgetRefusalOf } from "./budgetScopes.ts";
 import { insertThread, recordThread } from "./errandRecording.ts";
-import { changed, unchanged } from "./followUps.ts";
 import { type JournalAuthor, nothingToRecord, updateJournal } from "./journal.ts";
 import { maxOwnerDepth } from "./lifecycle.ts";
 import { insertMessage, insertReply } from "./messaging.ts";

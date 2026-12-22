@@ -1,9 +1,9 @@
 import { BackupCompanion } from "@outlore/contracts";
 import { Effect, Exit, Schema } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
+import { changed, unchanged, type WithFollowUps } from "../command/index.ts";
 import { isNotBeingDeletedOf } from "../quests/index.ts";
 import { refuseWaitingImages } from "./admission.ts";
-import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { changeThreadRunner } from "./handover.ts";
 import { readRows } from "./ritualRows.ts";
 

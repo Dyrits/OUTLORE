@@ -2,10 +2,10 @@ import { mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { Cause, Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
+import { gatherWakes } from "../command/index.ts";
 import { removeScratch } from "../core/index.ts";
 import { AttachmentsRoot } from "./attachments.ts";
 import { repairBorderlandsOrigins } from "./questOrigins.ts";
-import { gatherWakes } from "./recordedWakes.ts";
 import { ScratchRoot } from "./workspaces.ts";
 
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";

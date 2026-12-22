@@ -1,9 +1,9 @@
 import type { SenderKind } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { changed, changedWith, unchanged } from "../command/index.ts";
 import { toolText } from "../core/index.ts";
 import { endMission, previewEnding } from "./ending.ts";
-import { changed, changedWith, unchanged } from "./followUps.ts";
 import { readQuestAction } from "./guildmasterPreflight.ts";
 import { consumeReceipt, notAuthorizedText } from "./guildmasterProvenance.ts";
 import { clip, threadsLineOf } from "./guildmasterText.ts";

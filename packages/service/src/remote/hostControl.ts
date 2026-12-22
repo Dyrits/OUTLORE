@@ -1,8 +1,8 @@
 import { appPairingLinkOf, encodePairingCode, webPairingLinkOf } from "@outlore/channel";
 import { Clock, Effect } from "effect";
 import type { SqlClient, SqlError } from "effect/sql";
+import type { CommandRequirements } from "../command/index.ts";
 import { invalid, ServiceFailure } from "../core/index.ts";
-import type { CommandRequirements } from "../work/index.ts";
 import { RemoteConfig, webAppOrigin } from "./config.ts";
 import {
   ensureHostRecord,

@@ -1,13 +1,13 @@
 import type { MissionDetail, ThreadSummary } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { BackgroundWork } from "../command/index.ts";
 import { notFound } from "../core/index.ts";
 import { listThreadLoreChanges, readGauge } from "../lore/index.ts";
 import { listThreadQuestions } from "../policy/index.ts";
 import { isErrandArchivedOf, isNotArchivedErrandOf, isQuestKindOf } from "../quests/index.ts";
 import { listThreadActivities } from "./activities.ts";
 import { readCards } from "./attachments.ts";
-import { BackgroundWork } from "./backgroundWork.ts";
 import { listBudgetEvents, readHeldStop } from "./budgetViews.ts";
 import { readChatter } from "./chatter.ts";
 import { listCompanionQuestions } from "./companionThreads.ts";

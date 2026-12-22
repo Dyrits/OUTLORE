@@ -1,6 +1,7 @@
 import { dirname, join } from "node:path";
 import type { DirectSettings } from "@outlore/channel";
 import { Layer } from "effect";
+import { backgroundWorkLayer } from "./command/index.ts";
 import {
   type BrowserOpener,
   type CatalogEntry,
@@ -43,7 +44,6 @@ import {
   AccountsRoot,
   AttachmentsRoot,
   approvalsLayer,
-  backgroundWorkLayer,
   budgetPeriodsLayer,
   connectorAskingLayer,
   connectorNoticesLayer,

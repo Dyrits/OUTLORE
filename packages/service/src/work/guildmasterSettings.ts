@@ -1,4 +1,5 @@
 import { Effect, Match } from "effect";
+import { changed, unchanged, type WithFollowUps } from "../command/index.ts";
 import {
   readSettings,
   settingsKeptFrom,
@@ -7,7 +8,6 @@ import {
   toolText,
   writeSettings,
 } from "../core/index.ts";
-import { changed, unchanged, type WithFollowUps } from "./followUps.ts";
 import { settingWriterOfCaller } from "./guildmasterPlace.ts";
 import { readSettingChange } from "./guildmasterPreflight.ts";
 import { consumeReceipt, notAuthorizedText } from "./guildmasterProvenance.ts";
