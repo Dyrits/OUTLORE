@@ -15,7 +15,7 @@ import { RemoteAccessCard } from "../../src/settings/remoteAccessCard";
 import { connectHeldHost } from "../fixtures/heldHost";
 import { buttonOf, fieldOf, mount, pressTwice, shows } from "../fixtures/mountedScreen";
 import { creditBudget, remoteAccess } from "../fixtures/settingsReads";
-import { press, typeInto } from "../fixtures/standInPage";
+import { press, propsOf, typeInto } from "../fixtures/standInPage";
 
 // An owner's action in the settings and the editors is sent once however fast it is pressed again.
 
@@ -198,4 +198,42 @@ describe("acting in the settings and the editors", () => {
     await host.refuseAll();
     expect(shows(page, "Not now.")).toBe(true);
   });
+
+  it.each([
+    ["Allow paired devices", "Allow terminals from paired devices"],
+    ["Allow terminals from paired devices", "Allow paired devices"],
+  ])("shows the refusal of %s although %s was flipped before it arrived", async (first, second) => {
+    const host = await connectHeldHost({
+      reads: { ReadRemoteAccess: remoteAccess, ReadSettings: { shouldAllowRemoteTerminals: false } },
+    });
+    const page = await mount(createElement(RemoteAccessCard, { client: host.client }));
+    const flip = (label: string) => {
+      const { onChange } = propsOf(fieldOf(page, label));
+      act(() => {
+        (onChange as (event: unknown) => void)({ nativeEvent: { target: { checked: true } } });
+      });
+    };
+    flip(first);
+    flip(second);
+    expect(host.sent()).toHaveLength(2);
+    await host.refuseAll(1);
+    expect(shows(page, "Not now.")).toBe(true);
+  });
+
+  it.each(["Allow paired devices", "Allow terminals from paired devices"])(
+    "sends every flip of %s, although one is still on its way",
+    async (label) => {
+      const host = await connectHeldHost({
+        reads: { ReadRemoteAccess: remoteAccess, ReadSettings: { shouldAllowRemoteTerminals: false } },
+      });
+      const page = await mount(createElement(RemoteAccessCard, { client: host.client }));
+      for (const checked of [true, false]) {
+        const { onChange } = propsOf(fieldOf(page, label));
+        act(() => {
+          (onChange as (event: unknown) => void)({ nativeEvent: { target: { checked } } });
+        });
+      }
+      expect(host.sent()).toHaveLength(2);
+    },
+  );
 });
