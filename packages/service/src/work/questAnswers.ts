@@ -2,7 +2,7 @@ import { type HarnessName, MessageId, MissionId, type QuestAnswer, RealmId } fro
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { notFound, touchMission } from "../core/index.ts";
-import { isNotArchivedErrandOf, isNotBeingDeletedOf, isQuestKindOf } from "../quests/index.ts";
+import { isNotArchivedErrandOf, isNotBeingDeletedOf, isQuestKindOf, isRitualQuestOf } from "../quests/index.ts";
 import { changed } from "./followUps.ts";
 import { ensureGuildmaster } from "./guildmasterPlace.ts";
 import { appendMessage } from "./messageStorage.ts";
@@ -61,7 +61,7 @@ export const answerRequests = Effect.fnUntraced(function* (missionId: string, ha
     workspaceId: string | null;
   }>`SELECT m.title, m.top_thread_id AS topThreadId, m.is_answering_channel AS isAnsweringChannel,
       m.realm_id AS realmId, top.workspace_id AS workspaceId, top.anchor_message_id AS anchorMessageId,
-      EXISTS (SELECT 1 FROM rituals r WHERE r.mission_id = m.id) AS isRitual,
+      ${isRitualQuestOf(sql)} AS isRitual,
       COALESCE(w.archived_at IS NOT NULL, 0) AS isOutpostArchived
     FROM missions m
     JOIN threads top ON top.id = m.top_thread_id

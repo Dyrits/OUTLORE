@@ -18,7 +18,13 @@ import { journalContextOf, journalInstructions } from "./journal.ts";
 import { openerContextOf } from "./openerContext.ts";
 import { readOwnCopy } from "./ownCopies.ts";
 import { readThreadAccount } from "./providerAccount.ts";
-import { type ThreadKind, threadKindOf, threadKindRules } from "./threadKind.ts";
+import {
+  type ThreadKind,
+  type ThreadKindRow,
+  threadKindColumnsOf,
+  threadKindOfRow,
+  threadKindRules,
+} from "./threadKind.ts";
 import { namingLineOf } from "./titles.ts";
 import { prepareWorkingFolder, readThreadWorkspace, ScratchRoot } from "./workspaces.ts";
 
@@ -128,43 +134,29 @@ const noteOf = (sections: Sections, given: GivenParts | null) =>
 /** Who a thread's turn context is for, and where it works. */
 export const readThreadSubject = Effect.fnUntraced(function* (threadId: string) {
   const sql = yield* SqlClient.SqlClient;
-  const [row] = yield* sql<{
-    harness: HarnessName;
-    guildmasterId: string | null;
-    isAside: number;
-    isChannel: number;
-    isCompanion: number;
-    isGuildmaster: number;
-    isRitualRun: number;
-    isTitleByUser: number;
-    missionId: string;
-    openerMessages: string | null;
-    openerTail: string | null;
-    parentId: string | null;
-    parentTitle: string | null;
-    title: string;
-    turnCount: number;
-  }>`
+  const [row] = yield* sql<
+    ThreadKindRow & {
+      harness: HarnessName;
+      guildmasterId: string | null;
+      isTitleByUser: number;
+      missionId: string;
+      openerMessages: string | null;
+      openerTail: string | null;
+      parentId: string | null;
+      parentTitle: string | null;
+      title: string;
+      turnCount: number;
+    }
+  >`
       SELECT t.mission_id AS missionId, t.harness, t.title, t.parent_id AS parentId, p.title AS parentTitle,
-        t.is_aside AS isAside, t.opener_messages AS openerMessages, t.opener_tail AS openerTail,
-        ${isQuestKindOf(sql, "chronicler")} AS isGuildmaster, ${isQuestKindOf(sql, "companion")} AS isCompanion,
-        (t.parent_id IS NOT NULL AND t.parent_id = m.top_thread_id
-          AND EXISTS (SELECT 1 FROM rituals r WHERE r.mission_id = m.id)) AS isRitualRun,
+        t.opener_messages AS openerMessages, t.opener_tail AS openerTail, ${threadKindColumnsOf(sql)},
         m.is_title_by_user AS isTitleByUser,
-        (m.chronicler_channel IS NOT NULL) AS isChannel,
         (SELECT COUNT(*) FROM turns u WHERE u.thread_id = t.id) AS turnCount,
         (SELECT g.top_thread_id FROM missions g WHERE ${isQuestKindOf(sql, "chronicler", "g")} AND g.chronicler_channel IS NULL LIMIT 1) AS guildmasterId
       FROM threads t JOIN missions m ON m.id = t.mission_id LEFT JOIN threads p ON p.id = t.parent_id
       WHERE t.id = ${threadId}`;
   if (row === undefined) return yield* notFound("No such thread.");
-  const kind = threadKindOf({
-    hasParent: row.parentId !== null,
-    isAside: row.isAside === 1,
-    isChannel: row.isChannel === 1,
-    isChronicler: row.isGuildmaster === 1,
-    isCompanion: row.isCompanion === 1,
-    isRitualRun: row.isRitualRun === 1,
-  });
+  const kind = threadKindOfRow(row);
   const position = {
     guildmasterId: threadKindRules[kind].isChronicler ? null : row.guildmasterId,
     isAside: kind === "aside",

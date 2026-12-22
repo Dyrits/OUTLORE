@@ -15,6 +15,7 @@ import {
   isErrandArchivedOf,
   isNotArchivedErrandOf,
   isNotBeingDeletedOf,
+  isRitualQuestOf,
   isVisibleQuestOf,
   unarchivedStandings,
 } from "../quests/index.ts";
@@ -83,7 +84,7 @@ export const readStatusRows = Effect.fnUntraced(function* (realmId: RealmId, sta
       AND ${isVisibleQuestOf(sql, standings)}
       AND ${isNotBeingDeletedOf(sql, "t")}
       AND ${errandFilter}
-      AND NOT EXISTS (SELECT 1 FROM rituals r WHERE r.mission_id = m.id)
+      AND NOT ${isRitualQuestOf(sql)}
     ORDER BY m.last_activity_at DESC, t.rowid ASC`;
 
   const byMission = Map.groupBy(rawRows, (row) => row.missionId);

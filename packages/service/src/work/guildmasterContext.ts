@@ -4,6 +4,7 @@ import { SqlClient } from "effect/sql";
 import { readSettings } from "../core/index.ts";
 import {
   isQuestStandingOf,
+  isRitualQuestOf,
   isVisibleQuestOf,
   questsFrom,
   readChannelRealm,
@@ -91,7 +92,7 @@ export const readGuildmasterContextOf = Effect.fnUntraced(function* (realmId: Re
       LEFT JOIN workspaces w ON w.id = top.workspace_id
     WHERE ${isVisibleQuestOf(sql, unarchivedStandings)}
       AND (${realmId} IS NULL OR m.realm_id = ${realmId})
-      AND NOT EXISTS (SELECT 1 FROM rituals r WHERE r.mission_id = m.id)
+      AND NOT ${isRitualQuestOf(sql)}
     ORDER BY m.last_activity_at DESC LIMIT ${maxListedQuests}`;
   // The state is the one the dashboard shows: Fulfilled or Archived once ended, Fresh while empty, else the roll-up of its top thread.
   const summaries = yield* readMissionSummaryMap(rows.map((row) => row.id));

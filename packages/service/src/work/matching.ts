@@ -2,7 +2,7 @@ import type { MissionSummary } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { dayMillis, readSettings, wordsOf } from "../core/index.ts";
-import { isQuestStandingOf, isVisibleQuestOf, readChannelRealm } from "../quests/index.ts";
+import { isQuestStandingOf, isRitualQuestOf, isVisibleQuestOf, readChannelRealm } from "../quests/index.ts";
 import { listMissionSummaries } from "./missionSummaries.ts";
 
 /** The dashboard summaries of the missions, by mission id; a mission that no longer stands has none. */
@@ -57,7 +57,7 @@ export const findMissions = Effect.fnUntraced(function* (callerId: string, reque
       FROM missions m JOIN threads top ON top.id = m.top_thread_id LEFT JOIN journals j ON j.mission_id = m.id
       WHERE ${isVisibleQuestOf(sql)}
         AND (${channelRealmId} IS NULL OR m.realm_id = ${channelRealmId})
-        AND NOT EXISTS (SELECT 1 FROM rituals r WHERE r.mission_id = m.id)
+        AND NOT ${isRitualQuestOf(sql)}
         AND (${isQuestStandingOf(sql, ["open"])} OR COALESCE(m.done_at, m.last_activity_at) >= ${staleBefore})
         AND m.id <> (SELECT mission_id FROM threads WHERE id = ${callerId})`;
   const scored = rows

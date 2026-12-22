@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { isNotBeingDeletedOf, isQuestKindOf } from "../quests/index.ts";
+import { isNotBeingDeletedOf, isQuestKindOf, isRitualQuestOf } from "../quests/index.ts";
 import { readRitual } from "./ritualStore.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 import { ritualTitleOf } from "./titles.ts";
@@ -20,7 +20,7 @@ export const readRitualEdit = Effect.fnUntraced(function* (
     SELECT top.workspace_id AS outpostId
     FROM threads t JOIN missions m ON m.id = t.mission_id JOIN threads top ON top.id = m.top_thread_id
     WHERE t.id = ${callerId} AND ${isNotBeingDeletedOf(sql)} AND ${isQuestKindOf(sql, "owner")}
-      AND NOT EXISTS (SELECT 1 FROM rituals WHERE mission_id = m.id)`;
+      AND NOT ${isRitualQuestOf(sql)}`;
   if (caller === undefined) return refusal("Edit a Ritual from an ordinary quest or errand.");
   const target = ritual.trim();
   const matches = yield* sql<{

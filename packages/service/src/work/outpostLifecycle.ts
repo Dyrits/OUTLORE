@@ -12,7 +12,7 @@ import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound, realFolderOf, ServiceFailure } from "../core/index.ts";
 import { deleteLoreEntryByOwner, listOutpostLoreIds, readOutpostLore } from "../lore/index.ts";
-import { isVisibleQuestOf, questsFrom, standingOf } from "../quests/index.ts";
+import { isRitualQuestOf, isVisibleQuestOf, questsFrom, standingOf } from "../quests/index.ts";
 import { endMission, readWorkingIds } from "./ending.ts";
 import { changed, changedWith, type WithFollowUps } from "./followUps.ts";
 import { updateJournal } from "./journal.ts";
@@ -35,7 +35,7 @@ export const previewOutpostArchive = Effect.fn("previewOutpostArchive")(function
   if (outpost === undefined) return yield* notFound("No such outpost.");
   // A Ritual's quest is one of the outpost's missions but not one of its quests: the archive switches the Ritual off.
   const missions = yield* sql<{ id: string; title: string; ending: string | null; isRitual: number }>`
-    SELECT m.id, m.title, m.ending, EXISTS (SELECT 1 FROM rituals r WHERE r.mission_id = m.id) AS isRitual
+    SELECT m.id, m.title, m.ending, ${isRitualQuestOf(sql)} AS isRitual
     FROM missions m JOIN threads top ON top.id = m.top_thread_id
     WHERE top.workspace_id = ${workspaceId} AND ${isVisibleQuestOf(sql)} ORDER BY m.id`;
   const rituals = yield* sql<{ id: RitualId; title: string; isOn: number }>`SELECT r.id, m.title, r.is_on AS isOn
@@ -135,7 +135,7 @@ export const archiveOutpost = Effect.fn("archiveOutpost")(function* (
   for (const id of moved) nested.push(yield* moveQuest(id, null));
   const quests = yield* sql<{ id: string; ending: string | null }>`SELECT m.id, m.ending FROM ${questsFrom(sql)}
     WHERE top.workspace_id = ${workspaceId} AND ${isVisibleQuestOf(sql)}
-    AND NOT EXISTS (SELECT 1 FROM rituals r WHERE r.mission_id = m.id)`;
+    AND NOT ${isRitualQuestOf(sql)}`;
   for (const quest of quests) {
     if (standingOf(quest.ending) === "archived") continue;
     yield* sql`INSERT INTO outpost_archived_quests (workspace_id, mission_id, previous_ending)

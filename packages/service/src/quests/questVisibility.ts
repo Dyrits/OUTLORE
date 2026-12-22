@@ -67,6 +67,22 @@ export const isQuestKindOf = (sql: SqlClient.SqlClient, kind: QuestKind, quest =
 export const isQuestStandingOf = (sql: SqlClient.SqlClient, standings: ReadonlyArray<QuestStanding>, quest = "m") =>
   sql.literal(questStandingTextOf(standings, quest));
 
+/**
+ * Quest `missionId` (a column expression) is a Ritual's, as SQL text: its conversation is the history of its runs, and
+ * the errands beneath it are those runs (CHG-0616). A Ritual's quest is the owner's kind, and most lists leave it out.
+ */
+export const ritualQuestTextOf = (missionId = "m.id") =>
+  `EXISTS (SELECT 1 FROM rituals WHERE rituals.mission_id = ${missionId})`;
+
+/** Whether quest `m` is a Ritual's. Also a column: 1 or 0. */
+export const isRitualQuestOf = (sql: SqlClient.SqlClient, quest = "m") => sql.literal(ritualQuestTextOf(`${quest}.id`));
+
+/** Whether thread `t` of quest `m` is a Ritual's run: an errand directly beneath the Ritual. Also a column. */
+export const isRitualRunOf = (sql: SqlClient.SqlClient, thread = "t", quest = "m") =>
+  sql.literal(
+    `(${thread}.parent_id IS NOT NULL AND ${thread}.parent_id = ${quest}.top_thread_id AND ${ritualQuestTextOf(`${quest}.id`)})`,
+  );
+
 /** Whether a thread is not being deleted; given a quest's top thread, whether the quest is not being deleted. */
 export const isNotBeingDeletedOf = (sql: SqlClient.SqlClient, thread = "t") => sql.literal(`${thread}.is_deleting = 0`);
 
@@ -111,6 +127,22 @@ export const readQuestKind = Effect.fnUntraced(function* (missionId: string) {
     : row.isCompanion === 1
       ? ("companion" satisfies QuestKind)
       : ("owner" satisfies QuestKind);
+});
+
+/** Whether the quest is a Ritual's. */
+export const isRitualQuest = Effect.fnUntraced(function* (missionId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql<{ id: string }>`
+    SELECT m.id FROM missions m WHERE m.id = ${missionId} AND ${isRitualQuestOf(sql)}`;
+  return rows.length > 0;
+});
+
+/** Whether the thread is a Ritual's own conversation, the history of its runs. */
+export const isRitualTopThread = Effect.fnUntraced(function* (threadId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql<{ id: string }>`
+    SELECT m.id FROM missions m WHERE m.top_thread_id = ${threadId} AND ${isRitualQuestOf(sql)}`;
+  return rows.length > 0;
 });
 
 /** Whether the thread belongs to a Companion's hidden quest. */

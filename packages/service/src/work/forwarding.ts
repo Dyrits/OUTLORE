@@ -2,7 +2,7 @@ import { type ForwardedFrom, type ForwardedTo, MissionId } from "@outlore/contra
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid } from "../core/index.ts";
-import { isNotBeingDeletedOf, isQuestKindOf } from "../quests/index.ts";
+import { isNotBeingDeletedOf, isQuestKindOf, isRitualQuestOf } from "../quests/index.ts";
 import { refuseUnreadableImages, runnerOfThread } from "./admission.ts";
 import { copyAttachmentsToMessage } from "./attachments.ts";
 import { updateJournal } from "./journal.ts";
@@ -88,7 +88,7 @@ export const validateForwardTarget = Effect.fnUntraced(function* (
   }>`SELECT m.id, m.title, m.top_thread_id AS topThreadId, m.ending, m.realm_id AS realmId,
       top.workspace_id AS outpostId, top.is_deleting AS isDeleting,
       ${isQuestKindOf(sql, "owner", "m")} AS isOwnerQuest,
-      EXISTS (SELECT 1 FROM rituals r WHERE r.mission_id = m.id) AS isRitual
+      ${isRitualQuestOf(sql)} AS isRitual
     FROM missions m
     JOIN threads top ON top.id = m.top_thread_id
     WHERE m.id = ${missionId}`.pipe(Effect.orDie);

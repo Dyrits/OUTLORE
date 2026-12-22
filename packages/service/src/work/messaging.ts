@@ -2,7 +2,7 @@ import type { HarnessName, SendMessageResult, SendToParentScope } from "@outlore
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { invalid, notFound } from "../core/index.ts";
-import { isErrandArchivedOf, isNotBeingDeletedOf } from "../quests/index.ts";
+import { isErrandArchivedOf, isNotBeingDeletedOf, isRitualTopThread } from "../quests/index.ts";
 import { attachToMessage } from "./attachments.ts";
 import { resetOwnerChatter, resetResultChatter } from "./chatter.ts";
 import { appendMessage } from "./messageStorage.ts";
@@ -109,9 +109,7 @@ export const insertMessage = Effect.fnUntraced(function* (message: NewMessage) {
   if (message.isConversationOnly !== true) {
     // A Ritual's conversation is its run history (CHG-0616): there is no composer and no thread writes to it. Only
     // the service's run lines and run errands' reports land there, and those keep to the conversation.
-    const [ritual] = yield* sql<{ id: string }>`SELECT r.id FROM rituals r
-        JOIN missions m ON m.id = r.mission_id WHERE m.top_thread_id = ${message.threadId}`;
-    if (ritual !== undefined)
+    if (yield* isRitualTopThread(message.threadId))
       return yield* invalid(
         "A Ritual's conversation is its runs' history: there is no writing to it. Change the Ritual in its panel, or run it again.",
       );

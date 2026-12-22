@@ -6,6 +6,7 @@ import {
   everyStanding,
   isNotBeingDeletedOf,
   isQuestKindOf,
+  isRitualQuestOf,
   isVisibleQuestOf,
   readChannelRealm,
   readQuestPlacement,
@@ -98,7 +99,7 @@ export const readRitualPreflight = Effect.fnUntraced(function* (callerId: string
     FROM missions m JOIN threads t ON t.id = m.top_thread_id
     LEFT JOIN workspaces w ON w.id = t.workspace_id
     WHERE m.id = ${originMissionId} AND ${isVisibleQuestOf(sql, everyStanding, { top: "t" })}
-      AND NOT EXISTS (SELECT 1 FROM rituals WHERE mission_id = m.id)`;
+      AND NOT ${isRitualQuestOf(sql)}`;
   if (originMissionId !== null && origin === undefined) return refusal("No such origin quest.");
   const [channelOutpost] =
     caller.channel === null || isBorderlandsChannel(caller.channel)
