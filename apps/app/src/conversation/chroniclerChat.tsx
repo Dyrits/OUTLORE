@@ -81,8 +81,10 @@ export function ChroniclerChat({
     missionId: place.missionId,
     threadId: null,
   });
-  // The channel's conversation is read once it is what the pane shows (CHG-0569), not behind another of its tabs.
-  const isConversationShown = detail !== null && alternateBody === undefined && companions?.isSelected !== true;
+  const budgets = useChannelBudgets(client, place.missionId);
+  // The channel's conversation is read once it is what the pane shows (CHG-0569), not behind another tab or an editor.
+  const isConversationShown =
+    detail !== null && alternateBody === undefined && companions?.isSelected !== true && budgets.screen === null;
   useShownThreadsRead(client, [place.threadId], isConversationShown, detail);
   const activeRealmId = detail?.mission.realmId ?? realms.activeRealmId;
   const { data: channelRequestsView, error: channelRequestsError } = useServiceQuery(
@@ -122,7 +124,6 @@ export function ChroniclerChat({
   );
   const { draft, skills, terminal, actionError, entries, act, anchors, hasLoadedAnchors } = conversation;
   useOpenNewlyAnchoredQuest(anchors, channel !== undefined && hasLoadedAnchors, onOpenMission);
-  const budgets = useChannelBudgets(client, place.missionId);
   if (detail === null) {
     return (
       <View style={local.page}>
