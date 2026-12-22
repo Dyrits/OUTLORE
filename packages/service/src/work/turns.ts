@@ -9,7 +9,7 @@ import { callDescriptionOf, saveActivityChange } from "./activities.ts";
 import { BackgroundWork } from "./backgroundWork.ts";
 import { resetBackupStep } from "./backups.ts";
 import { enforceBudgets } from "./budgets.ts";
-import { answerExchanges, refuseExchanges, releaseContext } from "./companionExchanges.ts";
+import { answerExchanges, refuseExchanges } from "./companionExchanges.ts";
 import { readCompanionOfThread } from "./companionThreads.ts";
 import { readLatestContextUsed, recordContextReading } from "./contextReadings.ts";
 import { contextLimitLineOf, hasReachedLimit } from "./contextWarning.ts";
@@ -20,10 +20,11 @@ import { insertThreadLine, isRunnerChangedSince, isSessionOfThread } from "./han
 import { endTurn, failTurn } from "./lifecycle.ts";
 import { insertReply } from "./messaging.ts";
 import { deliverMessages, isPendingDeliveryOf, listThreadsWithPending } from "./pendingMessages.ts";
-import { answerRequests, releaseQuestAnswers } from "./questAnswers.ts";
+import { answerRequests } from "./questAnswers.ts";
 import { finishRitualRun } from "./rituals.ts";
 import { readThreadKind, threadKindRules } from "./threadKind.ts";
 import { type Admitted, isCurrentTurn } from "./turnAdmission.ts";
+import { giveBackTurnLoad } from "./turnLoad.ts";
 import type { TurnScope } from "./turnScopes.ts";
 import { attachTurnRemainder, estimateCost, modelOfTurn } from "./turnUsage.ts";
 import { moveWorkingFolder } from "./workingFolders.ts";
@@ -215,10 +216,8 @@ export const recordTurnFailure = Effect.fnUntraced(function* (
   if (!(yield* isCurrentTurn(turn.turnId))) return unchanged(null);
   const now = yield* Clock.currentTimeMillis;
   yield* sql`UPDATE turns SET status = 'failed', ended_at = ${now} WHERE id = ${turn.turnId}`;
-  yield* sql`UPDATE messages SET delivered_turn_id = NULL WHERE delivered_turn_id = ${turn.turnId}`;
-  // What the turn was told of Companions' and quests' answers waits for the next turn; a Companion that failed says so.
-  yield* releaseContext(turn.turnId);
-  yield* releaseQuestAnswers(turn.turnId);
+  // Its messages and what it was told wait for the next turn; a Companion that failed says so.
+  yield* giveBackTurnLoad(turn.turnId);
   const kind = yield* readThreadKind(threadId);
   const turnEnd = kind === null ? "none" : threadKindRules[kind].turnEnd;
   if (turnEnd === "answerExchanges") {

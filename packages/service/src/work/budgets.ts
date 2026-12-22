@@ -13,6 +13,7 @@ import {
 } from "./budgetScopes.ts";
 import { haltThreads, holdQuestionHolder, holdThread, isHeldForOf, isRunningOf, releaseThread } from "./lifecycle.ts";
 import { readAccountLabel, readThreadAccount } from "./providerAccount.ts";
+import { giveBackTurnLoad } from "./turnLoad.ts";
 
 // Stopping and releasing work at budget limits, and the owner's budget changes (budget-control, Reaching a limit).
 // A scope is a mission's budget, a provider account's, or the global one (budgetScopes.ts); what the owner reads
@@ -79,8 +80,9 @@ const workingThreadsOf = Effect.fnUntraced(function* (scope: BudgetScope) {
 const holdThreads = Effect.fnUntraced(function* (ids: ReadonlyArray<string>) {
   const sql = yield* SqlClient.SqlClient;
   if (ids.length === 0) return;
-  yield* sql`UPDATE messages SET delivered_turn_id = NULL WHERE delivered_turn_id IN (
-      SELECT id FROM turns WHERE thread_id IN ${sql.in(ids)} AND status = 'running')`;
+  const running = yield* sql<{ id: string }>`
+      SELECT id FROM turns WHERE thread_id IN ${sql.in(ids)} AND status = 'running'`;
+  for (const { id } of running) yield* giveBackTurnLoad(id);
   yield* haltThreads(ids, "Attention", "Budget");
 });
 
