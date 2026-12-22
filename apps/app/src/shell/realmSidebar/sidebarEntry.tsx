@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { fontSizes, makeThemedStyles } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
+import { rowCurrentPropsOf } from "../panelList";
 
 // The anatomy of the sidebar's own entries (audit P5), the ones outside its tree: the Inbox line and the activity
 // cards. Each is one button with no other inside it: a mark, a title with what says more about it, and a count.
@@ -76,7 +77,7 @@ export function SidebarEntry({
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
-      {...(isAnnouncedSelected === undefined ? {} : { accessibilityState: { selected: isAnnouncedSelected } })}
+      {...(isAnnouncedSelected === undefined ? {} : rowCurrentPropsOf(isAnnouncedSelected))}
       onPress={onPress}
       style={(state) => [
         isCard ? local.card : local.line,

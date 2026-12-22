@@ -16,6 +16,7 @@
 | C4 | A title is set apart only in the phone's menu | `sidebarEntry.test.ts`; dropping the spacing failed it | proven |
 | C5 | A card still tells Android whether it is selected | the prop read in the diff; web markup drops it, before as after | unproven |
 | C6 | The sidebar looks right | none | awaiting human judgment |
+| C7 | On the web the selected card is announced as current, and no other (added after review) | `sidebarEntry.test.ts`; with the earlier `accessibilityState` binding it failed | proven |
 
 ## Evidence
 
@@ -25,6 +26,7 @@
 - Reproduced: a second run of the `apps/app` suite, typecheck and Biome after the last edit gave the same result. C1's temporary test was not run a second time.
 - `packages/service` is unchanged by this work.
 - Not covered: the pressed state, and the phone itself.
+- After CodeRabbit's review: `apps/app` suite 295 files, 2,296 passed, 4 skipped; typecheck and Biome unchanged. The card now uses the same web and native selection props as the panel list's rows.
 
 ## For the owner
 

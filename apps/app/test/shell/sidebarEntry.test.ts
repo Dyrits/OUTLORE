@@ -33,6 +33,12 @@ describe("drawing an entry of the sidebar outside its tree", () => {
     expect(drawEntry({ meta: "META", shape: "line" })).not.toContain("META");
   });
 
+  it("announces the entry that is selected as the current one, and no other", () => {
+    expect(drawEntry({ isAnnouncedSelected: true })).toContain('aria-current="true"');
+    expect(drawEntry({ isAnnouncedSelected: false })).not.toContain("aria-current");
+    expect(drawEntry({})).not.toContain("aria-current");
+  });
+
   it("tints a card that waits and a selected entry unlike a resting one", () => {
     const resting = drawEntry({});
     expect(drawEntry({ isHot: true })).not.toBe(resting);
