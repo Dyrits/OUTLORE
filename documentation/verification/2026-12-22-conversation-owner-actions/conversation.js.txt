@@ -1,0 +1,101 @@
+// Drives a web export: how many requests does a fast double press on a conversation action send?
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const [site, shot] = process.argv.slice(2);
+const endpoint = fs.readFileSync("/tmp/drive/endpoint", "utf8");
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".ttf": "font/ttf", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json" };
+const server = http.createServer((req, res) => {
+  let file = path.join(site, decodeURIComponent(req.url.split("?")[0]));
+  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(site, "index.html");
+  res.setHeader("content-type", types[path.extname(file)] ?? "application/octet-stream");
+  fs.createReadStream(file).pipe(res);
+});
+
+const socket = new WebSocket(endpoint);
+const waiting = new Map();
+socket.onmessage = (event) => {
+  const frame = JSON.parse(event.data);
+  waiting.get(frame.id)?.(frame);
+};
+const call = (request) =>
+  new Promise((resolve, reject) => {
+    const id = crypto.randomUUID();
+    waiting.set(id, (frame) => (frame._tag === "Success" ? resolve(frame.value) : reject(new Error(request._tag + " " + JSON.stringify(frame)))));
+    socket.send(JSON.stringify({ id, request }));
+  });
+socket.onerror = () => process.exit(1);
+
+(async () => {
+  await new Promise((resolve) => (socket.onopen = resolve));
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const listed = await call({ _tag: "ListMissions", isArchived: false, search: null, state: null, workspaceId: null });
+  const quest = listed.missions.find((mission) => mission.title === "Card artwork");
+  const top = (await call({ _tag: "ReadMission", missionId: quest.id, threadId: null })).thread.id;
+  const tree = () => call({ _tag: "ReadThreadTree", missionId: quest.id });
+  // An archived errand to restore, a suggestion waiting for an answer, and a quest whose turn failed.
+  await call({ _tag: "OpenThread", effort: "default", model: "sonnet", parentThreadId: top, requestId: crypto.randomUUID(), shouldStartAnyway: true, text: "Old sketch" });
+  await sleep(1500);
+  const errand = (await tree()).find((thread) => thread.parentId !== null);
+  await call({ _tag: "ArchiveThread", threadId: errand.id });
+  await call({ _tag: "SendMessage", attachmentIds: [], delivery: null, requestId: crypto.randomUUID(), text: 'call suggest_mission {"title":"Tidy shelf","text":"Tidy the shelf","missions":[]}', threadId: top });
+  await call({ _tag: "StartMission", accountId: null, effort: "default", harness: "claude", model: "default", requestId: crypto.randomUUID(), text: "fail claude boom", workspacePath: "/tmp/drive/data/atlas" });
+  await sleep(2000);
+
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  const sent = [];
+  page.on("websocket", (web) => web.on("framesent", ({ payload }) => sent.push(JSON.parse(payload).request?._tag)));
+  await page.addInitScript((url) => {
+    window.outlore = {
+      endpoint: async () => url,
+      hasOwnTitleBar: false,
+      pairingLinks: { listen: () => () => {}, take: async () => null },
+      requestAttention: async () => {},
+      setTheme: async () => {},
+      workshopMenu: { listen: () => () => {} },
+    };
+  }, endpoint);
+  // Both clicks land in one task, so no answer can come between them.
+  const twice = async (locator, tag, label) => {
+    const before = sent.length;
+    await locator.evaluate((node) => {
+      node.click();
+      node.click();
+    });
+    await sleep(1500);
+    const refusals = await page.getByText(/already|not archived|has no failed|nothing to retry|cannot|can't|no longer/i).allTextContents();
+    console.log(label, "| sent", sent.slice(before).filter((each) => each === tag).length, tag, "| refusal shown:", refusals.join(" / ") || "none");
+    await page.screenshot({ path: `/tmp/drive/${shot}-${tag}.png` });
+  };
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await sleep(4000);
+  await page.mouse.click(26, 20);
+  await sleep(800);
+  await page.getByText(/^atlas$/i).first().click();
+  await sleep(2000);
+  await twice(page.getByText("Retry", { exact: true }).first(), "RetryThread", "Retry twice");
+  await page.getByText("Card artwork", { exact: true }).first().click();
+  await sleep(2000);
+  await twice(page.getByRole("button", { name: /Keep here as an aside/ }).first(), "AnswerSuggestion", "Keep as an aside twice");
+  // The archived errand opens from the reply line under the message it hangs from, then shows its details.
+  await page.getByText("1 reply", { exact: true }).first().click();
+  await sleep(2000);
+  await page.screenshot({ path: `/tmp/drive/${shot}-errand.png` });
+  if ((await page.getByText("Restore errand", { exact: true }).count()) === 0) {
+    await page.getByRole("tab", { name: "Errand", exact: true }).last().click();
+    await sleep(1500);
+  }
+  await twice(page.getByRole("button", { name: "Restore errand" }).or(page.getByText("Restore errand", { exact: true })).first(), "RestoreThread", "Restore errand twice");
+  console.log("page errors:", errors.length === 0 ? "none" : errors.join(" | "));
+  await browser.close();
+  process.exit(0);
+})().catch((error) => {
+  console.error(String(error).slice(0, 700));
+  process.exit(1);
+});

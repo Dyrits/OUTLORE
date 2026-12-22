@@ -1,9 +1,10 @@
 import type { MissionId, ThreadId, ThreadSummary } from "@outlore/contracts";
 import { memo, type ReactNode, useContext, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import type { QuestPage } from "../foundation/pageNavigation";
 import { useStyles } from "../foundation/styles";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { RitualCompanions } from "../rituals/ritualCompanions";
 import { ChronicleTargetContext, matchesThread } from "./chronicleTarget";
@@ -163,7 +164,8 @@ export const PaneThread = memo(function PaneThread({
   );
 });
 
-function ListedErrand({
+/** One errand of the list: its reply line, with the buttons that end it and what was refused. */
+export function ListedErrand({
   client,
   onOpen,
   thread,
@@ -173,27 +175,15 @@ function ListedErrand({
   thread: ThreadSummary;
 }) {
   const styles = useStyles();
-  const [failure, setFailure] = useState<string | null>(null);
-  const [isBusy, setBusy] = useState(false);
-  const act = async (work: () => Promise<unknown>) => {
-    setBusy(true);
-    setFailure(null);
-    try {
-      await work();
-    } catch (reason) {
-      setFailure(messageOf(reason));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { error, isPending, run } = useOwnerAction();
   return (
     <View>
       <ReplyLine
         actions={
           <ErrandEndingButtons
-            act={act}
+            act={run}
             client={client}
-            isDisabled={isBusy}
+            isDisabled={isPending}
             isEmpty={thread.isEmpty === true}
             state={thread.state}
             threadId={thread.id}
@@ -203,9 +193,9 @@ function ListedErrand({
         onOpen={onOpen}
         thread={thread}
       />
-      {failure !== null && (
+      {error !== null && (
         <Text accessibilityRole="alert" style={styles.error}>
-          {failure}
+          {error}
         </Text>
       )}
     </View>

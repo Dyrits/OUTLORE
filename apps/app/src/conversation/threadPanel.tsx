@@ -1,7 +1,6 @@
 import type { ContextGauge, ContextPartKind, MissionDetail, MissionId, ThreadId } from "@outlore/contracts";
-import { useState } from "react";
 import { Text, View } from "react-native";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { effortLabel, harnessLabels, modelLabelOf } from "../foundation/formatting";
 import {
   contextLevelOf,
@@ -15,6 +14,7 @@ import {
 import type { Palette } from "../foundation/palettes";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useSkills } from "../foundation/useSkills";
 import { Group, QuestSidebar, Row } from "../quests/questPanel";
@@ -63,20 +63,12 @@ function ContextMeter({ gauge }: { gauge: ContextGauge }) {
 }
 
 /** Brings an archived errand back and shows any refusal in its details panel. */
-function RestoreErrand({ client, threadId }: { client: ServiceClient; threadId: ThreadId }) {
+export function RestoreErrand({ client, threadId }: { client: ServiceClient; threadId: ThreadId }) {
   const local = useLocalStyles();
-  const [error, setError] = useState<string | null>(null);
+  const { error, run } = useOwnerAction();
   return (
     <View style={local.restore}>
-      <Button
-        label="Restore errand"
-        onPress={() =>
-          client.request({ _tag: "RestoreThread", threadId }).then(
-            () => setError(null),
-            (reason) => setError(messageOf(reason)),
-          )
-        }
-      />
+      <Button label="Restore errand" onPress={() => run(() => client.request({ _tag: "RestoreThread", threadId }))} />
       {error !== null && <Text style={local.error}>{error}</Text>}
     </View>
   );

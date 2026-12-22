@@ -1,61 +1,18 @@
 import { LoreEntryId, MissionId, RealmId } from "@outlore/contracts";
-import { act, createElement, type ReactNode } from "react";
-import { afterEach, describe, expect, it } from "vitest";
-import { ThemeProvider } from "../../src/foundation/theme";
+import { createElement } from "react";
+import { describe, expect, it } from "vitest";
 import { JournalScreen } from "../../src/lore/journal";
 import { LoreProposalCard } from "../../src/lore/loreChanges";
 import { LoreEntryRow } from "../../src/lore/loreEntryRow";
 import { LoreHistoryScreen } from "../../src/lore/loreHistory";
 import { NewLoreForm } from "../../src/lore/newLoreForm";
-import { flush } from "../fixtures/fakeRealmHost";
 import { connectLoreHost } from "../fixtures/loreHost";
-import {
-  createStandInPage,
-  type PageElement,
-  press,
-  propsOf,
-  type StandInPage,
-  typeInto,
-} from "../fixtures/standInPage";
+import { buttonOf, fieldOf, mount, pressTwice, shows } from "../fixtures/mountedScreen";
+import { press, typeInto } from "../fixtures/standInPage";
 
 // An owner's action on the lore screens is sent once however fast it is pressed again, and a refusal is shown.
 
 const noop = () => {};
-
-const pages: StandInPage[] = [];
-afterEach(() => {
-  for (const page of pages.splice(0)) page.unmount();
-});
-
-const mount = async (node: ReactNode) => {
-  const page = createStandInPage();
-  pages.push(page);
-  page.render(createElement(ThemeProvider, null, node));
-  await act(async () => {
-    await flush();
-  });
-  return page;
-};
-
-const buttonOf = (page: StandInPage, text: string): PageElement => {
-  // react-native-web draws a Pressable as the element that hears the click, with its label inside.
-  const found = page.select((element) => "onClick" in propsOf(element) && element.textContent === text)[0];
-  if (found === undefined) throw new Error(`No button reads ${text}.`);
-  return found;
-};
-
-const fieldOf = (page: StandInPage, label: string): PageElement => {
-  const found = page.select((element) => element.getAttribute("aria-label") === label)[0];
-  if (found === undefined) throw new Error(`No field is labelled ${label}.`);
-  return found;
-};
-
-const pressTwice = (page: StandInPage, text: string) => {
-  press(buttonOf(page, text));
-  press(buttonOf(page, text));
-};
-
-const shows = (page: StandInPage, text: string) => page.select((element) => element.textContent === text).length > 0;
 
 const loreEntry = {
   id: LoreEntryId.make("entry"),

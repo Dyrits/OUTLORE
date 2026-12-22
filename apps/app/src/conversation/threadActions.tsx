@@ -1,10 +1,11 @@
 import type { ChatterNotice, DeletionPreview, MissionSummary, ThreadId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { deletionQuestionOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
 import { makeThemedStyles } from "../foundation/theme";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { sendAnswersSwitchOf } from "./questAnswerRules";
 
 /** One confirmation names the entire subtree the owner is about to delete permanently. */
@@ -19,39 +20,19 @@ export function DeleteThreadAction({
 }) {
   const styles = useStyles();
   const [preview, setPreview] = useState<DeletionPreview | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
-  const showPreview = () => {
-    setIsBusy(true);
-    client
-      .request({ _tag: "PreviewDeletion", threadId })
-      .then(
-        (value) => {
-          setPreview(value);
-          setError(null);
-        },
-        (reason) => setError(messageOf(reason)),
-      )
-      .finally(() => setIsBusy(false));
-  };
+  const { error, isPending, run } = useOwnerAction();
+  const showPreview = () => run(() => client.request({ _tag: "PreviewDeletion", threadId }).then(setPreview));
   const remove = () => {
     if (preview === null) return;
-    setIsBusy(true);
-    client
-      .request({ _tag: "DeleteThread", confirmation: preview.confirmation, threadId })
-      .then(
-        () => onDeleted(),
-        (reason: Error) => {
-          setError(reason.message);
-          setPreview(null);
-        },
-      )
-      .finally(() => setIsBusy(false));
+    // What follows the deletion stays in the work: the deleted thread can take this button away before the answer.
+    run(() =>
+      client.request({ _tag: "DeleteThread", confirmation: preview.confirmation, threadId }).then(onDeleted),
+    ).then((outcome) => outcome._tag === "Failed" && setPreview(null));
   };
   return (
     <View>
       {preview === null ? (
-        <Pressable disabled={isBusy} onPress={showPreview}>
+        <Pressable disabled={isPending} onPress={showPreview}>
           <Text style={styles.link}>Delete</Text>
         </Pressable>
       ) : (
@@ -62,10 +43,10 @@ export function DeleteThreadAction({
             conversations.
           </Text>
           <View style={styles.inlineRow}>
-            <Pressable disabled={isBusy} onPress={remove}>
+            <Pressable disabled={isPending} onPress={remove}>
               <Text style={styles.link}>Delete permanently</Text>
             </Pressable>
-            <Pressable disabled={isBusy} onPress={() => setPreview(null)}>
+            <Pressable disabled={isPending} onPress={() => setPreview(null)}>
               <Text style={styles.link}>Cancel</Text>
             </Pressable>
           </View>
@@ -88,18 +69,9 @@ export function ChatterNotices({
   notices: ReadonlyArray<ChatterNotice>;
 }) {
   const styles = useStyles();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState<string | null>(null);
-  const decide = (id: string, choice: "Continue" | "Stop") => {
-    setPending(id);
-    client
-      .request({ _tag: "ResolveChatter", choice, id })
-      .then(
-        () => setError(null),
-        (reason) => setError(messageOf(reason)),
-      )
-      .finally(() => setPending(null));
-  };
+  const { error, isPending, run } = useOwnerAction();
+  const decide = (id: string, choice: "Continue" | "Stop") =>
+    run(() => client.request({ _tag: "ResolveChatter", choice, id }));
   // With nothing to show it draws nothing, so an empty box does not add a gap between the header and the tabs.
   if (notices.length === 0 && error === null) return null;
   return (
@@ -110,10 +82,10 @@ export function ChatterNotices({
             {notice.firstTitle} and {notice.secondTitle} exchanged {notice.count} messages without you
           </Text>
           <View style={styles.inlineRow}>
-            <Pressable disabled={isDisabled || pending !== null} onPress={() => decide(notice.id, "Continue")}>
+            <Pressable disabled={isDisabled || isPending} onPress={() => decide(notice.id, "Continue")}>
               <Text style={styles.link}>Let them continue</Text>
             </Pressable>
-            <Pressable disabled={isDisabled || pending !== null} onPress={() => decide(notice.id, "Stop")}>
+            <Pressable disabled={isDisabled || isPending} onPress={() => decide(notice.id, "Stop")}>
               <Text style={styles.link}>Stop both</Text>
             </Pressable>
           </View>
@@ -129,23 +101,15 @@ export function QuestAnswersMenuButton({ client, mission }: { client: ServiceCli
   const styles = useStyles();
   const local = useLocalStyles();
   const [isOpen, setIsOpen] = useState(false);
-  const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { error, isPending, run } = useOwnerAction();
   const toggle = sendAnswersSwitchOf(mission);
   if (!toggle.isVisible) return null;
-  const flip = () => {
-    setIsBusy(true);
-    client
-      .request({ _tag: "SetQuestAnswers", isOn: !toggle.isOn, missionId: mission.id })
-      .then(
-        () => {
-          setError(null);
-          setIsOpen(false);
-        },
-        (reason) => setError(messageOf(reason)),
-      )
-      .finally(() => setIsBusy(false));
-  };
+  const flip = () =>
+    run(() =>
+      client
+        .request({ _tag: "SetQuestAnswers", isOn: !toggle.isOn, missionId: mission.id })
+        .then(() => setIsOpen(false)),
+    );
   return (
     <View style={local.menuAnchor}>
       <Pressable
@@ -162,7 +126,7 @@ export function QuestAnswersMenuButton({ client, mission }: { client: ServiceCli
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: toggle.isOn }}
-            disabled={isBusy}
+            disabled={isPending}
             onPress={flip}
             style={local.menuItem}
           >

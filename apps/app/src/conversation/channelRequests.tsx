@@ -1,10 +1,10 @@
 import type { ChannelRequestItem, MissionId, ThreadId } from "@outlore/contracts";
-import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { BudgetStopCard } from "../editors/budgets";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { makeThemedStyles } from "../foundation/theme";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { QuestionCard, QuestionLine } from "../ui/questions";
 import { type RequestBudget, requestBudgetOf, requestOriginLabelOf, waitingButtonLabelOf } from "./channelFeed";
 import { SuggestionAnswersOff } from "./suggestionParts";
@@ -31,7 +31,7 @@ export function ChannelRequestCard({
 }) {
   const styles = useStyles();
   const local = useLocalStyles();
-  const [retryError, setRetryError] = useState<string | null>(null);
+  const retry = useOwnerAction();
   const openOrigin = () => {
     if (onOpenThread !== undefined) onOpenThread(item.missionId, item.threadId);
     else onOpenMission(item.missionId);
@@ -109,17 +109,12 @@ export function ChannelRequestCard({
         <Pressable
           accessibilityState={{ disabled: isOffline }}
           disabled={isOffline}
-          onPress={() => {
-            client.request({ _tag: "RetryThread", threadId: item.threadId }).then(
-              () => setRetryError(null),
-              (reason) => setRetryError(messageOf(reason)),
-            );
-          }}
+          onPress={() => retry.run(() => client.request({ _tag: "RetryThread", threadId: item.threadId }))}
           style={isOffline && local.offline}
         >
           <Text style={styles.link}>Retry</Text>
         </Pressable>
-        {retryError !== null && <Text style={styles.error}>{retryError}</Text>}
+        {retry.error !== null && <Text style={styles.error}>{retry.error}</Text>}
       </View>
     </View>
   );

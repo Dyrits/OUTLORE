@@ -1,9 +1,9 @@
 import type { Message, MessageId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { messageOf } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { EditPencilIcon, InterruptIcon, SteerIcon, TrashIcon } from "../ui/composerIcons";
 import { useQueuedMessageStyles } from "./queuedMessageStyles";
 import { canModifyPendingMessage, isSteeredMessage, rowPreviewOf } from "./queuedMessages";
@@ -32,22 +32,9 @@ export function QueuedMessageRow({
   const { colors } = useTheme();
   const local = useQueuedMessageStyles();
   const [draft, setDraft] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const { clearError, error, isPending: isSaving, run } = useOwnerAction();
   const isSteered = isSteeredMessage(message);
   const canModify = canModifyPendingMessage(message);
-  const act = async (request: Promise<unknown>, shouldCloseDraft = false) => {
-    setIsSaving(true);
-    setError(null);
-    try {
-      await request;
-      if (shouldCloseDraft) setDraft(null);
-    } catch (reason) {
-      setError(messageOf(reason));
-    } finally {
-      setIsSaving(false);
-    }
-  };
   return (
     <View style={local.row}>
       {draft === null ? (
@@ -64,7 +51,7 @@ export function QueuedMessageRow({
               accessibilityRole="button"
               accessibilityState={{ disabled: isSaving || !canModify }}
               disabled={isSaving || !canModify}
-              onPress={() => void act(onRemove(message.id))}
+              onPress={() => void run(() => onRemove(message.id))}
               style={({ pressed }) => [
                 local.iconButton,
                 pressed && canModify && local.iconButtonHover,
@@ -79,7 +66,7 @@ export function QueuedMessageRow({
               accessibilityState={{ disabled: isSaving || !canModify }}
               disabled={isSaving || !canModify}
               onPress={() => {
-                setError(null);
+                clearError();
                 setDraft(message.text);
               }}
               style={({ pressed }) => [
@@ -97,7 +84,7 @@ export function QueuedMessageRow({
                   accessibilityRole="switch"
                   accessibilityState={{ checked: isSteered, disabled: isSaving }}
                   disabled={isSaving}
-                  onPress={() => void act(isSteered ? onUnsteer(message.id) : onSteer(message.id))}
+                  onPress={() => void run(() => (isSteered ? onUnsteer(message.id) : onSteer(message.id)))}
                   style={({ pressed }) => [
                     local.actionButton,
                     isSteered && local.steerActive,
@@ -113,7 +100,7 @@ export function QueuedMessageRow({
                   accessibilityRole="button"
                   accessibilityState={{ disabled: isSaving }}
                   disabled={isSaving}
-                  onPress={() => void act(onInterrupt())}
+                  onPress={() => void run(onInterrupt)}
                   style={({ pressed }) => [
                     local.actionButton,
                     pressed && local.actionButtonHover,
@@ -136,7 +123,7 @@ export function QueuedMessageRow({
             multiline
             onChangeText={(text) => {
               setDraft(text);
-              setError(null);
+              clearError();
             }}
             style={shared.input}
             value={draft}
@@ -147,7 +134,7 @@ export function QueuedMessageRow({
               disabled={isSaving}
               onPress={() => {
                 setDraft(null);
-                setError(null);
+                clearError();
               }}
             >
               <Text style={shared.link}>Cancel</Text>
@@ -155,7 +142,9 @@ export function QueuedMessageRow({
             <Pressable
               accessibilityRole="button"
               disabled={isSaving}
-              onPress={() => void act(onEdit(message.id, draft), true)}
+              onPress={() =>
+                void run(() => onEdit(message.id, draft)).then((outcome) => outcome._tag === "Done" && setDraft(null))
+              }
               style={[shared.buttonSecondary, isSaving && shared.buttonDisabled]}
             >
               <Text style={shared.buttonSecondaryText}>Save changes</Text>
