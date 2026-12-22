@@ -104,14 +104,11 @@ const makeWorld = () =>
         return yield* service.handle(request as never);
       }).pipe(Effect.provideContext(hostContext));
     const allowPairing = Effect.gen(function* () {
-      // The host's runtime listens for the switch only once it has read its settings, said it is off and gone to wait:
-      // a switch turned on in the instant between is not heard until its next look (half a minute).
       yield* until(() =>
         Effect.runPromise(host({ _tag: "ReadRemoteAccess" })).then((view) =>
           (view as { status: string }).status === "Off" ? view : undefined,
         ),
       );
-      yield* Effect.sleep("150 millis");
       yield* host({ _tag: "SetRemoteAccess", isEnabled: true });
       yield* until(() =>
         Effect.runPromise(host({ _tag: "ReadRemoteAccess" })).then((view) =>
