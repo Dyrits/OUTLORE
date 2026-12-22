@@ -84,6 +84,9 @@ mkdir -p /tmp/drive && cp documentation/verification/2026-12-22-channel-read/dri
 # Start each run from empty data; the service writes its address to /tmp/drive/endpoint.
 rm -rf /tmp/drive/data /tmp/drive/endpoint
 ELECTRON_RUN_AS_NODE=1 SCRATCH_DIR=/tmp/drive/data node_modules/.bin/electron apps/desktop/dist/scratch-serve.mjs &
+# Wait for the service to write its address; stop here if it died.
+for i in $(seq 1 60); do [ -f /tmp/drive/endpoint ] && break; sleep 0.5; done
+[ -f /tmp/drive/endpoint ] && kill -0 $! || { echo "the service did not start"; exit 1; }
 node /tmp/drive/drive.js /tmp/web desktop   # or phone
 # The budget editor case, on empty data again:
 cp documentation/verification/2026-12-22-channel-read/budget.js.txt /tmp/drive/budget.js
