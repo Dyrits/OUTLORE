@@ -14,7 +14,7 @@
 | C2 | A change or proposal is decided once; a second press of either button sends nothing | diff | proven |
 | C3 | Undo is sent once | review, diff | proven |
 | C4 | A journal entry and a briefing rewrite are each sent once | review, diff | proven |
-| C5 | A refusal is shown; an edit or a rewrite stays open when refused and closes when saved; Cancel forgets the refusal | existing behavior | proven |
+| C5 | A refusal is shown; an edit or a rewrite stays open when refused and closes when saved; Cancel forgets a rewrite's refusal (a lore entry's stays shown) | existing behavior | proven |
 | C6 | What is typed while a journal entry is on its way stays in the box | diff | proven |
 | C7 | New lore is sent once, and a confirmed save is forgotten even when its form has closed by then | existing behavior | proven |
 
@@ -54,6 +54,24 @@ The two survivors are expected: that form is guarded twice (the disabled button,
 
 - **Result:** 10 passed on the end state.
 - **Reproduced:** by the same agent: 10 passed again.
+
+## Correction after review
+
+CodeRabbit found three answers that acted on work started after them; a lore entry's edit box had the same fault as the briefing's. Each now acts only on what it was sent for, and both rewrite boxes take no typing while their save is on the way.
+
+| # | Claim | Verdict |
+| --- | --- | --- |
+| C8 | An answer to a save does not close a lore edit or a briefing rewrite cancelled and opened again since | proven |
+| C9 | A lore edit and a briefing rewrite take no typing while their save is on the way | proven |
+| C10 | An entry retyped to the same words while the first is on its way stays in the box | proven |
+| C11 | A confirmed save of new lore keeps the marker of a later save sent from a reopened form | proven |
+
+- **Check:** the five tests added to `loreActions.test.ts`.
+- **Shown able to fail:** before and after. In a separate worktree of the commit this correction starts from, with the new tests and fixture, the five fail and the ten earlier ones pass.
+- **Also broken on purpose:** dropping either "same draft" comparison, or the lore row's lock, fails the matching test.
+- **Reproduced:** by the same agent from a clean shell: 15 passed.
+- **Not driven in the running app:** these five, which need an answer held back.
+- **Result:** 15 passed on the end state. App tests, typecheck and lint: as in the table below, with 298 files, 2319 passed, 4 skipped for the app tests.
 
 ## Regressions
 

@@ -66,12 +66,13 @@ export const connectLoreHost = async () => {
       }
       await flush();
     });
-  const confirmAll = () =>
+  /** Accepts the writes sent so far, or only the first `count` of them. */
+  const confirmAll = (count = writes.length) =>
     act(async () => {
-      for (const { id, request } of writes) {
+      for (const { id, request } of writes.slice(0, count)) {
         handlers?.onText(JSON.stringify({ _tag: "Success", id, value: results[request._tag] }));
       }
       await flush();
     });
-  return { client, confirmAll, refuseAll, sent: () => writes.map((write) => write.request._tag) };
+  return { client, confirmAll, refuseAll, sent: () => writes.map((write) => write.request._tag), writes };
 };
