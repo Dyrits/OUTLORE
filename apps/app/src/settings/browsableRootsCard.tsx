@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { useActiveHost } from "../foundation/hostContext";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
 import { SettingsRule } from "../ui/settingsRule";
@@ -27,12 +28,7 @@ export function BrowsableRootsCard({ client }: { client: ServiceClient }) {
     shouldIncludeHidden: false,
   });
   const [path, setPath] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const attempt = (work: Promise<unknown>) =>
-    work.then(
-      () => setError(null),
-      (reason) => setError(messageOf(reason)),
-    );
+  const { error, run } = useOwnerAction();
   return (
     <SettingsCard icon="monitor" summary="Where Outlore looks for folders" title="Folders open to Outlore">
       <Text style={styles.muted}>
@@ -52,7 +48,7 @@ export function BrowsableRootsCard({ client }: { client: ServiceClient }) {
             <Button
               isPrimary={false}
               label="Remove"
-              onPress={() => void attempt(client.request({ _tag: "RemoveBrowsableRoot", path: root.path }))}
+              onPress={() => void run(() => client.request({ _tag: "RemoveBrowsableRoot", path: root.path }))}
             />
           )}
         </View>
@@ -74,7 +70,7 @@ export function BrowsableRootsCard({ client }: { client: ServiceClient }) {
             <Button
               isDisabled={path.trim() === ""}
               label="Add folder"
-              onPress={() => void attempt(client.request({ _tag: "AddBrowsableRoot", path }).then(() => setPath("")))}
+              onPress={() => void run(() => client.request({ _tag: "AddBrowsableRoot", path }).then(() => setPath("")))}
             />
           </View>
         </>

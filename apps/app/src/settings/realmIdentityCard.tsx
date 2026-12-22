@@ -5,6 +5,7 @@ import { CrestSetGallery } from "../crest";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { realmNameLimit } from "../realms";
 import { Button } from "../ui/button";
 import { SettingsRule } from "../ui/settingsRule";
@@ -15,7 +16,7 @@ export function RealmIdentityCard({ client, realm }: { client: ServiceClient; re
   const styles = useStyles();
   const { colors } = useTheme();
   const [name, setName] = useState(realm.name);
-  const [error, setError] = useState<string | null>(null);
+  const { clearError, error, run } = useOwnerAction();
   const [crestError, setCrestError] = useState<string | null>(null);
   const trimmed = name.trim();
   const isRenaming = trimmed !== "" && trimmed !== realm.name;
@@ -27,11 +28,7 @@ export function RealmIdentityCard({ client, realm }: { client: ServiceClient; re
   };
   const rename = () => {
     if (!isRenaming) return;
-    setError(null);
-    client.request({ _tag: "UpdateRealm", name: trimmed, realmId: realm.id }).then(
-      () => setError(null),
-      (reason) => setError(messageOf(reason)),
-    );
+    void run(() => client.request({ _tag: "UpdateRealm", name: trimmed, realmId: realm.id }));
   };
   return (
     <SettingsCard icon="shield" summary="Its name, and the shield every device knows it by" title="Identity">
@@ -42,7 +39,7 @@ export function RealmIdentityCard({ client, realm }: { client: ServiceClient; re
           maxLength={realmNameLimit}
           onChangeText={(value) => {
             setName(value);
-            setError(null);
+            clearError();
           }}
           placeholder="Name the Realm"
           placeholderTextColor={colors.placeholder}

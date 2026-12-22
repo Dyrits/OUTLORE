@@ -1,9 +1,10 @@
 import type { PairingCode } from "@outlore/contracts";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { useActiveHost } from "../foundation/hostContext";
 import { useStyles } from "../foundation/styles";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
 import { SettingsRule } from "../ui/settingsRule";
@@ -40,7 +41,11 @@ function RemoteAccessOnHost({ client }: { client: ServiceClient }) {
   const { data: view, error: readError } = useServiceQuery(client, { _tag: "ReadRemoteAccess" });
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
   const [pairing, setPairing] = useState<PairingCode | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // Each switch takes its own newest answer, so one never hides the other's refusal; a button is sent once however
+  // fast it is pressed.
+  const pairedSwitch = useOwnerAction({ concurrency: "latest" });
+  const terminalsSwitch = useOwnerAction({ concurrency: "latest" });
+  const buttons = useOwnerAction();
   const [now, setNow] = useState(() => Date.now());
   // The clock behind "expires in" and "last active" moves on once a minute.
   useEffect(() => {
@@ -48,11 +53,16 @@ function RemoteAccessOnHost({ client }: { client: ServiceClient }) {
     return () => clearInterval(timer);
   }, []);
 
-  const attempt = (work: Promise<unknown>) =>
-    work.then(
-      () => setError(null),
-      (reason) => setError(messageOf(reason)),
-    );
+  const flip = (which: typeof pairedSwitch, work: () => Promise<unknown>) => {
+    buttons.clearError();
+    void which.run(work);
+  };
+  const attempt = (work: () => Promise<unknown>) => {
+    pairedSwitch.clearError();
+    terminalsSwitch.clearError();
+    void buttons.run(work);
+  };
+  const failure = pairedSwitch.error ?? terminalsSwitch.error ?? buttons.error;
   if (view === null) {
     return (
       <SettingsCard icon="monitor" title="Remote access · paired devices">
@@ -70,7 +80,7 @@ function RemoteAccessOnHost({ client }: { client: ServiceClient }) {
         label="Allow paired devices"
         onChange={(isEnabled) => {
           if (!isEnabled) setPairing(null);
-          void attempt(client.request({ _tag: "SetRemoteAccess", isEnabled }));
+          flip(pairedSwitch, () => client.request({ _tag: "SetRemoteAccess", isEnabled }));
         }}
         value={view.isEnabled}
       />
@@ -81,7 +91,9 @@ function RemoteAccessOnHost({ client }: { client: ServiceClient }) {
       <ToggleRow
         label="Allow terminals from paired devices"
         onChange={(shouldAllowRemoteTerminals) =>
-          void attempt(client.request({ _tag: "ChangeSettings", change: { shouldAllowRemoteTerminals } }))
+          flip(terminalsSwitch, () =>
+            client.request({ _tag: "ChangeSettings", change: { shouldAllowRemoteTerminals } }),
+          )
         }
         value={settings?.shouldAllowRemoteTerminals === true}
       />
@@ -96,7 +108,7 @@ function RemoteAccessOnHost({ client }: { client: ServiceClient }) {
         <Button
           isDisabled={!view.isEnabled}
           label="Pair a device"
-          onPress={() => void attempt(client.request({ _tag: "CreatePairingCode" }).then(setPairing))}
+          onPress={() => attempt(() => client.request({ _tag: "CreatePairingCode" }).then(setPairing))}
         />
         {!view.isEnabled && <Text style={styles.muted}>Turn on Allow paired devices first.</Text>}
       </View>
@@ -113,14 +125,14 @@ function RemoteAccessOnHost({ client }: { client: ServiceClient }) {
           <Button
             isPrimary={false}
             label="Disconnect"
-            onPress={() => void attempt(client.request({ _tag: "DisconnectDevice", deviceId: device.id }))}
+            onPress={() => attempt(() => client.request({ _tag: "DisconnectDevice", deviceId: device.id }))}
           />
         </View>
       ))}
       <Text style={styles.muted}>
         Disconnecting a device ends its connection at once and forgets it; it can pair again with a new code.
       </Text>
-      {error !== null && <Text style={styles.error}>{error}</Text>}
+      {failure !== null && <Text style={styles.error}>{failure}</Text>}
     </SettingsCard>
   );
 }

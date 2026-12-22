@@ -1,9 +1,9 @@
 import type { BudgetLimits } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { messageOf } from "../foundation/client";
 import { raisedLimitsOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 
 const numberOrNull = (text: string) => {
   const value = Number(text.replace(/[$,\s]/g, ""));
@@ -23,16 +23,13 @@ export function BudgetEditor({
   const styles = useStyles();
   const [cost, setCost] = useState(limits.cost === null ? "" : String(limits.cost));
   const [tokens, setTokens] = useState(limits.tokens === null ? "" : String(limits.tokens));
-  const [error, setError] = useState<string | null>(null);
+  const { error, run } = useOwnerAction();
   const save = (next: BudgetLimits) =>
-    onSave(next).then(
-      () => {
-        setCost(next.cost === null ? "" : String(next.cost));
-        setTokens(next.tokens === null ? "" : String(next.tokens));
-        setError(null);
-      },
-      (reason) => setError(messageOf(reason)),
-    );
+    run(() => onSave(next)).then((outcome) => {
+      if (outcome._tag !== "Done") return;
+      setCost(next.cost === null ? "" : String(next.cost));
+      setTokens(next.tokens === null ? "" : String(next.tokens));
+    });
   const typed = (): BudgetLimits => ({ cost: numberOrNull(cost), tokens: numberOrNull(tokens) });
   const hasLimits = limits.cost !== null || limits.tokens !== null;
   return (
