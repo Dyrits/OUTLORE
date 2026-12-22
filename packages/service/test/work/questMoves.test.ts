@@ -5,6 +5,7 @@ import type { MissionId, Request } from "@outlore/contracts";
 import { Effect } from "effect";
 import { afterEach } from "vitest";
 import { Service } from "../../src/index.ts";
+import { prepareStartingContext } from "../../src/work/startingContext.ts";
 import { seedLegacyErrand } from "../fixtures/legacyErrands.ts";
 import { call, fixture, open, read, send, settle, start } from "../fixtures/service.ts";
 
@@ -167,9 +168,10 @@ describe("moving a quest between outposts, and out of them", () => {
           const folder = yield* settle(quest.missionId, (detail) => detail.messages.length === 6 && idle(detail));
           expect(lastReplyOf(folder)).toBe(`Echo: ${garden}`);
 
-          yield* send(threadId, "context");
-          const context = yield* settle(quest.missionId, (detail) => detail.messages.length === 8 && idle(detail));
-          expect(lastReplyOf(context)).toContain("Moved by the user from no outpost to garden");
+          // Read as a session holding none of it yet would: the turns above were already given the journal line.
+          expect((yield* prepareStartingContext(threadId)).note).toContain(
+            "Moved by the user from no outpost to garden",
+          );
         }),
       ),
   );

@@ -62,7 +62,7 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
-- To resume implementing the remaining agreed work (CHG-1043 on `iterate/remote-races`, stacked on pull request 58; reviews, the next batches and the merges remain), read the [current handoff](.agents/handoffs/2026-12-22-0345-remote-races.md). Handoffs are shared and committed.
+- To resume implementing the remaining agreed work (CHG-1044 on `iterate/turn-note-on-change`, stacked on pull request 59; reviews, the owner's next choice and the merges remain), read the [current handoff](.agents/handoffs/2026-12-22-0400-turn-note.md). Handoffs are shared and committed.
 
 - To resume failures and answers reaching the thread above (CHG-1038 on `iterate/quest-hear-back`, stacked on pull request 53; review, the owner's live look and the merges remain), read the [current handoff](.agents/handoffs/2026-12-21-2321-hearing-back.md). Handoffs are shared and committed.
 

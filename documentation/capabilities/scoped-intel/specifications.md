@@ -58,6 +58,7 @@ Each intel has a kind, which sets how fast it fades when no thread uses it. The 
   - thread, mission, and realm intel in full;
   - global intel as an index of one line per active intel (its identifier, kind, and a short summary), followed by how many dormant intels are not listed. The thread reads a global intel in full through `search_intel`.
 - The index is ordered so that a new intel is added at its end, and the lines before it stay unchanged.
+- A session is given the intel in full once. A later turn of the same session says it is unchanged, and gives it in full again when it changed, after a compaction, after a turn that failed or was stopped, and after a restart of the service. This holds only on a harness that reports compacting its context (Claude Code); the others are given it on every turn (CHG-1044).
 - The user is warned before a thread starts when its starting context is too large (see [thread-tree](../thread-tree/specifications.md#opening-a-thread)).
 
 ### Fading

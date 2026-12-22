@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import type { MissionId, ThreadId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { prepareStartingContext } from "../../src/work/startingContext.ts";
 import { approveAll, idOf, panel, save } from "../fixtures/lore.ts";
 import { call, fixture, open, read, register, send, settle, startNamed, tool } from "../fixtures/service.ts";
 
@@ -15,20 +16,9 @@ const idle = (workspacePath: string | null = null, text = "Hello") =>
     yield* settle(started.missionId, (detail) => detail.thread.state === "Resting");
     return started;
   });
-/** The context a thread's next turn receives, as the fake harness echoes it. */
-const contextOf = (missionId: MissionId, threadId: ThreadId) =>
-  Effect.gen(function* () {
-    const before = (yield* read(missionId, threadId)).messages.filter((message) => message.sender === "agent").length;
-    yield* send(threadId, "context");
-    const detail = yield* settle(
-      missionId,
-      (detail) =>
-        detail.thread.state === "Resting" &&
-        detail.messages.filter((message) => message.sender === "agent").length > before,
-      threadId,
-    );
-    return detail.messages.findLast((message) => message.sender === "agent")?.text ?? "";
-  });
+/** The context a thread's next turn would receive from a session that holds none of it yet. */
+const contextOf = (threadId: ThreadId) =>
+  prepareStartingContext(threadId).pipe(Effect.map(({ context, note }) => `${context}\n\n${note}`));
 /** A thread opened beneath `parentId` that has finished its first turn. */
 const child = (missionId: MissionId, parentId: ThreadId) =>
   Effect.gen(function* () {
@@ -84,13 +74,13 @@ describe("saving lore", () => {
       expect(answer).toContain("Awaiting approval");
       expect((yield* panel()).loreEntries).toEqual([]);
       expect((yield* panel()).awaiting).toMatchObject([{ kind: "Save", scope: "Global", status: "Awaiting" }]);
-      expect(yield* contextOf(missionId, threadId)).not.toContain("British English");
+      expect(yield* contextOf(threadId)).not.toContain("British English");
       yield* approveAll();
       expect((yield* panel()).loreEntries).toMatchObject([
         { scope: "Global", text: "The owner writes in British English." },
       ]);
       expect((yield* read(missionId, threadId)).loreChanges).toMatchObject([{ status: "Approved" }]);
-      expect(yield* contextOf(missionId, threadId)).toContain("British English");
+      expect(yield* contextOf(threadId)).toContain("British English");
     }).pipe(Effect.provide(layer));
   });
 
@@ -109,8 +99,8 @@ describe("saving lore", () => {
   it.live("tells every thread to save a rule the owner gives in a chat", () => {
     const { layer } = live();
     return Effect.gen(function* () {
-      const { missionId, threadId } = yield* idle();
-      const context = yield* contextOf(missionId, threadId);
+      const { threadId } = yield* idle();
+      const context = yield* contextOf(threadId);
       expect(context).toContain("# Lore");
       expect(context).toContain("always run the tests before a commit");
       expect(context).toContain("save_intel");
@@ -125,7 +115,7 @@ describe("recalling lore", () => {
       const { missionId, threadId } = yield* idle();
       yield* save(threadId, "The release ships on Friday.", "thread");
       const beneath = yield* child(missionId, threadId);
-      const context = yield* contextOf(missionId, beneath);
+      const context = yield* contextOf(beneath);
       expect(context).toContain("The release ships on Friday.");
     }).pipe(Effect.provide(layer));
   });
@@ -137,8 +127,8 @@ describe("recalling lore", () => {
       const first = yield* child(missionId, threadId);
       const second = yield* child(missionId, threadId);
       yield* save(first, "Only the first child knows this.", "thread");
-      expect(yield* contextOf(missionId, threadId)).not.toContain("Only the first child");
-      expect(yield* contextOf(missionId, second)).not.toContain("Only the first child");
+      expect(yield* contextOf(threadId)).not.toContain("Only the first child");
+      expect(yield* contextOf(second)).not.toContain("Only the first child");
     }).pipe(Effect.provide(layer));
   });
 
@@ -148,9 +138,9 @@ describe("recalling lore", () => {
       const first = yield* idle(directory);
       expect(yield* save(first.threadId, "Run the tests before a commit.", "workspace")).toContain("Saved lore entry");
       const second = yield* idle(directory);
-      expect(yield* contextOf(second.missionId, second.threadId)).toContain("Run the tests before a commit.");
+      expect(yield* contextOf(second.threadId)).toContain("Run the tests before a commit.");
       const elsewhere = yield* idle();
-      expect(yield* contextOf(elsewhere.missionId, elsewhere.threadId)).not.toContain("Run the tests");
+      expect(yield* contextOf(elsewhere.threadId)).not.toContain("Run the tests");
     }).pipe(Effect.provide(layer));
   });
 
@@ -163,7 +153,7 @@ describe("recalling lore", () => {
       // A quest's outpost is its top thread's workspace (ADR 0015): the errand row's own value never decides it.
       const sql = yield* SqlClient.SqlClient;
       yield* sql`UPDATE threads SET workspace_id = NULL WHERE id = ${beneath}`;
-      expect(yield* contextOf(missionId, beneath)).toContain("Run the tests before a commit.");
+      expect(yield* contextOf(beneath)).toContain("Run the tests before a commit.");
     }).pipe(Effect.provide(layer));
   });
 
@@ -185,11 +175,11 @@ describe("recalling lore", () => {
         "Saved lore entry",
       );
       const second = yield* inOutpost();
-      expect(yield* contextOf(second.missionId, second.threadId)).toContain("Levels are drawn on paper first.");
+      expect(yield* contextOf(second.threadId)).toContain("Levels are drawn on paper first.");
       const side = yield* child(second.missionId, second.threadId);
-      expect(yield* contextOf(second.missionId, side)).toContain("Levels are drawn on paper first.");
+      expect(yield* contextOf(side)).toContain("Levels are drawn on paper first.");
       const borderlands = yield* idle();
-      expect(yield* contextOf(borderlands.missionId, borderlands.threadId)).not.toContain("Levels are drawn");
+      expect(yield* contextOf(borderlands.threadId)).not.toContain("Levels are drawn");
     }).pipe(Effect.provide(layer));
   });
 
@@ -200,7 +190,7 @@ describe("recalling lore", () => {
       const first = yield* child(missionId, threadId);
       const second = yield* child(missionId, threadId);
       yield* save(first, "The mission targets macOS first.", "mission");
-      expect(yield* contextOf(missionId, second)).toContain("The mission targets macOS first.");
+      expect(yield* contextOf(second)).toContain("The mission targets macOS first.");
       expect((yield* panel()).loreEntries).toMatchObject([{ scope: "Thread" }]);
     }).pipe(Effect.provide(layer));
   });
@@ -222,7 +212,7 @@ describe("recalling lore", () => {
       expect(positions).toEqual([...positions].sort((first, second) => first - second));
       expect(yield* tool(beneath, "search_intel", { query: "deploy", scope: "workspace" })).not.toContain("preview");
       expect(yield* tool(beneath, "search_intel", { query: "unrelated words" })).toContain("No lore");
-      const context = yield* contextOf(missionId, beneath);
+      const context = yield* contextOf(beneath);
       expect(context.indexOf("local machine")).toBeLessThan(context.indexOf("global default"));
       expect(context).toContain("listed first wins");
     }).pipe(Effect.provide(layer));

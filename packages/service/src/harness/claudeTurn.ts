@@ -125,7 +125,7 @@ export const runClaudeTurn = Effect.fnUntraced(function* (
     } else if (type === "system" && textFieldOf(event, "subtype") === "compact_boundary") {
       // Claude Code compacted the conversation: a line in the thread says so, where the context then falls.
       const notice = compactionNoticeOf(event);
-      if (notice !== null) yield* request.onEvent({ _tag: "Notice", text: notice });
+      if (notice !== null) yield* request.onEvent({ _tag: "Notice", isCompaction: true, text: notice });
     } else if (type === "control_request") {
       // Inside the enforced sandbox a blocked host is allowed (CHG-0208): the sandbox contains file and process damage, and egress is open.
       // Only that one ask is answered; every other ask, such as a Bash call outside the sandbox, is left to the permission prompt tool, and none is answered without a sandbox.

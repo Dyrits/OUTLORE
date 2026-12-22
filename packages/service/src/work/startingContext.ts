@@ -33,7 +33,12 @@ export type TurnContext = {
   readonly isInWorkspace: boolean;
   /** What changes turn to turn: the titles, the journal, the opener's messages, lore, and the budget line. */
   readonly note: string;
+  /** The note's lore and journal in full, for the next turn of the same session to compare with. */
+  readonly given: GivenParts;
 };
+
+/** The parts of a note a session keeps, which a later turn gives again only when they changed. */
+export type GivenParts = Pick<Sections, "journal" | "lore">;
 
 /** A starting context by part, each the text the harness receives. */
 export type Sections = {
@@ -105,8 +110,18 @@ export const readSections = Effect.fnUntraced(function* (subject: Subject, works
 // the cache and earlier thinking. What changes turn to turn, titles included (CHG-0058), rides on the note.
 const systemPartOf = (sections: Sections) => [sections.workspace, sections.instructions].join("\n\n");
 
-const noteOf = (sections: Sections) =>
-  [sections.position, sections.journal, sections.openerMessages, sections.lore, sections.budget]
+/** A part as it is, or its heading alone with a line saying it did not change since the session was last given it. */
+const sinceOf = (part: string, given: string | undefined) =>
+  part === "" || part !== given ? part : `${part.split("\n", 1)[0]}\nUnchanged since it was last given above.`;
+
+const noteOf = (sections: Sections, given: GivenParts | null) =>
+  [
+    sections.position,
+    sinceOf(sections.journal, given?.journal),
+    sections.openerMessages,
+    sinceOf(sections.lore, given?.lore),
+    sections.budget,
+  ]
     .filter((part) => part !== null)
     .join("\n\n");
 
@@ -180,8 +195,11 @@ export const readThreadSubject = Effect.fnUntraced(function* (threadId: string) 
   };
 });
 
-/** The thread's starting context for its next turn, with its scratch folder made when it has no workspace. */
-export const prepareStartingContext = Effect.fnUntraced(function* (threadId: string) {
+/**
+ * The thread's starting context for its next turn, with its scratch folder made when it has no workspace.
+ * `given` is what the session this turn continues still holds, null when it holds nothing.
+ */
+export const prepareStartingContext = Effect.fnUntraced(function* (threadId: string, given: GivenParts | null = null) {
   const scratchRoot = yield* ScratchRoot;
   const { ownCopy, subject, workspace } = yield* readThreadSubject(threadId);
   const folder = yield* prepareWorkingFolder(workspace, join(scratchRoot, subject.missionId), ownCopy);
@@ -189,7 +207,12 @@ export const prepareStartingContext = Effect.fnUntraced(function* (threadId: str
   return {
     context: systemPartOf(sections),
     cwd: folder.cwd,
+    // Chronicler's journal part is its dashboard, which every turn gives in full (quest coordination, Context).
+    given: {
+      journal: threadKindRules[subject.kind].journal === "chronicler" ? "" : sections.journal,
+      lore: sections.lore,
+    },
     isInWorkspace: workspace !== null,
-    note: noteOf(sections),
+    note: noteOf(sections, given),
   } satisfies TurnContext;
 });

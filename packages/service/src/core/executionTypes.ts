@@ -46,8 +46,8 @@ export type HarnessEvent =
   | { readonly _tag: "Delivered"; readonly messageId: string }
   /** The background tasks the thread's harness process currently runs (Task 40). */
   | { readonly _tag: "Background"; readonly tasks: ReadonlyArray<BackgroundTask> }
-  /** A line for the thread's conversation from the adapter, not the model, saved and shown as handover lines are: such as a harness session that could not be continued (CHG-0208). */
-  | { readonly _tag: "Notice"; readonly text: string };
+  /** A line for the thread's conversation from the adapter, not the model, saved and shown as handover lines are: such as a harness session that could not be continued (CHG-0208). `isCompaction` marks the line saying the harness compacted its context. */
+  | { readonly _tag: "Notice"; readonly text: string; readonly isCompaction?: true };
 
 /** An image attached to a message, as a harness takes it: the file where the service keeps it. */
 export type ImageAttachment = {

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { prepareStartingContext } from "../../src/work/startingContext.ts";
 import { save } from "../fixtures/lore.ts";
-import { call, fixture, open, read, register, send, settle, start, tool } from "../fixtures/service.ts";
+import { call, fixture, open, register, send, settle, start, tool } from "../fixtures/service.ts";
 
 describe("recalling the quest's outpost", () => {
   it.live("keeps quest lore out of another quest in the same outpost", () => {
@@ -50,14 +51,8 @@ describe("recalling the quest's outpost", () => {
       yield* settle(quest.missionId, (detail) => detail.thread.state === "Resting", side.threadId);
       const sql = yield* SqlClient.SqlClient;
       yield* sql`UPDATE threads SET workspace_id = ${beta.id} WHERE id = ${side.threadId}`;
-      const before = (yield* read(quest.missionId, side.threadId)).messages.length;
-      yield* send(side.threadId, "context");
-      const detail = yield* settle(
-        quest.missionId,
-        (view) => view.thread.state === "Resting" && view.messages.length > before,
-        side.threadId,
-      );
-      const context = detail.messages.findLast((message) => message.sender === "agent")?.text ?? "";
+      // Read as a session holding none of it yet would: the errand's first turn was already given its lore.
+      const { note: context } = yield* prepareStartingContext(side.threadId);
       expect(context).toContain("Outpost alpha keeps moon maps.");
       expect(context).not.toContain("Outpost beta keeps star maps.");
     }).pipe(Effect.provide(layer));
