@@ -1,6 +1,6 @@
 import { MissionId, type MissionSummary, type ThreadId } from "@outlore/contracts";
-import type { PaneTabName } from "../../conversation/questTabMemory";
-import type { ChannelTab } from "../channelPane";
+import { type PaneTabName, paneTabNames } from "../../conversation/questTabMemory";
+import { type ChannelTab, channelTabNames } from "../channelTabs";
 import { errandsKeptOf } from "../errandMemory";
 import type { OutpostView } from "../outpostViews";
 import { type ColumnState, revealedColumn, settledColumns } from "./columnState";
@@ -147,20 +147,14 @@ export function viewToSaveOf(
   return savedViewOf(earlier, columns, openedToSaveOf(earlier, open, isOpeningOwned));
 }
 
-/** The tabs the channel's pane names. */
-const channelTabNames = ["Missives", "Quests", "Outpost", "Rituals", "History", "Companions"] as const;
-
 /** The channel tab a place opens on: the one it saved, or null when that is no tab the channel shows. */
 export function channelTabOf(view: OutpostView): ChannelTab | null {
   const tab = view.channelTab;
   return tab === null ? null : (channelTabNames.find((name) => name === tab) ?? null);
 }
 
-/** The tabs a quest's pane names. */
-const questTabNames = ["Missives", "Errands", "Quest", "Ritual", "Errand", "Companions"] as const;
-
 /** The quest tab a place opens on: the one it saved, or null when that is no tab the quest's pane shows. */
 export function questTabOf(view: OutpostView): PaneTabName | null {
   const tab = view.questTab;
-  return tab === null ? null : (questTabNames.find((name) => name === tab) ?? null);
+  return tab === null ? null : (paneTabNames.find((name) => name === tab) ?? null);
 }

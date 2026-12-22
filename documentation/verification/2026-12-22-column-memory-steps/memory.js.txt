@@ -1,0 +1,95 @@
+// Drives a web export: what each Outpost had open comes back, across a change of place and a reload.
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const [site, shot] = process.argv.slice(2);
+const endpoint = fs.readFileSync("/tmp/drive/endpoint", "utf8");
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".ttf": "font/ttf", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json" };
+const server = http.createServer((req, res) => {
+  let file = path.join(site, decodeURIComponent(req.url.split("?")[0]));
+  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(site, "index.html");
+  res.setHeader("content-type", types[path.extname(file)] ?? "application/octet-stream");
+  fs.createReadStream(file).pipe(res);
+});
+
+const socket = new WebSocket(endpoint);
+const waiting = new Map();
+socket.onmessage = (event) => {
+  const frame = JSON.parse(event.data);
+  waiting.get(frame.id)?.(frame);
+};
+const call = (request) =>
+  new Promise((resolve, reject) => {
+    const id = crypto.randomUUID();
+    waiting.set(id, (frame) => (frame._tag === "Success" ? resolve(frame.value) : reject(new Error(request._tag + " " + JSON.stringify(frame)))));
+    socket.send(JSON.stringify({ id, request }));
+  });
+socket.onerror = () => process.exit(1);
+
+(async () => {
+  await new Promise((resolve) => (socket.onopen = resolve));
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const start = (title, workspacePath) =>
+    call({ _tag: "StartMission", accountId: null, effort: "default", harness: "claude", model: "default", requestId: crypto.randomUUID(), text: `call set_mission_title {"title":"${title}"}`, workspacePath });
+  fs.mkdirSync("/tmp/drive/data/borealis", { recursive: true });
+  await start("Lighthouse", "/tmp/drive/data/atlas");
+  await start("Harbour", "/tmp/drive/data/borealis");
+  await sleep(2500);
+
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.addInitScript((url) => {
+    window.outlore = {
+      endpoint: async () => url,
+      hasOwnTitleBar: false,
+      pairingLinks: { listen: () => () => {}, take: async () => null },
+      requestAttention: async () => {},
+      setTheme: async () => {},
+      workshopMenu: { listen: () => () => {} },
+    };
+  }, endpoint);
+  // What is selected and titled on screen: each column's chosen tab and the quests whose pane is open.
+  const read = async (label) => {
+    await sleep(2000);
+    const tabs = await page.locator('[role="tab"][aria-selected="true"]').allTextContents();
+    const open = await page.locator('[aria-label="Rename the quest"], [aria-label="Quest title"]').allTextContents();
+    console.log(label, "| tabs:", tabs.join(", "), "| quest panel:", open.join(", ") || "none");
+    await page.screenshot({ path: `/tmp/drive/${shot}-${label.replaceAll(" ", "-")}.png` });
+  };
+  const press = async (locator) => {
+    await locator.click({ timeout: 8000 });
+    await sleep(1200);
+  };
+  const outpost = (name) => page.getByText(name, { exact: true }).first();
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await sleep(4000);
+  await page.mouse.click(26, 20);
+  await sleep(800);
+  await press(outpost("atlas"));
+  await press(page.getByText("History", { exact: true }).first());
+  await press(page.getByText("Missives", { exact: true }).first());
+  await press(page.getByText("Lighthouse", { exact: true }).first());
+  await press(page.getByRole("tab", { name: "Quest", exact: true }).last());
+  await press(page.getByRole("tab", { name: "History", exact: true }).first());
+  await read("atlas set up");
+  await press(outpost("borealis"));
+  await read("on borealis");
+  await press(outpost("atlas"));
+  await read("back on atlas");
+  await page.reload();
+  await sleep(4000);
+  await read("after reload");
+  await press(outpost("atlas"));
+  await read("atlas pressed after reload");
+  console.log("page errors:", errors.length === 0 ? "none" : errors.join(" | "));
+  await browser.close();
+  process.exit(0);
+})().catch((error) => {
+  console.error(String(error).slice(0, 700));
+  process.exit(1);
+});
