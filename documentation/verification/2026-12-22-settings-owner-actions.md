@@ -46,6 +46,21 @@ No page errors on either build.
 - **Result:** 16 passed on the end state.
 - **Reproduced:** by the same agent, in the full app run.
 
+## Correction after review
+
+CodeRabbit found that the two remote access switches shared one "newest answer" count, so flipping one hid a refusal still on its way for the other. Each switch now has its own.
+
+| # | Claim | Verdict |
+| --- | --- | --- |
+| C5 | A switch's refusal is shown although the other switch was flipped before it arrived | proven |
+| C6 | Each switch still sends every flip, although one of its own is on its way | proven |
+
+- **Check:** the four tests added to `settingsActions.test.ts`.
+- **Shown able to fail:** C5, before and after: both orders fail on the commit this correction starts from. C6, broken on purpose in a separate worktree: with either switch dropping a second run, its test fails. A flip that keeps a button's refusal fails the existing test in `settingsAfterSave.test.ts`.
+- **Result:** 20 passed for that file and `settingsAfterSave.test.ts`; app typecheck passes; lint as below.
+- **Reproduced:** by the same agent from a clean shell.
+- **Not driven in the running app:** these two, which need an answer held back.
+
 ## Regressions
 
 | Check | Command | Starting commit | End state |
