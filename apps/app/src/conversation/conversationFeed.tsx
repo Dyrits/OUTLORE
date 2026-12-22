@@ -198,7 +198,7 @@ export function ConversationFailure({
         (!thread.actions.isInTurn && thread.state !== "Stopped" && thread.blocker === null)) && (
         <Pressable
           accessibilityRole="button"
-          onPress={() => conversation.act(client.request({ _tag: "RetryThread", threadId: thread.id }))}
+          onPress={() => conversation.recover(() => client.request({ _tag: "RetryThread", threadId: thread.id }))}
           style={isLink ? null : styles.button}
         >
           <Text style={linkStyle ?? styles.buttonText}>Retry</Text>

@@ -39,6 +39,8 @@ export function useThreadConversation(
   const terminal = useTerminal(client, threadId, terminalPath);
   const comments = useThreadComments(threadId);
   const action = useOwnerAction({ concurrency: "latest" });
+  // Resume and Retry are sent once: a second press is dropped until the service answers the first.
+  const recovery = useOwnerAction();
   const presetChoice = useThreadPresets(client, threadId, action.run);
   const { data: harnesses } = useHarnesses(client);
   const thread = detail?.thread ?? null;
@@ -93,6 +95,8 @@ export function useThreadConversation(
     pendingMessages,
     placeholder: state.placeholder,
     presetChoice,
+    /** Resumes or retries a thread; a refusal shows where the conversation's other actions show theirs. */
+    recover: (work: () => Promise<unknown>) => void recovery.run(() => action.run(work)),
     refusal: thread === null ? null : imageRefusalOf(harnesses, thread.harness, thread.model),
     removeQueued: (messageId: MessageId) => client.request({ _tag: "RemoveQueuedMessage", messageId }),
     runCommand,

@@ -122,7 +122,7 @@ export function ChroniclerChat({
     undefined,
     matchingTarget,
   );
-  const { draft, skills, terminal, actionError, entries, act, anchors, hasLoadedAnchors } = conversation;
+  const { draft, skills, terminal, actionError, entries, act, anchors, hasLoadedAnchors, recover } = conversation;
   useOpenNewlyAnchoredQuest(anchors, channel !== undefined && hasLoadedAnchors, onOpenMission);
   if (detail === null) {
     return (
@@ -178,7 +178,7 @@ export function ChroniclerChat({
             if (channel === undefined) return;
             void act(startAndOpen(channel.id, { open: onOpenMission }));
           }}
-          onResume={() => void act(client.request({ _tag: "ResumeThread", threadId: thread.id }))}
+          onResume={() => recover(() => client.request({ _tag: "ResumeThread", threadId: thread.id }))}
         />
         {tabs}
         {detail.budgetStop !== null && (

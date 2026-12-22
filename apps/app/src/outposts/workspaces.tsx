@@ -1,10 +1,11 @@
 import type { ThreadId, WorkspaceChoice } from "@outlore/contracts";
 import { type ReactNode, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { messageOf, type ServiceClient } from "../foundation/client";
+import type { ServiceClient } from "../foundation/client";
 import { samePath } from "../foundation/paths";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { isHovered } from "../ui/pointer";
 import { FolderPicker } from "./folderPicker";
 import { type NewOutpost, NewOutpostModal } from "./newOutpostModal";
@@ -110,12 +111,8 @@ export function MissingFolderNotice({
   threadId: ThreadId;
 }) {
   const styles = useStyles();
-  const [retryError, setRetryError] = useState<string | null>(null);
-  const retry = () =>
-    client.request({ _tag: "RetryThread", threadId }).then(
-      () => setRetryError(null),
-      (reason) => setRetryError(messageOf(reason)),
-    );
+  const retrying = useOwnerAction();
+  const retry = () => void retrying.run(() => client.request({ _tag: "RetryThread", threadId }));
   return (
     <View style={styles.failure}>
       <Text style={styles.error}>
@@ -125,7 +122,7 @@ export function MissingFolderNotice({
       <Pressable onPress={retry} style={styles.button}>
         <Text style={styles.buttonText}>Retry</Text>
       </Pressable>
-      {retryError !== null && <Text style={styles.error}>{retryError}</Text>}
+      {retrying.error !== null && <Text style={styles.error}>{retrying.error}</Text>}
     </View>
   );
 }

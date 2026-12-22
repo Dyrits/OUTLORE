@@ -121,6 +121,7 @@ describe("drawing the thread pane header's title row", () => {
           }),
           onOpenDetails: noop,
           onOpenMission: noop,
+          onResume: noop,
           onRitualRunError: noop,
           onSelect: noop,
         }),

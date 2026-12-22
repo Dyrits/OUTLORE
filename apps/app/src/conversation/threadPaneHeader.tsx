@@ -60,6 +60,7 @@ export function ThreadPaneHeader({
   onNewErrand,
   onOpenDetails,
   onOpenMission,
+  onResume,
   onRitualRunError,
   onSelect,
   onShowParent,
@@ -78,6 +79,7 @@ export function ThreadPaneHeader({
   onNewErrand?: () => void;
   onOpenDetails: () => void;
   onOpenMission: (missionId: MissionId) => void;
+  onResume: () => void;
   onRitualRunError: (message: string | null) => void;
   onSelect: (threadId: ThreadId) => void;
   /** Shows the parent's tab from the title: a quest's Quests tab, an errand's Errands tab. */
@@ -185,7 +187,7 @@ export function ThreadPaneHeader({
                 </View>
               </View>
               {canResume && (
-                <Pressable onPress={() => act(client.request({ _tag: "ResumeThread", threadId: thread.id }))}>
+                <Pressable onPress={onResume}>
                   <Text style={styles.link}>Resume</Text>
                 </Pressable>
               )}
@@ -219,7 +221,7 @@ export function ThreadPaneHeader({
             </>
           )}
           {onBack !== undefined && canResume && (
-            <Pressable onPress={() => act(client.request({ _tag: "ResumeThread", threadId: thread.id }))}>
+            <Pressable onPress={onResume}>
               <Text style={styles.link}>Resume</Text>
             </Pressable>
           )}
