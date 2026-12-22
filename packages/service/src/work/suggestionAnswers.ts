@@ -21,14 +21,15 @@ const readProposalAnchorId = Effect.fnUntraced(function* (suggestion: Suggestion
 
 /**
  * The message a quest opened from a channel's card hangs from: the owner's message the asking turn read, unless it
- * already holds a quest. The card waits inside its turn's call, so the thread's latest turn is the one that asked.
+ * already holds a quest. The card waits inside its turn's call, so the thread's latest turn is the one that asked; a
+ * message steered into that turn while the card waits did not ask for it.
  */
-const readChannelAnchorId = Effect.fnUntraced(function* (threadId: string) {
+const readChannelAnchorId = Effect.fnUntraced(function* ({ askedAt, threadId }: Suggestion) {
   const sql = yield* SqlClient.SqlClient;
   const [turn] = yield* sql<{ id: string | null }>`SELECT ${latestTurnOf(sql, threadId)} AS id`;
   if (turn?.id == null) return null;
   const read = yield* readOwnerMessages(threadId, turn.id);
-  const messageId = read.at(-1)?.id;
+  const messageId = read.filter((message) => message.sentAt <= askedAt).at(-1)?.id;
   if (messageId === undefined) return null;
   const held = yield* sql`SELECT id FROM threads WHERE anchor_message_id = ${messageId}`;
   return held.length === 0 ? messageId : null;
@@ -108,7 +109,7 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
       const anchorId = !suggestion.isFromGuildmaster
         ? null
         : isChannel
-          ? yield* readChannelAnchorId(suggestion.threadId)
+          ? yield* readChannelAnchorId(suggestion)
           : yield* readProposalAnchorId(suggestion);
       // Left out, the harness and account are the suggesting thread's, as Open as new mission prefills them.
       return yield* openMission({
