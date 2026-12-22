@@ -18,9 +18,9 @@
 
 ### C1 in the running app
 
-- **Check:** [`memory.js`](2026-12-22-column-memory-steps/memory.js.txt) opens a quest of one Outpost on its Quest tab with the channel on History, goes to another Outpost and back, reloads the page and presses the Outpost, taking a screenshot at each of five points.
+- **Check:** [`memory.js`](2026-12-22-column-memory-steps/memory.js.txt) opens a quest of one Outpost on its Quest tab with the channel on History, goes to another Outpost and back, reloads the page and presses the Outpost, taking a screenshot at each of five points. It drives one web export: it runs once on the starting commit's and once on the end state's, and [`compare.py`](2026-12-22-column-memory-steps/compare.py.txt) then compares the two sets of screenshots.
 - **Result:** the two builds draw the same pixels at four points; at the fifth (the other Outpost) they differ only in the message times and ids. The [last screen](2026-12-22-column-memory-steps/reopened.png) shows History and the Quest tab back.
-- **Shown able to fail:** by the mutants below; the script itself compares two builds.
+- **Shown able to fail:** the behavior by the mutants below. The comparison reports where two screenshots differ, as it does for the times at the fifth point.
 - **Reproduced:** see Reproduction.
 
 ### C1 at the hook
@@ -63,13 +63,19 @@ None of the claims. Not run: the Electron window, a phone device, and a change o
 
 ## Reproduce
 
-Build the throwaway service as in [the channel-read proof](2026-12-22-channel-read.md#reproduce), then:
+Build the throwaway service as in [the channel-read proof](2026-12-22-channel-read.md#reproduce), then (the comparison needs Pillow):
 
 ```sh
 cp documentation/verification/2026-12-22-column-memory-steps/memory.js.txt /tmp/drive/memory.js
+cp documentation/verification/2026-12-22-column-memory-steps/compare.py.txt /tmp/drive/compare.py
+git worktree add /tmp/before cd480e6 && (cd /tmp/before && bun install)
+(cd /tmp/before/apps/app && CI=1 bunx expo export --platform web --clear --output-dir /tmp/web-before)
 (cd apps/app && CI=1 bunx expo export --platform web --clear --output-dir /tmp/web)
 # Start the service on empty data before each run.
+node /tmp/drive/memory.js /tmp/web-before before
 node /tmp/drive/memory.js /tmp/web after
+python3 -I /tmp/drive/compare.py /tmp/drive before after
+git worktree remove /tmp/before
 node node_modules/vitest/vitest.mjs run apps/app/test/shell
 ```
 
@@ -77,6 +83,8 @@ node node_modules/vitest/vitest.mjs run apps/app/test/shell
 
 Rerun by the same agent from a clean shell: the driver on the end state printed the same five readings and drew the same pixels as the starting commit's build at the four comparable points, with no page error; the 91 files of `apps/app/test/shell` passed (731 tests).
 
+Rerun after CodeRabbit's review, with the driver's file server kept inside the export and both builds exported again: the same readings, the same pixels at four points, and at the fifth a difference in message times and ids only.
+
 ## New files
 
-`apps/app/test/shell/outpostMemory.test.ts`, and the script and screenshot beside this proof.
+`apps/app/test/shell/outpostMemory.test.ts`, and the scripts and screenshot beside this proof.

@@ -1,0 +1,9 @@
+# Compares the screenshots of two runs of memory.js: compare.py <folder> <first name> <second name>
+import sys
+from PIL import Image, ImageChops
+
+folder, first, second = sys.argv[1:]
+for label in ["atlas-set-up", "on-borealis", "back-on-atlas", "after-reload", "atlas-pressed-after-reload"]:
+    a, b = (Image.open(f"{folder}/{name}-{label}.png").convert("RGB") for name in (first, second))
+    box = ImageChops.difference(a, b).getbbox()
+    print(label, "| same pixels" if box is None else f"| differ inside {box}")
