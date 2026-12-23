@@ -16,10 +16,10 @@ import { createOutpost, renameOutpost } from "../../src/work/workspaces.ts";
 import { makeOutpost, makeQuest, makeRealm } from "../fixtures/realms.ts";
 import { call, withService } from "../fixtures/service.ts";
 
-// Task 18: an Outpost or Borderlands channel sees and acts on its own Realm only; global Chronicler keeps the host.
+// Task 18: an Outpost or Borderlands channel sees and acts on its own Realm only.
 
 describe("channel Realm scoping", () => {
-  it.live("limits a channel's context and tools to its own Realm while global Chronicler keeps the whole host", () =>
+  it.live("limits a channel's context and tools to its own Realm", () =>
     withService(
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
@@ -55,9 +55,8 @@ describe("channel Realm scoping", () => {
 
         const channelA = (yield* readGuildmaster(outpostA)).value;
         const borderlandsA = (yield* readGuildmaster(null, defaultRealmId)).value;
-        const global = (yield* readGuildmaster()).value;
 
-        // 1. Starting context: channel A sees only Realm A; global Chronicler sees both.
+        // 1. Starting context: channel A sees only Realm A.
         const contextA = (yield* prepareStartingContext(channelA.threadId)).note;
         expect(contextA).toContain("alpha-base");
         expect(contextA).toContain("Alpha lantern signal");
@@ -71,17 +70,9 @@ describe("channel Realm scoping", () => {
         expect(borderlandsContextA).not.toContain("beta-citadel");
         expect(borderlandsContextA).not.toContain("Beta lantern signal");
 
-        const globalContext = (yield* prepareStartingContext(global.threadId)).note;
-        expect(globalContext).toContain("alpha-base");
-        expect(globalContext).toContain("beta-citadel");
-        expect(globalContext).toContain("Alpha lantern signal");
-        expect(globalContext).toContain("Beta lantern signal");
-
-        // 2. find_missions: channel A finds only Realm A's quest; global finds both.
+        // 2. find_missions: channel A finds only Realm A's quest.
         const matchesA = yield* findMissions(channelA.threadId, "lantern signal");
         expect(matchesA.map((match) => match.id)).toEqual([questA.missionId]);
-        const matchesGlobal = yield* findMissions(global.threadId, "lantern signal");
-        expect(matchesGlobal.map((match) => match.id).sort()).toEqual([questA.missionId, questB.missionId].sort());
 
         // 3. act_on_mission: channel A refuses Realm B's quest with the same message as a missing quest.
         const actionCrossRealm = yield* readQuestAction(channelA.threadId, {
@@ -90,14 +81,8 @@ describe("channel Realm scoping", () => {
           title: "Stolen",
         });
         expect(actionCrossRealm).toEqual({ _tag: "Refused", text: "Not done: no such quest." });
-        const actionGlobal = yield* readQuestAction(global.threadId, {
-          action: "Rename",
-          mission: questB.missionId,
-          title: "Allowed",
-        });
-        expect(actionGlobal._tag).toBe("Clear");
 
-        // 4. rename_outpost: channel A refuses Realm B's Outpost; global clears it.
+        // 4. rename_outpost: channel A refuses Realm B's Outpost; with no channel Realm it is cleared.
         const channelRealmA = yield* readChannelRealm(channelA.threadId);
         expect(channelRealmA).toBe(defaultRealmId);
         const renameCrossRealm = yield* checkOutpostRename({ name: "moved", outpost: outpostB }, channelRealmA);
@@ -105,14 +90,12 @@ describe("channel Realm scoping", () => {
         const renameGlobal = yield* checkOutpostRename({ name: "moved", outpost: outpostB }, null);
         expect(renameGlobal._tag).toBe("Clear");
 
-        // 5. send_thread_message & read_journal: channel A reaches Realm A's quest only; global reaches both.
+        // 5. send_thread_message & read_journal: channel A reaches Realm A's quest only.
         expect(yield* mayMessage(channelA.threadId, questA.threadId)).toBe(true);
         expect(yield* mayMessage(channelA.threadId, questB.threadId)).toBe(false);
-        expect(yield* mayMessage(global.threadId, questB.threadId)).toBe(true);
 
         expect(yield* mayReadJournal(channelA.threadId, questA.missionId)).toBe(true);
         expect(yield* mayReadJournal(channelA.threadId, questB.missionId)).toBe(false);
-        expect(yield* mayReadJournal(global.threadId, questB.missionId)).toBe(true);
 
         // Even when an owner message in channel A's current turn mentions a quest in Realm B, journal reach stays denied.
         yield* sql`INSERT INTO turns (id, thread_id, status, started_at, harness, model, permission_mode)
@@ -126,8 +109,8 @@ describe("channel Realm scoping", () => {
         const createSameAsOtherRealm = yield* checkOutpostCreation({ name: "beta-citadel" }, channelRealmA);
         expect(createSameAsOtherRealm._tag).toBe("Clear");
         if (createSameAsOtherRealm._tag === "Clear") expect(createSameAsOtherRealm.hasDuplicateName).toBe(false);
-        // The global Chronicler has no channel Realm: a name used only in Realm B is no collision for an Outpost made in
-        // its own Realm (the default one), nor for renaming an Outpost of Realm A.
+        // With no channel Realm, a name used only in Realm B is no collision for an Outpost made in the default Realm,
+        // nor for renaming an Outpost of Realm A.
         const createGlobal = yield* checkOutpostCreation({ name: "beta-citadel" }, null);
         expect(createGlobal._tag).toBe("Clear");
         if (createGlobal._tag === "Clear") expect(createGlobal.hasDuplicateName).toBe(false);

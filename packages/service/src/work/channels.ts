@@ -14,9 +14,8 @@ export const isBorderlandsChannel = (channel: string | null): channel is string 
   borderlandsRealmIdOf(channel) !== null;
 
 /**
- * The stored `missions.chronicler_channel` key for a Chronicler request: null for the global Chronicler (`channelId`
- * omitted), an Outpost id for an Outpost channel, or `borderlands:<realmId>` for a Realm's Borderlands (`channelId`
- * null, defaulting to the default Realm when `realmId` is omitted or null).
+ * The stored `missions.chronicler_channel` key for a channel: an Outpost id, or `borderlands:<realmId>` for a Realm's
+ * Borderlands (`channelId` null, defaulting to the default Realm when `realmId` is omitted or null).
  */
-export const channelKeyOf = (channelId?: string | null, realmId?: string | null): string | null =>
-  channelId === undefined ? null : (channelId ?? borderlandsChannelOf(realmId ?? defaultRealmId));
+export const channelKeyOf = (channelId: string | null, realmId?: string | null): string =>
+  channelId ?? borderlandsChannelOf(realmId ?? defaultRealmId);

@@ -5,6 +5,10 @@
 A user who is new to agents does not know which harness, model, or quest fits a request, and loses track of what is running.
 In the Guild Hall, the user talks with Chronicler, the app's assistant, to learn how the app works, find information, and manage realms and quests.
 
+### The global conversation is closed (CHG-1061)
+
+The assistant now lives only in each channel, an Outpost's or a Realm's Borderlands. The one conversation outside them, which the rules below call Chronicler's or Guildmaster's permanent thread, is closed: what an earlier version stored of it is kept, nothing writes to it or runs it, and no thread is told of it. Gone with it are its proposal cards with a tier and an Outpost to pick, its Rituals in a named Outpost, and hearing back from the quests it opened. A channel opens a quest directly, forwards to one that fits, and hears its answer (realm-workspaces). Where the rules below differ, they record what was.
+
 ### Chronicler, the assistant (CHG-0173)
 
 From 2026-11-11 the entity formerly called Guildmaster is **Chronicler**, a janitor of the app more than a dispatcher; the Guild Hall keeps its name. Everywhere below, "Guildmaster" reads as Chronicler; the interface and the text the assistant reads say Chronicler (CHG-0177); only the code identifiers, stored columns, request names, and settings keys keep the old name.

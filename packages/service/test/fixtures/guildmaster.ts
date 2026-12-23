@@ -1,5 +1,6 @@
 import type { MissionDetail, MissionId, ThreadId } from "@outlore/contracts";
 import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
 import { call, settle, startNamed } from "./service.ts";
 
 /** Whether the thread is idle. */
@@ -20,7 +21,24 @@ export const startIdle = (text: string, workspacePath: string | null = null) =>
 export const listed = call({ _tag: "ListMissions", isArchived: false, search: null, state: null, workspaceId: null });
 
 /** The Guildmaster's place, made on first use. */
-export const guildmaster = call({ _tag: "ReadGuildmaster" });
+export const guildmaster = call({ _tag: "ReadGuildmaster", channelId: null });
+
+/**
+ * Takes a channel's conversation out of its channel, which leaves it as an earlier version stored the conversation that
+ * belonged to none: nothing makes one now.
+ */
+export const closeConversation = (missionId: MissionId) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`UPDATE missions SET chronicler_channel = NULL WHERE id = ${missionId}`;
+  });
+
+/** An empty conversation that belongs to no channel. */
+export const closedConversation = Effect.gen(function* () {
+  const place = yield* call({ _tag: "ReadGuildmaster", channelId: null });
+  yield* closeConversation(place.missionId);
+  return place;
+});
 
 /** Writes to the Guildmaster as the owner; the fake harness runs the scripted `call` line as its agent would. */
 export const say = (threadId: ThreadId, text: string, outpostPath: string | null = null) =>

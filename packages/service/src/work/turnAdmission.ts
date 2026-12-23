@@ -2,7 +2,7 @@ import type { EffortChoice, HarnessName, ModelChoice, ThreadPermissionMode, Thre
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { Changes, newId, readSettings, touchMission } from "../core/index.ts";
-import { isErrandShownOf, isQuestStandingOf } from "../quests/index.ts";
+import { isErrandShownOf, isHostChroniclerOf, isQuestStandingOf } from "../quests/index.ts";
 import type { StoredAttachment } from "./attachments.ts";
 import { reachedScopesOf } from "./budgetScopes.ts";
 import { holdIfReached } from "./budgets.ts";
@@ -84,6 +84,7 @@ const refuseOverBudget = Effect.fnUntraced(function* (companion: CompanionThread
 const admit = Effect.fnUntraced(function* (threadId: string, isBackgroundWake: boolean) {
   const sql = yield* SqlClient.SqlClient;
   const changes = yield* Changes;
+  // The query leaves the closed conversation out: what still waited in it stays there.
   const [thread] = yield* sql<{
     state: ThreadState;
     missionId: string;
@@ -95,7 +96,7 @@ const admit = Effect.fnUntraced(function* (threadId: string, isBackgroundWake: b
     permissionMode: ThreadPermissionMode | null;
   }>`SELECT t.state, t.mission_id AS missionId, t.session_id AS sessionId, t.model, t.effort, t.harness,
             t.account_id AS accountId, t.permission_mode AS permissionMode FROM threads t JOIN missions m ON m.id = t.mission_id
-          WHERE t.id = ${threadId} AND ${isErrandShownOf(sql)}
+          WHERE t.id = ${threadId} AND ${isErrandShownOf(sql)} AND NOT (${isHostChroniclerOf(sql)})
             AND (${!isBackgroundWake} OR ${isQuestStandingOf(sql, ["open"])})`;
   // Attention can hold a turn still running in its harness; Stopped always needs an explicit resume.
   if (thread === undefined || !mayTakeTurn(thread.state)) return null;

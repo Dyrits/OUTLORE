@@ -30,7 +30,7 @@ describe("a Companion's hidden quest", () => {
           yield* call({ _tag: "ListMentionables" }),
           yield* call({ _tag: "ReadChronicle" }),
           yield* call({ _tag: "ListOpenQuestions" }),
-          yield* call({ _tag: "ReadGuildmaster" }),
+          yield* call({ _tag: "ReadGuildmaster", channelId: null }),
           yield* call({ _tag: "ReadAccountBudgets" }),
           yield* call({ _tag: "ListRituals" }),
           yield* call({ _tag: "ListMissions", isArchived: false, search: "hidden?", state: null, workspaceId: null }),

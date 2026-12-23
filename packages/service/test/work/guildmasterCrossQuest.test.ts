@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { afterEach } from "vitest";
-import { guildmaster, lastAgentText, startIdle } from "../fixtures/guildmaster.ts";
-import { call, fixture, send, settle, tool } from "../fixtures/service.ts";
+import { guildmaster, startIdle } from "../fixtures/guildmaster.ts";
+import { call, fixture, settle, tool } from "../fixtures/service.ts";
 
 const fixtures: ReturnType<typeof fixture>[] = [];
 const setup = () => {
@@ -62,18 +62,6 @@ describe("reading and messaging across quests", () => {
       expect(yield* tool(asker.threadId, "send_thread_message", { text: "Hello", to: other.threadId })).toContain(
         "Not sent",
       );
-    }).pipe(Effect.provide(setup().layer)),
-  );
-
-  it.live("tells every other thread where the Guildmaster is", () =>
-    Effect.gen(function* () {
-      const place = yield* guildmaster;
-      const quest = yield* startIdle("context");
-      yield* send(quest.threadId, "context");
-      const detail = yield* settle(quest.missionId, (detail) =>
-        lastAgentText(detail).includes("the assistant, thread"),
-      );
-      expect(lastAgentText(detail)).toContain(place.threadId);
     }).pipe(Effect.provide(setup().layer)),
   );
 });

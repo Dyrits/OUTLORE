@@ -3,10 +3,8 @@ import { defaultRealmId, type RealmId, type WorkspaceId } from "@outlore/contrac
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { tiersInRealm } from "../../src/work/realmCompanions.ts";
-import { guildmaster, say } from "../fixtures/guildmaster.ts";
 import { createRealmRequestOf } from "../fixtures/realms.ts";
-import { call, codexBackup, settle, startMission, withService } from "../fixtures/service.ts";
-import { setUp } from "../fixtures/workspaces.ts";
+import { call, codexBackup, startMission, withService } from "../fixtures/service.ts";
 
 // The Realm's default Companion (realm-workspaces, Realms): it starts the new quests the owner did not give a Companion
 // for, in the Outposts and the Borderlands of that Realm, and no other quest.
@@ -166,61 +164,4 @@ describe("working out the tiers of a Realm", () => {
     const presets = { custom: [{ name: "Heavy", stack: realmBalanced }], tierNames: {} };
     expect(tiersInRealm(tiers, presets)).toEqual({ Balanced: null, Heavy: realmBalanced, Light: null });
   });
-});
-
-describe("choosing a tier for Chronicler in a Realm", () => {
-  const proposeBalanced = (outpost: string | null) =>
-    Effect.gen(function* () {
-      const place = yield* guildmaster;
-      const args = {
-        ...(outpost === null ? {} : { outpost }),
-        text: "Ordinary job",
-        tier: "Balanced",
-        title: "Ordinary",
-      };
-      yield* say(place.threadId, `call suggest_mission ${JSON.stringify(args)}`);
-      const waiting = yield* settle(
-        place.missionId,
-        (detail) => detail.suggestions.some((suggestion) => suggestion.outcome === null),
-        place.threadId,
-      );
-      return waiting.suggestions.find((suggestion) => suggestion.outcome === null);
-    });
-
-  const setUpTiers = Effect.gen(function* () {
-    const settings = yield* call({ _tag: "ReadSettings" });
-    yield* call({
-      _tag: "UpdateSettings",
-      settings: { ...settings, tiers: { Balanced: workshopBalanced, Heavy: null, Light: null } },
-    });
-    const realm = yield* call(createRealmRequestOf("Pro"));
-    yield* call({
-      _tag: "UpdateRealm",
-      presets: { custom: [{ name: "Balanced", stack: realmBalanced }], tierNames: {} },
-      realmId: realm.id,
-    });
-    return realm.id;
-  });
-
-  it.live("proposes a quest on the Realm's preset for the tier in an Outpost of the Realm", () => {
-    const { home, layer } = setUp();
-    return Effect.gen(function* () {
-      const realmId = yield* setUpTiers;
-      yield* call({ _tag: "CreateOutpost", name: "work", path: `${home}/app`, realmId });
-      expect(yield* proposeBalanced("work")).toMatchObject({
-        backups: [codexBackup],
-        harness: "claude",
-        model: "claude-opus-5-5",
-      });
-    }).pipe(Effect.provide(layer));
-  });
-
-  it.live("proposes a quest on the Workshop's tier in the default Realm", () =>
-    withService(
-      Effect.gen(function* () {
-        yield* setUpTiers;
-        expect(yield* proposeBalanced(null)).toMatchObject({ harness: "codex", model: "gpt-6.1-terra" });
-      }),
-    ),
-  );
 });

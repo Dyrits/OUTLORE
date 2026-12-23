@@ -122,7 +122,7 @@ describe("the Guild Hall recap", () => {
   it.live("leaves out the Guild Hall's own quest from the finished ones", () =>
     withService(
       Effect.gen(function* () {
-        yield* call({ _tag: "ReadGuildmaster" });
+        yield* call({ _tag: "ReadGuildmaster", channelId: null });
         const result = yield* recap(0);
         expect(result.finishedCount).toBe(0);
       }),

@@ -138,7 +138,7 @@ describe("the choices an outpost's panel and a quest's panel read", () => {
             call({ _tag: "ReadConnectorChoices", level: { _tag: "Quest", missionId: unknown } as never }),
           )).kind,
         ).toBe("NotFound");
-        const chronicler = yield* call({ _tag: "ReadGuildmaster" });
+        const chronicler = yield* call({ _tag: "ReadGuildmaster", channelId: null });
         expect(
           (yield* Effect.flip(
             call({ _tag: "ReadConnectorChoices", level: { _tag: "Quest", missionId: chronicler.missionId } as never }),

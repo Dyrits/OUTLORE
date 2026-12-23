@@ -192,7 +192,7 @@ export const isChroniclerChannelThread = Effect.fnUntraced(function* (threadId: 
  * Chronicler's quest and top thread in one conversation: the global one for a null channel, an outpost's for its id, or
  * a Realm's Borderlands for `borderlands:<realmId>`. Null before it has been made.
  */
-export const readChroniclerPlace = Effect.fnUntraced(function* (channel: string | null) {
+export const readChroniclerPlace = Effect.fnUntraced(function* (channel: string) {
   const sql = yield* SqlClient.SqlClient;
   const [place] = yield* sql<{ missionId: string; threadId: string }>`
     SELECT m.id AS missionId, m.top_thread_id AS threadId FROM missions m
@@ -209,6 +209,9 @@ export const makeQuestChronicler = Effect.fnUntraced(function* (missionId: strin
 /** Chronicler quest `m` is the host's global conversation, outside every Realm and Outpost, as SQL. */
 export const isHostChroniclerOf = (sql: SqlClient.SqlClient, quest = "m") =>
   sql`${isQuestKindOf(sql, "chronicler", quest)} AND ${sql.literal(`${quest}.chronicler_channel IS NULL`)}`;
+
+/** Why nothing writes to the conversation that belonged to no channel: it has no screen, and its messages are only kept. */
+export const closedConversationText = "This conversation is closed. Its messages are kept.";
 
 /** Files the host's global Chronicler conversation that is under one Realm under another. */
 export const moveHostChroniclers = Effect.fnUntraced(function* (fromRealmId: string, toRealmId: string) {

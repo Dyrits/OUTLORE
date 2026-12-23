@@ -121,7 +121,6 @@ export const carryOut = (suggestion: Suggestion, given: SuggestionAnswer) =>
           harness: chosen.harness ?? suggestion.harness,
           model: chosen.model,
         },
-        isOpenedByGuildmaster: suggestion.isFromGuildmaster && !isChannel,
         ...(outpostId === undefined ? {} : { outpostId }),
         realmId: outpostId === null ? channelRealmId : null,
         text: suggestion.text,

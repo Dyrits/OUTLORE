@@ -4,6 +4,7 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { readInbox, readNeedsOwnerCount } from "../../src/work/attentionItems.ts";
 import { readGuildmaster } from "../../src/work/guildmasterPlace.ts";
+import { closedConversation } from "../fixtures/guildmaster.ts";
 import { makeOutpost, makeQuest, makeRealm } from "../fixtures/realms.ts";
 import { call, withService } from "../fixtures/service.ts";
 
@@ -89,7 +90,7 @@ describe("Realm attention items (ReadInbox)", () => {
           yield* sql`UPDATE missions SET is_companion = 1 WHERE id = ${companionQuest.missionId}`;
           yield* sql`UPDATE threads SET state = 'Failed' WHERE id = ${companionQuest.threadId}`;
 
-          const global = (yield* readGuildmaster()).value;
+          const global = yield* closedConversation;
           yield* sql`INSERT INTO messages (id, mission_id, thread_id, sender_kind, text, sequence, sent_at, is_conversation_only)
           VALUES ('msg-global', ${global.missionId}, ${global.threadId}, 'agent', 'Global note', 1, 9000, 0)`;
 

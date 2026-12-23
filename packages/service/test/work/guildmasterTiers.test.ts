@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { approvedCall, guildmaster, isIdle, lastAgentText, listed, say, startIdle } from "../fixtures/guildmaster.ts";
+import { guildmaster, isIdle, lastAgentText, say } from "../fixtures/guildmaster.ts";
 import { call, read, settle, withService } from "../fixtures/service.ts";
 
 describe("choosing tiers and budgets for Chronicler", () => {
@@ -33,83 +33,6 @@ describe("choosing tiers and budgets for Chronicler", () => {
         const detail = yield* read(place.missionId, place.threadId);
         expect(detail.thread).toMatchObject({ harness: "claude", model: "claude-haiku-5-5" });
         expect(detail.mission.budget.limits).toEqual({ cost: null, tokens: null });
-      }),
-    ),
-  );
-
-  it.live("proposes a new quest on the Companion of the tier it picks, and the default when no tier fits", () =>
-    withService(
-      Effect.gen(function* () {
-        yield* withTiers;
-        const place = yield* guildmaster;
-        yield* say(
-          place.threadId,
-          `call suggest_mission ${JSON.stringify({ text: "Ordinary job", tier: "Balanced", title: "Ordinary" })}`,
-        );
-        const waiting = yield* settle(
-          place.missionId,
-          (detail) => detail.suggestions.some((suggestion) => suggestion.outcome === null),
-          place.threadId,
-        );
-        expect(waiting.suggestions.find((suggestion) => suggestion.outcome === null)).toMatchObject({
-          harness: "codex",
-          model: "gpt-6.1-terra",
-        });
-        expect((yield* listed).missions).toHaveLength(0);
-      }),
-    ),
-  );
-
-  it.live("lets the owner's default stand when no tier is set, never Chronicler's cheap model", () =>
-    withService(
-      Effect.gen(function* () {
-        const settings = yield* call({ _tag: "ReadSettings" });
-        yield* call({ _tag: "UpdateSettings", settings: { ...settings, defaultModel: "claude-sonnet-5-5" } });
-        const place = yield* guildmaster;
-        yield* say(
-          place.threadId,
-          `call suggest_mission ${JSON.stringify({ text: "Job", tier: "Heavy", title: "Job" })}`,
-        );
-        const waiting = yield* settle(
-          place.missionId,
-          (detail) => detail.suggestions.some((suggestion) => suggestion.outcome === null),
-          place.threadId,
-        );
-        expect(waiting.suggestions.find((suggestion) => suggestion.outcome === null)).toMatchObject({
-          harness: "claude",
-          model: "claude-sonnet-5-5",
-        });
-      }),
-    ),
-  );
-
-  it.live("makes a Ritual on a tier, and offers a new quest on the tier it chose", () =>
-    withService(
-      Effect.gen(function* () {
-        yield* withTiers;
-        const place = yield* guildmaster;
-        yield* approvedCall(place, "create_ritual", {
-          instruction: "Check it",
-          schedule: { _tag: "Daily", time: "07:00" },
-          tier: "Heavy",
-          title: "Heavy check",
-        });
-        expect((yield* call({ _tag: "ListRituals" }))[0]?.primary).toMatchObject({
-          harness: "claude",
-          model: "claude-opus-5-5",
-        });
-        const existing = yield* startIdle("Fix the billing total, ticket PAY-9");
-        const args = { missions: [existing.missionId], text: "PAY-9 again", tier: "Balanced", title: "Again" };
-        yield* say(place.threadId, `call suggest_mission ${JSON.stringify(args)}`);
-        const waiting = yield* settle(
-          place.missionId,
-          (detail) => detail.suggestions.some((suggestion) => suggestion.outcome === null),
-          place.threadId,
-        );
-        expect(waiting.suggestions.find((suggestion) => suggestion.outcome === null)).toMatchObject({
-          harness: "codex",
-          model: "gpt-6.1-terra",
-        });
       }),
     ),
   );

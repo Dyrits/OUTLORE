@@ -3,17 +3,9 @@ import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { readAccountLabel } from "../accounts/index.ts";
 import { changed } from "../command/index.ts";
-import {
-  changeTextOf,
-  invalid,
-  isEmpty,
-  limitsTextOf,
-  missionLimitsOf,
-  notFound,
-  readGlobalBudget,
-} from "../core/index.ts";
+import { changeTextOf, invalid, isEmpty, limitsTextOf, missionLimitsOf, notFound } from "../core/index.ts";
 import { type BudgetScope, isScopeReached, scopeOfStop, threadsWhere } from "./budgetScopes.ts";
-import { enforceBudgets, insertEvent, insertGlobalEvent, releaseBudgets, stopScope } from "./budgets.ts";
+import { enforceBudgets, insertEvent, releaseBudgets, stopScope } from "./budgets.ts";
 import { fallBackAtBudget } from "./fallbackChain.ts";
 import { haltThreads, isHeldForOf, releaseThread } from "./lifecycle.ts";
 
@@ -115,10 +107,7 @@ export const setMissionBudget = Effect.fnUntraced(function* (missionId: string, 
  * After the global budget changed: work stops if it is reached, or held threads are released; the halted
  * turns are cancelled and the released threads woken.
  */
-export const applyGlobalBudget = Effect.fnUntraced(function* (before: BudgetLimits) {
-  const global = yield* readGlobalBudget;
-  const text = changeTextOf(before, global.limits);
-  if (text !== null) yield* insertGlobalEvent(text.replace(/^Budget/, "Global budget"));
+export const applyGlobalBudget = Effect.fnUntraced(function* () {
   return yield* applyScopeChange({ _tag: "Global" }, stopScope({ _tag: "Global" }, null));
 });
 

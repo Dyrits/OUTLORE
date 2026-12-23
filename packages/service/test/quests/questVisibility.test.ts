@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { defaultRealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { afterEach } from "vitest";
@@ -28,6 +29,7 @@ import {
   standingOf,
   unarchivedStandings,
 } from "../../src/quests/questVisibility.ts";
+import { borderlandsChannelOf } from "../../src/work/channels.ts";
 import { guildmaster } from "../fixtures/guildmaster.ts";
 import { fixture, open, start } from "../fixtures/service.ts";
 
@@ -292,15 +294,15 @@ describe("finding Chronicler's own quest", () => {
     }).pipe(Effect.provide(setup().layer)),
   );
 
-  it.live("reads the global conversation's place, and none for a channel that was not opened", () =>
+  it.live("reads a channel's place, and none for a channel that was not opened", () =>
     Effect.gen(function* () {
       const quests = yield* world;
-      expect(yield* readChroniclerPlace(null)).toEqual({
+      expect(yield* readChroniclerPlace(borderlandsChannelOf(defaultRealmId))).toEqual({
         missionId: quests.chronicler.missionId,
         threadId: quests.chronicler.threadId,
       });
       expect(yield* readChroniclerPlace("a-outpost")).toBeNull();
-      expect(yield* isChroniclerChannelThread(quests.chronicler.threadId)).toBe(false);
+      expect(yield* isChroniclerChannelThread(quests.chronicler.threadId)).toBe(true);
     }).pipe(Effect.provide(setup().layer)),
   );
 

@@ -13,7 +13,13 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { changed, changedWith, unchanged } from "../command/index.ts";
 import { invalid, notFound } from "../core/index.ts";
-import { isErrandArchivedOf, isNotBeingDeletedOf, isQuestKindOf, isQuestStandingOf } from "../quests/index.ts";
+import {
+  closedConversationText,
+  isErrandArchivedOf,
+  isNotBeingDeletedOf,
+  isQuestKindOf,
+  isQuestStandingOf,
+} from "../quests/index.ts";
 import { borderlandsRealmIdOf } from "./channels.ts";
 import { insertQuest } from "./missions.ts";
 import { newQuestTitle } from "./titles.ts";
@@ -88,22 +94,16 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
       threadId: ThreadId.make(existing.threadId),
     } satisfies ReplyToMessageResult);
   if (message.isGuildmaster === 1) {
+    if (message.channel === null) return yield* invalid(closedConversationText);
     const borderlandsRealmId = borderlandsRealmIdOf(message.channel);
-    const replyRealmId =
-      borderlandsRealmId !== null
-        ? RealmId.make(borderlandsRealmId)
-        : message.workspaceId === null && input.outpostPath === null
-          ? input.realmId
-          : null;
+    const replyRealmId = borderlandsRealmId === null ? null : RealmId.make(borderlandsRealmId);
     const started = yield* insertQuest(
       {
         anchorMessageId: input.messageId,
         firstMessage: input.text,
-        // Chronicler hears of this quest's result, Attention, and failure, as of a quest it opened.
-        isOpenedByGuildmaster: message.channel === null,
         outpost: null,
         outpostId: message.workspaceId,
-        // A Borderlands channel's Reply belongs to that channel's Realm; the global Chronicler uses the active Realm.
+        // A Borderlands channel's Reply belongs to that channel's Realm; an Outpost's takes the Outpost's.
         realmId: replyRealmId,
         shouldInheritOutpostPermissions: true,
         shouldRememberChoices: input.text !== null,
@@ -117,7 +117,7 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
         harness: input.choice.harness,
         model: input.choice.model,
       },
-      message.channel === null ? input.outpostPath : null,
+      null,
     );
     return changed<ReplyToMessageResult>({
       isNew: true,

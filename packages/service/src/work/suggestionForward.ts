@@ -26,9 +26,6 @@ export type AskForwardChoice = (
   text: string,
   title: string,
   matches: ReadonlyArray<string>,
-  outpostPath: string | null,
-  tier: null,
-  isProposal: boolean,
   forwardMessageId: string,
 ) => Effect.Effect<Resolution | null, SqlError.SqlError>;
 
@@ -74,9 +71,6 @@ export const makeForwardHandler = (
         source.text,
         "Forward message",
         targets.map((target) => target.missionId),
-        null,
-        null,
-        false,
         source.messageId,
       );
       if (resolution === null) return unchanged<Forwarded>({ _tag: "NotAsked" });

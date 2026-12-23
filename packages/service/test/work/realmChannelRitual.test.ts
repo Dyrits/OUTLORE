@@ -2,8 +2,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { approvedCall, guildmaster } from "../fixtures/guildmaster.ts";
-import { makeRealm } from "../fixtures/realms.ts";
+import { approvedCall } from "../fixtures/guildmaster.ts";
+import { listBoard, makeRealm } from "../fixtures/realms.ts";
 import { call, codexBackup } from "../fixtures/service.ts";
 import { setUp } from "../fixtures/workspaces.ts";
 
@@ -18,7 +18,7 @@ const preset = {
   model: "claude-opus-5-5",
 } as const;
 
-describe("creating a Ritual from the host's Chronicler in an Outpost of another Realm", () => {
+describe("creating a Ritual from the channel of an Outpost of another Realm", () => {
   it.live("puts the Ritual in the Outpost's Realm, on that Realm's preset for the tier", () => {
     const { home, layer } = setUp();
     return Effect.gen(function* () {
@@ -30,9 +30,11 @@ describe("creating a Ritual from the host's Chronicler in an Outpost of another 
         realmId: pro.id,
       });
       yield* call({ _tag: "CreateOutpost", name: "work", path: join(home, "app"), realmId: pro.id });
-      const reply = yield* approvedCall(yield* guildmaster, "create_ritual", {
+      const [outpost] = (yield* listBoard()).workspaces.filter(({ name }) => name === "work");
+      if (outpost === undefined) return yield* Effect.die("Missing outpost");
+      const channel = yield* call({ _tag: "ReadGuildmaster", channelId: outpost.id });
+      const reply = yield* approvedCall(channel, "create_ritual", {
         instruction: "Say hello",
-        outpost: "work",
         schedule: { _tag: "Hourly", hours: 1 },
         tier: "Balanced",
         title: "Digest",

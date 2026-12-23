@@ -1,4 +1,3 @@
-import { mkdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import type { MessageId, ThreadId } from "@outlore/contracts";
@@ -11,7 +10,6 @@ import { prepareStartingContext } from "../../src/work/startingContext.ts";
 import { guildmaster, isIdle, say, startIdle } from "../fixtures/guildmaster.ts";
 import { receivedFor, recordingHarnessLayer } from "../fixtures/recordingHarness.ts";
 import { call, fixture, read, settle, start, tool } from "../fixtures/service.ts";
-import { answer, proposeCard } from "./guildmasterHelpers.ts";
 
 const fixtures: ReturnType<typeof fixture>[] = [];
 const setup = () => {
@@ -49,7 +47,7 @@ const questWithErrands = (titles: ReadonlyArray<string>) =>
   });
 
 describe("Chronicler channels", () => {
-  it.live("keeps a folderless outpost, the Borderlands and the legacy conversation distinct", () => {
+  it.live("keeps a folderless outpost and the Borderlands distinct", () => {
     const f = setup();
     return Effect.gen(function* () {
       yield* call({ _tag: "CreateOutpost", name: "Ideas", path: null });
@@ -61,8 +59,7 @@ describe("Chronicler channels", () => {
       const channel = yield* call(request);
       expect(yield* call(request)).toEqual(channel);
       const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null });
-      const legacy = yield* call({ _tag: "ReadGuildmaster" });
-      expect(new Set([channel.threadId, borderlands.threadId, legacy.threadId]).size).toBe(3);
+      expect(borderlands.threadId).not.toBe(channel.threadId);
       const detail = yield* read(channel.missionId);
       expect(detail.mission.workspaceId).toBe(outpost.id);
       const lore = "The blue folio belongs to the outpost.";
@@ -236,25 +233,6 @@ describe("persisting anchors", () => {
   );
 });
 
-describe("Chronicler proposals", () => {
-  it.live("anchors the confirmed quest to the proposal reply and preserves its triggering message", () =>
-    Effect.gen(function* () {
-      const place = yield* guildmaster;
-      const card = yield* proposeCard(place, { text: "Investigate this", title: "Investigation" });
-      const before = yield* read(place.missionId, place.threadId);
-      const trigger = before.messages.find((message) => message.sender === "user");
-      const proposal = before.messages.find(
-        (message) => message.sender === "agent" && message.text === "Investigate this",
-      );
-      expect(proposal?.replyToMessageId).toBe(trigger?.id);
-      yield* answer(card, { _tag: "NewMission", effort: "default", model: "default" });
-      const anchors = yield* anchorsOf(place.threadId);
-      expect(anchors).toHaveLength(1);
-      expect(anchors[0]?.messageId).toBe(proposal?.id);
-    }).pipe(Effect.provide(setup().layer)),
-  );
-});
-
 describe("replying to a message", () => {
   it.live("starts a quest from a message of the Chronicle, which hangs from it", () =>
     Effect.gen(function* () {
@@ -392,26 +370,6 @@ describe("replying to a message", () => {
       ]);
     }).pipe(Effect.provide(setup().layer)),
   );
-
-  it.live("places a quest a Reply starts in the outpost the Chronicle's menu chose", () => {
-    const value = setup();
-    const outpost = join(value.directory, "atlas");
-    mkdirSync(outpost);
-    return Effect.gen(function* () {
-      const place = yield* guildmaster;
-      yield* say(place.threadId, "Hello Chronicler");
-      const chronicle = yield* settle(
-        place.missionId,
-        (detail) => isIdle(detail) && detail.messages.length > 1,
-        place.threadId,
-      );
-      const message = chronicle.messages.find((candidate) => candidate.sender === "agent");
-      if (message === undefined) return yield* Effect.die("Chronicler wrote nothing");
-      const started = yield* reply(message.id, "Add dark mode", outpost);
-      const quest = yield* settle(started.missionId, isIdle);
-      expect(quest.thread.workspace?.path).toBe(realpathSync(outpost));
-    }).pipe(Effect.provide(value.layer));
-  });
 
   it.live("answers a second reply to a message with the thread it already started, and starts nothing", () =>
     Effect.gen(function* () {
