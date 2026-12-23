@@ -139,7 +139,7 @@ const errandOneDetail = detailOf(calm, errandViewOf("errand-one", "Errand one"),
 const errandTwoDetail = detailOf(calm, errandViewOf("errand-two", "Errand two"), errandOneDetail.threads);
 
 /** The answers the fake host holds, keyed as the columns ask: the mission and thread each read names. */
-const reads: Record<string, MissionDetail> = {
+export const reads: Record<string, MissionDetail> = {
   "busy|": busyDetail,
   "busy|top-busy": busyDetail,
   "calm|": calmDetail,
