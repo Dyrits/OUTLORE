@@ -126,6 +126,11 @@ export const answerAfterWork = Effect.fnUntraced(function* (
  * the quest: what the channel is owed is checked again. Work the same command abandons no longer holds the answer.
  */
 export const answerAfterErrandEnded = Effect.fnUntraced(function* (missionId: string) {
+  const sql = yield* SqlClient.SqlClient;
+  // An archived quest, alone or with its Outpost or Realm, keeps its requests open for when it is brought back.
+  const open = yield* sql`SELECT m.id FROM missions m
+    WHERE m.id = ${missionId} AND ${isQuestStandingOf(sql, ["open"], "m")}`;
+  if (open.length === 0) return;
   const registry = yield* Effect.serviceOption(BackgroundWork);
   const pending = yield* Effect.serviceOption(PendingBackgroundAbandonment);
   const isAbandoned = (id: string) => pending._tag === "Some" && pending.value.has(id);
