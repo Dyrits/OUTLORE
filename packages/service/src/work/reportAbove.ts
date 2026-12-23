@@ -1,6 +1,7 @@
 import { RealmId } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { BackgroundWork, PendingBackgroundAbandonment } from "../command/index.ts";
 import { isErrandArchivedOf, isNotArchivedErrandOf, isNotBeingDeletedOf, isQuestStandingOf } from "../quests/index.ts";
 import { ensureGuildmaster } from "./guildmasterPlace.ts";
 import { failedQuestTextOf } from "./guildmasterText.ts";
@@ -87,11 +88,26 @@ export const reportFailure = Effect.fnUntraced(function* (threadId: string, miss
   if (kind === "quest") yield* reportQuestFailure(threadId);
 });
 
+/** Answers the quest once no thread left in it holds background work: `hasBackgroundWork` is null when none can. */
+const answerUnlessBackground = Effect.fnUntraced(function* (
+  missionId: string,
+  hasBackgroundWork: ((id: string) => boolean) | null,
+  isHeld = false,
+) {
+  const sql = yield* SqlClient.SqlClient;
+  let hasMissionBackground = isHeld;
+  if (!hasMissionBackground && hasBackgroundWork !== null) {
+    const threads = yield* sql<{ id: string }>`SELECT id FROM threads
+      WHERE mission_id = ${missionId} AND is_aside = 0 AND ${isNotArchivedErrandOf(sql, "threads")}`;
+    hasMissionBackground = threads.some((thread) => hasBackgroundWork(thread.id));
+  }
+  yield* answerRequests(missionId, hasMissionBackground);
+});
+
 /**
- * A thread's turn or background work ended well: when that can settle its quest (the quest's own thread, or an errand
- * that has reported), the channel gets the answer it is owed once no background work is left in the quest.
- * `hadBackgroundWork` is what the thread still had when its turn ended: it holds the answer even if its process has
- * died since, as abandoned work settles nothing.
+ * A quest's or an errand's turn or background work ended well: when that settles the quest, the channel gets the answer
+ * it is owed, whether or not the errand reported. `hadBackgroundWork` is what the thread still had when its turn ended:
+ * it holds the answer even if its process has died since, as abandoned work settles nothing.
  */
 export const answerAfterWork = Effect.fnUntraced(function* (
   threadId: string,
@@ -101,16 +117,35 @@ export const answerAfterWork = Effect.fnUntraced(function* (
   hadBackgroundWork = false,
 ) {
   if (kind !== "quest" && kind !== "errand") return;
+  const isHeld = hadBackgroundWork || hasBackgroundWork?.(threadId) === true;
+  yield* answerUnlessBackground(missionId, hasBackgroundWork, isHeld);
+});
+
+/**
+ * The owner ended an errand's work by stopping, finishing, archiving or deleting it, so no turn of it ends to settle
+ * the quest: what the channel is owed is checked again. Work the same command abandons no longer holds the answer.
+ */
+export const answerAfterErrandEnded = Effect.fnUntraced(function* (missionId: string) {
   const sql = yield* SqlClient.SqlClient;
-  if (kind === "errand") {
-    const [reported] = yield* sql`SELECT 1 FROM threads WHERE id = ${threadId} AND reported_turn_id IS NOT NULL`;
-    if (reported === undefined) return;
-  }
-  let hasMissionBackground = hadBackgroundWork || hasBackgroundWork?.(threadId) === true;
-  if (!hasMissionBackground && hasBackgroundWork !== null) {
-    const threads = yield* sql<{ id: string }>`SELECT id FROM threads
-      WHERE mission_id = ${missionId} AND is_aside = 0 AND ${isNotArchivedErrandOf(sql, "threads")}`;
-    hasMissionBackground = threads.some((thread) => hasBackgroundWork(thread.id));
-  }
-  yield* answerRequests(missionId, hasMissionBackground);
+  // An archived quest, alone or with its Outpost or Realm, keeps its requests open for when it is brought back.
+  const open = yield* sql`SELECT m.id FROM missions m
+    WHERE m.id = ${missionId} AND ${isQuestStandingOf(sql, ["open"], "m")}`;
+  if (open.length === 0) return;
+  const registry = yield* Effect.serviceOption(BackgroundWork);
+  const pending = yield* Effect.serviceOption(PendingBackgroundAbandonment);
+  const isAbandoned = (id: string) => pending._tag === "Some" && pending.value.has(id);
+  yield* answerUnlessBackground(
+    missionId,
+    registry._tag === "Some" ? (id) => !isAbandoned(id) && registry.value.has(id) : null,
+  );
+});
+
+/** The same after a stop, which also reaches a quest's own thread: stopping that one posts nothing. */
+export const answerAfterStoppedErrand = Effect.fnUntraced(function* (threadId: string) {
+  if ((yield* readThreadKind(threadId)) !== "errand") return;
+  const sql = yield* SqlClient.SqlClient;
+  const [thread] = yield* sql<{
+    missionId: string;
+  }>`SELECT mission_id AS missionId FROM threads WHERE id = ${threadId}`;
+  if (thread !== undefined) yield* answerAfterErrandEnded(thread.missionId);
 });

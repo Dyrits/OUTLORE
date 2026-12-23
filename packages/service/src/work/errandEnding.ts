@@ -7,6 +7,7 @@ import { isNotBeingDeletedOf } from "../quests/index.ts";
 import { eraseEmptyErrand } from "./deleting.ts";
 import { emptyErrandCondition } from "./emptyQuest.ts";
 import { haltThreads, isAtWork, relaxAncestors } from "./lifecycle.ts";
+import { answerAfterErrandEnded } from "./reportAbove.ts";
 
 // Ending an errand on its own (thread-tree, Thread states): marking it done, reopening it, archiving, and restoring.
 // Each transition runs inside the caller's transaction and returns what follows it (commands.ts).
@@ -29,6 +30,7 @@ export const markThreadDone = Effect.fn("markThreadDone")(function* (threadId: s
     WHERE id = ${threadId}`;
   yield* relaxAncestors(threadId);
   yield* touchMission(thread.missionId, now);
+  yield* answerAfterErrandEnded(thread.missionId);
   return changed(null, { missionsToWake: [thread.missionId], turnsToCancel: [threadId] });
 });
 
@@ -92,6 +94,7 @@ export const archiveThread = Effect.fn("archiveThread")(function* (threadId: str
   const [root] = rows;
   if (root !== undefined) yield* relaxAncestors(root.id);
   yield* touchMission(rows[0]?.missionId ?? "", now);
+  if (root !== undefined) yield* answerAfterErrandEnded(root.missionId);
   return changed(null, { missionsToWake: rows[0] === undefined ? [] : [rows[0].missionId], turnsToCancel: working });
 });
 

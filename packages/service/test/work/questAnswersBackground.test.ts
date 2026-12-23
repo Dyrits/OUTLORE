@@ -150,6 +150,17 @@ describe("posting quest answers when background work finishes", () => {
     }).pipe(Effect.provide(live())),
   );
 
+  it.live("posts no answer when the owner stops the quest's own thread and its background work with it", () =>
+    Effect.gen(function* () {
+      const started = yield* startWaiting();
+
+      yield* call({ _tag: "StopThread", threadId: started.threadId });
+      yield* settle(started.missionId, (detail) => detail.thread.state === "Resting");
+
+      expect(yield* channelAnswers()).toHaveLength(0);
+    }).pipe(Effect.provide(live())),
+  );
+
   it.live("posts no answer when background work ends after the quest's turn was interrupted", () =>
     Effect.gen(function* () {
       const commands = yield* Commands;
