@@ -11,7 +11,6 @@ export { saveSettings } from "./budgetSettings.ts";
 export { budgetsHandlers } from "./budgetsHandlers.ts";
 export { connectorHandlers } from "./connectorHandlers.ts";
 export { connectorAskingLayer, connectorNoticesLayer } from "./connectorWiring.ts";
-export { guildmasterReportsLayer } from "./guildmasterReports.ts";
 export { hostUpdateHandlers } from "./hostUpdateHandlers.ts";
 export { questMaintenanceLayer } from "./inactivityMissives.ts";
 export { inboxHandlers } from "./inboxHandlers.ts";

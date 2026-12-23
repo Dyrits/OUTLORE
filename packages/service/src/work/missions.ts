@@ -27,8 +27,6 @@ type Provenance = {
   readonly anchorMessageId?: string | null;
   /** The backups and permission setting of the channel the quest was opened in, over the defaults. */
   readonly channelSettings?: { readonly backups: string; readonly permissionMode: string | null } | null;
-  /** Whether Chronicler hears of this quest's result, Attention, and failure (hearing back). */
-  readonly isOpenedByGuildmaster?: boolean;
 };
 
 /** What `insertQuest` records. */
@@ -80,7 +78,6 @@ export const insertMission = Effect.fnUntraced(function* (mission: StartedMissio
       attachmentIds: mission.attachmentIds ?? [],
       channelSettings: mission.channelSettings ?? null,
       firstMessage: text,
-      isOpenedByGuildmaster: mission.isOpenedByGuildmaster ?? false,
       outpost: mission.outpost ?? null,
       ...(outpostId === undefined ? {} : { outpostId }),
       realmId: mission.realmId ?? null,
@@ -148,9 +145,8 @@ export const insertQuest = Effect.fnUntraced(function* (
   const now = yield* Clock.currentTimeMillis;
   const missionId = yield* newId;
   const threadId = yield* newId;
-  yield* sql`INSERT INTO missions (id, top_thread_id, title, created_at, last_activity_at, is_title_by_user, realm_id, opened_by_guildmaster)
-      VALUES (${missionId}, ${threadId}, ${quest.title}, ${now}, ${now}, ${quest.isTitleByOwner === true ? 1 : 0}, ${realmId},
-        ${quest.isOpenedByGuildmaster === true ? 1 : 0})`;
+  yield* sql`INSERT INTO missions (id, top_thread_id, title, created_at, last_activity_at, is_title_by_user, realm_id)
+      VALUES (${missionId}, ${threadId}, ${quest.title}, ${now}, ${now}, ${quest.isTitleByOwner === true ? 1 : 0}, ${realmId})`;
   // The Charter's backup Companions (or the Realm's default Companion stack) are the new thread's own from the start.
   yield* sql`INSERT INTO threads (id, mission_id, state, harness, account_id, model, effort, workspace_id, title, backups, permission_mode, anchor_message_id)
       VALUES (${threadId}, ${missionId}, 'Resting', ${startRunner.harness}, ${startRunner.accountId}, ${startRunner.model},

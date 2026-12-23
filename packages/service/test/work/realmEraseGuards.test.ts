@@ -7,6 +7,7 @@ import { deleteQuests } from "../../src/work/deleting.ts";
 import { recoverThreadStates } from "../../src/work/lifecycle.ts";
 import { requireSameArchive } from "../../src/work/realmLifecycle.ts";
 import { listArchivedRealms } from "../../src/work/realms.ts";
+import { closeConversation } from "../fixtures/guildmaster.ts";
 import { eraseArchivedRealm, makeQuest, makeRealm, startWork } from "../fixtures/realms.ts";
 import { call, read, send, settle, withService } from "../fixtures/service.ts";
 
@@ -115,10 +116,11 @@ describe("asking to erase a Realm", () => {
 
 describe("the host's Chronicler when its Realm goes", () => {
   const openHostChroniclers = Effect.gen(function* () {
-    const global = yield* call({ _tag: "ReadGuildmaster" });
-    const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null });
+    const global = yield* call({ _tag: "ReadGuildmaster", channelId: null });
     yield* send(global.threadId, "Remember this");
     yield* settle(global.missionId, (detail) => detail.thread.state === "Resting" && detail.messages.length === 2);
+    yield* closeConversation(global.missionId);
+    const borderlands = yield* call({ _tag: "ReadGuildmaster", channelId: null });
     return { borderlands, global };
   });
 
@@ -136,7 +138,6 @@ describe("the host's Chronicler when its Realm goes", () => {
           yield* eraseArchivedRealm(defaultRealmId);
           expect((yield* read(global.missionId)).messages).toHaveLength(2);
           expect(yield* readQuestRealm(borderlands.missionId)).toBeNull();
-          expect(yield* call({ _tag: "ReadGuildmaster" })).toEqual(global);
         }),
       ),
   );

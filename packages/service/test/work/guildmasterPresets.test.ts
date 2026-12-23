@@ -26,31 +26,6 @@ const setHeavy = (primary: { effort: string; harness: HarnessName; model: string
   });
 
 describe("proposing quests and creating Rituals on presets", () => {
-  it.live("offers the preset's whole stack on its card even when its primary equals the default", () =>
-    withService(
-      Effect.gen(function* () {
-        const settings = yield* call({ _tag: "ReadSettings" });
-        yield* setHeavy({
-          effort: settings.defaultEffort,
-          harness: settings.defaultHarness,
-          model: settings.defaultModel,
-        });
-        const place = yield* guildmaster;
-        yield* say(
-          place.threadId,
-          `call suggest_mission ${JSON.stringify({ text: "Job", tier: "Heavy", title: "Job" })}`,
-        );
-        const waiting = yield* settle(
-          place.missionId,
-          (detail) => detail.suggestions.some((suggestion) => suggestion.outcome === null),
-          place.threadId,
-        );
-        const card = waiting.suggestions.find((suggestion) => suggestion.outcome === null);
-        expect(card).toMatchObject({ backups: [codex], model: settings.defaultModel });
-      }),
-    ),
-  );
-
   it.live("makes a Ritual on a preset with the preset's backups as its fallbacks", () =>
     withService(
       Effect.gen(function* () {

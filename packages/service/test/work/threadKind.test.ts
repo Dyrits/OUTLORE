@@ -16,6 +16,7 @@ import {
 } from "../../src/work/threadKind.ts";
 import { type ThreadToolName, threadTools, toolListing, toolListingOf } from "../../src/work/threadTools.ts";
 import { companionRows, repliesOf, token } from "../fixtures/companions.ts";
+import { closedConversation } from "../fixtures/guildmaster.ts";
 import { call, discardedWakes, fixture, open, send, settle, start, tool } from "../fixtures/service.ts";
 
 const fixtures: ReturnType<typeof fixture>[] = [];
@@ -135,7 +136,7 @@ describe("thread kind rules and tool scope", () => {
     "identifies all seven thread kinds in SQLite, scopes MCP tools/list per kind, and still enforces calls server-side",
     () =>
       Effect.gen(function* () {
-        const chronicler = yield* call({ _tag: "ReadGuildmaster" });
+        const chronicler = yield* closedConversation;
         const channel = yield* call({ _tag: "ReadGuildmaster", channelId: null });
         const quest = yield* start("Hello");
         yield* settle(quest.missionId, (detail) => detail.thread.state === "Resting");

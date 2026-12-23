@@ -24,7 +24,6 @@ describe("creating a Ritual", () => {
       const place = yield* guildmaster;
       const args = {
         instruction: "Say hello to me",
-        outpost: "app",
         schedule: { _tag: "Hourly", hours: 1 },
         title: "Hourly hello",
       };
@@ -55,7 +54,7 @@ describe("creating a Ritual", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.live("creates an approved Ritual from a quest and refuses an unknown outpost", () =>
+  it.live("creates an approved Ritual from a quest and errand, and takes no outpost from a channel", () =>
     Effect.gen(function* () {
       const quest = yield* startIdle("Some quest");
       const args = { instruction: "Ping", schedule: { _tag: "Daily", time: "07:00" }, title: "Ping" };
@@ -67,7 +66,7 @@ describe("creating a Ritual", () => {
       ).toContain('Created the Ritual "Pong"');
       const place = yield* guildmaster;
       expect(yield* tool(place.threadId, "create_ritual", { ...args, outpost: "nowhere" })).toContain(
-        'no outpost "nowhere"',
+        "Leave outpost and origin out",
       );
       expect(yield* call({ _tag: "ListRituals" })).toMatchObject([
         { originMissionId: quest.missionId, title: "Pong" },

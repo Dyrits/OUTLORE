@@ -80,11 +80,11 @@ describe("keeping the Guildmaster's place", () => {
       yield* say(place.threadId, "context");
       const detail = yield* settle(
         place.missionId,
-        (detail) => lastAgentText(detail).includes("# You are the app's assistant"),
+        (detail) => lastAgentText(detail).includes("# You are this channel's assistant"),
         place.threadId,
       );
       const context = lastAgentText(detail);
-      expect(context).toContain("propose quests");
+      expect(context).toContain("open a quest directly");
       expect(context).toContain(`- app: ${folder}`);
       expect(context).toContain(`"Add dark mode to the settings page" (id ${quest.missionId})`);
       expect(context).not.toContain("# Quest journal at this turn");
@@ -101,7 +101,7 @@ describe("keeping the Guildmaster's place", () => {
       yield* say(place.threadId, "context");
       const detail = yield* settle(
         place.missionId,
-        (detail) => lastAgentText(detail).includes("# You are the app's assistant"),
+        (detail) => lastAgentText(detail).includes("# You are this channel's assistant"),
         place.threadId,
       );
       const context = lastAgentText(detail);

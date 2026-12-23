@@ -22,7 +22,7 @@ const settingsNow = call({ _tag: "ReadSettings" });
 /** Writes to Chronicler the way a paired device's app does, and lets the owner's device approve whatever it asks. */
 const askChroniclerFromDevice = (text: string) =>
   Effect.gen(function* () {
-    const place = yield* call({ _tag: "ReadGuildmaster" });
+    const place = yield* call({ _tag: "ReadGuildmaster", channelId: null });
     yield* callAs(
       {
         _tag: "SendMessage",

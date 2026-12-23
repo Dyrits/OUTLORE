@@ -68,8 +68,6 @@ export const noToolServerInstructions = [
 
 /** A thread's place in its mission's tree, as its starting context names it. */
 export type ThreadPosition = {
-  /** Chronicler's thread, which any thread may message to find the right quest; absent before it exists. */
-  readonly guildmasterId?: string | null;
   /** Whether the thread holds an off-topic request the owner kept as an aside. */
   readonly isAside: boolean;
   readonly parent: { readonly id: string; readonly title: string } | null;
@@ -97,11 +95,6 @@ export const threadInstructionsOf = (position: ThreadPosition) =>
     "When the owner mentions a quest, errand, or outpost with #, the message ends with what each names and its ids. A mention is context: decide from the owner's words whether to read that quest's journal with read_journal (mission), to message it with send_thread_message, or neither; that access lasts for the turn.",
     "Messages can reach you while you work, after a tool call: read them and take them into account before you go on. To stop a running thread beneath you whose work is no longer needed or must change course, call interrupt_thread with its id, then message it.",
     "For a repeating request, use create_ritual from this quest or errand. Outlore links it to the quest and asks the owner before scheduling it. Use edit_ritual to propose changes to an existing Ritual in the quest's outpost.",
-    ...(position.guildmasterId == null
-      ? []
-      : [
-          `To ask which quest should handle something that is not yours to do, or to hand work to the owner's other quests, send_thread_message to the assistant, thread ${position.guildmasterId}: it finds the quest that fits and forwards your message there, or answers that none does.`,
-        ]),
     ...(position.isAside ? asideInstructions : [offTopicInstructions]),
   ].join("\n");
 

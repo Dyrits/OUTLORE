@@ -12,7 +12,7 @@ import {
   threadInstructionsOf,
 } from "../harness/index.ts";
 import { loreContextOf, loreInstructions } from "../lore/index.ts";
-import { isQuestKindOf, readThreadRealm } from "../quests/index.ts";
+import { readThreadRealm } from "../quests/index.ts";
 import { budgetLineOf } from "./budgetScopes.ts";
 import { readGuildmasterContextOf } from "./guildmasterContext.ts";
 import { journalContextOf, journalInstructions } from "./journal.ts";
@@ -137,7 +137,6 @@ export const readThreadSubject = Effect.fnUntraced(function* (threadId: string) 
   const [row] = yield* sql<
     ThreadKindRow & {
       harness: HarnessName;
-      guildmasterId: string | null;
       isTitleByUser: number;
       missionId: string;
       openerMessages: string | null;
@@ -151,14 +150,12 @@ export const readThreadSubject = Effect.fnUntraced(function* (threadId: string) 
       SELECT t.mission_id AS missionId, t.harness, t.title, t.parent_id AS parentId, p.title AS parentTitle,
         t.opener_messages AS openerMessages, t.opener_tail AS openerTail, ${threadKindColumnsOf(sql)},
         m.is_title_by_user AS isTitleByUser,
-        (SELECT COUNT(*) FROM turns u WHERE u.thread_id = t.id) AS turnCount,
-        (SELECT g.top_thread_id FROM missions g WHERE ${isQuestKindOf(sql, "chronicler", "g")} AND g.chronicler_channel IS NULL LIMIT 1) AS guildmasterId
+        (SELECT COUNT(*) FROM turns u WHERE u.thread_id = t.id) AS turnCount
       FROM threads t JOIN missions m ON m.id = t.mission_id LEFT JOIN threads p ON p.id = t.parent_id
       WHERE t.id = ${threadId}`;
   if (row === undefined) return yield* notFound("No such thread.");
   const kind = threadKindOfRow(row);
   const position = {
-    guildmasterId: threadKindRules[kind].isChronicler ? null : row.guildmasterId,
     isAside: kind === "aside",
     parent: row.parentId === null ? null : { id: row.parentId, title: row.parentTitle ?? "" },
     threadId,

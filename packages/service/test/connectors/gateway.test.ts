@@ -38,7 +38,7 @@ describe("which tools a thread is given", () => {
           shouldStartAnyway: false,
           text: "Errand",
         });
-        const chronicler = yield* call({ _tag: "ReadGuildmaster" });
+        const chronicler = yield* call({ _tag: "ReadGuildmaster", channelId: null });
         for (const threadId of [quest.threadId, errand.threadId, chronicler.threadId])
           for (const name of names) expect(yield* toolsOf(threadId)).toContain(name);
         expect(world.calendar.state.listings).toBeGreaterThan(0);
@@ -81,7 +81,7 @@ describe("which tools a thread is given", () => {
         yield* switchOf("calendar", { _tag: "Quest", missionId: quest.missionId }, "On");
         yield* switchOf("calendar", { _tag: "Global" }, "Off");
         for (const name of names) expect(yield* toolsOf(quest.threadId)).not.toContain(name);
-        const chronicler = yield* call({ _tag: "ReadGuildmaster" });
+        const chronicler = yield* call({ _tag: "ReadGuildmaster", channelId: null });
         for (const name of names) expect(yield* toolsOf(chronicler.threadId)).not.toContain(name);
         yield* switchOf("calendar", { _tag: "Global" }, "On");
         for (const name of names) expect(yield* toolsOf(quest.threadId)).toContain(name);
@@ -134,7 +134,7 @@ describe("which tools a thread is given", () => {
           true,
         ]);
         // Chronicler follows the global switch alone.
-        const chronicler = yield* call({ _tag: "ReadGuildmaster" });
+        const chronicler = yield* call({ _tag: "ReadGuildmaster", channelId: null });
         expect(yield* has(chronicler.threadId)).toBe(true);
         const cards = yield* call({
           _tag: "ReadConnectorChoices",

@@ -45,7 +45,7 @@ describe("telling Chronicler where the owner has it open from", () => {
         const reply = lastAgentText(detail);
         expect(reply).toContain(`the quest "`);
         expect(reply).toContain(`(id ${quest.missionId})`);
-        expect(detail.messages.find((message) => message.sender === "user")?.text).toBe("How is this going?");
+        expect(detail.messages.filter((message) => message.sender === "user").at(-1)?.text).toBe("How is this going?");
       }).pipe(Effect.provide(setup().layer)),
   );
 

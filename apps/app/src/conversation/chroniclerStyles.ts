@@ -17,10 +17,5 @@ export const useChroniclerStyles = makeThemedStyles((colors, { fonts }) => ({
   hidden: { display: "none" },
   link: { color: colors.highlight, fontFamily: fonts.sans, fontSize: fontSizes.md },
   mobileTitle: { flexShrink: 1 },
-  note: { alignItems: "center", flexDirection: "row", gap: 8 },
-  noteClear: { color: colors.highlight, fontFamily: fonts.sans, fontSize: fontSizes.lg, paddingHorizontal: 4 },
-  noteName: { color: colors.highlight, fontFamily: fonts.sans, fontWeight: "700" },
-  noteText: { color: colors.onGround, fontFamily: fonts.sans, fontSize: fontSizes.md },
   page: { backgroundColor: colors.page, flex: 1, gap: 8, paddingBottom: 14, paddingHorizontal: 16, paddingTop: 12 },
-  sub: { color: colors.onGround, fontFamily: fonts.sans, fontSize: fontSizes.md, opacity: 0.8 },
 }));

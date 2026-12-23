@@ -8,11 +8,9 @@ import { HarnessTools } from "../harness/index.ts";
 import { isQuestKindOf, isVisibleQuestOf, readChannelRealm } from "../quests/index.ts";
 import { AttachmentsRoot } from "./attachments.ts";
 import { makeOwnerWaits } from "./attention.ts";
-import { readOptionalOutpost } from "./guildmasterPlace.ts";
 import { resumeInTurn } from "./lifecycle.ts";
 import { findMissions, findMissionsTextOf, maxMatches } from "./matching.ts";
 import { latestTurnOf, readOwnerMessages } from "./messageProvenance.ts";
-import { insertErrandReply } from "./messaging.ts";
 import { carryOut } from "./suggestionAnswers.ts";
 import { type Forwarded, makeForwardHandler } from "./suggestionForward.ts";
 import { openFromChannel, openWithoutAsking, type Resolution, withdrawn } from "./suggestionOutcomes.ts";
@@ -25,7 +23,6 @@ export type { Forwarded };
 export type Suggested =
   | { readonly _tag: "UnknownThread" }
   /** Chronicler named an outpost that no folder is tied to: no card is made (the owner would see the Borderlands). */
-  | { readonly _tag: "UnknownOutpost"; readonly given: string }
   /** The thread is not at work in a turn, so the owner was not asked. */
   | { readonly _tag: "NotAsked" }
   /** With the setting on and nothing matching, a new mission opened without asking. */
@@ -132,9 +129,6 @@ export const suggestionsLayer = Layer.effect(
       text: string,
       title: string,
       matches: ReadonlyArray<string>,
-      outpostPath: string | null,
-      tier: string | null,
-      isGuildmaster: boolean,
       forwardMessageId: string | null = null,
     ) =>
       waits.ask({
@@ -143,9 +137,8 @@ export const suggestionsLayer = Layer.effect(
         missionId,
         record: (id, now) =>
           Effect.gen(function* () {
-            const proposal = isGuildmaster ? yield* insertErrandReply(threadId, text, null).pipe(Effect.orDie) : null;
-            yield* sql`INSERT INTO suggestions (id, mission_id, thread_id, text, title, matches, asked_at, outpost_path, tier, proposal_message_id, forward_message_id)
-              VALUES (${id}, ${missionId}, ${threadId}, ${text}, ${title}, ${JSON.stringify(matches)}, ${now}, ${outpostPath}, ${tier}, ${proposal}, ${forwardMessageId})`;
+            yield* sql`INSERT INTO suggestions (id, mission_id, thread_id, text, title, matches, asked_at, forward_message_id)
+              VALUES (${id}, ${missionId}, ${threadId}, ${text}, ${title}, ${JSON.stringify(matches)}, ${now}, ${forwardMessageId})`;
           }),
         threadId,
       });
@@ -157,12 +150,10 @@ export const suggestionsLayer = Layer.effect(
         // grant reach as the owner's would (audit SA-06), so the mark of a reference token is dropped.
         const text = withoutReachMarks(args.text);
         const [caller] = yield* sql<{
-          channel: string | null;
           isGuildmaster: number;
           missionId: string;
           outpostId: string | null;
-        }>`SELECT t.mission_id AS missionId, ${isQuestKindOf(sql, "chronicler")} AS isGuildmaster, m.chronicler_channel AS channel,
-              t.workspace_id AS outpostId
+        }>`SELECT t.mission_id AS missionId, ${isQuestKindOf(sql, "chronicler")} AS isGuildmaster, t.workspace_id AS outpostId
             FROM threads t JOIN missions m ON m.id = t.mission_id WHERE t.id = ${threadId}`;
         if (caller === undefined) return unchanged<Suggested>({ _tag: "UnknownThread" });
         const channelRealmId = yield* readChannelRealm(threadId);
@@ -179,17 +170,10 @@ export const suggestionsLayer = Layer.effect(
           .filter((id) => existing.has(id) && id !== caller.missionId)
           .slice(0, maxMatches);
         const isGuildmaster = caller.isGuildmaster === 1;
-        const isChannel = isGuildmaster && caller.channel !== null;
-        const { isNamed, outpost } =
-          isGuildmaster && !isChannel
-            ? yield* readOptionalOutpost(args.outpost)
-            : ({ isNamed: false, outpost: null } as const);
-        if (isNamed && outpost === null)
-          return unchanged<Suggested>({ _tag: "UnknownOutpost", given: args.outpost?.trim() ?? "" });
         // A turn that quests alone woke carries none of the owner's words: what they wrote opens nothing unasked.
         const [turn] = yield* sql<{ id: string | null }>`SELECT ${latestTurnOf(sql, threadId)} AS id`;
         const turnId = turn?.id ?? null;
-        const read = isChannel && turnId !== null ? yield* readOwnerMessages(threadId, turnId) : [];
+        const read = isGuildmaster && turnId !== null ? yield* readOwnerMessages(threadId, turnId) : [];
         const latestRead = read.at(-1);
         if (latestRead !== undefined && named.length === 0) {
           // An outpost or Borderlands channel opens a quest directly under the owner's message with the channel's Companion.
@@ -216,16 +200,7 @@ export const suggestionsLayer = Layer.effect(
             : null;
         if (opened !== null)
           return changedWith<Suggested>({ _tag: "OpenedWithoutAsking", resolution: opened.value }, [opened]);
-        const resolution = yield* ask(
-          threadId,
-          caller.missionId,
-          text,
-          title,
-          matches,
-          outpost?.path ?? null,
-          isGuildmaster && !isChannel ? (args.tier ?? null) : null,
-          isGuildmaster && !isChannel,
-        );
+        const resolution = yield* ask(threadId, caller.missionId, text, title, matches);
         return unchanged<Suggested>(resolution === null ? { _tag: "NotAsked" } : { _tag: "Resolved", resolution });
       },
       Effect.provideService(SqlClient.SqlClient, sql),

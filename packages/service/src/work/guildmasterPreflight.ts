@@ -14,7 +14,6 @@ import {
 } from "../quests/index.ts";
 import { isBorderlandsChannel } from "./channels.ts";
 import { readWorkingIds } from "./ending.ts";
-import { readOptionalOutpost } from "./guildmasterPlace.ts";
 import { parseJson } from "./guildmasterText.ts";
 import { resolvePlacementRealm } from "./questPlacement.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
@@ -82,11 +81,9 @@ export const readRitualPreflight = Effect.fnUntraced(function* (callerId: string
       r.id AS ritualId FROM threads t JOIN missions m ON m.id = t.mission_id
       LEFT JOIN rituals r ON r.mission_id = m.id WHERE t.id = ${callerId} AND ${isNotBeingDeletedOf(sql)}`;
   if (caller === undefined || caller.ritualId !== null) return refusal("A Ritual run cannot create a Ritual.");
-  const isLegacyConversation = caller.isControl === 1 && caller.channel === null;
-  if (!isLegacyConversation && (args.outpost !== undefined || args.origin !== undefined))
+  if (args.outpost !== undefined || args.origin !== undefined)
     return refusal("Leave outpost and origin out. Outlore uses this conversation's outpost and quest.");
-  if (args.outpost !== undefined && args.origin !== undefined) return refusal("Give outpost or origin, not both.");
-  const originMissionId = caller.isControl === 0 ? caller.missionId : args.origin?.trim() || null;
+  const originMissionId = caller.isControl === 0 ? caller.missionId : null;
   const [origin] =
     originMissionId === null
       ? []
@@ -115,9 +112,7 @@ export const readRitualPreflight = Effect.fnUntraced(function* (callerId: string
   const destination = origin ?? channelOutpost;
   if (destination !== undefined && destination.archivedAt !== null)
     return refusal("Restore this archived outpost before creating a Ritual.");
-  const { isNamed, outpost: namedOutpost } = yield* readOptionalOutpost(args.outpost);
-  if (isNamed && namedOutpost === null) return refusal(`Not created: no outpost "${args.outpost}".`);
-  const outpost = destination?.name == null ? namedOutpost : { name: destination.name, path: destination.path };
+  const outpost = destination?.name == null ? null : { name: destination.name, path: destination.path };
   return {
     _tag: "Clear",
     originMissionId,

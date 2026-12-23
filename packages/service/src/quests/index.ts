@@ -7,6 +7,7 @@ export {
   readThreadRealm,
 } from "./placementReads.ts";
 export {
+  closedConversationText,
   endedStandings,
   everyStanding,
   isChroniclerChannelThread,

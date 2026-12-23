@@ -25,9 +25,9 @@ export const ForceUpdateHost = Schema.TaggedStruct("ForceUpdateHost", {});
 export const ReadChronicle = Schema.TaggedStruct("ReadChronicle", {
   realmId: Schema.optionalKey(Schema.NullOr(RealmId)),
 });
-/** Reads the Chronicler's conversation for an outpost channel, a Realm's Borderlands (`channelId: null`), or the global Chronicler when `channelId` is absent. */
+/** Reads the Chronicler's conversation for an outpost channel, or for a Realm's Borderlands (`channelId: null`). */
 export const ReadGuildmaster = Schema.TaggedStruct("ReadGuildmaster", {
-  channelId: Schema.optional(Schema.NullOr(WorkspaceId)),
+  channelId: Schema.NullOr(WorkspaceId),
   realmId: Schema.optionalKey(Schema.NullOr(RealmId)),
 });
 /** The Guild Hall's recap since `since`, or since the last visit when null (24 hours before the first). */

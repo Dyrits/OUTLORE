@@ -2,7 +2,6 @@ import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { readAccountLabel, readThreadAccount } from "../accounts/index.ts";
 import { newId } from "../core/index.ts";
-import { readChroniclerPlace } from "../quests/index.ts";
 import {
   type BudgetScope,
   isScopeReached,
@@ -27,12 +26,6 @@ export const insertEvent = Effect.fnUntraced(function* (missionId: string, text:
   yield* sql`INSERT INTO budget_events (id, mission_id, text, at) VALUES (${id}, ${missionId}, ${text}, ${now})`;
 });
 
-/** Records a line about the global budget in the Guildmaster's quest, where the owner reads it; nothing is recorded before the Guildmaster exists. */
-export const insertGlobalEvent = Effect.fnUntraced(function* (text: string) {
-  const guildmaster = yield* readChroniclerPlace(null);
-  if (guildmaster !== null) yield* insertEvent(guildmaster.missionId, text);
-});
-
 /** The scope's open stop's holder, opening the stop with `holderId` when none is open; whether it was opened now. */
 const ensureStop = Effect.fnUntraced(function* (scope: BudgetScope, holderId: string) {
   const sql = yield* SqlClient.SqlClient;
@@ -47,8 +40,6 @@ const ensureStop = Effect.fnUntraced(function* (scope: BudgetScope, holderId: st
         ${scope._tag === "Account" ? `${scope.harness}:${scope.accountId ?? ""}` : null}, ${holderId}, ${now})`;
   if (scope._tag === "Mission") {
     yield* insertEvent(scope.id, `Stopped at the budget limit: ${yield* reachedTextOfScope(scope)}`);
-  } else if (scope._tag === "Global") {
-    yield* insertGlobalEvent(`Stopped at the global budget limit: ${yield* reachedTextOfScope(scope)}`);
   }
   return { holder: holderId, isNew: true };
 });

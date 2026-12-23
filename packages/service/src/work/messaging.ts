@@ -3,7 +3,13 @@ import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { RecordedWakes } from "../command/index.ts";
 import { invalid, notFound } from "../core/index.ts";
-import { isErrandArchivedOf, isNotBeingDeletedOf, isRitualTopThread } from "../quests/index.ts";
+import {
+  closedConversationText,
+  isErrandArchivedOf,
+  isHostChroniclerOf,
+  isNotBeingDeletedOf,
+  isRitualTopThread,
+} from "../quests/index.ts";
 import { attachToMessage } from "./attachments.ts";
 import { resetOwnerChatter, resetResultChatter } from "./chatter.ts";
 import { appendMessage } from "./messageStorage.ts";
@@ -93,12 +99,16 @@ export const insertMessage = Effect.fnUntraced(function* (message: NewMessage) {
   const [thread] = yield* sql<{
     missionId: string;
     isArchived: number;
+    isClosed: number;
     state: string;
-  }>`SELECT mission_id AS missionId, ${isErrandArchivedOf(sql, "threads")} AS isArchived, state FROM threads
+  }>`SELECT mission_id AS missionId, ${isErrandArchivedOf(sql, "threads")} AS isArchived, state,
+      EXISTS (SELECT 1 FROM missions m WHERE m.id = threads.mission_id AND ${isHostChroniclerOf(sql)}) AS isClosed
+    FROM threads
     WHERE id = ${message.threadId} AND ${isNotBeingDeletedOf(sql, "threads")}`;
   if (thread === undefined) return yield* notFound("No such thread.");
   if (thread.isArchived === 1) return yield* invalid("This errand is archived. Restore it to write in it.");
   yield* requireActiveQuestOutpost(thread.missionId);
+  if (thread.isClosed === 1) return yield* invalid(closedConversationText);
   if (message.fromThreadId === null) {
     yield* resetOwnerChatter(message.threadId);
     // The owner writing in a Done or archived mission continues it; its threads record what follows

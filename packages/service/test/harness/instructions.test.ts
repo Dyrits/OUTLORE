@@ -121,12 +121,6 @@ describe("telling a thread how the threads around it work", () => {
     }
   });
 
-  it("points a thread at the assistant only while its thread exists", () => {
-    expect(threadInstructionsOf(child)).not.toContain("send_thread_message to the assistant");
-    const withGuildmaster = threadInstructionsOf({ ...child, guildmasterId: "gm-1" });
-    expect(withGuildmaster).toContain("send_thread_message to the assistant, thread gm-1");
-  });
-
   it("teaches a normal thread the off-topic move, and an aside that it answers beside the quest", () => {
     const normal = threadInstructionsOf(child);
     expect(normal).toContain("Call find_missions with the off-topic part");

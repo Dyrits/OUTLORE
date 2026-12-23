@@ -11,7 +11,8 @@ import { readTurnReach } from "./mentions.ts";
 
 /**
  * Whether a thread may message another by the tree's rules: its parent, a thread directly beneath it, any thread to
- * the Guildmaster, and the Guildmaster to a quest's top thread (quest coordination, References between quests).
+ * a channel's assistant, and that assistant to a quest's top thread of its Realm (quest coordination, References between
+ * quests).
  */
 const isWithinTree = Effect.fnUntraced(function* (fromId: string, toId: string) {
   const sql = yield* SqlClient.SqlClient;
@@ -21,13 +22,13 @@ const isWithinTree = Effect.fnUntraced(function* (fromId: string, toId: string) 
         OR (id = ${fromId} AND parent_id = ${toId})
       UNION
       SELECT t.id FROM threads t JOIN missions m ON m.id = t.mission_id
-      WHERE t.id = ${toId} AND ${isQuestKindOf(sql, "chronicler")} AND t.id <> ${fromId} AND ${isNotBeingDeletedOf(sql)}
+      WHERE t.id = ${toId} AND ${isQuestKindOf(sql, "chronicler")} AND m.chronicler_channel IS NOT NULL
+        AND t.id <> ${fromId} AND ${isNotBeingDeletedOf(sql)}
       UNION
       SELECT t.id FROM threads t JOIN missions m ON m.id = t.mission_id
       WHERE t.id = ${toId} AND ${isQuestKindOf(sql, "owner")} AND t.parent_id IS NULL AND ${isNotBeingDeletedOf(sql)}
         AND EXISTS (SELECT 1 FROM threads f JOIN missions fm ON fm.id = f.mission_id
-          WHERE f.id = ${fromId} AND ${isQuestKindOf(sql, "chronicler", "fm")}
-            AND (fm.chronicler_channel IS NULL OR fm.realm_id = m.realm_id))`;
+          WHERE f.id = ${fromId} AND ${isQuestKindOf(sql, "chronicler", "fm")} AND fm.realm_id = m.realm_id)`;
   return rows.length > 0;
 });
 

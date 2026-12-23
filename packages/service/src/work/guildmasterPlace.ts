@@ -2,7 +2,7 @@ import { defaultRealmId, type GuildmasterPlace, MissionId, type RealmId, ThreadI
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { changed, unchanged } from "../command/index.ts";
-import { invalid, readSettings, type SettingWriter } from "../core/index.ts";
+import { readSettings, type SettingWriter } from "../core/index.ts";
 import { harnessFacts } from "../harness/index.ts";
 import {
   isChroniclerChannelThread,
@@ -14,7 +14,6 @@ import {
 import { channelKeyOf } from "./channels.ts";
 import { insertQuest } from "./missions.ts";
 import { requireActiveOutpost } from "./outpostAccess.ts";
-import { findOutpostMatches } from "./outpostResolution.ts";
 import { readRealm } from "./realms.ts";
 
 // Each Chronicler chat uses a hidden quest for turns, messages, usage and cards. The original chat keeps its existing
@@ -26,16 +25,15 @@ export const guildmasterTitle = "Assistant";
 
 /** Chronicler's quest and thread, made on first use. Callers run it in a transaction. */
 export const ensureGuildmaster = Effect.fnUntraced(function* (
-  channelId?: string | null,
+  channelId: string | null,
   realmId?: RealmId | null,
   options?: { readonly allowArchivedRealm?: boolean },
 ) {
-  const outpostId = channelId ?? null;
   const channel = channelKeyOf(channelId, realmId);
   const sql = yield* SqlClient.SqlClient;
   const existing = yield* readChroniclerPlace(channel);
   if (existing !== null) return { ...existing, isCreated: false } as const;
-  if (outpostId !== null) yield* requireActiveOutpost(outpostId);
+  if (channelId !== null) yield* requireActiveOutpost(channelId);
   const settings = yield* readSettings;
   const allowArchivedRealm = options?.allowArchivedRealm === true;
   const targetRealmId = channelId === null ? (realmId ?? defaultRealmId) : null;
@@ -43,10 +41,10 @@ export const ensureGuildmaster = Effect.fnUntraced(function* (
     {
       allowArchivedRealm,
       firstMessage: null,
-      isChannel: channel !== null,
+      isChannel: true,
       isTitleByOwner: true,
       outpost: null,
-      outpostId,
+      outpostId: channelId,
       realmId: targetRealmId,
       shouldRememberChoices: false,
       // Chronicler runs on its own cheap Companion, never on a Realm's default.
@@ -73,7 +71,7 @@ export const ensureGuildmaster = Effect.fnUntraced(function* (
 });
 
 /** Where Chronicler's conversation is, made when it is not there yet. */
-export const readGuildmaster = (channelId?: string | null, realmId?: RealmId | null) =>
+export const readGuildmaster = (channelId: string | null, realmId?: RealmId | null) =>
   ensureGuildmaster(channelId, realmId).pipe(
     // Only making the place announces a change: a read that always did made every screen that follows changes reload
     // it at once, a loop that froze the Guild Hall.
@@ -98,22 +96,3 @@ export const settingWriterOfCaller = Effect.fnUntraced(function* (threadId: stri
 
 /** Whether the quest is Chronicler's. */
 export const isGuildmasterQuest = isChroniclerQuest;
-
-/** An outpost the owner or Chronicler named, by its folder or its name; null when none matches. */
-export const findOutpost = Effect.fnUntraced(function* (given: string) {
-  const matches = yield* findOutpostMatches(given, true);
-  if (matches.length > 1)
-    return yield* invalid("Several active outposts have that name. Use the outpost's folder or id.");
-  const [outpost] = matches;
-  return outpost?.path == null ? null : { name: outpost.name, path: outpost.path };
-});
-
-/**
- * The outpost a tool call names, for one that may leave it out: `isNamed` tells an outpost named but not found (`outpost`
- * null) from none named.
- */
-export const readOptionalOutpost = Effect.fnUntraced(function* (given: string | undefined) {
-  const wanted = given?.trim() ?? "";
-  if (wanted === "") return { isNamed: false, outpost: null } as const;
-  return { isNamed: true, outpost: yield* findOutpost(wanted) } as const;
-});

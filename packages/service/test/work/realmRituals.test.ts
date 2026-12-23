@@ -2,8 +2,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { defaultRealmId, type RealmId } from "@outlore/contracts";
 import { Effect } from "effect";
-import { approvedCall, guildmaster } from "../fixtures/guildmaster.ts";
-import { makeRealm } from "../fixtures/realms.ts";
+import { approvedCall } from "../fixtures/guildmaster.ts";
+import { listBoard, makeRealm } from "../fixtures/realms.ts";
 import { call } from "../fixtures/service.ts";
 import { setUp } from "../fixtures/workspaces.ts";
 
@@ -16,14 +16,16 @@ describe("listing the Rituals of one Realm", () => {
       const pro = yield* makeRealm("Pro");
       yield* call({ _tag: "CreateOutpost", name: "work", path: join(home, "app"), realmId: pro.id });
       yield* call({ _tag: "CreateOutpost", name: "home", path: join(home, "app", "lib"), realmId: defaultRealmId });
-      const chronicler = yield* guildmaster;
+      const outposts = (yield* listBoard()).workspaces;
       for (const [outpost, title] of [
         ["work", "Digest"],
         ["home", "Chores"],
       ] as const) {
-        yield* approvedCall(chronicler, "create_ritual", {
+        const channelId = outposts.find(({ name }) => name === outpost)?.id;
+        if (channelId === undefined) return yield* Effect.die("Missing outpost");
+        const channel = yield* call({ _tag: "ReadGuildmaster", channelId });
+        yield* approvedCall(channel, "create_ritual", {
           instruction: "Say hello",
-          outpost,
           schedule: { _tag: "Hourly", hours: 1 },
           title,
         });

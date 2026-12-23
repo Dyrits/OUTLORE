@@ -59,7 +59,7 @@ CHG-1026 to CHG-1031 on `iterate/quest-panel-toolbar`: the top bar loses its err
 For the owner:
 
 1. Look at all four on a running window, in a few themes, wide and narrow; reply from the Inbox preview.
-2. Decide what else the Chronicler removal covers: the channel conversations and the service's global thread are kept.
+2. Decided 2026-12-23: the channel conversations are kept, and the service's global thread is closed (CHG-1061).
 3. The release-stamp fix (CHG-1031, handed over as a patch by another thread) is in the branch; its workflow is not run on a tag yet.
 
 ## Pull request 49 follow-up and the Inbox sections (0.4.1-Experimental) · 2026-12-16 · Built, reviewed and tested; released at the owner's request without a live check

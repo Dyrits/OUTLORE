@@ -34,9 +34,5 @@ export const suggestedAnswerOf = (suggested: Suggested): ToolAnswer =>
       resolution.outcome === "Withdrawn"
         ? toolRefusal(resolutionTextOf(resolution)[resolution.outcome])
         : toolText(resolutionTextOf(resolution)[resolution.outcome]),
-    UnknownOutpost: ({ given }) =>
-      toolRefusal(
-        `Not proposed: no outpost "${given}" is tied to a folder. Name one of the outposts in your context that has a folder, or leave the outpost out.`,
-      ),
     UnknownThread: () => toolRefusal("Unknown thread."),
   });

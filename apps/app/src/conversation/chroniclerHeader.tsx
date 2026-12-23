@@ -8,22 +8,7 @@ import { NewQuestButton } from "../ui/questHeaderButtons";
 import { useChroniclerStyles } from "./chroniclerStyles";
 import { headerIconTarget, MobileHeader } from "./mobileHeader";
 
-/** The outpost chosen for the next message, shown over the message box and cleared with its ×. */
-export function OutpostNote({ name, onClear }: { name: string; onClear: () => void }) {
-  const local = useChroniclerStyles();
-  return (
-    <View style={local.note}>
-      <Text style={local.noteText}>
-        The next quest opens in <Text style={local.noteName}>{name}</Text>
-      </Text>
-      <Pressable accessibilityLabel="Clear the outpost" accessibilityRole="button" onPress={onClear}>
-        <Text style={local.noteClear}>×</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-/** Narrow-window header for an outpost channel or the Chronicle, with its back button and optional actions. */
+/** Narrow-window header for a channel, with its back button and optional actions. */
 export function ChannelHeader({
   actions = null,
   name,
@@ -48,7 +33,7 @@ export function ChannelHeader({
   );
 }
 
-/** Header for the loaded Chronicle or outpost-channel chat, switching between the narrow top bar and wide pane header. */
+/** Header for a loaded channel chat, switching between the narrow top bar and wide pane header. */
 export function ChroniclerHeader({
   canResume,
   channel,
@@ -59,7 +44,7 @@ export function ChroniclerHeader({
   onResume,
 }: {
   canResume: boolean;
-  channel?: { id: WorkspaceId | null; name: string } | undefined;
+  channel: { id: WorkspaceId | null; name: string };
   chrome: ReactNode;
   mark: MissionState | null;
   onBack?: (() => void) | undefined;
@@ -74,10 +59,8 @@ export function ChroniclerHeader({
       <ChannelHeader
         actions={
           <>
-            {channel !== undefined && (
-              // A new quest starts empty in this outpost, or in the Borderlands, and opens at once.
-              <NewQuestButton onPress={onNewQuest} style={headerIconTarget} />
-            )}
+            {/* A new quest starts empty in this outpost, or in the Borderlands, and opens at once. */}
+            <NewQuestButton onPress={onNewQuest} style={headerIconTarget} />
             {canResume && (
               <Pressable accessibilityRole="button" onPress={onResume}>
                 <Text style={local.link}>Resume</Text>
@@ -85,7 +68,7 @@ export function ChroniclerHeader({
             )}
           </>
         }
-        name={channel?.name}
+        name={channel.name}
         onBack={onBack}
       />
     );
@@ -95,12 +78,12 @@ export function ChroniclerHeader({
       <View style={{ alignItems: "center", height: 26, justifyContent: "center", width: 26 }}>
         <ChipIcon
           color={mark === null ? colors.textMuted : stateTones[mark].color}
-          kind={channel?.id === null ? "borderlands" : "outpost"}
+          kind={channel.id === null ? "borderlands" : "outpost"}
           size={22}
         />
       </View>
       <Text numberOfLines={1} style={[styles.paneTitle, styles.flex]}>
-        {channel?.name ?? "Chronicle"}
+        {channel.name}
       </Text>
       {chrome}
       {canResume && (

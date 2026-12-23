@@ -2,8 +2,8 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { afterEach } from "vitest";
 import { guildmaster, isIdle, listed, say, startIdle } from "../fixtures/guildmaster.ts";
-import { call, fixture, read, send, settle, tool } from "../fixtures/service.ts";
-import { answer, folderIn, questOf } from "./guildmasterHelpers.ts";
+import { call, fixture, send, settle, tool } from "../fixtures/service.ts";
+import { answer } from "./guildmasterHelpers.ts";
 
 const fixtures: ReturnType<typeof fixture>[] = [];
 const setup = () => {
@@ -118,36 +118,4 @@ describe("finding a quest that already fits", () => {
       expect(done.suggestions[0]).toMatchObject({ outcome: "Continued", targetMissionId: existing.missionId });
     }).pipe(Effect.provide(setup().layer)),
   );
-
-  it.live("opens a new quest in the outpost the owner named when the owner chooses to open one anyway", () => {
-    const { directory, layer } = setup();
-    return Effect.gen(function* () {
-      const folder = folderIn(directory, "billing");
-      const existing = yield* startIdle("Fix the checkout total rounding, ticket PAY-481", folder);
-      const place = yield* guildmaster;
-      const args = {
-        missions: [existing.missionId],
-        outpost: "billing",
-        text: "A second look at PAY-481",
-        title: "Second look",
-      };
-      yield* say(place.threadId, `call suggest_mission ${JSON.stringify(args)}`);
-      const waiting = yield* settle(
-        place.missionId,
-        (detail) => detail.suggestions.some((suggestion) => suggestion.outcome === null),
-        place.threadId,
-      );
-      const card = waiting.suggestions.find((suggestion) => suggestion.outcome === null);
-      if (card === undefined) return yield* Effect.die("Missing card");
-      yield* answer(card, { _tag: "NewMission", effort: "default", model: "default" });
-      const done = yield* settle(
-        place.missionId,
-        (detail) => detail.suggestions.some((suggestion) => suggestion.outcome === "MovedToMission"),
-        place.threadId,
-      );
-      const opened = yield* read(yield* questOf(done.suggestions[0]));
-      expect(opened.thread.workspace?.path).toBe(folder);
-      expect(opened.mission.title).toBe("Second look");
-    }).pipe(Effect.provide(layer));
-  });
 });
