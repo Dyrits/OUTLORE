@@ -18,6 +18,7 @@ export const connectHeldHost = async ({
   results?: Partial<Record<Request["_tag"], unknown>>;
 } = {}) => {
   let handlers: TransportHandlers | null = null;
+  let sequence = 0;
   const writes: Array<{ readonly id: string; readonly request: Request }> = [];
   const open: OpenTransport = (next) => {
     handlers = next;
@@ -42,6 +43,14 @@ export const connectHeldHost = async ({
       }
       await flush();
     });
+  /** Accepts the writes sent so far that the test picks, and keeps holding the others. */
+  const confirmWhere = (isPicked: (request: Request) => boolean) =>
+    act(async () => {
+      for (const { id, request } of writes.filter((write) => isPicked(write.request))) {
+        handlers?.onText(JSON.stringify({ _tag: "Success", id, value: results[request._tag] ?? null }));
+      }
+      await flush();
+    });
   /** Refuses the writes sent so far, or only the first `count` of them. */
   const refuseAll = (count = writes.length) =>
     act(async () => {
@@ -51,5 +60,19 @@ export const connectHeldHost = async ({
       }
       await flush();
     });
-  return { client, confirmAll, refuseAll, sent: () => writes.map((write) => write.request._tag) };
+  /** Says the service changed, so that every shared read asks again. */
+  const pushChange = () =>
+    act(async () => {
+      sequence += 1;
+      handlers?.onText(JSON.stringify({ _tag: "Changed", sequence }));
+      await flush();
+    });
+  return {
+    client,
+    confirmAll,
+    confirmWhere,
+    pushChange,
+    refuseAll,
+    sent: () => writes.map((write) => write.request._tag),
+  };
 };
