@@ -9,6 +9,7 @@ import { forgetAttachmentsOf, removeAttachmentFiles } from "./attachments.ts";
 import { listCompanionThreadIds } from "./companionThreads.ts";
 import { haltThreads, releaseResolvedChatter } from "./lifecycle.ts";
 import { deleteQuestRequestsAndAnswers } from "./questRequestsStore.ts";
+import { answerAfterErrandEnded } from "./reportAbove.ts";
 
 const readSubtree = Effect.fn("readSubtree")(function* (threadId: string, shouldAllowChronicler = false) {
   const sql = yield* SqlClient.SqlClient;
@@ -134,6 +135,7 @@ export const deleteThread = Effect.fn("deleteThread")(function* (threadId: strin
     .run(
       forgetAttachmentsOf(ids).pipe(
         Effect.flatMap((files) => eraseSubtree(rows, root).pipe(Effect.map((done) => withFiles(done, files, root)))),
+        Effect.tap(() => (root.parentId === null ? Effect.void : answerAfterErrandEnded(root.missionId))),
       ),
     )
     .pipe(Effect.onError(() => commands.run(restoreAfterFailure(ids)).pipe(Effect.orDie)));
@@ -237,5 +239,6 @@ export const eraseEmptyErrand = Effect.fn("eraseEmptyErrand")(function* (threadI
   if (root === undefined || root.parentId === null) return yield* invalid("No errand to delete.");
   const marked = yield* markDeleting(threadId, previewOf(rows).confirmation);
   const erased = yield* eraseSubtree(rows, root);
+  yield* answerAfterErrandEnded(root.missionId);
   return changedWith(null, [marked, erased]);
 });
