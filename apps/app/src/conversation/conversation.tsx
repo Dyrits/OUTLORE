@@ -57,22 +57,26 @@ export function Conversation({
   const selectedId = selectedThreadId;
   const hasTopBar = useHasTopBar();
   const hasSidebar = useHasSidebar();
-  const { data, error } = useServiceQuery(client, { _tag: "ReadMission", missionId, threadId: selectedId });
-  const goBack = () => onBack(data?.mission ?? null);
-  const pages = useQuestPages(client, missionId, data?.mission.title ?? "");
-  // A query for a newly selected thread answers after the previous one; keep showing what matches.
-  const detail = data !== null && (selectedId === null || data.thread.id === selectedId) ? data : null;
-  // The quest's side panel is shown by the window's frame, beside the top bar's icon, not by this screen. It holds
-  // the open thread's groups too: while another thread loads, the one before stays.
-  const shown = detail ?? data;
+  const next = useServiceQuery(client, { _tag: "ReadMission", missionId, threadId: selectedId });
+  // A newly selected thread answers a moment later. Until then the thread before stays on screen, still read, so that
+  // nothing blanks and what is shown is current: the conversation, the errands and the quest's side panel.
+  const [keptId, setKeptId] = useState(selectedId);
+  const kept = useServiceQuery(client, { _tag: "ReadMission", missionId, threadId: keptId });
+  const isPending = next.data === null && next.error === null;
+  if (!isPending && keptId !== selectedId) setKeptId(selectedId);
+  const shown = isPending ? kept.data : next.data;
+  const { error } = next;
+  const goBack = () => onBack(shown?.mission ?? null);
+  const pages = useQuestPages(client, missionId, shown?.mission.title ?? "");
+  // The quest's side panel is shown by the window's frame, beside the top bar's icon, not by this screen.
   const setSelectedId = (threadId: ThreadId | null) =>
     onSelectThread(selectedThreadOf(threadId, shown?.mission.topThreadId ?? null));
   // The conversation on show is read (CHG-0569): its replies, results and requests are no longer unread.
   const shownId = shown?.thread.id ?? null;
   useShownThreadsRead(client, shownId === null ? [] : [shownId], true);
-  const hasSideQuests = data?.threads.some((thread) => thread.parentId !== null) ?? false;
+  const hasSideQuests = shown?.threads.some((thread) => thread.parentId !== null) ?? false;
   useQuestPanel(shown && questPanelOf({ client, detail: shown, onOpenMission, onSelectThread: setSelectedId, pages }));
-  if (!hasSidebar && detail?.thread.parentId === null && detail.mission.ritual !== null)
+  if (!hasSidebar && shown?.thread.parentId === null && shown.mission.ritual !== null)
     return (
       <PaneThread
         chrome={null}
@@ -82,7 +86,7 @@ export function Conversation({
         onBack={goBack}
         onOpenMission={onOpenMission}
         onOpenThread={setSelectedId}
-        threadId={detail.thread.id}
+        threadId={shown.thread.id}
       />
     );
   if (pages.screen !== null) return pages.screen;
@@ -102,33 +106,33 @@ export function Conversation({
               </Pressable>
             )}
           </View>
-          {data && (!isCompact || isTreeOpen) && (
+          {shown && (!isCompact || isTreeOpen) && (
             <ThreadTree
               onSelect={(threadId) => {
                 setIsTreeOpen(false);
                 setSelectedId(threadId);
               }}
-              selectedId={data.thread.id}
+              selectedId={shown.thread.id}
               shouldShowAgentThreads={settings?.shouldShowAgentThreads ?? true}
-              threads={data.threads}
+              threads={shown.threads}
             />
           )}
         </View>
       )}
       <View style={[styles.questMain, isCompact && styles.questMainCompact]}>
-        {!hasSidebar && detail === null && <MobileHeader actions={null} onBack={goBack} title={null} />}
+        {!hasSidebar && shown === null && <MobileHeader actions={null} onBack={goBack} title={null} />}
         {error !== null && <Text style={styles.error}>{error}</Text>}
-        {detail && (
+        {shown && (
           <ThreadPane
             canOpenDetails={!hasTopBar}
             client={client}
-            detail={detail}
+            detail={shown}
             isCompact={isCompact}
-            key={detail.thread.id}
+            key={shown.thread.id}
             {...(hasSidebar ? {} : { onBack: goBack })}
-            onOpenBudget={() => pages.openBudget(detail.budgetStop?.scope ?? "Mission")}
+            onOpenBudget={() => pages.openBudget(shown.budgetStop?.scope ?? "Mission")}
             // A Ritual's runs are its only errands (CHG-0616), and archived quests take no new errands.
-            {...(onNewErrand === undefined || detail.mission.ritual !== null || detail.mission.state === "Archived"
+            {...(onNewErrand === undefined || shown.mission.ritual !== null || shown.mission.state === "Archived"
               ? {}
               : { onNewErrand })}
             onOpenDetails={() => onSetDetails(true)}
