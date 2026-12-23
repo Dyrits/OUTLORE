@@ -85,6 +85,8 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
       FROM messages m JOIN threads t ON t.id = m.thread_id JOIN missions q ON q.id = t.mission_id
       WHERE m.id = ${input.messageId} AND ${isNotBeingDeletedOf(sql)}`;
   if (message === undefined) return yield* notFound("No such message.");
+  // Refused before the lookup, so a message that already has a reply is refused too.
+  if (message.isGuildmaster === 1 && message.channel === null) return yield* invalid(closedConversationText);
   const [existing] = yield* sql<{ missionId: string; threadId: string }>`
       SELECT id AS threadId, mission_id AS missionId FROM threads WHERE anchor_message_id = ${input.messageId} AND ${isNotBeingDeletedOf(sql, "threads")}`;
   if (existing !== undefined)
@@ -94,7 +96,6 @@ export const replyToMessage = Effect.fnUntraced(function* (input: {
       threadId: ThreadId.make(existing.threadId),
     } satisfies ReplyToMessageResult);
   if (message.isGuildmaster === 1) {
-    if (message.channel === null) return yield* invalid(closedConversationText);
     const borderlandsRealmId = borderlandsRealmIdOf(message.channel);
     const replyRealmId = borderlandsRealmId === null ? null : RealmId.make(borderlandsRealmId);
     const started = yield* insertQuest(

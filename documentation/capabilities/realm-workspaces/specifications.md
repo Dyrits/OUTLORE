@@ -58,16 +58,16 @@ From top to bottom:
 
 1. The Realm's name and its host.
 2. The search field, which opens Quick open (⌘K).
-3. The **Inbox**, with how many items wait: what needs the owner across the Realm's Outposts (approvals, questions, budget holds, failures, a missing folder, off-topic suggestions, paused exchanges between agents, unread messages), each row opening the exact quest. It lists what needs the owner under **Needs you** and unread messages under **Unread**, and its header counts both (the owner included this on 2026-12-16). It replaces the Chronicle on desktop and web; the Chronicle's history moves under the Archive button, and the Chronicler conversation outside any Outpost behind Chronicler's button on the bar. The phone keeps the Chronicle.
+3. The **Inbox**, with how many items wait: what needs the owner across the Realm's Outposts (approvals, questions, budget holds, failures, a missing folder, off-topic suggestions, paused exchanges between agents, unread messages), each row opening the exact quest. It lists what needs the owner under **Needs you** and unread messages under **Unread**, and its header counts both (the owner included this on 2026-12-16). It replaces the Chronicle on desktop and web; the Chronicle's history moves under the Archive button. The phone keeps the Chronicle.
 4. A switch between two views, **Outposts** and **Status**.
 5. Usage: the budget meters when limits are set, and the providers' marks with their status dots, whose limits show on hover, as in 0.2.15-Pre-Alpha.
-6. The bar, with the usage marks above it centered and with no rule of their own: the Workshop, Chronicler and Lore, each a button with an icon of its own (the gear, the quill, the gem), the Crests (to switch Realm), a button that opens the Archive and history, and New Realm. The sidebar toggle is not in the bar: while a docked sidebar is shown it is the round handle on the sidebar's edge, and otherwise the top bar holds its button (the owner, 2026-12-16); Chronicler's button carries the dot when Chronicler needs the owner (the owner, 2026-12-15).
+6. The bar, with the usage marks above it centered and with no rule of their own: the Workshop and Lore, each a button with an icon of its own (the gear, the gem), the Crests (to switch Realm), a button that opens the Archive and history, and New Realm. The sidebar toggle is not in the bar: while a docked sidebar is shown it is the round handle on the sidebar's edge, and otherwise the top bar holds its button (the owner, 2026-12-16).
 
 - The **Outposts** view lists every Outpost of the Realm, pinned Outposts first, each with its colored status dot, and holds a way to make a new Outpost. As in 0.2.15-Pre-Alpha, each Outpost has an arrow that unfolds its quests and errands underneath, folded by default; pressing the name opens the Outpost, and a quest can be dragged onto another Outpost.
 - The **Borderlands** stands apart below that list, under a dividing line. It is the Realm's permanent place for quests of no Outpost, opens and behaves as an Outpost does, and cannot be removed, renamed, pinned or moved.
 - Pressing an Outpost opens it as it was last left on this device: a quest that was open is still open.
 - The **Status** view groups the Realm's quests and errands under the status names of [mission-tracking](../mission-tracking/specifications.md#mission-state). The owner can show or hide any status, Fulfilled and Archived included; a row there has no status dot. At first every status shows except Archived, Fulfilled is folded, and a group with nothing in it is not listed.
-- Lore and Chronicler have their own buttons on the bar, as the Workshop and the Archive do; no menu stands behind the Workshop button (the owner, 2026-12-15).
+- Lore has its own button on the bar, as the Workshop and the Archive do; no menu stands behind the Workshop button (the owner, 2026-12-15).
 
 ### Quick open
 

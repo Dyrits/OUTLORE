@@ -59,6 +59,27 @@ describe("the closed conversation", () => {
     }).pipe(Effect.provide(setup().layer)),
   );
 
+  it.live("refuses a Reply on a message that had one before it closed", () =>
+    Effect.gen(function* () {
+      const place = yield* call({ _tag: "ReadGuildmaster", channelId: null });
+      yield* say(place.threadId, "Remember this");
+      const [first] = (yield* settle(place.missionId, (detail) => detail.messages.length === 2, place.threadId))
+        .messages;
+      if (first === undefined) return yield* Effect.die("Missing message");
+      const reply = () =>
+        call({
+          _tag: "ReplyToMessage",
+          effort: "default",
+          messageId: first.id,
+          model: "default",
+          requestId: crypto.randomUUID(),
+        });
+      expect((yield* reply()).isNew).toBe(true);
+      yield* closeConversation(place.missionId);
+      expect(JSON.stringify(yield* Effect.flip(reply()))).toContain("This conversation is closed");
+    }).pipe(Effect.provide(setup().layer)),
+  );
+
   it.live("is not one a thread may write to or is told of, while a channel still is", () =>
     Effect.gen(function* () {
       const place = yield* left;
