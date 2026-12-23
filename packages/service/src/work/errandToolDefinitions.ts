@@ -1,4 +1,4 @@
-import { EffortChoice, HarnessName, ModelChoice, TierName } from "@outlore/contracts";
+import { EffortChoice, HarnessName, ModelChoice } from "@outlore/contracts";
 import { Schema } from "effect";
 import { toolRefusal, toolText } from "../core/index.ts";
 import { latestEntryCount, nothingToRecord } from "./journal.ts";
@@ -159,7 +159,7 @@ export const errandToolDefinitions = {
   }),
   suggest_mission: definitionOf({
     description:
-      "Ask the owner where an off-topic message goes: continue in a matching mission, open a new mission, or keep it as an aside beneath you. Wait for the answer, then carry on as if the message had not been sent to you. The assistant uses it for every request that calls for a quest, with the ids of the quests that fit, or none: the owner chooses Continue in or Open a new quest, and it offers no aside. The assistant opens no quest without that choice.",
+      "Ask the owner where an off-topic message goes: continue in a matching mission, open a new mission, or keep it as an aside beneath you. Wait for the answer, then carry on as if the message had not been sent to you. The assistant uses it with no ids when no quest fits: the quest opens at once under the owner's message.",
     invalid: toolRefusal("Invalid arguments: give text, title, and missions."),
     isUnasked: true,
     schema: Schema.Struct({
@@ -168,14 +168,7 @@ export const errandToolDefinitions = {
           description: "The ids of the missions from find_missions that fit, best first, at most 3.",
         }),
       ),
-      outpost: optionalText("The assistant only: the outpost for a new quest, when the owner chose or named one."),
       text: text("The off-topic part of the owner's message, as written."),
-      tier: Schema.optionalKey(
-        TierName.annotate({
-          description:
-            "How demanding the work is, as the owner set their Companions for it: Light (small, well-scoped, checkable), Balanced (ordinary work), Heavy (ambiguous, architectural, or risky). Left out, the default Companion; a tier the owner did not set also falls back to it.",
-        }),
-      ),
       title: text("A short title of a few words for a new mission or aside."),
     }),
   }),

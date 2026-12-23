@@ -118,7 +118,7 @@ export const readGuildmasterContextOf = Effect.fnUntraced(function* (realmId: Re
     "# Outposts",
     ...(yield* readOutpostLines(realmId)),
     "",
-    "# Tiers (pass tier to suggest_mission or create_ritual by how demanding the work is)",
+    "# Tiers (pass tier to create_ritual by how demanding the work is)",
     ...tierLines,
     "",
     "# Rituals (instructions that run by themselves on a schedule; create one with create_ritual)",

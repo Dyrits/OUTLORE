@@ -53,19 +53,15 @@ type Choice = {
 };
 
 /**
- * The owner replies to a message. In Chronicler's conversation it starts a quest in the Borderlands, which Chronicler
- * then hears of as it does of a quest it opened; in a quest's own conversation it opens an errand beneath the quest,
+ * The owner replies to a message. In a channel's conversation it starts a quest in that Outpost, or in that Realm's
+ * Borderlands; in a quest's own conversation it opens an errand beneath the quest,
  * which starts from that conversation, the message included. An errand's conversation takes no Reply: the owner starts
  * errands from a quest only. A message that already has a reply answers it, and starts nothing.
  */
 export const replyToMessage = Effect.fnUntraced(function* (input: {
   readonly choice: Choice;
   readonly messageId: string;
-  /** The outpost's folder a quest starts in, from the Chronicle's outpost menu; an errand always follows its quest. */
-  readonly outpostPath: string | null;
-  /** The Realm the owner is in; only a Chronicle Reply's quest with no Outpost takes it. */
-  readonly realmId: RealmId | null;
-  /** The first message, or null to start an empty quest in the Chronicle, which its own composer then fills. */
+  /** The first message, or null to start an empty quest from a channel, which its own composer then fills. */
   readonly text: string | null;
 }) {
   const sql = yield* SqlClient.SqlClient;

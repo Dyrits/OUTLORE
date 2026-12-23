@@ -103,8 +103,6 @@ export const questsHandlers = (
             replyToMessage({
               choice: { accountId: reply.accountId, effort: reply.effort, harness: reply.harness, model: reply.model },
               messageId: reply.messageId,
-              outpostPath: reply.outpostPath ?? null,
-              realmId: reply.realmId ?? null,
               text,
             }),
           ),

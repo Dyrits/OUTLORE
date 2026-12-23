@@ -18,7 +18,6 @@ import { parseJson } from "./guildmasterText.ts";
 import { resolvePlacementRealm } from "./questPlacement.ts";
 import type { ArgumentsOf } from "./threadTools.ts";
 import { ritualTitleOf, titleOf } from "./titles.ts";
-import { findFolderOutpost } from "./workspaces.ts";
 
 // What structural tools check before acting. Settings and Ritual creation share their checks with the authorization
 // derivation; quest derivation retains its own sequence because its failure order differs.
@@ -81,8 +80,6 @@ export const readRitualPreflight = Effect.fnUntraced(function* (callerId: string
       r.id AS ritualId FROM threads t JOIN missions m ON m.id = t.mission_id
       LEFT JOIN rituals r ON r.mission_id = m.id WHERE t.id = ${callerId} AND ${isNotBeingDeletedOf(sql)}`;
   if (caller === undefined || caller.ritualId !== null) return refusal("A Ritual run cannot create a Ritual.");
-  if (args.outpost !== undefined || args.origin !== undefined)
-    return refusal("Leave outpost and origin out. Outlore uses this conversation's outpost and quest.");
   const originMissionId = caller.isControl === 0 ? caller.missionId : null;
   const [origin] =
     originMissionId === null
@@ -124,19 +121,16 @@ export const readRitualPreflight = Effect.fnUntraced(function* (callerId: string
 
 /**
  * The Realm a Ritual about to be created goes in, whose Companions it takes: that of the Outpost it works in, whether
- * the conversation, its origin quest, or Chronicler's `outpost` names it; else the origin quest's, else the caller's.
+ * the conversation or its origin quest names it; else the origin quest's, else the caller's.
  */
 export const readRitualRealm = Effect.fnUntraced(function* (
   callerId: string,
   ritual: {
     readonly originMissionId: string | null;
-    readonly outpost: { readonly path: string | null } | null;
     readonly outpostId: string | null;
   },
 ) {
-  const path = ritual.outpost?.path ?? null;
-  const outpostId = ritual.outpostId ?? (path === null ? null : yield* findFolderOutpost(path));
-  if (outpostId !== null) return yield* resolvePlacementRealm(outpostId, null);
+  if (ritual.outpostId !== null) return yield* resolvePlacementRealm(ritual.outpostId, null);
   const origin = ritual.originMissionId === null ? null : yield* readQuestPlacement(ritual.originMissionId);
   return yield* resolvePlacementRealm(null, origin?.realmId ?? (yield* readThreadRealm(callerId)));
 });

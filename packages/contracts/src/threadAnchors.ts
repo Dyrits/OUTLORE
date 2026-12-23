@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { ModelChoice } from "./companions.ts";
 import { EffortChoice, HarnessName } from "./harnesses.ts";
-import { AccountId, MessageId, MissionId, RealmId, ThreadId } from "./ids.ts";
+import { AccountId, MessageId, MissionId, ThreadId } from "./ids.ts";
 import { RequestId } from "./records.ts";
 import { OwnerMessageText } from "./texts.ts";
 
@@ -24,8 +24,8 @@ export type ThreadAnchor = typeof ThreadAnchor.Type;
 export const ReadThreadAnchors = Schema.TaggedStruct("ReadThreadAnchors", { threadId: ThreadId });
 
 /**
- * The owner replies to a message. In a main conversation (the Chronicle) it starts a quest; in a quest's own conversation
- * it opens an errand beneath the quest, with the message as context. A message has at most one reply: replying again
+ * The owner replies to a message. In a channel's conversation it starts a quest in that Outpost, or in that Realm's
+ * Borderlands; in a quest's own conversation it opens an errand beneath the quest, with the message as context. A message has at most one reply: replying again
  * answers the thread it already started, with `isNew` false. An errand's conversation takes no Reply.
  */
 export const ReplyToMessage = Schema.TaggedStruct("ReplyToMessage", {
@@ -36,12 +36,8 @@ export const ReplyToMessage = Schema.TaggedStruct("ReplyToMessage", {
   harness: Schema.optionalKey(HarnessName),
   messageId: MessageId,
   model: ModelChoice,
-  /** The outpost's folder a quest starts in, from the Chronicle's outpost menu; absent starts it in none. */
-  outpostPath: Schema.optionalKey(Schema.NullOr(Schema.String)),
-  /** The Realm the owner is in, whose Borderlands take a Chronicle Reply's quest when it has no Outpost; absent uses the default Realm. */
-  realmId: Schema.optionalKey(RealmId),
   requestId: RequestId,
-  /** The first message; absent in the Chronicle starts an empty quest, whose own composer takes it. An errand needs one. */
+  /** The first message; absent in a channel starts an empty quest, whose own composer takes it. An errand needs one. */
   text: Schema.optionalKey(OwnerMessageText),
 });
 
