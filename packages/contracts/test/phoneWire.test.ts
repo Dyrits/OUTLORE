@@ -6,6 +6,7 @@ import {
   Request,
   Results,
   ServerFrame,
+  sourceRefusalOf,
   sourceRulesOf,
 } from "../src/index.ts";
 
@@ -49,5 +50,20 @@ describe("who may send the phone requests", () => {
     expect(hostOnlyRequestTags).not.toContain("SetPhoneTools");
     expect(sourceRulesOf({ _tag: "SetPhoneTools", groups: [] }).isPairedOnly).toBe(true);
     expect(sourceRulesOf({ _tag: "ReadHostName" }).isPairedOnly).toBe(false);
+  });
+});
+
+describe("why a request is refused for its source", () => {
+  const host = { isPairedDevice: false };
+  const phone = { isPairedDevice: true };
+  const hostsOwn = decodeRequest({ _tag: "ListHosts" });
+  const phonesOwn = decodeRequest({ _tag: "SetPhoneTools", groups: [] });
+
+  it("refuses the other side only, and neither for a shared request", () => {
+    expect(sourceRefusalOf(phone, hostsOwn)).toBe("Only the host itself can do this.");
+    expect(sourceRefusalOf(host, hostsOwn)).toBeNull();
+    expect(sourceRefusalOf(host, phonesOwn)).toBe("Only a paired device can do this.");
+    expect(sourceRefusalOf(phone, phonesOwn)).toBeNull();
+    expect(sourceRefusalOf(phone, decodeRequest({ _tag: "ReadHostName" }))).toBeNull();
   });
 });

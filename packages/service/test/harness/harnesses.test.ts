@@ -83,6 +83,8 @@ describe.each(["claude", "codex"] as const)("checking a %s thread's folder befor
       const { directory, layer, logged } = withHarnesses();
       const pointed = target();
       return Effect.gen(function* () {
+        // The channel's assistant would otherwise start a harness of its own when the quest's answer reaches it.
+        yield* muteQuestAnswers;
         const started = yield* startMission({ harness, text: "one" });
         yield* settle(started.missionId, idleWith(1));
         const scratch = join(directory, "missions", started.missionId);

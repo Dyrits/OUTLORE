@@ -9,17 +9,12 @@ import { archivedMissions, listedMissions } from "../../foundation/queries";
 import { useStyles } from "../../foundation/styles";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
 import { useChannelListing } from "../../realms";
-import {
-  ClosePaneButton,
-  ExpandPaneButton,
-  FoldPaneButton,
-  NewQuestButton,
-  ShrinkPaneButton,
-} from "../../ui/questHeaderButtons";
+import { NewQuestButton } from "../../ui/questHeaderButtons";
 import { PanelList } from "../panelList";
 import { useStatusChoices } from "../panelList/statusChoices";
 import { useStartQuest } from "../useStartQuest";
-import { columnFocusIdsOf, expandIdOf, type FocusRequest, focusPlaceOf, shrinkIdOf } from "./columnFocus";
+import { ColumnButtons } from "./columnButtons";
+import { columnFocusIdsOf, type FocusRequest, focusPlaceOf } from "./columnFocus";
 import { QuestBackButton } from "./questBackButton";
 import { isQuestGone, questRowsOf } from "./questColumnRows";
 import { useColumnFocusTarget } from "./useColumnFocus";
@@ -127,7 +122,9 @@ export function QuestColumn({
   useColumnFocusTarget(focus, place === null ? null : columnFocusIdsOf("quest", place, showing));
 
   const rows = questRowsOf(listing.data?.missions ?? [], archivedListing?.missions ?? [], outpostId);
-  const buttons = <ColumnButtons onClose={onClose} onExpand={onExpand} onFold={onFold} onShrink={onShrink} />;
+  const buttons = (
+    <ColumnButtons column="quest" onClose={onClose} onExpand={onExpand} onFold={onFold} onShrink={onShrink} />
+  );
 
   // The quest's own read answers after the previous one; keep Back, Close, and any read error accessible while waiting.
   if (questId !== null) {
@@ -206,38 +203,8 @@ export function QuestColumn({
   );
 }
 
-/** The column's own buttons: Shrink in place of Expand and Fold while it has all the room, then Close, whatever the column shows. */
-function ColumnButtons({
-  onClose,
-  onExpand,
-  onFold,
-  onShrink,
-}: {
-  onClose: () => void;
-  onExpand?: (() => void) | undefined;
-  onFold?: (() => void) | undefined;
-  onShrink?: (() => void) | undefined;
-}) {
-  return (
-    <View style={local.buttons}>
-      {onShrink !== undefined ? (
-        <ShrinkPaneButton label="Shrink the quest" nativeID={shrinkIdOf("quest")} onPress={onShrink} />
-      ) : (
-        <>
-          {onExpand !== undefined && (
-            <ExpandPaneButton label="Expand the quest" nativeID={expandIdOf("quest")} onPress={onExpand} />
-          )}
-          {onFold !== undefined && <FoldPaneButton label="Fold the quest" onPress={onFold} />}
-        </>
-      )}
-      <ClosePaneButton label="Close the quest panel" onPress={onClose} />
-    </View>
-  );
-}
-
 const local = StyleSheet.create({
   archived: { alignItems: "center", flexDirection: "row", gap: 8, paddingHorizontal: paneGutter, paddingTop: 12 },
-  buttons: { alignItems: "center", flexDirection: "row", gap: 4 },
   column: { flex: 1 },
   head: { alignItems: "center", flexDirection: "row", gap: 8, paddingBottom: 8 },
   headEnd: { justifyContent: "flex-end" },

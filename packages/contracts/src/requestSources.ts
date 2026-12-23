@@ -221,3 +221,11 @@ export const sourceRulesOf = (request: Request) => ({
   isHostOnly: requestSourceRules[request._tag].isHostOnly,
   isPairedOnly: requestSourceRules[request._tag].isPairedOnly,
 });
+
+/** Why a request is refused for the source it comes from; null when that source may send it. */
+export const sourceRefusalOf = (source: RequestSource, request: Request): string | null => {
+  const { isHostOnly, isPairedOnly } = sourceRulesOf(request);
+  if (source.isPairedDevice && isHostOnly) return "Only the host itself can do this.";
+  if (!source.isPairedDevice && isPairedOnly) return "Only a paired device can do this.";
+  return null;
+};

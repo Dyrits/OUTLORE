@@ -7,7 +7,7 @@ import {
   Results,
   type ServerFrame,
   ServerFrameJson,
-  sourceRulesOf,
+  sourceRefusalOf,
 } from "@outlore/contracts";
 import { Cause, Effect, Exit, Schema } from "effect";
 import { type ServiceFailure, textFieldOf } from "../core/index.ts";
@@ -98,14 +98,8 @@ export const answerText = (
   if (Exit.isSuccess(decoded)) {
     const frame = decoded.value;
     // The screen speaks first: a watch session's refusal holds whatever the request.
-    const refusal = admit(frame);
+    const refusal = admit(frame) ?? sourceRefusalOf(source, frame.request);
     if (refusal !== null) return Effect.sync(() => send(failureFrame(frame.id, "AccessRefused", refusal)));
-    if (source.isPairedDevice && sourceRulesOf(frame.request).isHostOnly) {
-      return Effect.sync(() => send(failureFrame(frame.id, "AccessRefused", "Only the host itself can do this.")));
-    }
-    if (!source.isPairedDevice && sourceRulesOf(frame.request).isPairedOnly) {
-      return Effect.sync(() => send(failureFrame(frame.id, "AccessRefused", "Only a paired device can do this.")));
-    }
     return answerFrame(handle, frame, send, source);
   }
   const id = frameIdOf(raw);
