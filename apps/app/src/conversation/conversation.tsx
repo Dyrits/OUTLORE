@@ -57,12 +57,15 @@ export function Conversation({
   const selectedId = selectedThreadId;
   const hasTopBar = useHasTopBar();
   const hasSidebar = useHasSidebar();
-  const { data, error } = useServiceQuery(client, { _tag: "ReadMission", missionId, threadId: selectedId });
-  // A newly selected thread answers a moment later. Until then what was on screen stays there, so that nothing blanks:
-  // the conversation, the errands and the quest's side panel. A read that fails drops it.
-  const [lastAnswer, setLastAnswer] = useState(data);
-  if (data !== null && data !== lastAnswer) setLastAnswer(data);
-  const shown = data ?? (error === null ? lastAnswer : null);
+  const next = useServiceQuery(client, { _tag: "ReadMission", missionId, threadId: selectedId });
+  // A newly selected thread answers a moment later. Until then the thread before stays on screen, still read, so that
+  // nothing blanks and what is shown is current: the conversation, the errands and the quest's side panel.
+  const [keptId, setKeptId] = useState(selectedId);
+  const kept = useServiceQuery(client, { _tag: "ReadMission", missionId, threadId: keptId });
+  const isPending = next.data === null && next.error === null;
+  if (!isPending && keptId !== selectedId) setKeptId(selectedId);
+  const shown = isPending ? kept.data : next.data;
+  const { error } = next;
   const goBack = () => onBack(shown?.mission ?? null);
   const pages = useQuestPages(client, missionId, shown?.mission.title ?? "");
   // The quest's side panel is shown by the window's frame, beside the top bar's icon, not by this screen.
