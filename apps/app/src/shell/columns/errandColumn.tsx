@@ -8,9 +8,9 @@ import type { ServiceClient } from "../../foundation/client";
 import { useStyles } from "../../foundation/styles";
 import { makeThemedStyles, useTheme } from "../../foundation/theme";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
-import { ClosePaneButton, ExpandPaneButton, FoldPaneButton, ShrinkPaneButton } from "../../ui/questHeaderButtons";
 import { PanelList } from "../panelList";
-import { backIdOf, columnFocusIdsOf, expandIdOf, type FocusRequest, focusPlaceOf, shrinkIdOf } from "./columnFocus";
+import { ColumnButtons } from "./columnButtons";
+import { backIdOf, columnFocusIdsOf, type FocusRequest, focusPlaceOf } from "./columnFocus";
 import { errandRowsOf, isErrandGone } from "./errandColumnRows";
 import { useColumnFocusTarget } from "./useColumnFocus";
 
@@ -84,7 +84,9 @@ export function ErrandColumn({
   );
 
   const rows = errandRowsOf(quest?.threads ?? []);
-  const buttons = <ColumnButtons onClose={onClose} onExpand={onExpand} onFold={onFold} onShrink={onShrink} />;
+  const buttons = (
+    <ColumnButtons column="errand" onClose={onClose} onExpand={onExpand} onFold={onFold} onShrink={onShrink} />
+  );
   if (missionId === null) {
     return (
       <View style={local.column}>
@@ -120,35 +122,6 @@ export function ErrandColumn({
   );
 }
 
-/** The column's own buttons: Shrink in place of Expand and Fold while it has all the room, then Close, whatever the column shows. */
-function ColumnButtons({
-  onClose,
-  onExpand,
-  onFold,
-  onShrink,
-}: {
-  onClose: () => void;
-  onExpand?: (() => void) | undefined;
-  onFold?: (() => void) | undefined;
-  onShrink?: (() => void) | undefined;
-}) {
-  return (
-    <View style={local.buttons}>
-      {onShrink !== undefined ? (
-        <ShrinkPaneButton label="Shrink the errand" nativeID={shrinkIdOf("errand")} onPress={onShrink} />
-      ) : (
-        <>
-          {onExpand !== undefined && (
-            <ExpandPaneButton label="Expand the errand" nativeID={expandIdOf("errand")} onPress={onExpand} />
-          )}
-          {onFold !== undefined && <FoldPaneButton label="Fold the errand" onPress={onFold} />}
-        </>
-      )}
-      <ClosePaneButton label="Close the errand panel" onPress={onClose} />
-    </View>
-  );
-}
-
 /** The back arrow at the head of an open errand's title, which returns to the list. */
 function BackButton({ label, onPress }: { label: string; onPress: () => void }) {
   const { colors } = useTheme();
@@ -179,7 +152,6 @@ function BackButton({ label, onPress }: { label: string; onPress: () => void }) 
 }
 
 const local = StyleSheet.create({
-  buttons: { alignItems: "center", flexDirection: "row", gap: 4 },
   column: { flex: 1, gap: 8, paddingBottom: 14, paddingHorizontal: paneGutter, paddingTop: 12 },
   head: { alignItems: "center", flexDirection: "row", gap: 8, justifyContent: "flex-end", paddingBottom: 8 },
 });

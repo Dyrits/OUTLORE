@@ -1,4 +1,4 @@
-import { type Request, type RequestSource, sourceRulesOf } from "@outlore/contracts";
+import { type Request, type RequestSource, sourceRefusalOf } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { type FolderAccess, ServiceFailure } from "../core/index.ts";
@@ -6,10 +6,8 @@ import { requireReachableFolder } from "./reachedFolders.ts";
 
 /** Admits a request's authenticated source and supplies its folder reach and answering-device label. */
 export const admitRequestSource = Effect.fnUntraced(function* (source: RequestSource, request: Request) {
-  if (source.isPairedDevice && sourceRulesOf(request).isHostOnly)
-    return yield* new ServiceFailure({ kind: "AccessRefused", message: "Only the host itself can do this." });
-  if (!source.isPairedDevice && sourceRulesOf(request).isPairedOnly)
-    return yield* new ServiceFailure({ kind: "AccessRefused", message: "Only a paired device can do this." });
+  const refusal = sourceRefusalOf(source, request);
+  if (refusal !== null) return yield* new ServiceFailure({ kind: "AccessRefused", message: refusal });
   // A connector's own server address decides where its sign-in and its token go, so only the host's own window may choose one; a paired device installs at the catalog's address.
   if (source.isPairedDevice && request._tag === "InstallConnector" && request.instanceUrl !== undefined)
     return yield* new ServiceFailure({
