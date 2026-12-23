@@ -1,7 +1,7 @@
 import { EffortChoice, HarnessName, ModelChoice, RitualSchedule, TierName, UpdateRitual } from "@outlore/contracts";
 import { Schema } from "effect";
 import { toolRefusal } from "../core/index.ts";
-import { definitionOf, optionalText, text } from "./toolDefinition.ts";
+import { definitionOf, text } from "./toolDefinition.ts";
 
 // The thread tools that propose a Ritual or its changes (thread tool catalogue, threadTools.ts).
 
@@ -21,12 +21,6 @@ export const ritualToolDefinitions = {
       harness: Schema.optionalKey(HarnessName.annotate({ description: "The harness. Yours when left out." })),
       instruction: text("What each run does, complete enough to act on: a run sees none of your conversation."),
       model: Schema.optionalKey(ModelChoice.annotate({ description: "The model. Yours when left out." })),
-      origin: optionalText(
-        "Leave out in an outpost conversation, quest, or errand. The original control conversation can specify an origin quest by id.",
-      ),
-      outpost: optionalText(
-        "Leave out in an outpost conversation, quest, or errand. The original control conversation can name an outpost when it gives no origin.",
-      ),
       schedule: RitualSchedule.annotate({
         description:
           'When it runs, in the computer\'s local time, for example {"_tag":"Hourly","hours":1}, {"_tag":"Daily","time":"07:00"}, {"_tag":"Weekly","day":1,"time":"09:00"} (day 0 is Sunday), {"_tag":"Monthly","day":1,"time":"08:00"}, or {"_tag":"Weekdays","time":"08:30"}.',

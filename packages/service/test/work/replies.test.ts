@@ -510,6 +510,24 @@ describe("outpost channels open quests directly", () => {
   });
 });
 
+describe("a channel turn that carries no message of the owner", () => {
+  it.live("asks the owner instead of opening a quest", () =>
+    Effect.gen(function* () {
+      const channel = yield* guildmaster;
+      const quest = yield* startIdle("Some work");
+      // The quest just started already hangs in the channel, so only what follows counts.
+      const before = yield* anchorsOf(channel.threadId);
+      yield* tool(quest.threadId, "send_thread_message", {
+        text: `call suggest_mission ${JSON.stringify({ text: "Fix the login redirect", title: "Fix login redirect" })}`,
+        to: channel.threadId,
+      });
+      const asked = yield* settle(channel.missionId, (detail) => detail.suggestions.length > 0, channel.threadId);
+      expect(asked.suggestions).toMatchObject([{ outcome: null, title: "Fix login redirect" }]);
+      expect(yield* anchorsOf(channel.threadId)).toEqual(before);
+    }).pipe(Effect.provide(setup().layer)),
+  );
+});
+
 describe("the tool still opens errands", () => {
   it.live("opens a single errand by the tool anchored directly to the latest message with no extra bubble", () =>
     Effect.gen(function* () {

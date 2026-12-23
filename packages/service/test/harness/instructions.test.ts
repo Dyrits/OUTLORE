@@ -132,21 +132,19 @@ describe("telling a thread how the threads around it work", () => {
   });
 });
 
-describe("Chronicler's own instructions", () => {
-  it("keeps Chronicler out of the work and out of opening quests", () => {
+describe("a channel assistant's own instructions", () => {
+  it("keeps it out of the work and out of opening a quest beside one that fits", () => {
     const text = guildmasterInstructionsOf("gm-1");
-    expect(text).toContain("You never do the work yourself");
-    expect(text).toContain("You never open a quest yourself");
+    expect(text).toContain("instead of doing the work yourself");
+    expect(text).toContain("Never open a quest yourself when one fits");
     expect(text).toContain("You open no threads and keep no journal.");
   });
 
-  it("has no name, in the app's conversation or in a channel's", () => {
-    for (const isChannel of [false, true]) {
-      const text = guildmasterInstructionsOf("gm-1", isChannel);
-      expect(text).toContain("You have no name");
-      expect(text).not.toContain("Chronicler");
-    }
-    expect(guildmasterInstructionsOf("gm-1", true)).toContain("# You are this channel's assistant");
+  it("has no name", () => {
+    const text = guildmasterInstructionsOf("gm-1");
+    expect(text).toContain("# You are this channel's assistant");
+    expect(text).toContain("You have no name");
+    expect(text).not.toContain("Chronicler");
   });
 
   it("uses the quest words in everything it writes to the owner", () => {

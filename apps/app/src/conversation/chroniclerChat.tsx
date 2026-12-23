@@ -9,13 +9,7 @@ import { outpostMarkOf } from "../foundation/outpostMark";
 import { allMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import {
-  borderlandsStartRefusalOf,
-  creationRealmIdOf,
-  realmPlacementOf,
-  useOpenInStartingRealm,
-  useRealms,
-} from "../realms";
+import { borderlandsStartRefusalOf, useOpenInStartingRealm, useRealms } from "../realms";
 import { useStartAndOpenQuest } from "../shell/useStartAndOpenQuest";
 import { Composer } from "../ui/controls";
 import { ChannelHeader, ChroniclerHeader } from "./chroniclerHeader";
@@ -123,7 +117,7 @@ export function ChroniclerChat({
   }
   if (budgets.screen !== null) return budgets.screen;
   const { thread } = detail;
-  // A Reply in the Chronicle opens an empty quest hung from the message, which Chronicler hears of as one it opened (conversation panes).
+  // A Reply in a channel opens an empty quest hung from the message (conversation panes).
   const startReply = (message: { id: MessageId; text: string }) => {
     const existing = anchors.find((anchor) => anchor.messageId === message.id);
     if (existing !== undefined) {
@@ -143,8 +137,6 @@ export function ChroniclerChat({
             harness: thread.harness,
             messageId: message.id,
             model: thread.model,
-            ...(outpost === null ? {} : { outpostPath: outpost.path }),
-            ...realmPlacementOf(creationRealmIdOf(realms)),
             requestId: newRequestId(),
           });
     void act(openInStartingRealm(creation, (started) => onOpenMission(started.missionId)));

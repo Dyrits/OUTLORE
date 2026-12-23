@@ -76,8 +76,9 @@ export type Subject = {
 export const tokensOfPart = (part: string | null) => (part === null ? 0 : tokensOf(part));
 
 const instructionsByKind = {
-  channel: (subject: Subject) => [guildmasterInstructionsOf(subject.position.threadId, true), loreInstructions],
-  chronicler: (subject: Subject) => [guildmasterInstructionsOf(subject.position.threadId, false), loreInstructions],
+  channel: (subject: Subject) => [guildmasterInstructionsOf(subject.position.threadId), loreInstructions],
+  // The closed conversation runs no turn, so nothing is composed for it.
+  chronicler: () => [],
   companion: (subject: Subject) => [companionInstructionsOf(subject.position.threadId)],
   thread: (subject: Subject) => [threadInstructionsOf(subject.position), journalInstructions, loreInstructions],
 } satisfies Record<(typeof threadKindRules)[ThreadKind]["instructions"], (subject: Subject) => ReadonlyArray<string>>;
