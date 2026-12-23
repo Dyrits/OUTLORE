@@ -159,7 +159,7 @@ export const errandToolDefinitions = {
   }),
   suggest_mission: definitionOf({
     description:
-      "Ask the owner where an off-topic message goes: continue in a matching mission, open a new mission, or keep it as an aside beneath you. Wait for the answer, then carry on as if the message had not been sent to you. The assistant uses it with no ids when no quest fits: the quest opens at once under the owner's message.",
+      "Ask the owner where an off-topic message goes: continue in a matching mission, open a new mission, or keep it as an aside beneath you. Wait for the answer, then carry on as if the message had not been sent to you. A channel's assistant uses it with no ids when no quest fits: the quest opens at once under the owner's message; in a turn that holds no message of the owner, or when it cannot open, the owner is asked.",
     invalid: toolRefusal("Invalid arguments: give text, title, and missions."),
     isUnasked: true,
     schema: Schema.Struct({

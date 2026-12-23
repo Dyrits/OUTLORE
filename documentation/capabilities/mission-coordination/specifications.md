@@ -104,7 +104,7 @@ Guildmaster uses these thread tools in addition to `find_missions`, `suggest_mis
 
 | Tool | Purpose | Arguments | Answer |
 | --- | --- | --- | --- |
-| `suggest_mission` | Ask where a request goes, or open a quest for it | The request, a title, the ids of matching quests (none when nothing fits) | What the owner chose, or that the quest opened; a channel's assistant with no matching quest opens one at once (realm-workspaces; CHG-1062) |
+| `suggest_mission` | Ask where a request goes, or open a quest for it | The request, a title, the ids of matching quests (none when nothing fits) | What the owner chose, or that the quest opened; a channel's assistant with no matching quest opens one at once when its turn holds a message of the owner, and asks the owner otherwise or when it cannot open (realm-workspaces; CHG-1062) |
 | `create_realm` | Make a realm | A name, optionally a folder | Done once authorized by provenance (below), or a refusal: not authorized, a folder a realm already has, or a folder that does not exist. A duplicate active name is warned and needs confirmation |
 | `rename_realm` | Rename a realm | The realm's name or folder, the new name | Done once authorized, or a refusal: not authorized or an unknown or ambiguous realm. A duplicate active name is warned and needs confirmation |
 | `create_ritual` | Create a [Ritual](../rituals/specifications.md) for a repeating request | The instruction, a title, a schedule preset; optionally a tier, harness, model, and effort | Once the owner allows its question (always asked), the Ritual's title, schedule, and Companion (its scope empty), or a refusal and its reason |
