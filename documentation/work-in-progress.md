@@ -1,5 +1,13 @@
 # Work in progress
 
+## The owner asked to release 0.4.2-Experimental · 2026-12-24 · Built and tested; not seen on a live app
+
+CHG-1063: the tag publishes the release, and its GitHub release page says whether it did. The update of data that still holds the closed conversation is proven with the fake harness ([proof](verification/2026-12-24-release-0-4-2.md)).
+For the owner:
+
+1. The live looks of the entries below can be made on the installed release.
+2. Update the Mac Mini first or with the others: a host answers only apps of its own release.
+
 ## CI starts the Linux and Windows installers (0.4.2-Experimental) · 2026-12-22 · Run on GitHub from the branch
 
 CHG-1042 on `iterate/installer-launch`, stacked on CHG-1041: all four desktop packages started in a manual run ([proof](verification/2026-12-22-installer-launch.md)). Nothing for the owner to do.
