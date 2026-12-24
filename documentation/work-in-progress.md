@@ -1,8 +1,8 @@
 # Work in progress
 
-## 0.4.2-Experimental is released at the owner's request · 2026-12-24 · Built and tested; not seen on a live app
+## The owner asked to release 0.4.2-Experimental · 2026-12-24 · Built and tested; not seen on a live app
 
-CHG-1063: everything approved is merged, and the update of data that still holds the closed conversation is proven with the fake harness ([proof](verification/2026-12-24-release-0-4-2.md)).
+CHG-1063: the tag publishes the release, and its GitHub release page says whether it did. The update of data that still holds the closed conversation is proven with the fake harness ([proof](verification/2026-12-24-release-0-4-2.md)).
 For the owner:
 
 1. The live looks of the entries below can be made on the installed release.
