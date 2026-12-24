@@ -62,7 +62,7 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
-- To resume implementing the 2026-12-22 architecture review (everything it listed is built; the last step is merging the cleanup after the global conversation, CHG-1062), read the [current handoff](.agents/handoffs/2026-12-23-1400-remains-pruned.md). Handoffs are shared and committed.
+- To resume the release of 0.4.2-Experimental (CHG-1063; the merge, the tag and its publication, then the owner's live looks), read the [current handoff](.agents/handoffs/2026-12-24-1530-release-0-4-2.md). Handoffs are shared and committed.
 
 - To resume failures and answers reaching the thread above (CHG-1038 on `iterate/quest-hear-back`, stacked on pull request 53; review, the owner's live look and the merges remain), read the [current handoff](.agents/handoffs/2026-12-21-2321-hearing-back.md). Handoffs are shared and committed.
 
