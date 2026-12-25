@@ -9,8 +9,9 @@ import { NewOutpostModal } from "../outposts/newOutpostModal";
 import { useRealmListing } from "../realms";
 import { ActionMenu } from "../ui/actionMenu";
 import { StateMark } from "../ui/stateMarks";
+import { GroupedRow, RowGroup } from "./groupedList";
 import { PhoneIcon } from "./phoneIcons";
-import { PhoneChevron, PhoneGroup, PhoneHeading, PhoneHeadingButton, PhoneRow, PhoneScreen } from "./phoneList";
+import { PhoneChevron, PhoneHeading, PhoneHeadingButton, PhoneScreen } from "./phoneList";
 import { outpostRowsOf } from "./phoneListRules";
 import { PhoneRealmRow } from "./phoneRealmRow";
 import type { OutpostListing } from "./questTree";
@@ -51,9 +52,9 @@ export function PhoneOutposts({
       )}
       {data === null && error === null && <Text style={styles.muted}>Loading Outposts…</Text>}
       {rows.length > 0 && (
-        <PhoneGroup>
+        <RowGroup>
           {rows.map((row) => (
-            <PhoneRow
+            <GroupedRow
               accessibilityLabel={`${row.name}. ${row.note}`}
               aside={
                 row.id === null ? null : (
@@ -85,7 +86,7 @@ export function PhoneOutposts({
               }
             />
           ))}
-        </PhoneGroup>
+        </RowGroup>
       )}
       {isNamingOutpost && (
         <NewOutpostModal

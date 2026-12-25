@@ -1,30 +1,22 @@
 import type { LastExchange, MissionState, ThreadState } from "@outlore/contracts";
-import type { ComponentType, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { stateLabels, useTheme } from "../foundation/theme";
-import { ChipIcon } from "../ui/chips";
 import { isHovered } from "../ui/pointer";
-import { NewQuestIcon } from "../ui/questIcons";
 import { StateMark } from "../ui/stateMarks";
 import { oneLineOf, shortenedTitleOf } from "./replyLineLabels";
 import { useReplyLineStyles } from "./replyLineStyles";
 
-/**
- * A creation action that sits alongside the cards for existing quests and errands. It leads with a plus, or with the
- * mark of what it creates when it has one (the sword with a plus for a quest).
- */
+/** A creation action that sits alongside the cards for existing quests and errands. It leads with a plus. */
 export function NewReplyCard({
-  Icon,
   isDisabled = false,
   label,
   onPress,
 }: {
-  Icon?: ComponentType<{ color: string }>;
   isDisabled?: boolean;
   label: string;
   onPress: () => void;
 }) {
-  const { colors } = useTheme();
   const local = useReplyLineStyles();
   return (
     <Pressable
@@ -40,22 +32,10 @@ export function NewReplyCard({
       ]}
     >
       <View style={local.row}>
-        {Icon !== undefined && <Icon color={colors.text} />}
-        <Text style={local.title}>{Icon === undefined ? `+ ${label}` : label}</Text>
+        <Text style={local.title}>{`+ ${label}`}</Text>
       </View>
     </Pressable>
   );
-}
-
-/** The New quest card at the head of a list of quests, the same wherever a quest is started by hand. */
-export function NewQuestCard({
-  isStarting,
-  onStart,
-}: {
-  isStarting: boolean;
-  onStart: () => Promise<unknown> | unknown;
-}) {
-  return <NewReplyCard Icon={NewQuestIcon} isDisabled={isStarting} label="New quest" onPress={() => void onStart()} />;
 }
 
 /**
@@ -65,7 +45,6 @@ export function NewQuestCard({
  */
 export function ReplyCard({
   actions,
-  isRitual = false,
   isOpen,
   label,
   meta,
@@ -77,7 +56,6 @@ export function ReplyCard({
 }: {
   actions?: ReactNode;
   isOpen: boolean;
-  isRitual?: boolean;
   label: string;
   /** What follows the state on the last line: the waiting count and how long ago it last moved. */
   meta: string;
@@ -89,7 +67,7 @@ export function ReplyCard({
   state?: ThreadState | MissionState;
   title: string;
 }) {
-  const { colors, stateTones } = useTheme();
+  const { stateTones } = useTheme();
   const local = useReplyLineStyles();
   const openCard = (
     <Pressable
@@ -102,11 +80,7 @@ export function ReplyCard({
     >
       <Text style={local.origin}>{origin}</Text>
       <View style={local.row}>
-        {isRitual ? (
-          <ChipIcon color={colors.highlight} kind="ritual" size={15} />
-        ) : (
-          state !== undefined && <StateMark state={state} />
-        )}
+        {state !== undefined && <StateMark state={state} />}
         <Text numberOfLines={1} style={local.title}>
           {shortenedTitleOf(title)}
         </Text>

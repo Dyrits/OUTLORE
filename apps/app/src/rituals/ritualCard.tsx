@@ -42,10 +42,13 @@ export function RunNowButton({
   isBlocked = false,
   isInHeader = false,
   isUnderway,
+  label = "Run now",
   onError,
   ritualId,
 }: {
   client: ServiceClient;
+  /** What a screen reader hears, naming the Ritual where several rows each have this button. */
+  label?: string;
   /** Whether the Ritual's outpost is archived, which keeps it from running. */
   isBlocked?: boolean;
   isInHeader?: boolean;
@@ -63,7 +66,7 @@ export function RunNowButton({
   return (
     <View style={ritualStyles.runNow}>
       <Pressable
-        accessibilityLabel="Run now"
+        accessibilityLabel={label}
         accessibilityRole="button"
         accessibilityState={{ busy: isStarting, disabled: isDisabled }}
         disabled={isDisabled}
@@ -192,16 +195,19 @@ export const scheduleLineOf = (
   </>
 );
 
-/** The toggle of a Ritual's on or off switch, with the words it reads in beside it. */
+/** A Ritual's on or off switch, with the word it reads in beside it unless a label names it. */
 export function RitualSwitch({
   client,
   isDisabled,
+  label,
   onError,
   ritual,
 }: {
   client: ServiceClient;
   /** Whether the Ritual's outpost is archived, which keeps it off. */
   isDisabled: boolean;
+  /** Names the switch where no word stands beside it; then the On or Off word is left out. */
+  label?: string;
   onError: (message: string | null) => void;
   ritual: Ritual;
 }) {
@@ -218,8 +224,9 @@ export function RitualSwitch({
           )
         }
         value={ritual.isOn}
+        {...(label === undefined ? {} : { label })}
       />
-      <Text style={styles.body}>{ritual.isOn ? "On" : "Off"}</Text>
+      {label === undefined && <Text style={styles.body}>{ritual.isOn ? "On" : "Off"}</Text>}
     </View>
   );
 }
