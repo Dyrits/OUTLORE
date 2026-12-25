@@ -22,9 +22,14 @@ bubble = vis("Checkout totals are off by a cent on some discounted carts. Find t
   const s = getComputedStyle(n); return [s.borderTopLeftRadius, s.borderBottomRightRadius, s.borderTopColor, s.borderTopWidth]; }""")
 check("C2 owner bubble radius 14 with small tail corner", bubble[0] == "14px" and bubble[1] == "6px", bubble)
 
-tab = pg.get_by_role("tab", name="Missives").locator('visible=true').first
-look = tab.evaluate("e => { const s = getComputedStyle(e); return [s.borderBottomWidth, s.borderTopWidth, s.backgroundColor, e.getAttribute('aria-selected')]; }")
-check("C3 selected tab is underlined, not filled", look[0] == "2px" and look[1] == "0px" and look[2] == "rgba(0, 0, 0, 0)", look)
+def tab_named(name): return pg.get_by_role("tab", name=name, exact=True).locator('visible=true').first
+def look_of(tab):
+    return tab.evaluate("e => { const s = getComputedStyle(e); return [s.borderBottomWidth, s.borderBottomColor, s.borderTopWidth, s.backgroundColor]; }")
+tab_named("Missives").click(); pg.wait_for_timeout(700)
+chosen, other = look_of(tab_named("Missives")), look_of(tab_named("Outpost"))
+clear_ink = "rgba(0, 0, 0, 0)"
+underlined = chosen[0] == "2px" and chosen[1] != clear_ink and other[1] == clear_ink
+check("C3 selected tab is underlined, not filled", underlined and chosen[2] == "0px" and chosen[3] == clear_ink, [chosen, other])
 
 def opacity_of(el):
     return el.evaluate("e => { let n = e, o = 1; while (n) { o *= parseFloat(getComputedStyle(n).opacity); n = n.parentElement; } return o; }")
