@@ -6,6 +6,7 @@ The app listens on 127.0.0.1:9377, seeded just before, with its sidebar shown an
 "Release 2.4" done and back. Exits 1 when a check fails or the page logs an error other than react-native-web's
 BackHandler ones.
 """
+import atexit
 import json
 import re
 import sys
@@ -87,6 +88,19 @@ before = {quest["id"] for quest in quests()}
 button("New quest").first.click()
 pause(3000)
 made = next(quest for quest in quests() if quest["id"] not in before)
+# Both quests the run starts, whichever `made` names by then.
+created = [made["id"]]
+
+
+def remove_leftovers():
+    """Removes the quests the run started and a failed check left behind."""
+    for quest_id in created:
+        if any(quest["id"] == quest_id for quest in quests()):
+            preview = ask({"_tag": "PreviewEnding", "ending": "Archived", "missionId": quest_id})
+            ask({"_tag": "EndMission", "ending": "Archived", "missionId": quest_id, "snapshot": preview["snapshot"]})
+
+
+atexit.register(remove_leftovers)
 
 
 def quest_now():
@@ -162,6 +176,7 @@ def new_quest_from_menu():
     fresh = [quest for quest in quests() if quest["id"] not in known]
     assert len(fresh) == 1, fresh
     made["id"] = fresh[0]["id"]
+    created.append(fresh[0]["id"])
 
 
 check("the menu's New quest starts one", new_quest_from_menu)
