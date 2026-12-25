@@ -1,3 +1,4 @@
+import { readFileSummary } from "@outlore/contracts";
 import { fieldOf, textFieldOf } from "../core/index.ts";
 
 /**
@@ -15,7 +16,7 @@ const toolFacts: Record<string, { action: string; canWriteFiles: boolean }> = {
   Edit: { action: "Change a file", canWriteFiles: true },
   MultiEdit: { action: "Change a file", canWriteFiles: true },
   NotebookEdit: { action: "Change a notebook", canWriteFiles: true },
-  Read: { action: "Read a file", canWriteFiles: false },
+  Read: { action: readFileSummary, canWriteFiles: false },
   WebFetch: { action: "Open a web page", canWriteFiles: false },
   WebSearch: { action: "Search the web", canWriteFiles: false },
   Write: { action: "Write a file", canWriteFiles: true },
