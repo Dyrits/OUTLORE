@@ -62,7 +62,7 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
-- To resume the interface redesign (CHG-1064 on `iterate/redesign-foundations`; the owner's yes to the mockups, the merge and the later batches remain), read the [current handoff](.agents/handoffs/2026-12-25-1117-interface-redesign-foundations.md). Handoffs are shared and committed.
+- To resume the interface redesign (CHG-1065 on `iterate/redesign-look`, stacked on pull request 81; the owner's yes to the mockups, the merges and the later batches remain), read the [current handoff](.agents/handoffs/2026-12-25-1248-interface-redesign-look.md). Handoffs are shared and committed.
 
 - To resume the release of 0.4.2-Experimental (CHG-1063; the merge, the tag and its publication, then the owner's live looks), read the [current handoff](.agents/handoffs/2026-12-24-1540-release-0-4-2-reviewed.md). Handoffs are shared and committed.
 
