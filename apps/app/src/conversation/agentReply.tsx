@@ -12,9 +12,9 @@ import { MessageActions } from "./messageActions";
 export const shortened = (title: string) => (title.length > 60 ? `${title.slice(0, 59)}…` : title);
 
 /**
- * A reply from the thread's agent: a parchment card, with the provider's mark in a notch on its top edge, that names
- * the model and its time.
- * A draft has no time yet and is drawn faded.
+ * A reply from the thread's agent: its words on the pane itself, under the provider's mark, the model and the time
+ * (CHG-1064). A quest's answer in a channel is set off by a rule at its left. A draft has no time yet and is drawn
+ * faded.
  */
 export function AgentReply({
   harness,
@@ -55,15 +55,9 @@ export function AgentReply({
       ]}
     >
       <CommentableCard about="agent" messageId={messageId} text={text}>
-        <View style={[styles.messageCard, styles.messageCardAgent, styles.messageCardNotched]}>
-          <View style={styles.medallion}>
-            <ProviderMark harness={harness} size={20} />
-          </View>
+        <View style={[styles.agentReply, Boolean(header) && styles.agentReplyFromQuest]}>
           {header}
-          <View style={styles.senderHeader}>
-            <Text style={styles.senderName}>{label}</Text>
-            {time !== null && <Text style={styles.senderTime}>{time}</Text>}
-          </View>
+          <WriterHeader harness={harness} label={label} time={time} />
           {replyToText ? <Text style={styles.muted}>Replying to: {shortened(replyToText)}</Text> : null}
           <Markdown onRunCommand={isDraft ? null : onRunCommand} text={text} />
           {(usage !== null || !isDraft) && (
@@ -79,7 +73,7 @@ export function AgentReply({
   );
 }
 
-/** A message's card with the means to comment on it; a card with no message behind it is drawn as it is. */
+/** A message with the means to comment on it; one with no message behind it is drawn as it is. */
 export function CommentableCard({
   about,
   children,
@@ -97,6 +91,18 @@ export function CommentableCard({
     <Commentable about={about} messageId={messageId} text={text}>
       {children}
     </Commentable>
+  );
+}
+
+/** Who wrote a reply and when: the provider's mark, the writer's name and the time. */
+export function WriterHeader({ harness, label, time }: { harness: HarnessName; label: string; time: string | null }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.writerHeader}>
+      <ProviderMark harness={harness} size={16} />
+      <Text style={styles.senderName}>{label}</Text>
+      {time !== null && <Text style={styles.senderTime}>{time}</Text>}
+    </View>
   );
 }
 

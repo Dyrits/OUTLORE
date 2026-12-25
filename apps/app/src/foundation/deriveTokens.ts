@@ -23,6 +23,8 @@ export type StateTones = Record<ThreadState | MissionState, { readonly color: st
 /** The resolved tokens derived from a Realm's theme and Look. */
 export type DerivedTheme = {
   readonly colors: Palette;
+  /** Whether the system asks for Increased Contrast, for the looks that soften an outline without it. */
+  readonly isContrasted: boolean;
   readonly scheme: ColorScheme;
   readonly stateTones: StateTones;
   readonly style: ThemeStyle;
@@ -53,5 +55,6 @@ export function deriveTokens(
   const controlFloor = accessibility.increasedContrast ? 4.5 : 3.0;
   const { palettes, style } = galleryThemeOf(realmTheme.name);
   const { colors } = keepReadable(palettes[scheme], textFloor, controlFloor);
-  return { colors, scheme, stateTones: stateTonesOf(colors), style };
+  const isContrasted = accessibility.increasedContrast;
+  return { colors, isContrasted, scheme, stateTones: stateTonesOf(colors), style };
 }

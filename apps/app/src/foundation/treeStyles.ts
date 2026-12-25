@@ -59,7 +59,6 @@ export const treeStylesOf = (colors: Palette, { fonts, radii }: ThemeStyle) =>
     },
     treeSectionLater: { marginTop: 10 },
     treeState: { alignItems: "center", borderRadius: radii.pill, flexDirection: "row", gap: 6, paddingHorizontal: 4 },
-    treeStateMark: { fontFamily: fonts.sans, fontSize: 9 },
     treeStateText: { fontFamily: fonts.sans, fontSize: fontSizes.sm, fontStyle: "italic", fontWeight: "600" },
     treeTitle: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "700" },
     treeTitleQuest: { fontSize: fontSizes.base },

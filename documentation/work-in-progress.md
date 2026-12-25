@@ -1,5 +1,13 @@
 # Work in progress
 
+## The interface redesign starts (0.4.3-Experimental) · 2026-12-25 · Built and tested; seen on the fake harness, not on a real app
+
+CHG-1064 on `iterate/redesign-foundations`: state shapes, rounder corners, replies without cards, underline tabs ([proof](verification/2026-12-25-redesign-foundations.md), [plan](art-direction/2026-12-25-interface-redesign.md)).
+For the owner:
+
+1. Say yes or no to the [mockups](https://claude.ai/artifact/HbWqR1C1cRpXvM4metrtXV) and to the three behavior changes at the end of the plan.
+2. Read a long conversation and a channel with quest answers: check that it is still clear who wrote what without the cards.
+
 ## The owner asked to release 0.4.2-Experimental · 2026-12-24 · Built and tested; not seen on a live app
 
 CHG-1063: the tag publishes the release, and its GitHub release page says whether it did. The update of data that still holds the closed conversation is proven with the fake harness ([proof](verification/2026-12-24-release-0-4-2.md)).

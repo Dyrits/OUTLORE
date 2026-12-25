@@ -41,7 +41,6 @@ export const useReplyLineStyles = makeThemedStyles((colors, { radii }) => ({
     fontWeight: "500",
     minWidth: 0,
   },
-  dot: { borderRadius: radii.pill, height: 8, width: 8 },
   go: { color: colors.accentText, fontSize: fontSizes.sm },
   line: {
     alignSelf: "stretch",

@@ -26,7 +26,6 @@ export const controlStylesOf = (colors: Palette, { fonts, outlineWidth, radii }:
       paddingHorizontal: 8,
       paddingVertical: 2,
     },
-    badgeDot: { borderRadius: radii.pill, height: 6, width: 6 },
     badgeText: { fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
     body: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, lineHeight: 21 },
     button: {

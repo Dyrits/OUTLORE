@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { clockOf, harnessLabels, stampOf } from "../foundation/formatting";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
-import { ProviderMark } from "../ui/providerMarks";
+import { WriterHeader } from "./agentReply";
 import { type BubbleOption, bubblesOf, type ChoiceBubble } from "./choiceBubbles";
 
 const local = StyleSheet.create({
@@ -51,14 +51,8 @@ function ChoiceBubbleView({
   const chosen = bubble.options.filter((option) => option.isChosen && option.description !== "");
   return (
     <View style={[styles.messageRow, styles.messageRowAgent]}>
-      <View style={[styles.messageCard, styles.messageCardAgent, styles.messageCardNotched]}>
-        <View style={styles.medallion}>
-          <ProviderMark harness={harness} size={20} />
-        </View>
-        <View style={styles.senderHeader}>
-          <Text style={styles.senderName}>{harnessLabels[harness]}</Text>
-          <Text style={styles.senderTime}>{stampOf(question.askedAt)}</Text>
-        </View>
+      <View style={styles.agentReply}>
+        <WriterHeader harness={harness} label={harnessLabels[harness]} time={stampOf(question.askedAt)} />
         {bubble.header !== "" && <Text style={styles.muted}>{bubble.header}</Text>}
         <Text style={styles.questionText}>{bubble.question}</Text>
         <View style={styles.chips}>

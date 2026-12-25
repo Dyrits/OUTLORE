@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { countedOf, foldedLabelOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
 import { stateLabels, useTheme } from "../foundation/theme";
+import { StateMark } from "../ui/stateMarks";
 import { rankedFoldedOf } from "./errandRoster";
 
 export { OpenThreadForm } from "./openThreadForm";
@@ -88,16 +89,14 @@ export function ThreadTree({
   );
 }
 
-/** A thread's state at the end of its row: a diamond of the state's ink, then its name in italics. */
+/** A thread's state at the end of its row: the state's mark, then its name in italics. */
 function TreeState({ state }: { state: ThreadSummary["state"] }) {
   const styles = useStyles();
   const { stateTones } = useTheme();
   const { color, soft } = stateTones[state];
   return (
     <View style={[styles.treeState, state === "Attention" && { backgroundColor: soft }]}>
-      <Text style={[styles.treeStateMark, { color }]}>
-        {state === "Fulfilled" ? "✓" : state === "Failed" ? "✕" : "◆"}
-      </Text>
+      <StateMark state={state} />
       <Text style={[styles.treeStateText, { color }]}>{stateLabels[state]}</Text>
     </View>
   );
