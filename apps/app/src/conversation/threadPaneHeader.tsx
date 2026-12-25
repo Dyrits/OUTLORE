@@ -1,5 +1,5 @@
 import type { MissionDetail, MissionId, ThreadId } from "@outlore/contracts";
-import { type ReactNode, useContext } from "react";
+import { type ReactNode, useContext, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { QuestTabButtonContext } from "../foundation/shellContext";
@@ -8,13 +8,13 @@ import type { useEnding } from "../foundation/useEnding";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { RunNowButton } from "../rituals/ritualCard";
 import { useStartAndOpenQuest } from "../shell/useStartAndOpenQuest";
-import { StateBadge } from "../ui/controls";
+import { StateBadge, StateIndicator } from "../ui/controls";
 import { HeaderSeparator, QuestPanelButton } from "../ui/questHeaderButtons";
 import { MobileHeader } from "./mobileHeader";
 import { questActionsOf } from "./questActionRules";
 import { QuestActions } from "./questActions";
 import { QuestHeading } from "./questHeading";
-import { shownStateOf } from "./questHeadingRules";
+import { isTightHeader, shownStateOf } from "./questHeadingRules";
 import { ThreadTitle } from "./threadTitle";
 
 function RitualRunAction({
@@ -93,6 +93,9 @@ export function ThreadPaneHeader({
     const { realmId, workspaceId } = detail.mission;
     void act(startAndOpen(workspaceId, { open: onOpenMission, realmId }));
   };
+  const [width, setWidth] = useState<number | null>(null);
+  const isTight = isTightHeader(width);
+  const ShownState = isTight ? StateIndicator : StateBadge;
   const windowQuestTab = useContext(QuestTabButtonContext);
   const questTab = isInPane ? null : windowQuestTab;
   const actionProps = {
@@ -138,7 +141,7 @@ export function ThreadPaneHeader({
         />
       )}
       {(onBack === undefined || canResume || canOpenDetails) && (
-        <View style={styles.header}>
+        <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.header}>
           {onBack === undefined && (
             <>
               <View style={local.titleRow}>
@@ -154,7 +157,7 @@ export function ThreadPaneHeader({
                     {...(onShowParent === undefined ? {} : { onShowParent })}
                   />
                 </View>
-                <StateBadge state={shownStateOf(detail)} />
+                <ShownState state={shownStateOf(detail)} />
               </View>
               {canResume && (
                 <Pressable onPress={onResume}>
@@ -162,7 +165,12 @@ export function ThreadPaneHeader({
                 </Pressable>
               )}
               {ritualRunAction}
-              <QuestActions {...actionProps} isWide onNewQuest={isInPane && canStartSibling ? startQuest : undefined} />
+              <QuestActions
+                {...actionProps}
+                isTight={isTight}
+                isWide
+                onNewQuest={isInPane && canStartSibling ? startQuest : undefined}
+              />
               {questTab !== null && <QuestPanelButton isOpen={questTab.isOpen} onPress={questTab.onPress} />}
               {chrome != null && hasActions && <HeaderSeparator />}
               {chrome}
@@ -185,6 +193,6 @@ export function ThreadPaneHeader({
 }
 
 const local = StyleSheet.create({
-  titleRow: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8, minWidth: 0 },
+  titleRow: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8, minWidth: 0, overflow: "hidden" },
   titleWrap: { flexShrink: 1, minWidth: 0 },
 });

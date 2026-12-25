@@ -1,6 +1,6 @@
 import { type MissionDetail, MissionId, ThreadId, type ThreadSummary, type ThreadView } from "@outlore/contracts";
 import type { OpenTransport } from "@outlore/controller";
-import { createElement } from "react";
+import { act, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Pressable, StyleSheet } from "react-native";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -9,6 +9,7 @@ import { ServiceClient } from "../../src/foundation/client";
 import { ThemeProvider } from "../../src/foundation/theme";
 import { StateBadge } from "../../src/ui/controls";
 import { missionSummaryOf } from "../fixtures/missionSummary";
+import { mount, shows } from "../fixtures/mountedScreen";
 
 // The separator is a bare line with nothing to find it by, so it is drawn here as a mark of its own.
 vi.mock("../../src/ui/questHeaderButtons", async (importOriginal) => ({
@@ -210,5 +211,26 @@ describe("drawing the thread pane header's title row", () => {
     expect(markupOf(quest)).not.toContain('aria-label="quest');
     expect(markupOf(ritual)).toContain('aria-label="ritual');
     expect(markupOf(errand)).toContain('aria-label="errand');
+  });
+});
+
+describe("the header of a narrow column", () => {
+  it("leaves the state and Done their marks, so the title keeps the room", async () => {
+    const page = await mount(createElement(ThreadPaneHeader, headerProps("Fix rounding")));
+    // react-native-web keeps the onLayout handler on the element it would measure.
+    const measured = (width: number) => {
+      const [header] = page.select((element) => "__reactLayoutHandler" in element);
+      const layout = Reflect.get(header ?? {}, "__reactLayoutHandler") as (event: object) => void;
+      act(() => layout({ nativeEvent: { layout: { width } } }));
+    };
+    const stateMarkLabelled = () => page.select((element) => element.getAttribute("aria-label") === "Resting").length;
+    expect([shows(page, "Done"), shows(page, "Resting"), stateMarkLabelled()]).toEqual([true, true, 0]);
+
+    measured(370);
+    expect([shows(page, "Done"), shows(page, "Resting"), stateMarkLabelled()]).toEqual([false, false, 1]);
+    expect(page.select((element) => element.getAttribute("aria-label") === "Mark as done")).toHaveLength(1);
+
+    measured(620);
+    expect([shows(page, "Done"), shows(page, "Resting")]).toEqual([true, true]);
   });
 });
