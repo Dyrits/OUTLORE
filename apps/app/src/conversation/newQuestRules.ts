@@ -8,7 +8,7 @@ import {
   tierLabelOf,
   type WorkspaceId,
 } from "@outlore/contracts";
-import { isSameStack, presetChangeOf } from "../editors/presets";
+import { presetOf } from "../editors/presets";
 import { tierNames } from "../settings/tierNames";
 import { latestFirstOf } from "../shell/questRecency";
 
@@ -61,29 +61,35 @@ export type TierCard = {
   readonly hint: string;
   /** Whether the quest runs on this tier's whole stack now. */
   readonly isChosen: boolean;
+  /** Which of the three tiers it is, whatever the owner calls it. */
+  readonly key: TierName;
   readonly name: string;
   readonly tier: Tier;
 };
 
-/** The tiers the owner has set, in their order; `current` is the quest's stack, or null while its backups are unread. */
+/**
+ * The tiers the owner has set, in their order; `current` is the quest's stack, or null while its backups are unread.
+ * Tiers holding the same stack cannot be told apart, so only the first is chosen.
+ */
 export const tierCardsOf = (
   settings: Pick<Settings, "companionPresets" | "tiers">,
   current: Tier | null,
-): ReadonlyArray<TierCard> =>
-  TierName.literals.flatMap((key) => {
+): ReadonlyArray<TierCard> => {
+  const presets = TierName.literals.flatMap((key) => {
     const tier = settings.tiers[key];
     if (tier === null) return [];
     const { backups, ...runner } = tier;
-    const change = presetChangeOf({ backups, name: key, runner });
-    return [
-      {
-        hint: tierNames.find(({ name }) => name === key)?.hint ?? "",
-        isChosen: current !== null && isSameStack(change, current),
-        name: tierLabelOf(settings.companionPresets?.tierNames, key),
-        tier,
-      },
-    ];
+    return [{ backups, key, name: key, runner, tier }];
   });
+  const chosen = presetOf(presets, current);
+  return presets.map((preset) => ({
+    hint: tierNames.find(({ name }) => name === preset.key)?.hint ?? "",
+    isChosen: preset === chosen,
+    key: preset.key,
+    name: tierLabelOf(settings.companionPresets?.tierNames, preset.key),
+    tier: preset.tier,
+  }));
+};
 
 /** How many quests the screen lists, so the message box stays in view. */
 const recentLimit = 4;

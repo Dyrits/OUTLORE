@@ -92,7 +92,7 @@ The Quests tab starts with a **New quest** block which creates and opens an empt
 A quest nobody has written in yet (CHG-1072) opens its pane on **What should this quest do?** in place of an empty conversation, on its own thread only: not on an errand, a Ritual or a thread that takes no turns.
 
 - Under the question, **In <Outpost>** (or **the Borderlands**) moves the quest, as the quest panel's Outpost row does, with the same confirmation.
-- Each tier the owner has set (Light, Balanced, Heavy, under the owner's names) is a card with its model, effort and use. Choosing one sets the quest's whole stack; the card the quest runs on is filled. With no tier set, no card shows.
+- Each tier the owner has set (Light, Balanced, Heavy, under the owner's names) is a card with its model, effort and use. Choosing one sets the quest's whole stack; the card the quest runs on is filled, only the first when two tiers hold the same stack. With no tier set, no card shows.
 - **Recent in <Outpost>** lists up to four other quests of that place that hold something, latest first, Rituals left out; pressing one opens it.
 - The message box asks **Describe the goal**. With a sidebar it sits between the question and the cards; on a narrow window it stays at the foot, under both.
 - The first message replaces all of this with the conversation.
