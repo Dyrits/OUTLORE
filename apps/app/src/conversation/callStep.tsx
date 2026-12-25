@@ -2,6 +2,7 @@ import type { Activity, FileDiff, ThreadId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
+import { clockOf } from "../foundation/formatting";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
 import { DiffView } from "./diffView";
@@ -30,16 +31,20 @@ export function CallStep({
   threadId: ThreadId;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, style } = useTheme();
   const [reading, setReading] = useState<Reading>({ status: "closed" });
   const [isOpen, setIsOpen] = useState(false);
   const change = activity.change;
-  if (change === undefined)
-    return (
-      <View style={styles.questionLine}>
-        <Text style={styles.muted}>{callTextOf(activity, at)}</Text>
-      </View>
-    );
+  // The target (a path or a command) is set in the code face, so it reads apart from the words around it.
+  const line = (
+    // A long path wraps inside the line instead of pushing the counts out of a narrow screen.
+    <Text style={[styles.muted, { flexShrink: 1 }]}>
+      {activity.summary}
+      {activity.detail !== "" && <Text style={{ fontFamily: style.fonts.mono }}> {activity.detail}</Text>}
+      {` · ${clockOf(at)}`}
+    </Text>
+  );
+  if (change === undefined) return <View style={[styles.questionLine, { marginVertical: 0 }]}>{line}</View>;
   const counts = changeCountsOf(change);
   const load = () => {
     setReading({ status: "loading" });
@@ -53,16 +58,15 @@ export function CallStep({
     setIsOpen(!isOpen);
   };
   return (
-    <View style={[styles.questionLine, { alignSelf: "stretch", maxWidth: "100%" }]}>
+    <View style={[styles.questionLine, { alignSelf: "stretch", marginVertical: 0, maxWidth: "100%" }]}>
       <Pressable
         accessibilityLabel={`${callTextOf(activity, at)}, ${isOpen ? "hide" : "show"} the changes`}
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
         onPress={toggle}
-        style={[styles.stepsHeader, { alignSelf: "stretch", flexWrap: "wrap" }]}
+        style={[styles.stepsHeader, { alignSelf: "stretch", flexWrap: "wrap", marginVertical: 0 }]}
       >
-        {/* A long path wraps inside the line instead of pushing the counts out of a narrow screen. */}
-        <Text style={[styles.muted, { flexShrink: 1 }]}>{callTextOf(activity, at)}</Text>
+        {line}
         {counts !== null && (
           <>
             <Text style={[styles.muted, { color: colors.successText }]}>{counts.added}</Text>

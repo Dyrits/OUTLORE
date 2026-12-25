@@ -37,7 +37,7 @@ const lineTextOf = (question: Question) => {
 };
 
 /** The short line an answered or withdrawn question, or an action run without one, leaves in its thread. */
-export function QuestionLine({ question }: { question: Question }) {
+export function QuestionLine({ isInList = false, question }: { isInList?: boolean; question: Question }) {
   const styles = useStyles();
   const parts = [
     question.outcome === null ? "Open" : outcomeLabels[question.outcome],
@@ -46,7 +46,8 @@ export function QuestionLine({ question }: { question: Question }) {
     question.device,
   ].filter((part) => part !== null);
   return (
-    <View style={styles.questionLine}>
+    // In a turn's steps the list spaces its lines, as it does the calls beside this one.
+    <View style={[styles.questionLine, isInList && { marginVertical: 0 }]}>
       <Text style={styles.muted}>{parts.join(" · ")}</Text>
       {question.message !== null && <Text style={styles.muted}>{question.message}</Text>}
     </View>

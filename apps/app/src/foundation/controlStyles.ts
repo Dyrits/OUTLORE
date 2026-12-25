@@ -142,6 +142,8 @@ export const controlStylesOf = (colors: Palette, { fonts, outlineWidth, radii }:
       position: "absolute",
       top: "100%",
     },
+    /** A picker in a row too narrow for it gives up width and cuts its label, so it never covers what follows. */
+    menuShrinks: { flexShrink: 1, maxWidth: "100%", minWidth: 0 },
     menuTick: { color: colors.accentText, fontSize: fontSizes.base, fontWeight: "600" },
     muted: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },
     /** One option of a choice, as wide as its card, so a long description wraps instead of running out of the box. */

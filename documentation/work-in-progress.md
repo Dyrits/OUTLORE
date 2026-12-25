@@ -1,5 +1,12 @@
 # Work in progress
 
+## The message box and folded steps (0.4.3-Experimental) · 2026-12-25 · Built and tested; seen on the fake harness, not on a device
+
+CHG-1066 on `iterate/redesign-conversation`, on top of CHG-1065 ([proof](verification/2026-12-25-redesign-conversation.md)).
+For the owner:
+
+1. Write a message and change its Companion and permissions from inside the box, on the desktop and on the phone.
+
 ## The Outlore theme (0.4.3-Experimental) · 2026-12-25 · Built and tested; seen on the fake harness, not on a device
 
 CHG-1065 on `iterate/redesign-look`, on top of CHG-1064: a new theme with its own typeface, first in the gallery ([proof](verification/2026-12-25-redesign-look.md)).
