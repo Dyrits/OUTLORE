@@ -6,7 +6,7 @@ import {
   consumptionDetailsOf,
   contextLevelOf,
   contextPartLabels,
-  contextUseTextOf,
+  contextTokensTextOf,
   costTextOf,
   countedOf,
   deletionQuestionOf,
@@ -14,7 +14,6 @@ import {
   journalAuthorOf,
   loreChangeLineOf,
   loreFadingLabelOf,
-  loreGaugeLabelOf,
   loreHistoryLineOf,
   loreOriginLabelOf,
   loreProposalLineOf,
@@ -28,7 +27,6 @@ import {
   startingContextPartsOf,
   startingContextWarningOf,
   suggestionLabels,
-  threadCountOf,
   threadSpendingTextOf,
   usedTextOf,
 } from "../../src/foundation/labels";
@@ -79,13 +77,6 @@ describe("journal labels", () => {
   it("shows the briefing's size against its limit, and when it is over", () => {
     expect(briefingSizeOf(120, 2000)).toBe("About 120 of 2,000 tokens");
     expect(briefingSizeOf(2100, 2000)).toBe("About 2,100 of 2,000 tokens: over the limit");
-  });
-});
-
-describe("dashboard labels", () => {
-  it("counts a quest and its errands, naming running ones only when some run", () => {
-    expect(threadCountOf({ runningCount: 0, threadCount: 1 })).toBe("1 quest · 0 errands");
-    expect(threadCountOf({ runningCount: 2, threadCount: 5 })).toBe("1 quest · 4 errands · 2 running");
   });
 });
 
@@ -150,12 +141,6 @@ describe("lore labels", () => {
     expect(loreOriginLabelOf({ entryNumber: null, excerpt: "Done.", from: "Build", kind: "Message" })).toBe(
       'From a message by "Build": Done.',
     );
-  });
-
-  it("gives the lore count and its share of the context window", () => {
-    expect(loreGaugeLabelOf({ count: 0, tokens: 0, windowTokens: 200_000 })).toBe("Lore · 0 · 0%");
-    expect(loreGaugeLabelOf({ count: 2, tokens: 100, windowTokens: 200_000 })).toBe("Lore · 2 · <0.1%");
-    expect(loreGaugeLabelOf({ count: 9, tokens: 21_000, windowTokens: 200_000 })).toBe("Lore · 9 · 10.5%");
   });
 
   it("names a lore entry's kind, state, strength, uses, and pin", () => {
@@ -277,16 +262,16 @@ describe("thread panel labels", () => {
     expect(contextLevelOf(190_000, 200_000)).toBe("reached");
   });
 
-  it("says the gauge against the window with its share", () => {
-    expect(contextUseTextOf({ tokens: 75_000, windowTokens: 200_000 })).toBe("75,000 of 200,000 tokens · 37.5%");
+  it("says the gauge's tokens against the window", () => {
+    expect(contextTokensTextOf({ tokens: 75_000, windowTokens: 200_000 })).toBe("75,000 of 200,000 tokens");
   });
 
   it("calls a limit that is the soft limit, not the model's window, a soft limit", () => {
-    expect(contextUseTextOf({ isSoftLimit: true, tokens: 68_000, windowTokens: 272_000 })).toBe(
-      "68,000 of 272,000 tokens (soft limit) · 25.0%",
+    expect(contextTokensTextOf({ isSoftLimit: true, tokens: 68_000, windowTokens: 272_000 })).toBe(
+      "68,000 of 272,000 tokens (soft limit)",
     );
-    expect(contextUseTextOf({ isSoftLimit: false, tokens: 75_000, windowTokens: 200_000 })).toBe(
-      "75,000 of 200,000 tokens · 37.5%",
+    expect(contextTokensTextOf({ isSoftLimit: false, tokens: 75_000, windowTokens: 200_000 })).toBe(
+      "75,000 of 200,000 tokens",
     );
   });
 

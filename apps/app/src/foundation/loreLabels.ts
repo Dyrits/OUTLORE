@@ -2,13 +2,11 @@ import type {
   LoreChange,
   LoreChangeStatus,
   LoreEntry,
-  LoreGauge,
   LoreHistoryEntry,
   LoreHistoryKind,
   LoreOrigin,
   LoreProposal,
 } from "@outlore/contracts";
-import { percentOf } from "./countLabels";
 
 /** What a thread's change to lore does, for example "Save lore to Global" (scoped-intel). */
 export const loreActionOf = (change: Pick<LoreChange, "kind" | "previousText" | "scopeLabel" | "text">) => {
@@ -42,14 +40,6 @@ const loreStatusLabels = {
 export const loreChangeLineOf = (
   change: Pick<LoreChange, "kind" | "previousText" | "scopeLabel" | "status" | "text">,
 ) => `${loreActionOf(change)}${loreStatusLabels[change.status]}`;
-
-/** The lore icon's text: the count and its share of the model's context window, for example "Lore · 3 · 0.2%". */
-export const loreGaugeLabelOf = (gauge: Pick<LoreGauge, "count" | "tokens" | "windowTokens">) =>
-  `Lore · ${loreGaugeValueOf(gauge)}`;
-
-/** The lore gauge without its name, for example "3 · 0.2%". */
-export const loreGaugeValueOf = (gauge: Pick<LoreGauge, "count" | "tokens" | "windowTokens">) =>
-  `${gauge.count} · ${percentOf(gauge.tokens, gauge.windowTokens)}%`;
 
 /** How often threads used a lore entry, for example "used 3 times". */
 const usesLabelOf = (uses: number) => {

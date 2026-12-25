@@ -28,10 +28,10 @@ export function useDetailsColumn(input: {
   const [storedWidth, setStoredWidth] = useState(() => readPaneWidth(questPanelWidthKey, questColumnWidth));
   const questWidth = clampPaneWidth(storedWidth, width, questColumnWidth);
   const [questPanel, setQuestPanel] = useState<ReactNode>(null);
-  const [panelTitle, setPanelTitle] = useState("Quest");
-  const setPanel = useCallback((panel: ReactNode, title: string) => {
+  const [questTitle, setQuestTitle] = useState<string | null>(null);
+  const setPanel = useCallback((panel: ReactNode, title: string | null) => {
     setQuestPanel(panel);
-    setPanelTitle(title);
+    setQuestTitle(title);
   }, []);
   const isPanelShown = details?.isOpen === true && questPanel !== null;
   const edge = (
@@ -50,7 +50,7 @@ export function useDetailsColumn(input: {
       edge={edge}
       isWide={hasRail}
       onClose={details.isPinned === true ? null : details.onToggle}
-      title={panelTitle}
+      questTitle={questTitle}
       width={questWidth}
     >
       {questPanel}
@@ -84,7 +84,7 @@ export function useDetailsColumn(input: {
           onPress={() => rightPanel.show({ tab: "quest" })}
           style={[local.tab, activeTab === "quest" && local.tabActive]}
         >
-          <Text style={[local.tabText, activeTab === "quest" && local.tabTextActive]}>{panelTitle}</Text>
+          <Text style={[local.tabText, activeTab === "quest" && local.tabTextActive]}>Quest</Text>
         </Pressable>
       )}
       <Pressable
@@ -105,7 +105,7 @@ export function useDetailsColumn(input: {
     </View>
   );
   const wideColumn = isColumnOpen && (
-    <QuestColumn edge={edge} isWide={true} onClose={null} tabs={tabs} title={panelTitle} width={questWidth}>
+    <QuestColumn edge={edge} isWide={true} onClose={null} questTitle={questTitle} tabs={tabs} width={questWidth}>
       {hasQuestPanel && <View style={[local.questTab, activeTab !== "quest" && local.hidden]}>{questPanel}</View>}
       {activeTab === "companion" &&
         (companionPicker === null ? (

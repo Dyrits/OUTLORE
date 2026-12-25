@@ -1,9 +1,11 @@
 import type { MissionDetail, ThreadId } from "@outlore/contracts";
+import { useState } from "react";
 import { Text } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import type { useEnding } from "../foundation/useEnding";
 import { useOwnerAction } from "../foundation/useOwnerAction";
+import { RenameQuestDialog } from "../quests/renameQuestDialog";
 import { ActionMenu } from "../ui/actionMenu";
 import { BottomSheet } from "../ui/bottomSheet";
 import { DoneButton } from "../ui/doneButton";
@@ -42,6 +44,7 @@ export function QuestActions({
   const { mission, thread, threads } = detail;
   const styles = useStyles();
   const answers = useOwnerAction();
+  const [isRenaming, setIsRenaming] = useState(false);
   const { isDone, isOwnQuest, menu } = questActionsOf(detail, {
     canStartErrand: onNewErrand !== undefined,
     canStartQuest: onNewQuest !== undefined,
@@ -61,6 +64,7 @@ export function QuestActions({
     endQuest: () => ending.start("Archived"),
     newErrand: () => onNewErrand?.(),
     newQuest: () => onNewQuest?.(),
+    rename: () => setIsRenaming(true),
   };
   const markDone = () => {
     if (!isOwnQuest) return void act(toggleDoneOf(client, thread.id, thread.state));
@@ -87,6 +91,14 @@ export function QuestActions({
           }))}
           {...(isWide ? {} : { buttonStyle: mobileIconTarget })}
           width={260}
+        />
+      )}
+      {isRenaming && (
+        <RenameQuestDialog
+          client={client}
+          missionId={mission.id}
+          onClose={() => setIsRenaming(false)}
+          title={mission.title}
         />
       )}
       {answers.error !== null && (

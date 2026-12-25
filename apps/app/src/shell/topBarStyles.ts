@@ -6,9 +6,8 @@ import { fontSizes, makeThemedStyles } from "../foundation/theme";
 /** Reactive styles for the wide and narrow top bars, their icons, and the quest panel's column. */
 export const useTopBarStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   backIcon: { alignItems: "center", borderRadius: radii.pill, height: 44, justifyContent: "center", width: 40 },
-  crumbCurrent: { color: colors.onGround },
-  crumbPinned: { paddingLeft: 6 },
-  crumbText: { fontFamily: fonts.sans, fontSize: fontSizes.lg },
+  detailsHeading: { flex: 1, minWidth: 0 },
+  detailsSubtitle: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   narrowActions: { alignItems: "center", flexDirection: "row" },
   narrowBar: { height: 52 },
   narrowTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "600" },
@@ -26,7 +25,6 @@ export const useTopBarStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   panelIconLeft: { borderColor: colors.onGround, borderRightWidth: 1.5, width: 5 },
   panelIconRight: { justifyContent: "flex-end" },
   questBody: { backgroundColor: colors.page, flex: 1 },
-  questClose: { color: colors.highlight, fontSize: fontSizes.base, paddingHorizontal: 4 },
   questColumn: { borderColor: colors.edge, borderLeftWidth: 1 },
   questColumnNarrow: { flex: 1 },
   spacer: { flex: 1 },
