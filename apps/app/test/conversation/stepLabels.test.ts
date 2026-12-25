@@ -69,6 +69,17 @@ describe("summing up what a turn's steps touched", () => {
     expect(touchedFilesOf([action("1", "git push origin main"), action("2", "Edit /x", "Thread")])).toBe("");
   });
 
+  it("counts a long path once when its call cut it and its action names it whole", () => {
+    const long = `/work/${"deep/".repeat(30)}a.ts`;
+    const steps = [call("1", "Change a file", `${long.slice(0, 120)}…`, true), action("2", `Edit ${long}`)];
+    expect(touchedFilesOf(steps)).toBe("changed 1 file");
+  });
+
+  it("counts a file once when it is named whole and from the workspace", () => {
+    expect(touchedFilesOf([action("1", "Edit /work/a.ts, a.ts")])).toBe("changed 1 file");
+    expect(touchedFilesOf([action("1", "Edit /work/a.ts, b.ts")])).toBe("changed 2 files");
+  });
+
   it("says nothing when no file was read or changed", () => {
     expect(touchedFilesOf([call("1", "Run a command", "ls")])).toBe("");
   });

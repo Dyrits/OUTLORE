@@ -29,12 +29,29 @@ const fileUsesOf = (step: Step): ReadonlyArray<{ file: string; verb: "changed" |
   return files.split(", ").map((file) => ({ file, verb: tool === "Read" ? "read" : "changed" }));
 };
 
+// A target cut short ends with an ellipsis and stands for a path that starts as it does.
+const isCutFrom = (short: string, full: string) =>
+  short !== full && short.endsWith("…") && full.startsWith(short.slice(0, -1).trimEnd());
+
+/**
+ * How many files these names stand for. One file can be named twice: cut short by its call and whole by its action, or
+ * relative to the workspace beside its absolute path.
+ */
+const fileCountOf = (names: ReadonlyArray<string>) => {
+  const distinct = [...new Set(names)];
+  return distinct.filter(
+    (name) =>
+      !distinct.some((other) => isCutFrom(name, other)) &&
+      !(!name.startsWith("/") && distinct.some((other) => other.endsWith(`/${name}`))),
+  ).length;
+};
+
 /** What a turn's steps touched, such as "read 2 files, changed 1 file", each file counted once; empty when neither. */
 export const touchedFilesOf = (steps: ReadonlyArray<Step>) => {
   const uses = steps.flatMap(fileUsesOf);
   return (["read", "changed"] as const)
     .flatMap((verb) => {
-      const count = new Set(uses.filter((use) => use.verb === verb).map((use) => use.file)).size;
+      const count = fileCountOf(uses.filter((use) => use.verb === verb).map((use) => use.file));
       return count === 0 ? [] : [`${verb} ${countedOf(count, "file")}`];
     })
     .join(", ");
