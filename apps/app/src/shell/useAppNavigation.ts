@@ -61,6 +61,7 @@ export function useAppNavigation(
         onOpenInbox: () => goTo("Inbox"),
         onOpenLore: () => goTo("Lore"),
         onOpenMission: openMissionFromAnywhere,
+        onOpenReserves: () => goTo("Reserves"),
         onOpenThread: openSideQuest,
       },
     };

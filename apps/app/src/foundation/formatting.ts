@@ -132,3 +132,15 @@ export const agoOf = (millis: number, now: number): string => {
   if (days < 60) return unit(Math.floor(days / 7), "week");
   return unit(Math.floor(days / 30), "month");
 };
+
+/** How long ago something happened, short enough for the end of a sidebar row: "now", "8m", "3h", "2d", "5w", "4mo". */
+export const shortAgoOf = (millis: number, now: number): string => {
+  const minutes = Math.floor(Math.max(0, now - millis) / 60000);
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d`;
+  return days < 60 ? `${Math.floor(days / 7)}w` : `${Math.floor(days / 30)}mo`;
+};

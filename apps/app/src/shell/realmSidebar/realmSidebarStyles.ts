@@ -60,7 +60,6 @@ export const useRealmSidebarStyles = makeThemedStyles((colors, { fonts, radii })
   // leave its stacking context; the Workshop's menu stays above it.
   header: { alignItems: "center", flexDirection: "row", gap: 8, paddingHorizontal: 12, paddingTop: 10, zIndex: 6 },
   headerIdentity: { flex: 1, gap: 1, minWidth: 0 },
-  hovered: { backgroundColor: colors.controlHover },
   muted: { color: colors.textMuted, flexShrink: 0, fontFamily: fonts.sans, fontSize: fontSizes.xs },
   notice: {
     color: colors.dangerText,
@@ -71,29 +70,4 @@ export const useRealmSidebarStyles = makeThemedStyles((colors, { fonts, radii })
   },
   realmName: { color: colors.text, fontFamily: fonts.sans, fontSize: 15, fontWeight: "700" },
   root: { flex: 1, zIndex: 10 },
-  search: {
-    alignItems: "center",
-    backgroundColor: colors.control,
-    borderColor: colors.edge,
-    borderRadius: radii.xl,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "space-between",
-    marginHorizontal: 10,
-    marginTop: 6,
-    minHeight: 34,
-    paddingHorizontal: 10,
-  },
-  searchLabel: { color: colors.placeholder, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  searchShortcut: {
-    borderColor: colors.border,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    color: colors.textMuted,
-    fontFamily: fonts.mono,
-    fontSize: fontSizes.xs,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-  },
 }));

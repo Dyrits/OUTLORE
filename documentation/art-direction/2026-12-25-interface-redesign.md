@@ -2,7 +2,7 @@
 
 The owner asked on 2026-12-25 to keep the core of the app (Realm, Outpost, Quest, Companion and how it works) and to make the interface much better, on every menu and page and on the phone, as the next experimental version. The design choices are the agent's.
 
-Mockups: [Outlore redesign](https://claude.ai/artifact/HbWqR1C1cRpXvM4metrtXV) (desktop and phone, light and dark). The owner has not yet approved them. Until then this plan is provisional: a batch stays easy to revert.
+Mockups: [Outlore redesign](https://claude.ai/artifact/HbWqR1C1cRpXvM4metrtXV) (desktop and phone, light and dark). The owner approved building the screens as they show them on 2026-12-25.
 
 ## Direction
 
@@ -23,10 +23,10 @@ Each batch is one pull request.
 | 1. Foundations (CHG-1064) | State marks, corner radii, replies without cards, the owner's bubble, underline tabs | all |
 | 2. Look (CHG-1065) | An Outlore theme (cool white, ink blue, Schibsted Grotesk) beside the ten earlier themes | all |
 | 3. Conversation (CHG-1066) | The folded steps line names the files touched, the pickers sit inside the composer; reply headers came with batch 1 | Main, Focus |
-| 4. Desktop shell | Sidebar with the thread trail, panel headers, columns | Main, Focus, MainDark |
+| 4. Desktop sidebar (CHG-1067) | Named rows for Search, Inbox, Lore, Reserves and Archive; the Tree and Status switch; the thread trail and each quest's age; the Workshop by name. New quest waits for batch 6, with its screen; panel headers and columns move to batch 7 | Main, Focus, MainDark |
 | 5. Phone | Four labelled tabs, the quest header, bottom sheets, the approval card | every `P` board |
 | 6. Finding and starting | Inbox, new quest, search and actions | Inbox, NewQuest, Search |
-| 7. Quest and Outpost pages | Quest details, Companions, quest list, Rituals | QuestDetails, QuestsRituals |
+| 7. Quest and Outpost pages | Panel headers and columns (from batch 4), quest details, Companions, quest list, Rituals | Main, Focus, MainDark, QuestDetails, QuestsRituals |
 | 8. Workshop | Look and feel, Providers, Connectors, Remote access | the Workshop boards |
 | 9. Other pages | Lore, Reserves, Archive, New Outpost, New Realm, pairing | Lore, Reserves, Archive, NewOutpost, NewRealm, PPair |
 | 10. Finish | Accessibility audit, screenshots, release notes | all |
@@ -35,7 +35,7 @@ The quest header on the phone is broken today (the title and six buttons overlap
 
 ## Behavior changes the mockups imply
 
-Each needs the owner's yes before its batch builds it.
+The owner's approval of the mockups covers the layouts; the theme a Realm starts in was asked apart and is open.
 
 - New Realms, and perhaps existing ones, start in the Outlore theme (today it is chosen by hand).
 - The phone's tabs become Inbox, Outposts, Quests and More, always the same four.

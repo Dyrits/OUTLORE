@@ -66,7 +66,7 @@ const missionFixture = (
 });
 
 describe("wide RealmSidebar (task 26)", () => {
-  it("renders Realm header, search, Inbox with count, Outposts/Status switch, Outposts tree, Borderlands, and bottom bar", () => {
+  it("renders Realm header, the named rows, the Tree/Status switch, Outposts tree, Borderlands, and bottom bar", () => {
     const html = renderToStaticMarkup(
       createElement(
         ThemeProvider,
@@ -86,6 +86,7 @@ describe("wide RealmSidebar (task 26)", () => {
           onOpenOutpost: noop,
           onOpenQuest: noop,
           onOpenQuickOpen: noop,
+          onOpenReserves: noop,
           onOpenWorkshop: noop,
           onPinOutpost: noop,
           onReorderOutposts: noop,
@@ -100,7 +101,9 @@ describe("wide RealmSidebar (task 26)", () => {
     expect(html).toContain("Search");
     expect(html).toContain("Inbox");
     expect(html).toContain(">4<");
+    for (const row of ["Lore", "Reserves", "Archive"]) expect(html).toContain(`>${row}<`);
     expect(html).toContain("Outposts");
+    expect(html).toContain("Tree");
     expect(html).toContain("Status");
     expect(html).toContain("Outlore");
     expect(html).toContain("Borderlands");
@@ -136,18 +139,16 @@ describe("wide RealmSidebar (task 26)", () => {
         createElement(BottomBar, {
           crests: null,
           onAddRealm: noop,
-          onOpenArchive: noop,
-          onOpenLore: noop,
           onOpenWorkshop: noop,
         }),
       ),
     );
 
-  it("draws a button each for the Workshop, Lore, the Archive and New Realm, and none for Chronicler", () => {
+  it("draws the Workshop by name and New Realm, leaving Lore and the Archive to the rows above", () => {
     const html = barMarkup();
-    for (const label of ["Workshop", "Lore", "Archive and history", "New Realm"]) {
-      expect(html).toContain(`aria-label="${label}"`);
-    }
+    for (const label of ["Workshop", "New Realm"]) expect(html).toContain(`aria-label="${label}"`);
+    expect(html).toContain(">Workshop<");
+    expect(html).not.toContain('aria-label="Lore"');
     expect(html).not.toContain("Chronicler");
     expect(html).not.toContain("Workshop menu");
   });

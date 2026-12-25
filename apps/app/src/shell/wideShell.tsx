@@ -13,6 +13,7 @@ import { chooseSidebarPinned, useSidebarPreference } from "../foundation/sidebar
 import { sidebarStanceOf } from "./columns";
 import { DesktopQuickOpen } from "./desktopQuickOpen";
 import { EdgeResizer } from "./edgeResizer";
+import { sidebarPageOf } from "./placeCatalog";
 import { minRailWidth } from "./railStorage";
 import { railStore, toggleDockedRail, useRailState } from "./railStore";
 import type { QuickOpenWindowState, ShellProps } from "./shellProps";
@@ -45,6 +46,7 @@ export function WideShell({
   onOpenInbox,
   onOpenLore,
   onOpenMission,
+  onOpenReserves,
   onOpenThread,
   onWorkshop,
   openMission,
@@ -97,7 +99,6 @@ export function WideShell({
     () => ({
       activeChannelId: location.place === "Channel" ? (location.listedOutpost?.id ?? null) : void 0,
       client,
-      isInboxSelected: location.place === "Inbox",
       isWorkshopOpen,
       onOpenArchive,
       onOpenChannel,
@@ -105,9 +106,12 @@ export function WideShell({
       onOpenLore,
       onOpenMission,
       onOpenQuickOpen: openQuickOpen,
+      onOpenReserves,
       onOpenThread,
       onWorkshop,
       openMission,
+      // A quest or errand on show keeps the place it was opened from, whose row then stands down.
+      openPage: openMission === null ? sidebarPageOf(location.place) : null,
       openThread,
     }),
     [
@@ -120,6 +124,7 @@ export function WideShell({
       onOpenInbox,
       onOpenLore,
       onOpenMission,
+      onOpenReserves,
       onOpenThread,
       onWorkshop,
       openMission,
