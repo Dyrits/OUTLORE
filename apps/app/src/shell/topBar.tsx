@@ -11,6 +11,7 @@ import { UpdateNotice } from "../updates";
 import { useEqualWidthsButton } from "./columns/equalWidthsButton";
 import { PaneButton } from "./paneStrip";
 import { PhoneIcon } from "./phoneIcons";
+import { TopBarBackButton } from "./topBarBackButton";
 import { type TopBarSidebar, TopBarSidebarButton } from "./topBarSidebarButton";
 import { useTopBarStyles } from "./topBarStyles";
 import { dragRegion, noDragRegion } from "./windowRegions";
@@ -109,6 +110,7 @@ export function NarrowTopBar({
   header,
   isMenuOpen,
   isRealmUnreachable = false,
+  onBack,
   onMenu,
   realm = null,
   title,
@@ -119,6 +121,8 @@ export function NarrowTopBar({
   isMenuOpen: boolean;
   /** Whether the current Realm's host cannot be reached, which dims its Crest. */
   isRealmUnreachable?: boolean;
+  /** Goes back from a screen whose header asks for a Back button. */
+  onBack: () => void;
   onMenu: () => void;
   /** The current Realm's Crest, name, and whether it needs the owner, or null while no Realm card is known. */
   realm?: { readonly crest: RealmCrest; readonly hasAttention?: boolean; readonly name: string } | null;
@@ -129,17 +133,21 @@ export function NarrowTopBar({
   const local = useTopBarStyles();
   return (
     <View style={[local.topBar, local.narrowBar]}>
-      <Pressable
-        accessibilityLabel={isMenuOpen ? "Close the menu" : "Open the menu"}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: isMenuOpen }}
-        onPress={onMenu}
-        style={({ pressed }) => [local.narrowIcon, (pressed || isMenuOpen) && local.topIconActive]}
-      >
-        <PhoneIcon color={colors.onGround} name="menu" size={20} />
-      </Pressable>
+      {header?.hasBack !== true ? (
+        <Pressable
+          accessibilityLabel={isMenuOpen ? "Close the menu" : "Open the menu"}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: isMenuOpen }}
+          onPress={onMenu}
+          style={({ pressed }) => [local.narrowIcon, (pressed || isMenuOpen) && local.topIconActive]}
+        >
+          <PhoneIcon color={colors.onGround} name="menu" size={20} />
+        </Pressable>
+      ) : (
+        <TopBarBackButton onPress={onBack} />
+      )}
       <View style={local.narrowTitleBox}>
-        {realm !== null && (
+        {header?.hasBack !== true && realm !== null && (
           <View
             {...(realm.hasAttention === true && {
               accessibilityLabel: `${realm.name}, needs you`,
@@ -162,7 +170,8 @@ export function NarrowTopBar({
       <UpdateNotice />
       <View style={local.narrowActions}>
         {header?.actions}
-        {details !== null && details.isPinned !== true && (
+        {/* A heading with a Back button has its own Details chip, so the bar adds no button for the panel. */}
+        {header?.hasBack !== true && details !== null && details.isPinned !== true && (
           <>
             {header !== null && <HeaderSeparator />}
             <QuestPanelButton isOpen={details.isOpen} onPress={details.onToggle} style={headerIconTarget} />

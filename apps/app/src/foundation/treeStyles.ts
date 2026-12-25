@@ -12,17 +12,6 @@ export const treeStylesOf = (colors: Palette, { fonts, radii }: ThemeStyle) =>
     questMain: { flex: 1, gap: 10, paddingHorizontal: 24, paddingVertical: 16 },
     /** A narrow window gives the conversation the width and height it can: less padding and gap. */
     questMainCompact: { gap: 6, paddingHorizontal: 10, paddingVertical: 8 },
-    questSide: { borderColor: colors.border, borderRightWidth: 1, gap: 8, padding: 12, width: 240 },
-    /** The narrow window's one line over the conversation: back, and the errands that open or fold. */
-    questSideBar: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
-    questSideCompact: {
-      borderBottomWidth: 1,
-      borderRightWidth: 0,
-      gap: 4,
-      maxHeight: 180,
-      paddingVertical: 6,
-      width: "100%",
-    },
     tree: { flexGrow: 0 },
     treeBranch: {
       borderBottomLeftRadius: 4,

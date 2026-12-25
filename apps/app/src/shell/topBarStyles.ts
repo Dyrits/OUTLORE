@@ -5,6 +5,7 @@ import { fontSizes, makeThemedStyles } from "../foundation/theme";
 
 /** Reactive styles for the wide and narrow top bars, their icons, and the quest panel's column. */
 export const useTopBarStyles = makeThemedStyles((colors, { fonts, radii }) => ({
+  backIcon: { alignItems: "center", borderRadius: radii.pill, height: 44, justifyContent: "center", width: 40 },
   crumbCurrent: { color: colors.onGround },
   crumbPinned: { paddingLeft: 6 },
   crumbText: { fontFamily: fonts.sans, fontSize: fontSizes.lg },

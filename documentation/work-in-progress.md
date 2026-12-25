@@ -1,5 +1,11 @@
 # Work in progress
 
+## The phone's quest screen (0.4.3-Experimental) · 2026-12-25 · Built and tested; seen on the fake harness, not on a device
+
+CHG-1069, on `iterate/redesign-phone`, the first part of batch 5 of [the redesign](art-direction/2026-12-25-interface-redesign.md): a quest's header is Back, the title with its state, Mark as done and a menu; chips open the errands, details and Companions; the approval card puts Allow once and Deny side by side. See the [proof](verification/2026-12-25-redesign-phone-quest.md).
+
+Next: the four labelled phone tabs and their screens.
+
 ## The sidebar (0.4.3-Experimental) · 2026-12-25 · Built and tested; seen on the fake harness, not on a device
 
 CHG-1067 on `iterate/redesign-shell`, on top of CHG-1066 ([proof](verification/2026-12-25-redesign-sidebar.md)).

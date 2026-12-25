@@ -23,7 +23,12 @@ export const QuestTabButtonContext = createContext<QuestTabButton | null>(null);
  * What a conversation puts in the narrow window's top bar (CHG-0773): its title and, at the bar's right, the actions the
  * desktop's pane header carries (new quest or errand, mark as done, archive).
  */
-export type PhoneHeader = { actions: ReactNode; title: ReactNode };
+export type PhoneHeader = {
+  actions: ReactNode;
+  /** Has the bar draw a Back button where the menu's stands, which does what the phone's Back does. */
+  hasBack?: boolean;
+  title: ReactNode;
+};
 
 /**
  * How the narrow window's top bar is handed a conversation's header. Null where a conversation draws its own header (a

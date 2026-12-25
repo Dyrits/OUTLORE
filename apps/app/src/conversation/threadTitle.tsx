@@ -17,7 +17,10 @@ function TitleMenu<Id extends string>({
   choices,
   onSelect,
   onShowParent,
+  isBare = false,
 }: {
+  /** Leaves out the kind's icon, where the line under the title already says what the thread is. */
+  isBare?: boolean;
   kind: "quest" | "ritual" | "errand";
   current: TitleChoice<Id>;
   choices: ReadonlyArray<TitleChoice<Id>>;
@@ -36,17 +39,19 @@ function TitleMenu<Id extends string>({
   return (
     // The icon's box and the gap after it match the channel pane's header, so the titles line up across panes.
     <View style={{ alignItems: "center", flexDirection: "row", gap: 12, minWidth: 0 }}>
-      <View
-        accessibilityLabel={current.state === undefined ? kind : `${kind}, ${stateLabels[current.state]}`}
-        accessible
-        style={{ alignItems: "center", height: 26, justifyContent: "center", width: 26 }}
-      >
-        <ChipIcon
-          color={current.state === undefined ? colors.textMuted : stateTones[current.state].color}
-          kind={kind}
-          size={22}
-        />
-      </View>
+      {!isBare && (
+        <View
+          accessibilityLabel={current.state === undefined ? kind : `${kind}, ${stateLabels[current.state]}`}
+          accessible
+          style={{ alignItems: "center", height: 26, justifyContent: "center", width: 26 }}
+        >
+          <ChipIcon
+            color={current.state === undefined ? colors.textMuted : stateTones[current.state].color}
+            kind={kind}
+            size={22}
+          />
+        </View>
+      )}
       {onShowParent !== undefined ? (
         <Pressable
           accessibilityLabel={`${currentTitle}, show ${parentTab}`}
@@ -86,6 +91,7 @@ const QuestTitleMenu = memo(function QuestTitleMenu(props: {
   kind: "quest" | "ritual";
   onSelect: (id: MissionId) => void;
   onShowParent?: () => void;
+  isBare?: boolean;
 }) {
   return <TitleMenu {...props} />;
 });
@@ -106,11 +112,13 @@ function QuestTitle({
   detail,
   onOpenMission,
   onShowParent,
+  isBare,
 }: {
   client: ServiceClient;
   detail: MissionDetail;
   onOpenMission: (id: MissionId) => void;
   onShowParent?: () => void;
+  isBare: boolean;
 }) {
   const { data } = useChannelListing(client, listedMissions, detail.mission.workspaceId);
   const isRitual = detail.mission.ritual !== null;
@@ -129,6 +137,7 @@ function QuestTitle({
     <QuestTitleMenu
       choices={choices}
       current={current}
+      isBare={isBare}
       kind={isRitual ? "ritual" : "quest"}
       onSelect={onOpenMission}
       // A Ritual's parent tab is its Rituals, not the Quests list, so its title keeps the menu.
@@ -147,18 +156,22 @@ export function ThreadTitle({
   onOpenMission,
   onSelect,
   onShowParent,
+  isBare = false,
 }: {
   client: ServiceClient;
   detail: MissionDetail;
   onOpenMission: (id: MissionId) => void;
   onSelect: (id: ThreadId) => void;
   onShowParent?: () => void;
+  /** Leaves out the kind's icon, where the line under the title already says what the thread is. */
+  isBare?: boolean;
 }) {
   if (detail.thread.parentId === null) {
     return (
       <QuestTitle
         client={client}
         detail={detail}
+        isBare={isBare}
         onOpenMission={onOpenMission}
         {...(onShowParent === undefined ? {} : { onShowParent })}
       />
@@ -173,6 +186,7 @@ export function ThreadTitle({
         ...detail.thread,
         state: detail.threads.find((thread) => thread.id === detail.thread.id)?.shownState ?? detail.thread.state,
       }}
+      isBare={isBare}
       kind="errand"
       onSelect={onSelect}
       {...(onShowParent === undefined ? {} : { onShowParent })}

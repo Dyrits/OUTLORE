@@ -35,7 +35,7 @@ describe("answering a question", () => {
   it("answers an approval once, whichever button follows", async () => {
     const host = await connectHeldHost();
     const page = await mount(createElement(QuestionCard, { client: host.client, question: approval }));
-    pressTwice(page, "Allow");
+    pressTwice(page, "Allow once");
     press(buttonOf(page, "Deny"));
     expect(host.sent()).toEqual(["AnswerQuestion"]);
     await host.refuseAll();

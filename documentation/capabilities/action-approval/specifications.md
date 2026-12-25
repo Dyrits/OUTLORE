@@ -23,7 +23,7 @@ Version 1 serves the installation's owner. In future hosted missions, only the h
 
 - A question is written for someone who does not read code. It leads with what the thread wants to do and what that affects, in plain words, for example "Push today's 3 commits to GitHub. This sends your changes off this computer, where everyone with access to the repository sees them." **Show details** reveals the exact command, file changes, or recipient and text.
 - Outside its thread, a question also shows its mission and thread.
-- The buttons are **Allow**, **Always allow**, and **Deny**. An optional message beside Deny tells the thread why or what to do instead (CHG-0035). A question with no permission to save (a one-time confirmation: a structural action, or a thread folder that is a link) shows only Allow and Deny (CHG-0208).
+- The buttons are **Allow once** (Allow before CHG-1069) and **Deny** side by side, with **Always allow** set apart under them. An optional message beside Deny tells the thread why or what to do instead (CHG-0035). A question with no permission to save (a one-time confirmation: a structural action, or a thread folder that is a link) shows only Allow once and Deny (CHG-0208).
 - On a denial, the thread carries on with the refusal.
 
 ### Choice questions

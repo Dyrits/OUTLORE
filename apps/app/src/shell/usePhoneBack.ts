@@ -1,5 +1,5 @@
 import type { Dispatch } from "react";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { BackHandler } from "react-native";
 import type { Location, NavigationEvent } from "./location";
 import type { ChoiceKind, PhoneSelection } from "./phoneSelection";
@@ -24,28 +24,30 @@ export type PhoneBackState = {
 
 /**
  * Answers the phone's Back button: it closes what covers the content and goes to the screen before, leaving the app
- * only from the Chronicle.
+ * only from the Chronicle. The same step is returned, for a Back button drawn on screen.
  */
 export function usePhoneBack(state: PhoneBackState) {
   const backRef = useRef(state);
   backRef.current = state;
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      const current = backRef.current;
-      const back = phoneBackOf(
-        current.location,
-        current.showsDetails,
-        current.selection.outpost,
-        current.chooser !== null,
-        current.isQuickOpen,
-      );
-      if (back === null) return false;
-      if (back.type === "closeChooser") current.setChooser(null);
-      else if (back.type === "closeSheet") current.closeQuickOpen();
-      else if (back.type === "closeDetails") current.details?.onToggle();
-      else current.dispatch(back);
-      return true;
-    });
-    return () => subscription.remove();
+  const goBack = useCallback(() => {
+    const current = backRef.current;
+    const back = phoneBackOf(
+      current.location,
+      current.showsDetails,
+      current.selection.outpost,
+      current.chooser !== null,
+      current.isQuickOpen,
+    );
+    if (back === null) return false;
+    if (back.type === "closeChooser") current.setChooser(null);
+    else if (back.type === "closeSheet") current.closeQuickOpen();
+    else if (back.type === "closeDetails") current.details?.onToggle();
+    else current.dispatch(back);
+    return true;
   }, []);
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", goBack);
+    return () => subscription.remove();
+  }, [goBack]);
+  return goBack;
 }
