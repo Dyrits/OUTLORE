@@ -73,6 +73,8 @@ Update, 2026-11-20 (CHG-0599, owner decisions): the statuses below replace the o
 | Fulfilled | The owner marked it done (the former Done). | green |
 | Archived | Out of the active list, in the Archived view. | grey |
 
+Update, 2026-12-25 (CHG-1064): the "Dot" column above now gives each mark's color; its shape also tells the state, and every place that showed a state dot draws the mark. Diamond: Attention. Arc: Underway. Arc around a dot: Waiting. Disc: Resting. Ring: Fresh and Archived. Tick: Fulfilled. Cross: Failed. Square: Stopped.
+
 Update, 2026-11-20: Stop ends the current turn and returns the thread to Resting; a new message can start another turn without Resume.
 
 - Roll-up. The status shown for a quest or an errand is worked out from itself and the active threads beneath it: Failed if it or any of them is Failed; otherwise Attention if it or any of them is Attention; otherwise Waiting if it is Resting or Waiting and any of them is Underway or Waiting; otherwise Resting when a stopped thread has a resting descendant, otherwise its own status. Fulfilled, Fresh and archived threads add nothing. A quest takes the roll-up of its top thread over the whole tree.

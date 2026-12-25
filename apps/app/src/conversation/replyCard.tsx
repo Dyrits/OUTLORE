@@ -5,6 +5,7 @@ import { stateLabels, useTheme } from "../foundation/theme";
 import { ChipIcon } from "../ui/chips";
 import { isHovered } from "../ui/pointer";
 import { NewQuestIcon } from "../ui/questIcons";
+import { StateMark } from "../ui/stateMarks";
 import { oneLineOf, shortenedTitleOf } from "./replyLineLabels";
 import { useReplyLineStyles } from "./replyLineStyles";
 
@@ -90,7 +91,6 @@ export function ReplyCard({
 }) {
   const { colors, stateTones } = useTheme();
   const local = useReplyLineStyles();
-  const tone = state === undefined ? null : stateTones[state];
   const openCard = (
     <Pressable
       accessibilityLabel={label}
@@ -105,7 +105,7 @@ export function ReplyCard({
         {isRitual ? (
           <ChipIcon color={colors.highlight} kind="ritual" size={15} />
         ) : (
-          tone !== null && <View style={[local.dot, { backgroundColor: tone.color }]} />
+          state !== undefined && <StateMark state={state} />
         )}
         <Text numberOfLines={1} style={local.title}>
           {shortenedTitleOf(title)}

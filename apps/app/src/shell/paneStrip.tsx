@@ -6,6 +6,7 @@ import { useFrameRoles } from "../foundation/frameRoles";
 import { fontSizes, makeThemedStyles, stateLabels, useTheme } from "../foundation/theme";
 import { ChipIcon } from "../ui/chips";
 import { NewQuestIcon } from "../ui/questIcons";
+import { StateMark } from "../ui/stateMarks";
 import { ErrandMark, ErrandsMark, PlusMark, QuestsMark } from "./notchMarks";
 import { notchWidth } from "./paneNotches";
 
@@ -44,7 +45,7 @@ export function PaneNotches({
   parts: ReadonlyArray<NotchPart>;
   side: "left" | "right";
 }) {
-  const { colors, stateTones } = useTheme();
+  const { colors } = useTheme();
   const local = useLocalStyles();
   // Several notches share one icon, so each says its name while the pointer or keyboard focus rests on it.
   const [shown, setShown] = useState<string | null>(null);
@@ -106,17 +107,16 @@ export function PaneNotches({
               part.kind === "outpost" ||
               part.kind === "borderlands" ||
               part.kind === "errand") && (
-              // The dot's ring is the notch's own background, drawn as a view around the dot: a border could not hold an image.
+              // The mark's ring is the notch's own background, drawn as a view around it: a border could not hold an image.
               <View
                 accessibilityLabel={part.state === null ? "No active status" : stateLabels[part.state]}
                 style={[local.dotRing, fill]}
               >
-                <View
-                  style={[
-                    local.dot,
-                    { backgroundColor: part.state === null ? colors.textMuted : stateTones[part.state].color },
-                  ]}
-                />
+                {part.state === null ? (
+                  <View style={[local.dot, { backgroundColor: colors.textMuted }]} />
+                ) : (
+                  <StateMark size={8} state={part.state} />
+                )}
               </View>
             )}
           {part.id === shown && part.title !== "" && (
@@ -156,11 +156,12 @@ const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
   atLeft: { left: 0 },
   atRight: { right: 0 },
   button: { alignItems: "center", borderRadius: radii.sm, height: 26, justifyContent: "center", width: 26 },
-  dot: { borderRadius: radii.pill, flex: 1 },
+  dot: { borderRadius: radii.pill, height: 7, width: 7 },
   dotRing: {
+    alignItems: "center",
     borderRadius: radii.pill,
     height: 10,
-    padding: 1.5,
+    justifyContent: "center",
     position: "absolute",
     right: 1,
     top: 1,

@@ -34,7 +34,7 @@ const labels = { message: "Comment", selection: "Comment on selection" } as cons
 type Selected = { left: number; quote: string; top: number };
 
 /**
- * A message's card that can be commented on: a Comment button on its corner while the pointer is on it or it has focus.
+ * A message that can be commented on: a Comment button on its corner while the pointer is on it or it has focus.
  * The same hover shows the message's own action icons (Reply, Copy) under it.
  * A button also stands beside any passage the owner selects in it.
  * A comment opens a small field under the card.

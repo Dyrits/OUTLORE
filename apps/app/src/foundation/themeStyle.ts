@@ -23,7 +23,7 @@ export const sharedThemeStyle: ThemeStyle = {
     sans: Platform.OS === "web" ? 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' : "System",
   },
   outlineWidth: 1,
-  radii: { lg: 8, md: 6, pill: 999, sm: 4, xl: 12 },
+  radii: { lg: 10, md: 8, pill: 999, sm: 6, xl: 14 },
 };
 
 /** The hairline control border drawn around boxes, cards, and buttons in the active palette. */

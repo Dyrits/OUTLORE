@@ -24,6 +24,7 @@ import { DeleteIcon } from "../ui/archiveButton";
 import { type ListAction, ListRow } from "../ui/listRow";
 import { indentOf } from "../ui/listRowRules";
 import { ArchiveIcon } from "../ui/questIcons";
+import { StateMark } from "../ui/stateMarks";
 import { agoOf } from "./questRecency";
 import { questListRowsOf } from "./questTree";
 
@@ -57,9 +58,8 @@ function QuestLine({
   state: ThreadState | MissionState;
   title: string;
 }) {
-  const { colors, stateTones } = useTheme();
+  const { colors } = useTheme();
   const local = useLocalStyles();
-  const tone = stateTones[state];
   return (
     <ListRow
       action={
@@ -79,7 +79,9 @@ function QuestLine({
       label={title}
       onPress={onOpen}
     >
-      <View accessibilityLabel={stateLabels[state]} style={[local.dot, { backgroundColor: tone.color }]} />
+      <View accessibilityLabel={stateLabels[state]}>
+        <StateMark state={state} />
+      </View>
       <Text numberOfLines={1} style={local.title}>
         {title}
       </Text>
@@ -268,10 +270,9 @@ export function QuestTreeLines({
 }
 
 const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
-  dot: { borderRadius: radii.pill, height: 8, width: 8 },
   error: { color: colors.dangerText },
   meta: { color: colors.textMuted, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  // A Ritual's line: the moon in the quest's state-dot place, its dot while a run is underway, dimmed while off.
+  // A Ritual's line: the moon in the quest's state-mark place, its dot while a run is underway, dimmed while off.
   ritualMoon: { alignItems: "center", height: 20, justifyContent: "center", width: 20 },
   ritualOff: { opacity: 0.75 },
   ritualTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },

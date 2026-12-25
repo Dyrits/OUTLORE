@@ -4,11 +4,12 @@ import { agoOf } from "../foundation/formatting";
 import { stateLabels, useTheme } from "../foundation/theme";
 import { ChipIcon } from "../ui/chips";
 import { isHovered } from "../ui/pointer";
+import { StateMark } from "../ui/stateMarks";
 import { replyCountLabelOf, shortenedTitleOf } from "./replyLineLabels";
 import { useReplyLineStyles } from "./replyLineStyles";
 
 /**
- * Compact one-line reply bar shown directly under an anchor message in the conversation feed: state dot, reply count,
+ * Compact one-line reply bar shown directly under an anchor message in the conversation feed: state mark, reply count,
  * title, waiting/attention indicator, and last activity time.
  */
 export function CompactReplyBar({
@@ -51,7 +52,7 @@ export function CompactReplyBar({
           (pressState.pressed || isOpen || isHovered(pressState)) && local.lineActive,
         ]}
       >
-        {tone !== null && <View style={[local.dot, { backgroundColor: tone.color }]} />}
+        {state !== undefined && <StateMark state={state} />}
         {countLabel !== null && <Text style={local.compactCount}>{countLabel}</Text>}
         <Text numberOfLines={1} style={local.compactTitle}>
           {shortenedTitleOf(title)}
