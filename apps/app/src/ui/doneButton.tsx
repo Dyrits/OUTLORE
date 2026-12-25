@@ -51,6 +51,7 @@ export function DoneButton({
     );
   return (
     <Pressable
+      {...tooltipOf(label)}
       accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{ checked: isDone, disabled: isDisabled }}
