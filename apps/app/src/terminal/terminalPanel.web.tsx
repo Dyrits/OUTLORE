@@ -3,7 +3,7 @@ import "@xterm/xterm/css/xterm.css";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useStyles } from "../foundation/styles";
-import { useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import type { TerminalPanelProps } from "./terminalPanelTypes";
 import { createTerminalSession, type TerminalSessionListener } from "./terminalSession";
 import { terminalShellOf } from "./terminalShell";
@@ -23,6 +23,7 @@ export function TerminalPanel({
   onReady,
 }: TerminalPanelProps) {
   const styles = useStyles();
+  const local = useLocalStyles();
   const { colors, style } = useTheme();
   const lookRef = useRef(terminalLookOf(colors, style));
   lookRef.current = terminalLookOf(colors, style);
@@ -64,14 +65,14 @@ export function TerminalPanel({
     <View style={{ backgroundColor: colors.accentSoft, borderRadius: 8, gap: 4, padding: 8 }}>
       {!isRunning && !shouldHideExitBar && (
         <View style={styles.row}>
-          <Text style={{ color: colors.textSecondary }}>Shell exited</Text>
+          <Text style={local.exit}>Shell exited</Text>
           <Pressable onPress={session.restart}>
-            <Text style={{ color: colors.textSecondary }}>New shell</Text>
+            <Text style={local.exit}>New shell</Text>
           </Pressable>
         </View>
       )}
       {error !== null && (
-        <Text accessibilityRole="alert" style={{ color: colors.marker }}>
+        <Text accessibilityRole="alert" style={local.error}>
           {error}
         </Text>
       )}
@@ -79,3 +80,8 @@ export function TerminalPanel({
     </View>
   );
 }
+
+const useLocalStyles = makeThemedStyles((colors) => ({
+  error: { color: colors.dangerText, fontSize: fontSizes.base },
+  exit: { color: colors.textSecondary, fontSize: fontSizes.base },
+}));

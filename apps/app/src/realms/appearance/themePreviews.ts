@@ -8,6 +8,8 @@ export type ThemePreview = {
   readonly colors: Pick<Palette, "accent" | "page" | "surface" | "text">;
   readonly isChosen: boolean;
   readonly label: string;
+  /** The typeface the theme writes in, which its sample is set in. */
+  readonly sans: string;
   readonly theme: RealmTheme;
 };
 
@@ -19,6 +21,8 @@ export const themePreviewsOf = (
 ): ReadonlyArray<ThemePreview> =>
   themeGallery.map(({ label, name }) => {
     const theme: RealmTheme = { _tag: "Classic", name };
-    const { accent, page, surface, text } = derive(theme, look).colors;
-    return { colors: { accent, page, surface, text }, isChosen: name === chosen.name, label, theme };
+    const { colors, style } = derive(theme, look);
+    const { accent, page, surface, text } = colors;
+    const sans = style.fonts.sans;
+    return { colors: { accent, page, surface, text }, isChosen: name === chosen.name, label, sans, theme };
   });

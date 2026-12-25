@@ -46,7 +46,7 @@ Terms are in the [glossary](../../glossary.md): Realm, Outpost, Crest, Pin, Bord
 
 - A Realm's Crest is picked from a gallery of the owner's own heraldic Crests, searchable by name, with Shuffle. Each Crest keeps its own colors, whatever the theme. There is no Crest builder, and no Crest Browser artwork.
 - A Realm has its own theme and its own Look (light, dark, or following the system).
-- The theme is picked by pressing its preview in one gallery of ready-made themes: **One**, **Iskios**, **Black & white**, **Catppuccin**, **Rosé Pine**, **Flexoki** and **Tokyo Night**, told apart at a glance, and three more in the directions of Crest Browser's Midnight, Ocean and Linen (**Deep Night**, **Tide** and **Parchment**), colors only; the owner keeps all three, and will sort the themes after the next release from use (CHG-0990). There is no Custom theme and no hue, intensity or contrast control; a Realm that had a Custom theme shows its base theme.
+- The theme is picked by pressing its preview in one gallery of ready-made themes: **One**, **Iskios**, **Black & white**, **Catppuccin**, **Rosé Pine**, **Flexoki** and **Tokyo Night**, told apart at a glance, and three more in the directions of Crest Browser's Midnight, Ocean and Linen (**Deep Night**, **Tide** and **Parchment**), colors only; the owner keeps all three, and will sort the themes after the next release from use (CHG-0990). There is no Custom theme and no hue, intensity or contrast control; a Realm that had a Custom theme shows its base theme. Update, 2026-12-25 (CHG-1065): **Outlore** stands first in the gallery, the only theme with its own typeface.
 - State colors (running, waiting, failed) never take the tint.
 - The Islands and Flat layouts and their settings stay a setting of the device, not of the Realm.
 - Choosing a theme shows at once.
@@ -170,7 +170,7 @@ Human acceptance (the owner's, on a real window and a real phone): the sidebar a
 - Several themes per Realm, and per-Realm budgets.
 - Free splits and saved layouts (removed, 2026-12-03).
 - Custom themes and a Crest builder, for now.
-- Themes that differ in style and not only in color (such as a sketchboard look): wanted later ([backlog](../../backlog.md)).
+- Themes that differ in style and not only in color (such as a sketchboard look): wanted later ([backlog](../../backlog.md)). Outlore's own typeface (CHG-1065) is a first, narrow difference.
 - The design of this revision is in the [blueprint](blueprint.md) and its [tasks](tasks/); tasks 01, 02, 03, 14 and 15 are approved (CHG-0954), and so are the rest of batch 1, tasks 04 to 13, 16 and 60 to 63 (CHG-0957); the other tasks of batches 2 to 5 were approved and built (CHG-0977, CHG-0979, CHG-0981, CHG-0986), and task 59 closes the revision (CHG-1019).
 
 ## Folding and notches

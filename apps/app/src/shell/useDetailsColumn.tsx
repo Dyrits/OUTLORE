@@ -1,7 +1,7 @@
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { CompanionPanel } from "../editors/companionPicker";
-import { makeThemedStyles } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import type { RightPanel } from "../foundation/useRightPanel";
 import { EdgeResizer } from "./edgeResizer";
 import { isQuestTabOpen, panelAfterQuestIcon } from "./questTab";
@@ -134,7 +134,7 @@ export function useDetailsColumn(input: {
 const useLocalStyles = makeThemedStyles((colors) => ({
   chroniclerMark: { color: colors.accentText },
   hidden: { display: "none" },
-  noCompanion: { color: colors.textMuted, padding: 16 },
+  noCompanion: { color: colors.textMuted, fontSize: fontSizes.base, padding: 16 },
   // The quest panel under the tabs, in the column's own flow so the tabs stay in view.
   questTab: { flex: 1 },
   // Underline tabs, as over a pane (CHG-1064).

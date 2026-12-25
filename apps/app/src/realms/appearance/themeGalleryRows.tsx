@@ -22,7 +22,7 @@ export function ThemeGalleryRows({
     <View style={fixed.rows}>
       <Text style={styles.body}>Theme</Text>
       <View style={fixed.gallery}>
-        {themePreviewsOf(theme, look, previewTheme).map(({ colors, isChosen, label, theme: choice }) => (
+        {themePreviewsOf(theme, look, previewTheme).map(({ colors, isChosen, label, sans, theme: choice }) => (
           <Pressable
             accessibilityLabel={label}
             accessibilityRole="button"
@@ -34,7 +34,7 @@ export function ThemeGalleryRows({
           >
             <View style={[local.preview, { backgroundColor: colors.page }]}>
               <View style={[local.card, { backgroundColor: colors.surface }]}>
-                <Text style={[local.sample, { color: colors.text }]}>Aa</Text>
+                <Text style={[local.sample, { color: colors.text, fontFamily: sans }]}>Aa</Text>
                 <View style={[local.accent, { backgroundColor: colors.accent }]} />
               </View>
             </View>
@@ -65,7 +65,7 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii })
   name: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.sm, textAlign: "center" },
   // The edge keeps a preview apart from the card it lies on when their backgrounds are close.
   preview: { ...outlineOf(colors, outlineWidth), ...roundOf(radii), padding: 8, width: 96 },
-  sample: { fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "600" },
+  sample: { fontSize: fontSizes.lg, fontWeight: "600" },
 }));
 
 const fixed = StyleSheet.create({

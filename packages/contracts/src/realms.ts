@@ -22,6 +22,7 @@ export type RealmCrest = typeof RealmCrest.Type;
 
 /** The ready-made themes, in the gallery's order, each with a Light and a Dark look (CHG-0868, CHG-0954). */
 export const ClassicThemeName = Schema.Literals([
+  "Outlore",
   "One",
   "Iskios",
   "BlackAndWhite",

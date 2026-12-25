@@ -1,5 +1,13 @@
 # Work in progress
 
+## The Outlore theme (0.4.3-Experimental) · 2026-12-25 · Built and tested; seen on the fake harness, not on a device
+
+CHG-1065 on `iterate/redesign-look`, on top of CHG-1064: a new theme with its own typeface, first in the gallery ([proof](verification/2026-12-25-redesign-look.md)).
+For the owner:
+
+1. Choose Outlore in the Workshop, in Light and in Dark, and say what is off.
+2. Say whether new Realms, and perhaps existing ones, should start in it.
+
 ## The interface redesign starts (0.4.3-Experimental) · 2026-12-25 · Built and tested; seen on the fake harness, not on a real app
 
 CHG-1064 on `iterate/redesign-foundations`: state shapes, rounder corners, replies without cards, underline tabs ([proof](verification/2026-12-25-redesign-foundations.md), [plan](art-direction/2026-12-25-interface-redesign.md)).
