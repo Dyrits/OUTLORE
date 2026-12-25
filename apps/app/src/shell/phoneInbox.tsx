@@ -10,8 +10,11 @@ import { Button } from "../ui/button";
 import { Choice } from "../ui/pickers";
 import { InboxRowView } from "./inboxRowView";
 import {
+  emptyInboxLines,
   type InboxFilter,
   type InboxOpeners,
+  inboxFilterLabels,
+  inboxFilters,
   inboxOutpostNameOf,
   inboxRowKeyOf,
   inboxSectionsShownOf,
@@ -19,15 +22,6 @@ import {
 } from "./inboxRules";
 import { PhoneGroup, PhoneHeading, PhoneHeadingButton, PhoneScreen } from "./phoneList";
 import { realmUnreachableNoteOf } from "./realmSidebar";
-
-const filterLabels: Record<InboxFilter, string> = { all: "All", needs: "Needs you", unread: "Unread" };
-const filters: ReadonlyArray<InboxFilter> = ["all", "needs", "unread"];
-
-const emptyLines: Record<InboxFilter, string> = {
-  all: "Nothing needs you.",
-  needs: "Nothing needs you.",
-  unread: "Nothing is unread.",
-};
 
 /** The Inbox tab's filter, kept by the screen so Back from a quest finds the list as it was. */
 export type InboxFilterMemory = MutableRefObject<InboxFilter>;
@@ -64,12 +58,12 @@ export function PhoneInbox({
       <View style={{ alignSelf: "flex-start" }}>
         <Choice
           accessibilityLabel="Show"
-          label={(option) => filterLabels[option]}
+          label={(option) => inboxFilterLabels[option]}
           onChange={(next) => {
             memory.current = next;
             setFilter(next);
           }}
-          options={filters}
+          options={inboxFilters}
           value={filter}
         />
       </View>
@@ -82,12 +76,13 @@ export function PhoneInbox({
         </View>
       )}
       {data === null && error === null && <Text style={styles.muted}>Loading Inbox…</Text>}
-      {data !== null && sections.length === 0 && <Text style={styles.muted}>{emptyLines[filter]}</Text>}
+      {data !== null && sections.length === 0 && <Text style={styles.muted}>{emptyInboxLines[filter]}</Text>}
       {sections.map((section) => (
         <PhoneGroup key={section.kind} label={section.title}>
           {section.rows.map((row) => (
             // The group draws the hairlines, so each row is drawn as a first one.
             <InboxRowView
+              isCompact
               isFirst
               key={inboxRowKeyOf(row)}
               now={now}

@@ -1,5 +1,5 @@
 import { fontSizes, makeThemedStyles } from "../../foundation/theme";
-import { handCursor } from "../../ui/pointer";
+import { handCursor, noFocusRing } from "../../ui/pointer";
 
 /** Reactive styles for the Quick open modal and narrow phone sheet. */
 export const useQuickOpenStyles = makeThemedStyles((colors, { fonts, radii }) => ({
@@ -14,17 +14,20 @@ export const useQuickOpenStyles = makeThemedStyles((colors, { fonts, radii }) =>
     paddingHorizontal: 14,
     paddingVertical: 6,
   },
-  footer: { borderColor: colors.border, borderTopWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
-  footerHint: { color: colors.textDim, fontFamily: fonts.sans, fontSize: fontSizes.xs },
   input: {
     color: colors.text,
     flex: 1,
     fontFamily: fonts.sans,
-    fontSize: fontSizes.base,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    fontSize: fontSizes.lg,
+    minWidth: 0,
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    // A field's caret shows where the focus is; a ring around part of the palette's bar adds nothing to it.
+    ...noFocusRing,
   },
-  list: { flexGrow: 0, maxHeight: 420 },
+  listDesktop: { flexGrow: 0, maxHeight: 440 },
+  listNarrow: { flex: 1 },
+  markSlot: { alignItems: "center", justifyContent: "center", width: 16 },
   overlay: { zIndex: 40 },
   overlayDesktop: { alignItems: "center", justifyContent: "flex-start", paddingHorizontal: 16, paddingTop: 72 },
   overlayNarrow: { backgroundColor: colors.canvas },
@@ -53,20 +56,32 @@ export const useQuickOpenStyles = makeThemedStyles((colors, { fonts, radii }) =>
   },
   rowActive: { backgroundColor: colors.accentSoft },
   rowPressed: { backgroundColor: colors.controlActive },
-  rowSubtitle: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  rowText: { flex: 1, gap: 2, minWidth: 0 },
-  rowTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "500" },
-  rowTitleActive: { color: colors.accentText, fontWeight: "600" },
-  searchBar: { alignItems: "center", borderBottomWidth: 1, borderColor: colors.border, flexDirection: "row" },
+  rowSubtitle: {
+    color: colors.textMuted,
+    flexShrink: 1000,
+    fontFamily: fonts.sans,
+    fontSize: fontSizes.sm,
+    minWidth: 0,
+  },
+  rowText: { alignItems: "baseline", flex: 1, flexDirection: "row", gap: 8, minWidth: 0 },
+  rowTitle: { color: colors.text, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "500" },
+  // Without a keyboard the rows are tapped, so each is as tall as a finger needs.
+  rowTouch: { minHeight: 44 },
+  searchBar: {
+    alignItems: "center",
+    borderBottomWidth: 1,
+    borderColor: colors.border,
+    flexDirection: "row",
+    paddingLeft: 16,
+  },
   section: { paddingVertical: 6 },
   sectionLabel: {
     color: colors.textDim,
     fontFamily: fonts.sans,
-    fontSize: fontSizes.xs,
+    fontSize: fontSizes.sm,
     fontWeight: "600",
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     paddingVertical: 4,
-    textTransform: "uppercase",
   },
   shortcut: { color: colors.textMuted, fontFamily: fonts.mono, fontSize: fontSizes.sm },
 }));

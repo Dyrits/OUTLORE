@@ -1,12 +1,14 @@
 import { type ElementRef, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTheme } from "../../foundation/theme";
+import { SettingsIcon } from "../../ui/settingsIcons";
 import { quickOpenActions } from "./quickOpenActions";
 import { clampQuickOpenIndex, indexOnHoverOf } from "./quickOpenKeys";
 import { QuickOpenRow } from "./quickOpenRow";
 import {
   emptyResultsTextOf,
   groupQuickOpenEntries,
+  keptIndexOf,
   type QuickOpenEntry,
   type QuickOpenErrandItem,
   type QuickOpenInput,
@@ -83,6 +85,17 @@ export function QuickOpenModal({
   const indexById = useMemo(() => new Map(entries.map((entry, index) => [entry.id, index] as const)), [entries]);
   const boundedIndex = clampQuickOpenIndex(activeIndex, entries.length);
 
+  // A quest that starts needing the owner while the field is empty must not slide the highlight to another row.
+  const shownRef = useRef({ entries, isUnasked: query === "" && !isChoosingOutpost });
+  if (shownRef.current.entries !== entries) {
+    const isUnasked = query === "" && !isChoosingOutpost;
+    if (isUnasked && shownRef.current.isUnasked) {
+      const kept = keptIndexOf(shownRef.current.entries, entries, boundedIndex);
+      if (kept !== boundedIndex) setActiveIndex(kept);
+    }
+    shownRef.current = { entries, isUnasked };
+  }
+
   // The window's own query goes with it, and so does the one the parent mirrors, or reopening searches the stale text.
   useEffect(() => {
     if (!isVisible) {
@@ -144,6 +157,7 @@ export function QuickOpenModal({
         style={[local.panel, isNarrow ? local.panelNarrow : local.panelDesktop]}
       >
         <View style={local.searchBar}>
+          <SettingsIcon name="search" size={16} tint={colors.textMuted} />
           <TextInput
             accessibilityLabel="Search quests, errands, Outposts, Realms, and actions"
             onChangeText={(nextQuery) => {
@@ -155,7 +169,9 @@ export function QuickOpenModal({
             placeholder={
               isChoosingOutpost
                 ? "Choose the Outpost for the new quest…"
-                : "Search quests, errands, Outposts, Realms, or actions…"
+                : isNarrow
+                  ? "Search quests or actions"
+                  : "Search quests, errands, Outposts, Realms or actions"
             }
             placeholderTextColor={colors.placeholder}
             ref={searchInput}
@@ -173,7 +189,7 @@ export function QuickOpenModal({
             {failure}
           </Text>
         )}
-        <ScrollView keyboardShouldPersistTaps="handled" style={local.list}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={isNarrow ? local.listNarrow : local.listDesktop}>
           <View ref={results}>
             {groups.length === 0 ? (
               <Text style={local.empty}>{emptyResultsTextOf(input)}</Text>
@@ -188,6 +204,7 @@ export function QuickOpenModal({
                       <QuickOpenRow
                         entry={entry}
                         isActive={isActive}
+                        isKeyed={!isNarrow}
                         key={entry.id}
                         onActiveInstance={(instance) => {
                           activeRow.current = instance;
@@ -209,11 +226,6 @@ export function QuickOpenModal({
             )}
           </View>
         </ScrollView>
-        {!isNarrow && (
-          <View style={local.footer}>
-            <Text style={local.footerHint}>{`Enter to open · Esc to close`}</Text>
-          </View>
-        )}
       </View>
     </View>
   );

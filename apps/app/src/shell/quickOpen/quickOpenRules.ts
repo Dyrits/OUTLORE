@@ -6,6 +6,7 @@ import {
   type QuickOpenOtherHostRealm,
   type QuickOpenOutpostItem,
   type QuickOpenQuestItem,
+  type QuickOpenQuestSection,
   type QuickOpenSection,
   quickOpenSectionLabels,
 } from "./quickOpenEntries";
@@ -42,7 +43,7 @@ const matchesQuery = (text: string | null, needle: string): boolean => text?.toL
 
 const questEntryOf = (
   quest: QuickOpenQuestItem,
-  section: "recent" | "current" | "otherRealms",
+  section: QuickOpenQuestSection,
   isCurrentRealm: boolean,
 ): QuickOpenEntry => ({
   _tag: "Quest",
@@ -96,25 +97,36 @@ const outpostEntriesOf = (input: QuickOpenInput, needle: string): QuickOpenEntry
       title: outpost.name,
     }));
 
+/** How many of the quests that need the owner the empty field lists, so the actions stay in view. */
+const needsLimit = 5;
+
+/** What an empty field offers: the quests that need the owner, then the recent ones not among them, then the actions. */
+const startEntriesOf = (input: QuickOpenInput, actions: readonly QuickOpenActionDefinition[]): QuickOpenEntry[] => {
+  const needs = input.quests
+    .filter(
+      (quest) => quest.realmId === input.currentRealmId && (quest.state === "Attention" || quest.state === "Failed"),
+    )
+    .slice(0, needsLimit);
+  const questById = new Map(input.quests.map((quest) => [quest.id, quest] as const));
+  const seenIds = new Set(needs.map((quest) => quest.id));
+  const recentEntries: QuickOpenEntry[] = [];
+  for (const recentId of input.recentQuestIds) {
+    if (seenIds.has(recentId)) continue;
+    seenIds.add(recentId);
+    const quest = questById.get(recentId);
+    if (quest !== undefined) {
+      recentEntries.push(questEntryOf(quest, "recent", quest.realmId === input.currentRealmId));
+    }
+  }
+  return [...needs.map((quest) => questEntryOf(quest, "needs", true)), ...recentEntries, ...actions.map(actionEntryOf)];
+};
+
 /** Ranks Quick open entries for the current query across recent quests, current Realm, other Realms, other hosts, and actions. */
 export function rankQuickOpen(input: QuickOpenInput): readonly QuickOpenEntry[] {
   const actions = input.actions ?? quickOpenActions;
   const needle = input.query.trim().toLowerCase();
   if (input.isChoosingOutpost === true) return outpostEntriesOf(input, needle);
-  if (needle.length === 0) {
-    const questById = new Map(input.quests.map((quest) => [quest.id, quest] as const));
-    const seenIds = new Set<string>();
-    const recentEntries: QuickOpenEntry[] = [];
-    for (const recentId of input.recentQuestIds) {
-      if (seenIds.has(recentId)) continue;
-      seenIds.add(recentId);
-      const quest = questById.get(recentId);
-      if (quest !== undefined) {
-        recentEntries.push(questEntryOf(quest, "recent", quest.realmId === input.currentRealmId));
-      }
-    }
-    return [...recentEntries, ...actions.map(actionEntryOf)];
-  }
+  if (needle.length === 0) return startEntriesOf(input, actions);
 
   const currentQuests: QuickOpenEntry[] = [];
   const otherRealmQuests: QuickOpenEntry[] = [];
@@ -193,4 +205,16 @@ export function groupQuickOpenEntries(entries: readonly QuickOpenEntry[]): reado
     }
   }
   return groups;
+}
+
+/**
+ * Where the highlight goes when the empty field's list changes under it, as a quest starting to need the owner does: it
+ * stays on the row it was on. A highlight left on the first row, on no quest, stays at the top, so a list that was still
+ * loading does not leave it on an action.
+ */
+export function keptIndexOf(shown: readonly QuickOpenEntry[], next: readonly QuickOpenEntry[], index: number): number {
+  const highlighted = shown[index];
+  if (highlighted === undefined || (index === 0 && highlighted._tag !== "Quest")) return index;
+  const found = next.findIndex((entry) => entry.id === highlighted.id);
+  return found === -1 ? index : found;
 }

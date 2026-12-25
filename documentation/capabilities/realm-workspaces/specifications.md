@@ -58,7 +58,7 @@ From top to bottom:
 
 1. The Realm's name and its host.
 2. **Search**, a row that opens Quick open (⌘K). Update, 2026-12-25 (CHG-1067): it was a search field.
-3. The **Inbox**, with how many items wait: what needs the owner across the Realm's Outposts (approvals, questions, budget holds, failures, a missing folder, off-topic suggestions, paused exchanges between agents, unread messages), each row opening the exact quest. It lists what needs the owner under **Needs you** and unread messages under **Unread**, and its header counts both (the owner included this on 2026-12-16). It replaces the Chronicle on desktop and web; the Chronicle's history moves under the Archive button. The phone's Inbox tab lists the same (CHG-1070).
+3. The **Inbox**, with how many items wait: what needs the owner across the Realm's Outposts (approvals, questions, budget holds, failures, a missing folder, off-topic suggestions, paused exchanges between agents, unread messages), each row opening the exact quest. It lists what needs the owner under **Needs you** and unread messages under **Unread** (the owner included this on 2026-12-16), filtered by **All**, **Needs you** or **Unread** (CHG-1071: the filters take the place of the header's counts). A row shows the mark of why it is there, its title, one line of what it asks or says (for a hold, why it waits), its Outpost and how long ago (the phone leaves the Outpost out); the button that leaves the preview for the row's own place says **Open quest**, **Open errand**, **Open Outpost** or **Open Borderlands**. It replaces the Chronicle on desktop and web; the Chronicle's history moves under the Archive button. The phone's Inbox tab lists the same (CHG-1070).
 4. **Lore**, **Reserves** and **Archive**, each a row with its icon and name, filled while its page shows (CHG-1067).
 5. The **Outposts** heading, with a switch between two views, **Tree** and **Status**. "The Outposts view" below is the one the switch now names Tree.
 6. Usage: the budget meters when limits are set, and the providers' marks with their status dots, whose limits show on hover, as in 0.2.15-Pre-Alpha.
@@ -74,12 +74,12 @@ From top to bottom:
 ### Quick open
 
 - **Quick open** is a window centered over the panes, like a browser's new tab, opened by the Search row, by ⌘K and by ⌘T.
-- Its field searches the quests, errands and Outposts of the current Realm by name; with an empty field it lists the recently opened quests, then the actions.
-- Each row shows the item's Outpost and state; Enter opens the item, or switches to it when it is already open.
+- Its field searches the quests, errands and Outposts of the current Realm by name; with an empty field it lists up to five quests of the Realm that need the owner (waiting or failed) under **Needs you**, then the recently opened ones, then the actions (CHG-1071).
+- Each row shows the item's state mark, title and Outpost; Enter opens the item, or switches to it when it is already open.
 - Quests of the host's other Realms come after the current Realm's, each with its Realm's Crest, and opening one switches Realm.
 - The Realms of other hosts are listed by name only, from their cards, and opening one switches host; their quests are not searched: the light link to another paired host only says which of its Realms need the owner.
 - The actions are New quest, New quest in an Outpost (which turns the list into the Realm's Outpost chooser), Open the Inbox, Open the Archive, Open Lore and Open the Workshop, each with its shortcut.
-- On the phone, Quick open is a full-screen sheet opened by the search button of the Inbox tab.
+- On the phone, Quick open is a full-screen sheet opened by the search button of the Inbox tab. A narrow window names no shortcut beside its rows, and its rows are as tall as a finger needs (CHG-1071).
 
 ### Panes and Pins
 
