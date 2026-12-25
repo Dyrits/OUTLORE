@@ -61,6 +61,18 @@ git checkout <this commit> && bun install
 node node_modules/vitest/vitest.mjs run apps/app/test
 # mutations, in a scratch worktree with its own bun install
 python3 documentation/verification/2026-12-25-redesign-new-quest/mutations.py <worktree>
-# live checks, with the app running as in documentation/readme/recording on port 9377
+# live checks: build apps/desktop, start the Expo web server on 8123, and start Electron with OUTLORE_HARNESS=fake (the
+# echo harness) and --remote-debugging-port=9377, holding an Outpost "storefront" with a quest "Release 2.4" whose
+# first message is "Prepare the 2.4 release". The recording's demo harness patch is not needed, and no longer applies.
+# This setup was not rerun: the checks were run with the patch's hunks re-applied by hand.
 python3 documentation/verification/2026-12-25-redesign-new-quest/live-checks.py
 ```
+
+## After the pull request's review
+
+Two tiers holding the same stack now choose one card, cards are keyed by tier, a New quest refusal that arrives after
+the owner pinned or reordered an Outpost says nothing, and `mutations.py` exits 1 on a missed or skipped mutation. Checked
+by `newQuestRules.test.ts` and `useStartQuest.test.ts`, whose two new cases fail without the fixes, the mutations,
+and the app tests (321 files, 2435 tests); the live checks were not
+rerun.
+

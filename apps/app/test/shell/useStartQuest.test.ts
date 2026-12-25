@@ -94,6 +94,34 @@ describe("reporting a start the host refuses", () => {
     expect(mounted.viewOf().extra.failure).toBeNull();
   });
 
+  it("says nothing of a start refused after the owner moved past it, unless they asked again", async () => {
+    const host = await connectFakeHost("studio", [makeRealm({ id: "iskios", name: "Iskios" })], {
+      shouldDeferRefusal: true,
+      shouldRejectStart: true,
+    });
+    const mounted = await mountRealmWindow({ client: host.client, hostId: "studio" }, () =>
+      useStartQuest(host.client, null, () => {}),
+    );
+    cleanups.push(mounted.unmount, () => host.client.close());
+    let released = 0;
+    const release = () =>
+      mounted.perform(() => {
+        for (const refusal of host.deferredStarts.slice(released)) refusal();
+        released = host.deferredStarts.length;
+      });
+
+    await mounted.perform((view) => void view.extra.start());
+    await mounted.perform((view) => view.extra.dismissFailure());
+    await release();
+    expect(mounted.viewOf().extra.failure).toBeNull();
+
+    await mounted.perform((view) => void view.extra.start());
+    await mounted.perform((view) => view.extra.dismissFailure());
+    await mounted.perform((view) => void view.extra.start());
+    await release();
+    expect(mounted.viewOf().extra.failure).toContain("No room for a quest");
+  });
+
   it("says nothing once another Realm is in view", async () => {
     const host = await connectFakeHost(
       "studio",

@@ -99,7 +99,7 @@ export function NewQuestChoices({
               accessibilityRole="radio"
               accessibilityState={{ checked: card.isChosen }}
               aria-checked={card.isChosen}
-              key={card.name}
+              key={card.key}
               onPress={() => onChoose(card)}
               style={(state) => [
                 local.tier,
