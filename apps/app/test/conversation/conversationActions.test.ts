@@ -6,7 +6,7 @@ import { ForwardChoiceCard } from "../../src/conversation/forwardChoiceCard";
 import { ListedErrand } from "../../src/conversation/paneThread";
 import { QueuedMessageRow } from "../../src/conversation/queuedMessageRow";
 import { QueuedMessageTray } from "../../src/conversation/queuedMessageTray";
-import { ChatterNotices, DeleteThreadAction, QuestAnswersMenuButton } from "../../src/conversation/threadActions";
+import { ChatterNotices, DeleteThreadAction } from "../../src/conversation/threadActions";
 import { RestoreErrand } from "../../src/conversation/threadPanel";
 import { connectHeldHost } from "../fixtures/heldHost";
 import { buttonOf, fieldOf, mount, shows } from "../fixtures/mountedScreen";
@@ -87,17 +87,6 @@ describe("acting in a conversation", () => {
     expect(host.sent()).toEqual(["ResolveChatter"]);
     await host.refuseAll();
     expect(shows(page, "Not now.")).toBe(true);
-  });
-
-  it("flips a quest's answers once, and closes the menu once the host accepts", async () => {
-    const host = await connectHeldHost();
-    const mission = { id: missionId, ritual: null, state: "Resting" };
-    const page = await mount(createElement(QuestAnswersMenuButton, { client: host.client, mission: mission as never }));
-    press(buttonOf(page, "Quest options"));
-    pressAgain(rowOf(page, "Send answers to the Outpost"));
-    expect(host.sent()).toEqual(["SetQuestAnswers"]);
-    await host.confirmAll();
-    expect(shows(page, "✓ Send answers to the Outpost")).toBe(false);
   });
 
   it("deletes a subtree once, and still says so when its button has gone by then", async () => {

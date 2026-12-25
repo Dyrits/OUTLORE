@@ -48,7 +48,7 @@ export function ThreadPane({
   onNewErrand,
   onShowParent,
 }: {
-  /** Starts an errand of the quest: an icon among the header's actions, before the separator. */
+  /** Starts an errand of the quest, from the header's menu. */
   onNewErrand?: () => void;
   /** In a pane: the title shows the parent's tab (a quest's Quests tab, an errand's Errands tab) rather than a menu. */
   onShowParent?: () => void;

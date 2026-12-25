@@ -84,6 +84,8 @@ Quests with errands show their fold chevron even when collapsed and the pointer 
 - The in-feed reply line is a compact one-line bar under the anchor message showing the state dot, reply count (`1 reply`, `N replies`, or `Opening…`), title, waiting or attention indicator, and last activity time; pressing it opens the quest or errand in the next pane. Update, 2026-12-25 (CHG-1064): the state dot here and on a folded pane is the state's [mark](../mission-tracking/specifications.md#mission-state).
 - Each quest in the **Quests** tab and each errand in the **Errands** tab keeps the fuller **block** that quotes a sample of the last exchange: the owner's latest message ("You") and the companion's latest reply ("Companion"), each cut to 160 characters (CHG-0571).
 
+A wide pane's header (CHG-1073) shows the thread's title, then its state as a mark and a word, then **Done** as a button with its word, tinted once done, and **⋯**: Archive or Delete, New quest where the pane offers it, and **Send answers to the Outpost**. The narrow top bar's menu holds the same entries, with New errand where it applies. A quest's title needs no drawing before it, beside its state; an errand and a Ritual keep the drawing that says which they are. An Outpost's header shows its folder after its name.
+
 The Errands tab starts with a **New errand** block which opens the existing errand composer in the next pane.
 The Quests tab starts with a **New quest** block which creates and opens an empty quest in the current realm or in the Borderlands.
 
@@ -95,7 +97,7 @@ A quest nobody has written in yet (CHG-1072) opens its pane on **What should thi
 - The message box asks **Describe the goal**. With a sidebar it sits between the question and the cards; on a narrow window it stays at the foot, under both.
 - The first message replaces all of this with the conversation.
 
-Quest and errand cards in these tabs use the conversation header archive box and **Mark as done** checkbox. Pressing a checked box reopens that quest or errand. An empty quest shows the trash icon in the list and in its header because the archive action deletes it. Quest cards keep the existing confirmation when ending a quest stops running threads. The action buttons operate independently of the card’s **Open** action.
+Quest and errand cards in these tabs use an archive box and a **Mark as done** checkbox. Pressing a checked box reopens that quest or errand. An empty quest shows the trash icon in the list, and its header's menu says **Delete**, because the archive action deletes it. Quest cards keep the existing confirmation when ending a quest stops running threads. The action buttons operate independently of the card’s **Open** action.
 
 The blocks appear whether or not the lists already have entries.
 

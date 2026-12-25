@@ -12,7 +12,7 @@ import { useChannelListing } from "../realms";
 import { newRitualButtonTargetOf } from "../rituals/newRitualButton";
 import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
 import { ArchiveButton } from "../ui/archiveButton";
-import { DoneButton } from "../ui/questHeaderButtons";
+import { DoneButton } from "../ui/doneButton";
 import { latestFirstOf } from "./questRecency";
 import { useStartQuest } from "./useStartQuest";
 

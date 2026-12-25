@@ -1,9 +1,8 @@
-import type { MissionDetail, ThreadId, ThreadState } from "@outlore/contracts";
+import type { ThreadId, ThreadState } from "@outlore/contracts";
 import type { StyleProp, ViewStyle } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { ArchiveButton } from "../ui/archiveButton";
-import { DoneButton } from "../ui/questHeaderButtons";
-import { hasErrandActions } from "./errandHeaderRules";
+import { DoneButton } from "../ui/doneButton";
 
 /** Marks an errand done, or takes the mark back where it already is. */
 export const toggleDoneOf = (client: ServiceClient, threadId: ThreadId, state: ThreadState) =>
@@ -13,34 +12,7 @@ export const toggleDoneOf = (client: ServiceClient, threadId: ThreadId, state: T
 export const archiveErrandOf = (client: ServiceClient, threadId: ThreadId, isEmpty: boolean, onDeleted?: () => void) =>
   client.request({ _tag: "ArchiveThread", threadId }).then(() => (isEmpty ? onDeleted?.() : undefined));
 
-/** Shows the active errand's own archive and completion controls using the quest header icons. */
-export function ErrandHeaderActions({
-  act,
-  client,
-  detail,
-  onSelect,
-}: {
-  act: (request: Promise<unknown>) => Promise<void>;
-  client: ServiceClient;
-  detail: MissionDetail;
-  onSelect: (threadId: ThreadId) => void;
-}) {
-  if (!hasErrandActions(detail)) return null;
-  const { thread } = detail;
-  const isEmpty = detail.threads.find((candidate) => candidate.id === thread.id)?.isEmpty === true;
-  return (
-    <ErrandEndingButtons
-      act={(work) => void act(work())}
-      client={client}
-      isEmpty={isEmpty}
-      // A deleted errand leaves its pane for the conversation it hung from.
-      onDeleted={() => thread.parentId !== null && onSelect(thread.parentId)}
-      state={thread.state}
-      threadId={thread.id}
-    />
-  );
-}
-
+/** An errand's Mark as done checkbox and archive button, as the lists and cards of errands draw them. */
 export function ErrandEndingButtons({
   act,
   client,
