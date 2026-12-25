@@ -19,6 +19,7 @@
 | C7 | The web export and the Android project carry the five faces | diff | proven for the files; not run on a device or packaged app |
 | C8 | The font's licence ships with the web and desktop builds | diff | proven |
 | C9 | The look itself | owner's request | awaiting human judgment |
+| C10 | The terminal's error line reads on its panel in every theme | CodeRabbit | proven by measure; no terminal error was produced on screen |
 
 ## Evidence
 
@@ -27,14 +28,14 @@
 ### C1 to C4: the gallery and the typeface
 
 - **Check:** live, then every screen.
-- **Result:** `PASS C1 ['Outlore', 'One', 'Flexoki']`, `PASS C4 ['"Schibsted Grotesk"', 'system-ui']`, `PASS C3 {'-apple-system': 9, 'system-ui': 119}`, `PASS C2 {'"Schibsted Grotesk"': 128}`, `PASS C2b ['400', '400', '500', '600', '700']`. Every screen: `PASS C2 ... 30 screens` (Outpost and Quest tabs, search, Inbox, the New Realm and New Outpost dialogs, ten Workshop sections, four phone screens). C3 is checked against one classic theme, One.
+- **Result:** `PASS C1 ['Outlore', 'One', 'Flexoki']`, `PASS C4 ['"Schibsted Grotesk"', 'system-ui']`, `PASS C3 {'-apple-system': 9, 'system-ui': 119}`, `PASS C2 {'"Schibsted Grotesk"': 128}`, `PASS C2b ['400 italic', '400 normal', '500 normal', '600 normal', '700 normal']`. Every screen: `PASS C2 ... 30 screens` (Outpost and Quest tabs, search, Inbox, the New Realm and New Outpost dialogs, ten Workshop sections, four phone screens). C3 is checked against one classic theme, One.
 - **Shown able to fail:**
   - Starting code: `FAIL C1 ['One', 'Flexoki']`, then the script stops because there is no Outlore to choose.
   - `themeContext.tsx` with `const isShared = true`: `FAIL C2` (9 reply lines in the system face).
   - `themeContext.tsx` with `isShared = false` and every theme filled with Schibsted Grotesk: `FAIL C3`.
   - The size fixes undone (the eight files that give a text style its `fontSize`): every screen prints `FAIL C2` with `Studio (this computer)` in the New Realm dialog. The other places fixed (an empty quest column, a quest list error, the terminal's exit line, a connector's secret field, the menu tick) are not reached by the demo data; they were found by reading the source.
   - `themeGalleryRows.tsx` without `fontFamily: sans` on the sample: `FAIL C4 ['-apple-system', '-apple-system']`.
-  - `index.ts` without `registerWebFonts()`: `FAIL C2b []`.
+  - `index.ts` without `registerWebFonts()`: `FAIL C2b []` (the font rules are never added). After the review, C2b asks for all five faces: with the italic face's rule removed it prints `FAIL C2b` and lists the four others. `fonts-in-export.ts`, given a folder with a trailing slash, printed `MISSING` for every face before it normalized the path.
 - **Reproduced:** yes, see Reproduction.
 
 ### C5: no Realm changes theme
@@ -70,6 +71,13 @@ The Android app has no notices file: there, only the notice inside each font fil
 ### C9: the look
 
 Screenshots: [a quest, light](2026-12-25-redesign-look/quest-light.jpg), [dark](2026-12-25-redesign-look/quest-dark.jpg), [the gallery](2026-12-25-redesign-look/gallery.jpg), [a phone width](2026-12-25-redesign-look/phone.jpg). The layout is still the old one: later batches change it.
+
+### C10: the terminal's error line
+
+- **Check:** `bun documentation/verification/2026-12-25-redesign-look/terminal-contrast.ts`.
+- **Result:** `dangerText` on `accentSoft` is between 4.58:1 and 7.28:1 over the eleven themes, both looks.
+- **Shown able to fail:** the color used before, `marker`, measures 1.00:1 to 1.24:1.
+- **Reproduced:** by the author only; added after the reproduction.
 
 ## Reproduction
 
@@ -107,4 +115,4 @@ bun documentation/verification/2026-12-25-redesign-look/fonts-in-export.ts <dir>
 
 ## New files
 
-`live-checks.py`, `every-screen.py`, `screens.py`, `fonts-in-export.ts` and the four screenshots beside them; `test/foundation/typeface.test.ts`, `test/foundation/webFontRules.test.ts` and `test/scripts/webFonts.test.ts` in `apps/app`.
+`live-checks.py`, `every-screen.py`, `screens.py`, `fonts-in-export.ts`, `terminal-contrast.ts` and the four screenshots beside them; `test/foundation/typeface.test.ts`, `test/foundation/webFontRules.test.ts` and `test/scripts/webFonts.test.ts` in `apps/app`.

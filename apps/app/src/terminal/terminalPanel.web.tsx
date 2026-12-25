@@ -82,6 +82,6 @@ export function TerminalPanel({
 }
 
 const useLocalStyles = makeThemedStyles((colors) => ({
-  error: { color: colors.marker, fontSize: fontSizes.base },
+  error: { color: colors.dangerText, fontSize: fontSizes.base },
   exit: { color: colors.textSecondary, fontSize: fontSizes.base },
 }));

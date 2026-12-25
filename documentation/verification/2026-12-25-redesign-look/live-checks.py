@@ -34,8 +34,12 @@ quest(); classic = pg.evaluate(FAMILIES)
 check("C3 a classic theme keeps the system typeface", '"Schibsted Grotesk"' not in classic, classic)
 workshop(); choose("Outlore"); quest(); own = pg.evaluate(FAMILIES)
 check("C2 every text of Outlore is in its typeface", list(own) == ['"Schibsted Grotesk"'], own)
-loaded = pg.evaluate("() => [...document.fonts].filter(f => f.family.includes('Schibsted') && f.status === 'loaded').map(f => f.weight)")
-check("C2b its faces load from the app", {"400", "600", "700"} <= set(loaded), loaded)
+# Ask for all five faces: a face is otherwise fetched only once a screen draws it, so a missing one could go unseen.
+FACES = ["400 normal", "400 italic", "500 normal", "600 normal", "700 normal"]
+loaded = pg.evaluate("""async (faces) => { await Promise.all(faces.map((face) => { const [weight, style] = face.split(' ');
+  return document.fonts.load(`${style} ${weight} 14px "Schibsted Grotesk"`); }));
+  return [...document.fonts].filter(f => f.family.includes('Schibsted') && f.status === 'loaded').map(f => f.weight + ' ' + f.style); }""", FACES)
+check("C2b its five faces load from the app", set(FACES) <= set(loaded), sorted(set(loaded)))
 pg.screenshot(path="/tmp/look-end.png")
 cdp.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-color-scheme", "value": "dark"}]}); pg.wait_for_timeout(1500)
 pg.screenshot(path="/tmp/look-end-dark.png")
