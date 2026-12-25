@@ -49,7 +49,7 @@ def c1():
         found = button(name)
         boxes[name] = found.first.bounding_box() if found.count() else None
     placed = None not in boxes.values() and boxes["Back"]["x"] + boxes["Back"]["width"] <= title["x"] and \
-        title["x"] + title["width"] <= boxes["Mark as done"]["x"]
+        title["x"] + title["width"] <= min(boxes["Mark as done"]["x"], boxes["Quest options"]["x"])
     subtitle = pg.get_by_text(re.compile(r"^\w+ in storefront$")).locator("visible=true").count()
     crowd = sum(button(name).count() for name in ["Open the menu", "Archive quest", "New quest", "New errand", "Show quest panel"])
     check("C1 the quest's bar is Back, the title with its state, Mark as done and a menu, none over the title",

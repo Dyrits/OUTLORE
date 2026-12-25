@@ -16,7 +16,7 @@ export function BottomSheet({ children, onClose, title }: { children: ReactNode;
   const local = useLocalStyles();
   const { height } = useWindowDimensions();
   return (
-    <Modal animationType="slide" onRequestClose={onClose} transparent visible>
+    <Modal accessibilityLabel={title} animationType="slide" onRequestClose={onClose} transparent visible>
       <View style={local.layer}>
         <Pressable
           accessibilityLabel="Close the sheet"
