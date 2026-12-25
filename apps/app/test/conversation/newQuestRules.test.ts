@@ -56,6 +56,15 @@ describe("tierCardsOf", () => {
     expect(tierCardsOf(settings, null).some((card) => card.isChosen)).toBe(false);
   });
 
+  it("marks only the first of two tiers that hold the same stack, and keys each by its tier", () => {
+    const stack = tier("claude-sonnet-5-5");
+    const twins = tierCardsOf({ ...settings, tiers: { Balanced: stack, Heavy: null, Light: stack } }, stack);
+    expect(twins.map((card) => [card.key, card.isChosen])).toEqual([
+      ["Light", true],
+      ["Balanced", false],
+    ]);
+  });
+
   it("does not mark a tier when the quest's effort differs from it", () => {
     const current = { ...tier("claude-sonnet-5-5"), effort: "high" as const };
     expect(tierCardsOf(settings, current).some((card) => card.isChosen)).toBe(false);

@@ -24,7 +24,7 @@ mutations = [
     ("a Ritual gets the screen", rules, "  !isRitual &&\n", "", rules_test),
     ("a terminal stays hidden", rules, "  !isTerminalOpen &&\n", "", rules_test),
     ("a queued message keeps the screen", rules, "  messageCount === 0 &&\n", "", rules_test),
-    ("a tier marked while unread", rules, "current !== null && isSameStack", "current === null || isSameStack", rules_test),
+    ("a tier marked while unread", rules, "isChosen: preset === chosen,", "isChosen: current === null || preset === chosen,", rules_test),
     ("unread backups read as none", rules, "backups === null\n    ? null", "backups === undefined\n    ? null", rules_test),
     ("empty quests listed", rules, "!mission.isEmpty && ", "", rules_test),
     ("other Outposts listed", rules, "mission.workspaceId === outpostId && ", "", rules_test),
@@ -47,15 +47,19 @@ mutations = [
 if subprocess.run(node + rules_test + slots_test + start_test + sidebar_test, cwd=root, capture_output=True).returncode != 0:
     sys.exit("the tests fail before any mutation")
 
+missed = 0
 for name, path, old, new, paths in mutations:
     file = os.path.join(root, path)
     original = open(file).read()
     if original.count(old) != 1:
         print("SKIPPED", name, "- the text to break is not there once")
+        missed += 1
         continue
     open(file, "w").write(original.replace(old, new))
     try:
         result = subprocess.run(node + paths, cwd=root, capture_output=True, timeout=300)
         print("CAUGHT" if result.returncode != 0 else "MISSED", name)
+        missed += result.returncode == 0
     finally:
         open(file, "w").write(original)
+sys.exit(1 if missed else 0)
