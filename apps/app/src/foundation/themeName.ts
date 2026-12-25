@@ -9,6 +9,7 @@ export type Theme =
   | "iskios"
   | "mono"
   | "one"
+  | "outlore"
   | "parchment"
   | "rose-pine"
   | "tide"

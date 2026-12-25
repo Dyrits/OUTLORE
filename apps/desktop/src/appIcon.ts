@@ -8,6 +8,7 @@ export const iconFiles = {
   iskios: "icon.png",
   mono: "icon.png",
   one: "icon.png",
+  outlore: "icon.png",
   parchment: "icon.png",
   "rose-pine": "icon.png",
   tide: "icon.png",

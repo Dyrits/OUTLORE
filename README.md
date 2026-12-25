@@ -187,7 +187,7 @@ Their keys stay in the Vault, encrypted and hidden from the harnesses' sandboxes
 
 ### Look and devices
 
-- Give each Realm a theme by pressing its preview (One, Iskios, Black & white, Catppuccin, Rosé Pine, Flexoki, Tokyo Night, Deep Night, Tide, or Parchment), each in a dark and a light look with instant in-place recoloring and readable contrast, plus the Islands or Flat layout with its canvas, gap, radius, and lift.
+- Give each Realm a theme by pressing its preview (Outlore, One, Iskios, Black & white, Catppuccin, Rosé Pine, Flexoki, Tokyo Night, Deep Night, Tide, or Parchment), each in a dark and a light look with instant in-place recoloring and readable contrast, plus the Islands or Flat layout with its canvas, gap, radius, and lift.
 - Pair another desktop app, a web browser, or the Android app with a host over the default relay or your own Cloudflare relay; paired desktop, web, and Android devices upgrade automatically to a direct WebRTC peer channel when reachable.
 - Let threads inspect and operate a paired Android device through six `phone_*` tools when phone control is enabled on the phone.
 - Keep the installed app up to date from the Workshop.
