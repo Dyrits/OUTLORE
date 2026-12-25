@@ -1,53 +1,17 @@
-import type { Answer, Choice, Question } from "@outlore/contracts";
+import type { Choice, Question } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useOwnerAction } from "../foundation/useOwnerAction";
+import { AnswerButton } from "./answerButton";
+import { ApprovalCard } from "./approvalCard";
 import { choiceActions } from "./choiceCard";
-import { answersOf, type ChoiceDraft, emptyDraft, pickOption, pickOther, typeOther } from "./questionAnswers";
-import { questionOriginOf } from "./questionOrigin";
+import { OriginLink } from "./originLink";
+import { type ChoiceDraft, emptyDraft, pickOption, pickOther, typeOther } from "./questionAnswers";
 
 // The history line is drawn in its own file; it is re-exported so the conversation keeps importing it from here.
 export { QuestionLine } from "./questionLine";
-
-/** The lines that say which quest and errand a question comes from; pressing them opens it. */
-function OriginLink({ onPress, question }: { onPress: () => void; question: Question }) {
-  const styles = useStyles();
-  return (
-    <Pressable onPress={onPress}>
-      {questionOriginOf(question).map((line) => (
-        <Text key={line.key} numberOfLines={1} style={styles.link}>
-          {line.title}
-        </Text>
-      ))}
-    </Pressable>
-  );
-}
-
-function AnswerButton({
-  isDisabled = false,
-  label,
-  onPress,
-  isPrimary = false,
-}: {
-  isDisabled?: boolean;
-  label: string;
-  onPress: () => void;
-  isPrimary?: boolean;
-}) {
-  const styles = useStyles();
-  return (
-    <Pressable
-      accessibilityState={{ disabled: isDisabled }}
-      disabled={isDisabled}
-      onPress={onPress}
-      style={[styles.answer, isPrimary && styles.answerPrimary, isDisabled && { opacity: 0.4 }]}
-    >
-      <Text style={[styles.answerText, isPrimary && styles.answerTextPrimary]}>{label}</Text>
-    </Pressable>
-  );
-}
 
 /** One choice of a choice question: its options to pick, and a field to type an answer of the owner's own. */
 function ChoiceInput({
@@ -168,7 +132,7 @@ export function QuestionCard({
   onOpenMission?: () => void;
 }) {
   return question.choices === null ? (
-    <ActionCard client={client} isDisabled={isDisabled} onOpenMission={onOpenMission} question={question} />
+    <ApprovalCard client={client} isDisabled={isDisabled} onOpenMission={onOpenMission} question={question} />
   ) : (
     <ChoiceCard
       choices={question.choices}
@@ -177,64 +141,5 @@ export function QuestionCard({
       onOpenMission={onOpenMission}
       question={question}
     />
-  );
-}
-
-/** An open approval question with its buttons, separating the quest's quoted summary from the exact command. */
-function ActionCard({
-  client,
-  isDisabled = false,
-  question,
-  onOpenMission,
-}: {
-  client: ServiceClient;
-  isDisabled?: boolean;
-  question: Question;
-  onOpenMission?: () => void;
-}) {
-  const styles = useStyles();
-  const [denial, setDenial] = useState("");
-  const { error, run } = useOwnerAction();
-  const send = (answer: Answer, message: string | null = null) =>
-    void run(() => client.request({ _tag: "AnswerQuestion", answer, message, questionId: question.id }));
-  const canAlwaysAllow = answersOf(question).includes("AlwaysAllow");
-  return (
-    <View style={styles.question}>
-      {onOpenMission !== void 0 && <OriginLink onPress={onOpenMission} question={question} />}
-      <Text style={styles.muted}>The quest says</Text>
-      <Text style={styles.questionText}>“{question.summary}”</Text>
-      {question.details !== "" && (
-        <View style={styles.details}>
-          <Text style={styles.muted}>Exactly</Text>
-          <Text style={styles.code}>{question.details}</Text>
-          {question.permission !== null && (
-            <Text style={styles.muted}>
-              Always allow saves: {question.permission}
-              {question.pattern === null ? "" : ` (${question.pattern})`}
-            </Text>
-          )}
-        </View>
-      )}
-      <View style={styles.chips}>
-        <AnswerButton isDisabled={isDisabled} isPrimary label="Allow" onPress={() => send("Allow")} />
-        {canAlwaysAllow && (
-          <AnswerButton isDisabled={isDisabled} label="Always allow" onPress={() => send("AlwaysAllow")} />
-        )}
-        <AnswerButton
-          isDisabled={isDisabled}
-          label="Deny"
-          onPress={() => send("Deny", denial.trim() === "" ? null : denial)}
-        />
-      </View>
-      {canAlwaysAllow && question.reach != null && <Text style={styles.muted}>{question.reach}</Text>}
-      <TextInput
-        editable={!isDisabled}
-        onChangeText={setDenial}
-        placeholder="Optional, with Deny: why, or what to do instead"
-        style={styles.input}
-        value={denial}
-      />
-      {error !== null && <Text style={styles.error}>{error}</Text>}
-    </View>
   );
 }
