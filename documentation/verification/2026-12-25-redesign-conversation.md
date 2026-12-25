@@ -42,6 +42,13 @@ C4 does not fail on the starting code for an overlap, since its pickers stood un
 - **Shown able to fail:** with actions skipped in `stepLabels.ts`, one test fails with `expected 'changed 1 file' to be 'read 1 file, changed 4 files'`.
 - **Limit:** the demo data has no action that asked about a file, so no screen showed one.
 
+### After the review on the pull request
+
+- **Claims:** a long path named cut by its call and whole by its action counts once; a file named from the workspace and whole counts once; a command whose reason reads "Read a file" is not counted as a file.
+- **Check:** `node node_modules/vitest/vitest.mjs run apps/app/test/conversation/stepLabels.test.ts` (10 tests) and the service's `test/work/activities.test.ts` under Electron's Node (5 tests): all pass.
+- **Shown able to fail:** with the fixes taken out and the new tests kept, the three new tests fail.
+- **Reproduced:** by the author only.
+
 ## Reproduction
 
 A fresh-context agent reran the live checks and the unit test from this file.
