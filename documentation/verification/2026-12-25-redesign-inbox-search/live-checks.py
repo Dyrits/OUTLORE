@@ -192,9 +192,10 @@ def a7():
     page.wait_for_timeout(1500)
     text = palette().inner_text()
     expect("Ctrl" not in text and "↵" not in text, f"keys are named: {text!r}")
-    heights = [button.bounding_box()["height"] for button in palette().get_by_role("button").all()]
-    rows = [height for height in heights if height > 30]
-    expect(min(rows) >= 44, f"row heights {heights}")
+    # Every button of the sheet is a result row but the one that closes it.
+    buttons = palette().get_by_role("button").all()
+    rows = [button.bounding_box()["height"] for button in buttons if button.inner_text().strip() != "Close"]
+    expect(len(rows) == len(buttons) - 1 and min(rows) >= 44, f"row heights {rows}")
     box = palette().bounding_box()
     expect(box["width"] == 400 and box["height"] == 860, f"the sheet does not fill the screen: {box}")
     last = palette().get_by_label("Open the Workshop").bounding_box()

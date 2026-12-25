@@ -86,11 +86,14 @@ export function QuickOpenModal({
   const boundedIndex = clampQuickOpenIndex(activeIndex, entries.length);
 
   // A quest that starts needing the owner while the field is empty must not slide the highlight to another row.
-  const shownRef = useRef({ entries, isUnasked: query === "" && !isChoosingOutpost });
+  // Empty as the ranker reads it: blanks ask for nothing.
+  const isUnasked = query.trim() === "" && !isChoosingOutpost;
+  const shownRef = useRef({ entries, isUnasked });
   if (shownRef.current.entries !== entries) {
-    const isUnasked = query === "" && !isChoosingOutpost;
     if (isUnasked && shownRef.current.isUnasked) {
-      const kept = keptIndexOf(shownRef.current.entries, entries, boundedIndex);
+      // The highlighted row is read within the list it was drawn in, which may have been the longer one.
+      const highlighted = clampQuickOpenIndex(activeIndex, shownRef.current.entries.length);
+      const kept = clampQuickOpenIndex(keptIndexOf(shownRef.current.entries, entries, highlighted), entries.length);
       if (kept !== boundedIndex) setActiveIndex(kept);
     }
     shownRef.current = { entries, isUnasked };
@@ -190,39 +193,42 @@ export function QuickOpenModal({
           </Text>
         )}
         <ScrollView keyboardShouldPersistTaps="handled" style={isNarrow ? local.listNarrow : local.listDesktop}>
-          <View ref={results}>
+          {/* One list under one parent: a quest that changes section keeps its row, and the focus the row holds. */}
+          <View ref={results} style={local.results}>
             {groups.length === 0 ? (
               <Text style={local.empty}>{emptyResultsTextOf(input)}</Text>
             ) : (
-              groups.map((group) => (
-                <View key={group.section} style={local.section}>
-                  <Text style={local.sectionLabel}>{group.label}</Text>
-                  {group.entries.map((entry) => {
-                    const rowIndex = indexById.get(entry.id) ?? 0;
-                    const isActive = rowIndex === boundedIndex;
-                    return (
-                      <QuickOpenRow
-                        entry={entry}
-                        isActive={isActive}
-                        isKeyed={!isNarrow}
-                        key={entry.id}
-                        onActiveInstance={(instance) => {
-                          activeRow.current = instance;
-                        }}
-                        onFocus={() => setActiveIndex(rowIndex)}
-                        onHoverIn={() => {
-                          const focused = typeof document === "undefined" ? null : document.activeElement;
-                          setActiveIndex((current) =>
-                            indexOnHoverOf({ current, focused, hovered: rowIndex, list: results.current }),
-                          );
-                        }}
-                        onPress={() => onSelect(entry)}
-                        platform={platform}
-                      />
-                    );
-                  })}
-                </View>
-              ))
+              groups.flatMap((group, groupIndex) => [
+                <Text
+                  key={`section:${group.section}`}
+                  style={[local.sectionLabel, groupIndex > 0 && local.nextSection]}
+                >
+                  {group.label}
+                </Text>,
+                ...group.entries.map((entry) => {
+                  const rowIndex = indexById.get(entry.id) ?? 0;
+                  return (
+                    <QuickOpenRow
+                      entry={entry}
+                      isActive={rowIndex === boundedIndex}
+                      isKeyed={!isNarrow}
+                      key={entry.id}
+                      onActiveInstance={(instance) => {
+                        activeRow.current = instance;
+                      }}
+                      onFocus={() => setActiveIndex(rowIndex)}
+                      onHoverIn={() => {
+                        const focused = typeof document === "undefined" ? null : document.activeElement;
+                        setActiveIndex((current) =>
+                          indexOnHoverOf({ current, focused, hovered: rowIndex, list: results.current }),
+                        );
+                      }}
+                      onPress={() => onSelect(entry)}
+                      platform={platform}
+                    />
+                  );
+                }),
+              ])
             )}
           </View>
         </ScrollView>

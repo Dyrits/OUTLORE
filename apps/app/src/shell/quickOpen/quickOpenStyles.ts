@@ -28,6 +28,7 @@ export const useQuickOpenStyles = makeThemedStyles((colors, { fonts, radii }) =>
   listDesktop: { flexGrow: 0, maxHeight: 440 },
   listNarrow: { flex: 1 },
   markSlot: { alignItems: "center", justifyContent: "center", width: 16 },
+  nextSection: { marginTop: 12 },
   overlay: { zIndex: 40 },
   overlayDesktop: { alignItems: "center", justifyContent: "flex-start", paddingHorizontal: 16, paddingTop: 72 },
   overlayNarrow: { backgroundColor: colors.canvas },
@@ -44,6 +45,7 @@ export const useQuickOpenStyles = makeThemedStyles((colors, { fonts, radii }) =>
     paddingVertical: 2,
   },
   realmTagText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
+  results: { paddingVertical: 6 },
   row: {
     alignItems: "center",
     borderRadius: radii.md,
@@ -74,7 +76,6 @@ export const useQuickOpenStyles = makeThemedStyles((colors, { fonts, radii }) =>
     flexDirection: "row",
     paddingLeft: 16,
   },
-  section: { paddingVertical: 6 },
   sectionLabel: {
     color: colors.textDim,
     fontFamily: fonts.sans,
