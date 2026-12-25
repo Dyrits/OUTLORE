@@ -34,7 +34,7 @@ Terms are in the [glossary](../../glossary.md): Realm, Outpost, Crest, Pin, Bord
 
 ### Switching Realm
 
-- The Crests of every known host's Realms are in a row in the bar fixed at the bottom of the sidebar, between Lore's button and the Archive and New Realm buttons. Search is the field at the top of the sidebar; it opens Quick open.
+- The Crests of every known host's Realms are in a row in the bar fixed at the bottom of the sidebar, between the Workshop button and New Realm. Search is the first row of the sidebar; it opens Quick open (CHG-1067: the bar held Lore's and the Archive's buttons, and Search was a field).
 - Choosing a Crest of the connected host changes the sidebar content, the theme and the Look at once, with no reload and without losing what is open in the other Realms.
 - Choosing a Crest of another host switches to that host: open work is closed and the host's link opens.
 - On desktop and web the app keeps a light connection to every paired host, and each Crest carries a dot when its Realm needs the owner; what the window shows is still the selected host's alone. Unread messages alone do not light the dot, and the link to another host closes once the window has been hidden for ten minutes, reopening when it shows (CHG-0954). The phone app keeps no such connection: its Crests carry the dot for the Realms of the computer it is connected to (CHG-0990).
@@ -57,21 +57,23 @@ Terms are in the [glossary](../../glossary.md): Realm, Outpost, Crest, Pin, Bord
 From top to bottom:
 
 1. The Realm's name and its host.
-2. The search field, which opens Quick open (⌘K).
+2. **Search**, a row that opens Quick open (⌘K). Update, 2026-12-25 (CHG-1067): it was a search field.
 3. The **Inbox**, with how many items wait: what needs the owner across the Realm's Outposts (approvals, questions, budget holds, failures, a missing folder, off-topic suggestions, paused exchanges between agents, unread messages), each row opening the exact quest. It lists what needs the owner under **Needs you** and unread messages under **Unread**, and its header counts both (the owner included this on 2026-12-16). It replaces the Chronicle on desktop and web; the Chronicle's history moves under the Archive button. The phone keeps the Chronicle.
-4. A switch between two views, **Outposts** and **Status**.
-5. Usage: the budget meters when limits are set, and the providers' marks with their status dots, whose limits show on hover, as in 0.2.15-Pre-Alpha.
-6. The bar, with the usage marks above it centered and with no rule of their own: the Workshop and Lore, each a button with an icon of its own (the gear, the gem), the Crests (to switch Realm), a button that opens the Archive and history, and New Realm. The sidebar toggle is not in the bar: while a docked sidebar is shown it is the round handle on the sidebar's edge, and otherwise the top bar holds its button (the owner, 2026-12-16).
+4. **Lore**, **Reserves** and **Archive**, each a row with its icon and name, filled while its page shows (CHG-1067).
+5. The **Outposts** heading, with a switch between two views, **Tree** and **Status**. "The Outposts view" below is the one the switch now names Tree.
+6. Usage: the budget meters when limits are set, and the providers' marks with their status dots, whose limits show on hover, as in 0.2.15-Pre-Alpha.
+7. The bar: the Workshop, a button with its icon and name, the Crests (to switch Realm), and New Realm. The sidebar toggle is not in the bar: while a docked sidebar is shown it is the round handle on the sidebar's edge, and otherwise the top bar holds its button (the owner, 2026-12-16). Update, 2026-12-25 (CHG-1067): Lore and the Archive moved from the bar to the rows above.
 
 - The **Outposts** view lists every Outpost of the Realm, pinned Outposts first, each with its colored status dot, and holds a way to make a new Outpost. As in 0.2.15-Pre-Alpha, each Outpost has an arrow that unfolds its quests and errands underneath, folded by default; pressing the name opens the Outpost, and a quest can be dragged onto another Outpost. Update, 2026-12-25 (CHG-1064): this dot, and a notch's, is the state's [mark](../mission-tracking/specifications.md#mission-state).
 - The **Borderlands** stands apart below that list, under a dividing line. It is the Realm's permanent place for quests of no Outpost, opens and behaves as an Outpost does, and cannot be removed, renamed, pinned or moved.
+- A quest's row in the tree ends with how long ago it last moved, or "needs you" while it waits on the owner, and a dashed trail ties the quests' marks to their Outpost (CHG-1067).
 - Pressing an Outpost opens it as it was last left on this device: a quest that was open is still open.
 - The **Status** view groups the Realm's quests and errands under the status names of [mission-tracking](../mission-tracking/specifications.md#mission-state). The owner can show or hide any status, Fulfilled and Archived included; a row there has no status dot. At first every status shows except Archived, Fulfilled is folded, and a group with nothing in it is not listed.
-- Lore has its own button on the bar, as the Workshop and the Archive do; no menu stands behind the Workshop button (the owner, 2026-12-15).
+- Lore has its own row, as Reserves and the Archive do; no menu stands behind the Workshop button (the owner, 2026-12-15).
 
 ### Quick open
 
-- **Quick open** is a window centered over the panes, like a browser's new tab, opened by the search field, by ⌘K and by ⌘T.
+- **Quick open** is a window centered over the panes, like a browser's new tab, opened by the Search row, by ⌘K and by ⌘T.
 - Its field searches the quests, errands and Outposts of the current Realm by name; with an empty field it lists the recently opened quests, then the actions.
 - Each row shows the item's Outpost and state; Enter opens the item, or switches to it when it is already open.
 - Quests of the host's other Realms come after the current Realm's, each with its Realm's Crest, and opening one switches Realm.

@@ -14,9 +14,10 @@ export function InboxRow({ count, isSelected = false, onPress }: InboxRowProps) 
   const { colors } = useTheme();
   return (
     <SidebarEntry
+      isAnnouncedSelected={isSelected}
       isSelected={isSelected}
       label={count > 0 ? `Inbox, ${count} waiting` : "Inbox"}
-      mark={<SettingsIcon name="scroll" size={14} tint={colors.textSecondary} />}
+      mark={<SettingsIcon name="inbox" size={15} tint={colors.textSecondary} />}
       onPress={onPress}
       shape="line"
       title="Inbox"
