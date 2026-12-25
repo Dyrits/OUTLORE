@@ -1,6 +1,6 @@
 import type { MissionDetail, ThreadId, ThreadSummary } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
-import { errandsChipOf, questSubtitleOf } from "../../src/conversation/questHeadingRules";
+import { errandsChipOf, isTightHeader, questSubtitleOf } from "../../src/conversation/questHeadingRules";
 
 // What a narrow window's heading says under the title, and on the errands chip (CHG-1069).
 
@@ -65,5 +65,11 @@ describe("the errands chip", () => {
 
   it("stays, without a count, where only archived errands are left", () => {
     expect(errandsChipOf([thread("top", null), thread("old", "top", { isArchived: true })])).toBe("Errands");
+  });
+});
+
+describe("a wide window's narrow column", () => {
+  it("shows the state and Done as their marks, and keeps the words until it is measured", () => {
+    expect([null, 519, 520].map(isTightHeader)).toEqual([false, true, false]);
   });
 });

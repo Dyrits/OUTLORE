@@ -14,7 +14,8 @@ import { sendAnswersSwitchOf } from "./questAnswerRules";
 
 /**
  * The actions of a thread's heading: Mark as done, and a menu with everything else the thread offers, so the title
- * keeps the room. A wide window's Done carries its word; a narrow window's targets are a finger's size. A quest and an
+ * keeps the room. A wide window's Done carries its word unless its column is tight; a narrow window's targets are a
+ * finger's size. A quest and an
  * errand each get their own words; a thread with nothing to offer shows nothing. The answers switch reports its own
  * failure in a sheet: the menu is closed by then, and a setting left on would go on posting the quest's replies to its
  * Outpost.
@@ -28,8 +29,11 @@ export function QuestActions({
   onNewQuest,
   onSelect,
   isWide = false,
+  isTight = false,
 }: {
   isWide?: boolean;
+  /** A wide window's narrow column: Done is its checkbox alone. */
+  isTight?: boolean;
   act: (promise: Promise<unknown>) => Promise<void>;
   client: ServiceClient;
   detail: MissionDetail;
@@ -71,10 +75,11 @@ export function QuestActions({
     <>
       {isDone !== null && (
         <DoneButton
+          hasWords={isWide && !isTight}
           isDisabled={isOwnQuest && (ending.isBusy || ending.pending !== null)}
           isDone={isDone}
           onPress={markDone}
-          {...(isWide ? { hasWords: true } : { style: mobileIconTarget })}
+          style={isWide ? (isTight ? tightTarget : undefined) : mobileIconTarget}
         />
       )}
       {menu.length > 0 && (
@@ -99,3 +104,5 @@ export function QuestActions({
     </>
   );
 }
+
+const tightTarget = { alignItems: "center", height: 28, justifyContent: "center", width: 28 } as const;

@@ -2,7 +2,8 @@ import type { MissionDetail, ThreadSummary } from "@outlore/contracts";
 import { countedOf } from "../foundation/labels";
 import { stateLabels } from "../foundation/theme";
 
-// What a quest's heading says on a narrow window: a line under the title, and the chip of its errands.
+// What a quest's heading says where room is short: a narrow window's line under the title and errands chip, and a
+// narrow column's header.
 
 /** The state a thread's heading shows: its quest's on the quest's own thread, and an errand's as its parent sees it. */
 export const shownStateOf = ({ mission, thread, threads }: MissionDetail) =>
@@ -32,3 +33,9 @@ export const errandsChipOf = (threads: ReadonlyArray<ThreadSummary>): string | n
   const open = errands.filter((thread) => thread.isArchived !== true).length;
   return open === 0 ? "Errands" : countedOf(open, "errand");
 };
+
+/**
+ * Whether a wide window's column is too narrow to name the state and to write Done beside the title, so that each shows
+ * as its mark alone. A column not measured yet keeps the words.
+ */
+export const isTightHeader = (width: number | null): boolean => width !== null && width < 520;
