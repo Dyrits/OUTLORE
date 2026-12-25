@@ -1,7 +1,11 @@
 import type { MissionDetail, ThreadId } from "@outlore/contracts";
+import { Text } from "react-native";
 import type { ServiceClient } from "../foundation/client";
+import { useStyles } from "../foundation/styles";
 import type { useEnding } from "../foundation/useEnding";
+import { useOwnerAction } from "../foundation/useOwnerAction";
 import { ActionMenu } from "../ui/actionMenu";
+import { BottomSheet } from "../ui/bottomSheet";
 import { DoneButton } from "../ui/questHeaderButtons";
 import { archiveErrandOf, toggleDoneOf } from "./errandHeaderActions";
 import { mobileIconTarget } from "./mobileHeader";
@@ -11,6 +15,8 @@ import { sendAnswersSwitchOf } from "./questAnswerRules";
 /**
  * The actions of a narrow window's heading: Mark as done, and a menu with everything else the thread offers, so the
  * title keeps the room. A quest and an errand each get their own words; a thread with nothing to offer shows nothing.
+ * The answers switch reports its own failure in a sheet: the menu is closed by then, and a setting left on would go on
+ * posting the quest's replies to its Outpost.
  */
 export function PhoneQuestActions({
   act,
@@ -31,6 +37,8 @@ export function PhoneQuestActions({
   onSelect: (threadId: ThreadId) => void;
 }) {
   const { mission, thread, threads } = detail;
+  const styles = useStyles();
+  const answers = useOwnerAction();
   const { isDone, isOwnQuest, menu } = questActionsOf(detail, {
     canStartErrand: onNewErrand !== undefined,
     canStartQuest: onNewQuest !== undefined,
@@ -39,7 +47,7 @@ export function PhoneQuestActions({
   const run: Record<QuestMenuEntry["id"], () => void> = {
     answers: () => {
       const isOn = !sendAnswersSwitchOf(mission).isOn;
-      void act(client.request({ _tag: "SetQuestAnswers", isOn, missionId: mission.id }));
+      void answers.run(() => client.request({ _tag: "SetQuestAnswers", isOn, missionId: mission.id }));
     },
     endErrand: () => {
       const isEmpty = threads.find((each) => each.id === thread.id)?.isEmpty === true;
@@ -77,6 +85,13 @@ export function PhoneQuestActions({
           buttonStyle={mobileIconTarget}
           width={260}
         />
+      )}
+      {answers.error !== null && (
+        <BottomSheet onClose={answers.clearError} title="Send answers to the Outpost">
+          <Text accessibilityRole="alert" style={styles.error}>
+            {answers.error}
+          </Text>
+        </BottomSheet>
       )}
     </>
   );
