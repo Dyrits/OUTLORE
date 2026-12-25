@@ -26,7 +26,10 @@ export function ThreadPaneComposer({
   isReadOnlyErrand = false,
   onSelect,
   canTakeTurns,
+  placeholder,
 }: {
+  /** Replaces the conversation's own words in the empty box, as a new quest's does. */
+  placeholder?: string;
   accessory: ReactNode;
   client: ServiceClient;
   conversation: ReturnType<typeof useThreadConversation>;
@@ -123,7 +126,7 @@ export function ThreadPaneComposer({
             setIncludeFullContext(false);
           }
         }}
-        placeholder={conversation.placeholder}
+        placeholder={placeholder ?? conversation.placeholder}
       />
       {parentLabel !== null && (
         <SendToParentControl
