@@ -6,8 +6,14 @@ import { archiveParentOf, resumablePlaces } from "./navigation";
 import type { Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
 
-/** Where a quest opened in a narrow window returns to on Back: the channel or the Chronicle it was opened from. */
-export type QuestOrigin = "channel" | "chronicle";
+/**
+ * Where a quest opened in a narrow window returns to on Back: the channel it was opened from, the Inbox or the
+ * Chronicle it took the place of ("chronicle"), the phone's list of quests, or the Archive.
+ */
+export type QuestOrigin = "archive" | "channel" | "chronicle" | "quests";
+
+/** The page each origin but the channel returns to; a quest with no origin returns to the Inbox. */
+const originPlaces = { archive: "Archived", chronicle: "Inbox", quests: "Quests" } as const;
 
 /**
  * What the window asked of the channel's place (realm-workspaces, task 07): a fresh one each time the owner presses an
@@ -40,8 +46,6 @@ export type Location = {
   /** The narrow window's New errand starter covering the open quest (CHG-0773). */
   isErrandStarterOpen: boolean;
   isChroniclerBudgetOpen: boolean;
-  /** The narrow window's side menu (the hosts, Lore, Archive, Reserves, Settings) over the content. */
-  isMenuOpen: boolean;
   /** Where the owner was when the Workshop was opened from its icon; pressing the icon again goes back there. */
   workshopReturn: Location | null;
   /** What the window last asked of the channel's place, cleared by any other navigation (task 07). */
@@ -66,7 +70,6 @@ export type NavigationEvent =
   | { type: "permissions"; isOpen: boolean }
   | { type: "section"; section: SettingsSectionId }
   | { type: "chroniclerBudget"; isOpen: boolean }
-  | { type: "menu"; isOpen: boolean }
   | { type: "restore"; location: Location };
 
 // Unlike a `quest` event it counts no new opening of the quest already open, so stepping back from an errand is not
@@ -80,7 +83,6 @@ export const initialLocation = (resumed: string | null): Location => ({
   errandOpenCount: 0,
   isChroniclerBudgetOpen: false,
   isErrandStarterOpen: false,
-  isMenuOpen: false,
   isPermissionsOpen: false,
   listedOutpost: null,
   listRequest: null,
@@ -105,7 +107,6 @@ const uncovered = (location: Location): Location => ({
   channelRequest: null,
   isChroniclerBudgetOpen: false,
   isErrandStarterOpen: false,
-  isMenuOpen: false,
   isPermissionsOpen: false,
   listRequest: null,
   page: null,
@@ -175,12 +176,13 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
       questReturn: event.origin ?? (location.openMission === event.missionId ? location.questReturn : null),
       selectedMission: null,
     };
-  if (event.type === "backFromQuest")
-    // A quest opened from the channel returns to it; one opened from the Chronicle, or from the phone's bar, returns to
-    // the Chronicle (the bar's Back goes to the outpost's channel with a `parent` event instead).
-    return location.questReturn === "channel"
-      ? { ...uncovered(location), listRequest: location.listRequest, openMission: null, openThread: null }
-      : { ...resolved(location, { place: "Chronicle", type: "place" }) };
+  if (event.type === "backFromQuest") {
+    // A quest opened from the channel returns to it, and any other to its origin's page (the phone's Back goes to the
+    // outpost's channel with a `parent` event instead).
+    if (location.questReturn === "channel")
+      return { ...uncovered(location), listRequest: location.listRequest, openMission: null, openThread: null };
+    return resolved(location, { place: originPlaces[location.questReturn ?? "chronicle"], type: "place" });
+  }
   if (event.type === "close") return { ...uncovered(location), openMission: null, openThread: null };
   // A restored location keeps its destination; what was asked of the channel before the switch is not asked again
   // (task 07).
@@ -216,8 +218,7 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
   if (event.type === "errandStarter") return { ...location, isErrandStarterOpen: event.isOpen };
   if (event.type === "permissions") return { ...location, isPermissionsOpen: event.isOpen };
   if (event.type === "section") return { ...location, settingsSection: event.section };
-  if (event.type === "chroniclerBudget") return { ...location, isChroniclerBudgetOpen: event.isOpen };
-  return { ...location, isMenuOpen: event.isOpen };
+  return { ...location, isChroniclerBudgetOpen: event.isOpen };
 };
 
 /** The panel follows the destination and page, without copying the frame's layer state. */

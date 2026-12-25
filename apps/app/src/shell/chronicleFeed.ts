@@ -60,9 +60,6 @@ export const needsAttentionOf = (items: ReadonlyArray<ChronicleItem>): ReadonlyA
 export const unreadOf = (items: ReadonlyArray<ChronicleItem>): ReadonlyArray<ChronicleItem> =>
   items.filter((item) => item.isUnread).sort((current, next) => next.at - current.at);
 
-/** What the sidebar's Chronicle badge counts: the updates the owner has not read. */
-export const unreadCountOf = (items: ReadonlyArray<ChronicleItem>): number => unreadOf(items).length;
-
 /** The updates of one conversation, in the order the feed shows them. */
 export type ChronicleConversation = {
   /** The source type and title of the conversation's first entry. */

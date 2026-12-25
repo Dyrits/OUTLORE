@@ -10,7 +10,7 @@ const isPinned = (outpost: OrderableOutpost): boolean => (outpost.pinnedAt ?? nu
 
 /**
  * Orders a Realm's Outposts: pinned first, then unpinned, keeping the host's own list order within each group
- * (a newly created Outpost sits last in the unpinned group). Used by both the wide sidebar and the phone side menu.
+ * (a newly created Outpost sits last in the unpinned group). Used by both the wide sidebar and the phone's Outposts and Quests tabs.
  */
 export const outpostOrderOf = <Item extends OrderableOutpost>(outposts: ReadonlyArray<Item>): ReadonlyArray<Item> => [
   ...outposts.filter(isPinned),

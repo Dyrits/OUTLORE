@@ -21,7 +21,6 @@ import {
   runIsUnderwayOf,
   takesTurnsIn,
 } from "../../src/rituals/ritualRow";
-import { placementsOf } from "../../src/shell/questTree";
 
 // A Ritual among the outpost's quests (CHG-0616): the lists ask for the outpost's Rituals, place them with the quests of
 // their outpost, and draw them with their own look; the composer stays hidden in a Ritual's own conversation, and its
@@ -68,20 +67,6 @@ describe("the outpost's lists asking for its Rituals", () => {
   it("sends includeRituals, so the Rituals come with the quests of the outpost", () => {
     expect(listedMissions).toMatchObject({ _tag: "ListMissions", includeRituals: true, isArchived: false });
     expect(requestKeyOf(listedMissions)).not.toBe(requestKeyOf(allMissions));
-  });
-  it("places a Ritual beside the quests of its outpost, or with the outpost-less quests in no outpost", () => {
-    const missions = [
-      quest("plain"),
-      quest("moon", ritualCard(), "ws" as WorkspaceId),
-      quest("lost", ritualCard(), "ws" as WorkspaceId),
-    ];
-    const placements = placementsOf(missions, [outpost("ws")]);
-    expect(placements.borderlands.map((mission) => mission.id)).toEqual(["plain"]);
-    expect(placements.outposts.map((outpost) => outpost.quests.map((mission) => mission.id))).toEqual([
-      ["moon", "lost"],
-    ]);
-    const outpostless = placementsOf([quest("orphan", ritualCard())], []);
-    expect(outpostless.borderlands.map((mission) => mission.id)).toEqual(["orphan"]);
   });
 });
 

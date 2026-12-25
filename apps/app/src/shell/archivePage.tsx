@@ -1,7 +1,6 @@
 import type { MissionId, OutpostArchivePreview } from "@outlore/contracts";
 import { useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
 import { agoOf } from "../foundation/formatting";
 import { useStyles } from "../foundation/styles";
@@ -45,7 +44,6 @@ export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpe
   );
   const outposts = useServiceQuery(client, tab === "Archived" ? { _tag: "ListArchivedOutposts" } : null);
   const [restoring, setRestoring] = useState<OutpostArchivePreview | null>(null);
-  const barClearance = useBarClearance();
   const shown = matchingArchivedOutpostsOf(
     (outposts.data ?? []).filter((preview) => isInRealm(preview.outpost, activeRealmId)),
     search,
@@ -54,7 +52,7 @@ export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpe
   const historyDays = useMemo(() => historyOf(chronicle.data ?? [], now), [chronicle.data, now]);
   return (
     <View style={local.page}>
-      <ScrollView contentContainerStyle={[local.content, barClearance]}>
+      <ScrollView contentContainerStyle={local.content}>
         <View accessibilityRole="tablist" style={local.tabs}>
           {(["Archived", "History"] as const).map((name) => {
             const isActive = tab === name;

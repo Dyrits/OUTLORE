@@ -137,6 +137,16 @@ describe("a quest opening on the errand its owner last opened in it", () => {
     expect(mounted.viewOf().location.openThread).toBe(ThreadId.make("errand-one"));
   });
 
+  it("shows the quest itself when an Inbox row named it, whatever errand the view kept", async () => {
+    const { mounted } = await mountViews(() =>
+      saveOutpostView(outpostPlace, viewWithErrand({ "quest-one": "errand-two" })),
+    );
+    await mounted.perform((view) =>
+      view.dispatch({ id: MissionId.make("quest-one"), origin: "chronicle", type: "quest" }),
+    );
+    expect(mounted.viewOf().location.openThread).toBeNull();
+  });
+
   it("opens on the quest itself when the view's errand is one the quest no longer lists, and drops it", async () => {
     const { mounted, openQuest, savedViewOf } = await mountViews(() =>
       saveOutpostView(outpostPlace, viewWithErrand({ "quest-one": "errand-gone" })),

@@ -34,8 +34,9 @@ export const placeOfQuest = (
 
 /**
  * Keeps the phone's single pane of the open quest in step with the device's Outpost views (realm-workspaces, task 10):
- * a quest opens on the errand its owner last opened in it on this device, the errand on show is kept for the quest as
- * it changes, and the quest itself removes it, so the next opening opens on what the owner left.
+ * a quest opens on the errand its owner last opened in it on this device, unless an Inbox row named the quest itself;
+ * the errand on show is kept for the quest as it changes, and the quest itself removes it, so the next opening opens on
+ * what the owner left.
  */
 export function usePhoneViews({
   dispatch,
@@ -52,7 +53,7 @@ export function usePhoneViews({
   questDetail: PhoneQuestDetail | null;
   realmId: string;
 }): void {
-  const { openCount, openMission, openThread } = location;
+  const { openCount, openMission, openThread, questReturn } = location;
   const detail =
     questDetail !== null && openMission !== null && questDetail.mission.id === openMission ? questDetail : null;
   // The open the restore has already acted on, so a rerender or a refetch never repeats it.
@@ -69,8 +70,8 @@ export function usePhoneViews({
     const stepped = steppedRef.current;
     if (stepped !== null && stepped.missionId === openMission && stepped.openCount === openCount) return;
     if (detail === null) return;
-    // A chosen thread (a link, Quick open) is never replaced.
-    if (openThread !== null) {
+    // A chosen thread (a link, Quick open) is never replaced, nor the quest an Inbox row named.
+    if (openThread !== null || questReturn === "chronicle") {
       steppedRef.current = { missionId: openMission, openCount };
       return;
     }
@@ -83,7 +84,7 @@ export function usePhoneViews({
     // The quest itself only stands in until the restored errand lands, so it is never recorded over it.
     recordedRef.current = `${place.outpostId}:${openMission}:${detail.mission.topThreadId}`;
     dispatch({ id: errand, missionId: openMission, type: "thread" });
-  }, [detail, dispatch, hostKey, missions, openCount, openMission, openThread, realmId]);
+  }, [detail, dispatch, hostKey, missions, openCount, openMission, openThread, questReturn, realmId]);
 
   // The errand on show is kept for the quest in its Outpost's view, and the quest itself removes it.
   useEffect(() => {

@@ -69,7 +69,7 @@ export function NarrowAppScreen({
               channel={channel}
               client={client}
               listRequest={channel.questsRequest ?? void 0}
-              onBack={() => navigation.goTo("Chronicle")}
+              onBack={() => navigation.goTo("Outposts")}
               onOpenMission={(id) => navigation.openMission(id, "channel")}
               onOpenThread={(missionId, threadId) => navigation.openThread(missionId, threadId, "channel")}
               tabMemory={channelTab}

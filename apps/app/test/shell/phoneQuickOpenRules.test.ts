@@ -70,8 +70,8 @@ const fakeHost = () => {
       hostKey: "local",
       onOpenChannel: (listing) => asked.push(`channel ${listing.id} ${listing.name}`),
       onOpenMission: (missionId) => asked.push(`quest ${missionId}`),
-      onOpenOutpostChooser: () => asked.push("outpost chooser"),
       onOpenQuestInRealm: (missionId, realmId) => asked.push(`quest ${missionId} in ${realmId}`),
+      onPickOutpost: () => asked.push("outpost chooser"),
       onPlace: (place) => asked.push(`place ${place}`),
       onStartQuest: () => asked.push("new quest"),
       switchRealm: (chosen) => asked.push(`switch ${chosen.hostId} ${chosen.id}`),
@@ -129,7 +129,7 @@ describe("choosing a Quick open entry on the phone", () => {
       "new-outpost-quest": "outpost chooser",
       "new-quest": "new quest",
       "open-archive": "place Archived",
-      "open-chronicle": "place Chronicle",
+      "open-chronicle": "place Inbox",
       "open-lore": "place Lore",
       "open-workshop": "place Settings",
     });

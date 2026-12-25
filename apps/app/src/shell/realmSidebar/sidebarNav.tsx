@@ -44,7 +44,6 @@ export function SidebarNav({
         label="Search"
         mark={markOf("search")}
         onPress={onOpenQuickOpen}
-        shape="line"
         title="Search"
         trailing={<Text style={local.shortcut}>{quickOpenShortcutLabelOf("quick-open", platform)}</Text>}
       />
@@ -55,7 +54,6 @@ export function SidebarNav({
         label="Lore"
         mark={markOf("book")}
         onPress={onOpenLore}
-        shape="line"
         title="Lore"
       />
       <SidebarEntry
@@ -64,7 +62,6 @@ export function SidebarNav({
         label="Reserves"
         mark={markOf("gauge")}
         onPress={onOpenReserves}
-        shape="line"
         title="Reserves"
       />
       <SidebarEntry
@@ -73,7 +70,6 @@ export function SidebarNav({
         label="Archive and history"
         mark={markOf("archive")}
         onPress={onOpenArchive}
-        shape="line"
         title="Archive"
       />
     </View>

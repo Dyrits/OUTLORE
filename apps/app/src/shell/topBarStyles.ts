@@ -11,7 +11,6 @@ export const useTopBarStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   crumbText: { fontFamily: fonts.sans, fontSize: fontSizes.lg },
   narrowActions: { alignItems: "center", flexDirection: "row" },
   narrowBar: { height: 52 },
-  narrowIcon: { alignItems: "center", borderRadius: radii.pill, height: 38, justifyContent: "center", width: 38 },
   narrowTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "600" },
   narrowTitleBox: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8, minWidth: 0 },
   panelIcon: {

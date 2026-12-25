@@ -1,23 +1,16 @@
-import type { RealmCrest } from "@outlore/contracts";
 import { memo, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-import { headerIconTarget } from "../conversation/mobileHeader";
-import { AttentionMark, CrestArtView } from "../crest";
 import { useFrameRoles } from "../foundation/frameRoles";
 import type { PhoneHeader } from "../foundation/shellContext";
-import { useTheme } from "../foundation/theme";
-import { HeaderSeparator, QuestPanelButton } from "../ui/questHeaderButtons";
 import { UpdateNotice } from "../updates";
 import { useEqualWidthsButton } from "./columns/equalWidthsButton";
 import { PaneButton } from "./paneStrip";
-import { PhoneIcon } from "./phoneIcons";
 import { TopBarBackButton } from "./topBarBackButton";
 import { type TopBarSidebar, TopBarSidebarButton } from "./topBarSidebarButton";
 import { useTopBarStyles } from "./topBarStyles";
 import { dragRegion, noDragRegion } from "./windowRegions";
 
-// The window's top bar: the host menu, the spending, the quest panel's icon, and the column that
-// holds the quest panel.
+// The window's top bars, wide and narrow, and the column that holds the quest panel.
 
 /** Whether the desktop window has no system title bar, so the top bar takes its place. */
 export const hasOwnTitleBar = typeof window !== "undefined" && window.outlore?.hasOwnTitleBar === true;
@@ -100,65 +93,29 @@ export const TopBar = memo(function TopBar({
 });
 
 /**
- * The narrow window's top bar (CHG-0773): the side menu's button at its start, then the name of the screen or, in a
- * conversation, the title it handed over, and at its end the actions the desktop's pane header carries (new quest or
- * errand, mark as done, archive) and the quest panel's sword. The current Realm's Crest (realm-workspaces) stands
- * beside the title, dimmed when its host cannot be reached and dotted when the Realm needs the owner (CHG-0990).
+ * The narrow window's top bar, over every screen but a tab's first one: Back at its start, then the name of the screen
+ * or, in a conversation, the title it handed over, and at its end the actions the desktop's pane header carries (new
+ * quest, mark as done, archive).
  */
 export function NarrowTopBar({
-  details,
   header,
-  isMenuOpen,
-  isRealmUnreachable = false,
   onBack,
-  onMenu,
-  realm = null,
   title,
 }: {
-  details: DetailsToggle | null;
   /** The conversation's own title and actions, which it hands over while it is on show. */
   header: PhoneHeader | null;
-  isMenuOpen: boolean;
-  /** Whether the current Realm's host cannot be reached, which dims its Crest. */
-  isRealmUnreachable?: boolean;
-  /** Goes back from a screen whose header asks for a Back button. */
+  /** Does what the phone's own Back does. */
   onBack: () => void;
-  onMenu: () => void;
-  /** The current Realm's Crest, name, and whether it needs the owner, or null while no Realm card is known. */
-  realm?: { readonly crest: RealmCrest; readonly hasAttention?: boolean; readonly name: string } | null;
   /** What the bar names where the screen has no header of its own. */
   title: string | null;
 }) {
-  const { colors } = useTheme();
   const local = useTopBarStyles();
   return (
-    <View style={[local.topBar, local.narrowBar]}>
-      {header?.hasBack !== true ? (
-        <Pressable
-          accessibilityLabel={isMenuOpen ? "Close the menu" : "Open the menu"}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: isMenuOpen }}
-          onPress={onMenu}
-          style={({ pressed }) => [local.narrowIcon, (pressed || isMenuOpen) && local.topIconActive]}
-        >
-          <PhoneIcon color={colors.onGround} name="menu" size={20} />
-        </Pressable>
-      ) : (
+    <View style={[local.topBar, local.narrowBar, hasOwnTitleBar && local.topBarTitle, hasOwnTitleBar && dragRegion]}>
+      <View style={noDragRegion}>
         <TopBarBackButton onPress={onBack} />
-      )}
+      </View>
       <View style={local.narrowTitleBox}>
-        {header?.hasBack !== true && realm !== null && (
-          <View
-            {...(realm.hasAttention === true && {
-              accessibilityLabel: `${realm.name}, needs you`,
-              accessibilityRole: "image",
-              accessible: true,
-            })}
-          >
-            <CrestArtView isDimmed={isRealmUnreachable} name={realm.name} number={realm.crest.number} size={16} />
-            {realm.hasAttention === true && <AttentionMark place="small" />}
-          </View>
-        )}
         {header !== null ? (
           header.title
         ) : (
@@ -167,17 +124,10 @@ export function NarrowTopBar({
           </Text>
         )}
       </View>
-      <UpdateNotice />
-      <View style={local.narrowActions}>
-        {header?.actions}
-        {/* A heading with a Back button has its own Details chip, so the bar adds no button for the panel. */}
-        {header?.hasBack !== true && details !== null && details.isPinned !== true && (
-          <>
-            {header !== null && <HeaderSeparator />}
-            <QuestPanelButton isOpen={details.isOpen} onPress={details.onToggle} style={headerIconTarget} />
-          </>
-        )}
+      <View style={noDragRegion}>
+        <UpdateNotice />
       </View>
+      <View style={[local.narrowActions, noDragRegion]}>{header?.actions}</View>
     </View>
   );
 }

@@ -25,7 +25,7 @@ export type PhoneQuickOpenHost = {
   readonly hostKey: string;
   readonly onOpenChannel: (listing: OutpostListing) => void;
   readonly onOpenMission: (missionId: MissionId) => void;
-  readonly onOpenOutpostChooser: () => void;
+  readonly onPickOutpost: () => void;
   readonly onOpenQuestInRealm: (missionId: MissionId, realmId: RealmId) => void;
   readonly onPlace: (place: Place) => void;
   readonly onStartQuest: () => void;
@@ -44,10 +44,10 @@ export const phoneQuickOpenRunnersOf = (host: PhoneQuickOpenHost): QuickOpenRunn
       if (card !== null) enter(card);
     });
   const actions = {
-    "new-outpost-quest": host.onOpenOutpostChooser,
+    "new-outpost-quest": host.onPickOutpost,
     "new-quest": host.onStartQuest,
     "open-archive": () => host.onPlace("Archived"),
-    "open-chronicle": () => host.onPlace("Chronicle"),
+    "open-chronicle": () => host.onPlace("Inbox"),
     "open-lore": () => host.onPlace("Lore"),
     "open-workshop": () => host.onPlace("Settings"),
   } satisfies Record<QuickOpenActionId, () => void>;

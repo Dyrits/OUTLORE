@@ -1,16 +1,20 @@
 import { type InboxRow, MessageId, MissionId, QuestionId, ThreadId, WorkspaceId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
 import {
+  type InboxFilter,
   inboxDestinationOf,
   inboxLabelOf,
+  inboxOutpostNameOf,
   inboxRowKeyOf,
   inboxSectionsOf,
+  inboxSectionsShownOf,
   inboxSubtitleOf,
   inboxSummaryOf,
   inboxTargetOf,
   inboxToneOf,
   isMailboxWidth,
   isRowConversationShown,
+  openInboxRow,
   selectedInboxRowOf,
   selectionOf,
 } from "../../src/shell/inboxRules";
@@ -212,5 +216,53 @@ describe("the Inbox as a mailbox (preview beside the list)", () => {
     expect(isMailboxWidth(1280)).toBe(true);
     expect(isMailboxWidth(900)).toBe(false);
     expect(isMailboxWidth(390)).toBe(false);
+  });
+});
+
+describe("the phone's Inbox", () => {
+  const rows = [{ kind: "Question" }, { kind: "Unread" }, { kind: "Failure" }] as const;
+  const shown = (filter: InboxFilter) =>
+    inboxSectionsShownOf(rows, filter).map((section) => [section.title, section.rows.length]);
+
+  it("shows everything, only what needs the owner, or only what is unread", () => {
+    expect(shown("all")).toEqual([
+      ["Needs you", 2],
+      ["Unread", 1],
+    ]);
+    expect(shown("needs")).toEqual([["Needs you", 2]]);
+    expect(shown("unread")).toEqual([["Unread", 1]]);
+  });
+
+  it("opens a row's quest, errand or channel, naming the channel by its Outpost", () => {
+    const opened: unknown[] = [];
+    const openers = {
+      onOpenChannel: (outpost: unknown) => opened.push(["channel", outpost]),
+      onOpenMission: (missionId: unknown) => opened.push(["quest", missionId]),
+      onOpenThread: (missionId: unknown, threadId: unknown) => opened.push(["errand", missionId, threadId]),
+    };
+    const forge = WorkspaceId.make("forge");
+    const outposts = new Map([[forge, { name: "Forge" }]]);
+    openInboxRow(rowOf({ targetKind: "Quest" }), outposts, openers);
+    openInboxRow(rowOf({ targetKind: "Errand" }), outposts, openers);
+    openInboxRow(rowOf({ outpostId: forge, targetKind: "Channel" }), outposts, openers);
+    openInboxRow(rowOf({ outpostId: null, targetKind: "Channel" }), outposts, openers);
+    const { missionId, threadId } = rowOf();
+    expect(opened).toEqual([
+      ["quest", missionId],
+      ["errand", missionId, threadId],
+      ["channel", { id: forge, name: "Forge" }],
+      ["channel", null],
+    ]);
+  });
+});
+
+describe("the Outpost an Inbox row says it comes from", () => {
+  const outpost = WorkspaceId.make("outpost");
+  const outposts = new Map([[outpost, { name: "storefront" }]]);
+
+  it("names it, or the Borderlands for a row of none", () => {
+    expect(inboxOutpostNameOf({ outpostId: outpost }, outposts)).toBe("storefront");
+    expect(inboxOutpostNameOf({ outpostId: null }, outposts)).toBe("Borderlands");
+    expect(inboxOutpostNameOf({ outpostId: WorkspaceId.make("gone") }, outposts)).toBe("Outpost");
   });
 });

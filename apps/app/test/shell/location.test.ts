@@ -55,7 +55,7 @@ describe("navigating the window", () => {
     expect(windowViewOf(back).channel?.questsRequest).toBe(channel.listRequest);
   });
 
-  it("returns from a Chronicle quest or errand to the Chronicle", () => {
+  it("returns from an Inbox or Chronicle quest or errand to the Inbox", () => {
     const chronicle = navigate(initialLocation(null), { place: "Chronicle", type: "place" });
     const opened = navigate(chronicle, { id: quest, origin: "chronicle", type: "quest" });
     expect(windowViewOf(opened).questReturn).toBe("chronicle");
@@ -64,21 +64,21 @@ describe("navigating the window", () => {
     const back = navigate(errand, { type: "backFromQuest" });
     expect(back.openMission).toBeNull();
     expect(back.openThread).toBeNull();
-    expect(back.place).toBe("Chronicle");
+    expect(back.place).toBe("Inbox");
   });
 
-  it("returns an errand the Chronicle opened itself to the Chronicle", () => {
+  it("returns an errand the Chronicle opened itself to the Inbox", () => {
     const chronicle = navigate(initialLocation(null), { place: "Chronicle", type: "place" });
     const errand = navigate(chronicle, { id: thread, missionId: quest, origin: "chronicle", type: "thread" });
     expect(windowViewOf(errand).questReturn).toBe("chronicle");
-    expect(navigate(errand, { type: "backFromQuest" }).place).toBe("Chronicle");
+    expect(navigate(errand, { type: "backFromQuest" }).place).toBe("Inbox");
   });
 
-  it("returns a quest picked from the bar to the Chronicle when no outpost is told, however the quest was reached", () => {
+  it("returns a quest with no origin to the Inbox when no outpost is told, however the quest was reached", () => {
     const channel = navigate(initialLocation(null), { listing: null, type: "channel" });
     const opened = navigate(channel, { id: quest, type: "quest" });
     const back = navigate(opened, { type: "backFromQuest" });
-    expect(back).toMatchObject({ openMission: null, openThread: null, place: "Chronicle" });
+    expect(back).toMatchObject({ openMission: null, openThread: null, place: "Inbox" });
   });
 
   it("returns a quest to its outpost's channel with a parent event, as the bar's Back does", () => {
@@ -112,12 +112,6 @@ describe("navigating the window", () => {
     });
     expect(windowViewOf(navigate(next, { id: quest, type: "quest" })).errandsRequest).toBeNull();
   });
-  it("closes the side menu when a quest opens", () => {
-    const menu = navigate(initialLocation(null), { isOpen: true, type: "menu" });
-    const next = navigate(menu, { id: quest, type: "quest" });
-    expect(next.openMission).toBe(quest);
-    expect(next.isMenuOpen).toBe(false);
-  });
   it("closes Journal, Lore and Budget when choosing an errand without remounting the quest", () => {
     const opened = navigate(initialLocation(null), { id: quest, type: "quest" });
     for (const page of [
@@ -138,21 +132,15 @@ describe("navigating the window", () => {
     expect(next.openMission).toBeNull();
     expect(next.openThread).toBeNull();
   });
-  it("opens the side menu over the screen and closes it on any destination", () => {
-    const menu = navigate(initialLocation(null), { isOpen: true, type: "menu" });
-    expect(menu.isMenuOpen).toBe(true);
-    expect(navigate(menu, { place: "Settings", type: "place" })).toMatchObject({
-      isMenuOpen: false,
-      place: "Settings",
-    });
-    expect(navigate(menu, { listing: null, type: "channel" }).isMenuOpen).toBe(false);
-  });
-  it("closes the Menu again, leaving the screen beneath it as it was", () => {
-    const lore = navigate(initialLocation(null), { place: "Lore", type: "place" });
-    const menu = navigate(lore, { isOpen: true, type: "menu" });
-    const closed = navigate(menu, { isOpen: false, type: "menu" });
-    expect(closed.place).toBe("Lore");
-    expect(closed.isMenuOpen).toBe(false);
+  it("returns from a quest to the list it was opened from", () => {
+    const back = (origin: "archive" | "channel" | "chronicle" | "quests") => {
+      const lore = navigate(initialLocation(null), { place: "Lore", type: "place" });
+      return navigate(navigate(lore, { id: quest, origin, type: "quest" }), { type: "backFromQuest" });
+    };
+    expect(back("quests")).toMatchObject({ openMission: null, place: "Quests" });
+    expect(back("chronicle")).toMatchObject({ openMission: null, place: "Inbox" });
+    expect(back("archive")).toMatchObject({ openMission: null, place: "Archived" });
+    expect(back("channel")).toMatchObject({ openMission: null, place: "Lore" });
   });
   it("returns an archived quest to its parent outpost's channel", () => {
     const next = navigate(initialLocation(null), {
@@ -180,7 +168,7 @@ describe("navigating the window", () => {
   });
   it("scopes the panel to its page without changing scope for a covering layer", () => {
     const initial = initialLocation(null);
-    expect(panelScopeOf(navigate(initial, { isOpen: true, type: "menu" }))).toEqual(panelScopeOf(initial));
+    expect(panelScopeOf(navigate(initial, { isOpen: true, type: "errandStarter" }))).toEqual(panelScopeOf(initial));
     expect(panelScopeOf(navigate(initial, { page: { kind: "journal" }, type: "page" }))).not.toEqual(
       panelScopeOf(initial),
     );
@@ -247,21 +235,6 @@ describe("the Ritual form over the conversation area", () => {
     const saved = navigate(covered, { id: ritual, type: "quest" });
     expect(saved.ritualForm).toBeNull();
     expect(saved.openMission).toBe(ritual);
-  });
-
-  it("closes the side menu it was opened from, as any newly opened screen's own coverings", () => {
-    const menu = navigate(initialLocation(null), { isOpen: true, type: "menu" });
-    const covered = navigate(menu, {
-      target: { kind: "create", originMissionId: null, outpostId: null, outpostPath: null },
-      type: "ritualForm",
-    });
-    expect(covered.isMenuOpen).toBe(false);
-    expect(windowViewOf(covered).ritualForm).toEqual({
-      kind: "create",
-      originMissionId: null,
-      outpostId: null,
-      outpostPath: null,
-    });
   });
 });
 

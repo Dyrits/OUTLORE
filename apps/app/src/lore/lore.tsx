@@ -9,7 +9,6 @@ import {
 } from "@outlore/contracts";
 import { useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
 import { useHasSidebar, useHasTopBar } from "../foundation/shellContext";
 import { useStyles } from "../foundation/styles";
@@ -72,7 +71,6 @@ export function LoreScreen({
   const { colors } = useTheme();
   const hasSidebar = useHasSidebar();
   const hasTopBar = useHasTopBar();
-  const barClearance = useBarClearance();
   const [scope, setScope] = useState<LoreScope | null>(null);
   const [state, setState] = useState<LoreStateFilter | null>(null);
   const [search, setSearch] = useState("");
@@ -123,7 +121,7 @@ export function LoreScreen({
         </Text>
       )}
       {data && (
-        <ScrollView contentContainerStyle={barClearance} style={styles.flex}>
+        <ScrollView style={styles.flex}>
           {data.proposals.length > 0 && (
             <View style={styles.section}>
               <Text style={styles.label}>Proposed from how lore is used</Text>
