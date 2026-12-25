@@ -13,6 +13,14 @@ describe("the words an Inbox row shows", () => {
     expect(inboxPreviewLineOf({ preview: "```rm -rf dist```" })).toBe("rm -rf dist");
   });
 
+  it("leaves what code holds as it is written", () => {
+    expect(inboxPreviewLineOf({ preview: "Delete `src/**/test.ts`?" })).toBe("Delete src/**/test.ts?");
+    expect(inboxPreviewLineOf({ preview: "Run this:\n```sh\n# all of them\nrm a/**/b\n```\n**Now?**" })).toBe(
+      "Run this: # all of them rm a/**/b Now?",
+    );
+    expect(inboxPreviewLineOf({ preview: "```\n- 2 ~~ 1" })).toBe("- 2 ~~ 1");
+  });
+
   it("keeps a name written with underscores, and a year that ends a sentence", () => {
     expect(inboxPreviewLineOf({ preview: "Rename __init__.py?" })).toBe("Rename __init__.py?");
     expect(inboxPreviewLineOf({ preview: "2026. That is the year" })).toBe("2026. That is the year");

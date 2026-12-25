@@ -49,6 +49,15 @@ A fresh-context agent reran the live checks, the mutations, the tests, the typec
 - **Weaknesses it found, then fixed:** nothing tested the line of an older host's row (B10) or the length the host sends (B1); the Enter check would have passed on Escape, as the preview shows the same question; the search checks did not measure the full screen, nor which section the failed quest stood in; the filter check did not return to All. `inboxRowView.test.ts`, an assertion in the service test, a control run and two mutations were added, and the live checks tightened. The author reran them: seven `PASS`, thirteen `CAUGHT`.
 - **Not rerun by it:** the run on the starting code, which predates the tightened checks.
 
+## After the pull request's review
+
+CodeRabbit raised five minor points on pull request 87, all valid and fixed: the row's preview line removed marks inside code; a field holding only blanks was not read as empty; the highlight was looked up in the old list with the new list's bounds; a quest changing section got a new row, which dropped the focus it held (the list now has one parent); A7 left rows under 30px out of its height check.
+
+- `quickOpenRetention.test.ts` and one new case in `inboxRowRules.test.ts` fail without the fixes and pass with them.
+- In the app, a focused recent quest that fails moves to Needs you and keeps the focus and the highlight.
+- A1 to A7 each passed on the fixed code, over two runs: A4 needs a recent quest that waits for nothing, and opening one before the run marks rows read for A1 to A3.
+- Checked by the author only; no second reproduction.
+
 ## Regressions
 
 - The whole suite (`ELECTRON_RUN_AS_NODE=1 node_modules/.bin/electron node_modules/vitest/vitest.mjs run`): 706 files and 5673 tests pass, 5 files and 64 tests skipped. The two tests of `inboxRowView.test.ts` were added after that run and pass.
