@@ -1,17 +1,12 @@
 import type { UsageFilter, UsageReport } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
-import type { ServiceClient } from "../foundation/client";
-import { exactCountOf } from "../foundation/formatting";
-import { countedOf } from "../foundation/labels";
 import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
-import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Count } from "../ui/count";
-import { handCursor, tooltipOf } from "../ui/pointer";
+import { handCursor } from "../ui/pointer";
 import { ProviderMark } from "../ui/providerMarks";
 import { harnessColorOf } from "./usageColors";
 import {
   compactCountOf,
-  costBasisOf,
   metricValueOf,
   ownTokensOf,
   shareCaptionOf,
@@ -19,43 +14,13 @@ import {
   type UsageMetric,
   usageCostTextOf,
 } from "./usageFormat";
-import { allowanceLinesOf, harnessNameOf, isFilterChosen } from "./usageLabels";
-
-/** The headline: the period's cost (or tokens), and how many quests, threads, and turns it comes from. */
-export function UsageHeadline({ metric, report }: { metric: UsageMetric; report: UsageReport }) {
-  const local = useLocalStyles();
-  const { amounts } = report;
-  const tokens = ownTokensOf(amounts);
-  const basis = costBasisOf(amounts);
-  // An empty period has no tokens to count: it reads "No usage", as the cost does.
-  const isTokens = metric === "Tokens" && amounts.turns > 0;
-  return (
-    <View style={local.headline}>
-      <Text
-        accessibilityLabel={isTokens ? `${exactCountOf(tokens)} tokens without cache reads` : void 0}
-        accessibilityRole="header"
-        style={local.total}
-        {...(isTokens ? tooltipOf(exactCountOf(tokens)) : {})}
-      >
-        {isTokens ? compactCountOf(tokens) : usageCostTextOf(amounts)}
-      </Text>
-      <Text style={local.caption}>
-        {[
-          countedOf(report.quests, "quest"),
-          countedOf(report.threads, "thread"),
-          countedOf(amounts.turns, "turn"),
-          ...(metric === "Cost" ? (basis === null ? [] : [`${basis} · USD`]) : ["tokens without cache reads"]),
-        ].join(" · ")}
-      </Text>
-    </View>
-  );
-}
+import { areTokensUnreportedOf, harnessNameOf, isFilterChosen } from "./usageLabels";
 
 /**
- * The harnesses beside the headline, each with its share of the known cost and its tokens; choosing one narrows the
- * page to it, as choosing its row in the breakdown does. The list keeps the other harnesses in view to choose instead.
+ * The harnesses over the graph, naming its colors: each with its cost or tokens, share and token count; choosing one
+ * narrows the page to it, as choosing its row in the breakdown does. The others stay in view to choose instead.
  */
-export function HarnessList({
+export function HarnessLegend({
   filters,
   metric,
   onSelect,
@@ -69,9 +34,9 @@ export function HarnessList({
   const { colors } = useTheme();
   const local = useLocalStyles();
   const breakdown = report.breakdowns.find((candidate) => candidate.dimension === "Harness");
-  if (breakdown === undefined) return null;
+  if (breakdown === undefined || breakdown.rows.length === 0) return null;
   return (
-    <View style={{ gap: 6 }}>
+    <View style={local.legend}>
       {breakdown.rows.map((row) => {
         const filter = { dimension: "Harness", key: row.key } as const;
         const label = harnessNameOf(row.harness);
@@ -87,7 +52,7 @@ export function HarnessList({
           >
             <View style={local.harnessLine}>
               <View style={[local.dot, { backgroundColor: harnessColorOf(row.harness, colors) }]} />
-              {row.harness !== null && <ProviderMark harness={row.harness} size={18} />}
+              {row.harness !== null && <ProviderMark harness={row.harness} size={16} />}
               <Text style={local.harnessName}>{label}</Text>
               <Text style={local.harnessCost}>
                 {metric === "Cost"
@@ -144,7 +109,7 @@ function Figure({
 export function UsageTotals({ report }: { report: UsageReport }) {
   const local = useLocalStyles();
   const isEmpty = report.amounts.turns === 0;
-  const areTokensUnreported = !isEmpty && report.gaps.emptyTokenTurns === report.amounts.turns;
+  const areTokensUnreported = areTokensUnreportedOf(report);
   const totals = tokenTotalsOf(report.amounts.tokens);
   const figure = (value: number) => (areTokensUnreported ? null : value);
   return (
@@ -161,42 +126,17 @@ export function UsageTotals({ report }: { report: UsageReport }) {
   );
 }
 
-/** What the owner still has, beside what was used: the global budget, each account's budget, and the limits a plan reports. */
-export function UsageAllowances({ client }: { client: ServiceClient }) {
-  const { colors } = useTheme();
-  const local = useLocalStyles();
-  const levelColors = { normal: colors.textSecondary, reached: colors.danger, warning: colors.warning } as const;
-  const { data: global } = useServiceQuery(client, { _tag: "ReadBudget", missionId: null });
-  const { data: accounts } = useServiceQuery(client, { _tag: "ReadAccountBudgets" });
-  const { isGlobalBudgetSet, lines } = allowanceLinesOf(global, accounts ?? []);
-  return (
-    <View accessibilityLabel="Allowances" style={{ gap: 8 }}>
-      {isGlobalBudgetSet === false && <Text style={local.caption}>No global budget is set.</Text>}
-      {lines.map((line) => (
-        <View key={line.key} style={local.allowance}>
-          <Text style={local.allowanceName}>{line.name}</Text>
-          <Text style={[local.allowanceText, { color: levelColors[line.level] }]}>{line.text}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
-  allowance: { gap: 2 },
-  allowanceName: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
-  allowanceText: { fontFamily: fonts.sans, fontSize: fontSizes.md },
   caption: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },
   dot: { borderRadius: radii.pill, height: 8, width: 8 },
   figure: { gap: 4, minWidth: 140 },
   figures: { columnGap: 28, flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
   figureValue: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.xl, fontWeight: "500" },
-  harness: { borderRadius: radii.md, gap: 3, padding: 8 },
-  harnessCost: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "700" },
+  harness: { borderRadius: radii.md, gap: 2, paddingHorizontal: 8, paddingVertical: 4 },
+  harnessCost: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "700" },
   harnessLine: { alignItems: "center", flexDirection: "row", gap: 8 },
-  harnessName: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.base },
+  harnessName: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md },
   harnessSelected: { backgroundColor: colors.controlActive },
-  headline: { gap: 4 },
-  total: { color: colors.text, fontFamily: fonts.sans, fontSize: 44, fontWeight: "700" },
+  legend: { columnGap: 8, flexDirection: "row", flexWrap: "wrap", rowGap: 4 },
   unavailable: { color: colors.textMuted },
 }));

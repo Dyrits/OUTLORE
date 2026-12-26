@@ -1,5 +1,6 @@
 import type { UsageBreakdown, UsageDimension, UsageFilter, UsageRecord } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
+import { useHasSidebar } from "../foundation/shellContext";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { Count } from "../ui/count";
 import { handCursor, isHovered } from "../ui/pointer";
@@ -60,15 +61,21 @@ export function BreakdownTable({
   onSelect: (filter: UsageFilter, label: string) => void;
 }) {
   const local = useLocalStyles();
+  // A phone has no room for wide number columns beside a name.
+  const isWide = useHasSidebar();
+  const numberCell = [local.numberCell, !isWide && local.numberCellNarrow];
+  const rowGap = !isWide && local.gapNarrow;
   const { dimension, rows } = breakdown;
   if (rows.length === 0) return <Text style={local.empty}>No usage in this period.</Text>;
   return (
     <View accessibilityRole="list">
-      <View style={local.headerRow}>
-        <Text style={[local.header, local.nameCell]}>{dimensionNames[dimension]}</Text>
-        <Text style={[local.header, local.numberCell]}>Cost</Text>
-        <Text style={[local.header, local.numberCell]}>Share</Text>
-        <Text accessibilityLabel="Tokens without cache reads" style={[local.header, local.numberCell]}>
+      <View style={[local.headerRow, rowGap]}>
+        <Text numberOfLines={1} style={[local.header, local.nameCell]}>
+          {dimensionNames[dimension]}
+        </Text>
+        <Text style={[local.header, numberCell]}>Cost</Text>
+        <Text style={[local.header, numberCell]}>Share</Text>
+        <Text accessibilityLabel="Tokens without cache reads" style={[local.header, numberCell]}>
           Tokens
         </Text>
       </View>
@@ -85,6 +92,7 @@ export function BreakdownTable({
             onPress={() => onSelect(filter, label)}
             style={(state) => [
               local.row,
+              rowGap,
               handCursor,
               (isFilterChosen(filters, filter) || isHovered(state)) && local.rowActive,
             ]}
@@ -95,15 +103,15 @@ export function BreakdownTable({
                 {label}
               </Text>
             </View>
-            <Text style={[local.cell, local.numberCell, hasNoPrice && local.unavailable]}>
+            <Text style={[local.cell, numberCell, hasNoPrice && local.unavailable]}>
               {usageCostTextOf(row.amounts)}
             </Text>
-            <Text style={[local.cell, local.numberCell, hasNoPrice && metric === "Cost" && local.unavailable]}>
+            <Text style={[local.cell, numberCell, hasNoPrice && metric === "Cost" && local.unavailable]}>
               {shareTextOf(row, breakdown.total, metric)}
             </Text>
             <Count
               compact={compactCountOf(ownTokensOf(row.amounts))}
-              style={[local.cell, local.numberCell]}
+              style={[local.cell, ...numberCell]}
               value={ownTokensOf(row.amounts)}
             />
           </Pressable>
@@ -114,35 +122,43 @@ export function BreakdownTable({
   );
 }
 
-/** One turn behind the selected usage: when, where, on what, and what it used. */
+/**
+ * One turn behind the selected usage: when, where, on what, and what it used. A narrow window says when in the line
+ * under the name rather than in a column of its own.
+ */
 function RecordRow({ record }: { record: UsageRecord }) {
   const local = useLocalStyles();
+  const isWide = useHasSidebar();
+  const numberCell = [local.numberCell, !isWide && local.numberCellNarrow];
+  const when = new Date(record.endedAt).toLocaleString("en-US", {
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    month: "short",
+  });
   const where = [
     ...new Set([record.questName ?? "Deleted quest", record.threadTitle ?? ""].filter((part) => part !== "")),
   ];
   const tokens = tokenTotalsOf(record.tokens).withoutCacheReads;
   return (
-    <View style={local.row}>
-      <Text numberOfLines={1} style={[local.cell, local.timeCell]}>
-        {new Date(record.endedAt).toLocaleString("en-US", {
-          day: "numeric",
-          hour: "numeric",
-          minute: "2-digit",
-          month: "short",
-        })}
-      </Text>
+    <View style={[local.row, !isWide && local.gapNarrow]}>
+      {isWide && (
+        <Text numberOfLines={1} style={[local.cell, local.timeCell]}>
+          {when}
+        </Text>
+      )}
       <View style={local.nameCell}>
         <Text numberOfLines={1} style={local.cell}>
           {where.join(" · ")}
         </Text>
-        <Text numberOfLines={1} style={local.detail}>
-          {recordDetailOf(record)}
+        <Text numberOfLines={isWide ? 1 : 3} style={local.detail}>
+          {isWide ? recordDetailOf(record) : `${when} · ${recordDetailOf(record)}`}
         </Text>
       </View>
-      <Text style={[local.cell, local.numberCell, record.cost === null && local.unavailable]}>
+      <Text style={[local.cell, numberCell, record.cost === null && local.unavailable]}>
         {record.cost === null ? "Unavailable" : dollarsTextOf(record.cost, !record.isReported)}
       </Text>
-      <Count compact={compactCountOf(tokens)} style={[local.cell, local.numberCell]} value={tokens} />
+      <Count compact={compactCountOf(tokens)} style={[local.cell, ...numberCell]} value={tokens} />
     </View>
   );
 }
@@ -150,13 +166,15 @@ function RecordRow({ record }: { record: UsageRecord }) {
 /** The turns behind the filters, newest first; the rest are counted. */
 export function RecordsTable({ hiddenCount, rows }: { hiddenCount: number; rows: ReadonlyArray<UsageRecord> }) {
   const local = useLocalStyles();
+  const isWide = useHasSidebar();
+  const numberCell = [local.numberCell, !isWide && local.numberCellNarrow];
   return (
     <View accessibilityLabel="Turn records">
-      <View style={local.headerRow}>
-        <Text style={[local.header, local.timeCell]}>When</Text>
+      <View style={[local.headerRow, !isWide && local.gapNarrow]}>
+        {isWide && <Text style={[local.header, local.timeCell]}>When</Text>}
         <Text style={[local.header, local.nameCell]}>Quest · errand</Text>
-        <Text style={[local.header, local.numberCell]}>Cost</Text>
-        <Text accessibilityLabel="Tokens without cache reads" style={[local.header, local.numberCell]}>
+        <Text style={[local.header, numberCell]}>Cost</Text>
+        <Text accessibilityLabel="Tokens without cache reads" style={[local.header, numberCell]}>
           Tokens
         </Text>
       </View>
@@ -172,6 +190,7 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   cell: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base },
   detail: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   empty: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md, paddingVertical: 12 },
+  gapNarrow: { gap: 8 },
   header: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },
   headerRow: { alignItems: "center", flexDirection: "row", gap: 12, paddingBottom: 8, paddingHorizontal: 8 },
   hint: {
@@ -184,6 +203,7 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   nameCell: { flex: 1, minWidth: 0 },
   nameRow: { alignItems: "center", flexDirection: "row", gap: 8 },
   numberCell: { textAlign: "right", width: 96 },
+  numberCellNarrow: { width: 68 },
   row: {
     alignItems: "center",
     borderRadius: radii.md,
@@ -205,6 +225,8 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
     borderRadius: radii.lg,
     borderWidth: 1,
     flexDirection: "row",
+    // Six tabs are wider than a phone: they go onto a second line.
+    flexWrap: "wrap",
     padding: 3,
   },
   tabText: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },

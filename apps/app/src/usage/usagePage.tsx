@@ -2,9 +2,13 @@ import type { UsageDimension, UsageFilter, UsagePeriod } from "@outlore/contract
 import { type ReactNode, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
+import { useHasSidebar } from "../foundation/shellContext";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
+import { PageHeading } from "../ui/pageHeading";
 import { Choice } from "../ui/pickers";
+import { budgetLinesOf } from "./usageAllowanceLabels";
+import { Budgets, PlanLimits } from "./usageAllowances";
 import { BreakdownTable, BreakdownTabs, RecordsTable } from "./usageBreakdown";
 import { UsageChart } from "./usageChart";
 import { Estimates, FilterChips, RangeFields } from "./usageControls";
@@ -18,7 +22,9 @@ import {
   rangeChoices,
   toggledFiltersOf,
 } from "./usageScale";
-import { HarnessList, UsageAllowances, UsageHeadline, UsageTotals } from "./usageSummary";
+import { UsageStats } from "./usageStats";
+import { useUsageStyles } from "./usageStyles";
+import { HarnessLegend, UsageTotals } from "./usageSummary";
 
 const metrics: ReadonlyArray<UsageMetric> = ["Cost", "Tokens"];
 
@@ -30,16 +36,22 @@ const metrics: ReadonlyArray<UsageMetric> = ["Cost", "Tokens"];
 /** The report's body: scrolling on a page of its own, plain where a Workshop section already scrolls. */
 function Body({ children, isEmbedded }: { children: ReactNode; isEmbedded: boolean }) {
   const local = useLocalStyles();
+  const hasSidebar = useHasSidebar();
   return isEmbedded ? (
     <View style={local.content}>{children}</View>
   ) : (
-    <ScrollView contentContainerStyle={local.content}>{children}</ScrollView>
+    <ScrollView contentContainerStyle={[local.content, local.padded, !hasSidebar && local.paddedNarrow]}>
+      {children}
+    </ScrollView>
   );
 }
 
 /** Displays spending, token usage, and plan allowances across a chosen period and filters. */
 export function UsageScreen({ client, isEmbedded = false }: { client: ServiceClient; isEmbedded?: boolean }) {
   const local = useLocalStyles();
+  const shared = useUsageStyles();
+  // With the sidebar the figures sit side by side; a phone shows the cost, then what is left, then the graph.
+  const isWide = useHasSidebar();
   const [period, setPeriod] = useState<UsagePeriod>({ _tag: "Days", days: 30 });
   const [isCustom, setIsCustom] = useState(false);
   const [range, setRange] = useState({ from: "", to: "" });
@@ -51,6 +63,9 @@ export function UsageScreen({ client, isEmbedded = false }: { client: ServiceCli
     filters: filters.map(({ dimension, key }) => ({ dimension, key })),
     period,
   });
+  const { data: global } = useServiceQuery(client, { _tag: "ReadBudget", missionId: null });
+  const { data: accounts } = useServiceQuery(client, { _tag: "ReadAccountBudgets" });
+  const budgets = budgetLinesOf(global, accounts ?? []);
   // A refused read leaves the report of the period before on hand; it is not shown under the period that was refused.
   const report = error === null ? data : null;
   const choose = (choice: RangeChoice) => {
@@ -68,32 +83,71 @@ export function UsageScreen({ client, isEmbedded = false }: { client: ServiceCli
     setFilters((current) => toggledFiltersOf(current, { ...filter, label }));
   const breakdown = report?.breakdowns.find((candidate) => candidate.dimension === dimension);
   const notice = report === null ? null : noticeOf(report.gaps);
+  const measure = (
+    <Choice<UsageMetric>
+      accessibilityLabel="Measure"
+      isSegmented
+      label={(option) => option}
+      onChange={setMetric}
+      options={metrics}
+      value={metric}
+    />
+  );
+  const chosenDay = filters.find((filter) => filter.dimension === "Day")?.key ?? null;
+  const chart = report !== null && (
+    <View style={[shared.card, local.chart]}>
+      <View style={local.chartTitle}>
+        <Text accessibilityRole="header" style={shared.heading}>
+          Daily {metricNames[metric]}
+        </Text>
+        {!isWide && measure}
+        <Pressable accessibilityRole="button" onPress={() => setDimension("Day")}>
+          <Text style={local.link}>View daily data</Text>
+        </Pressable>
+      </View>
+      <HarnessLegend filters={filters} metric={metric} onSelect={select} report={report} />
+      <UsageChart
+        days={report.days}
+        metric={metric}
+        onSelectDay={(day) => select({ dimension: "Day", key: day }, dayLabelOf(day))}
+        selectedDay={chosenDay}
+      />
+    </View>
+  );
+  const allowances = (
+    <>
+      <PlanLimits accounts={accounts ?? []} />
+      <Budgets isGlobalBudgetSet={budgets.isGlobalBudgetSet} lines={budgets.lines} />
+    </>
+  );
   return (
     <View style={isEmbedded ? null : local.page}>
       <Body isEmbedded={isEmbedded}>
+        <View style={local.top}>
+          {!isEmbedded && (
+            <View style={local.title}>
+              <PageHeading line="Usage, budgets and what your plans report." title={isWide ? "Reserves" : null} />
+            </View>
+          )}
+          <View style={local.controls}>
+            {isWide && measure}
+            <Choice<RangeChoice>
+              accessibilityLabel="Period"
+              isSegmented
+              label={(option) => option}
+              onChange={choose}
+              options={rangeChoices}
+              value={rangeChoiceOf(period, isCustom)}
+            />
+          </View>
+        </View>
+        {isCustom && <RangeFields from={range.from} onChange={typeRange} to={range.to} />}
         {error !== null && <Text style={local.invalid}>{error}</Text>}
         {notice !== null && (
           <View accessibilityLabel="Partial data" style={local.notice}>
             <Text style={local.noticeText}>{notice}</Text>
           </View>
         )}
-        <View style={local.controls}>
-          <Choice<UsageMetric>
-            accessibilityLabel="Measure"
-            label={(option) => option}
-            onChange={setMetric}
-            options={metrics}
-            value={metric}
-          />
-          <Choice<RangeChoice>
-            accessibilityLabel="Period"
-            label={(option) => option}
-            onChange={choose}
-            options={rangeChoices}
-            value={rangeChoiceOf(period, isCustom)}
-          />
-          {isCustom && <RangeFields from={range.from} onChange={typeRange} to={range.to} />}
-        </View>
         {report !== null && (
           <>
             <FilterChips
@@ -101,42 +155,45 @@ export function UsageScreen({ client, isEmbedded = false }: { client: ServiceCli
               onClear={(filter) => setFilters((current) => toggledFiltersOf(current, filter))}
               onClearAll={() => setFilters([])}
             />
-            <View style={local.top}>
-              <View style={local.summary}>
-                <UsageHeadline metric={metric} report={report} />
-                <HarnessList filters={filters} metric={metric} onSelect={select} report={report} />
-              </View>
-              <View style={local.chart}>
-                <View style={local.chartTitle}>
-                  <Text style={local.heading}>Daily {metricNames[metric]}</Text>
-                  <Pressable accessibilityRole="button" onPress={() => setDimension("Day")}>
-                    <Text style={local.link}>View daily data</Text>
-                  </Pressable>
-                </View>
-                <UsageChart
-                  days={report.days}
-                  metric={metric}
-                  onSelectDay={(day) => select({ dimension: "Day", key: day }, dayLabelOf(day))}
-                  selectedDay={filters.find((filter) => filter.dimension === "Day")?.key ?? null}
-                />
+            <UsageStats
+              budgets={global === null || accounts === null ? null : budgets.lines}
+              chosenDay={chosenDay}
+              isWide={isWide}
+              period={period}
+              report={report}
+            />
+          </>
+        )}
+        {isWide ? chart : allowances}
+        {isWide ? allowances : chart}
+        {report !== null && (
+          <>
+            <View style={shared.section}>
+              <Text accessibilityRole="header" style={shared.heading}>
+                Totals
+              </Text>
+              <View style={shared.card}>
+                <UsageTotals report={report} />
               </View>
             </View>
-            <Text style={local.heading}>Totals</Text>
-            <UsageTotals report={report} />
-            <Text style={local.heading}>Breakdown</Text>
-            <BreakdownTabs onChange={setDimension} value={dimension} />
-            {breakdown !== undefined && (
-              <BreakdownTable breakdown={breakdown} filters={filters} metric={metric} onSelect={select} />
-            )}
+            <View style={shared.section}>
+              <Text accessibilityRole="header" style={shared.heading}>
+                Breakdown
+              </Text>
+              <BreakdownTabs onChange={setDimension} value={dimension} />
+              {breakdown !== undefined && (
+                <BreakdownTable breakdown={breakdown} filters={filters} metric={metric} onSelect={select} />
+              )}
+            </View>
             {filters.length > 0 && (
-              <>
-                <Text style={local.heading}>Turn records</Text>
+              <View style={shared.section}>
+                <Text accessibilityRole="header" style={shared.heading}>
+                  Turn records
+                </Text>
                 <RecordsTable hiddenCount={report.records.hiddenCount} rows={report.records.rows} />
-              </>
+              </View>
             )}
-            <Text style={local.heading}>Allowances</Text>
-            <UsageAllowances client={client} />
-            <Text style={local.caption}>
+            <Text style={shared.meta}>
               {report.startedAt === null
                 ? "No usage has been collected yet."
                 : `Collection started ${startedTextOf(report.startedAt)} · Updated ${updatedTextOf(report.updatedAt ?? report.startedAt)}`}
@@ -150,17 +207,17 @@ export function UsageScreen({ client, isEmbedded = false }: { client: ServiceCli
 }
 
 const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
-  caption: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  chart: { flex: 2, gap: 8, minWidth: 320 },
-  chartTitle: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
-  content: { alignSelf: "center", gap: 20, maxWidth: 1160, paddingHorizontal: 28, paddingVertical: 20, width: "100%" },
-  controls: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  heading: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.xl, fontWeight: "700" },
+  chart: { gap: 12 },
+  chartTitle: { alignItems: "center", columnGap: 12, flexDirection: "row", flexWrap: "wrap", rowGap: 8 },
+  content: { gap: 18, width: "100%" },
+  controls: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
   invalid: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.md },
   link: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.md },
   notice: { backgroundColor: colors.canvas, borderRadius: radii.lg, paddingHorizontal: 16, paddingVertical: 14 },
   noticeText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.md },
+  padded: { maxWidth: 1016, padding: 28 },
+  paddedNarrow: { padding: 12 },
   page: { backgroundColor: colors.page, flex: 1 },
-  summary: { flex: 1, gap: 20, minWidth: 300 },
-  top: { columnGap: 32, flexDirection: "row", flexWrap: "wrap", rowGap: 24 },
+  title: { flex: 1, minWidth: 260 },
+  top: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 12 },
 }));

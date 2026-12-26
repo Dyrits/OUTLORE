@@ -1,13 +1,13 @@
-import type { AccountBudget, BudgetWindow, UsageDay, UsageGaps, UsageRecord, UsageRow } from "@outlore/contracts";
+import type { UsageDay, UsageGaps, UsageRecord, UsageRow } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
 import { emptyAmounts } from "../../src/usage/usageFormat";
 import {
-  allowanceLinesOf,
   dayCaptionOf,
   dayLabelOf,
   filterTextOf,
   isFilterChosen,
   noticeOf,
+  periodWordsOf,
   recordDetailOf,
   rowLabelOf,
 } from "../../src/usage/usageLabels";
@@ -152,47 +152,11 @@ describe("describing a turn record", () => {
   });
 });
 
-describe("listing the allowances", () => {
-  const global = (partial: Partial<BudgetWindow> = {}) =>
-    ({
-      limits: { cost: null, tokens: null },
-      period: "Month",
-      spent: { cost: 0, tokens: 0 },
-      ...partial,
-    }) as BudgetWindow;
-  const account = (partial: Partial<AccountBudget> = {}) =>
-    ({
-      accountId: null,
-      consumption: emptyAmounts,
-      harness: "codex",
-      label: "This computer",
-      lastChange: null,
-      limits: { cost: null, tokens: null },
-      nextStart: null,
-      period: null,
-      planLimits: null,
-      remaining: { cost: null, tokens: null },
-      since: 0,
-      spent: { cost: 0, tokens: 0 },
-      ...partial,
-    }) as AccountBudget;
-
-  it("says so when no global budget is set, and shows each account with its plan limits or that none are reported", () => {
-    expect(allowanceLinesOf(global(), [account()])).toEqual({
-      isGlobalBudgetSet: false,
-      lines: [{ key: "codex:", level: "normal", name: "Codex · This computer", text: "Limits not reported" }],
-    });
-  });
-
-  it("shows a global limit with what is spent against it, orange from 80% and red when reached", () => {
-    const view = allowanceLinesOf(global({ limits: { cost: 10, tokens: null }, spent: { cost: 8.5, tokens: 0 } }), []);
-    expect(view.isGlobalBudgetSet).toBe(true);
-    expect(view.lines).toEqual([
-      { key: "global-cost", level: "warning", name: "Global · month", text: "$8.50 of $10.00" },
-    ]);
-    expect(
-      allowanceLinesOf(global({ limits: { cost: 10, tokens: null }, spent: { cost: 10, tokens: 0 } }), []).lines[0]
-        ?.level,
-    ).toBe("reached");
+describe("naming the period", () => {
+  it("names the period by its length, or by the two days of a range", () => {
+    expect(periodWordsOf({ _tag: "Days", days: 7 }, "2026-11-01", "2026-11-07", null)).toBe("7 days");
+    const range = { _tag: "Range", from: "2026-11-01", to: "2026-11-05" } as const;
+    expect(periodWordsOf(range, "2026-11-01", "2026-11-05", null)).toBe("Nov 1 to Nov 5");
+    expect(periodWordsOf(range, "2026-11-01", "2026-11-05", "2026-11-03")).toBe("Nov 3");
   });
 });
