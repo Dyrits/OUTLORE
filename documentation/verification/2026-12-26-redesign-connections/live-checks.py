@@ -17,11 +17,14 @@ def shown(text):
     return vis(pg.get_by_text(text, exact=False)).count() > 0
 def top(text):
     return vis(pg.get_by_text(text, exact=True)).first.bounding_box()["y"]
+failed = []
 def check(name, fn):
     try:
         ok = bool(fn())
     except Exception as error:
         ok = False
+    if not ok:
+        failed.append(name)
     print("PASS" if ok else "FAIL", name, flush=True)
 
 size(1440, 900)
@@ -60,3 +63,5 @@ def one_line():
     return abs((badge["y"] + badge["height"] / 2) - (name["y"] + name["height"] / 2)) < 6 and badge["y"] < detail["y"] + detail["height"]
 check("on a phone the badge and the menu stay on the account's line", one_line)
 size(1440, 900)
+if failed:
+    raise SystemExit(f"{len(failed)} checks failed")

@@ -15,7 +15,8 @@ const harness = (rest: Partial<HarnessInfo> = {}) =>
   ({ accounts: [], models: [], name: "claude", problem: null, update: null, version: "2.1.4", ...rest }) as HarnessInfo;
 
 const card = async (info: HarnessInfo, onUpdate: () => void = noop) => {
-  const host = await connectHeldHost();
+  const list = { harnesses: [] };
+  const host = await connectHeldHost({ results: { AddAccount: list } });
   const page = await mount(
     createElement(HarnessCard, {
       client: host.client,
@@ -60,6 +61,33 @@ describe("a provider's card", () => {
     typeInto(fieldOf(page, "Anthropic API API key"), "secret");
     press(buttonOf(page, "Add account"));
     expect(host.requests()).toMatchObject([{ _tag: "AddKeyAccount", label: "Anthropic API", provider: "anthropic" }]);
+  });
+
+  it("keeps a form opened since when an earlier account is added", async () => {
+    const { host, page } = await card(harness());
+    press(buttonOf(page, "+ Add account"));
+    typeInto(fieldOf(page, "New Claude Code account name"), "Work");
+    press(buttonOf(page, "Add account"));
+    press(buttonOf(page, "+ Add API key account"));
+    await host.confirmAll();
+    expect(fieldOf(page, "Name of the API key account")).toBeDefined();
+  });
+
+  it("sends one new account at a time, also after its form is cancelled and opened again", async () => {
+    const { host, page } = await card(harness());
+    press(buttonOf(page, "+ Add account"));
+    typeInto(fieldOf(page, "New Claude Code account name"), "Work");
+    press(buttonOf(page, "Add account"));
+    press(buttonOf(page, "Cancel"));
+    press(buttonOf(page, "+ Add account"));
+    typeInto(fieldOf(page, "New Claude Code account name"), "Work");
+    press(buttonOf(page, "Add account"));
+    expect(host.sent()).toEqual(["AddAccount"]);
+    await host.confirmAll();
+    press(buttonOf(page, "+ Add account"));
+    typeInto(fieldOf(page, "New Claude Code account name"), "Home");
+    press(buttonOf(page, "Add account"));
+    expect(host.sent()).toEqual(["AddAccount", "AddAccount"]);
   });
 
   it("sends Update for a harness with a newer version on offer", async () => {

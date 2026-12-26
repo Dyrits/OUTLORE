@@ -65,3 +65,13 @@ A fresh subagent reran the commands: tests, 7 of 7 mutations, typecheck and lint
 ## New files
 
 `apps/app/test/settings/harnessCards.test.ts`, `apps/app/test/settings/connectorsSection.test.ts`, `apps/app/test/connectors/connectorTiles.test.ts`, and the folder `documentation/verification/2026-12-26-redesign-connections/`.
+
+## After the pull request's review
+
+CodeRabbit's findings on pull request 96, addressed on 2026-12-26:
+
+- A card now holds the one new-account request and closes only the form that sent it. Two tests in `harnessCards.test.ts` fail on the earlier code and pass now.
+- The notice says the other harnesses are "not ready": an installed one with an unsupported version is among them.
+- Both scripts exit nonzero on a failure, and `mutations.py` refuses to run in a main checkout, since it rewrites source files.
+
+In a fresh worktree of this state with its own `bun install`, the settings and connectors tests pass (138) and the mutations are 7 of 7 caught. The live checks were not rerun, and only a test observes the new guard, not the running app.
