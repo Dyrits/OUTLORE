@@ -51,6 +51,7 @@ C7 needs the owner.
 
 ```sh
 node node_modules/vitest/vitest.mjs run apps/app
+# From a scratch worktree with its own `bun install`, as it rewrites sources:
 python3 documentation/verification/2026-12-26-redesign-lore-archive/mutations.py
 bun run typecheck && bun run check
 # With the demo app open, its debugger on port 9377, holding a lore entry and an archived quest:
@@ -64,3 +65,7 @@ A fresh subagent reran the commands: app tests (2550 passed), 7 of 7 mutations, 
 ## New files
 
 `apps/app/src/shell/archiveHistory.tsx`, `archiveStyles.ts`, `archivedWork.tsx`, `apps/app/src/ui/cardRows.tsx`, `pageHeading.tsx`, `apps/app/test/lore/loreEntryRow.test.ts`, `apps/app/test/shell/archivedWork.test.ts`, and the folder `documentation/verification/2026-12-26-redesign-lore-archive/`.
+
+## After review
+
+The check scripts changed after CodeRabbit's review: they exit nonzero when a check fails or a mutation is not caught, `mutations.py` refuses the main checkout and puts the source back when terminated. Rerun in a scratch worktree with its own `bun install`: 8 of 8 mutations caught. The live checks were not rerun.

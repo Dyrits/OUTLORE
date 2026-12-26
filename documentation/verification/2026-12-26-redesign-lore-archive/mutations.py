@@ -1,8 +1,10 @@
-"""Breaks each behaviour in turn and expects its tests to fail. Run from the repository root; sources are restored."""
+"""Breaks each behaviour in turn and expects its tests to fail. Run from the root of a scratch worktree with its own
+`bun install`: it rewrites source files. Exits nonzero unless every mutation is caught."""
 
 import os
 import pathlib
 import re
+import signal
 import subprocess
 import sys
 
@@ -38,10 +40,16 @@ def run_tests():
     )
 
 
+if pathlib.Path(".git").is_dir():
+    sys.exit("Run this in a scratch worktree, not in the main checkout: it rewrites source files.")
+# A terminated run unwinds through the `finally` below, so the source being mutated is put back.
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+
 unbroken = run_tests()
 if unbroken.returncode:
     sys.exit(f"The tests fail before any change:\n{unbroken.stdout}{unbroken.stderr}")
 
+failed = []
 for name, path, old, new in MUTATIONS:
     source = pathlib.Path(path)
     original = source.read_text()
@@ -53,8 +61,12 @@ for name, path, old, new in MUTATIONS:
         source.write_text(original)
     # Only a run that reports failed tests counts: a runner that stops early has detected nothing.
     if result.returncode == 0:
+        failed.append(name)
         print(name, "MISSED", flush=True)
     elif result.returncode == 1 and re.search(r"Tests .*\d+ failed", result.stdout):
         print(name, "caught", flush=True)
     else:
+        failed.append(name)
         print(name, f"ERROR (exit {result.returncode})\n{result.stdout}{result.stderr}", flush=True)
+if failed:
+    sys.exit(f"Not caught: {', '.join(failed)}")
