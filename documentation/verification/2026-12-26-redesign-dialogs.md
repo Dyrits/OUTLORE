@@ -51,3 +51,20 @@ A second agent, with this record only, reran the 9 live checks, the 114 tests, t
 ## After review
 
 The check scripts changed after CodeRabbit's review: they exit nonzero when a check fails or a mutation is not caught, `mutations.py` refuses the main checkout and puts the source back when terminated. Rerun in a scratch worktree with its own `bun install`: 18 of 18 mutations caught. The live checks were not rerun.
+
+### Product fixes from the same review
+
+Starting point `2391df3`. Each claim comes from a CodeRabbit comment on PR 100.
+
+| Claim | Check | Shown able to fail | Verdict |
+| --- | --- | --- | --- |
+| R1: a disabled radio group (computers, sources) takes no arrow keys and is not a tab stop | `radioKeys.test.ts`, `outpostSourceChoices.test.ts`, `createRealmModal.test.ts` | fails on `2391df3`; 5 mutations | proven |
+| R2: the short Crest gallery's order check cannot pass with a Crest missing | `crestGallery.test.ts` | the check is stricter only | unproven |
+
+The review also asked for Theme and Look to say on web whether it is open. That line is in batch 10 (PR 101), whose tests expect it, so it is not repeated here.
+
+`mutations.py` also holds back a termination while it writes the source back; that path was not exercised.
+
+- **Regressions**, on these changes applied to the top of the stack (`iterate/redesign-pictures`): full suite 5873 passed, 64 skipped; typecheck passes; `bun run check` at its baseline (6 warnings, 1 info); desktop build passes.
+- **Reproduction:** `mutations.py`, 23 of 23 caught, in a fresh worktree with its own `bun install`. No second agent reran it.
+- **Not checked:** the running app and a real screen reader.

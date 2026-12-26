@@ -59,7 +59,7 @@ export function Choice<T extends string | null>({
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="radiogroup"
       style={[local.segmented, isStretched && local.segmentedStretched]}
-      {...radioGroupKeysOf(options, onChange)}
+      {...radioGroupKeysOf(options, onChange, isDisabled)}
     >
       {options.map((option, index) => {
         const isSelected = option === value;
@@ -72,7 +72,8 @@ export function Choice<T extends string | null>({
             key={String(option)}
             onPress={() => onChange(option)}
             style={[local.segment, isStretched && local.segmentStretched, isSelected && local.segmentSelected]}
-            {...radioTabStopOf(index, options.indexOf(value))}
+            // A disabled radio keeps its own place outside the tab order.
+            {...(isDisabled ? {} : radioTabStopOf(index, options.indexOf(value)))}
           >
             <Text numberOfLines={1} style={[local.segmentText, isSelected && local.segmentTextSelected]}>
               {label(option)}
