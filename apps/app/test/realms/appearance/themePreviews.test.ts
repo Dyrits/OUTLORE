@@ -9,18 +9,16 @@ const previewOf = (label: string, look: RealmLook, system: ColorScheme) =>
   themePreviewsOf({ _tag: "Classic", name: "One" }, look, onSystem(system)).find((preview) => preview.label === label);
 
 describe("previewing the ready-made themes", () => {
-  it("shows each theme's background, surface, text and accent in the chosen Look", () => {
+  it("shows each theme's background, text and accent in the chosen Look", () => {
     // Black & white is the one theme whose colors are plain to name: white on black, and black on white.
     expect(previewOf("Black & white", "Dark", "light")?.colors).toEqual({
       accent: "#ffffff",
       page: "#000000",
-      surface: "#141414",
       text: "#ffffff",
     });
     expect(previewOf("Black & white", "Light", "dark")?.colors).toEqual({
       accent: "#000000",
       page: "#ffffff",
-      surface: "#f5f5f5",
       text: "#000000",
     });
   });
