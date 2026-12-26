@@ -4,7 +4,6 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { harnessLabels } from "../foundation/formatting";
 import { useStyles } from "../foundation/styles";
-import { useOwnerAction } from "../foundation/useOwnerAction";
 import { Button } from "../ui/button";
 import { useProviderStyles } from "./providerStyles";
 
@@ -12,22 +11,26 @@ import { useProviderStyles } from "./providerStyles";
 export function AddAccount({
   client,
   harness,
+  isBusy,
   onChanged,
   onClose,
   onError,
+  onSend,
 }: {
   client: ServiceClient;
   harness: HarnessName;
+  /** A new account is being added from this card, by this form or one before it. */
+  isBusy: boolean;
   onChanged: (list: HarnessList) => void;
   onClose: () => void;
   onError: (message: string | null) => void;
+  onSend: (request: () => Promise<unknown>) => void;
 }) {
   const styles = useStyles();
   const providerStyles = useProviderStyles();
   const [label, setLabel] = useState("");
-  const adding = useOwnerAction();
   const add = () =>
-    adding.run(() =>
+    onSend(() =>
       client.request({ _tag: "AddAccount", harness, label }).then(
         (list) => {
           onClose();
@@ -50,7 +53,7 @@ export function AddAccount({
           style={[styles.input, styles.flex, providerStyles.addInput]}
           value={label}
         />
-        <Button label="Add account" onPress={add} />
+        <Button isDisabled={isBusy} label="Add account" onPress={add} />
         <Pressable accessibilityRole="button" onPress={onClose}>
           <Text style={styles.link}>Cancel</Text>
         </Pressable>
