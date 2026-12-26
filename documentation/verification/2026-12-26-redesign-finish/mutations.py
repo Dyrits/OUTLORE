@@ -47,8 +47,8 @@ for name, path, old, new in mutations:
     file = root / path
     source = file.read_text()
     assert source.count(old) == 1, f"{name}: {source.count(old)} matches"
-    file.write_text(source.replace(old, new))
     try:
+        file.write_text(source.replace(old, new))
         run = tests()
         # Only a run that reports failed tests counts: a runner that stops early has detected nothing.
         failed = run.returncode != 0 and re.search(r"Tests\s+\d+ failed", run.stdout) is not None
