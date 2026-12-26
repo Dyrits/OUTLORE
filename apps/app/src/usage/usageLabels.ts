@@ -1,24 +1,17 @@
 import {
-  type AccountBudget,
   type BillingKind,
-  type BudgetWindow,
   deletedOutpostKey,
   type HarnessName,
   type UsageDay,
   type UsageDimension,
   type UsageFilter,
   type UsageGaps,
+  type UsagePeriod,
   type UsageRecord,
   type UsageRow,
 } from "@outlore/contracts";
 import { harnessLabels, modelLabelOf } from "../foundation/formatting";
-import {
-  accountBudgetTextOf,
-  budgetUseTextOf,
-  countedOf,
-  meterLevelOf,
-  planLimitsSummaryOf,
-} from "../foundation/labels";
+import { countedOf } from "../foundation/labels";
 import { axisTextOf, metricValueOf, type UsageMetric } from "./usageFormat";
 
 // The words of the usage page (budget-control, Reserves usage page): what its rows, chips, days, turns, notice, and
@@ -148,54 +141,11 @@ export const recordDetailOf = (record: UsageRecord) => {
     .join(" · ");
 };
 
-/** One allowance of the page: a budget's use, or an account's budget and plan limits. */
-export type AllowanceLine = {
-  readonly key: string;
-  readonly level: "normal" | "warning" | "reached";
-  readonly name: string;
-  readonly text: string;
-};
-
 /**
- * What the owner still has beside what was used (budget-control, Seeing budget use and consumption; Plan limits): each
- * limit of the global budget, and each account's budget and plan limits as its harness reports them. A limit never
- * reported is never guessed. `isGlobalBudgetSet` is null until the global budget is read.
+ * The days a card's figures cover, for its title, for example "30 days" or "Nov 1 to Nov 5"; the one day chosen in the
+ * graph when there is one, since the figures are then that day's.
  */
-export const allowanceLinesOf = (
-  global: BudgetWindow | null,
-  accounts: ReadonlyArray<AccountBudget>,
-): { readonly isGlobalBudgetSet: boolean | null; readonly lines: ReadonlyArray<AllowanceLine> } => {
-  const globalLines =
-    global === null
-      ? []
-      : (["cost", "tokens"] as const).flatMap((unit) => {
-          const limit = global.limits[unit];
-          return limit === null
-            ? []
-            : [
-                {
-                  key: `global-${unit}`,
-                  level: meterLevelOf(global.spent[unit], limit),
-                  name: `Global · ${global.period?.toLowerCase() ?? "month"}`,
-                  text: budgetUseTextOf(unit, global.spent[unit], limit),
-                } satisfies AllowanceLine,
-              ];
-        });
-  const accountLines = accounts.map(
-    (account): AllowanceLine => ({
-      key: `${account.harness}:${account.accountId ?? ""}`,
-      level: "normal",
-      name: `${harnessLabels[account.harness]} · ${account.label}`,
-      text: [
-        account.limits.cost === null && account.limits.tokens === null ? null : accountBudgetTextOf(account),
-        planLimitsSummaryOf(account.planLimits),
-      ]
-        .filter((part) => part !== null)
-        .join(" · "),
-    }),
-  );
-  return {
-    isGlobalBudgetSet: global === null ? null : global.limits.cost !== null || global.limits.tokens !== null,
-    lines: [...globalLines, ...accountLines],
-  };
+export const periodWordsOf = (period: UsagePeriod, firstDay: string, lastDay: string, chosenDay: string | null) => {
+  if (chosenDay !== null) return dayLabelOf(chosenDay);
+  return period._tag === "Days" ? `${period.days} days` : `${dayLabelOf(firstDay)} to ${dayLabelOf(lastDay)}`;
 };

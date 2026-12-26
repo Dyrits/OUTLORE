@@ -11,7 +11,8 @@ import { chartScaleOf } from "./usageScale";
 const stackOrder: ReadonlyArray<HarnessName | null> = [...harnessNames, null];
 
 const plotHeight = 180;
-const axisWidth = 72;
+const axisWidth = 56;
+const segmentGap = 2;
 
 /** The labels of the days under the graph: at most this many, evenly spaced. */
 const maxDayLabels = 6;
@@ -77,15 +78,22 @@ export function UsageChart({
               >
                 <View style={local.stack}>
                   {bar.caption.hasGap && <View style={local.gap} />}
-                  {bar.segments.map((segment) => (
-                    <View
-                      key={String(segment.harness)}
-                      style={{
-                        backgroundColor: harnessColorOf(segment.harness, colors),
-                        height: Math.max(2, (segment.value / scale.top) * plotHeight),
-                      }}
-                    />
-                  ))}
+                  {bar.segments.map((segment, index) => {
+                    // A lower segment gives up the space above it, so the column still ends where its total is.
+                    const height = (segment.value / scale.top) * plotHeight;
+                    return (
+                      <View
+                        key={String(segment.harness)}
+                        style={[
+                          index === 0 && local.cap,
+                          {
+                            backgroundColor: harnessColorOf(segment.harness, colors),
+                            height: Math.max(2, index === 0 ? height : height - segmentGap),
+                          },
+                        ]}
+                      />
+                    );
+                  })}
                 </View>
               </Pressable>
             ))}
@@ -98,7 +106,7 @@ export function UsageChart({
         <View style={local.days}>
           {days.map((day, index) => (
             <View key={day.day} style={local.dayCell}>
-              {index % labelStep === 0 && <Text style={local.dayText}>{dayLabelOf(day.day).toUpperCase()}</Text>}
+              {index % labelStep === 0 && <Text style={local.dayText}>{dayLabelOf(day.day)}</Text>}
             </View>
           ))}
         </View>
@@ -119,6 +127,8 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   bar: { alignItems: "center", flex: 1, justifyContent: "flex-end" },
   barSelected: { backgroundColor: colors.controlActive, borderRadius: radii.sm },
   bars: { alignItems: "flex-end", flexDirection: "row", gap: 2, height: plotHeight },
+  // The data end of a column is rounded; the baseline end is square.
+  cap: { borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   chart: { gap: 6 },
   dayCell: { alignItems: "center", flex: 1 },
   days: { flex: 1, flexDirection: "row", gap: 2 },
@@ -144,5 +154,5 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   gridline: { backgroundColor: colors.border, height: 1, left: 0, position: "absolute", right: 0 },
   plot: { flex: 1, height: plotHeight },
   plotRow: { flexDirection: "row" },
-  stack: { maxWidth: 24, width: "70%" },
+  stack: { gap: segmentGap, maxWidth: 24, width: "70%" },
 }));
