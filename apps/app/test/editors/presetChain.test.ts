@@ -1,12 +1,15 @@
-import { maxBackups, type Tier } from "@outlore/contracts";
+import { AccountId, type HarnessList, maxBackups, type Tier } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
 import {
   appendedTo,
   canMoveIn,
   canRemoveAt,
   canRemoveFrom,
+  chainAfterActionOf,
   chainLabelOf,
   chainOf,
+  chainRowActionsOf,
+  chainRowTextOf,
   footerOf,
   maxChain,
   movedIn,
@@ -234,5 +237,77 @@ describe("showing the footer of the chain editor", () => {
       isDirty: true,
       status: "Not saved yet.",
     });
+  });
+});
+
+describe("a row of the order of use", () => {
+  it("reads its model, then what runs it, naming no default effort", () => {
+    expect(chainRowTextOf(null, runner("claude-opus-5-5", "high"))).toEqual({
+      detail: "Claude Code, high effort",
+      title: "Opus 5.5",
+    });
+    expect(chainRowTextOf(null, runner("claude-opus-5-5")).detail).toBe("Claude Code");
+  });
+
+  it("offers in its menu only what it can do where it stands", () => {
+    const chain = chainOf(stack("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"));
+    const labelsOf = (index: number, links = chain) => chainRowActionsOf(links, index, true).map(({ label }) => label);
+    expect(labelsOf(0)).toEqual(["Change", "Move down", "Remove"]);
+    expect(labelsOf(1)).toEqual(["Change", "Move up", "Move down", "Remove"]);
+    expect(labelsOf(2)).toEqual(["Change", "Move up", "Remove"]);
+    expect(labelsOf(0, chainOf(stack("claude-opus-5-5")))).toEqual(["Change"]);
+  });
+});
+
+describe("what a row's menu does", () => {
+  const chain = chainOf(stack("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"));
+  const modelsAfter = (index: number, action: "change" | "up" | "down" | "remove", open: string | null = null) => {
+    const after = chainAfterActionOf({ chain, open }, index, action, true);
+    return { models: after.chain.map(({ model }) => model.replace("claude-", "")), open: after.open };
+  };
+
+  it("unfolds the row for Change and leaves the chain as it is", () => {
+    expect(chainAfterActionOf({ chain, open: null }, 1, "change", true)).toEqual({ chain, open: "chain-1" });
+  });
+
+  it("moves and removes, the unfolded row following its model", () => {
+    expect(modelsAfter(1, "up", "chain-1")).toEqual({
+      models: ["sonnet-5-5", "opus-5-5", "haiku-5-5"],
+      open: "chain-0",
+    });
+    expect(modelsAfter(1, "down", "chain-0")).toEqual({
+      models: ["opus-5-5", "haiku-5-5", "sonnet-5-5"],
+      open: "chain-0",
+    });
+    expect(modelsAfter(0, "remove", "chain-2")).toEqual({ models: ["sonnet-5-5", "haiku-5-5"], open: "chain-1" });
+  });
+
+  it("does nothing a row cannot do where it stands", () => {
+    expect(chainAfterActionOf({ chain, open: "chain-0" }, 0, "up", true)).toEqual({ chain, open: "chain-0" });
+  });
+
+  it("offers no move that would give a primary without an account one that has one", () => {
+    const links = [runner("claude-opus-5-5"), { ...runner("claude-sonnet-5-5"), accountId: AccountId.make("work") }];
+    expect(chainRowActionsOf(links, 1, false).map(({ id }) => id)).toEqual(["change", "remove"]);
+    expect(chainRowActionsOf(links, 0, false).map(({ id }) => id)).toEqual(["change"]);
+  });
+
+  it("names the account on a row only where two tell it apart", () => {
+    const work = AccountId.make("work");
+    const harnessesWith = (accounts: number): HarnessList =>
+      ({
+        harnesses: [
+          {
+            accounts: [
+              { detail: null, id: null, label: "Studio", signIn: "SignedIn" },
+              { detail: null, id: work, label: "Work", signIn: "SignedIn" },
+            ].slice(0, accounts),
+            models: [],
+            name: "claude",
+          },
+        ],
+      }) as never;
+    expect(chainRowTextOf(harnessesWith(2), runner("claude-opus-5-5")).detail).toBe("Claude Code, Studio");
+    expect(chainRowTextOf(harnessesWith(1), runner("claude-opus-5-5")).detail).toBe("Claude Code");
   });
 });

@@ -30,7 +30,7 @@ export function PresetManagement({
     }
   };
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ flexShrink: 1, gap: 8, maxWidth: "100%" }}>
       {step.stage !== "idle" ? (
         <>
           <Text style={styles.body}>Delete “{name}”?</Text>
@@ -45,7 +45,7 @@ export function PresetManagement({
           </View>
         </>
       ) : (
-        <View style={{ alignItems: "flex-start", flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <View style={{ alignItems: "flex-start", flexDirection: "row", flexShrink: 1, flexWrap: "wrap", gap: 8 }}>
           <PresetNameForm initialName={name} label="Rename" onSave={onRename} />
           <Button isPrimary={false} label="Delete" onPress={() => setStep(nextStep({ kind: "ask" }))} />
         </View>

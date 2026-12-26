@@ -13,8 +13,8 @@ import type { Runner } from "./runner";
 import { useDraftStack } from "./useDraftStack";
 
 /**
- * A companion's whole stack as one ordered chain of collapsible rows, the first marked Primary: each row is named by
- * its model, account, and effort, unfolds to the pickers, and moves by its grip or its arrows.
+ * A companion's whole stack as one ordered chain of rows, the first marked Primary: each row is named by its model and
+ * what runs it, unfolds to the pickers, and moves by its grip or its menu.
  * Changes stay in a draft until Overwrite sends the whole stack to `onSave`; Discard puts the saved stack back;
  * leaving without either keeps the draft with the caller.
  */
@@ -22,6 +22,7 @@ export function PresetChainEditor({
   client,
   harnesses,
   initial = null,
+  isHeadingShown = true,
   isNew = false,
   isPrimaryAccountShown = true,
   isSaving = false,
@@ -36,6 +37,8 @@ export function PresetChainEditor({
   harnesses: HarnessList | null;
   /** A draft kept from before, which the editor starts on while the saved stack is still the one it began from. */
   initial?: Tier | null;
+  /** Whether the chain names itself, where nothing above it already does. */
+  isHeadingShown?: boolean;
   /** Whether the stack is a companion not saved yet: it can only be saved under a name or discarded. */
   isNew?: boolean;
   /** Whether the primary row can choose its account; the Workshop's Default primary has none, while its backups still can. */
@@ -81,10 +84,9 @@ export function PresetChainEditor({
     <FoldGroup initial={null}>
       <View style={local.body}>
         <View style={local.sectionHeader}>
-          <Text style={local.sectionLabel}>FALLBACK ORDER</Text>
+          {isHeadingShown && <Text style={local.sectionLabel}>Order of use</Text>}
           <Text style={local.helper}>
-            The first model is tried first. When a turn fails, the next one that differs takes over. Drag a row by its
-            handle to reorder.
+            The first one answers. If a turn fails, the next one that differs takes over with the whole conversation.
           </Text>
         </View>
         <ChainRows
@@ -137,7 +139,15 @@ export function PresetChainEditor({
 const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   body: { gap: 12 },
   footer: { borderColor: colors.border, borderTopWidth: 1, gap: 10, paddingTop: 12 },
-  footerActions: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  // A name form opened here, with a long refusal under it, stays inside the column.
+  footerActions: {
+    alignItems: "center",
+    flexDirection: "row",
+    flexShrink: 1,
+    flexWrap: "wrap",
+    gap: 8,
+    maxWidth: "100%",
+  },
   footerRow: {
     alignItems: "center",
     flexDirection: "row",
@@ -148,12 +158,6 @@ const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   helper: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm, lineHeight: 18 },
   overwriteRow: { alignItems: "flex-start" },
   sectionHeader: { gap: 4 },
-  sectionLabel: {
-    color: colors.textMuted,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.xs,
-    fontWeight: "600",
-    letterSpacing: 0.6,
-  },
+  sectionLabel: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "700" },
   status: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
 }));

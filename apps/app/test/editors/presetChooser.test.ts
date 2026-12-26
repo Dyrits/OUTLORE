@@ -155,7 +155,7 @@ describe("controlling a draft in the chain editor", () => {
   it("shows disabled controls and Nothing changed yet while unchanged", () => {
     const markup = editorMarkup(null);
     expect(markup).toContain("Nothing changed yet.");
-    expect(markup).toContain("FALLBACK ORDER");
+    expect(markup).toContain("Order of use");
     expect(markup).toContain("Primary");
     expect(markup).toContain("Discard");
     expect(markup).toContain("Overwrite “Heavy”");
@@ -172,5 +172,20 @@ describe("controlling a draft in the chain editor", () => {
   it("shows a kept draft's chain, not the saved one", () => {
     expect(editorMarkup(edited)).not.toContain("Sonnet 5.5");
     expect(editorMarkup(null)).toContain("Sonnet 5.5");
+  });
+});
+
+describe("the presets as tiles", () => {
+  it("counts each preset's models in place of listing them", () => {
+    const markup = chooserMarkup(null, { isTiles: true });
+    expect(markup).toContain(">2 models<");
+    expect(markup).not.toContain("Opus 5.5");
+  });
+
+  it("counts the models of an unsaved draft and marks it", () => {
+    const stack = { ...heavy.runner, backups: [runner("claude-haiku-5-5"), runner("claude-sonnet-5-5")] };
+    const markup = chooserMarkup({ name: "Heavy", stack: stack as never }, { isTiles: true });
+    expect(markup).toContain(">3 models<");
+    expect(markup).toContain(">unsaved<");
   });
 });
