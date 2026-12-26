@@ -11,7 +11,7 @@ import { ActionMenu } from "../ui/actionMenu";
 import { StateMark } from "../ui/stateMarks";
 import { PhoneIcon } from "./phoneIcons";
 import { PhoneChevron, PhoneGroup, PhoneHeading, PhoneHeadingButton, PhoneRow, PhoneScreen } from "./phoneList";
-import { outpostRowsOf } from "./phoneListRules";
+import { outpostLabelOf, outpostRowsOf } from "./phoneListRules";
 import { PhoneRealmRow } from "./phoneRealmRow";
 import type { OutpostListing } from "./questTree";
 import { outpostPinLabelOf, pinOutpostRequestOf } from "./realmSidebar";
@@ -54,7 +54,7 @@ export function PhoneOutposts({
         <PhoneGroup>
           {rows.map((row) => (
             <PhoneRow
-              accessibilityLabel={`${row.name}. ${row.note}`}
+              accessibilityLabel={outpostLabelOf(row)}
               aside={
                 row.id === null ? null : (
                   <ActionMenu

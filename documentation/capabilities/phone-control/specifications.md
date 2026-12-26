@@ -18,7 +18,7 @@ The outcome: a thread calls a `phone_*` tool; the paired Outlore app on the owne
 
 ## Proposals for the owner to correct
 
-- **Consent lives on the phone.** The phone's settings (Menu, then Settings) hold a **Let threads use this phone** card with one switch per group, all off by default, changeable only on the phone; a host, a thread, Chronicler or another paired device cannot change them. The tools are offered to a thread only while a paired phone is connected with at least one group on.
+- **Consent lives on the phone.** The phone's settings (More, then Workshop) hold a **Let threads use this phone** card with one switch per group, all off by default, changeable only on the phone; a host, a thread, Chronicler or another paired device cannot change them. The tools are offered to a thread only while a paired phone is connected with at least one group on.
 - **Step 1 groups and tools.**
 
 | Group | Tool | Behavior | Android permission |
