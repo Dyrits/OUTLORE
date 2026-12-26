@@ -1,22 +1,27 @@
-import type { MessageId, MissionId, QuestAnswer } from "@outlore/contracts";
+import { type MessageId, type MissionId, type QuestAnswer, referenceTokensOf } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
+import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { makeThemedStyles } from "../foundation/theme";
+import { useMentionables } from "../foundation/useMentionables";
 import { questAnswerHeaderOf } from "./questAnswerRules";
 
 /** One-line header above a quest's answer in a channel, linking to the quest and (for follow-ups) the answered message. */
 export function QuestAnswerHeader({
   answer,
+  client,
   onOpenMessage,
   onOpenMission,
 }: {
   answer: QuestAnswer;
+  client: ServiceClient;
   onOpenMessage?: (missionId: MissionId, messageId: MessageId) => void;
   onOpenMission: (missionId: MissionId) => void;
 }) {
   const styles = useStyles();
   const local = useLocalStyles();
-  const parts = questAnswerHeaderOf(answer);
+  const mentionables = useMentionables(client, referenceTokensOf(answer.answers?.excerpt ?? "").length > 0);
+  const parts = questAnswerHeaderOf(answer, mentionables);
   const { followUp } = parts;
   return (
     <View style={local.row}>
