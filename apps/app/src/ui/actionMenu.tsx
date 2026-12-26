@@ -27,6 +27,7 @@ export function ActionMenu({
   accessibilityLabel,
   actions,
   glyph = "⋯",
+  isDisabled = false,
   buttonStyle,
   width = listWidth,
 }: {
@@ -34,6 +35,8 @@ export function ActionMenu({
   actions: MenuAction[];
   /** The button's mark; the three dots by default. */
   glyph?: string;
+  /** Whether nothing can be done for now: the button stays, and opens nothing. */
+  isDisabled?: boolean;
   /** Changes the button's size, such as a thumb's target on a phone. */
   buttonStyle?: StyleProp<ViewStyle>;
   /** The room the list is placed with; wider for long actions, so a list by the window's edge stays inside it. */
@@ -56,6 +59,8 @@ export function ActionMenu({
       <Pressable
         accessibilityLabel={accessibilityLabel}
         accessibilityRole="button"
+        accessibilityState={{ disabled: isDisabled }}
+        disabled={isDisabled}
         onPress={isOpen ? close : open}
         ref={button}
         style={({ pressed }) => [local.button, buttonStyle, (isOpen || pressed) && styles.menuButtonOpen]}

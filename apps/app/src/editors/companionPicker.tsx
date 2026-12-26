@@ -12,7 +12,7 @@ import { CompanionBody } from "./companionBody";
 import { chainLabelOf } from "./presetChain";
 import { PresetChooser } from "./presetChooser";
 import { ThreadPresetCard } from "./presetEditor";
-import { entriesOf, panelLayoutOf, splitGap } from "./presetEntries";
+import { entriesOf } from "./presetEntries";
 import { createPresetSession, threadPresetKeys } from "./presetSession";
 import { presetChangeOf } from "./presets";
 
@@ -20,9 +20,8 @@ import { presetChangeOf } from "./presets";
 const miniWidth = 288;
 
 /**
- * The Companions tab: balanced two-column layout when wide enough (`splitLeastWidth`), stacked when narrow.
- * Left column lists each saved companion card with its numbered fallback chain plus "+ Add a companion".
- * Right column is the unified chain editor for the selected companion (or a new/unsaved companion draft).
+ * The Companions tab: the saved presets as tiles, with "+ Add a companion", then the order of use of the selected one
+ * (or of a new or unsaved companion draft).
  */
 export function CompanionPanel({ onClose, ...props }: CompanionPickerProps & { onClose?: () => void }) {
   const local = useLocalStyles();
@@ -31,9 +30,7 @@ export function CompanionPanel({ onClose, ...props }: CompanionPickerProps & { o
   const backups = presetChoice?.backups;
   const [session] = useState(() => createPresetSession(threadPresetKeys));
   const state = useSyncExternalStore(session.subscribe, session.get, session.get);
-  const [width, setWidth] = useState<number | null>(null);
   useEffect(() => session.attach(), [session]);
-  const layout = panelLayoutOf(width);
   const stack =
     backups == null
       ? null
@@ -53,14 +50,10 @@ export function CompanionPanel({ onClose, ...props }: CompanionPickerProps & { o
     const found = presets.find((preset) => preset.name === name);
     return found === undefined ? null : presetChangeOf(found);
   });
-  const isSplit = layout === "split";
   const canEdit = presetChoice?.onEdit !== undefined;
   const hasList = presetChoice !== null && (entries.length > 0 || canEdit);
   return (
-    <View
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={[local.body, panel !== undefined && local.bodyOfPanel]}
-    >
+    <View style={[local.body, panel !== undefined && local.bodyOfPanel]}>
       {onClose !== undefined && (
         <View style={local.title}>
           <Text style={local.titleText}>Companions</Text>
@@ -69,18 +62,21 @@ export function CompanionPanel({ onClose, ...props }: CompanionPickerProps & { o
           </Pressable>
         </View>
       )}
-      <ScrollView contentContainerStyle={[local.stack, isSplit && hasList && local.split]} style={local.scroll}>
+      <ScrollView contentContainerStyle={local.stack} style={local.scroll}>
         {panel ??
           (presetChoice !== null && stack !== null ? (
             <>
               {hasList && (
-                <View style={isSplit && local.nav}>
+                <View style={local.presets}>
+                  <Text accessibilityRole="header" style={local.heading}>
+                    Presets
+                  </Text>
                   <PresetChooser
                     drafts={drafts}
                     entries={entries}
                     harnesses={props.harnesses}
                     isAdding={state.isAdding}
-                    isChainListed={true}
+                    isTiles={true}
                     onPreset={(preset) => {
                       session.select(preset.name);
                       presetChoice.onPreset(preset);
@@ -89,7 +85,7 @@ export function CompanionPanel({ onClose, ...props }: CompanionPickerProps & { o
                   />
                 </View>
               )}
-              <View style={[local.details, isSplit && hasList && local.detailsSplit]}>
+              <View style={local.details}>
                 <ThreadPresetCard
                   canEdit={canEdit}
                   chosen={chosen}
@@ -204,8 +200,7 @@ const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   // A panel of its own starts with tabs, which sit closer to the column's.
   bodyOfPanel: { paddingTop: 6 },
   details: { gap: 12 },
-  detailsSplit: { flex: 1, minWidth: 0 },
-  nav: { flex: 1, minWidth: 0 },
+  heading: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "700" },
   // A narrow window's stand-in for the column: a panel over the right edge, below the top bar.
   overlay: {
     borderColor: colors.border,
@@ -216,9 +211,9 @@ const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
     top: 40,
     width: miniWidth,
   },
+  presets: { gap: 8 },
   scroll: { flex: 1 },
-  split: { alignItems: "flex-start", flexDirection: "row", gap: splitGap },
-  stack: { gap: 12 },
+  stack: { gap: 20 },
   title: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
   titleClose: { color: colors.textMuted, fontSize: fontSizes.md, paddingHorizontal: 4 },
   titleText: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
