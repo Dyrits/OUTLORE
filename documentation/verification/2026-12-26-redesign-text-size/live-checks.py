@@ -10,11 +10,14 @@ def size(width, height, mobile=False):
     cdp.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": mobile})
     pg.reload(); w(9000)
 def vis(l): return l.locator("visible=true")
+failed = []
 def check(name, fn):
     try:
         ok = bool(fn())
     except Exception as error:
         ok = False
+    if not ok:
+        failed.append(name)
     print("PASS" if ok else "FAIL", name, flush=True)
 def workshop():
     # Pressed again, Workshop closes itself: press it only when its sections are not on the screen.
@@ -32,6 +35,7 @@ size(1440, 900)
 workshop()
 check("Look and feel offers Text size and Density", lambda: vis(pg.get_by_text("Text size", exact=True)).count() and vis(pg.get_by_text("Density", exact=True)).count())
 def larger():
+    choose("Text size", "Default")
     before = (font("Search"), font("Density"))
     choose("Text size", "Large")
     after = (font("Search"), font("Density"))
@@ -109,3 +113,5 @@ def phone():
     return vis(pg.get_by_text("Text size", exact=True)).count() and not vis(pg.get_by_text("Density", exact=True)).count()
 check("a phone offers Text size and no Density", phone)
 size(1440, 900)
+if failed:
+    raise SystemExit(f"{len(failed)} checks failed")
