@@ -6,7 +6,7 @@ import { makeThemedStyles } from "../foundation/theme";
 import { tooltipOf } from "../ui/pointer";
 import { type BudgetLine, budgetsWithinOf } from "./usageAllowanceLabels";
 import { compactCountOf, costBasisOf, ownTokensOf, usageCostTextOf } from "./usageFormat";
-import { periodWordsOf } from "./usageLabels";
+import { areTokensUnreportedOf, periodWordsOf } from "./usageLabels";
 import { useUsageStyles } from "./usageStyles";
 
 /** One figure of the page in a card: what it is, the figure, and what it comes from. */
@@ -64,8 +64,10 @@ export function UsageStats({
   const { amounts } = report;
   const words = periodWordsOf(period, report.period.firstDay, report.period.lastDay, chosenDay);
   const tokens = ownTokensOf(amounts);
-  // An empty period has no tokens to count: it reads "No usage", as the cost does.
+  // An empty period has no tokens to count: it reads "No usage", as the cost does. Turns that reported no count read
+  // "Unavailable", not zero.
   const hasTurns = amounts.turns > 0;
+  const isCounted = hasTurns && !areTokensUnreportedOf(report);
   const counted = [
     countedOf(amounts.turns, "turn"),
     countedOf(report.quests, "quest"),
@@ -78,9 +80,8 @@ export function UsageStats({
     value: usageCostTextOf(amounts),
   };
   if (!isWide) {
-    const from = hasTurns
-      ? `${compactCountOf(tokens)} tokens without cache reads, in ${counted.join(", ")}`
-      : counted.join(", ");
+    const tokenWords = isCounted ? `${compactCountOf(tokens)} tokens without cache reads` : "Tokens unavailable";
+    const from = hasTurns ? `${tokenWords}, in ${counted.join(", ")}` : counted.join(", ");
     return <StatCard {...cost} caption={`${from}. ${cost.caption}`} />;
   }
   const { total, within } = budgetsWithinOf(budgets ?? []);
@@ -89,10 +90,10 @@ export function UsageStats({
       <StatCard {...cost} isShared />
       <StatCard
         caption={counted.join(", ")}
-        exact={hasTurns ? `${exactCountOf(tokens)} tokens without cache reads` : undefined}
+        exact={isCounted ? `${exactCountOf(tokens)} tokens without cache reads` : undefined}
         isShared
         title="Tokens without cache reads"
-        value={hasTurns ? compactCountOf(tokens) : "No usage"}
+        value={!hasTurns ? "No usage" : isCounted ? compactCountOf(tokens) : "Unavailable"}
       />
       {budgets !== null && (
         <StatCard
