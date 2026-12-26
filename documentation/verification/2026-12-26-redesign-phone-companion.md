@@ -51,3 +51,24 @@ A second agent, with this record and no sight of the implementation, reran the 1
 - No test sees the dimmed style, the disabled state apart from the choice it blocks, the check mark, or a failed read of the panel.
 
 What was changed after the reproduction was run by the author only.
+
+## After the pull request's review
+
+CodeRabbit's review of pull request 93. Starting commit: `a8f80d5`. Verdict: proven.
+
+| # | Claim | Verdict |
+| --- | --- | --- |
+| R1 | While the sheet stays open, a choice made while an earlier one is on its way builds on it: an effort chosen after a model keeps that model. Once nothing is on its way and the thread has moved, the sheet shows the thread | proven |
+| R2 | A model's refusal still shows when the permissions are changed after it | proven |
+| R3 | A refused choice goes back to what the thread runs on | proven |
+| R4 | The live checks write nothing to a quest that is not in their starting state and exit nonzero on a failed check or restore; the mutation run does not count a run that cannot start | proven |
+
+- **Tests**: `node node_modules/vitest/vitest.mjs run apps/app/test/conversation/phoneCompanion`, 17 pass. The mutation script, now 25 mutations, catches all in a worktree with its own `bun install`; "the next choice forgets the one on its way" (R1), "what was asked stays after the thread moves on" and "a half-done change replaces what was asked" (R1), "a permission change swallows the runner's refusal" (R2) and "a refused choice stays on show" (R3) are among them.
+- **Live**: 7 of 7 pass, exit 0. On the quest "Checkout", which runs another model, the script stops before writing and exits 1. In a worktree without `node_modules`, the mutation script stops at "the tests fail before any mutation" and exits 1 (R4). The restore check itself was not made to fail. R1 to R3 are not observed live: the demo host answers too fast to hold a change.
+- **Regressions**: full suite 723 files, 5786 tests pass (5 files, 64 tests skipped), run before the 17th test was added; typecheck passes; lint at its baseline; desktop build passes.
+- **Left**: an effort sent from the phone still carries the model, account and harness, so it can undo a change made elsewhere that the phone has not yet heard of, as the message box's own picker can. Ruling that out needs the host to accept an effort alone.
+- **Left**, found by the reproduction: closing and reopening the sheet while a change is on its way forgets it, so the next choice builds on the thread's last report; if the thread reports only the first of two confirmed changes, the sheet shows that one until the next report; a refusal of a choice that a later one replaced is not said. The live script's guard and restore do not check the account.
+
+### Reproduction of this section
+
+A second agent, with this record only, reran the tests (16 then), the 23 mutations of then (all caught), the run without `node_modules`, the live checks (7 of 7) and the quest "Checkout", typecheck and lint, with the same results. It found that no test saw the line that drops what was asked once the thread moves on; the test and two mutations for it were added after, and run by the author only, as was the narrower wording of R1.
