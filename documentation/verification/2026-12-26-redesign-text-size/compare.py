@@ -13,7 +13,7 @@ total = 0
 for name in a:
     before, after = styles(a[name]), styles(b[name])
     shared = before.keys() & after.keys()
-    changed = [t for t in shared if not (before[t] & after[t])]
+    changed = [t for t in shared if before[t] != after[t]]
     total += len(changed)
     print(name, "texts compared:", len(shared), "drawn differently:", len(changed))
     for t in changed[:6]:
