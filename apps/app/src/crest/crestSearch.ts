@@ -35,6 +35,12 @@ export function crestMatchesOf(
   });
 }
 
+/** The matches with one Crest moved to the front, so a short grid shows it; as they were when it is not among them. */
+export function crestsLedBy(matches: ReadonlyArray<CrestSearchEntry>, number: number): ReadonlyArray<CrestSearchEntry> {
+  const lead = matches.find((entry) => entry.number === number);
+  return lead === undefined ? matches : [lead, ...matches.filter((entry) => entry !== lead)];
+}
+
 /** Another Crest among the matches, chosen with `random` (0 up to, not including, 1); null when no other one matches. */
 export function shuffledCrestOf(
   matches: ReadonlyArray<CrestSearchEntry>,

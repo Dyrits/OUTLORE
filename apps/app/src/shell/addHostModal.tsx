@@ -1,15 +1,19 @@
 import type { KnownHost } from "@outlore/contracts";
 import { useEffect, useRef, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { messageOf } from "../foundation/client";
 import { type PairingOffer, scannedOfferOf } from "../foundation/pairingOffer";
-import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
+import { useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
+import { DialogFooter } from "../ui/outpostDialog";
+import { RowIcon } from "../ui/rowIcons";
+import { useAddHostStyles } from "./addHostStyles";
 import { canScanQrCode, QrScanner } from "./qrScanner";
 
 /**
- * The dialog that pairs this installation with a host: the pairing code the host shows, pasted, and the name this
- * computer will have in the host's list of devices (device-pairing, Behavior).
+ * The dialog that pairs this installation with a host: the pairing code the host shows, pasted or scanned, and the
+ * name this computer will have in the host's list of devices (device-pairing, Behavior). A device with no host yet
+ * gets it as its whole screen.
  */
 export function AddHostModal({
   computerName,
@@ -32,7 +36,7 @@ export function AddHostModal({
   onPair: (code: string, deviceName: string) => Promise<KnownHost>;
 }) {
   const { colors } = useTheme();
-  const local = useLocalStyles();
+  const local = useAddHostStyles();
   const [code, setCode] = useState(offer?.code ?? "");
   const [name, setName] = useState(computerName);
   const [error, setError] = useState<string | null>(null);
@@ -70,92 +74,98 @@ export function AddHostModal({
     hasPairedAtOnce.current = true;
     pair();
   }, []);
+  // With a camera the scan is the way in until a code is in the field.
+  const isScanFirst = canScanQrCode && code.trim() === "";
+  const scan = canScanQrCode && (
+    <Button isLarge={isRequired} isPrimary={isScanFirst} label="Scan the QR code" onPress={() => setIsScanning(true)} />
+  );
+  const fields = (
+    <>
+      {shown !== null && shown.notice !== "" && <Text style={local.notice}>{shown.notice}</Text>}
+      <TextInput
+        accessibilityLabel="Pairing code or link"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoFocus={!canScanQrCode}
+        multiline
+        onChangeText={setCode}
+        placeholder={canScanQrCode ? "Or paste the pairing link or code" : "Paste the pairing link or code"}
+        placeholderTextColor={colors.placeholder}
+        style={[local.input, local.codeInput]}
+        value={code}
+      />
+      <View style={local.field}>
+        <Text style={local.label}>Name this {deviceNoun}</Text>
+        <TextInput
+          accessibilityLabel={`Name of this ${deviceNoun}`}
+          maxLength={60}
+          onChangeText={setName}
+          style={local.input}
+          value={name}
+        />
+      </View>
+      {error !== null && (
+        <Text accessibilityRole="alert" style={local.error}>
+          {error}
+        </Text>
+      )}
+    </>
+  );
+  const pairButton = (
+    <Button
+      isDisabled={!isReady}
+      isLarge={isRequired}
+      isPrimary={!isScanFirst}
+      label={isBusy ? "Pairing…" : "Pair"}
+      onPress={pair}
+    />
+  );
+  const lifetime = <Text style={local.footnote}>A code works once and expires after ten minutes.</Text>;
+  const where = "open Workshop, then Remote access, turn on Allow paired devices, and choose Pair a device.";
   // The scanner fills this same modal: a second one opened while this one is on screen can fail to appear on a phone.
   return (
     <Modal animationType="fade" onRequestClose={isScanning ? () => setIsScanning(false) : onCancel} transparent visible>
       {isScanning ? (
         <QrScanner onCancel={() => setIsScanning(false)} onScanned={takeScan} />
+      ) : isRequired ? (
+        <ScrollView contentContainerStyle={local.screen} keyboardShouldPersistTaps="handled" style={local.ground}>
+          <View style={local.crest}>
+            <Text style={local.crestLetter}>O</Text>
+          </View>
+          <Text accessibilityRole="header" style={local.screenTitle}>
+            Connect to your computer
+          </Text>
+          <Text style={local.screenHelp}>Outlore runs on your computer. There, {where}</Text>
+          {scan}
+          {fields}
+          {pairButton}
+          {lifetime}
+        </ScrollView>
       ) : (
         <View style={local.backdrop}>
-          {!isRequired && <Pressable accessibilityLabel="Close" onPress={onCancel} style={StyleSheet.absoluteFill} />}
+          <Pressable accessibilityLabel="Cancel" onPress={onCancel} style={StyleSheet.absoluteFill} />
           <View style={local.panel}>
-            <Text style={local.title}>Add a host</Text>
-            <Text style={local.help}>
-              On the other computer, open Settings, choose Remote access, turn on Allow paired devices, and choose Pair
-              a device.{" "}
-              {canScanQrCode
-                ? "Scan its QR code with the camera, or paste the code or the link it shows here."
-                : "Paste the code or the link it shows here, or scan its QR code with a phone."}{" "}
-              It works once and expires after ten minutes.
-            </Text>
-            {canScanQrCode && <Button isPrimary={false} label="Scan a QR code" onPress={() => setIsScanning(true)} />}
-            {shown !== null && shown.notice !== "" && <Text style={local.notice}>{shown.notice}</Text>}
-            <Text style={local.label}>Pairing code or link</Text>
-            <TextInput
-              accessibilityLabel="Pairing code or link"
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoFocus={!canScanQrCode}
-              multiline
-              onChangeText={setCode}
-              placeholder="outlore1-… or a link"
-              placeholderTextColor={colors.placeholder}
-              style={[local.input, local.codeInput]}
-              value={code}
-            />
-            <Text style={local.label}>Name this {deviceNoun}</Text>
-            <TextInput
-              accessibilityLabel={`Name of this ${deviceNoun}`}
-              maxLength={60}
-              onChangeText={setName}
-              style={local.input}
-              value={name}
-            />
-            {error !== null && <Text style={local.error}>{error}</Text>}
-            <View style={local.footer}>
-              {!isRequired && <Button isPrimary={false} label="Cancel" onPress={() => onCancel?.()} />}
-              <Button isDisabled={!isReady} label={isBusy ? "Pairing…" : "Pair"} onPress={pair} />
-            </View>
+            <ScrollView contentContainerStyle={local.content} keyboardShouldPersistTaps="handled">
+              <View style={local.heading}>
+                <Text accessibilityRole="header" style={local.title}>
+                  Add a host
+                </Text>
+                <Pressable accessibilityLabel="Close" accessibilityRole="button" onPress={onCancel} style={local.close}>
+                  <RowIcon name="close" tint={colors.textMuted} />
+                </Pressable>
+              </View>
+              <Text style={local.help}>On the other computer, {where}</Text>
+              {scan}
+              {fields}
+              {lifetime}
+              <DialogFooter>
+                <Button isPrimary={false} isQuiet label="Cancel" onPress={() => onCancel?.()} />
+                {pairButton}
+              </DialogFooter>
+            </ScrollView>
           </View>
         </View>
       )}
     </Modal>
   );
 }
-
-const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
-  backdrop: {
-    alignItems: "center",
-    backgroundColor: "rgba(5,10,18,0.7)",
-    flex: 1,
-    justifyContent: "center",
-    padding: 24,
-  },
-  codeInput: { fontFamily: fonts.mono, minHeight: 64 },
-  error: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  footer: { flexDirection: "row", gap: 10, justifyContent: "flex-end", marginTop: 4 },
-  help: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.md, lineHeight: 20 },
-  input: {
-    backgroundColor: colors.page,
-    borderColor: colors.edge,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    color: colors.text,
-    fontFamily: fonts.sans,
-    fontSize: fontSizes.md,
-    padding: 10,
-  },
-  label: { color: colors.textDim, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  notice: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, lineHeight: 20 },
-  panel: {
-    backgroundColor: colors.sidebar,
-    borderColor: colors.edge,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    gap: 10,
-    maxWidth: 520,
-    padding: 20,
-    width: "100%",
-  },
-  title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, fontWeight: "600" },
-}));

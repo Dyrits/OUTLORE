@@ -26,6 +26,7 @@ export function Choice<T extends string | null>({
   onChange,
   isStretched = false,
   isSegmented = false,
+  isDisabled = false,
 }: {
   accessibilityLabel?: string;
   options: ReadonlyArray<T>;
@@ -36,12 +37,14 @@ export function Choice<T extends string | null>({
   isStretched?: boolean;
   /** Whether the options stay a segmented control however many they are, as a page's filter does. */
   isSegmented?: boolean;
+  isDisabled?: boolean;
 }) {
   const local = useLocalStyles();
   if (options.length > segmentedLimit && !isSegmented) {
     return (
       <Menu
         accessibilityLabel={accessibilityLabel ?? "Choice"}
+        isDisabled={isDisabled}
         isField
         label={label}
         onChange={onChange}
@@ -62,8 +65,9 @@ export function Choice<T extends string | null>({
         return (
           <Pressable
             accessibilityRole="radio"
-            accessibilityState={{ checked: isSelected }}
+            accessibilityState={{ checked: isSelected, disabled: isDisabled }}
             aria-checked={isSelected}
+            disabled={isDisabled}
             key={String(option)}
             onPress={() => onChange(option)}
             style={[local.segment, isStretched && local.segmentStretched, isSelected && local.segmentSelected]}
@@ -85,6 +89,7 @@ export function Choice<T extends string | null>({
  */
 export function Menu<T extends string | null>({
   accessibilityLabel,
+  isDisabled = false,
   isField = false,
   isTitle = false,
   options,
@@ -94,6 +99,7 @@ export function Menu<T extends string | null>({
   onChange,
 }: {
   accessibilityLabel: string;
+  isDisabled?: boolean;
   isField?: boolean;
   isTitle?: boolean;
   options: ReadonlyArray<T>;
@@ -128,7 +134,8 @@ export function Menu<T extends string | null>({
       <Pressable
         accessibilityLabel={accessibilityLabel}
         accessibilityRole="button"
-        accessibilityState={{ expanded: isOpen }}
+        accessibilityState={{ disabled: isDisabled, expanded: isOpen }}
+        disabled={isDisabled}
         onPress={isOpen ? close : open}
         ref={button}
         style={[

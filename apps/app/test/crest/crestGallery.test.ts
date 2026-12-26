@@ -6,6 +6,7 @@ import { CrestGallery } from "../../src/crest/crestGallery";
 import {
   crestGalleryNoticeOf,
   crestMatchesOf,
+  crestsLedBy,
   noCrestMessage,
   noCrestSetMessage,
   shuffledCrestOf,
@@ -52,6 +53,16 @@ describe("searching the Crests", () => {
 
   it("does not search the shape", () => {
     expect(crestMatchesOf(entries, "round")).toEqual([]);
+  });
+});
+
+describe("leading a short grid with one Crest", () => {
+  it("moves it to the front and keeps the others in order", () => {
+    expect(numbersOf(crestsLedBy(entries, 3))).toEqual([3, 1, 2]);
+  });
+
+  it("leaves the matches alone when it is not among them", () => {
+    expect(crestsLedBy(entries, 9)).toEqual(entries);
   });
 });
 
@@ -167,5 +178,34 @@ describe("binding the gallery to the Crests the app holds", () => {
     const [first] = crestIndex;
     if (first === undefined) expect(markup).toContain(noCrestSetMessage);
     else expect(markup).toContain(`aria-label="${first.name}"`);
+  });
+});
+
+describe("the short gallery of a dialog", () => {
+  const drawn = (isCompact: boolean) =>
+    renderToStaticMarkup(
+      createElement(
+        ThemeProvider,
+        null,
+        createElement(CrestGallery, {
+          entries,
+          isCompact,
+          onSelect: () => {},
+          renderCrest: () => null,
+          selected: 3,
+        }),
+      ),
+    );
+
+  it("starts with the Crest held, above the search", () => {
+    const markup = drawn(true);
+    expect(markup.indexOf('aria-label="Morning Star"')).toBeLessThan(markup.indexOf('aria-label="Gilded Stag"'));
+    expect(markup.indexOf('aria-label="Night Wolf"')).toBeLessThan(markup.indexOf('aria-label="Search the Crests"'));
+  });
+
+  it("leaves the full gallery in its order, under the search", () => {
+    const markup = drawn(false);
+    expect(markup.indexOf('aria-label="Search the Crests"')).toBeLessThan(markup.indexOf('aria-label="Gilded Stag"'));
+    expect(markup.indexOf('aria-label="Gilded Stag"')).toBeLessThan(markup.indexOf('aria-label="Morning Star"'));
   });
 });
