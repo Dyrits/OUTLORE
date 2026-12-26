@@ -47,3 +47,7 @@ One fresh reviewer, standards and specification. Fixed: the Git field took the f
 ## Reproduction
 
 A second agent, with this record only, reran the 9 live checks, the 114 tests, the 18 mutations (all caught), typecheck, lint and the full suite, with the same results. It did not rebuild the desktop app or rerun the checks that need a restart. It found checks weaker than their claims: nothing saw whether the Crest grid showed the held Crest once scrolled or whether Shuffle changed it, New Outpost's cross was never pressed, and C6 and C10 said more than their tests. The live checks were then strengthened and C6, C8 and C10 narrowed, run by the author only.
+
+## After review
+
+The check scripts changed after CodeRabbit's review: they exit nonzero when a check fails or a mutation is not caught, `mutations.py` refuses the main checkout and puts the source back when terminated. Rerun in a scratch worktree with its own `bun install`: 18 of 18 mutations caught. The live checks were not rerun.
