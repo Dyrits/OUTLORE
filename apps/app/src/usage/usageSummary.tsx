@@ -14,7 +14,7 @@ import {
   type UsageMetric,
   usageCostTextOf,
 } from "./usageFormat";
-import { harnessNameOf, isFilterChosen } from "./usageLabels";
+import { areTokensUnreportedOf, harnessNameOf, isFilterChosen } from "./usageLabels";
 
 /**
  * The harnesses over the graph, naming its colors: each with its cost or tokens, share and token count; choosing one
@@ -109,7 +109,7 @@ function Figure({
 export function UsageTotals({ report }: { report: UsageReport }) {
   const local = useLocalStyles();
   const isEmpty = report.amounts.turns === 0;
-  const areTokensUnreported = !isEmpty && report.gaps.emptyTokenTurns === report.amounts.turns;
+  const areTokensUnreported = areTokensUnreportedOf(report);
   const totals = tokenTotalsOf(report.amounts.tokens);
   const figure = (value: number) => (areTokensUnreported ? null : value);
   return (

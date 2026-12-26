@@ -48,3 +48,22 @@ A second agent, with this record only, reran the tests (52 then), the 15 mutatio
 ## After review
 
 The check scripts changed after CodeRabbit's review: they exit nonzero when a check fails or a mutation is not caught, `mutations.py` refuses the main checkout and puts the source back when terminated. Rerun in a scratch worktree with its own `bun install`: 17 of 17 mutations caught. The live checks were not rerun.
+
+### Product fixes from the same review
+
+Starting point `fc3eee9`. Each claim comes from a CodeRabbit comment on PR 99.
+
+| Claim | Check | Shown able to fail | Verdict |
+| --- | --- | --- | --- |
+| R1: a day split between harnesses is drawn as tall as its total; a 2px segment's extra height comes off the tallest | `usageScale.test.ts`, `usagePage.test.ts` (segment heights as rendered) | fails on `fc3eee9`; 2 mutations | proven |
+| R2: turns that reported no token count read "Unavailable" on the card and in the phone's caption, not zero | `usagePage.test.ts` | fails on `fc3eee9`; 1 mutation | proven |
+| R3: a plan window counts down and resets while the page stays open | `usagePage.test.ts` (fake timers) | fails on `fc3eee9`; 1 mutation | proven |
+| R4: the turn record's date check holds in any time zone | `TZ=Pacific/Kiritimati` run of `apps/app/test/usage` | the old fixture fails there | proven |
+| R5: choosing Tokens redraws the graph, not only its title | `usagePage.test.ts` (axis and bar labels) | 2 mutations; this behaviour did not change | proven |
+| R6: `mutations.py` puts the source back when terminated during a write | the script terminated just after its first write | the old script left `usageAllowanceLabels.ts` mutated | proven |
+
+`useMinuteNow` moved to `foundation/` unchanged, for the outpost tree and the plan limits.
+
+- **Regressions**, on these changes applied to the top of the stack (`iterate/redesign-pictures`, where `usageChart.tsx` keeps batch 10's `aria-pressed`): full suite 5870 passed, 64 skipped; typecheck passes; `bun run check` at its baseline (6 warnings, 1 info); desktop build passes.
+- **Reproduction:** `mutations.py`, 23 of 23 caught, and the termination check, rerun in a fresh worktree with its own `bun install`. No second agent reran them.
+- **Not checked:** the running app. The new column heights and the "Unavailable" card were checked as rendered in tests, not looked at.
