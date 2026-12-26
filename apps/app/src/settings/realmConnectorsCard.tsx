@@ -7,7 +7,6 @@ import { SettingsCard } from "./settingsParts";
 export function RealmConnectorsCard({ client, realm }: { client: ServiceClient; realm: Realm }) {
   return (
     <SettingsCard
-      icon="layers"
       summary={`Which connectors a quest of ${realm.name} starts with`}
       title={`Connectors of ${realm.name}`}
     >

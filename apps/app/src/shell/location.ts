@@ -1,7 +1,7 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
 import type { QuestPage } from "../foundation/pageNavigation";
 import type { RitualFormTarget } from "../rituals/ritualFormNavigation";
-import { initialSettingsSection, type SettingsSectionId } from "../settings/settingsSections";
+import type { SettingsSectionId } from "../settings/settingsSections";
 import { archiveParentOf, resumablePlaces } from "./navigation";
 import type { Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
@@ -29,7 +29,11 @@ export type Location = {
   openThread: ThreadId | null;
   selectedMission: MissionId | null;
   listedOutpost: OutpostListing | null;
-  settingsSection: SettingsSectionId;
+  /**
+   * The section of the Workshop the owner chose, or null for none: a window with a menu column then shows the first,
+   * and a narrow one the list of them.
+   */
+  settingsSection: SettingsSectionId | null;
   isPermissionsOpen: boolean;
   /** Incremented each time the owner opens a quest the window did not have open. */
   openCount: number;
@@ -68,7 +72,7 @@ export type NavigationEvent =
   | { type: "ritualForm"; target: RitualFormTarget | null }
   | { type: "errandStarter"; isOpen: boolean }
   | { type: "permissions"; isOpen: boolean }
-  | { type: "section"; section: SettingsSectionId }
+  | { type: "section"; section: SettingsSectionId | null }
   | { type: "chroniclerBudget"; isOpen: boolean }
   | { type: "restore"; location: Location };
 
@@ -94,7 +98,7 @@ export const initialLocation = (resumed: string | null): Location => ({
   questReturn: null,
   ritualForm: null,
   selectedMission: null,
-  settingsSection: initialSettingsSection,
+  settingsSection: null,
   workshopReturn: null,
 });
 
@@ -149,7 +153,7 @@ const resolved = (location: Location, event: Exclude<NavigationEvent, { type: "w
       openThread: null,
       place: event.place,
       selectedMission: null,
-      settingsSection: initialSettingsSection,
+      settingsSection: null,
     };
   if (event.type === "quest")
     return {

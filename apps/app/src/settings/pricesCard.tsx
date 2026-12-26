@@ -31,7 +31,7 @@ export function PricesCard({
       (reason: Error) => setError(reason.message),
     );
   return (
-    <SettingsCard icon="gem" title="Model prices · what a turn is estimated to cost">
+    <SettingsCard title="Model prices · what a turn is estimated to cost">
       <ToggleRow
         label="Fetch prices from models.dev"
         onChange={(shouldFetchPrices) => onSave({ shouldFetchPrices })}

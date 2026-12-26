@@ -38,7 +38,7 @@ export function ConnectorPanel({
     setSigningIn(false);
   };
   return (
-    <SettingsCard icon="layers" summary={connectorStateLabels[card.state]} title={card.name}>
+    <SettingsCard summary={connectorStateLabels[card.state]} title={card.name}>
       <Text style={styles.muted}>{card.description}</Text>
       <PanelBlock title="Connection">
         {isInstalled && card.instance !== undefined && <Text style={styles.muted}>Server: {card.instance.url}</Text>}

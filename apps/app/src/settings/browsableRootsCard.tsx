@@ -30,7 +30,7 @@ export function BrowsableRootsCard({ client }: { client: ServiceClient }) {
   const [path, setPath] = useState("");
   const { error, run } = useOwnerAction();
   return (
-    <SettingsCard icon="monitor" summary="Where Outlore looks for folders" title="Folders open to Outlore">
+    <SettingsCard summary="Where Outlore looks for folders" title="Folders open to Outlore">
       <Text style={styles.muted}>
         Outlore searches these when you choose a folder. A paired device can search, browse, and make folders only under
         them. In this computer's own window, a full path typed in the folder picker works anywhere.

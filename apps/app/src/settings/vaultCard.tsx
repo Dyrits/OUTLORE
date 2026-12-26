@@ -14,7 +14,7 @@ export function VaultCard({ client }: { client: ServiceClient }) {
   const connectors = useServiceQuery(client, { _tag: "ListConnectors" });
   const view = vault.data;
   return (
-    <SettingsCard icon="shield" title="The Vault">
+    <SettingsCard title="The Vault">
       {view === null ? (
         <Text style={vault.error === null ? styles.muted : styles.error}>{vault.error ?? "Reading…"}</Text>
       ) : (

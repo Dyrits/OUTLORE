@@ -1,40 +1,35 @@
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
-import { fontSizes, makeThemedStyles, outlineOf, roundOf, useTheme } from "../foundation/theme";
-import { SettingsIcon, type SettingsIconName } from "../ui/settingsIcons";
-import { SettingsRule } from "../ui/settingsRule";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
+import { SettingsIcon } from "../ui/settingsIcons";
 import { type SettingsSectionId, settingsSections } from "./settingsSections";
 
 /**
- * One parchment card of the Charter: a red chip with the section's icon, the title in capitals, an optional
- * summary or control beside it, and below them what the card holds. With `onPress` the whole card is a link.
+ * One card of the Workshop: its title, an optional line under it or control beside it, and below them what the card
+ * holds. With `onPress` the whole head is a link.
  */
 export function SettingsCard({
   children,
-  icon,
   onPress,
   summary,
   title,
   trailing,
 }: {
   children?: ReactNode;
-  icon: SettingsIconName;
   onPress?: () => void;
-  /** A short italic line after the title. */
+  /** A short line under the title. */
   summary?: string;
   title: string;
   /** A control at the card's right end, level with the title. */
   trailing?: ReactNode;
 }) {
-  const { colors } = useTheme();
   const local = useLocalStyles();
   const head = (
     <View style={local.head}>
       <View style={local.headLeft}>
-        <View style={local.chip}>
-          <SettingsIcon name={icon} size={20} tint={colors.highlight} />
-        </View>
-        <Text style={local.title}>{title}</Text>
+        <Text accessibilityRole="header" aria-level={2} style={local.title}>
+          {title}
+        </Text>
         {summary !== undefined && <Text style={local.summary}>{summary}</Text>}
       </View>
       {trailing !== undefined && <View style={local.trailing}>{trailing}</View>}
@@ -55,146 +50,97 @@ export function SettingsCard({
   );
 }
 
-/**
- * The menu beside the Charter's page: one entry per section, the one in view marked. On a window with room it is a
- * column on a parchment card; on a narrow one, a row to scroll sideways.
- */
+/** The menu column beside the Workshop's page: one entry per section, the one in view marked. */
 export function SettingsMenu({
   active,
-  isCompact,
   onChoose,
 }: {
   active: SettingsSectionId;
-  isCompact: boolean;
   onChoose: (id: SettingsSectionId) => void;
 }) {
   const { colors } = useTheme();
   const local = useLocalStyles();
-  const entries = settingsSections.map((section) => {
-    const isActive = section.id === active;
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ selected: isActive }}
-        key={section.id}
-        onPress={() => onChoose(section.id)}
-        style={({ pressed }) => [local.entry, isActive && local.entryActive, pressed && local.entryPressed]}
-      >
-        <SettingsIcon name={section.icon} size={18} tint={isActive ? colors.text : colors.textMuted} />
-        <Text style={[local.entryText, isActive && local.entryTextActive]}>{section.label}</Text>
-      </Pressable>
-    );
-  });
-  if (isCompact) {
-    return <View style={local.menuRow}>{entries}</View>;
-  }
   return (
-    <View style={local.menu}>
-      <Text style={local.menuTitle}>Workshop</Text>
-      <SettingsRule />
-      {entries}
-    </View>
+    <ScrollView contentContainerStyle={local.menuEntries} style={local.menu}>
+      <Text accessibilityRole="header" aria-level={2} style={local.menuTitle}>
+        Workshop
+      </Text>
+      {settingsSections.map((section) => {
+        const isActive = section.id === active;
+        return (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: isActive }}
+            aria-current={isActive ? "page" : undefined}
+            key={section.id}
+            onPress={() => onChoose(section.id)}
+            style={({ pressed }) => [local.entry, pressed && local.entryPressed, isActive && local.entryActive]}
+          >
+            <SettingsIcon name={section.icon} size={17} tint={isActive ? colors.text : colors.textMuted} />
+            <Text style={[local.entryText, isActive && local.entryTextActive]}>{section.label}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
   );
 }
 
-/** The page's heading on the wood: a red tab with an icon, the title, and what the page is for; the Workshop's by default. */
-export function SettingsHeading({
-  icon = "gear",
-  line = "Configure your guild's accounts, budgets, and word limits.",
-  title = "Workshop",
-}: {
-  icon?: SettingsIconName;
-  line?: string;
-  title?: string;
-}) {
-  const { colors } = useTheme();
+/** The page's heading: the section's name, unless the frame already says it, and what the section is for. */
+export function SettingsHeading({ line, title }: { line: string; title: string | null }) {
   const local = useLocalStyles();
   return (
     <View style={local.heading}>
-      <View style={local.tab}>
-        <SettingsIcon name={icon} size={30} tint={colors.highlight} />
-      </View>
-      <View style={local.headingText}>
+      {title !== null && (
         <Text accessibilityRole="header" style={local.headingTitle}>
           {title}
         </Text>
-        <Text style={local.headingLine}>{line}</Text>
-      </View>
+      )}
+      <Text style={local.headingLine}>{line}</Text>
     </View>
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
-  const outline = outlineOf(colors, outlineWidth);
-  return {
-    body: { gap: 12, paddingBottom: 16, paddingHorizontal: 18 },
-    card: { ...outline, ...roundOf(radii), backgroundColor: colors.canvas },
-    chevron: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: 22 },
-    chip: {
-      alignItems: "center",
-      backgroundColor: colors.controlActive,
-      borderRadius: radii.md,
-      height: 38,
-      justifyContent: "center",
-      width: 38,
-    },
-    entry: {
-      alignItems: "center",
-      borderColor: "transparent",
-      borderRadius: 3,
-      borderWidth: 1.5,
-      flexDirection: "row",
-      gap: 12,
-      paddingHorizontal: 12,
-      paddingVertical: 9,
-    },
-    entryActive: { backgroundColor: colors.controlActive, borderColor: colors.edge },
-    entryPressed: { backgroundColor: colors.controlHover },
-    entryText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
-    entryTextActive: { color: colors.text, fontWeight: "700" },
-    head: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 12, padding: 14 },
-    heading: { alignItems: "center", flexDirection: "row", gap: 16 },
-    headingLine: { color: colors.onGround, fontFamily: fonts.sans, fontSize: fontSizes.base, fontStyle: "italic" },
-    headingText: { flex: 1, gap: 2 },
-    headingTitle: {
-      color: colors.onGround,
-      fontFamily: fonts.sans,
-      fontSize: 28,
-      fontWeight: "700",
-    },
-    headLeft: { alignItems: "center", flexDirection: "row", flexGrow: 1, flexShrink: 1, gap: 12 },
-    menu: { ...outline, ...roundOf(radii), backgroundColor: colors.canvas, gap: 4, padding: 12, width: 210 },
-    menuRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-    menuTitle: {
-      color: colors.text,
-      fontFamily: fonts.sans,
-      fontSize: fontSizes.lg,
-      fontWeight: "700",
-      paddingHorizontal: 6,
-      paddingVertical: 4,
-    },
-    summary: {
-      color: colors.textSecondary,
-      flexShrink: 1,
-      fontFamily: fonts.sans,
-      fontSize: fontSizes.base,
-      fontStyle: "italic",
-    },
-    tab: {
-      alignItems: "center",
-      backgroundColor: colors.controlActive,
-      borderRadius: radii.lg,
-      height: 56,
-      justifyContent: "center",
-      width: 56,
-    },
-    title: {
-      color: colors.text,
-      flexShrink: 1,
-      fontFamily: fonts.sans,
-      fontSize: fontSizes.base,
-      fontWeight: "700",
-    },
-    trailing: { alignItems: "center", flexDirection: "row", flexShrink: 1, flexWrap: "wrap", gap: 16 },
-  };
-});
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
+  body: { gap: 12, paddingBottom: 16, paddingHorizontal: 16 },
+  card: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.lg, borderWidth: 1 },
+  chevron: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: 22 },
+  entry: {
+    alignItems: "center",
+    borderRadius: radii.md,
+    flexDirection: "row",
+    gap: 10,
+    minHeight: 32,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  entryActive: { backgroundColor: colors.accentSoft },
+  entryPressed: { backgroundColor: colors.controlHover },
+  entryText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "500" },
+  entryTextActive: { color: colors.text, fontWeight: "700" },
+  head: {
+    alignItems: "center",
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  heading: { gap: 2 },
+  headingLine: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.base },
+  headingTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.title, fontWeight: "700" },
+  headLeft: { flexGrow: 1, flexShrink: 1, gap: 2, minWidth: 180 },
+  menu: { borderColor: colors.border, borderRightWidth: 1, flexGrow: 0, flexShrink: 0, width: 220 },
+  menuEntries: { gap: 2, padding: 10 },
+  menuTitle: {
+    color: colors.text,
+    fontFamily: fonts.sans,
+    fontSize: fontSizes.lg,
+    fontWeight: "700",
+    paddingBottom: 10,
+    paddingHorizontal: 10,
+    paddingTop: 10,
+  },
+  summary: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },
+  title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "700" },
+  trailing: { alignItems: "center", flexDirection: "row", flexShrink: 1, flexWrap: "wrap", gap: 16 },
+}));

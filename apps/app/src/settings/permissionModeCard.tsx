@@ -33,7 +33,7 @@ export function PermissionModeCard({
   const local = useLocalStyles();
   const sandboxNote = sandboxNoteOf(mode, sandboxProblem);
   return (
-    <SettingsCard icon="shield" summary={permissionModeLabels[mode]} title="Permissions">
+    <SettingsCard summary={permissionModeLabels[mode]} title="Permissions">
       <Text style={styles.muted}>
         Every thread without a mode of its own runs with this mode, whichever companion runs it, and the composer names
         it under Default permissions. Only you can change this; a thread cannot.

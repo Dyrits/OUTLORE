@@ -36,10 +36,10 @@ Status: **desktop design agreed on 2026-11-20**, including agent-authored anchor
 
 The Workshop (Settings) is not a pane and not a sheet: it is the page that takes over the whole content area, every pane included (the owner, 2026-11-19: "the workshop should take over the full panel but the icon should be on the top right, where chronicler is actually", CHG-0563).
 
-- Its icon, the gear, stands at the far right of the top bar, where the Chronicler button was. It shows as selected while the Workshop is open.
+- Its button, **Workshop** by name, stands at the foot of the sidebar. It shows as selected while the Workshop is open. On a phone the Workshop is under the **More** tab (CHG-1070).
 - Pressed, it opens the Workshop over the whole content area, sidebar kept. Pressed again, the Workshop closes and the owner is where they were, with the pane chain exactly as left: the folds, the shares, the pane in focus, the selected tabs, the drafts, and a pinned sidebar. The panes wait mounted beneath the Workshop, out of sight.
-- The sidebar's foot has no Workshop row on a desktop window; the phone's Menu lists Settings, which is the Workshop (CHG-0761).
-- The Workshop screen itself is unchanged. No keyboard shortcut for it yet.
+- The page has a menu column of its sections and, beside it, the chosen section under its name and one line saying what it is for, in cards with a title and no icon (CHG-1078). No keyboard shortcut for it yet.
+- On a narrow window the Workshop opens on the list of its sections instead, in three groups, **This app** (Look and feel, Messaging), **Agents** (Providers, Companions, Connectors) and **Computer** (Realms, Remote access, Limits, Updates), each row saying how it stands where that is known: providers ready, connectors connected, the default permissions, the Realm, remote access on or off (only the host's own window is told this one). Reserves is not listed: it stands in **More**. A row opens its section, named in the top bar; Back returns to the list, and from the list to **More** (CHG-1078).
 
 ### Main conversations and channels
 

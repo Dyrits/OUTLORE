@@ -25,7 +25,7 @@ export function UpdatesCard() {
   const [asking, setAsking] = useState<string | null>(null);
   if (updates === null)
     return (
-      <SettingsCard icon="gear" title="Updates">
+      <SettingsCard title="Updates">
         <Text style={styles.muted}>
           Outlore updates itself in its desktop app, on the computer it runs on. Open the desktop app on this computer
           to see its updates.
@@ -35,7 +35,7 @@ export function UpdatesCard() {
   const { state } = updates;
   if (state === null)
     return (
-      <SettingsCard icon="gear" title="Updates">
+      <SettingsCard title="Updates">
         {updates.error !== null && <Text style={styles.error}>{updates.error}</Text>}
       </SettingsCard>
     );
@@ -46,7 +46,7 @@ export function UpdatesCard() {
       (reason) => setError(messageOf(reason)),
     );
   return (
-    <SettingsCard icon="gear" summary={`Installed: ${state.currentVersion}`} title="Updates">
+    <SettingsCard summary={`Installed: ${state.currentVersion}`} title="Updates">
       {status._tag !== "Unsupported" && (
         <ToggleRow
           label="Look for new releases (at start, every 6 hours, and on return after 30 minutes)"
