@@ -2,7 +2,7 @@ import type { MissionDetail, ThreadId, ThreadSummary } from "@outlore/contracts"
 import { describe, expect, it } from "vitest";
 import { questActionsOf } from "../../src/conversation/questActionRules";
 
-// What a narrow window's heading offers for each kind of thread (CHG-1069).
+// What a thread's heading offers for each kind of thread (CHG-1069; the wide header too from CHG-1073).
 
 const thread = (id: string, parentId: string | null, rest: Partial<ThreadSummary> = {}) =>
   ({ id: id as ThreadId, parentId: parentId as ThreadId | null, state: "Resting", ...rest }) as ThreadSummary;

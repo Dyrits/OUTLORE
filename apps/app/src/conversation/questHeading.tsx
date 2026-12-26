@@ -1,23 +1,18 @@
-import type { MissionDetail, ThreadState } from "@outlore/contracts";
+import type { MissionDetail } from "@outlore/contracts";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { StateMark } from "../ui/stateMarks";
-import { questSubtitleOf } from "./questHeadingRules";
+import { questSubtitleOf, shownStateOf } from "./questHeadingRules";
 
 /** A narrow window's title of a thread: the title itself, with how the thread stands and where it is under it. */
 export function QuestHeading({ children, detail }: { children: ReactNode; detail: MissionDetail }) {
   const local = useLocalStyles();
-  const { mission, thread, threads } = detail;
-  const state: ThreadState | MissionDetail["mission"]["state"] =
-    thread.parentId === null
-      ? mission.state
-      : (threads.find((each) => each.id === thread.id)?.shownState ?? thread.state);
   return (
     <View style={local.heading}>
       {children}
       <View style={local.line}>
-        <StateMark size={9} state={state} />
+        <StateMark size={9} state={shownStateOf(detail)} />
         <Text numberOfLines={1} style={local.subtitle}>
           {questSubtitleOf(detail)}
         </Text>

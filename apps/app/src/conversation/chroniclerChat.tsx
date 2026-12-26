@@ -156,6 +156,7 @@ export function ChroniclerChat({
             void act(startAndOpen(channel.id, { open: onOpenMission }));
           }}
           onResume={() => recover(() => client.request({ _tag: "ResumeThread", threadId: thread.id }))}
+          path={outpost?.path ?? null}
         />
         {tabs}
         {detail.budgetStop !== null && (
