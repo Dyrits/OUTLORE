@@ -87,9 +87,9 @@ with sync_playwright() as playwright:
         button("Save preset").click()
         wait(2500)
 
-    if tile("Deep work").count() == 0:
-        save("Deep work", 0)
-        save("Quick fixes", 1)
+    for preset, removals in (("Deep work", 0), ("Quick fixes", 1)):
+        if tile(preset).count() == 0:
+            save(preset, removals)
     tile("Quick fixes").click()
     wait(2500)
 

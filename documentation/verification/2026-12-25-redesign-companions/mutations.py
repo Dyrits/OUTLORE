@@ -2,7 +2,9 @@
 
 Run: python3 mutations.py <worktree with the change and `bun install` done>
 """
+import os
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -32,13 +34,31 @@ cases = [
     ("the second line is gone", rows, "{detail}\n                        </Text>", "</Text>"),
     ("a draft companion is not named", editor, "note={isBare ? name : undefined}", "note={undefined}"),
 ]
+def run_tests():
+    return subprocess.run(
+        ["node", "node_modules/vitest/vitest.mjs", "run", "apps/app/test/editors"], cwd=root, capture_output=True, text=True, env={**os.environ, "NO_COLOR": "1"}
+    )
+
+
+unbroken = run_tests()
+if unbroken.returncode:
+    sys.exit(f"The tests fail before any change:\n{unbroken.stdout}{unbroken.stderr}")
+
 for name, path, old, new in cases:
     file = root / path
     text = file.read_text()
     if text.count(old) != 1:
         print("SKIPPED", name, "- the text to break is not there once")
         continue
-    file.write_text(text.replace(old, new))
-    done = subprocess.run(["node", "node_modules/vitest/vitest.mjs", "run", "apps/app/test/editors"], cwd=root, capture_output=True)
-    file.write_text(text)
-    print("CAUGHT" if done.returncode else "MISSED", name)
+    try:
+        file.write_text(text.replace(old, new))
+        done = run_tests()
+    finally:
+        file.write_text(text)
+    # Only a run that reports failed tests counts: a runner that stops early has detected nothing.
+    if done.returncode == 0:
+        print("MISSED", name)
+    elif done.returncode == 1 and re.search(r"Tests .*\d+ failed", done.stdout):
+        print("CAUGHT", name)
+    else:
+        print("ERROR", name, f"(exit {done.returncode})\n{done.stdout}{done.stderr}")
