@@ -3,7 +3,7 @@
 A local-first desktop workspace for working with AI agents across twelve harnesses: Claude Code, Codex, OpenCode, Mistral Vibe, Hermes, Muse, Pi, Cursor, GitHub Copilot, Cline, Devin, and Gemini (Antigravity).
 
 Keep a piece of work in one quest, delegate parts of it into errands, and choose the harness, model, account, and effort for each thread.
-Follow quests and errands side by side in conversation panes, answer approval requests from one Chronicle, and hand a thread over to another harness with its history intact.
+Follow quests and errands side by side in conversation panes, answer approval requests from one Inbox, and hand a thread over to another harness with its history intact.
 
 > [!WARNING]
 > **The experimental releases are very unstable and still not recommended. Use [0.2.15-Pre-Alpha](https://github.com/Dyrits/OUTLORE/releases/tag/0.2.15-Pre-Alpha).**
@@ -23,7 +23,7 @@ See the [work in progress](documentation/work-in-progress.md) for current verifi
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="documentation/readme/quest-dark.png">
-  <img alt="Outlore in the Islands layout: the Chronicle and realms sidebar on the left, the storefront Chronicler channel in the middle, and the Fix checkout rounding quest on the right." src="documentation/readme/quest-light.png">
+  <img alt="Outlore with the sidebar of Outposts and quests on the left, the storefront channel in the middle, and the Fix checkout rounding quest, handed over to Codex for a review, on the right." src="documentation/readme/quest-light.png">
 </picture>
 
 ## A task, not a bot
@@ -41,7 +41,8 @@ Quests in no realm live in the **Borderlands**.
 
 ## See it work
 
-The recordings and screenshots on this page come from the real application at version 0.2.13-Pre-Alpha (recorded from commit `18b1c0bf`; the [recording guide](documentation/readme/recording/README.md) says how).
+The screenshots show the redesigned interface coming in 0.4.3-Experimental, which is not released yet, in its Outlore theme; the recordings come from version 0.2.13-Pre-Alpha (commit `18b1c0bf`).
+Both are the real application, and the [recording guide](documentation/readme/recording/README.md) says how they are made.
 The agents' replies are scripted, so the demonstration runs without a provider account.
 
 ### A terminal in the conversation
@@ -99,7 +100,7 @@ In the wide window the quest panel and the errand panel take the place of the ch
 On a phone, one pane shows at a time, with Back returning to the screen you came from.
 Four tabs stand at the foot of a phone, **Inbox**, **Outposts**, **Quests**, and **More**, and a channel's own tabs are an icon bar whose selected tab unfolds its name.
 
-<img src="documentation/readme/phone.png" alt="Phone view of the Release 2.4 quest with inter-quest replies and the floating Chronicle, Realms, Quests, and Errands bar." width="320">
+<img src="documentation/readme/phone.png" alt="Phone view of the Release 2.4 quest, with a reply from the checkout quest and the Inbox, Outposts, Quests and More tabs at the foot." width="320">
 
 ### Reply to start work
 
@@ -107,14 +108,14 @@ Reply to a message in a realm's channel to start a quest from it, or to a messag
 The new conversation hangs beneath the message as a reply line, the way a thread does in a chat app.
 Comment on a message, or on a passage of it, to hold a note for your next message instead.
 
-### The Chronicle
+### The Inbox
 
-One feed, with an unread badge, gathers replies, results, failures, and the requests waiting for you across every realm and the Borderlands.
-**Needs attention** keeps an approval or a question until you answer it, and **History** records quest openings and moves.
-Opening an entry takes you to the message or request in its pane.
+One list gathers what waits for you across a realm's Outposts: approvals, questions, budget holds and failures under **Needs you**, and unread messages under **Unread**.
+On a wide window, the row you pick opens beside the list, where you can read and answer it.
+The history of quest openings and moves is under **Archive**.
 A quest left in Attention for four hours, or Resting for twelve, gets a linked reminder in its realm's Missives.
 
-![The Chronicle Attention view listing unread replies across realms and Borderlands quests.](documentation/readme/chronicle.png)
+![The Inbox: unread work in a list, and a quest just opened from it shown beside the list.](documentation/readme/chronicle.png)
 
 ### Companions beside the main one
 
@@ -124,7 +125,7 @@ A Companion that cannot answer, because it is signed out or at a limit its plan 
 
 The Companions tab itself shows each preset as a card (its numbered models, provider icon, and effort) beside one chain editor, used alike in a thread and in the Workshop.
 
-![The Companions tab showing preset cards on the left and the fallback chain editor for Sonnet with Codex backup on the right.](documentation/readme/companions.png)
+![A quest's Companions tab: the preset cards above the order of use for Sonnet with a Codex backup.](documentation/readme/companions.png)
 
 ### Permission modes
 
@@ -144,7 +145,7 @@ Install a connector once from the Workshop, connect it, and enable it for a real
 A 30-connector catalog is offered: Composio; Apple's applications on macOS (Calendar, Reminders, Notes, Contacts, Mail, Messages, and Safari, counted as one connector); and 28 other hosted MCP connectors authenticated with an API key, an OAuth 2.1 browser sign-in, or neither.
 Their keys stay in the Vault, encrypted and hidden from the harnesses' sandboxes.
 
-![Workshop's Connectors section showing the built-in connector catalog and installation card.](documentation/readme/workshop-connectors.png)
+![The Workshop's Connectors page: a search field over a grid of connectors, each with an Add button.](documentation/readme/workshop-connectors.png)
 
 ## What you can do
 
@@ -202,7 +203,7 @@ The interface uses guild names for familiar concepts:
 | Realm | A workspace folder or repository, or none, with its own channel and lore |
 | Borderlands | The place for quests in no realm |
 | Chronicler | The assistant that opens and coordinates quests |
-| Chronicle | The feed of updates and requests across every realm |
+| Inbox | What waits for you: requests and unread messages |
 | Missive | A message in a conversation, as a pane's Missives tab lists them |
 | Ritual | A recurring instruction on a schedule, kept in its realm |
 | Workshop | Application settings, opened from the Workshop button at the bottom of the sidebar |

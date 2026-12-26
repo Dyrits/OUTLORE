@@ -59,6 +59,25 @@ const labelOfReference = (reference: MentionReference, mentionables: ReadonlyArr
   return found === undefined ? `${reference.kind} no longer open` : chipOfMentionable(found).label;
 };
 
+/** `text` without the start of a reference token that a length limit cut before its id. */
+const withoutCutToken = (text: string) =>
+  text.replace(/#([a-z-]*:?)…$/, (word, head: string) =>
+    Object.keys(chipKinds).some((kind) => `${kind}:`.startsWith(head)) ? "…" : word,
+  );
+
+/**
+ * A one-line quote with each quest, errand, or outpost token replaced by its name, for lines that draw no chips. A token
+ * cut short by the quote's length limit is said by its kind.
+ */
+export const namedReferencesOf = (text: string, mentionables: ReadonlyArray<Mentionable> | null) =>
+  [...referenceTokensOf(text)].reverse().reduce((current, token) => {
+    const reference = referenceOf(token.path);
+    if (reference === null) return current;
+    const isCut = current.startsWith("…", token.end);
+    const label = isCut ? reference.kind : labelOfReference(reference, mentionables);
+    return `${current.slice(0, token.start)}${label}${current.slice(token.end)}`;
+  }, withoutCutToken(text));
+
 /** The label of a Companion's chip: its model's name where the menu knows it, else the identifier the message holds. */
 const labelOfCompanion = (
   token: { readonly accountId: string | null; readonly harness: string; readonly model: string },

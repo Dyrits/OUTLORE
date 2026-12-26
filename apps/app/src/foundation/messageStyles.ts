@@ -113,7 +113,13 @@ export const messageStylesOf = (colors: Palette, { fonts, outlineWidth, radii }:
     messageGroupUser: { alignSelf: "flex-end" },
     messageRow: { alignItems: "flex-start", flexDirection: "row", gap: 10, marginVertical: 6, maxWidth: "92%" },
     /** An agent's reply spans the row. */
-    messageRowAgent: { alignSelf: "stretch", flexDirection: "column", marginTop: 12, maxWidth: "100%" },
+    messageRowAgent: {
+      alignItems: "stretch",
+      alignSelf: "stretch",
+      flexDirection: "column",
+      marginTop: 12,
+      maxWidth: "100%",
+    },
     messageRowUser: { alignSelf: "flex-end" },
     noticeHeader: {
       alignItems: "center",
