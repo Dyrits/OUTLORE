@@ -4,10 +4,15 @@ Run from a scratch worktree of the end state, with its own bun install: python3 
 """
 import pathlib
 import re
+import signal
 import subprocess
 import sys
 
 root = pathlib.Path(sys.argv[1])
+if (root / ".git").is_dir():
+    sys.exit("Give a scratch worktree, not the main checkout: this rewrites source files.")
+# A terminated run unwinds through the `finally` below, so the source being mutated is put back.
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
 usage = "apps/app/src/usage/"
 labels, rows = usage + "usageLabels.ts", usage + "usageAllowanceLabels.ts"
 stats, page, allowances = usage + "usageStats.tsx", usage + "usagePage.tsx", usage + "usageAllowances.tsx"
