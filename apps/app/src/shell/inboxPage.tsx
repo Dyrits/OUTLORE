@@ -8,16 +8,20 @@ import { useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useRealmListing, useRealms } from "../realms";
 import { Button } from "../ui/button";
+import { Choice } from "../ui/pickers";
 import { SettingsIcon } from "../ui/settingsIcons";
 import { InboxPreview } from "./inboxPreview";
 import { InboxRowView } from "./inboxRowView";
 import {
+  emptyInboxLines,
+  type InboxFilter,
   type InboxOpeners,
   type InboxSelection,
+  inboxFilterLabels,
+  inboxFilters,
   inboxOutpostNameOf,
   inboxRowKeyOf,
-  inboxSectionsOf,
-  inboxSummaryOf,
+  inboxSectionsShownOf,
   isMailboxWidth,
   openInboxRow,
   selectedInboxRowOf,
@@ -42,8 +46,8 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
   const { data: listing } = useRealmListing(client, listedMissions);
   const outpostsById = new Map((listing?.workspaces ?? []).map((outpost) => [outpost.id, outpost]));
   const rows = data?.rows ?? [];
-  const sections = inboxSectionsOf(rows);
-  const summary = inboxSummaryOf(rows);
+  const [filter, setFilter] = useState<InboxFilter>("all");
+  const sections = inboxSectionsShownOf(rows, filter);
   const now = Date.now();
 
   const { width: windowWidth } = useWindowDimensions();
@@ -60,7 +64,13 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
         <Text accessibilityRole="header" style={local.heading}>
           Inbox
         </Text>
-        {summary !== null && <Text style={local.summary}>{summary}</Text>}
+        <Choice
+          accessibilityLabel="Show"
+          label={(option) => inboxFilterLabels[option]}
+          onChange={setFilter}
+          options={inboxFilters}
+          value={filter}
+        />
       </View>
       {error !== null && (
         <View style={local.errorCard}>
@@ -78,16 +88,14 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
           <Text style={local.emptyHint}>What needs you and unread messages in this Realm appear here.</Text>
         </View>
       )}
+      {rows.length > 0 && sections.length === 0 && <Text style={styles.muted}>{emptyInboxLines[filter]}</Text>}
       {sections.map((section) => (
         <View key={section.kind} style={local.section}>
-          <View style={local.sectionHeader}>
-            <Text style={local.sectionTitle}>{section.title}</Text>
-            <Text style={local.sectionCount}>{section.rows.length}</Text>
-          </View>
-          <View style={local.sectionCard}>
+          <Text style={local.sectionTitle}>{section.title}</Text>
+          <View style={isMailbox ? null : local.sectionCard}>
             {section.rows.map((row, index) => (
               <InboxRowView
-                isFirst={index === 0}
+                isFirst={isMailbox || index === 0}
                 isSelected={selected !== null && inboxRowKeyOf(selected) === inboxRowKeyOf(row)}
                 key={inboxRowKeyOf(row)}
                 now={now}
@@ -110,7 +118,7 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
     );
   return (
     <View style={local.mailbox}>
-      <ScrollView contentContainerStyle={local.scrollContent} style={local.listPane}>
+      <ScrollView contentContainerStyle={local.listContent} style={local.listPane}>
         {list}
       </ScrollView>
       <View aria-label="Inbox preview" style={local.preview}>

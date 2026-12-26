@@ -26,6 +26,7 @@ type RawInboxRow = {
   readonly messageId: string | null;
   readonly missionId: string;
   readonly outpostId: string | null;
+  readonly preview: string | null;
   readonly questionId: string | null;
   readonly suggestionId: string | null;
   readonly targetKind: InboxRow["targetKind"];
@@ -49,6 +50,9 @@ const inboxTitleOf = (sql: SqlClient.SqlClient) =>
     ELSE t.title
   END`;
 
+/** How much of a row's words the Inbox carries: enough for its one preview line. */
+const previewLength = 240;
+
 /** Reads every item waiting on the owner in one Realm, newest first. */
 export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
   const sql = yield* SqlClient.SqlClient;
@@ -57,7 +61,8 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
       SELECT 'Question' AS kind, q.asked_at AS at, ${inboxTitleOf(sql)} AS title,
         ${inboxTargetKindOf(sql)} AS targetKind,
         t.workspace_id AS outpostId, m.id AS missionId, t.id AS threadId,
-        q.id AS questionId, NULL AS suggestionId, NULL AS messageId, 1 AS count
+        q.id AS questionId, NULL AS suggestionId, NULL AS messageId, 1 AS count,
+        substr(q.summary, 1, ${previewLength}) AS preview
       FROM questions q
         JOIN threads t ON t.id = q.thread_id
         JOIN missions m ON m.id = t.mission_id
@@ -65,7 +70,7 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
       WHERE q.outcome IS NULL AND ${isInInboxOf(sql, realmId)}
       UNION ALL
       SELECT 'Suggestion', s.asked_at, ${inboxTitleOf(sql)}, ${inboxTargetKindOf(sql)},
-        t.workspace_id, m.id, t.id, NULL, s.id, NULL, 1
+        t.workspace_id, m.id, t.id, NULL, s.id, NULL, 1, substr(s.text, 1, ${previewLength})
       FROM suggestions s
         JOIN threads t ON t.id = s.thread_id
         JOIN missions m ON m.id = t.mission_id
@@ -78,7 +83,7 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
           ELSE 'MissingFolder'
         END,
         ${sql.literal(lastThreadActivityAtOf())}, ${inboxTitleOf(sql)}, ${inboxTargetKindOf(sql)},
-        t.workspace_id, m.id, t.id, NULL, NULL, NULL, 1
+        t.workspace_id, m.id, t.id, NULL, NULL, NULL, 1, NULL
       FROM threads t
         JOIN missions m ON m.id = t.mission_id
         LEFT JOIN workspaces w ON w.id = t.workspace_id
@@ -86,7 +91,7 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
         AND ${isInInboxOf(sql, realmId)}
       UNION ALL
       SELECT 'Failure', ${sql.literal(lastThreadActivityAtOf())}, ${inboxTitleOf(sql)}, ${inboxTargetKindOf(sql)},
-        t.workspace_id, m.id, t.id, NULL, NULL, NULL, 1
+        t.workspace_id, m.id, t.id, NULL, NULL, NULL, 1, substr(t.failure, 1, ${previewLength})
       FROM threads t
         JOIN missions m ON m.id = t.mission_id
         LEFT JOIN workspaces w ON w.id = t.workspace_id
@@ -98,7 +103,7 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
          WHERE newest.thread_id = t.id AND newest.sender_kind IN ('agent', 'thread')
            AND ${isUnreadAtOf(sql, "newest.sent_at", "r.read_at")}
          ORDER BY newest.sent_at DESC, newest.sequence DESC LIMIT 1),
-        COUNT(*)
+        COUNT(*), NULL
       FROM threads t
         JOIN missions m ON m.id = t.mission_id
         LEFT JOIN workspaces w ON w.id = t.workspace_id
@@ -108,7 +113,9 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
       WHERE ${isInInboxOf(sql, realmId)}
       GROUP BY t.id
     )
-    SELECT kind, at, title, targetKind, outpostId, missionId, threadId, questionId, suggestionId, messageId, count
+    SELECT kind, at, title, targetKind, outpostId, missionId, threadId, questionId, suggestionId, messageId, count,
+      -- An unread row's words are those of the message it opens at.
+      COALESCE(preview, (SELECT substr(text, 1, ${previewLength}) FROM messages WHERE id = items.messageId)) AS preview
     FROM items
     ORDER BY at DESC, threadId ASC, kind ASC, COALESCE(questionId, '') ASC, COALESCE(suggestionId, '') ASC`;
   return {
@@ -120,6 +127,7 @@ export const readInbox = Effect.fnUntraced(function* (realmId: RealmId) {
         messageId: row.messageId === null ? null : MessageId.make(row.messageId),
         missionId: MissionId.make(row.missionId),
         outpostId: row.outpostId === null ? null : WorkspaceId.make(row.outpostId),
+        preview: row.preview,
         questionId: row.questionId === null ? null : QuestionId.make(row.questionId),
         suggestionId: row.suggestionId === null ? null : SuggestionId.make(row.suggestionId),
         targetKind: row.targetKind,

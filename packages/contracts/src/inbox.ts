@@ -25,6 +25,11 @@ export const InboxRow = Schema.Struct({
   messageId: Schema.NullOr(MessageId),
   missionId: MissionId,
   outpostId: Schema.NullOr(WorkspaceId),
+  /**
+   * The start of what the row asks or reports: the question, the suggestion, the failure, or the newest unread message,
+   * as written. Null for a hold, which has no words of its own; omitted by hosts that predate it.
+   */
+  preview: Schema.optional(Schema.NullOr(Schema.String)),
   questionId: Schema.NullOr(QuestionId),
   suggestionId: Schema.NullOr(SuggestionId),
   targetKind: InboxTargetKind,

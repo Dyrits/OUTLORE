@@ -2,12 +2,16 @@ import type { MissionState, RealmCrest, ThreadState } from "@outlore/contracts";
 import type { QuickOpenActionId } from "./quickOpenActions";
 
 /** The section buckets Quick open groups ranked entries into. */
-export type QuickOpenSection = "recent" | "current" | "otherRealms" | "otherHosts" | "actions";
+export type QuickOpenSection = "needs" | "recent" | "current" | "otherRealms" | "otherHosts" | "actions";
+
+/** The sections a quest's row can stand in. */
+export type QuickOpenQuestSection = Extract<QuickOpenSection, "needs" | "recent" | "current" | "otherRealms">;
 
 /** Display titles for each Quick open section. */
 export const quickOpenSectionLabels = {
   actions: "Actions",
   current: "This Realm",
+  needs: "Needs you",
   otherHosts: "Other hosts",
   otherRealms: "Other Realms",
   recent: "Recent",
@@ -63,7 +67,7 @@ export type QuickOpenEntry =
       readonly questId: string;
       readonly realmId: string;
       readonly realmName?: string;
-      readonly section: "recent" | "current" | "otherRealms";
+      readonly section: QuickOpenQuestSection;
       readonly state?: MissionState | ThreadState;
       readonly subtitle: string;
       readonly title: string;
