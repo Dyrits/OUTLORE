@@ -173,7 +173,7 @@ export function QuestColumn({
     );
   return (
     <View style={local.questColumnNarrow}>
-      <View style={local.topBar}>
+      <View style={[local.topBar, hasOwnTitleBar && local.topBarTitle, hasOwnTitleBar && dragRegion]}>
         {onClose !== null && (
           <Pressable
             accessibilityLabel="Hide quest panel"
