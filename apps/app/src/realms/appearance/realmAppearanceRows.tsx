@@ -5,11 +5,16 @@ import { Choice } from "../../ui/pickers";
 import { SettingsRule } from "../../ui/settingsRule";
 import { ThemeGalleryRows } from "./themeGalleryRows";
 
-const lookOptions: ReadonlyArray<RealmLook> = ["System", "Light", "Dark"];
+/** The Looks a Realm may take, in the order their control lists them. */
+export const lookOptions: ReadonlyArray<RealmLook> = ["System", "Light", "Dark"];
 
-const lookLabels = { Dark: "Dark", Light: "Light", System: "System" } as const satisfies Record<RealmLook, string>;
+/** What each Look is called on its control. */
+export const lookLabels = { Dark: "Dark", Light: "Light", System: "System" } as const satisfies Record<
+  RealmLook,
+  string
+>;
 
-/** Props for the theme and Look rows that edit one Realm's appearance, on the Look card or a Realm's own card. */
+/** Props for the theme and Look rows that edit one Realm's appearance, in the Create Realm dialog or a Realm's own card. */
 export type RealmAppearanceRowsProps = {
   readonly look: RealmLook;
   readonly onChangeLook: (look: RealmLook) => void;

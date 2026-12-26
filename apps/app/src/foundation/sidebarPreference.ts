@@ -8,7 +8,7 @@ import {
 } from "./sidebarPreferenceRules";
 
 // The owner's choice of the sidebar's mode and side, kept in the browser's storage. It lives here, below the shell,
-// because the Workshop's Look card sets it and the window's frame reads it; a platform without storage keeps the
+// because the Workshop's Look and feel sets it and the window's frame reads it; a platform without storage keeps the
 // defaults and loses only the memory.
 
 const modeKey = "outlore:sidebar-mode";

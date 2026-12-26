@@ -4,7 +4,7 @@ import { canvasOf, type GapBackground, gapBackgroundOf, type Islands, islandShad
 import { useTheme } from "./theme";
 
 // The owner's layout and Islands settings, kept in the browser's storage and shown at once with no reload: the Workshop's
-// Look card sets them and the window's frame reads them. A platform without storage keeps the defaults.
+// Look and feel section sets them and the window's frame reads them. A platform without storage keeps the defaults.
 
 // The key CHG-0668 chose for the Islands theme's settings; it stays so those settings survive as the layout's.
 const storageKey = "outlore:islands";
