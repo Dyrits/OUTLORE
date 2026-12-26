@@ -8,12 +8,17 @@ import type { OutpostListing } from "./questTree";
 
 /**
  * Where a quest opened in a narrow window returns to on Back: the channel it was opened from, the Inbox or the
- * Chronicle it took the place of ("chronicle"), the phone's list of quests, or the Archive.
+ * Chronicle it took the place of, the phone's list of quests, or the Archive. "chronicle" is a quest an Inbox row
+ * named, which opens on what the row named; "inbox" is a quest reached from such a one, which opens as usual.
  */
-export type QuestOrigin = "archive" | "channel" | "chronicle" | "quests";
+export type QuestOrigin = "archive" | "channel" | "chronicle" | "inbox" | "quests";
 
 /** The page each origin but the channel returns to; a quest with no origin returns to the Inbox. */
-const originPlaces = { archive: "Archived", chronicle: "Inbox", quests: "Quests" } as const;
+const originPlaces = { archive: "Archived", chronicle: "Inbox", inbox: "Inbox", quests: "Quests" } as const;
+
+/** What a quest opened from the open one carries: the same page to go back to, without being the row's own quest. */
+export const keptOriginOf = (origin: QuestOrigin | null): QuestOrigin | undefined =>
+  origin === "chronicle" ? "inbox" : (origin ?? undefined);
 
 /**
  * What the window asked of the channel's place (realm-workspaces, task 07): a fresh one each time the owner presses an

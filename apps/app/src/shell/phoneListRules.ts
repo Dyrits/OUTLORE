@@ -77,6 +77,10 @@ const rowOf = (
   return { ...outpost, marks, note: parts.join(", ") };
 };
 
+/** What a row of the Outposts tab is called aloud: its name and note, and that something runs, which only a mark shows. */
+export const outpostLabelOf = ({ marks, name, note }: OutpostRow) =>
+  [`${name}. ${note}`, ...(marks.includes("Underway") ? ["underway"] : [])].join(", ");
+
 /** The Outposts tab's rows: the Outposts in the sidebar's order, then the Borderlands. */
 export const outpostRowsOf = (
   outposts: ReadonlyArray<ListedOutpost>,

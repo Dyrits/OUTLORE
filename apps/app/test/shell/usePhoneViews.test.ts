@@ -1,7 +1,7 @@
 import { MissionId, ThreadId, ThreadSummary } from "@outlore/contracts";
 import { Schema } from "effect";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Location, NavigationEvent } from "../../src/shell/location";
+import { keptOriginOf, type Location, type NavigationEvent } from "../../src/shell/location";
 import {
   createMemoryViewStorage,
   listRecentQuestIds,
@@ -145,6 +145,24 @@ describe("a quest opening on the errand its owner last opened in it", () => {
       view.dispatch({ id: MissionId.make("quest-one"), origin: "chronicle", type: "quest" }),
     );
     expect(mounted.viewOf().location.openThread).toBeNull();
+  });
+
+  it("reopens the errand of a quest reached from an Inbox row's quest, which the row did not name", async () => {
+    const { mounted } = await mountViews(() =>
+      saveOutpostView(outpostPlace, viewWithErrand({ "quest-one": "errand-two" })),
+    );
+    await mounted.perform((view) =>
+      view.dispatch({ id: MissionId.make("quest-borders"), origin: "chronicle", type: "quest" }),
+    );
+    await mounted.perform((view) =>
+      view.dispatch({
+        id: MissionId.make("quest-one"),
+        origin: keptOriginOf(view.location.questReturn),
+        type: "quest",
+      }),
+    );
+    expect(mounted.viewOf().location.openThread).toBe(ThreadId.make("errand-two"));
+    expect(mounted.viewOf().location.questReturn).toBe("inbox");
   });
 
   it("opens on the quest itself when the view's errand is one the quest no longer lists, and drops it", async () => {
