@@ -34,6 +34,8 @@ export type OutpostQuestRowProps = {
 const useQuestRowStyles = makeThemedStyles((colors, { fonts }) => ({
   errandList: { gap: 1, paddingLeft: 20 },
   note: { color: colors.textMuted, flexShrink: 0, fontFamily: fonts.sans, fontSize: fontSizes.xs },
+  // The muted color falls under 4.5:1 on the selected row's ground.
+  noteSelected: { color: colors.textSecondary },
   noteWaiting: { color: colors.text, fontWeight: "600" },
   // The trail: dashed pieces above and below each quest's mark, which tie the quests to their Outpost.
   trailAbove: { gap: 2, position: "absolute", top: -4 },
@@ -105,7 +107,13 @@ export function OutpostQuestRow({
           }
           onPress={() => onOpenQuest(mission.id)}
           title={mission.title}
-          trailing={<Text style={[local.note, mission.state === "Attention" && local.noteWaiting]}>{note}</Text>}
+          trailing={
+            <Text
+              style={[local.note, isSelected && local.noteSelected, mission.state === "Attention" && local.noteWaiting]}
+            >
+              {note}
+            </Text>
+          }
         />
       </DragSource>
       {isMenuOpen && destinations.length > 0 && (

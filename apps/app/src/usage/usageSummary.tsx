@@ -46,6 +46,7 @@ export function HarnessLegend({
             accessibilityLabel={`${label}: ${usageCostTextOf(row.amounts)}, ${compactCountOf(tokens)} tokens`}
             accessibilityRole="button"
             accessibilityState={{ selected: isFilterChosen(filters, filter) }}
+            aria-pressed={isFilterChosen(filters, filter)}
             key={row.key}
             onPress={() => onSelect(filter, label)}
             style={[local.harness, handCursor, isFilterChosen(filters, filter) && local.harnessSelected]}

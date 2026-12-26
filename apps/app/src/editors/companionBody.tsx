@@ -65,6 +65,7 @@ export function CompanionBody(props: CompanionBodyProps) {
               accessibilityLabel={`${harnessLabels[candidate.harness]}${hasLabel ? `, ${candidate.label}` : ""}${candidate.problem === null ? "" : ` (${candidate.problem})`}`}
               accessibilityRole="radio"
               accessibilityState={{ checked: isBrowsed }}
+              aria-checked={isBrowsed}
               key={`${candidate.harness}:${candidate.accountId ?? ""}`}
               onPress={() => {
                 setBrowsed({ accountId: candidate.accountId, harness: candidate.harness });
@@ -115,7 +116,8 @@ export function CompanionBody(props: CompanionBodyProps) {
           const isChosen = isCurrent && option.id === model;
           return (
             <Pressable
-              accessibilityRole="menuitem"
+              accessibilityRole="button"
+              aria-current={isChosen}
               key={option.id}
               onPress={() => props.onModel(tab.harness, tab.accountId, option.id)}
               style={({ pressed }) => [

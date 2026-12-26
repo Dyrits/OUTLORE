@@ -71,6 +71,7 @@ export function UsageChart({
                 accessibilityLabel={bar.caption.text}
                 accessibilityRole="button"
                 accessibilityState={{ selected: selectedDay === bar.day }}
+                aria-pressed={selectedDay === bar.day}
                 key={bar.day}
                 onPress={() => onSelectDay(bar.day)}
                 style={[local.bar, handCursor, selectedDay === bar.day && local.barSelected]}

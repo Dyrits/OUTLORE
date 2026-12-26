@@ -83,6 +83,7 @@ function Chip({ children, isSelected, onPress }: { children: ReactNode; isSelect
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
+      aria-pressed={isSelected}
       onPress={onPress}
       style={(state) => [
         local.chip,

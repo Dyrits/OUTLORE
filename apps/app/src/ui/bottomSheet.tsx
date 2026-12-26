@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
+import { Backdrop } from "./backdrop";
 
 /** The part of the window a sheet may take, so what it covers stays in sight above it. */
 const tallest = 0.75;
@@ -18,12 +19,7 @@ export function BottomSheet({ children, onClose, title }: { children: ReactNode;
   return (
     <Modal accessibilityLabel={title} animationType="slide" onRequestClose={onClose} transparent visible>
       <View style={local.layer}>
-        <Pressable
-          accessibilityLabel="Close the sheet"
-          accessibilityRole="button"
-          onPress={onClose}
-          style={local.scrim}
-        />
+        <Backdrop label="Close the sheet" onPress={onClose} style={local.scrim} />
         <View accessibilityLabel={title} style={[local.sheet, { maxHeight: height * tallest }]}>
           <View style={local.grab} />
           <View style={local.header}>
@@ -64,7 +60,7 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   },
   header: { alignItems: "center", flexDirection: "row", justifyContent: "space-between", paddingLeft: 14 },
   layer: { flex: 1, justifyContent: "flex-end" },
-  scrim: { backgroundColor: "#0f121a55", bottom: 0, left: 0, position: "absolute", right: 0, top: 0 },
+  scrim: { backgroundColor: "#0f121a55" },
   sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22 },
   title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.xl, fontWeight: "700" },
 }));

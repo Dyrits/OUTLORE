@@ -81,6 +81,7 @@ export function useDetailsColumn(input: {
         <Pressable
           accessibilityRole="tab"
           accessibilityState={{ selected: activeTab === "quest" }}
+          aria-selected={activeTab === "quest"}
           onPress={() => rightPanel.show({ tab: "quest" })}
           style={[local.tab, activeTab === "quest" && local.tabActive]}
         >
@@ -90,6 +91,7 @@ export function useDetailsColumn(input: {
       <Pressable
         accessibilityRole="tab"
         accessibilityState={{ selected: activeTab === "companion" }}
+        aria-selected={activeTab === "companion"}
         onPress={() => {
           // Chosen already, the tab goes to the other Companion in the window: Chronicler's from a quest's, and back.
           const next = activeTab === "companion" ? otherPillId : pillId;

@@ -60,6 +60,7 @@ export function QuickOpenRow({
       accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{ selected: isActive }}
+      aria-current={isActive}
       onFocus={onFocus}
       onHoverIn={onHoverIn}
       onPress={onPress}

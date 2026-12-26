@@ -45,7 +45,8 @@ export const useInboxStyles = makeThemedStyles((colors, { fonts, outlineWidth, r
       lineHeight: 28,
     },
     listContent: { flexGrow: 1, paddingHorizontal: 12, paddingVertical: 20 },
-    listPane: { borderRightColor: colors.border, borderRightWidth: 1, flexShrink: 0, width: 380 },
+    // A ScrollView grows by default, which would take half of the preview's room.
+    listPane: { borderRightColor: colors.border, borderRightWidth: 1, flexGrow: 0, flexShrink: 0, width: 380 },
     mailbox: { backgroundColor: colors.page, flex: 1, flexDirection: "row" },
     page: { backgroundColor: colors.page, flex: 1 },
     preview: { flex: 1, minWidth: 0 },

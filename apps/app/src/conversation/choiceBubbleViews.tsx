@@ -27,7 +27,8 @@ function OptionChip({ option }: { option: BubbleOption }) {
   const styles = useStyles();
   return (
     <View
-      accessibilityLabel={option.label}
+      accessibilityLabel={option.isChosen ? `${option.label}, chosen` : option.label}
+      accessibilityRole="image"
       accessibilityState={{ selected: option.isChosen }}
       style={[styles.answer, local.wrapped, option.isChosen ? styles.answerPrimary : local.unchosen]}
     >

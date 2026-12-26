@@ -83,6 +83,7 @@ export function QuestPanelButton({
       accessibilityLabel={isOpen ? "Hide quest panel" : "Show quest panel"}
       accessibilityRole="button"
       accessibilityState={{ expanded: isOpen }}
+      aria-expanded={isOpen}
       onPress={onPress}
       style={({ pressed }) => [local.panel, (pressed || isOpen) && local.panelActive, style]}
     >
@@ -220,6 +221,7 @@ export function FoldPaneButton({ label, onPress }: { label: string; onPress: () 
       accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{ expanded: true }}
+      aria-expanded={true}
       onPress={onPress}
       style={({ pressed }) => [local.panel, pressed && local.panelActive]}
     >

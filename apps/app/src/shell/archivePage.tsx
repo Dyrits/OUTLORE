@@ -9,7 +9,6 @@ import { isHovered } from "../ui/pointer";
 import { ArchivedWork } from "./archivedWork";
 import { ArchiveHistory } from "./archiveHistory";
 import { useArchiveStyles } from "./archiveStyles";
-import { checkboxSpacePropsOf } from "./panelList/checkboxKeys";
 
 type ArchiveTab = "Archived" | "History";
 
@@ -70,7 +69,6 @@ export function ArchiveScreen({
                 key={name}
                 onPress={() => setTab(name)}
                 {...(Platform.OS === "web" ? { "aria-controls": archivePanelIdOf(name) } : {})}
-                {...checkboxSpacePropsOf(() => setTab(name))}
                 style={(state) => [
                   local.tab,
                   isActive && local.tabActive,

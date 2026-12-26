@@ -1,12 +1,13 @@
-import { type ComponentRef, useRef, useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { type ComponentRef, useId, useRef, useState } from "react";
+import { Modal, Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
 import type { StateTones } from "../foundation/deriveTokens";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles, outlineOf, roundOf, useTheme } from "../foundation/theme";
+import { Backdrop } from "./backdrop";
 import { FoldChevron } from "./foldChevron";
+import { MenuList } from "./menuList";
 import { type MenuPlacement, menuPlacementOf } from "./menuPlacement";
 import { radioGroupKeysOf, radioTabStopOf } from "./radioKeys";
-import { StateMark } from "./stateMarks";
 
 /** Past this many options, a choice is a drop-down field rather than a segmented control. */
 const segmentedLimit = 3;
@@ -117,6 +118,8 @@ export function Menu<T extends string | null>({
   const button = useRef<ComponentRef<typeof View>>(null);
   const window = useWindowDimensions();
   const isOpen = placement !== null;
+  // The name says what the menu chooses, and the description what is chosen now.
+  const valueId = useId();
   const close = () => setPlacement(null);
   const open = () =>
     button.current?.measureInWindow((x, y, width, height) =>
@@ -135,6 +138,8 @@ export function Menu<T extends string | null>({
         accessibilityLabel={accessibilityLabel}
         accessibilityRole="button"
         accessibilityState={{ disabled: isDisabled, expanded: isOpen }}
+        aria-expanded={isOpen}
+        {...(Platform.OS === "web" && { "aria-describedby": valueId })}
         disabled={isDisabled}
         onPress={isOpen ? close : open}
         ref={button}
@@ -146,6 +151,7 @@ export function Menu<T extends string | null>({
         ]}
       >
         <Text
+          nativeID={valueId}
           numberOfLines={1}
           style={isField ? local.fieldText : isTitle ? [styles.paneTitle, local.titleText] : local.compactText}
         >
@@ -159,34 +165,28 @@ export function Menu<T extends string | null>({
       </Pressable>
       {/* The list opens in its own layer over the whole window, so nothing drawn later covers it, a click
           outside closes it, and only one menu is open at a time. */}
-      <Modal animationType="none" onRequestClose={close} transparent visible={isOpen}>
-        <Pressable accessibilityLabel="Close the menu" onPress={close} style={StyleSheet.absoluteFill} />
+      <Modal
+        accessibilityLabel={accessibilityLabel}
+        animationType="none"
+        onRequestClose={close}
+        transparent
+        visible={isOpen}
+      >
+        <Backdrop label="Close the menu" onPress={close} />
         {placement !== null && (
-          <ScrollView style={[styles.menuList, local.floating, placement]}>
-            {options.map((option) => (
-              <Pressable
-                accessibilityRole="menuitem"
-                accessibilityState={{ selected: option === value }}
-                key={String(option)}
-                onPress={() => {
-                  onChange(option);
-                  close();
-                }}
-                style={({ pressed }) => [
-                  styles.menuItem,
-                  pressed && local.itemHovered,
-                  option === value && styles.menuItemSelected,
-                  isTitle && option === value && local.titleHighlight,
-                ]}
-              >
-                {state?.(option) !== undefined && <StateMark state={state(option) ?? "Fresh"} />}
-                <Text numberOfLines={1} style={[styles.menuItemText, option === value && styles.chipTextSelected]}>
-                  {label(option)}
-                </Text>
-                {option === value && <Text style={styles.menuTick}>✓</Text>}
-              </Pressable>
-            ))}
-          </ScrollView>
+          <MenuList
+            accessibilityLabel={accessibilityLabel}
+            isTitle={isTitle}
+            label={label}
+            onPick={(option) => {
+              onChange(option);
+              close();
+            }}
+            options={options}
+            state={state}
+            style={[styles.menuList, local.floating, placement]}
+            value={value}
+          />
         )}
       </Modal>
     </View>
@@ -224,7 +224,6 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii })
     // `auto` and not an undefined `top`: react-native-web skips an undefined value, so `top: 100%` stayed and a list
     // placed above its button (a composer at the window's foot) was pushed out of the window.
     floating: { position: "absolute", top: "auto" },
-    itemHovered: { backgroundColor: colors.controlHover },
     segment: {
       alignItems: "center",
       borderRadius: radii.sm,

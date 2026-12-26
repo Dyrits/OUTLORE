@@ -12,6 +12,7 @@ import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
+import { useFocusAfterMenu } from "../ui/useFocusAfterMenu";
 import {
   canSubmitNewKeyAccount,
   canSubmitReplacementKey,
@@ -81,6 +82,7 @@ export function AddKeyAccount({
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ selected: name === provider }}
+            aria-pressed={name === provider}
             key={name}
             onPress={() => setProvider(name)}
           >
@@ -159,6 +161,7 @@ export function ReplaceKey({
   const providerStyles = useProviderStyles();
   const [key, setKey] = useState("");
   const [isBusy, setBusy] = useState(false);
+  const keyField = useFocusAfterMenu(true);
   // Enter submits the field as the button does: nothing is sent while it holds only whitespace or a request runs.
   const replace = () => {
     const submitted = submittedKeyOf({ isBusy, key });
@@ -183,12 +186,12 @@ export function ReplaceKey({
         accessibilityLabel={`New API key for ${label}`}
         autoCapitalize="none"
         autoCorrect={false}
-        autoFocus
         editable={!isBusy}
         onChangeText={setKey}
         onSubmitEditing={replace}
         placeholder="New API key"
         placeholderTextColor={colors.textMuted}
+        ref={keyField}
         secureTextEntry
         style={[styles.input, providerStyles.addInput]}
         value={key}

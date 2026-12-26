@@ -147,6 +147,7 @@ export function CrestPill({ activeKey, isFlat = false, onAddRealm, onSelectRealm
               accessibilityLabel={label}
               accessibilityRole="button"
               accessibilityState={{ selected: isActive }}
+              aria-current={isActive}
               hitSlop={hitSlop}
               key={realm.key}
               onHoverIn={() => setHoveredLabel(label)}

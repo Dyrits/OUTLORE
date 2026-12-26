@@ -162,6 +162,7 @@ function TabButton({
     <Pressable
       accessibilityRole="tab"
       accessibilityState={{ selected: isSelected }}
+      aria-selected={isSelected}
       onPress={onPress}
       style={(state) => [
         local.tab,
@@ -196,6 +197,7 @@ function FilterButton({
     <Pressable
       accessibilityRole="tab"
       accessibilityState={{ selected: isSelected }}
+      aria-selected={isSelected}
       onPress={onPress}
       style={(state) => [
         local.filter,

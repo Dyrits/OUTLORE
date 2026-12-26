@@ -52,12 +52,12 @@ const markupOf = (isSelected: boolean) =>
 describe("rendering a new errand's draft in the Companions tab", () => {
   it("draws its own compact Companion button beside the full panel while the Companions tab is selected", () => {
     const markup = markupOf(true);
-    // The full CompanionPanel renders the model search; each compact button carries aria-label "Companion (model)".
+    // The full CompanionPanel renders the model search; each compact button's name ends in "Companion (model)".
     expect(markup).toContain('aria-label="Search models"');
     expect(markup).toContain("Haiku 4.5");
     expect(markup).toContain("<composer");
-    expect(markup.match(/aria-label="Companion \(model\)"/g) ?? []).toHaveLength(2);
-    expect(markup.match(/aria-expanded="true"/g) ?? []).toHaveLength(2);
+    expect(markup.match(/aria-label="[^"]*Companion \(model\)"/g) ?? []).toHaveLength(2);
+    expect(markup.match(/aria-expanded="true" aria-label="[^"]*Companion \(model\)"/g) ?? []).toHaveLength(2);
   });
 
   it("keeps only the composer's single unselected Companion button in the Missives tab", () => {
@@ -65,7 +65,7 @@ describe("rendering a new errand's draft in the Companions tab", () => {
     expect(markup).not.toContain('aria-label="Search models"');
     expect(markup).toContain("Haiku 4.5");
     expect(markup).toContain("<composer");
-    expect(markup.match(/aria-label="Companion \(model\)"/g) ?? []).toHaveLength(1);
+    expect(markup.match(/aria-label="[^"]*Companion \(model\)"/g) ?? []).toHaveLength(1);
     expect(markup.match(/aria-expanded="false"/g) ?? []).toHaveLength(1);
   });
 });

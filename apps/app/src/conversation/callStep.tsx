@@ -63,6 +63,7 @@ export function CallStep({
         accessibilityLabel={`${callTextOf(activity, at)}, ${isOpen ? "hide" : "show"} the changes`}
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
+        aria-expanded={isOpen}
         onPress={toggle}
         style={[styles.stepsHeader, { alignSelf: "stretch", flexWrap: "wrap", marginVertical: 0 }]}
       >

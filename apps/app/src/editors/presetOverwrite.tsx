@@ -38,7 +38,7 @@ export function PresetOverwrite({
     }
   };
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 8, maxWidth: "100%" }}>
       {isConfirming ? (
         <>
           <Text style={styles.body}>Replace “{name}” with this Companion and its backups?</Text>

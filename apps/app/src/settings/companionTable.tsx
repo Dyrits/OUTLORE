@@ -35,6 +35,7 @@ function Chevron({ focus, isOpen, onPress }: { focus: WorkshopFocus; isOpen: boo
       accessibilityLabel="Change this Companion in the Companions tab"
       accessibilityRole="button"
       accessibilityState={{ expanded: isActive }}
+      aria-expanded={isActive}
       onPress={() => {
         if (isActive) return tabs.closeTab();
         tabs.setFocus(focus);
