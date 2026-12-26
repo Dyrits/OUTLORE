@@ -22,6 +22,19 @@ export const chartScaleOf = (maximum: number) => {
   };
 };
 
+/**
+ * The drawn height of each segment of a day's column, from their shares of the plot, top first. The gaps between them
+ * come out of the lower segments, so the column ends where its total is. No segment is thinner than `least`, and what
+ * that adds comes off the tallest, so a smaller day is not drawn taller than a larger one.
+ */
+export const segmentHeightsOf = (shares: ReadonlyArray<number>, gap: number, least: number) => {
+  const drawn = shares.map((share, index) => Math.max(least, index === 0 ? share : share - gap));
+  const sum = (heights: ReadonlyArray<number>) => heights.reduce((total, height) => total + height, 0);
+  const excess = sum(drawn) + gap * (drawn.length - 1) - sum(shares);
+  const tallest = drawn.indexOf(Math.max(...drawn));
+  return drawn.map((height, index) => (index === tallest ? Math.max(least, height - excess) : height));
+};
+
 /** The periods the owner picks from. */
 export type RangeChoice = "7 days" | "30 days" | "Custom";
 export const rangeChoices: ReadonlyArray<RangeChoice> = ["7 days", "30 days", "Custom"];

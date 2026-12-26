@@ -8,6 +8,7 @@ import {
   type UsageGaps,
   type UsagePeriod,
   type UsageRecord,
+  type UsageReport,
   type UsageRow,
 } from "@outlore/contracts";
 import { harnessLabels, modelLabelOf } from "../foundation/formatting";
@@ -16,6 +17,10 @@ import { axisTextOf, metricValueOf, type UsageMetric } from "./usageFormat";
 
 // The words of the usage page (budget-control, Reserves usage page): what its rows, chips, days, turns, notice, and
 // allowances are called.
+
+/** Whether every turn's token record is empty: the harness reported no counts, which is not the same as none used. */
+export const areTokensUnreportedOf = (report: UsageReport) =>
+  report.amounts.turns > 0 && report.gaps.emptyTokenTurns === report.amounts.turns;
 
 /** What a row or a chip says when the usage did not record it. */
 const unrecorded = "Not recorded";
