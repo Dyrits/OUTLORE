@@ -38,13 +38,19 @@ mutations = [
     ("the short grid keeps its order", gallery, "crestsLedBy(matches, lead.number) : matches", "matches : matches"),
     ("no Crest is moved to the front", search, "return lead === undefined ? matches :", "return true ? matches :"),
     ("the short grid's search stays on top", gallery, "{!isCompact && toolbar}", "{toolbar}"),
+    # Added after CodeRabbit's review.
+    ("a disabled group keeps its keys", "apps/app/src/ui/radioKeys.ts", 'Platform.OS === "web" && !isDisabled ?', 'Platform.OS === "web" ?'),
+    ("the computers keep their keys while busy", "apps/app/src/ui/pickers.tsx", "radioGroupKeysOf(options, onChange, isDisabled)", "radioGroupKeysOf(options, onChange)"),
+    ("the sources keep their keys while busy", choices, "radioGroupKeysOf(ids, onChoose, isDisabled)", "radioGroupKeysOf(ids, onChoose)"),
+    ("a busy computer keeps its tab stop", "apps/app/src/ui/pickers.tsx", "(isDisabled ? {} : radioTabStopOf(index, options.indexOf(value)))", "radioTabStopOf(index, options.indexOf(value))"),
+    ("a busy source keeps its tab stop", choices, "(isDisabled ? {} : radioTabStopOf(index, ids.indexOf(chosen)))", "radioTabStopOf(index, ids.indexOf(chosen))"),
 ]
 
 
 def tests():
     return subprocess.run(
         ["node", "node_modules/vitest/vitest.mjs", "run", "apps/app/test/outposts", "apps/app/test/realmManagement",
-         "apps/app/test/crest", "apps/app/test/shell/addHostModal.test.ts"],
+         "apps/app/test/crest", "apps/app/test/shell/addHostModal.test.ts", "apps/app/test/ui/radioKeys.test.ts"],
         cwd=root, capture_output=True, text=True, timeout=200,
     )
 
@@ -65,6 +71,9 @@ for name, path, old, new in mutations:
         caught += failed
         print("CAUGHT" if failed else "MISSED" if run.returncode == 0 else "ERROR", name)
     finally:
+        # A termination that arrives while the source is written back waits until it is whole.
+        signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
         file.write_text(original)
+        signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})
 print(f"{caught}/{len(mutations)} caught")
 sys.exit(0 if caught == len(mutations) else 1)

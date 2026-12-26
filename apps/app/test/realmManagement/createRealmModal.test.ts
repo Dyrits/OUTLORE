@@ -71,6 +71,9 @@ describe("the New Realm dialog", () => {
     await act(async () => press(buttonOf(page, "Create Realm")));
     const radios = page.select((element) => element.getAttribute("role") === "radio");
     expect(radios.map((radio) => radio.getAttribute("aria-disabled"))).toEqual(["true", "true"]);
+    expect(radios.map((radio) => radio.getAttribute("tabindex"))).toEqual(["-1", "-1"]);
+    const [group] = page.select((element) => element.getAttribute("role") === "radiogroup");
+    expect(group === undefined ? "no group" : propsOf(group).onKeyDown).toBeUndefined();
     await host.refuseAll();
   });
 });

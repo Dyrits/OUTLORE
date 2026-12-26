@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ThemeProvider } from "../../src/foundation/themeContext";
 import { Choice } from "../../src/ui/pickers";
-import { radioKeyDownOf, radioKeyTargetOf, radioTabIndexOf } from "../../src/ui/radioKeys";
+import { radioGroupKeysOf, radioKeyDownOf, radioKeyTargetOf, radioTabIndexOf } from "../../src/ui/radioKeys";
 import { Steps } from "../../src/ui/steps";
 
 const options = ["Low", "Medium", "High"] as const;
@@ -110,5 +110,17 @@ describe("tabbing into a radio group", () => {
       value: "High",
     });
     expect(tabStopsOf(markupOf(segmented))).toEqual(["-1", "-1", "0"]);
+  });
+
+  it("takes a disabled group out of the tab order and gives it no keys", () => {
+    const disabled = createElement(Choice<string>, {
+      isDisabled: true,
+      label: (option: string) => option,
+      onChange: () => {},
+      options,
+      value: "High",
+    });
+    expect(tabStopsOf(markupOf(disabled))).toEqual(["-1", "-1", "-1"]);
+    expect(radioGroupKeysOf(options, () => {}, true)).toEqual({});
   });
 });
