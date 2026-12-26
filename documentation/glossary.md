@@ -106,7 +106,7 @@ The action that starts a quest from a channel message or an errand from a quest 
 _Avoid_: Sub-thread, fork (alone)
 
 **Chronicle**:
-The desktop sidebar destination, and the first tab of the narrow screen's bar, for updates and reminders across realms and the Borderlands. From 0.4.0-Experimental (built, not seen on a live app) the phone keeps it, and on desktop and web the **Inbox** replaces it. The attention feed and History split are specified in CHG-0569. [Conversation panes](capabilities/conversation-panes/specifications.md#main-conversations-and-channels)
+The former destination for updates and reminders across realms and the Borderlands. The **Inbox** replaces it, on desktop and web from 0.4.0-Experimental and on a narrow screen from CHG-1070; its History is under the Archive. The attention feed and History split are specified in CHG-0569. [Conversation panes](capabilities/conversation-panes/specifications.md#main-conversations-and-channels)
 _Avoid_: Log, Guild Hall (the retired hub's name, kept for the assistant's permanent conversation in the older specifications)
 
 **Inbox**:
@@ -215,20 +215,16 @@ The place for generated and uploaded artifacts, including those from quests with
 Collection and lifecycle behavior remain to be specified.
 
 **Workshop**:
-The application settings page, opened from the gear in the desktop top bar or the Settings row in the narrow-screen side menu.
+The application settings page, opened from the gear in the desktop top bar or the Workshop row of the narrow screen's More tab.
 It shows one section at a time from Permissions, Look and feel, Providers, Companions, Connectors, Remote access, Messaging, Limits, Reserves, and Updates.
 
 **Charter**:
 The former sidebar destination for Connectors and The Vault.
 The owner now manages them under **Workshop → Connectors** (CHG-0449, CHG-0457).
 
-**The bar**:
-On a narrow screen, the capsule of tabs floating above the bottom edge (CHG-0773): the Chronicle (its icon alone), Realms, and, once a realm and a quest are chosen, Quests and Errands, which grow in. A tap shows a tab's choice and a quarter-second hold (250 ms) opens the sheet to change it. The conversation's composer sits above it.
-_Avoid_: Pill (the three-tab bar it replaced, CHG-0761), tab bar (alone)
-
-**The side menu**:
-On a narrow screen, the top bar's button of three lines at its left opens a panel that slides in from the left with the hosts (the computer, the paired hosts, and a way to pair another), the Keep (Lore, Archive), Reserves, and Settings (the Workshop) (CHG-0773).
-Before it, the top bar's Menu button of four squares opened a screen of tiles (CHG-0761).
+**The tabs**:
+On a narrow screen, the four tabs at the foot of the window, always the same and each named under its icon: Inbox, Outposts, Quests and More (CHG-1070). They replace the growing bar (CHG-0773) and the side menu. [Conversation panes](capabilities/conversation-panes/specifications.md#the-phones-tabs)
+_Avoid_: The bar, pill, side menu
 
 **Connector**:
 A named integration that gives threads the tools of one outside service or app, installed once by the owner from the list Outlore offers. It is **installed** (on this computer, global), **connected** (given a key, a sign-in or a permission) and **enabled** (switched on for a realm, the Borderlands or a quest); a thread can use it only when all three hold ([connectors](capabilities/connectors/specifications.md)).

@@ -15,12 +15,12 @@ export const emptyRealmLocations: RealmLocations = new Map();
 /** The key under which a Realm's location is kept; a Realm identifier is only unique on its own host. */
 export const realmPlaceKeyOf = ({ hostKey, realmId }: RealmPlace): string => `${hostKey}\n${realmId}`;
 
-/** The locations with this Realm's replaced, its side menu put away, and the earlier ones left as they were. */
+/** The locations with this Realm's replaced, and the earlier ones left as they were. */
 export const rememberRealmLocation = (
   locations: RealmLocations,
   place: RealmPlace,
   location: Location,
-): RealmLocations => new Map(locations).set(realmPlaceKeyOf(place), { ...location, isMenuOpen: false });
+): RealmLocations => new Map(locations).set(realmPlaceKeyOf(place), location);
 
 /** What to show for a Realm: what was open when it was left, or the home screen when it was never visited. */
 export const locationForRealm = (locations: RealmLocations, place: RealmPlace): Location =>

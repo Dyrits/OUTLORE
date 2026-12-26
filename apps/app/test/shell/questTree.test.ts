@@ -1,9 +1,9 @@
-import { type MissionSummary, ThreadSummary, type WorkspaceChoice } from "@outlore/contracts";
+import { type MissionSummary, ThreadSummary } from "@outlore/contracts";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 import { errandRowsOf } from "../../src/conversation/errandRoster";
 import { agoOf, historyQuestsOf, recencyGroupsOf } from "../../src/shell/questRecency";
-import { placementsOf, questListRowsOf, toggledFold } from "../../src/shell/questTree";
+import { questListRowsOf, toggledFold } from "../../src/shell/questTree";
 
 const thread = (id: string, parentId: string | null, depth: number, isOpenedByAgent = false) =>
   Schema.decodeUnknownSync(ThreadSummary)({
@@ -79,40 +79,6 @@ describe("the errands a quest lists in the sidebar", () => {
 
 const quest = (id: string, workspaceId: string | null, lastActivityAt: number) =>
   ({ id, lastActivityAt, workspaceId }) as unknown as MissionSummary;
-const outpost = (id: string, name: string, path: string | null = `/${name}`) =>
-  ({ id, name, path }) as unknown as WorkspaceChoice;
-
-describe("the placements of quests", () => {
-  const placements = placementsOf(
-    [quest("q1", "w2", 1), quest("q2", null, 5), quest("q3", "w2", 9), quest("q4", null, 2), quest("q5", "w3", 3)],
-    [outpost("w2", "Zeta"), outpost("w1", "Alpha"), outpost("w3", "Middle", null)],
-  );
-
-  it("puts the quests of no outpost in the Borderlands, latest first", () => {
-    expect(placements.borderlands.map((each) => each.id)).toEqual(["q2", "q4"]);
-  });
-
-  it("lists a Failed quest with older activity below a Resting quest with newer activity", () => {
-    const ordered = placementsOf(
-      [
-        { ...quest("failed", null, 1), state: "Failed" as const },
-        { ...quest("resting", null, 9), state: "Resting" as const },
-      ],
-      [],
-    );
-    expect(ordered.borderlands.map((each) => each.id)).toEqual(["resting", "failed"]);
-  });
-
-  it("lists outposts in the order the service gave, with their own quests latest first, and keeps an outpost with none", () => {
-    expect(
-      placements.outposts.map((each) => [each.workspace.name, each.quests.map((candidate) => candidate.id)]),
-    ).toEqual([
-      ["Zeta", ["q3", "q1"]],
-      ["Alpha", []],
-      ["Middle", ["q5"]],
-    ]);
-  });
-});
 
 describe("the quest list page's groups", () => {
   const now = new Date(2026, 10, 11, 15, 0).getTime();

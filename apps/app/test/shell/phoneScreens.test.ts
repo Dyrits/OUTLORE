@@ -1,4 +1,4 @@
-import type { MissionId, ThreadId, WorkspaceId } from "@outlore/contracts";
+import type { ThreadId } from "@outlore/contracts";
 import type { OpenTransport } from "@outlore/controller";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -6,12 +6,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { selectedThreadOf } from "../../src/conversation/conversation";
 import { ErrandEndingButtons } from "../../src/conversation/errandHeaderActions";
 import { ServiceClient } from "../../src/foundation/client";
-import { chronicleLabelOf, PhoneBar } from "../../src/shell/phoneBar";
-import type { PhoneChoice } from "../../src/shell/phoneChoices";
-import { PhoneChooser } from "../../src/shell/phoneChooser";
-import { PhoneOutpostRow } from "../../src/shell/phoneOutpostRow";
-import { emptySelection } from "../../src/shell/phoneSelection";
-import { SideMenu } from "../../src/shell/sideMenu";
+import { HostMenuContext, type HostMenuProps } from "../../src/foundation/hostContext";
+import { PhoneInbox } from "../../src/shell/phoneInbox";
+import { PhoneMore } from "../../src/shell/phoneMore";
+import { PhoneOutposts } from "../../src/shell/phoneOutposts";
+import { PhoneQuests } from "../../src/shell/phoneQuests";
+import { inboxTabLabelOf, PhoneTabBar } from "../../src/shell/phoneTabBar";
+import { nestedButtonCountOf } from "../fixtures/renderedButtons";
 
 // The screens are drawn with react-native, which loads only on a device or in a browser; react-native-web renders the
 // same tree to static markup, and the drawn shapes of the icons are nothing this test reads.
@@ -26,10 +27,8 @@ vi.mock("react-native-svg", () => ({
   Rect: () => null,
 }));
 
-const questId = "quest" as MissionId;
 const errandId = "errand" as ThreadId;
 const noop = () => {};
-const creation = { name: "New outpost", note: "Name a folder or a repository" };
 
 let fakeClient: ServiceClient;
 
@@ -45,63 +44,67 @@ afterAll(() => {
   fakeClient.close();
 });
 
-describe("rendering the phone's bar", () => {
-  const hiddenSlots = (markup: string) => markup.match(/opacity:0;transform:scale\(0\.5\);width:0px/g)?.length ?? 0;
+describe("rendering the phone's tabs", () => {
+  const draw = (tab: Parameters<typeof PhoneTabBar>[0]["tab"]) =>
+    renderToStaticMarkup(createElement(PhoneTabBar, { client: fakeClient, onSelect: noop, tab }));
 
-  it("draws the four tabs, with Quests and Errands still folded away while nothing is chosen", () => {
+  it("draws four named tabs and marks the lit one alone as selected", () => {
+    const markup = draw("quests");
+    for (const name of ["Inbox", "Outposts", "Quests", "More"]) expect(markup).toContain(`aria-label="${name}"`);
+    expect(markup.match(/role="tab"/g)).toHaveLength(4);
+    expect(markup.match(/aria-selected="true"/g)).toHaveLength(1);
+    expect(markup).toMatch(/aria-label="Quests"[^>]*aria-selected="true"|aria-selected="true"[^>]*aria-label="Quests"/);
+  });
+
+  it("says how many items wait on the Inbox tab", () => {
+    expect(inboxTabLabelOf(0)).toBe("Inbox");
+    expect(inboxTabLabelOf(3)).toBe("Inbox, 3 waiting");
+  });
+});
+
+describe("rendering the tabs' first screens", () => {
+  it("heads the Inbox with its search and its three filters", () => {
     const markup = renderToStaticMarkup(
-      createElement(PhoneBar, {
+      createElement(PhoneInbox, {
         client: fakeClient,
-        onChronicle: noop,
-        onHold: noop,
-        onTap: noop,
-        selection: emptySelection,
-        tab: "outposts",
+        memory: { current: "all" },
+        onOpenChannel: noop,
+        onOpenMission: noop,
+        onOpenThread: noop,
       }),
     );
-    for (const name of ["Chronicle", "Outposts", "Quests", "Errands"]) expect(markup).toContain(`aria-label="${name}"`);
-    expect(hiddenSlots(markup)).toBe(2);
+    for (const text of ['aria-label="Search"', "Needs you", "Unread", "on This computer"])
+      expect(markup).toContain(text);
   });
 
-  it("opens Quests once an outpost is chosen, and Errands once a quest is", () => {
-    const outpost = { id: "outpost", name: "Outpost" };
-    const draw = (selection: Parameters<typeof PhoneBar>[0]["selection"]) =>
-      renderToStaticMarkup(
-        createElement(PhoneBar, {
-          client: fakeClient,
-          onChronicle: noop,
-          onHold: noop,
-          onTap: noop,
-          selection,
-          tab: "outposts",
-        }),
-      );
-    expect(hiddenSlots(draw({ errand: null, outpost, quest: null }))).toBe(1);
-    expect(hiddenSlots(draw({ errand: null, outpost, quest: questId }))).toBe(0);
+  it("heads the Outposts with New Outpost and the Realm to switch", () => {
+    const markup = renderToStaticMarkup(createElement(PhoneOutposts, { client: fakeClient, onOpenChannel: noop }));
+    expect(markup).toContain('aria-label="New Outpost"');
+    expect(markup).toContain('aria-label="Iskios, on This computer. Switch Realm"');
   });
 
-  it("draws with an outpost, a quest and an errand chosen", () => {
-    const selection = {
-      errand: errandId,
-      outpost: { id: "outpost", name: "Outpost" },
-      quest: questId,
-    };
+  it("heads the Quests with New quest, the search and the grouping", () => {
     const markup = renderToStaticMarkup(
-      createElement(PhoneBar, {
+      createElement(PhoneQuests, {
         client: fakeClient,
-        onChronicle: noop,
-        onHold: noop,
-        onTap: noop,
-        selection,
-        tab: "errands",
+        memory: { current: { grouping: "status", search: "" } },
+        onOpen: noop,
       }),
     );
-    expect(hiddenSlots(markup)).toBe(0);
+    for (const text of ['aria-label="New quest"', 'aria-label="Search quests"', "By status", "By Outpost"])
+      expect(markup).toContain(text);
   });
 
-  it("includes the unread count in the Chronicle tab's accessibility label", () => {
-    expect(chronicleLabelOf(0)).toBe("Chronicle");
-    expect(chronicleLabelOf(3)).toBe("Chronicle, 3 unread");
+  it("holds under More the pages with no tab, this computer and the Workshop", () => {
+    const more = createElement(PhoneMore, { onOpen: noop, onOpenComputer: noop });
+    const markup = renderToStaticMarkup(more);
+    for (const text of ["Lore", "Reserves", "Archive", "This computer", "Workshop"]) expect(markup).toContain(text);
+    expect(markup).not.toContain("Pair another computer");
+    expect(nestedButtonCountOf(markup)).toBe(0);
+    const pairing = renderToStaticMarkup(
+      createElement(HostMenuContext.Provider, { value: { onAdd: noop } as unknown as HostMenuProps }, more),
+    );
+    expect(pairing).toContain("Pair another computer");
   });
 });
 
@@ -126,130 +129,5 @@ describe("normalizing quest thread selection and errand header order", () => {
     const archiveIndex = markup.indexOf("Archive errand");
     expect(doneIndex).toBeGreaterThan(-1);
     expect(archiveIndex).toBeGreaterThan(doneIndex);
-  });
-});
-
-describe("rendering the phone's sheet", () => {
-  const choices: ReadonlyArray<PhoneChoice> = [
-    {
-      choice: { kind: "outpost", outpost: { id: "one", name: "One" } },
-      isSelected: true,
-      key: "one",
-      name: "One",
-      note: "2 quests",
-      state: null,
-    },
-    {
-      choice: { kind: "outpost", outpost: { id: null, name: "Borderlands" } },
-      isSelected: false,
-      key: "borderlands",
-      name: "Borderlands",
-      note: "Quests with no outpost · 1 quest",
-      state: null,
-    },
-  ];
-
-  it("lists what can be chosen under its title, and marks the one chosen", () => {
-    const markup = renderToStaticMarkup(
-      createElement(PhoneChooser, {
-        choices,
-        creation,
-        failure: null,
-        onChoose: noop,
-        onClose: noop,
-        onCreate: noop,
-        title: "Choose an outpost",
-      }),
-    );
-    expect(markup).toMatch(
-      /<div[^>]*(aria-label="Choose an outpost"[^>]*role="dialog"|role="dialog"[^>]*aria-label="Choose an outpost")/,
-    );
-    expect(markup).toContain("New outpost");
-    expect(markup).toContain("2 quests");
-    expect(markup).toContain("Borderlands");
-    expect(markup.match(/✓/g)).toHaveLength(1);
-  });
-
-  it("says so when there is nothing to choose", () => {
-    const markup = renderToStaticMarkup(
-      createElement(PhoneChooser, {
-        choices: [],
-        creation,
-        failure: null,
-        onChoose: noop,
-        onClose: noop,
-        onCreate: noop,
-        title: "Choose a quest in One",
-      }),
-    );
-    expect(markup).toContain("Nothing here yet.");
-  });
-});
-
-describe("rendering the side menu", () => {
-  const menuOf = (isOpen: boolean) =>
-    renderToStaticMarkup(
-      createElement(SideMenu, {
-        client: fakeClient,
-        isOpen,
-        onClose: noop,
-        onOpen: noop,
-        onOpenChannel: noop,
-        onOpenMission: noop,
-        onOpenQuickOpen: noop,
-        onOpenThread: noop,
-      }),
-    );
-
-  it("holds the Realm's header and search, its Outposts, the places and the Workshop, and no host list", () => {
-    const markup = menuOf(true);
-    for (const text of [
-      "Iskios",
-      "This computer",
-      "Search",
-      "Outposts",
-      "Borderlands",
-      "The Keep",
-      "Lore",
-      "Archive",
-      "Reserves",
-      "Settings",
-      "Workshop",
-    ])
-      expect(markup).toContain(text);
-    // Hosts are managed in the Workshop, so the menu no longer lists them or offers to add one.
-    expect(markup).not.toContain("Hosts");
-    expect(markup).not.toContain("Add a host");
-    // The menu body scrolls so bottom rows stay reachable on short viewports or with many outposts.
-    expect(markup).toContain("overflowY");
-  });
-
-  it("draws nothing while it is shut", () => {
-    expect(menuOf(false)).toBe("");
-  });
-});
-
-describe("rendering an Outpost row of the side menu", () => {
-  const rowOf = (pinnedAt: number | null) =>
-    renderToStaticMarkup(
-      createElement(PhoneOutpostRow, {
-        note: "2 quests",
-        onOpen: noop,
-        onTogglePin: noop,
-        outpost: { id: "outpost-1" as WorkspaceId, name: "Atlas", pinnedAt },
-      }),
-    );
-
-  it("offers to pin an Outpost that is not pinned", () => {
-    const markup = rowOf(null);
-    expect(markup).toContain("Atlas. 2 quests");
-    expect(markup).toContain('aria-label="Pin Atlas"');
-    expect(markup).not.toContain("Pinned");
-  });
-
-  it("marks a pinned Outpost and offers to unpin it", () => {
-    const markup = rowOf(5);
-    expect(markup).toContain("Atlas · Pinned");
-    expect(markup).toContain('aria-label="Unpin Atlas"');
   });
 });

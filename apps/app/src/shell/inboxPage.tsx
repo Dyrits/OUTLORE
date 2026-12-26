@@ -1,8 +1,6 @@
-import type { InboxRow, MissionId, ThreadId } from "@outlore/contracts";
+import type { InboxRow } from "@outlore/contracts";
 import { useState } from "react";
 import { ScrollView, Text, useWindowDimensions, View } from "react-native";
-import type { ChronicleTarget } from "../conversation/chronicleTarget";
-import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
 import { listedMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
@@ -14,25 +12,21 @@ import { SettingsIcon } from "../ui/settingsIcons";
 import { InboxPreview } from "./inboxPreview";
 import { InboxRowView } from "./inboxRowView";
 import {
+  type InboxOpeners,
   type InboxSelection,
-  inboxDestinationOf,
+  inboxOutpostNameOf,
   inboxRowKeyOf,
   inboxSectionsOf,
   inboxSummaryOf,
   isMailboxWidth,
+  openInboxRow,
   selectedInboxRowOf,
   selectionOf,
 } from "./inboxRules";
 import { useInboxStyles } from "./inboxStyles";
-import type { OutpostListing } from "./questTree";
 
-/** Props for the wide window's Inbox destination (task 24). */
-export type InboxPageProps = {
-  readonly client: ServiceClient;
-  readonly onOpenChannel: (outpost: OutpostListing | null, target: ChronicleTarget | null) => void;
-  readonly onOpenMission: (missionId: MissionId, target: ChronicleTarget | null) => void;
-  readonly onOpenThread: (missionId: MissionId, threadId: ThreadId, target: ChronicleTarget | null) => void;
-};
+/** Props for the wide window's Inbox destination (task 24); the phone draws its own (`PhoneInbox`). */
+export type InboxPageProps = InboxOpeners & { readonly client: ServiceClient };
 
 /**
  * Lists everything waiting on the owner in the active Realm. In a wide window it is a mailbox: the list on the left and,
@@ -43,7 +37,6 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
   const { colors } = useTheme();
   const styles = useStyles();
   const local = useInboxStyles();
-  const barClearance = useBarClearance();
   const { activeRealmId } = useRealms();
   const { data, error, refresh } = useServiceQuery(client, { _tag: "ReadInbox", realmId: activeRealmId });
   const { data: listing } = useRealmListing(client, listedMissions);
@@ -59,25 +52,7 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
   // does not close it under the owner.
   const [selection, setSelection] = useState<InboxSelection<InboxRow> | null>(null);
   const selected = selectedInboxRowOf(rows, isMailbox ? selection : null);
-  const outpostNameOf = (row: InboxRow) =>
-    row.outpostId === null ? "Borderlands" : (outpostsById.get(row.outpostId)?.name ?? "Outpost");
-
-  const openRow = (row: InboxRow) => {
-    const destination = inboxDestinationOf(row);
-    if (destination.kind === "channel") {
-      const outpost =
-        destination.outpostId === null
-          ? null
-          : { id: destination.outpostId, name: outpostsById.get(destination.outpostId)?.name ?? row.title };
-      onOpenChannel(outpost, destination.target);
-      return;
-    }
-    if (destination.kind === "quest") {
-      onOpenMission(destination.missionId, destination.target);
-      return;
-    }
-    onOpenThread(destination.missionId, destination.threadId, destination.target);
-  };
+  const openRow = (row: InboxRow) => openInboxRow(row, outpostsById, { onOpenChannel, onOpenMission, onOpenThread });
 
   const list = (
     <View style={isMailbox ? local.columnMailbox : local.column}>
@@ -117,7 +92,7 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
                 key={inboxRowKeyOf(row)}
                 now={now}
                 onPress={() => (isMailbox ? setSelection(selectionOf(row)) : openRow(row))}
-                outpostName={outpostNameOf(row)}
+                outpostName={inboxOutpostNameOf(row, outpostsById)}
                 row={row}
               />
             ))}
@@ -129,13 +104,13 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
 
   if (!isMailbox)
     return (
-      <ScrollView contentContainerStyle={[local.scrollContent, barClearance]} style={local.page}>
+      <ScrollView contentContainerStyle={local.scrollContent} style={local.page}>
         {list}
       </ScrollView>
     );
   return (
     <View style={local.mailbox}>
-      <ScrollView contentContainerStyle={[local.scrollContent, barClearance]} style={local.listPane}>
+      <ScrollView contentContainerStyle={local.scrollContent} style={local.listPane}>
         {list}
       </ScrollView>
       <View aria-label="Inbox preview" style={local.preview}>
@@ -150,7 +125,7 @@ export function InboxPage({ client, onOpenChannel, onOpenMission, onOpenThread }
             onOpenMission={(missionId) => onOpenMission(missionId, null)}
             onOpenRow={() => openRow(selected)}
             onOpenThread={(missionId, threadId) => onOpenThread(missionId, threadId, null)}
-            outpostName={outpostNameOf(selected)}
+            outpostName={inboxOutpostNameOf(selected, outpostsById)}
             row={selected}
           />
         )}

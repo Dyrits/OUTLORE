@@ -1,10 +1,17 @@
 # Work in progress
 
+## The phone's four tabs (0.4.3-Experimental) · 2026-12-25 · Built and tested; seen on the fake harness, not on a device
+
+CHG-1070, on `iterate/redesign-tabs`, the second part of batch 5 of [the redesign](art-direction/2026-12-25-interface-redesign.md): Inbox, Outposts, Quests and More replace the growing bar and the side menu. See the [proof](verification/2026-12-25-redesign-phone-tabs.md).
+
+Next: batch 6, the Inbox, new quest and search. The phone's search sheet still lists its actions in a short box and shows keyboard shortcuts.
+For the owner:
+
+1. Use the four tabs on a real phone, and say what is hard to find.
+
 ## The phone's quest screen (0.4.3-Experimental) · 2026-12-25 · Built and tested; seen on the fake harness, not on a device
 
 CHG-1069, on `iterate/redesign-phone`, the first part of batch 5 of [the redesign](art-direction/2026-12-25-interface-redesign.md): a quest's header is Back, the title with its state, Mark as done and a menu; chips open the errands, details and Companions; the approval card puts Allow once and Deny side by side. See the [proof](verification/2026-12-25-redesign-phone-quest.md).
-
-Next: the four labelled phone tabs and their screens.
 
 ## The sidebar (0.4.3-Experimental) · 2026-12-25 · Built and tested; seen on the fake harness, not on a device
 

@@ -10,15 +10,17 @@ import { RitualFormScreen } from "../rituals/ritualFormScreen";
 import { SettingsScreen } from "../settings/settings";
 import type { SettingsSectionId } from "../settings/settingsSections";
 import { UsageScreen } from "../usage";
-import { ArchiveScreen } from "./archivePage";
+import { type ArchiveMemory, ArchiveScreen } from "./archivePage";
 import type { ChannelTabMemory } from "./channelPane";
 import { ChronicleActivity } from "./chronicleActivity";
 import { ColumnHost } from "./columns";
 import { HomeScreen } from "./homeScreen";
 import { InboxPage } from "./inboxPage";
+import type { InboxOpeners } from "./inboxRules";
 import type { QuestOrigin } from "./location";
 import { NarrowAppScreen } from "./narrowAppScreen";
 import { ParkedLayer } from "./parkedLayer";
+import { usePhoneTabScreens } from "./phoneTabScreens";
 import type { Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
 import { useChronicleJump } from "./useChronicleJump";
@@ -106,12 +108,13 @@ function AppScreenContent({
   const channelTab: ChannelTabMemory = useRef(null);
   // Likewise the tab a quest's pane showed: the next quest opens on it, so Errands can be browsed quest by quest.
   const questTab: QuestTabMemory = useRef(null);
+  const archiveMemory: ArchiveMemory = useRef({ search: "", tab: "Archived" });
   // A narrow window has no sidebar and shows a quest as one conversation at a time; a wide one shows the columns.
   const isWide = useHasSidebar();
   // The channel the wide window's Home stands on: the last Outpost this device showed, else the Borderlands (task 09).
   const homeChannel = useHomeChannel(client, isWide);
-  // A place the side menu opened goes back to the Chronicle; a wide window goes back to Home, which is the columns.
-  const leave = () => navigation.goTo(isWide ? "Home" : "Chronicle");
+  // The phone's Workshop and Lore come from its More tab; a wide window goes back to Home, which is the columns.
+  const leave = () => navigation.goTo(isWide ? "Home" : "More");
   const home = <HomeScreen client={client} onOpen={navigation.openMission} />;
   const chronicle = (
     <ChronicleActivity
@@ -128,31 +131,40 @@ function AppScreenContent({
       }}
     />
   );
-  const inbox = (
-    <InboxPage
-      client={client}
-      onOpenChannel={(outpost, target) => {
-        onChannelTarget(outpost?.id ?? null, target);
-        navigation.openChannel(outpost, true);
-      }}
-      onOpenMission={(missionId, target) => {
-        onTarget(missionId, target);
-        navigation.openMission(missionId, "chronicle");
-      }}
-      onOpenThread={(missionId, threadId, target) => {
-        onTarget(missionId, target);
-        navigation.openThread(missionId, threadId, "chronicle");
-      }}
-    />
-  );
+  const inboxOpeners: InboxOpeners = {
+    onOpenChannel: (outpost, target) => {
+      onChannelTarget(outpost?.id ?? null, target);
+      navigation.openChannel(outpost, true);
+    },
+    onOpenMission: (missionId, target) => {
+      onTarget(missionId, target);
+      navigation.openMission(missionId, "chronicle");
+    },
+    onOpenThread: (missionId, threadId, target) => {
+      onTarget(missionId, target);
+      navigation.openThread(missionId, threadId, "chronicle");
+    },
+  };
+  const phoneTabs = usePhoneTabScreens(client, navigation, inboxOpeners);
+  // On a phone the Inbox is the first tab, and stands where the Chronicle and Home are asked for.
+  const inbox = isWide ? <InboxPage client={client} {...inboxOpeners} /> : phoneTabs.inbox;
   const screens = {
-    Archived: <ArchiveScreen client={client} onOpen={navigation.openMission} />,
+    Archived: (
+      <ArchiveScreen
+        client={client}
+        memory={archiveMemory}
+        onOpen={(missionId) => navigation.openMission(missionId, "archive")}
+      />
+    ),
     Channel: home,
-    Chronicle: chronicle,
-    // The phone's first screen is its Chronicle tab (CHG-0761); the wide window's Home is the columns (task 09).
-    Home: chronicle,
+    Chronicle: isWide ? chronicle : inbox,
+    // The phone's first screen is its Inbox tab; the wide window's Home is the columns (task 09).
+    Home: isWide ? chronicle : inbox,
     Inbox: inbox,
     Lore: <LoreScreen client={client} onBack={leave} threadId={null} title="All lore" />,
+    More: phoneTabs.more,
+    Outposts: phoneTabs.outposts,
+    Quests: phoneTabs.quests,
     Reserves: <UsageScreen client={client} />,
     Settings: view.isPermissionsOpen ? (
       <PermissionsScreen client={client} onBack={() => navigation.setPermissions(false)} />

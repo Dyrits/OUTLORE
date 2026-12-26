@@ -1,19 +1,14 @@
 import { defaultRealmId, type MissionId, RealmId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
 import { initialLocation, type Location, navigate } from "../../src/shell/location";
-import { followRealm, type PhoneBarMemory } from "../../src/shell/phoneRealm";
-import { emptySelection } from "../../src/shell/phoneSelection";
+import { followRealm } from "../../src/shell/phoneRealm";
 
 const work = RealmId.make("work");
 const homeQuest = "home-quest" as MissionId;
 const borderQuest = "border-quest" as MissionId;
 const workQuest = "work-quest" as MissionId;
 const listed = {
-  missions: [
-    { id: homeQuest, realmId: defaultRealmId, workspaceId: "home-outpost", workspaceName: "Home" },
-    { id: borderQuest, realmId: defaultRealmId, workspaceId: null, workspaceName: null },
-    { id: workQuest, realmId: work, workspaceId: "work-outpost", workspaceName: "Work" },
-  ],
+  missions: [{ id: homeQuest, realmId: defaultRealmId }, { id: borderQuest }, { id: workQuest, realmId: work }],
   workspaces: [
     { id: "home-outpost", realmId: defaultRealmId },
     { id: "work-outpost", realmId: work },
@@ -22,88 +17,42 @@ const listed = {
 const start = initialLocation(null);
 const quest = (missionId: MissionId) => navigate(start, { id: missionId, type: "quest" });
 const channel = navigate(start, { listing: { id: "home-outpost", name: "Home" }, type: "channel" });
-const unchosen: PhoneBarMemory = { realmId: defaultRealmId, selection: emptySelection };
 
-const follow = (memory: PhoneBarMemory, activeRealmId: RealmId, location: Location) =>
-  followRealm(memory, { activeRealmId, listed, location, questDetail: null });
+/** Switches from the default Realm to Work with the screen on show. */
+const switchFrom = (location: Location) => followRealm(defaultRealmId, { activeRealmId: work, listed, location });
 
-/** Renders the screen in the default Realm, switches Realm, applies the close it asks for, and renders again. */
-const switchFrom = (location: Location) => {
-  const held = follow(unchosen, defaultRealmId, location).memory;
-  const first = follow(held, work, location);
-  const next = first.shouldCloseLocation ? navigate(location, { type: "host" }) : location;
-  return { first, next, second: follow(first.memory, work, next) };
-};
+describe("switching the Realm on a phone", () => {
+  it("asks for nothing while the Realm stays", () => {
+    const step = followRealm(defaultRealmId, { activeRealmId: defaultRealmId, listed, location: quest(homeQuest) });
 
-describe("switching the Realm under the phone's bar", () => {
-  it("holds nothing of the open quest on the switching render and the ones after it", () => {
-    const { first, next, second } = switchFrom(quest(homeQuest));
-
-    expect(first.shouldCloseLocation).toBe(true);
-    expect(first.memory.selection).toEqual(emptySelection);
-    expect(follow(first.memory, work, quest(homeQuest)).memory).toBe(first.memory);
-    expect(next.openMission).toBeNull();
-    expect(second.memory).toEqual({ realmId: work, selection: emptySelection });
-    expect(follow(second.memory, work, next).memory).toBe(second.memory);
+    expect(step).toEqual({ realmId: defaultRealmId, shouldCloseLocation: false });
   });
 
-  it("closes an open Borderlands quest of the previous Realm", () => {
-    const { first, second } = switchFrom(quest(borderQuest));
-
-    expect(first.shouldCloseLocation).toBe(true);
-    expect(second.memory.selection.quest).toBeNull();
+  it.each([
+    ["an open quest", quest(homeQuest)],
+    ["an open Borderlands quest, which names no Realm", quest(borderQuest)],
+    ["an Outpost's channel", channel],
+    ["a quest kept behind the Workshop", navigate(quest(homeQuest), { type: "workshop" })],
+  ])("closes the previous Realm's screen: %s", (_, location) => {
+    expect(switchFrom(location)).toEqual({ realmId: defaultRealmId, shouldCloseLocation: true });
   });
 
-  it("closes the previous Realm's Outpost channel", () => {
-    const { next, second } = switchFrom(channel);
+  it("takes the new Realm once the screen it asked to close is gone", () => {
+    const closed = navigate(quest(homeQuest), { type: "host" });
 
-    expect(next.listedOutpost).toBeNull();
-    expect(second.memory.selection.outpost?.id ?? null).toBeNull();
+    expect(switchFrom(closed)).toEqual({ realmId: work, shouldCloseLocation: false });
   });
 
-  it("closes the previous Realm's quest kept behind the Workshop", () => {
-    const workshop = navigate(quest(homeQuest), { type: "workshop" });
+  it("keeps an open quest that belongs to the new Realm, and a tab's list", () => {
+    const kept = { realmId: work, shouldCloseLocation: false };
 
-    const { next } = switchFrom(workshop);
-
-    expect(next.workshopReturn).toBeNull();
-    expect(next.place).toBe("Settings");
+    expect(switchFrom(quest(workQuest))).toEqual(kept);
+    expect(switchFrom(navigate(start, { place: "Outposts", type: "place" }))).toEqual(kept);
   });
 
-  it("keeps an open quest that belongs to the new Realm", () => {
-    const { first } = switchFrom(quest(workQuest));
+  it("waits for the listing before deciding what the screen belongs to", () => {
+    const step = followRealm(defaultRealmId, { activeRealmId: work, listed: null, location: quest(homeQuest) });
 
-    expect(first.shouldCloseLocation).toBe(false);
-    expect(first.memory.selection.quest).toBe(workQuest);
-  });
-
-  it("waits for the listing before deciding what the open screen belongs to", () => {
-    const step = followRealm(unchosen, {
-      activeRealmId: work,
-      listed: null,
-      location: quest(homeQuest),
-      questDetail: null,
-    });
-
-    expect(step.shouldCloseLocation).toBe(false);
-    expect(step.memory).toBe(unchosen);
-  });
-
-  it("holds nothing of the previous Realm's choices while the listing is still unknown", () => {
-    const selected: PhoneBarMemory = {
-      realmId: defaultRealmId,
-      selection: { errand: null, outpost: { id: "home-outpost", name: "Home" }, quest: homeQuest },
-    };
-
-    const step = followRealm(selected, {
-      activeRealmId: work,
-      listed: null,
-      location: quest(homeQuest),
-      questDetail: null,
-    });
-
-    expect(step.shouldCloseLocation).toBe(false);
-    expect(step.memory).toEqual({ realmId: defaultRealmId, selection: emptySelection });
-    expect(follow(step.memory, work, quest(homeQuest)).shouldCloseLocation).toBe(true);
+    expect(step).toEqual({ realmId: defaultRealmId, shouldCloseLocation: false });
   });
 });

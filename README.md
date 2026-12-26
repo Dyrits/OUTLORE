@@ -96,9 +96,8 @@ The sidebar stays docked from 1400 px; below that it is tucked away and floats o
 Each pane has its own tabs: a quest has **Missives** (the conversation), **Quest** (its details), **Errands**, and **Companions**, and an errand has **Missives**, **Errand**, and **Companions**.
 A realm's channel has **Missives**, **Realm**, **Quests**, **Rituals**, **History**, and **Companions**; the Borderlands has the same without **Realm**.
 In the wide window the quest panel and the errand panel take the place of the channel's **Quests** tab and a quest's **Errands** tab.
-On a phone, one pane shows at a time, with Back returning to the channel, tab, or Chronicle you came from.
-A floating bar holds the phone's tabs, **Chronicle**, **Realms**, **Quests**, and **Errands**; Quests and Errands appear once a realm or a quest is chosen, and hold or tap each to change the choice.
-Its quest and errand icons show whether one is open, and a pane's tabs are an icon bar whose selected tab unfolds its name.
+On a phone, one pane shows at a time, with Back returning to the screen you came from.
+Four tabs stand at the foot of a phone, **Inbox**, **Outposts**, **Quests**, and **More**, and a channel's own tabs are an icon bar whose selected tab unfolds its name.
 
 <img src="documentation/readme/phone.png" alt="Phone view of the Release 2.4 quest with inter-quest replies and the floating Chronicle, Realms, Quests, and Errands bar." width="320">
 

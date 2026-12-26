@@ -1,38 +1,29 @@
 import type { Dispatch, ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
-import { BarClearanceContext } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
 import { useKeyboardHeight } from "../foundation/keyboardHeight";
 import { listedMissions } from "../foundation/queries";
-import { type PhoneHeader, PhoneHeaderSetter } from "../foundation/shellContext";
+import { type PhoneHeader, PhoneHeaderSetter, PhoneSearchContext } from "../foundation/shellContext";
 import { makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { NewOutpostModal } from "../outposts/newOutpostModal";
-import { hasAttentionOf, useRealms } from "../realms";
+import { useRealms } from "../realms";
 import { type Location, type NavigationEvent, showQuestItself } from "./location";
-import { barBottom, PhoneBar } from "./phoneBar";
-import { choiceTitleOf, creationOf } from "./phoneChoices";
-import { PhoneChooser } from "./phoneChooser";
+import { PhoneNewQuestSheet } from "./phoneNewQuestSheet";
 import { PhoneQuickOpen } from "./phoneQuickOpen";
-import { followRealm, type PhoneBarMemory } from "./phoneRealm";
-import { emptySelection, heldChoiceOf } from "./phoneSelection";
-import { barClearanceOf, barCoversOf, chronicleEvent, phoneShellOf } from "./phoneShell";
-import { SideMenu } from "./sideMenu";
+import { followRealm } from "./phoneRealm";
+import { phoneShellOf } from "./phoneShell";
+import { PhoneTabBar } from "./phoneTabBar";
 import { type DetailsToggle, NarrowTopBar } from "./topBar";
 import { usePendingRealmQuest } from "./usePendingRealmQuest";
 import { usePhoneBack } from "./usePhoneBack";
-import { usePhoneChooser } from "./usePhoneChooser";
 import { usePhoneViews } from "./usePhoneViews";
 import { useStartQuest } from "./useStartQuest";
 
 /**
- * The phone's frame (CHG-0773): a top bar over the content, and the floating bar of tabs over it all. The bar grows as
- * the owner chooses: the Chronicle and Outposts tabs, then Quests once an outpost is chosen and Errands once a quest is. A
- * choice lands in that one's chat, whose composer sits above the bar; a tab is tapped to show its choice and held to
- * change it. The side menu holds the Realm's search, Needs you, Running and the Outposts, and at its foot the Crests
- * and the Workshop (realm-workspaces). The quest panel and the side menu take the content's place or lie over it
- * while the open conversation stays mounted, so it and its draft are kept.
+ * The phone's frame: the content, under a top bar on every screen but a tab's first one, over the four tabs (Inbox,
+ * Outposts, Quests and More). The quest panel takes the content's place while the open conversation stays mounted, so
+ * it and its draft are kept.
  */
 export function NarrowShell({
   children,
@@ -55,25 +46,15 @@ export function NarrowShell({
   const local = useLocalStyles();
   const shell = phoneShellOf(location, showsDetails);
   const isKeyboardOpen = useKeyboardHeight() > 0;
-  const isBarShown = shell.hasBar && !isKeyboardOpen;
-  const clearance = barClearanceOf(barBottom);
-  const { activeRealm, activeRealmId, isUnreachable, needsOwner } = useRealms();
-  // The outpost, quest and errand the bar holds follow the screen on show, and stay while another screen shows.
+  const { activeRealm, activeRealmId } = useRealms();
   const { data: listed } = useServiceQuery(client, listedMissions);
-  const [memory, setMemory] = useState<PhoneBarMemory>(() => ({ realmId: activeRealmId, selection: emptySelection }));
-  const [header, setHeader] = useState<PhoneHeader | null>(null);
-  const [isNamingOutpost, setNamingOutpost] = useState(false);
-  const [isQuickOpen, setQuickOpen] = useState(false);
-  const { selection } = memory;
-  const { chooser, choose, choices, create, questDetail, questFailure, setChooser, tapTab } = usePhoneChooser({
+  const { data: questDetail } = useServiceQuery(
     client,
-    dispatch,
-    location,
-    onNameOutpost: () => setNamingOutpost(true),
-    realmId: activeRealmId,
-    selection,
-    shellTab: shell.tab,
-  });
+    location.openMission === null ? null : { _tag: "ReadMission", missionId: location.openMission, threadId: null },
+  );
+  const [header, setHeader] = useState<PhoneHeader | null>(null);
+  const [isQuickOpen, setQuickOpen] = useState(false);
+  const [isPickingOutpost, setPickingOutpost] = useState(false);
   usePhoneViews({
     dispatch,
     hostKey: activeRealm.hostId,
@@ -82,148 +63,69 @@ export function NarrowShell({
     questDetail,
     realmId: `${activeRealmId}`,
   });
-  const step = followRealm(memory, {
-    activeRealmId,
-    listed,
-    location,
-    questDetail: questDetail === null ? null : { missionId: questDetail.mission.id, threads: questDetail.threads },
-  });
-  if (step.memory !== memory) setMemory(step.memory);
-  const { shouldCloseLocation } = step;
   // A switch of Realm closes the previous Realm's screen, as a switch of host does.
+  const checkedRealm = useRef(activeRealmId);
   useEffect(() => {
-    if (shouldCloseLocation) dispatch({ type: "host" });
-  }, [dispatch, shouldCloseLocation]);
-  const openInRealm = usePendingRealmQuest(activeRealmId, location, (missionId) =>
-    dispatch(showQuestItself(missionId)),
-  );
+    const step = followRealm(checkedRealm.current, { activeRealmId, listed, location });
+    checkedRealm.current = step.realmId;
+    if (step.shouldCloseLocation) dispatch({ type: "host" });
+  }, [activeRealmId, dispatch, listed, location]);
+  const openQuest = (missionId: Parameters<typeof showQuestItself>[0]) => dispatch(showQuestItself(missionId));
+  const openInRealm = usePendingRealmQuest(activeRealmId, location, openQuest);
   // Quick open is away by the time the host answers a quest start, so it comes back to show a refusal.
-  const quickOpenQuest = useStartQuest(
-    client,
-    null,
-    (missionId) => dispatch(showQuestItself(missionId)),
-    () => setQuickOpen(true),
-  );
+  const quickOpenQuest = useStartQuest(client, null, openQuest, () => setQuickOpen(true));
   const closeQuickOpen = () => {
     setQuickOpen(false);
     quickOpenQuest.dismissFailure();
   };
-  // The Outposts chooser stands above the bar, so whatever hides the bar is closed first.
-  const openOutpostChooser = () => {
-    for (const cover of barCoversOf(location, details?.isOpen === true)) {
-      if (cover.type === "closeDetails") details?.onToggle();
-      else dispatch(cover);
-    }
-    setChooser("outpost");
-  };
-  // The phone's Back goes to the screen before, and leaves the app only from the Chronicle.
+  // The phone's Back goes to the screen before, and leaves the app only from the Inbox.
+  const openMission = listed?.missions.find((mission) => mission.id === location.openMission) ?? null;
   const goBack = usePhoneBack({
-    chooser,
     closeQuickOpen,
     details,
     dispatch,
     isQuickOpen,
     location,
-    selection,
-    setChooser,
+    outpost: openMission === null ? null : { id: openMission.workspaceId, name: openMission.workspaceName },
     showsDetails,
   });
   return (
     <PhoneHeaderSetter.Provider value={setHeader}>
-      <BarClearanceContext.Provider value={isBarShown && !shell.isClearOfBar ? clearance : 0}>
+      <PhoneSearchContext.Provider value={() => setQuickOpen(true)}>
         <View style={local.narrow}>
-          <NarrowTopBar
-            details={
-              location.ritualForm === null && !location.isErrandStarterOpen && location.openThread === null
-                ? details
-                : null
-            }
-            header={showsDetails || location.isErrandStarterOpen ? null : header}
-            isMenuOpen={location.isMenuOpen}
-            isRealmUnreachable={isUnreachable}
-            onBack={goBack}
-            onMenu={() => {
-              if (!location.isMenuOpen) setChooser(null);
-              dispatch({ isOpen: !location.isMenuOpen, type: "menu" });
-            }}
-            realm={{ ...activeRealm, hasAttention: hasAttentionOf(needsOwner, activeRealm) }}
-            title={shell.title}
-          />
-          <View style={local.body}>
-            <View
-              style={[
-                local.content,
-                showsDetails && local.hidden,
-                shell.isClearOfBar && isBarShown && { paddingBottom: clearance },
-              ]}
-            >
-              {children}
-            </View>
-            {showsDetails && panelColumn}
-            {isBarShown && (
-              <PhoneBar
-                client={client}
-                onChronicle={() => {
-                  setChooser(null);
-                  dispatch(chronicleEvent);
-                }}
-                onHold={(tab) => setChooser(heldChoiceOf(tab, selection))}
-                onTap={tapTab}
-                selection={selection}
-                tab={shell.tab}
-              />
-            )}
-            {isBarShown && chooser !== null && (
-              <PhoneChooser
-                choices={choices}
-                creation={creationOf(chooser, selection, questDetail?.mission.title ?? null)}
-                failure={questFailure}
-                onChoose={choose}
-                onClose={() => setChooser(null)}
-                onCreate={create}
-                title={choiceTitleOf(chooser, selection, questDetail?.mission.title ?? null)}
-              />
-            )}
-          </View>
-          {isNamingOutpost && (
-            <NewOutpostModal
-              client={client}
-              initial={{ name: "", path: "" }}
-              isFolderRequired={false}
-              onCancel={() => setNamingOutpost(false)}
-            />
+          {!shell.isRoot && !showsDetails && (
+            <NarrowTopBar header={location.isErrandStarterOpen ? null : header} onBack={goBack} title={shell.title} />
           )}
-          <SideMenu
-            client={client}
-            isOpen={location.isMenuOpen}
-            onClose={() => dispatch({ isOpen: false, type: "menu" })}
-            onOpen={(next) => dispatch({ place: next, type: "place" })}
-            onOpenChannel={(listing) => dispatch({ listing, type: "channel" })}
-            onOpenMission={(missionId) => dispatch(showQuestItself(missionId))}
-            onOpenQuickOpen={() => setQuickOpen(true)}
-            onOpenThread={(missionId, threadId) => dispatch({ id: threadId, missionId, type: "thread" })}
-          />
+          <View style={local.body}>
+            <View style={[local.body, showsDetails && local.hidden]}>{children}</View>
+            {showsDetails && panelColumn}
+          </View>
+          {shell.hasBar && !isKeyboardOpen && (
+            <PhoneTabBar client={client} onSelect={(place) => dispatch({ place, type: "place" })} tab={shell.tab} />
+          )}
+          {isPickingOutpost && (
+            <PhoneNewQuestSheet client={client} onClose={() => setPickingOutpost(false)} onOpen={openQuest} />
+          )}
           <PhoneQuickOpen
             client={client}
             failure={quickOpenQuest.failure}
             isOpen={isQuickOpen}
             onClose={closeQuickOpen}
             onOpenChannel={(listing) => dispatch({ listing, type: "channel" })}
-            onOpenMission={(missionId) => dispatch(showQuestItself(missionId))}
-            onOpenOutpostChooser={openOutpostChooser}
+            onOpenMission={openQuest}
             onOpenQuestInRealm={openInRealm}
-            onPlace={(next) => dispatch({ place: next, type: "place" })}
+            onPickOutpost={() => setPickingOutpost(true)}
+            onPlace={(place) => dispatch({ place, type: "place" })}
             onStartQuest={() => void quickOpenQuest.start()}
           />
         </View>
-      </BarClearanceContext.Provider>
+      </PhoneSearchContext.Provider>
     </PhoneHeaderSetter.Provider>
   );
 }
 
 const useLocalStyles = makeThemedStyles((colors) => ({
   body: { flex: 1 },
-  content: { flex: 1 },
   hidden: { display: "none" },
   narrow: { backgroundColor: colors.page, flex: 1 },
 }));
