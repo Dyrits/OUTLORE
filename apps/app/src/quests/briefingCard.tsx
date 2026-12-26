@@ -15,11 +15,11 @@ export function BriefingCard({
   onOpen: () => void;
 }) {
   const local = useLocalStyles();
-  const { isError, isQuiet, text } = briefingTextOf(journal, error);
+  const { isError, isQuiet, refreshError, text } = briefingTextOf(journal, error);
   return (
     <Group label="Briefing">
       <Pressable
-        accessibilityLabel={`Open the journal. Briefing: ${text}`}
+        accessibilityLabel={`Open the journal. Briefing: ${text}${refreshError === null ? "" : ` ${refreshError}`}`}
         accessibilityRole="button"
         onPress={onOpen}
         style={({ pressed }) => [local.body, pressed && local.pressed]}
@@ -31,13 +31,18 @@ export function BriefingCard({
         >
           {text}
         </Text>
+        {refreshError !== null && (
+          <Text accessibilityRole="alert" style={[local.text, local.error]}>
+            {refreshError}
+          </Text>
+        )}
       </Pressable>
     </Group>
   );
 }
 
 const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
-  body: { paddingHorizontal: 14, paddingVertical: 13 },
+  body: { gap: 8, paddingHorizontal: 14, paddingVertical: 13 },
   error: { color: colors.dangerText },
   pressed: { backgroundColor: colors.controlActive },
   quiet: { color: colors.textMuted },
