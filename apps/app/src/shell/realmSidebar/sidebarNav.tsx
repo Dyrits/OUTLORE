@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Text, View } from "react-native";
 import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
+import { Button } from "../../ui/button";
 import { SettingsIcon, type SettingsIconName } from "../../ui/settingsIcons";
 import type { SidebarPage } from "../placeCatalog";
 import { quickOpenShortcutLabelOf, shortcutPlatformOf } from "../quickOpen";
@@ -15,6 +16,10 @@ export type SidebarNavProps = {
   readonly onOpenLore: () => void;
   readonly onOpenQuickOpen: () => void;
   readonly onOpenReserves: () => void;
+  /** Starts an empty quest and opens it. */
+  readonly onStartQuest: () => void;
+  /** Whether a start is on its way, which New quest waits out. */
+  readonly isStartingQuest: boolean;
   /** The page on show, whose row is filled; null on a screen none of the rows names. */
   readonly openPage: SidebarPage | null;
 };
@@ -22,9 +27,10 @@ export type SidebarNavProps = {
 const useNavStyles = makeThemedStyles((colors, { fonts }) => ({
   list: { gap: 1, paddingHorizontal: 8, paddingVertical: 8 },
   shortcut: { color: colors.textMuted, fontFamily: fonts.mono, fontSize: fontSizes.xs },
+  start: { paddingBottom: 6 },
 }));
 
-/** The sidebar's rows by name: Search, the Inbox with what waits, Lore, Reserves and the Archive. */
+/** The sidebar's New quest button, then its rows by name: Search, the Inbox with what waits, Lore, Reserves and the Archive. */
 export function SidebarNav({
   inboxCount,
   onOpenArchive,
@@ -32,6 +38,8 @@ export function SidebarNav({
   onOpenLore,
   onOpenQuickOpen,
   onOpenReserves,
+  onStartQuest,
+  isStartingQuest,
   openPage,
 }: SidebarNavProps) {
   const { colors } = useTheme();
@@ -40,6 +48,14 @@ export function SidebarNav({
   const markOf = (name: SettingsIconName) => <SettingsIcon name={name} size={15} tint={colors.textSecondary} />;
   return (
     <View style={local.list}>
+      <View style={local.start}>
+        <Button
+          isDisabled={isStartingQuest}
+          label="New quest"
+          mark={<SettingsIcon name="plus" size={15} tint={colors.onAccent} />}
+          onPress={onStartQuest}
+        />
+      </View>
       <SidebarEntry
         label="Search"
         mark={markOf("search")}

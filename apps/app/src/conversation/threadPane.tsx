@@ -18,6 +18,7 @@ import { ChronicleTargetContext, matchesThread } from "./chronicleTarget";
 import { type CompanionsTab, CompanionsTabLayout } from "./companionsTabLayout";
 import { ConversationFailure, ConversationFeed } from "./conversationFeed";
 import { commentTargetThreadIdOf, isReadOnlyErrandOf } from "./errandReadOnlyRules";
+import { newQuestSlotsOf } from "./newQuestSlots";
 import { RepliesProvider } from "./replies";
 import { canReplyOf } from "./replyEligibility";
 import { terminalFolderOf } from "./terminalFolder";
@@ -101,6 +102,14 @@ export function ThreadPane({
   const activeComments = isReadOnlyErrand ? questComments : comments;
   const canReply = canReplyOf(thread, canTakeTurns, hasSidebar);
   const parent = detail.threads.find((candidate) => candidate.id === thread.parentId);
+  const newQuest = newQuestSlotsOf({
+    canTakeTurns,
+    client,
+    conversation,
+    detail,
+    hasSidebar,
+    onOpenMission,
+  });
   const startReply = (message: { id: MessageId; text: string }) => {
     const existing = conversation.anchors.find((anchor) => anchor.messageId === message.id);
     if (existing !== undefined) {
@@ -197,6 +206,7 @@ export function ThreadPane({
           {alternateBody}
           <View style={alternateBody == null ? [styles.flex, styles.pane] : { display: "none" }}>
             <CompanionsTabLayout
+              {...(newQuest?.below === undefined ? {} : { below: newQuest.below })}
               client={client}
               companions={companions}
               composer={(accessory) => (
@@ -211,21 +221,24 @@ export function ThreadPane({
                     isInPane={isInPane}
                     isReadOnlyErrand={isReadOnlyErrand}
                     onSelect={onSelect}
+                    {...(newQuest === null ? {} : { placeholder: newQuest.placeholder })}
                   />
                 </>
               )}
               conversation={conversation}
               feed={
-                <ConversationFeed
-                  canOpenAside={thread.parentId === null}
-                  canRunCommands={canTakeTurns}
-                  client={client}
-                  conversation={conversation}
-                  onOpenMission={onOpenMission}
-                  onSelectThread={onSelect}
-                  thread={thread}
-                  workspacePath={thread.workspace?.path ?? null}
-                />
+                newQuest?.feed ?? (
+                  <ConversationFeed
+                    canOpenAside={thread.parentId === null}
+                    canRunCommands={canTakeTurns}
+                    client={client}
+                    conversation={conversation}
+                    onOpenMission={onOpenMission}
+                    onSelectThread={onSelect}
+                    thread={thread}
+                    workspacePath={thread.workspace?.path ?? null}
+                  />
+                )
               }
               thread={thread}
             />
