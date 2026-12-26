@@ -8,6 +8,7 @@ import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useRealmListing, useRealms } from "../realms";
 import { Button } from "../ui/button";
 import { Choice } from "../ui/pickers";
+import { RowGroup } from "./groupedList";
 import { InboxRowView } from "./inboxRowView";
 import {
   emptyInboxLines,
@@ -20,7 +21,7 @@ import {
   inboxSectionsShownOf,
   openInboxRow,
 } from "./inboxRules";
-import { PhoneGroup, PhoneHeading, PhoneHeadingButton, PhoneScreen } from "./phoneList";
+import { PhoneHeading, PhoneHeadingButton, PhoneScreen } from "./phoneList";
 import { realmUnreachableNoteOf } from "./realmSidebar";
 
 /** The Inbox tab's filter, kept by the screen so Back from a quest finds the list as it was. */
@@ -78,7 +79,7 @@ export function PhoneInbox({
       {data === null && error === null && <Text style={styles.muted}>Loading Inbox…</Text>}
       {data !== null && sections.length === 0 && <Text style={styles.muted}>{emptyInboxLines[filter]}</Text>}
       {sections.map((section) => (
-        <PhoneGroup key={section.kind} label={section.title}>
+        <RowGroup key={section.kind} label={section.title}>
           {section.rows.map((row) => (
             // The group draws the hairlines, so each row is drawn as a first one.
             <InboxRowView
@@ -91,7 +92,7 @@ export function PhoneInbox({
               row={row}
             />
           ))}
-        </PhoneGroup>
+        </RowGroup>
       ))}
     </PhoneScreen>
   );

@@ -5,13 +5,12 @@ import { agoOf } from "../foundation/formatting";
 import { allMissions } from "../foundation/queries";
 import { stateLabels } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { scheduleLabelOf } from "../rituals/ritualLabels";
 import { CompactReplyBar } from "./compactReplyBar";
 import { ReplyCard } from "./replyCard";
 
 // The cards and lines of the quests and errands a conversation hangs from messages (conversation panes). The shell
 // imports them from here, so the creation card is passed on from its own file.
-export { NewQuestCard, NewReplyCard } from "./replyCard";
+export { NewReplyCard } from "./replyCard";
 
 /** The threads open as panes beside the one drawing, so a reply line can show that its errand is already open. */
 export const OpenPanes = createContext<ReadonlySet<ThreadId>>(new Set());
@@ -66,16 +65,14 @@ export function ReplyLine({
 /**
  * A quest as a block (conversation panes): what Chronicler or the owner made of it, its state, a sample of its last
  * exchange and how long ago it last moved. Pressing it opens the quest in the next pane; it is marked while that pane is
- * open. The reply line in an outpost's conversation and the outpost's Quests tab both show quests this way.
+ * open.
  */
 export function QuestCard({
-  actions,
   label,
   onOpen,
   origin,
   quest,
 }: {
-  actions?: ReactNode;
   label: string;
   onOpen: () => void;
   origin: string;
@@ -84,7 +81,6 @@ export function QuestCard({
   const isOpen = useContext(OpenPanes).has(quest.topThreadId);
   return (
     <ReplyCard
-      actions={actions}
       isOpen={isOpen}
       label={`${label}: ${quest.title}`}
       meta={`${quest.state === "Resting" ? " · your turn" : ""} · ${agoOf(quest.lastActivityAt, Date.now())}`}
@@ -93,33 +89,6 @@ export function QuestCard({
       sample={quest.lastExchange}
       state={quest.state}
       title={quest.title}
-    />
-  );
-}
-
-/**
- * A Ritual as a block, as the outpost's Quests tab lists it beside the quests (CHG-0616): the moon's meaning carried by
- * its label, its schedule in place of a quest's last exchange, and its runs openable as errands once pressed.
- */
-export function RitualReplyCard({ onOpen, ritual }: { onOpen: () => void; ritual: MissionSummary }) {
-  const card = ritual.ritual;
-  const isOpen = useContext(OpenPanes).has(ritual.topThreadId);
-  if (card === null) return null;
-  return (
-    <ReplyCard
-      isOpen={isOpen}
-      isRitual
-      label={`Ritual: ${ritual.title}`}
-      meta={` · ${[
-        scheduleLabelOf(card.schedule),
-        card.isOn ? "On" : "Off",
-        ...(card.lastRunState === "Underway" ? ["A run is underway"] : []),
-      ].join(" · ")}`}
-      onPress={onOpen}
-      origin="Ritual"
-      sample={null}
-      state={ritual.state}
-      title={ritual.title}
     />
   );
 }

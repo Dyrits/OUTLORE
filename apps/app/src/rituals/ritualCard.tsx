@@ -23,18 +23,24 @@ const runStateColorsOf = (colors: Palette): Record<RitualRunState, string> => ({
 /** Why a Ritual of an archived outpost stays off and cannot run. */
 export const outpostArchivedNotice = "Outpost archived: restore it to switch this Ritual on.";
 
-/** Switches a Ritual on or off, keeping everything else as it is. */
-export const setRitualOn = (client: ServiceClient, ritual: Ritual, isOn: boolean) =>
-  client.request({
+/**
+ * Switches a Ritual on or off. The switch writes every field back, so it writes them as the host has them now, not as
+ * this window last read them: an edit saved elsewhere meanwhile is kept.
+ */
+export const setRitualOn = async (client: ServiceClient, ritual: Ritual, isOn: boolean) => {
+  const latest = await client.request({ _tag: "ReadRitual", missionId: ritual.missionId });
+  if (latest === null) throw new Error("This Ritual is no longer available.");
+  await client.request({
     _tag: "UpdateRitual",
-    fallbacks: ritual.fallbacks,
-    instruction: ritual.instruction,
+    fallbacks: latest.fallbacks,
+    instruction: latest.instruction,
     isOn,
-    primary: ritual.primary,
-    ritualId: ritual.id,
-    schedule: ritual.schedule,
-    title: ritual.title,
+    primary: latest.primary,
+    ritualId: latest.id,
+    schedule: latest.schedule,
+    title: latest.title,
   });
+};
 
 /** Runs the Ritual now, showing the reason when it is refused. */
 export function RunNowButton({
@@ -42,10 +48,13 @@ export function RunNowButton({
   isBlocked = false,
   isInHeader = false,
   isUnderway,
+  label = "Run now",
   onError,
   ritualId,
 }: {
   client: ServiceClient;
+  /** What a screen reader hears, naming the Ritual where several rows each have this button. */
+  label?: string;
   /** Whether the Ritual's outpost is archived, which keeps it from running. */
   isBlocked?: boolean;
   isInHeader?: boolean;
@@ -63,7 +72,7 @@ export function RunNowButton({
   return (
     <View style={ritualStyles.runNow}>
       <Pressable
-        accessibilityLabel="Run now"
+        accessibilityLabel={label}
         accessibilityRole="button"
         accessibilityState={{ busy: isStarting, disabled: isDisabled }}
         disabled={isDisabled}
@@ -192,16 +201,19 @@ export const scheduleLineOf = (
   </>
 );
 
-/** The toggle of a Ritual's on or off switch, with the words it reads in beside it. */
+/** A Ritual's on or off switch, with the word it reads in beside it unless a label names it. */
 export function RitualSwitch({
   client,
   isDisabled,
+  label,
   onError,
   ritual,
 }: {
   client: ServiceClient;
   /** Whether the Ritual's outpost is archived, which keeps it off. */
   isDisabled: boolean;
+  /** Names the switch where no word stands beside it; then the On or Off word is left out. */
+  label?: string;
   onError: (message: string | null) => void;
   ritual: Ritual;
 }) {
@@ -218,8 +230,9 @@ export function RitualSwitch({
           )
         }
         value={ritual.isOn}
+        {...(label === undefined ? {} : { label })}
       />
-      <Text style={styles.body}>{ritual.isOn ? "On" : "Off"}</Text>
+      {label === undefined && <Text style={styles.body}>{ritual.isOn ? "On" : "Off"}</Text>}
     </View>
   );
 }

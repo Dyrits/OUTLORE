@@ -3,7 +3,7 @@ import type { OpenTransport } from "@outlore/controller";
 import { createElement } from "react";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ServiceClient } from "../../src/foundation/client";
-import { PhoneRow } from "../../src/shell/phoneList";
+import { GroupedRow } from "../../src/shell/groupedList";
 import { QuestTreeLines, RitualLine } from "../../src/shell/questListRows";
 import { ActionMenu } from "../../src/ui/actionMenu";
 import { missionSummaryOf } from "../fixtures/missionSummary";
@@ -99,7 +99,7 @@ describe("drawing the rows that carry a button beside their own", () => {
   const rows = {
     "phone Outpost": () =>
       markupOf(
-        createElement(PhoneRow, {
+        createElement(GroupedRow, {
           accessibilityLabel: "Forge. 2 quests",
           aside: createElement(ActionMenu, { accessibilityLabel: "Forge actions", actions: [] }),
           note: "2 quests",

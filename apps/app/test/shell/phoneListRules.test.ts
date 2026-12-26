@@ -57,7 +57,7 @@ describe("grouping the phone's quests", () => {
     expect(titlesOf(questGroupsOf(missions, [forge, atlas], { grouping: "status", search: "" }))).toEqual([
       ["Needs you", ["Fix rounding | Forge", "Hosting | Borderlands"]],
       ["Underway", ["Release 2.4 | Forge"]],
-      ["Done", ["Release notes | Atlas"]],
+      ["Fulfilled", ["Release notes | Atlas"]],
     ]);
   });
 
@@ -72,7 +72,7 @@ describe("grouping the phone's quests", () => {
   it("keeps the quests whose title holds the search, whatever its case", () => {
     expect(titlesOf(questGroupsOf(missions, [forge, atlas], { grouping: "status", search: " release " }))).toEqual([
       ["Underway", ["Release 2.4 | Forge"]],
-      ["Done", ["Release notes | Atlas"]],
+      ["Fulfilled", ["Release notes | Atlas"]],
     ]);
     expect(questGroupsOf(missions, [forge, atlas], { grouping: "status", search: "digest" })).toEqual([]);
   });

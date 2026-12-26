@@ -18,7 +18,7 @@ Status: **desktop design agreed on 2026-11-20**, including agent-authored anchor
 ### The window
 
 - The desktop conversation window holds the navigation sidebar and up to three conversation panes.
-- A Borderlands channel has **Missives**, **Quests**, **Rituals**, **History**, and **Companions**; a realm channel has **Missives**, **Realm**, **Quests**, **Rituals**, **History**, and **Companions** on desktop (and **Missives**, **Quests**, **Rituals**, **History**, **Realm**, and **Companions** on a phone); a quest has **Missives**, **Quest**, **Errands**, and **Companions**; an errand has **Missives**, **Errand**, and **Companions**.
+- A Borderlands channel has **Missives**, **Quests**, **Rituals**, **History**, and **Companions**; a realm channel has **Missives**, **Quests**, **Rituals**, **History**, **Realm**, and **Companions**; a quest has **Missives**, **Quest**, **Errands**, and **Companions**; an errand has **Missives**, **Errand**, and **Companions**.
 - The **Quest** tab holds the [thread details](../thread-panel/specifications.md), and **Companions** edits the pane’s own conversation or the draft errand in the new-errand pane.
 - The model button in the conversation composer opens its own pane’s **Companions** tab. Update, 2026-12-25 (CHG-1066): the composer is one field with the text above and, under it inside the field, the file button (none on Android), the Companion and permission pickers, then dictation and send.
 - Tab switches preserve drafts, and each pane selects its own tab independently.
@@ -82,12 +82,11 @@ Quests with errands show their fold chevron even when collapsed and the pointer 
   - Moving a quest to another realm moves the message it came from with it, into that realm's channel, under the existing [move confirmation](../mission-tracking/specifications.md#quest-placement-and-moves).
   - A quest's results, Attention requests, and failures arrive as replies in that thread, in place of the buttons beside Chronicler's replies.
 - The in-feed reply line is a compact one-line bar under the anchor message showing the state dot, reply count (`1 reply`, `N replies`, or `Opening…`), title, waiting or attention indicator, and last activity time; pressing it opens the quest or errand in the next pane. Update, 2026-12-25 (CHG-1064): the state dot here and on a folded pane is the state's [mark](../mission-tracking/specifications.md#mission-state).
-- Each quest in the **Quests** tab and each errand in the **Errands** tab keeps the fuller **block** that quotes a sample of the last exchange: the owner's latest message ("You") and the companion's latest reply ("Companion"), each cut to 160 characters (CHG-0571).
+- Each errand in the **Errands** tab keeps the fuller **block** that quotes a sample of the last exchange: the owner's latest message ("You") and the companion's latest reply ("Companion"), each cut to 160 characters (CHG-0571).
 
 A wide pane's header (CHG-1073) shows the thread's title, then its state as a mark and a word, then **Done** as a button with its word, tinted once done, and **⋯**. In a column under 520 points wide the state shows as its mark alone and Done as its checkbox, so the title keeps the room. **⋯** holds: Archive or Delete, New quest where the pane offers it, and **Send answers to the Outpost**. The narrow top bar's menu holds the same entries, with New errand where it applies. A quest's title needs no drawing before it, beside its state; an errand and a Ritual keep the drawing that says which they are. An Outpost's header shows its folder after its name.
 
 The Errands tab starts with a **New errand** block which opens the existing errand composer in the next pane.
-The Quests tab starts with a **New quest** block which creates and opens an empty quest in the current realm or in the Borderlands.
 
 A quest nobody has written in yet (CHG-1072) opens its pane on **What should this quest do?** in place of an empty conversation, on its own thread only: not on an errand, a Ritual or a thread that takes no turns.
 
@@ -97,9 +96,19 @@ A quest nobody has written in yet (CHG-1072) opens its pane on **What should thi
 - The message box asks **Describe the goal**. With a sidebar it sits between the question and the cards; on a narrow window it stays at the foot, under both.
 - The first message replaces all of this with the conversation.
 
-Quest and errand cards in these tabs use an archive box and a **Mark as done** checkbox. Pressing a checked box reopens that quest or errand. An empty quest shows the trash icon in the list, and its header's menu says **Delete**, because the archive action deletes it. Quest cards keep the existing confirmation when ending a quest stops running threads. The action buttons operate independently of the card’s **Open** action.
+Errand cards in the Errands tab use an archive box and a **Mark as done** checkbox. Pressing a checked box reopens that errand. The action buttons operate independently of the card’s **Open** action.
 
 The blocks appear whether or not the lists already have entries.
+
+#### The channel's Quests and Rituals lists (CHG-1074)
+
+The **Quests** tab, on every width, holds a search field and a **New quest** button, which creates and opens an empty quest in the channel's Outpost or in the Borderlands. Below them the quests are rows under **Needs you**, **Underway**, **Resting** and **Fulfilled**; an empty group does not show, and the search matches titles.
+
+- A row is the state's mark, the title over the latest words (the Companion's, else the owner's, else the state), the age, and a menu with **Mark as done** or **Mark as not done**, and **Archive quest** (**Delete quest** for one nothing was written in; its header's menu says **Delete** too). Ending a quest that stops running work asks first, under its row, and keeps asking if the quest moves to another group.
+- The quest open beside the list is tinted. With no quest, the tab says **No quests yet.**; with no match, **No quest has that title.**
+- On the desktop the tab's name carries how many quests it lists.
+
+The **Rituals** tab says what Rituals are, offers **New Ritual** (not on a phone, where Rituals are asked for), and lists them as rows: the mark (needs you, failed, running, or a ring), the title over the schedule, how the last run went and how long ago (**needs you** while it waits on the owner), **Run now** and the on or off switch. On a phone, and in a column too narrow to hold them beside the name, the run follows the schedule and Run now and the switch stand under it. A Ritual of an archived Outpost can be neither run nor switched, and says why. A refusal shows under its row.
 
 ### Errands as replies
 
@@ -143,7 +152,7 @@ The owner approved the [redesign mockups](../../art-direction/2026-12-25-interfa
 - A tab's first screen has a large heading and no top bar. Every other screen has a top bar with **Back** at the left, which does what the phone's own Back does, and the screen's name or title. Back from another tab's first screen goes to the Inbox, and Back on the Inbox leaves the app. A quest opened from the Archive lights More and goes back to the Archive. The Inbox's filter and the Quests tab's search and grouping are kept while the app runs.
 - **Inbox** is the first screen: what waits on the owner in the Realm, under **Needs you** and **Unread**, filtered by **All**, **Needs you** or **Unread**, each row opening the exact quest, errand or channel. Its search button opens Quick open. It takes the place of the phone's Chronicle tab; the Chronicle's history is under the Archive's History tab, as on the desktop.
 - **Outposts** holds the Realm's row, which switches Realm or adds one, then the Outposts in the sidebar's order and the Borderlands, each with its count of quests, how many need the owner, and a mark for what needs them or runs. Its heading's button makes a new Outpost, and each Outpost's menu pins or unpins it.
-- **Quests** lists the Realm's quests, searched by title and grouped **By status** (Needs you, Underway, Resting, Done) or **By Outpost**. Rituals are not listed there. Its heading's button asks which Outpost, or the Borderlands, and starts a quest in it.
+- **Quests** lists the Realm's quests, searched by title and grouped **By status** (Needs you, Underway, Resting, Fulfilled) or **By Outpost**. Rituals are not listed there. Its heading's button asks which Outpost, or the Borderlands, and starts a quest in it.
 - **More** holds Lore, Reserves and the Archive; this device's computer and **Pair another computer**, where the window can pair; and the Workshop.
 - A channel's top bar is Back, the channel's name and **New quest**. A channel's own tabs (Missives, Quests, Rituals, History, Realm, Companions) are, on a phone, an edge-to-edge bar of icons under the top bar: the selected tab unfolds its name beside its icon over an underline, and the desktop keeps its segmented control (the owner, 2026-11-30, CHG-0797).
 - On a quest or an errand (CHG-1069) the top bar has **Back**, the title with the thread's state and place under it (such as “Attention in storefront” or “Underway errand of Release 2.4”), then **Mark as done** (or as not done) and a menu. The menu holds **Archive** or **Delete**, **New quest**, **New errand** and, on a quest, the **Send answers to the Outpost** switch; on an errand it holds its own Archive or Delete, and New errand. These screens' headings carry no Realm Crest. New errand opens the errand starter over the quest, which a phone has no pane for. A quest opens on the errand the owner last opened in it on this device.

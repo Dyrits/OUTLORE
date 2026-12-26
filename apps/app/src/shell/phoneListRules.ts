@@ -5,8 +5,8 @@ import { stateLabels } from "../foundation/theme";
 import { latestFirstOf } from "./questRecency";
 import { outpostOrderOf } from "./realmSidebar";
 
-// What the phone's Outposts and Quests tabs list, from the Realm's quests and Outposts. Rituals are not quests here;
-// they are listed on their Outpost's channel.
+// What the phone's Outposts and Quests tabs and an Outpost's quest list show, from quests and Outposts. Rituals are not
+// quests here; they are listed on their Outpost's channel.
 
 /** The name the Borderlands carry on the phone. */
 export const borderlandsName = "Borderlands";
@@ -15,7 +15,7 @@ export const borderlandsName = "Borderlands";
 export type QuestStatus = "needs" | "underway" | "resting" | "done";
 
 const statusTitles: Record<QuestStatus, string> = {
-  done: "Done",
+  done: "Fulfilled",
   needs: "Needs you",
   resting: "Resting",
   underway: "Underway",

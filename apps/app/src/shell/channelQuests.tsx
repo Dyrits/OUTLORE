@@ -1,24 +1,31 @@
 import type { MissionId, MissionSummary, WorkspaceId } from "@outlore/contracts";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useContext, useState } from "react";
+import { ScrollView, Text, View } from "react-native";
 import { mobileIconTarget } from "../conversation/mobileHeader";
-import { NewQuestCard, NewReplyCard, QuestCard, RitualReplyCard } from "../conversation/replyLine";
+import { OpenPanes } from "../conversation/replyLine";
 import type { ServiceClient } from "../foundation/client";
+import { shortAgoOf } from "../foundation/formatting";
 import { inOutpostOf } from "../foundation/outpostFilter";
 import { listedMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
+import { stateLabels, useTheme } from "../foundation/theme";
 import { useEnding } from "../foundation/useEnding";
 import { EndingConfirmation } from "../quests/missionActions";
 import { useChannelListing } from "../realms";
-import { newRitualButtonTargetOf } from "../rituals/newRitualButton";
-import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
-import { ArchiveButton } from "../ui/archiveButton";
-import { DoneButton } from "../ui/doneButton";
-import { latestFirstOf } from "./questRecency";
+import { ActionMenu } from "../ui/actionMenu";
+import { Button } from "../ui/button";
+import { StateMark } from "../ui/stateMarks";
+import { questMenuActionsOf, questNoteOf } from "./channelListRules";
+import { useChannelListStyles } from "./channelListStyles";
+import { GroupedRow, RowSections } from "./groupedList";
+import { PhoneIcon } from "./phoneIcons";
+import { questGroupsOf } from "./phoneListRules";
+import { SearchField } from "./searchField";
 import { useStartQuest } from "./useStartQuest";
 
 /**
- * The Quests and Rituals tabs list the corresponding work in the channel's outpost or the Borderlands.
- * Pressing a card opens its conversation in the next pane.
+ * The Quests tab lists the quests of the channel's Outpost, or of the Borderlands, grouped by how they stand and
+ * searched by title. Pressing a row opens its conversation in the next pane.
  */
 export function ChannelQuests({
   client,
@@ -26,117 +33,126 @@ export function ChannelQuests({
   onOpen,
   openMission,
   outpostId,
-  show,
 }: {
   client: ServiceClient;
   isTouch?: boolean;
   onOpen: (missionId: MissionId) => void;
   openMission?: MissionId | undefined;
   outpostId: WorkspaceId | null;
-  show: "Quests" | "Rituals";
 }) {
   const styles = useStyles();
+  const local = useChannelListStyles();
   const { data, error } = useChannelListing(client, listedMissions, outpostId);
   const { failure, isStarting, start } = useStartQuest(client, outpostId, onOpen);
-  const { open: openRitualForm } = useRitualFormNavigation();
-  const showRituals = show === "Rituals";
-  const missions = latestFirstOf(inOutpostOf(data?.missions ?? [], outpostId, showRituals ? "Ritual" : "Quest"));
-  // What the New Ritual button opens: the Outpost the channel belongs to, named by id so one without a folder works too.
-  const ritualTarget = newRitualButtonTargetOf({
-    isTouch,
-    outpostId,
-    workspaces: data?.workspaces ?? [],
-  });
+  const openPanes = useContext(OpenPanes);
+  const [search, setSearch] = useState("");
+  const quests = inOutpostOf(data?.missions ?? [], outpostId, "Quest");
+  const groups = questGroupsOf(quests, data?.workspaces ?? [], { grouping: "status", search });
+  const now = Date.now();
   return (
-    <ScrollView contentContainerStyle={[local.list, isTouch && local.touchList]} style={local.page}>
-      {!showRituals && <NewQuestCard isStarting={isStarting} onStart={start} />}
-      {showRituals && ritualTarget !== null && (
-        <NewReplyCard label="New Ritual" onPress={() => openRitualForm(ritualTarget)} />
-      )}
+    <ScrollView
+      contentContainerStyle={[local.list, isTouch && local.touchList]}
+      keyboardShouldPersistTaps="handled"
+      style={local.page}
+    >
+      <View style={local.head}>
+        <SearchField
+          isCompact={!isTouch}
+          label="Search quests"
+          onChange={setSearch}
+          style={local.search}
+          value={search}
+        />
+        <Button isDisabled={isStarting} label="New quest" mark={<PlusMark />} onPress={() => void start()} />
+      </View>
       {failure !== null && (
         <Text accessibilityRole="alert" style={styles.error}>
           {failure}
         </Text>
       )}
       {error !== null && <Text style={styles.error}>{error}</Text>}
-      {showRituals && data !== null && missions.length === 0 && <Text style={styles.muted}>No Rituals yet.</Text>}
-      {missions.map((mission) =>
-        mission.ritual === null ? (
-          <ListedQuest
-            client={client}
-            isOpen={mission.id === openMission}
-            isTouch={isTouch}
-            key={mission.id}
-            onOpen={() => onOpen(mission.id)}
-            quest={mission}
-          />
-        ) : (
-          <RitualReplyCard key={mission.id} onOpen={() => onOpen(mission.id)} ritual={mission} />
-        ),
+      {data !== null && groups.length === 0 && (
+        <Text style={styles.muted}>{search.trim() === "" ? "No quests yet." : "No quest has that title."}</Text>
       )}
+      <RowSections
+        sections={groups.map((group) => ({
+          id: group.id,
+          label: group.title,
+          rows: group.rows.map(({ quest }) => ({
+            key: quest.id,
+            node: (
+              <ListedQuest
+                client={client}
+                isOpen={quest.id === openMission || openPanes.has(quest.topThreadId)}
+                isTouch={isTouch}
+                now={now}
+                onOpen={() => onOpen(quest.id)}
+                quest={quest}
+              />
+            ),
+          })),
+        }))}
+      />
     </ScrollView>
   );
 }
 
+function PlusMark() {
+  const { colors } = useTheme();
+  return <PhoneIcon color={colors.onAccent} name="plus" size={16} />;
+}
+
+/** One quest's row: its state, title, latest words and age, with a menu that marks it done or ends it. */
 function ListedQuest({
   client,
   isOpen,
   isTouch,
+  now,
   onOpen,
   quest,
 }: {
   client: ServiceClient;
   isOpen: boolean;
   isTouch: boolean;
+  now: number;
   onOpen: () => void;
   quest: MissionSummary;
 }) {
   const styles = useStyles();
+  const local = useChannelListStyles();
   const ending = useEnding(client, quest, isOpen);
-  const isDisabled = ending.isBusy || ending.pending !== null;
-  const isDone = quest.state === "Fulfilled";
   return (
     <View>
-      <QuestCard
-        actions={
-          <>
-            <ArchiveButton
-              isDelete={quest.isEmpty}
-              isDisabled={isDisabled}
-              label={`${quest.isEmpty ? "Delete" : "Archive"} ${quest.title}`}
-              onPress={() => ending.start("Archived")}
-              style={isTouch ? mobileIconTarget : null}
+      <GroupedRow
+        accessibilityLabel={`Open quest: ${quest.title}, ${stateLabels[quest.state]}`}
+        aside={
+          ending.isBusy || ending.pending !== null ? null : (
+            <ActionMenu
+              accessibilityLabel={`Actions for ${quest.title}`}
+              actions={questMenuActionsOf(quest, {
+                archive: () => ending.start("Archived"),
+                markDone: () => ending.start("Fulfilled"),
+                markNotDone: () =>
+                  void ending.run(() => client.request({ _tag: "ReopenMission", missionId: quest.id })),
+              })}
+              {...(isTouch ? { buttonStyle: mobileIconTarget } : {})}
+              width={220}
             />
-            <DoneButton
-              isDisabled={isDisabled}
-              isDone={isDone}
-              label={`${isDone ? "Mark as not done" : "Mark as done"}: ${quest.title}`}
-              onPress={() =>
-                isDone
-                  ? ending.run(() => client.request({ _tag: "ReopenMission", missionId: quest.id }))
-                  : ending.start("Fulfilled")
-              }
-              style={isTouch ? mobileIconTarget : null}
-            />
-          </>
+          )
         }
-        label={`Open quest: ${quest.title}`}
-        onOpen={onOpen}
-        origin="Quest"
-        quest={quest}
+        isCurrent={isOpen}
+        lead={<StateMark size={14} state={quest.state} />}
+        note={questNoteOf(quest)}
+        onPress={onOpen}
+        title={quest.title}
+        trailing={<Text style={local.age}>{shortAgoOf(quest.lastActivityAt, now)}</Text>}
       />
       <EndingConfirmation ending={ending} />
       {ending.error !== null && (
-        <Text accessibilityRole="alert" style={styles.error}>
+        <Text accessibilityRole="alert" style={[styles.error, local.rowError]}>
           {ending.error}
         </Text>
       )}
     </View>
   );
 }
-
-const local = StyleSheet.create({
-  list: { gap: 8, paddingBottom: 14, paddingHorizontal: 4, paddingTop: 8 },
-  page: { flex: 1 },
-  touchList: { gap: 12, paddingHorizontal: 8 },
-});

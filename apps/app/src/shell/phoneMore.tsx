@@ -1,8 +1,9 @@
 import { useHostMenu } from "../foundation/hostContext";
 import { useTheme } from "../foundation/theme";
 import { useRealms } from "../realms";
+import { GroupedRow, RowGroup } from "./groupedList";
 import { PhoneIcon, type PhoneIconName } from "./phoneIcons";
-import { PhoneChevron, PhoneGroup, PhoneHeading, PhoneRow, PhoneScreen } from "./phoneList";
+import { PhoneChevron, PhoneHeading, PhoneScreen } from "./phoneList";
 import type { Place } from "./placeCatalog";
 
 const pages: ReadonlyArray<{ icon: PhoneIconName; note: string; place: Place; title: string }> = [
@@ -34,7 +35,7 @@ export function PhoneMore({
     onPress: () => void;
     title: string;
   }) => (
-    <PhoneRow
+    <GroupedRow
       accessibilityLabel={note === undefined ? title : `${title}. ${note}`}
       key={title}
       lead={<PhoneIcon color={colors.textSecondary} name={icon} size={20} />}
@@ -47,8 +48,8 @@ export function PhoneMore({
   return (
     <PhoneScreen>
       <PhoneHeading title="More" />
-      <PhoneGroup>{pages.map((page) => row({ ...page, onPress: () => onOpen(page.place) }))}</PhoneGroup>
-      <PhoneGroup label="This device">
+      <RowGroup>{pages.map((page) => row({ ...page, onPress: () => onOpen(page.place) }))}</RowGroup>
+      <RowGroup label="This device">
         {row({
           icon: "monitor",
           note: isUnreachable ? "Unreachable" : "Connected",
@@ -56,15 +57,15 @@ export function PhoneMore({
           title: activeRealm.hostName,
         })}
         {hostMenu !== null && row({ icon: "plus", onPress: hostMenu.onAdd, title: "Pair another computer" })}
-      </PhoneGroup>
-      <PhoneGroup>
+      </RowGroup>
+      <RowGroup>
         {row({
           icon: "gear",
           note: "Look, providers, connectors and more",
           onPress: () => onOpen("Settings"),
           title: "Workshop",
         })}
-      </PhoneGroup>
+      </RowGroup>
     </PhoneScreen>
   );
 }
