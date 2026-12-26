@@ -18,9 +18,13 @@ import { type PageElement, press, propsOf, type StandInPage } from "../fixtures/
 const ritualsScreen = async (
   missions: ReadonlyArray<MissionSummary>,
   rituals: ReadonlyArray<unknown>,
-  { isTouch = false, onOpen = () => {} }: { isTouch?: boolean; onOpen?: (id: MissionId) => void } = {},
+  {
+    isTouch = false,
+    onOpen = () => {},
+    results = {},
+  }: { isTouch?: boolean; onOpen?: (id: MissionId) => void; results?: Record<string, unknown> } = {},
 ) => {
-  const host = await connectListHost(missions, rituals);
+  const host = await connectListHost(missions, rituals, results);
   const page = await mount(
     createElement(ChannelRituals, { client: host.client, isTouch, onOpen, outpostId: listedOutpostId }),
   );
@@ -68,18 +72,34 @@ describe("the channel's Rituals list", () => {
     expect(onOpen).toHaveBeenCalledWith(MissionId.make("dawn"));
   });
 
-  it("runs and switches the Ritual of its own row", async () => {
+  it("runs the Ritual of its own row, and switches it as the host has it now", async () => {
+    // Saved elsewhere since the list was read: the switch must not write the older fields back.
+    const latest = { ...wholeRitualOf("dusk"), instruction: "Look again.", title: "Renamed elsewhere" };
     const { host, page } = await ritualsScreen(
       [listedRitualOf("dawn"), listedRitualOf("dusk")],
       [wholeRitualOf("dawn"), wholeRitualOf("dusk")],
+      { results: { ReadRitual: latest } },
     );
     press(buttonOf(page, "Run now: Quest dusk"));
     switchTo(page, "Quest dusk is on", false);
     await settle();
+    await host.confirmWhere((request) => request._tag === "ReadRitual");
     expect(host.requests()).toMatchObject([
       { _tag: "RunRitual", ritualId: "ritual-dusk" },
-      { _tag: "UpdateRitual", isOn: false, ritualId: "ritual-dusk" },
+      { _tag: "ReadRitual", missionId: "dusk" },
+      {
+        _tag: "UpdateRitual",
+        instruction: "Look again.",
+        isOn: false,
+        ritualId: "ritual-dusk",
+        title: "Renamed elsewhere",
+      },
     ]);
+  });
+
+  it("names the switch by what it shows when the two reads differ", async () => {
+    const { page } = await ritualsScreen([listedRitualOf("dawn")], [{ ...wholeRitualOf("dawn"), isOn: false }]);
+    expect(propsOf(switchOf(page, "Quest dawn is off")).checked).toBe(false);
   });
 
   it("says why under the row when a switch is refused", async () => {
