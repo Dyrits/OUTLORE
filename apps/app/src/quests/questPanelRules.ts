@@ -24,13 +24,15 @@ export const folderValueOf = (workspace: MissionDetail["thread"]["workspace"]) =
   return workspace.path ?? "The quest's own scratch folder";
 };
 
-/** The briefing card's words: the briefing, that there is none yet, or why it cannot be shown. */
+/** The briefing card's words: the briefing, that there is none yet, or why it cannot be shown. A later read that
+ * fails keeps what was last read and says why under it. */
 export const briefingTextOf = (journal: Pick<JournalView, "briefing"> | null, error: string | null) => {
-  if (journal === null) return { isError: error !== null, isQuiet: true, text: error ?? "Reading…" };
+  if (journal === null)
+    return { isError: error !== null, isQuiet: true, refreshError: null, text: error ?? "Reading…" };
   const briefing = journal.briefing.trim();
   return briefing === ""
-    ? { isError: false, isQuiet: true, text: "No briefing yet." }
-    : { isError: false, isQuiet: false, text: briefing };
+    ? { isError: false, isQuiet: true, refreshError: error, text: "No briefing yet." }
+    : { isError: false, isQuiet: false, refreshError: error, text: briefing };
 };
 
 /** The connectors switched on for a quest, by name, as its row says it; nothing while they are being read. */
