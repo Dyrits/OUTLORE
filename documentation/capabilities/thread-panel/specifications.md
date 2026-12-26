@@ -12,7 +12,7 @@ On desktop, the Quest and Companions tabs belong to each [conversation pane](../
 The Companions tab shows the presets as tiles with **+ Add a companion**, then the shared chain editor (`PresetChainEditor`) for the selected tile, with no **Custom** entry and no **Edit**/**Done** mode ([companion presets](../companion-presets/specifications.md#agreed-behavior), CHG-1076).
 The tiles stand above the editor at every width: in a column, on a phone and in the mini panel.
 Choosing a card hands its whole stack to the thread and opens its chain in the editor at once; a thread whose stack matches no preset opens as "Current companion" for saving under a name.
-The narrow single-conversation layout uses its existing Quest panel and Companion picker. There the panel takes the window's content under **Details**, the quest's name and a way back (CHG-1075).
+The narrow single-conversation layout uses its existing Quest panel and Companion picker. There, the **Companions** chip under the quest's title opens the phone's **Companion** sheet for the model, effort and permissions (CHG-1077, [conversation panes](../conversation-panes/specifications.md)); the message box's model button still opens the picker. There the panel takes the window's content under **Details**, the quest's name and a way back (CHG-1075).
 The panel details below describe the controls regardless of their placement.
 
 ## Agreed behavior
