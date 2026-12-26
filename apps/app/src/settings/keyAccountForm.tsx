@@ -32,15 +32,20 @@ const keyNote = "Shown once as you type; Outlore seals it in the Vault and never
 export function AddKeyAccount({
   client,
   harness,
+  isBusy,
   onChanged,
   onClose,
   onError,
+  onSend,
 }: {
   client: ServiceClient;
   harness: HarnessName;
+  /** A new account is being added from this card, by this form or one before it. */
+  isBusy: boolean;
   onChanged: (list: HarnessList) => void;
   onClose: () => void;
   onError: (message: string | null) => void;
+  onSend: (request: () => Promise<unknown>) => void;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -50,30 +55,29 @@ export function AddKeyAccount({
   const [label, setLabel] = useState("");
   const [key, setKey] = useState("");
   const [models, setModels] = useState("");
-  const [isBusy, setBusy] = useState(false);
   if (provider === undefined) return null;
   const named = namedModelsOf(models);
   const add = () => {
     const submitted = submittedNewKeyOf({ isBusy, key, models, provider });
     if (submitted === null) return;
-    setBusy(true);
-    client
-      .request({
-        _tag: "AddKeyAccount",
-        key: Redacted.make(submitted),
-        label: keyAccountLabelOf(provider, label),
-        ...(named.length === 0 ? {} : { models: named }),
-        provider,
-      })
-      .then(
-        (list) => {
-          onClose();
-          onChanged(list);
-          onError(null);
-        },
-        (reason) => onError(messageOf(reason)),
-      )
-      .finally(() => setBusy(false));
+    onSend(() =>
+      client
+        .request({
+          _tag: "AddKeyAccount",
+          key: Redacted.make(submitted),
+          label: keyAccountLabelOf(provider, label),
+          ...(named.length === 0 ? {} : { models: named }),
+          provider,
+        })
+        .then(
+          (list) => {
+            onClose();
+            onChanged(list);
+            onError(null);
+          },
+          (reason) => onError(messageOf(reason)),
+        ),
+    );
   };
   return (
     <View style={providerStyles.form}>

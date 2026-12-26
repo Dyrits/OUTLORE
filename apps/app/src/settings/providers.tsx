@@ -78,7 +78,7 @@ export function ProvidersSection({
             <>
               <View style={providerStyles.more}>
                 <Text style={styles.muted}>
-                  {missing.length === 1 ? "1 more harness is" : `${missing.length} more harnesses are`} not installed.
+                  {missing.length === 1 ? "1 more harness is" : `${missing.length} more harnesses are`} not ready.
                 </Text>
                 <Button
                   isPrimary={false}

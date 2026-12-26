@@ -6,17 +6,17 @@ import { BudgetStopCard } from "../../src/editors/budgetStop";
 import { PermissionsScreen } from "../../src/editors/permissions";
 import { AccountBudgetsCard } from "../../src/settings/accountBudgetsCard";
 import { AccountRow } from "../../src/settings/accountRows";
-import { AddAccount } from "../../src/settings/addAccount";
 import { BrowsableRootsCard } from "../../src/settings/browsableRootsCard";
 import { ComputerNameCard } from "../../src/settings/computerNameCard";
+import { HarnessCard } from "../../src/settings/harnessCards";
 import { RealmIdentityCard } from "../../src/settings/realmIdentityCard";
 import { RelayChoice } from "../../src/settings/relayChoice";
 import { RemoteAccessCard } from "../../src/settings/remoteAccessCard";
 import { choose } from "../fixtures/channelListHost";
 import { connectHeldHost } from "../fixtures/heldHost";
-import { fieldOf, mount, pressTwice, shows } from "../fixtures/mountedScreen";
+import { buttonOf, fieldOf, mount, pressTwice, shows } from "../fixtures/mountedScreen";
 import { creditBudget, remoteAccess } from "../fixtures/settingsReads";
-import { propsOf, typeInto } from "../fixtures/standInPage";
+import { press, propsOf, typeInto } from "../fixtures/standInPage";
 
 // An owner's action in the settings and the editors is sent once however fast it is pressed again.
 
@@ -42,14 +42,18 @@ describe("acting in the settings and the editors", () => {
     const host = await connectHeldHost();
     const errors: Array<string | null> = [];
     const page = await mount(
-      createElement(AddAccount, {
+      createElement(HarnessCard, {
         client: host.client,
-        harness: "claude",
+        error: null,
+        harness: { accounts: [], models: [], name: "claude", problem: null, update: null, version: null },
+        isBusy: false,
+        isUpdating: false,
         onChanged: noop,
-        onClose: noop,
         onError: (message) => errors.push(message),
+        onUpdate: noop,
       }),
     );
+    press(buttonOf(page, "+ Add account"));
     typeInto(fieldOf(page, "New Claude Code account name"), "Work");
     pressTwice(page, "Add account");
     expect(host.sent()).toEqual(["AddAccount"]);
