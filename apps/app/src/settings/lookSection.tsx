@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { type CrestPillStyle, chooseCrestPillStyle, crestPillStyles, useCrestPillStyle } from "../crest";
+import { chooseDensity, chooseTextSize, useDisplayPreference } from "../foundation/displayPreference";
+import { type Density, densities, type TextSize, textSizes } from "../foundation/displayPreferenceRules";
 import { chooseIslands, useIslands } from "../foundation/islands";
 import { type Layout, layouts } from "../foundation/islandsRules";
 import { useHasSidebar } from "../foundation/shellContext";
@@ -16,6 +18,11 @@ import { Choice } from "../ui/pickers";
 import { IslandRows } from "./islandRows";
 import { SettingsRow, SettingsRows } from "./settingsRows";
 
+const textSizeLabels = { default: "Default", large: "Large", small: "Small" } as const satisfies Record<
+  TextSize,
+  string
+>;
+const densityLabels = { comfortable: "Comfortable", compact: "Compact" } as const satisfies Record<Density, string>;
 const layoutLabels = { flat: "Flat", islands: "Islands" } as const satisfies Record<Layout, string>;
 const crestPillLabels = { Dots: "Dots", Icons: "Icons" } as const satisfies Record<CrestPillStyle, string>;
 const sidebarModeLabels = { docked: "Docked", overlay: "Overlay" } as const satisfies Record<SidebarMode, string>;
@@ -47,6 +54,17 @@ export function LookSection({
       value={look}
     />
   );
+  const { density, textSize } = useDisplayPreference();
+  const textSizeChoice = (
+    <Choice
+      accessibilityLabel="Text size"
+      isStretched={!hasSidebar}
+      label={(choice) => textSizeLabels[choice]}
+      onChange={chooseTextSize}
+      options={textSizes}
+      value={textSize}
+    />
+  );
   const replies = (
     <SettingsRow summary="Each reply shows while the agent writes it" title="Replies as they're written">
       <Toggle
@@ -71,6 +89,18 @@ export function LookSection({
             <SettingsRow summary="This Realm's own" title="Light or dark">
               {lookChoice}
             </SettingsRow>
+            <SettingsRow summary="Across the app, on this device" title="Text size">
+              {textSizeChoice}
+            </SettingsRow>
+            <SettingsRow summary="Space between rows in lists" title="Density">
+              <Choice
+                accessibilityLabel="Density"
+                label={(choice) => densityLabels[choice]}
+                onChange={chooseDensity}
+                options={densities}
+                value={density}
+              />
+            </SettingsRow>
             <SidebarRows />
             {replies}
           </SettingsRows>
@@ -81,6 +111,10 @@ export function LookSection({
           <View style={fixed.field}>
             <Text style={local.fieldLabel}>Light or dark</Text>
             {lookChoice}
+          </View>
+          <View style={fixed.field}>
+            <Text style={local.fieldLabel}>Text size</Text>
+            {textSizeChoice}
           </View>
           <SettingsRows>{replies}</SettingsRows>
         </>

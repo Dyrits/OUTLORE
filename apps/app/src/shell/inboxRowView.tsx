@@ -15,7 +15,7 @@ const toneTextOf = (colors: Palette): Record<InboxTone, string> => ({
   warning: colors.warningText,
 });
 
-const useRowStyles = makeThemedStyles((colors, { fonts, radii }) => ({
+const useRowStyles = makeThemedStyles((colors, { fonts, isCompact, radii }) => ({
   age: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs, textAlign: "right" },
   body: { flex: 1, gap: 2, minWidth: 0 },
   count: { backgroundColor: colors.accentSoft, borderRadius: radii.pill, paddingHorizontal: 7, paddingVertical: 1 },
@@ -26,7 +26,13 @@ const useRowStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   meta: { alignItems: "flex-end", flexShrink: 0, gap: 4, minWidth: 28 },
   place: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
   preview: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.md, lineHeight: 18 },
-  row: { alignItems: "flex-start", flexDirection: "row", gap: 10, paddingHorizontal: 14, paddingVertical: 12 },
+  row: {
+    alignItems: "flex-start",
+    flexDirection: "row",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: isCompact ? 8 : 12,
+  },
   rowDivider: { borderTopColor: colors.border, borderTopWidth: 1 },
   rowSelected: { backgroundColor: colors.accentSoft, borderRadius: radii.md },
   title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600", lineHeight: 20 },

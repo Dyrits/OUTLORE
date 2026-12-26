@@ -106,7 +106,7 @@ export function GroupedRow({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, isCompact, radii }) => ({
   cell: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
@@ -130,7 +130,15 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   nextLabel: { marginTop: 14 },
   note: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md },
   pressed: { backgroundColor: colors.controlHover },
-  row: { alignItems: "center", flex: 1, flexDirection: "row", gap: 12, minHeight: 60, padding: 10, paddingLeft: 14 },
+  row: {
+    alignItems: "center",
+    flex: 1,
+    flexDirection: "row",
+    gap: 12,
+    minHeight: isCompact ? 48 : 60,
+    padding: isCompact ? 6 : 10,
+    paddingLeft: 14,
+  },
   rowText: { flex: 1, gap: 2, minWidth: 0 },
   rowTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
   trailing: { alignItems: "center", flexDirection: "row", gap: 8, paddingRight: 4 },

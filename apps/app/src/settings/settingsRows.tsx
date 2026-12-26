@@ -38,7 +38,7 @@ export function SettingsRow({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, isCompact, radii }) => ({
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
@@ -56,7 +56,7 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
     flexWrap: "wrap",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: isCompact ? 8 : 12,
     rowGap: 8,
   },
   // Every row draws the line above it; the card hides the first one's.
