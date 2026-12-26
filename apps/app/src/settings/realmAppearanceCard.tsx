@@ -32,11 +32,7 @@ export function RealmAppearanceCard({ client, realm }: { client: ServiceClient; 
   const changeTheme = (theme: RealmTheme) => (isActive ? updateActiveTheme(theme) : sentTheme.save(theme));
   const failure = error ?? sentTheme.error ?? (isActive ? appearanceFailure : null);
   return (
-    <SettingsCard
-      icon="sliders"
-      summary="Its own theme and light, dark, or system Look"
-      title={`Look of ${realm.name}`}
-    >
+    <SettingsCard summary="Its own theme and light, dark, or system Look" title={`Look of ${realm.name}`}>
       {failure !== null && (
         <Text accessibilityRole="alert" style={styles.error}>
           {failure}

@@ -32,7 +32,6 @@ export function RealmPresetsCard({ client, realm }: { client: ServiceClient; rea
   const { error, presets, save, shownPresets } = useRealmPresetSave(client, realm);
   return (
     <SettingsCard
-      icon="layers"
       summary="The Companions the assistant picks from inside this Realm, by the weight of the work"
       title={`Presets of ${realm.name}`}
     >

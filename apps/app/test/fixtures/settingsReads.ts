@@ -40,3 +40,32 @@ export const remoteAccess = {
   status: "Connected",
   webAppUrl: "https://app.example",
 };
+
+/** The host's settings as ReadSettings answers them, with the default permissions on Supervised. */
+export const hostSettings = {
+  autoArchiveDays: 10,
+  backgroundCheckIns: null,
+  backups: [],
+  briefingLimit: 500,
+  chatterThreshold: 20,
+  companionPresets: { custom: [], tierNames: {} },
+  defaultEffort: "high",
+  defaultHarness: "claude",
+  defaultMissionBudget: { cost: null, tokens: null },
+  defaultModel: "claude-opus-5-5",
+  defaultPermissionMode: "Supervised",
+  endedQuestMatchDays: 14,
+  globalBudget: { cost: null, tokens: null },
+  globalBudgetPeriod: "Month",
+  intelHalfLives: { decision: 30, fact: 60, preference: 120, temporary: 5 },
+  intelWarningPercent: 25,
+  shouldAllowRemoteTerminals: false,
+  shouldAutoArchive: false,
+  shouldFetchPrices: true,
+  shouldOpenOffTopicMissions: false,
+  shouldShowAgentThreads: true,
+  shouldShowFinishedQuests: false,
+  shouldStreamReplies: true,
+  shouldUseCodeMode: false,
+  tiers: { Balanced: null, Heavy: null, Light: null },
+};

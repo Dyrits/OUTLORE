@@ -16,14 +16,14 @@ describe("opening the window", () => {
   it("resumes at Home a window that was left on the Chronicler screen, which no longer exists", () => {
     expect(initialLocation("Chronicler").place).toBe("Home");
   });
-  it("opens the Workshop at its first section, Look and feel, however the window resumed", () => {
+  it("opens the Workshop with no section chosen, however the window resumed", () => {
     for (const resumed of [null, "Settings", "Outposts", "unknown"])
-      expect(initialLocation(resumed).settingsSection).toBe("defaults");
+      expect(initialLocation(resumed).settingsSection).toBeNull();
   });
-  it("returns the Workshop to its first section once the owner goes to another destination", () => {
+  it("forgets the Workshop's section once the owner goes to another destination", () => {
     const inCompanions = navigate(initialLocation("Settings"), { section: "companions", type: "section" });
     expect(inCompanions.settingsSection).toBe("companions");
-    expect(navigate(inCompanions, { place: "Lore", type: "place" }).settingsSection).toBe("defaults");
+    expect(navigate(inCompanions, { place: "Lore", type: "place" }).settingsSection).toBeNull();
   });
   it("opens the home screen for a destination that no longer exists", () => {
     for (const retired of ["Guildmaster", "Quests", "Craft", "Library", "Charter", "Rituals"])

@@ -40,11 +40,7 @@ export function RealmCompanionCard({ client, realm }: { client: ServiceClient; r
   // The stack the pickers show: the saved one, the owner's draft, or the Workshop default the Set flow seeds from.
   const shown = current ?? draft?.runner ?? (settings === null ? null : workshopRunnerOf(settings));
   return (
-    <SettingsCard
-      icon="sliders"
-      summary="What a quest of this Realm starts on when no Companion is chosen"
-      title="Default Companion"
-    >
+    <SettingsCard summary="What a quest of this Realm starts on when no Companion is chosen" title="Default Companion">
       {error !== null && (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}

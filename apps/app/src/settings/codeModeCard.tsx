@@ -14,7 +14,7 @@ export function CodeModeCard({ onSave, settings }: { onSave: (change: SettingsCh
   const styles = useStyles();
   const local = useLocalStyles();
   return (
-    <SettingsCard icon="code" title="Code Mode">
+    <SettingsCard title="Code Mode">
       <View style={local.switchRow}>
         <ToggleRow
           label={codeModeLabel}

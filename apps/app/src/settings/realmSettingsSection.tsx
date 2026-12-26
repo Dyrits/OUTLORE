@@ -40,7 +40,7 @@ export function RealmSettingsSection({ client }: { client: ServiceClient }) {
   };
   return (
     <>
-      <SettingsCard icon="shield" summary="The Realms of this host, in the order the pill shows them" title="Realms">
+      <SettingsCard summary="The Realms of this host, in the order the pill shows them" title="Realms">
         {error !== null && <Text style={styles.error}>{error}</Text>}
         {realms === null && error === null && <Text style={styles.muted}>Reading the Realms…</Text>}
         {realms?.length === 0 && <Text style={styles.muted}>No Realms on this host.</Text>}

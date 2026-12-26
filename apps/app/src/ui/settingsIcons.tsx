@@ -11,7 +11,6 @@ const iconPaths = {
   gauge: ["M4 18a8 8 0 1 1 16 0", "M12 18l4-5"],
   gear: emblemPaths.gear,
   gem: emblemPaths.gem,
-  hourglass: ["M6 3h12", "M6 21h12", "M7 3c0 5 3 6 5 9-2 3-5 4-5 9", "M17 3c0 5-3 6-5 9 2 3 5 4 5 9"],
   inbox: ["M4 13l3-8h10l3 8v6H4z", "M4 13h5l1 2h4l1-2h5"],
   layers: ["M12 3l9 5-9 5-9-5z", "M3 12l9 5 9-5", "M3 16l9 5 9-5"],
   monitor: ["M3 5h18v11H3z", "M9 20h6", "M12 16v4"],
@@ -29,7 +28,7 @@ const iconPaths = {
   sliders: ["M4 7h3", "M11 7h9", "M9 4v6", "M4 17h9", "M17 17h3", "M15 14v6"],
 } as const satisfies Record<string, readonly string[]>;
 
-/** The names of the icons the Workshop draws: one per section, and the gear of its heading. */
+/** The names of the icons, among them one for each section of the Workshop. */
 export type SettingsIconName = keyof typeof iconPaths;
 
 /** One Workshop icon as a stroked line drawing. */

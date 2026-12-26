@@ -73,7 +73,7 @@ function PresetRow({
         rank={rank}
         rows={
           tier === null ? (
-            <Row icon="chip" label="Not set" value="Work of this weight starts on the default Companion" />
+            <Row icon="chip" label="Not set" value="Uses the default Companion" />
           ) : (
             <PresetStackRows harnesses={harnesses} stack={tier} />
           )
@@ -124,7 +124,7 @@ export function PresetsCard({
   const local = useLocalStyles();
   const { data: harnesses } = useHarnesses(client);
   return (
-    <SettingsCard icon="layers" summary="Saved Companions and their backups" title="Presets">
+    <SettingsCard summary="Saved Companions and their backups" title="Presets">
       {tierNames.map(({ hint, name }, index) => (
         <PresetRow
           client={client}

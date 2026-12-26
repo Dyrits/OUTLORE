@@ -58,7 +58,7 @@ export function HostsCard({ activeHostId, hosts, onAddHost, onChooseHost, onRemo
   };
 
   return (
-    <SettingsCard icon="monitor" summary={summary} title="Hosts">
+    <SettingsCard summary={summary} title="Hosts">
       <Text style={styles.muted}>
         Switch between this computer and paired hosts, or pair a new host for its Realms.
       </Text>

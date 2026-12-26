@@ -8,7 +8,7 @@ import { CompanionDockActions, useHasSidebar } from "../foundation/shellContext"
 import { LoreScreen } from "../lore/lore";
 import { RitualFormScreen } from "../rituals/ritualFormScreen";
 import { SettingsScreen } from "../settings/settings";
-import type { SettingsSectionId } from "../settings/settingsSections";
+import { initialSettingsSection, type SettingsSectionId } from "../settings/settingsSections";
 import { UsageScreen } from "../usage";
 import { type ArchiveMemory, ArchiveScreen } from "./archivePage";
 import type { ChannelTabMemory } from "./channelPane";
@@ -21,6 +21,7 @@ import type { QuestOrigin } from "./location";
 import { NarrowAppScreen } from "./narrowAppScreen";
 import { ParkedLayer } from "./parkedLayer";
 import { usePhoneTabScreens } from "./phoneTabScreens";
+import { PhoneWorkshop } from "./phoneWorkshop";
 import type { Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
 import { useChronicleJump } from "./useChronicleJump";
@@ -168,9 +169,11 @@ function AppScreenContent({
     Reserves: <UsageScreen client={client} />,
     Settings: view.isPermissionsOpen ? (
       <PermissionsScreen client={client} onBack={() => navigation.setPermissions(false)} />
+    ) : !isWide && view.settingsSection === null ? (
+      <PhoneWorkshop client={client} onChoose={navigation.setSettingsSection} />
     ) : (
       <SettingsScreen
-        active={view.settingsSection}
+        active={view.settingsSection ?? initialSettingsSection}
         client={client}
         onBack={leave}
         onPermissions={() => navigation.setPermissions(true)}

@@ -48,7 +48,6 @@ export function RealmDeleteCard({
   const confirm = (confirmed: RealmDeletePreview) => run(() => confirmRealmDeletion(host, confirmed));
   return (
     <SettingsCard
-      icon="hourglass"
       summary="An empty Realm goes at once; one that holds anything is archived whole and can be restored"
       title={`Delete ${realm.name}`}
     >
