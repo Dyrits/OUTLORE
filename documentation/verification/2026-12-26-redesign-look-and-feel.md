@@ -43,3 +43,13 @@ One fresh reviewer, standards and specification, no setting or behaviour lost. F
 ## Files
 
 Under `apps/app/src`: `settings/lookSection.tsx` (replaces `lookCard.tsx`), `settings/settingsRows.tsx`, `settings/islandRows.tsx`, `settings/settings.tsx`, `realms/appearance/themeGalleryRows.tsx`, `themeColumns.ts`, `themePreviews.ts`, `realmAppearanceRows.tsx`, `ui/pickers.tsx`, `realms/appearance/index.ts`, and comments in three files; the tests; the conversation-panes specification and the changelog.
+
+## After CodeRabbit's review of pull request 95
+
+The live check assumed the demo's starting settings: a theme other than Tide, light by default, and the Islands layout.
+It now sets the state each check starts from and puts back what it found, in `finally`.
+
+Shown able to fail: with the demo set to Tide, Dark and the flat layout, the earlier script passed 2 of 5 and left the
+settings at Tide, System and Flat; the fixed one passed 5 of 5 and left Tide, Dark and Flat, as it found them.
+
+CodeRabbit also proposed kebab-case names for the new files. Not taken: the files around them are camelCase.

@@ -1,6 +1,7 @@
 """Live checks of the Workshop's Look and feel on the running demo (CDP 9377).
 
-Every setting a check changes is put back: the theme, light or dark, the layout, and the replies switch.
+Each check sets the state it starts from, and puts back what it found even when it fails: the theme, light or dark, the
+layout, and the replies switch.
 """
 from playwright.sync_api import sync_playwright
 
@@ -54,6 +55,11 @@ def radio(group, name):
     return vis(pg.get_by_role("radiogroup", name=group, exact=True)).first.get_by_role("radio", name=name, exact=True)
 
 
+def chosen_radio(group):
+    radios = vis(pg.get_by_role("radiogroup", name=group, exact=True)).first.get_by_role("radio")
+    return next(radios.nth(i).inner_text() for i in range(radios.count()) if radios.nth(i).get_attribute("aria-checked") == "true")
+
+
 def open_wide():
     size(1440, 900)
     press(vis(pg.get_by_label("Workshop", exact=True)).first)
@@ -67,12 +73,15 @@ def themes():
     xs = {round(tiles.nth(i).bounding_box()["x"]) for i in range(11)}
     assert len(xs) == 5, f"{len(xs)} columns"
     chosen = vis(pg.locator('[aria-pressed="true"]')).first.get_attribute("aria-label")
+    names = [tiles.nth(i).get_attribute("aria-label") for i in range(11)]
+    other = "Tide" if chosen != "Tide" else next(name for name in names if name != "Tide")
     before = heading_color()
-    press(button("Tide"))
-    assert button("Tide").get_attribute("aria-pressed") == "true", "Tide is not marked"
-    after = heading_color()
-    press(button(chosen))
-    assert after != before, "the app did not take the theme"
+    try:
+        press(button(other))
+        assert button(other).get_attribute("aria-pressed") == "true", f"{other} is not marked"
+        assert heading_color() != before, "the app did not take the theme"
+    finally:
+        press(button(chosen))
     assert button(chosen).get_attribute("aria-pressed") == "true", "not put back"
 
 
@@ -80,13 +89,16 @@ def rows():
     open_wide()
     for title in ("Light or dark", "Sidebar", "Realm switcher", "Replies as they're written", "Window frame"):
         assert has(title), f"no row {title}"
-    system = heading_color()
-    press(radio("Light or dark", "Dark"))
-    assert radio("Light or dark", "Dark").get_attribute("aria-checked") == "true", "Dark not checked"
-    dark = heading_color()
-    press(radio("Light or dark", "System"))
-    assert dark != system, "the app did not turn dark"
-    assert heading_color() == system, "not put back"
+    initial = chosen_radio("Light or dark")
+    try:
+        press(radio("Light or dark", "Light"))
+        light = heading_color()
+        press(radio("Light or dark", "Dark"))
+        assert radio("Light or dark", "Dark").get_attribute("aria-checked") == "true", "Dark not checked"
+        assert heading_color() != light, "the app did not turn dark"
+    finally:
+        press(radio("Light or dark", initial))
+    assert chosen_radio("Light or dark") == initial, "not put back"
 
 
 def frame():
@@ -94,27 +106,33 @@ def frame():
     assert vis(pg.get_by_role("radiogroup", name="Layout", exact=True)).count() == 0, "Layout shows before Adjust"
     press(button("Adjust"))
     assert button("Adjust").get_attribute("aria-expanded") == "true", "not expanded"
-    assert has("Canvas") and has("Gap") and has("Radius") and has("Lift"), "no Islands rows"
-    press(radio("Layout", "Flat"))
-    gone = not has("Canvas")
-    press(radio("Layout", "Islands"))
-    assert gone, "the Islands rows stay in the flat layout"
-    assert has("Canvas"), "not put back"
+    initial = chosen_radio("Layout")
+    try:
+        press(radio("Layout", "Islands"))
+        assert has("Canvas") and has("Gap") and has("Radius") and has("Lift"), "no Islands rows"
+        press(radio("Layout", "Flat"))
+        assert not has("Canvas"), "the Islands rows stay in the flat layout"
+    finally:
+        press(radio("Layout", initial))
+    assert chosen_radio("Layout") == initial, "not put back"
 
 
 def replies():
+    def switch():
+        return vis(pg.get_by_role("switch", name="Show replies as they're written")).first
+
     open_wide()
-    switch = vis(pg.get_by_role("switch", name="Show replies as they're written")).first
-    before = switch.is_checked()
-    switch.click()
-    w(2000)
-    open_wide()
-    switch = vis(pg.get_by_role("switch", name="Show replies as they're written")).first
-    after = switch.is_checked()
-    switch.click()
-    w(2000)
-    assert after != before, "not saved"
-    assert switch.is_checked() == before, "not put back"
+    before = switch().is_checked()
+    try:
+        switch().click()
+        w(2000)
+        open_wide()
+        assert switch().is_checked() != before, "not saved"
+    finally:
+        if switch().is_checked() != before:
+            switch().click()
+            w(2000)
+    assert switch().is_checked() == before, "not put back"
 
 
 def narrow():
