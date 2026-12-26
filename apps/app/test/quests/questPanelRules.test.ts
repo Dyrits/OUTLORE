@@ -51,15 +51,26 @@ describe("the quest panel's words", () => {
     expect(briefingTextOf({ briefing: " Tests pass.\n" }, null)).toEqual({
       isError: false,
       isQuiet: false,
+      refreshError: null,
       text: "Tests pass.",
     });
     expect(briefingTextOf({ briefing: "  " }, null)).toEqual({
       isError: false,
       isQuiet: true,
+      refreshError: null,
       text: "No briefing yet.",
     });
-    expect(briefingTextOf(null, null)).toEqual({ isError: false, isQuiet: true, text: "Reading…" });
-    expect(briefingTextOf(null, "Not now.")).toEqual({ isError: true, isQuiet: true, text: "Not now." });
+    expect(briefingTextOf(null, null)).toMatchObject({ isError: false, isQuiet: true, text: "Reading…" });
+    expect(briefingTextOf(null, "Not now.")).toMatchObject({ isError: true, isQuiet: true, text: "Not now." });
+  });
+
+  it("keeps the last briefing and says why it could not be read again", () => {
+    expect(briefingTextOf({ briefing: "Tests pass." }, "Not now.")).toEqual({
+      isError: false,
+      isQuiet: false,
+      refreshError: "Not now.",
+      text: "Tests pass.",
+    });
   });
 
   it("names the connectors that are on, whether switched here or inherited", () => {
