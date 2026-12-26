@@ -42,3 +42,14 @@ One fresh reviewer, standards and specification. Fixed: a harness that never say
 ## Files
 
 Under `apps/app/src`: `shell/phoneWorkshop.tsx`, `shell/workshopNotes.ts`, `shell/appScreen.tsx`, `shell/location.ts`, `shell/phoneShell.ts`, `settings/settings.tsx`, `settings/settingsParts.tsx`, `settings/settingsSections.ts`, `ui/settingsIcons.tsx`, `settings/presetsCard.tsx` (the unset tier row's shorter value), and every card under `settings` that passed an icon; `packages/service/src/work/appGuideTopics.ts`; the tests; the conversation-panes specification and the changelog.
+
+## After CodeRabbit's review of pull request 94
+
+| # | Claim | Source | Verdict |
+| --- | --- | --- | --- |
+| C8 | A row whose read has failed says what its section holds, not what was read before | review | proven |
+| C9 | The live check puts its switch back when a step after the press fails | review | proven |
+
+- C8: the second case of `phoneWorkshop.test.ts`, and one more mutation (the old reading still said), caught. The mutations read by the screen were re-anchored; 24/24 caught in a scratch worktree of this end state. Not shown live: the demo host does not fail a read on demand.
+- C9: the save check run with the reload after the press made to fail leaves the switch as it was; the check as it stood before leaves it changed.
+- Full suite: 726 files, 5798 tests pass; 5 files and 64 tests skipped. Types pass, lint at the baseline, desktop build passes. Live checks 7/7 with this source. Rerun by the author only, no second agent for these two small fixes.

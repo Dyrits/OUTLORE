@@ -37,12 +37,13 @@ mutations = [
     ("Reserves is listed on the phone", sections, '"limits", "updates"', '"limits", "reserves", "updates"'),
     ("a section is missing from the phone's list", sections, '["defaults", "messaging"]', '["defaults"]'),
     ("the Realm name is not read into the notes", screen, "realmName: activeRealm.name,", 'realmName: "",'),
-    ("the permissions are not read into the notes", screen, "permissionMode: settings?.defaultPermissionMode,", "permissionMode: undefined,"),
+    ("the permissions are not read into the notes", screen, "permissionMode: currentOf(settings)?.defaultPermissionMode,", "permissionMode: undefined,"),
     ("a card title is a first heading", parts, 'aria-level={2} style={local.title}', "style={local.title}"),
+    ("a failed read is still said as current", notes, "error === null ? data : null", "data"),
     ("a row opens nothing", screen, 'onPress={() => onChoose(id)}', 'onPress={() => {}}'),
-    ("harnesses are not read into the notes", screen, 'harnesses: harnesses.data,', 'harnesses: null,'),
-    ("remote access is not read into the notes", screen, '    remote,\n  };', '    remote: null,\n  };'),
-    ("connectors are not read into the notes", screen, '    connectors,\n    harnesses', '    connectors: null,\n    harnesses'),
+    ("harnesses are not read into the notes", screen, 'harnesses: currentOf(harnesses),', 'harnesses: null,'),
+    ("remote access is not read into the notes", screen, '    remote: currentOf(remote),\n  };', '    remote: null,\n  };'),
+    ("connectors are not read into the notes", screen, '    connectors: currentOf(connectors),\n    harnesses', '    connectors: null,\n    harnesses'),
 ]
 env = {**os.environ, "NO_COLOR": "1"}
 command = ["node", "node_modules/vitest/vitest.mjs", "run", *tests]
