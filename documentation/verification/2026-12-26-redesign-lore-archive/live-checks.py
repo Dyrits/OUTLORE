@@ -11,11 +11,14 @@ def size(width, height, mobile=False):
     cdp.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": mobile})
     pg.reload(); w(9000)
 def vis(l): return l.locator("visible=true")
+failed = []
 def check(name, fn):
     try:
         ok = bool(fn())
     except Exception:
         ok = False
+    if not ok:
+        failed.append(name)
     print("PASS" if ok else "FAIL", name, flush=True)
 def go(name):
     vis(pg.get_by_role("button", name=name, exact=True)).first.click(); w(2500)
@@ -60,3 +63,5 @@ def phone_archive():
     return fits(vis(pg.get_by_role("button", name="Reopen", exact=True)), 360) and fits(vis(pg.get_by_role("tab", name="History")), 360)
 check("on a 360px phone the Archive's tabs and Reopen stay on screen", phone_archive)
 size(1440, 900)
+if failed:
+    raise SystemExit(f"{len(failed)} checks failed")
