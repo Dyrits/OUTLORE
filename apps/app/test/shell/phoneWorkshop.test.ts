@@ -30,4 +30,17 @@ describe("the phone's Workshop list", () => {
     expect(buttonOf(page, `Realms. ${defaultRealmCard.name}`)).toBeDefined();
     expect(onChoose.mock.calls).toEqual([["connectors"], ["providers"]]);
   });
+
+  it("stops saying how a section stands once its read fails", async () => {
+    const reads = { ListConnectors: [], ReadRemoteAccess: remoteAccess, ReadSettings: hostSettings };
+    const host = await connectHeldHost({ reads });
+    const page = await mount(createElement(PhoneWorkshop, { client: host.client, onChoose: vi.fn() }));
+    expect(buttonOf(page, "Remote access. On, 1 device")).toBeDefined();
+    await host.answerReads({ ListConnectors: undefined, ReadRemoteAccess: undefined, ReadSettings: undefined });
+    await host.refuseAll();
+    expect(buttonOf(page, "Remote access. Paired devices")).toBeDefined();
+    expect(buttonOf(page, "Connectors. Tools quests can use")).toBeDefined();
+    expect(buttonOf(page, "Companions. Presets, backups and permissions")).toBeDefined();
+    expect(buttonOf(page, "Providers. Accounts for quests and errands")).toBeDefined();
+  });
 });
