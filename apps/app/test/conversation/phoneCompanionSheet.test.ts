@@ -1,7 +1,8 @@
 import { type MissionDetail, ThreadId } from "@outlore/contracts";
-import { createElement } from "react";
+import { act, createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { PhoneCompanionChoices } from "../../src/conversation/phoneCompanionSheet";
+import { ThemeProvider } from "../../src/foundation/theme";
 import { connectHeldHost } from "../fixtures/heldHost";
 import { buttonOf, mount, shows } from "../fixtures/mountedScreen";
 import { press } from "../fixtures/standInPage";
@@ -92,7 +93,12 @@ const sheetOf = async (thread: object = {}, answers: Record<string, unknown> = r
     page
       .select((element) => element.getAttribute("aria-checked") === "true")
       .map((element) => element.getAttribute("aria-label") ?? element.textContent);
-  return { checked, host, page };
+  // What the thread runs on as the host next reports it.
+  const report = async (next: object) => {
+    const sheet = createElement(PhoneCompanionChoices, { client: host.client, thread: { ...shown, ...next } });
+    await act(async () => page.render(createElement(ThemeProvider, null, sheet)));
+  };
+  return { checked, host, page, report };
 };
 
 const sentOf = (host: Awaited<ReturnType<typeof connectHeldHost>>) =>
@@ -132,9 +138,47 @@ describe("the phone's Companion sheet", () => {
     ]);
   });
 
-  it("says why a change was refused", async () => {
-    const { host, page } = await sheetOf();
+  it("says why a change was refused, and goes back to what the thread runs on", async () => {
+    const { checked, host, page } = await sheetOf();
     press(buttonOf(page, "Low"));
+    expect(checked()).toContain("Low");
+    await host.refuseAll();
+    expect(shows(page, "Not now.")).toBe(true);
+    expect(checked()).toEqual(["Opus 5.5, Claude Code, Studio", "High", "Auto"]);
+  });
+
+  it("builds an effort on the model just chosen, before the thread says so", async () => {
+    const { host, page } = await sheetOf({ effort: "low" });
+    press(buttonOf(page, "Haiku 4.5, Claude Code, Studio"));
+    press(buttonOf(page, "Opus 5.5, Claude Code, Studio"));
+    press(buttonOf(page, "High"));
+    expect(sentOf(host)).toMatchObject([
+      { model: "claude-haiku-4-5" },
+      { model: "claude-opus-5-5" },
+      { effort: "high", model: "claude-opus-5-5" },
+    ]);
+  });
+
+  it("shows what was asked until the thread has it all, then whatever the thread says", async () => {
+    const { checked, host, page, report } = await sheetOf({ effort: "low" });
+    const confirm = (model: string) =>
+      host.confirmWhere((request) => request._tag === "ChangeThreadRunner" && request.model === model);
+    press(buttonOf(page, "Haiku 4.5, Claude Code, Studio"));
+    press(buttonOf(page, "Sonnet 5.5, Claude Code, Studio"));
+    await confirm("claude-haiku-4-5");
+    await report({ model: "claude-haiku-4-5" });
+    expect(checked()).toContain("Sonnet 5.5, Claude Code, Studio");
+    await confirm("claude-sonnet-5-5");
+    await report({ model: "claude-sonnet-5-5" });
+    await report({ model: "claude-opus-5-5" });
+    expect(checked()).toContain("Opus 5.5, Claude Code, Studio");
+  });
+
+  it("keeps the model's refusal when the permissions are changed after it", async () => {
+    const { host, page } = await sheetOf();
+    press(buttonOf(page, "Sonnet 5.5, Claude Code, Studio"));
+    press(buttonOf(page, "Full"));
+    await host.confirmWhere((request) => request._tag === "SetThreadPermissionMode");
     await host.refuseAll();
     expect(shows(page, "Not now.")).toBe(true);
   });

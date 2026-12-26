@@ -1,6 +1,8 @@
 import type { MissionDetail } from "@outlore/contracts";
+import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { permissionModeLabels, permissionModeOptions } from "../editors/permissionModes";
+import { isSameRunner } from "../editors/presets";
 import type { Runner } from "../editors/runner";
 import { useHarnesses } from "../editors/runners";
 import { useRunnerPicker } from "../editors/useRunnerPicker";
@@ -23,26 +25,37 @@ import {
 
 /**
  * What a thread runs on, chosen from a phone: its model, its effort and its permissions, each change applied at once.
- * A refusal shows at the top and leaves the choice as the host has it.
+ * A choice of runner shows at once and the next one builds on it, so two quick choices do not undo each other. A
+ * refusal of the latest choice shows at the top and leaves it as the host has it.
  */
 export function PhoneCompanionChoices({ client, thread }: { client: ServiceClient; thread: MissionDetail["thread"] }) {
   const local = useLocalStyles();
   const { data: harnesses } = useHarnesses(client);
   const { data: panel, error: readError } = useServiceQuery(client, { _tag: "ReadThreadPanel", threadId: thread.id });
   const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
-  const { error, run } = useOwnerAction({ concurrency: "latest" });
-  const hand = ({ accountId, effort, harness, model }: Runner) =>
-    void run(() =>
-      client.request({ _tag: "ChangeThreadRunner", accountId, effort, harness, model, threadId: thread.id }),
-    );
+  // Each kind of change has its own controller: a later one of the other kind must not swallow its refusal.
+  const runnerAction = useOwnerAction({ concurrency: "latest" });
+  const modeAction = useOwnerAction({ concurrency: "latest" });
+  const hosted = { accountId: thread.accountId, effort: thread.effort, harness: thread.harness, model: thread.model };
+  // The runner last asked for, and the one the thread had then: it stands until the thread moves on or refuses it.
+  const [asked, setAsked] = useState<{ next: Runner; over: Runner } | null>(null);
+  if (asked !== null && !runnerAction.isPending && !isSameRunner(hosted, asked.over)) setAsked(null);
+  const current = asked?.next ?? hosted;
+  const hand = ({ accountId, effort, harness, model }: Runner) => {
+    setAsked({ next: { accountId, effort, harness, model }, over: hosted });
+    void runnerAction
+      .run(() => client.request({ _tag: "ChangeThreadRunner", accountId, effort, harness, model, threadId: thread.id }))
+      .then((outcome) => {
+        if (outcome._tag === "Failed") setAsked(null);
+      });
+  };
   const { chooseModel, effortOptions, models, picker } = useRunnerPicker({
     client,
     harnesses,
     isAccountShown: true,
     onChange: hand,
-    value: thread,
+    value: current,
   });
-  const current = { accountId: thread.accountId, effort: thread.effort, harness: thread.harness, model: thread.model };
   const rows = sheetModelsOf(
     harnesses,
     current,
@@ -53,19 +66,19 @@ export function PhoneCompanionChoices({ client, thread }: { client: ServiceClien
   const usualMode = settings?.defaultPermissionMode ?? null;
   const mode = ownMode ?? usualMode;
   const setMode = (next: typeof ownMode) =>
-    void run(() => client.request({ _tag: "SetThreadPermissionMode", mode: next, threadId: thread.id }));
+    void modeAction.run(() => client.request({ _tag: "SetThreadPermissionMode", mode: next, threadId: thread.id }));
   const press = (row: SheetModel) => {
     const choice = rowChoiceOf(current, row);
     if (choice === "model") chooseModel(row.runner.model);
     if (choice === "runner") hand(row.runner);
   };
-  const said = error ?? readError;
+  const said = [runnerAction.error, modeAction.error, readError].filter((message) => message !== null);
   const limits = panel?.planLimits ?? null;
   return (
     <>
-      {said !== null && (
+      {said.length > 0 && (
         <Text accessibilityRole="alert" style={local.error}>
-          {said}
+          {[...new Set(said)].join("\n")}
         </Text>
       )}
       <Text accessibilityRole="header" style={local.label}>
@@ -111,10 +124,10 @@ export function PhoneCompanionChoices({ client, thread }: { client: ServiceClien
             isLarge
             label={effortName}
             onChange={(effort) => {
-              if (effort !== thread.effort) picker.onEffort(effort);
+              if (effort !== current.effort) picker.onEffort(effort);
             }}
             options={effortOptions}
-            value={thread.effort}
+            value={current.effort}
           />
         </>
       )}
