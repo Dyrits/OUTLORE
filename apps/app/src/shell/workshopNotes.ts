@@ -11,6 +11,10 @@ export type WorkshopFacts = {
   readonly remote: RemoteAccessView | null;
 };
 
+/** What a read says of now: nothing once it has failed, since what was read before may no longer stand. */
+export const currentOf = <Value>({ data, error }: { readonly data: Value; readonly error: string | null }) =>
+  error === null ? data : null;
+
 const counted = (count: number, one: string, several: string) => `${count} ${count === 1 ? one : several}`;
 
 /**
