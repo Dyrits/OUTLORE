@@ -44,9 +44,12 @@ export const radioKeyDownOf =
     if (option !== undefined) onChange(option);
   };
 
-/** The props that give a radio group's web element its keys; none elsewhere. */
-export const radioGroupKeysOf = <T>(options: ReadonlyArray<T>, onChange: (option: T) => void): object =>
-  Platform.OS === "web" ? { onKeyDown: radioKeyDownOf(options, onChange) } : {};
+/** The props that give a radio group's web element its keys; none elsewhere, or while the group is disabled. */
+export const radioGroupKeysOf = <T>(
+  options: ReadonlyArray<T>,
+  onChange: (option: T) => void,
+  isDisabled = false,
+): object => (Platform.OS === "web" && !isDisabled ? { onKeyDown: radioKeyDownOf(options, onChange) } : {});
 
 /** The props that put a radio in its web group's single tab stop; none elsewhere, where a negative index would take the focus away. */
 export const radioTabStopOf = (index: number, checkedIndex: number): { readonly tabIndex?: 0 | -1 } =>

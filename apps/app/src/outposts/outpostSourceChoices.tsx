@@ -41,7 +41,7 @@ export function OutpostSourceChoices({
       accessibilityLabel="Where the outpost's files come from"
       accessibilityRole="radiogroup"
       style={local.choices}
-      {...radioGroupKeysOf(ids, onChoose)}
+      {...radioGroupKeysOf(ids, onChoose, isDisabled)}
     >
       {sources.map(({ icon, id, title }, index) => {
         const isChosen = id === chosen;
@@ -54,7 +54,8 @@ export function OutpostSourceChoices({
             key={id}
             onPress={() => onChoose(id)}
             style={({ pressed }) => [local.choice, isChosen && local.chosen, pressed && local.pressed]}
-            {...radioTabStopOf(index, ids.indexOf(chosen))}
+            // A disabled radio keeps its own place outside the tab order.
+            {...(isDisabled ? {} : radioTabStopOf(index, ids.indexOf(chosen)))}
           >
             <RowIcon name={icon} tint={colors.text} />
             <View style={local.words}>

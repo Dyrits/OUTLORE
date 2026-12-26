@@ -199,6 +199,7 @@ describe("the short gallery of a dialog", () => {
 
   it("starts with the Crest held, above the search", () => {
     const markup = drawn(true);
+    for (const name of ["Morning Star", "Gilded Stag", "Night Wolf"]) expect(markup).toContain(`aria-label="${name}"`);
     expect(markup.indexOf('aria-label="Morning Star"')).toBeLessThan(markup.indexOf('aria-label="Gilded Stag"'));
     expect(markup.indexOf('aria-label="Night Wolf"')).toBeLessThan(markup.indexOf('aria-label="Search the Crests"'));
   });
