@@ -58,7 +58,7 @@ export function OutpostChooser({
             </Text>
           </Chip>
         ))}
-        <Chip isSelected={false} onPress={() => setIsPicking(true)}>
+        <Chip onPress={() => setIsPicking(true)}>
           <Text style={local.chipPlus}>+</Text>
           <Text style={local.chipText}>Choose folder…</Text>
         </Chip>
@@ -76,13 +76,16 @@ export function OutpostChooser({
   );
 }
 
-/** One choice in the outpost row: a pill that turns to parchment when chosen. */
-function Chip({ children, isSelected, onPress }: { children: ReactNode; isSelected: boolean; onPress: () => void }) {
+/**
+ * One choice in the outpost row: a pill that turns to parchment when chosen. A pill that only acts says nothing of
+ * being chosen.
+ */
+function Chip({ children, isSelected, onPress }: { children: ReactNode; isSelected?: boolean; onPress: () => void }) {
   const local = useLocalStyles();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected: isSelected }}
+      {...(isSelected !== undefined && { accessibilityState: { selected: isSelected } })}
       aria-pressed={isSelected}
       onPress={onPress}
       style={(state) => [
