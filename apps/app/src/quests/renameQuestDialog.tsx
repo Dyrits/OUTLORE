@@ -7,21 +7,19 @@ import { Button } from "../ui/button";
 import { OutpostDialog } from "../ui/outpostDialog";
 import { useRenameQuest } from "./useRenameQuest";
 
-/** The new title's field with Save and Cancel; a refusal shows under it and a rename closes it. */
+/** The new title's field with Save and Cancel; a refusal shows under it. */
 export function RenameQuestForm({
-  client,
-  missionId,
   onClose,
+  rename,
   title,
 }: {
-  client: ServiceClient;
-  missionId: MissionId;
   onClose: () => void;
+  rename: ReturnType<typeof useRenameQuest>;
   title: string;
 }) {
   const styles = useStyles();
   const [draft, setDraft] = useState(title);
-  const { error, isPending, save } = useRenameQuest(client, missionId, onClose);
+  const { error, isPending, save } = rename;
   return (
     <>
       <TextInput
@@ -41,11 +39,23 @@ export function RenameQuestForm({
   );
 }
 
-/** Renames a quest from its heading's menu (mission-tracking, Title). */
-export function RenameQuestDialog(props: Parameters<typeof RenameQuestForm>[0]) {
+/** Renames a quest from its heading's menu (mission-tracking, Title). It stays while the name is on its way, and a
+ * title changed elsewhere meanwhile replaces what was being typed. */
+export function RenameQuestDialog({
+  client,
+  missionId,
+  onClose,
+  title,
+}: {
+  client: ServiceClient;
+  missionId: MissionId;
+  onClose: () => void;
+  title: string;
+}) {
+  const rename = useRenameQuest(client, missionId, onClose);
   return (
-    <OutpostDialog onCancel={props.onClose} title="Rename quest">
-      <RenameQuestForm {...props} />
+    <OutpostDialog isBusy={rename.isPending} onCancel={onClose} title="Rename quest">
+      <RenameQuestForm key={title} onClose={onClose} rename={rename} title={title} />
     </OutpostDialog>
   );
 }
