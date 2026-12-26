@@ -5,7 +5,7 @@ import { handCursor, tooltipOf } from "../ui/pointer";
 import { harnessColorOf } from "./usageColors";
 import { axisTextOf, metricNames, metricValueOf, type UsageMetric } from "./usageFormat";
 import { dayCaptionOf, dayLabelOf } from "./usageLabels";
-import { chartScaleOf } from "./usageScale";
+import { chartScaleOf, segmentHeightsOf } from "./usageScale";
 
 /** The stack's order, top to bottom, derived from `harnessNames` with unrecorded turns last. */
 const stackOrder: ReadonlyArray<HarnessName | null> = [...harnessNames, null];
@@ -13,6 +13,7 @@ const stackOrder: ReadonlyArray<HarnessName | null> = [...harnessNames, null];
 const plotHeight = 180;
 const axisWidth = 56;
 const segmentGap = 2;
+const leastSegment = 2;
 
 /** The labels of the days under the graph: at most this many, evenly spaced. */
 const maxDayLabels = 6;
@@ -66,38 +67,38 @@ export function UsageChart({
             <View key={tick} style={[local.gridline, { bottom: (tick / scale.top) * plotHeight }]} />
           ))}
           <View style={local.bars}>
-            {bars.map((bar) => (
-              <Pressable
-                accessibilityLabel={bar.caption.text}
-                accessibilityRole="button"
-                accessibilityState={{ selected: selectedDay === bar.day }}
-                aria-pressed={selectedDay === bar.day}
-                key={bar.day}
-                onPress={() => onSelectDay(bar.day)}
-                style={[local.bar, handCursor, selectedDay === bar.day && local.barSelected]}
-                {...tooltipOf(bar.caption.text)}
-              >
-                <View style={local.stack}>
-                  {bar.caption.hasGap && <View style={local.gap} />}
-                  {bar.segments.map((segment, index) => {
-                    // A lower segment gives up the space above it, so the column still ends where its total is.
-                    const height = (segment.value / scale.top) * plotHeight;
-                    return (
+            {bars.map((bar) => {
+              const heights = segmentHeightsOf(
+                bar.segments.map((segment) => (segment.value / scale.top) * plotHeight),
+                segmentGap,
+                leastSegment,
+              );
+              return (
+                <Pressable
+                  accessibilityLabel={bar.caption.text}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: selectedDay === bar.day }}
+                  aria-pressed={selectedDay === bar.day}
+                  key={bar.day}
+                  onPress={() => onSelectDay(bar.day)}
+                  style={[local.bar, handCursor, selectedDay === bar.day && local.barSelected]}
+                  {...tooltipOf(bar.caption.text)}
+                >
+                  <View style={local.stack}>
+                    {bar.caption.hasGap && <View style={local.gap} />}
+                    {bar.segments.map((segment, index) => (
                       <View
                         key={String(segment.harness)}
                         style={[
                           index === 0 && local.cap,
-                          {
-                            backgroundColor: harnessColorOf(segment.harness, colors),
-                            height: Math.max(2, index === 0 ? height : height - segmentGap),
-                          },
+                          { backgroundColor: harnessColorOf(segment.harness, colors), height: heights[index] },
                         ]}
                       />
-                    );
-                  })}
-                </View>
-              </Pressable>
-            ))}
+                    ))}
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
           {isEmpty && <Text style={local.empty}>No usage in this period.</Text>}
         </View>

@@ -1,7 +1,8 @@
 import type { AccountBudget, UsageReport } from "@outlore/contracts";
 import { act, createElement } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SidebarShown } from "../../src/foundation/shellContext";
+import { PlanLimits } from "../../src/usage/usageAllowances";
 import { emptyAmounts } from "../../src/usage/usageFormat";
 import { UsageScreen } from "../../src/usage/usagePage";
 import { flush } from "../fixtures/fakeRealmHost";
@@ -40,7 +41,7 @@ const report: UsageReport = {
       {
         billing: "Subscription",
         cost: 0.5,
-        endedAt: Date.UTC(2026, 10, 6, 12),
+        endedAt: new Date(2026, 10, 6, 12).getTime(),
         harness: "claude",
         isReported: false,
         model: null,
@@ -96,8 +97,8 @@ const reads = {
   ReadUsage: report,
 };
 
-const pageOf = async (hasSidebar: boolean, isEmbedded = false) => {
-  const host = await connectHeldHost({ reads });
+const pageOf = async (hasSidebar: boolean, isEmbedded = false, read: typeof reads = reads) => {
+  const host = await connectHeldHost({ reads: read });
   const screen = createElement(UsageScreen, { client: host.client, isEmbedded });
   return mount(createElement(SidebarShown.Provider, { value: hasSidebar }, screen));
 };
@@ -178,9 +179,72 @@ describe("the Reserves page", () => {
 
   it("draws the daily tokens once Tokens is chosen", async () => {
     const page = await pageOf(true);
+    const barOfNov6 = () =>
+      page.select((element) => element.getAttribute("aria-label")?.startsWith("Nov 6") === true)[0];
     expect(shows(page, "Daily cost")).toBe(true);
+    expect(barOfNov6()?.getAttribute("aria-label")).toContain("$4.50");
     press(buttonOf(page, "Tokens"));
     expect(shows(page, "Daily tokens")).toBe(true);
+    expect(barOfNov6()?.getAttribute("aria-label")).not.toContain("$");
+    // The axis is drawn to the day's 1,500 tokens, not to its few dollars.
+    const chart = page.select((element) => element.getAttribute("aria-label") === "Daily tokens")[0];
+    expect(page.select((element) => chart?.contains(element) === true && element.textContent === "500")).not.toEqual(
+      [],
+    );
+  });
+
+  it("draws a day split between harnesses no taller than its total", async () => {
+    const dayOf = (day: string, spent: ReadonlyArray<readonly ["claude" | "codex", number]>) => ({
+      byHarness: spent.map(([harness, estimated]) => ({ amounts: { ...amounts, estimated }, harness })),
+      day,
+    });
+    const days = [
+      dayOf("2026-11-05", [["claude", 200]]),
+      dayOf("2026-11-06", [
+        ["claude", 96],
+        ["codex", 3],
+      ]),
+    ];
+    const page = await pageOf(true, false, { ...reads, ReadUsage: { ...report, days } });
+    const bar = page.select((element) => element.getAttribute("aria-label")?.startsWith("Nov 6") === true)[0];
+    if (bar === undefined) throw new Error("No bar for Nov 6.");
+    const heights = page
+      .select((element) => bar.contains(element) && String(element.style.height ?? "").endsWith("px"))
+      .map((element) => Number.parseFloat(String(element.style.height)));
+    expect(heights).toHaveLength(2);
+    // 99 of 200 on a plot of 180 pixels, less the 2 pixel gap between the two segments.
+    expect(heights.reduce((total, height) => total + height, 0)).toBeCloseTo((99 / 200) * 180 - 2);
+  });
+
+  it("says the tokens are unavailable when no turn reported a count, not that there are none", async () => {
+    const unreported = {
+      ...report,
+      amounts: { ...amounts, tokens: emptyAmounts.tokens },
+      gaps: { ...report.gaps, emptyTokenTurns: amounts.turns },
+    };
+    const wide = await pageOf(true, false, { ...reads, ReadUsage: unreported });
+    const card = wide.select(
+      (element) => element.textContent === "Tokens without cache readsUnavailable3 turns, 2 quests, 2 threads",
+    );
+    expect(card).not.toEqual([]);
+    const phone = await pageOf(false, false, { ...reads, ReadUsage: unreported });
+    expect(shows(phone, "Tokens unavailable, in 3 turns, 2 quests, 2 threads. API estimate, USD")).toBe(true);
+  });
+
+  it("moves a plan window on while the page stays open", async () => {
+    vi.useFakeTimers();
+    try {
+      const planLimits = { readAt: 0, windows: [{ label: "5-hour", resetsAt: Date.now() + 90_000, usedPercent: 82 }] };
+      const page = await mount(createElement(PlanLimits, { accounts: [{ ...account, planLimits }] }));
+      expect(shows(page, "82% used")).toBe(true);
+      act(() => {
+        vi.advanceTimersByTime(120_000);
+      });
+      expect(shows(page, "82% used")).toBe(false);
+      expect(shows(page, "0% used")).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("leaves the heading to the Workshop inside its Reserves section", async () => {

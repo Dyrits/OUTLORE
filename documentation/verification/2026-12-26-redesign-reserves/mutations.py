@@ -34,6 +34,13 @@ mutations = [
     ("budgets follow the graph on a phone", page, "{isWide ? chart : allowances}\n        {isWide ? allowances : chart}", "<PlanLimits accounts={accounts ?? []} />\n        {chart}\n        <Budgets isGlobalBudgetSet={budgets.isGlobalBudgetSet} lines={budgets.lines} />"),
     ("Tokens does nothing", page, "onChange={setMetric}", "onChange={() => {}}"),
     ("choosing in the legend does nothing", usage + "usageSummary.tsx", "onPress={() => onSelect(filter, label)}", "onPress={() => {}}"),
+    # Added after CodeRabbit's review.
+    ("the graph draws the raw shares", usage + "usageChart.tsx", "height: heights[index] }", "height: Math.max(2, (segment.value / scale.top) * plotHeight) }"),
+    ("a thin segment's height is not taken back", usage + "usageScale.ts", "Math.max(least, height - excess)", "height"),
+    ("unreported tokens read as zero", stats, "const isCounted = hasTurns && !areTokensUnreportedOf(report);", "const isCounted = hasTurns;"),
+    ("the plan clock is frozen", allowances, "planRowsOf(accounts, useMinuteNow())", "planRowsOf(accounts, Date.now())"),
+    ("the graph ignores the metric", usage + "usageChart.tsx", "metricValueOf(entry.amounts, metric) ?? 0", 'metricValueOf(entry.amounts, "Cost") ?? 0'),
+    ("the bars' captions ignore the metric", usage + "usageChart.tsx", "dayCaptionOf(day, metric)", 'dayCaptionOf(day, "Cost")'),
 ]
 
 
@@ -53,8 +60,8 @@ for name, path, old, new in mutations:
     file = root / path
     original = file.read_text()
     assert original.count(old) == 1, (name, original.count(old))
-    file.write_text(original.replace(old, new))
     try:
+        file.write_text(original.replace(old, new))
         run = tests()
         failed = run.returncode != 0 and re.search(r"Tests\s+\d+ failed", run.stdout) is not None
         caught += failed

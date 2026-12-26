@@ -1,6 +1,7 @@
 import type { AccountBudget } from "@outlore/contracts";
 import { Text, View } from "react-native";
 import { makeThemedStyles, useTheme } from "../foundation/theme";
+import { useMinuteNow } from "../foundation/useMinuteNow";
 import { CardRows } from "../ui/cardRows";
 import { ProviderMark } from "../ui/providerMarks";
 import { type BudgetLine, planRowsOf, unreportedPlansOf } from "./usageAllowanceLabels";
@@ -14,7 +15,8 @@ export function PlanLimits({ accounts }: { accounts: ReadonlyArray<AccountBudget
   const { colors } = useTheme();
   const local = useLocalStyles();
   const shared = useUsageStyles();
-  const rows = planRowsOf(accounts, Date.now());
+  // Renewed each minute, so a countdown runs and a passed reset shows while the page stays open.
+  const rows = planRowsOf(accounts, useMinuteNow());
   const unreported = unreportedPlansOf(accounts);
   if (accounts.length === 0) return null;
   const barColors = { normal: colors.accent, reached: colors.danger, warning: colors.warning } as const;
