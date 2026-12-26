@@ -96,7 +96,10 @@ const frame = {
   paddingVertical: 6,
 } satisfies ViewStyle;
 
-const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
+// What compact rows change in that frame.
+const closer = { minHeight: 30, paddingVertical: 3 } satisfies ViewStyle;
+
+const useLocalStyles = makeThemedStyles((colors, { fonts, isCompact }) => ({
   action: { alignItems: "center", height: 18, justifyContent: "center", width: 18 },
   actionAtEnd: { marginLeft: "auto" },
   fold: { alignItems: "center", height: 20, justifyContent: "center", width: 14 },
@@ -104,6 +107,7 @@ const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   foldMarkOpen: { transform: [{ rotate: "90deg" }] },
   overlay: {
     ...frame,
+    ...(isCompact && closer),
     borderBottomColor: "transparent",
     bottom: 0,
     left: 0,
@@ -112,6 +116,6 @@ const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
     right: 0,
     top: 0,
   },
-  row: { ...frame, borderBottomColor: colors.border, gap: 12, minHeight: 36 },
+  row: { ...frame, borderBottomColor: colors.border, gap: 12, minHeight: 36, ...(isCompact && closer) },
   rowHovered: { backgroundColor: colors.controlHover },
 }));

@@ -48,8 +48,11 @@ const metricsByDensity: Readonly<Record<TreeDensity, TreeMetrics>> = {
   },
 };
 
-/** The sizes a tree row of this kind is drawn with. */
-export const treeMetricsOf = (density: TreeDensity): TreeMetrics => metricsByDensity[density];
+/** The sizes a tree row of this kind is drawn with, closer where the owner chose compact rows. */
+export const treeMetricsOf = (density: TreeDensity, isCompact = false): TreeMetrics => {
+  const metrics = metricsByDensity[density];
+  return isCompact ? { ...metrics, minHeight: metrics.minHeight - 4 } : metrics;
+};
 
 /** The accessible name of a fold button: what pressing it does to what it folds. */
 export const foldLabelOf = (isOpen: boolean, name: string): string => `${isOpen ? "Collapse" : "Expand"} ${name}`;

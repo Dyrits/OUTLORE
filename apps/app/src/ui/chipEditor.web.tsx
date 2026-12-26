@@ -20,8 +20,10 @@ export function ChipEditor({
 }: ChipEditorProps) {
   const {
     colors,
-    style: { fonts, radii },
+    style: { fonts, radii, textScale },
   } = useTheme();
+  // This box is drawn by the page itself, outside the themed sheets, so it takes the owner's text size here.
+  const type = { fontSize: Math.round(fontSizes.base * textScale), lineHeight: `${Math.round(20 * textScale)}px` };
   const root = useRef<HTMLDivElement>(null);
   const [isEmpty, setIsEmpty] = useState(initialText === "");
   // The trigger as last read, kept because choosing from the list takes the focus and the caret with it.
@@ -114,9 +116,8 @@ export function ChipEditor({
           style={{
             color: colors.placeholder,
             fontFamily: fonts.sans,
-            fontSize: fontSizes.base,
+            ...type,
             left: 8,
-            lineHeight: "20px",
             pointerEvents: "none",
             position: "absolute",
             top: 6,
@@ -199,8 +200,7 @@ export function ChipEditor({
           boxSizing: "border-box",
           color: colors.text,
           fontFamily: fonts.sans,
-          fontSize: fontSizes.base,
-          lineHeight: "20px",
+          ...type,
           maxHeight: 200,
           minHeight: 32,
           outline: "none",

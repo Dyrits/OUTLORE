@@ -37,6 +37,11 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => {
     codeSpan: { backgroundColor: codeVeil, fontFamily: fonts.mono, fontSize: fontSizes.md },
     deleted: { textDecorationLine: "line-through" },
     heading: { color: colors.text, fontFamily: fonts.sans, fontWeight: "700" },
+    heading1: { fontSize: fontSizes.title, lineHeight: fontSizes.title + 6 },
+    heading2: { fontSize: fontSizes.xl, lineHeight: fontSizes.xl + 6 },
+    heading3: { fontSize: fontSizes.lg, lineHeight: fontSizes.lg + 6 },
+    // A fourth level and deeper are set as the text is.
+    headingMinor: { fontSize: fontSizes.base, lineHeight: fontSizes.base + 6 },
     italic: { fontStyle: "italic" },
     itemBody: { flex: 1, gap: 4 },
     itemRow: { flexDirection: "row", gap: 6 },
@@ -53,8 +58,6 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => {
 });
 
 type MarkdownStyles = ReturnType<typeof useLocalStyles>;
-
-const headingSizes = [fontSizes.title, fontSizes.xl, fontSizes.lg, fontSizes.base, fontSizes.base, fontSizes.base];
 
 /** The style of each inline token that wraps other inline tokens, by token type; its children are drawn inside it. */
 const wrapperStyleOf = (tokenType: string, styles: MarkdownStyles): TextStyle | undefined => {
@@ -159,9 +162,9 @@ const blockOf = (token: Token, key: string, onRunCommand: CommandRunner | null, 
   if (token.type === "paragraph" || token.type === "text")
     return <Paragraph key={key} tokens={token.tokens ?? [token]} />;
   if (token.type === "heading") {
-    const size = headingSizes[Math.min(token.depth, 6) - 1] ?? fontSizes.base;
+    const size = [styles.heading1, styles.heading2, styles.heading3][token.depth - 1] ?? styles.headingMinor;
     return (
-      <Text key={key} style={[styles.text, styles.heading, { fontSize: size, lineHeight: size + 6 }]}>
+      <Text key={key} style={[styles.text, styles.heading, size]}>
         <Inline tokens={token.tokens ?? []} />
       </Text>
     );
