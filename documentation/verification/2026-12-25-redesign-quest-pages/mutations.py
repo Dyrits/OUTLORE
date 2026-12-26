@@ -5,6 +5,7 @@ of the lists to fail.
 """
 
 import os
+import re
 import subprocess
 import sys
 
@@ -61,6 +62,8 @@ mutations = [
     ("no controls under a stacked row", rituals, "{isStacked && controls}", ""),
     ("a Ritual row opens nothing", rituals, "onOpen={() => onOpen(mission.id)}", "onOpen={() => {}}"),
     ("the switch writes the first Ritual read", rituals, "rituals?.find((each) => each.missionId === mission.id)", "rituals?.[0]"),
+    ("the switch writes back what this window last read", card, "title: latest.title,", "title: ritual.title,"),
+    ("the switch is named by the list, not by what it shows", rituals, "(ritual?.isOn ?? card.isOn)", "card.isOn"),
     ("a refused switch says nothing", rituals, "label={switchLabel} onError={setError}", "label={switchLabel} onError={() => {}}"),
     ("Run now runs no Ritual of its own", rituals, "ritualId={card.id}\n      />", 'ritualId={"ritual-dawn" as typeof card.id}\n      />'),
 ]
@@ -80,9 +83,11 @@ for name, path, old, new in mutations:
     broken = original.replace(old, new)
     open(file, "w").write(broken)
     try:
-        result = subprocess.run(node + tests, cwd=root, capture_output=True, timeout=300)
-        print("CAUGHT" if result.returncode != 0 else "MISSED", name)
-        missed += result.returncode == 0
+        result = subprocess.run(node + tests, cwd=root, capture_output=True, text=True, timeout=300, env={**os.environ, "NO_COLOR": "1"})
+        # Only a failed test catches a mutation: a runner that broke proves nothing.
+        caught = result.returncode != 0 and re.search(r"Tests\s+\d+ failed", result.stdout) is not None
+        print("CAUGHT" if caught else "MISSED" if result.returncode == 0 else "BROKE", name)
+        missed += not caught
     finally:
         open(file, "w").write(original)
 sys.exit(1 if missed else 0)

@@ -123,7 +123,8 @@ function ListedRitual({
   const run = ritualRunNoteOf(card, mission.state, now);
   const schedule = scheduleLabelOf(card.schedule);
   const isArchived = ritual?.isOutpostArchived === true;
-  const switchLabel = `${mission.title} is ${card.isOn ? "on" : "off"}`;
+  // The two reads refresh apart, so the switch is named by the value it shows.
+  const switchLabel = `${mission.title} is ${(ritual?.isOn ?? card.isOn) ? "on" : "off"}`;
   const controls = (
     <View style={[local.controls, isStacked && local.controlsBelow]}>
       <RunNowButton
