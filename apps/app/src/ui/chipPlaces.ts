@@ -61,8 +61,8 @@ const labelOfReference = (reference: MentionReference, mentionables: ReadonlyArr
 
 /** `text` without the start of a reference token that a length limit cut before its id. */
 const withoutCutToken = (text: string) =>
-  text.replace(/#([a-z-]*:?)…$/, (word, head: string) =>
-    Object.keys(chipKinds).some((kind) => `${kind}:`.startsWith(head)) ? "…" : word,
+  text.replace(/(^|\s)#([a-z-]*:?)…$/, (word, before: string, head: string) =>
+    Object.keys(chipKinds).some((kind) => `${kind}:`.startsWith(head)) ? `${before}…` : word,
   );
 
 /**
@@ -73,7 +73,10 @@ export const namedReferencesOf = (text: string, mentionables: ReadonlyArray<Ment
   [...referenceTokensOf(text)].reverse().reduce((current, token) => {
     const reference = referenceOf(token.path);
     if (reference === null) return current;
-    const isCut = current.startsWith("…", token.end);
+    // A clipped id names nothing, so an ellipsis after an id something answers to is the writer's own.
+    const isCut =
+      current.slice(token.end) === "…" &&
+      !mentionables?.some((each) => each.kind === reference.kind && each.id === reference.id);
     const label = isCut ? reference.kind : labelOfReference(reference, mentionables);
     return `${current.slice(0, token.start)}${label}${current.slice(token.end)}`;
   }, withoutCutToken(text));

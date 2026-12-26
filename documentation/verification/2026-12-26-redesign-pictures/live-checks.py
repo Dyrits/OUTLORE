@@ -42,5 +42,7 @@ def check(name, ok):
 check("the demo has a quest answer with a quoted line", bool(lines))
 check("the quoted line ends inside its column", all(line["right"] <= line["outer"] + 1 for line in lines))
 check("the quoted line names what it mentions", all("#quest:" not in line["text"] for line in lines))
+# The quest `hero.py` mentions there, by name: without the loaded names the line would only say "quest".
+check("the quoted line says the quest's name", any("Fix checkout rounding" in line["text"] for line in lines))
 if failed:
     raise SystemExit(f"{len(failed)} checks failed")

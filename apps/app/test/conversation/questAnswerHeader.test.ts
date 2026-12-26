@@ -59,6 +59,11 @@ describe("quest answer header and switch rules", () => {
     expect(excerptOfHeader("Compare with #side-qu…")).toBe("Compare with …");
     expect(excerptOfHeader("Compare with #outpost:…")).toBe("Compare with …");
     expect(excerptOfHeader("Ticket #release…")).toBe("Ticket #release…");
+    // A "#" inside a word starts no token, and an ellipsis the owner typed cuts no known reference.
+    expect(excerptOfHeader("Compare C#…")).toBe("Compare C#…");
+    expect(excerptOfHeader("Compare #quest:q-1… next?")).toBe("Compare Fix checkout… next?");
+    expect(excerptOfHeader("Compare #quest:q-1…")).toBe("Compare Fix checkout…");
+    expect(excerptOfHeader("Is #quest:gone… ready?")).toBe("Is quest no longer open… ready?");
   });
 
   it("identifies quest answer messages and derives the per-quest switch visibility and default", () => {

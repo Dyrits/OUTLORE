@@ -42,3 +42,17 @@ A second agent matched C1 to C3: 3 of 3 live checks here and 2 failing on the ea
 Both of us launched the app with a copy of `launch.sh` changed for a Linux container (`xvfb-run`, no `zsh`); the guide's own `launch.sh` was not run. The copy of `ids.py` used also carried two scripted replies that `hero.py` adds itself.
 
 Not checked: the Android app, a packaged app, a real harness, the GIF scenes under the new interface, and the other themes' channel.
+
+## After review
+
+Starting point `6be5e8c`. Each claim comes from CodeRabbit's review of PR 102.
+
+| Claim | Check | Shown able to fail | Verdict |
+| --- | --- | --- | --- |
+| P1: a `#` inside a word, as in "C#…", stays in a quoted line | `questAnswerHeader.test.ts` | fails on `6be5e8c`; 1 mutation | proven |
+| P2: an ellipsis typed after a known reference leaves its name | `questAnswerHeader.test.ts` | 2 mutations | proven |
+| P3: the live check fails when a quoted line does not say the quest's name | `live-checks.py` on the seeded demo, 4 of 4 | with the header given no names, that check fails and the three others pass | proven |
+
+- **Still a limit:** a reference to something that is gone, followed by a typed ellipsis at the very end of the line, reads as its kind, not as "no longer open". The line does not say whether it was cut.
+- **Regressions:** full suite 5877 passed, 64 skipped; typecheck passes; `bun run check` at its baseline (6 warnings, 1 info); desktop build passes.
+- **Reproduction:** the three mutations of `chipPlaces.ts` were run in a fresh worktree with its own `bun install`. No second agent reran it.
