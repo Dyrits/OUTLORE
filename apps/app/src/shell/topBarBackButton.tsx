@@ -4,12 +4,12 @@ import { useTheme } from "../foundation/theme";
 import { useTopBarStyles } from "./topBarStyles";
 
 /** The narrow window's Back button, which stands where the menu button does while a quest shows. */
-export function TopBarBackButton({ onPress }: { onPress: () => void }) {
+export function TopBarBackButton({ label = "Back", onPress }: { label?: string; onPress: () => void }) {
   const { colors } = useTheme();
   const local = useTopBarStyles();
   return (
     <Pressable
-      accessibilityLabel="Back"
+      accessibilityLabel={label}
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [local.backIcon, pressed && local.topIconActive]}

@@ -4,8 +4,8 @@ import { Pressable, type StyleProp, Text, TextInput, type TextStyle, View } from
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { useEnding } from "../foundation/useEnding";
-import { useOwnerAction } from "../foundation/useOwnerAction";
 import { Button } from "../ui/button";
+import { useRenameQuest } from "./useRenameQuest";
 
 const endingLabels = { Archived: "Archive", Fulfilled: "Mark as done" } as const satisfies Record<
   MissionEnding,
@@ -98,12 +98,9 @@ export function MissionTitle({
   const styles = useStyles();
   const resolvedTextStyle = textStyle ?? styles.heading;
   const [draft, setDraft] = useState<string | null>(null);
-  const { error, run } = useOwnerAction();
+  const { error, save: rename } = useRenameQuest(client, mission.id, () => setDraft(null));
   const save = () => {
-    if (draft === null) return;
-    void run(() => client.request({ _tag: "RenameMission", missionId: mission.id, title: draft })).then((outcome) => {
-      if (outcome._tag === "Done") setDraft(null);
-    });
+    if (draft !== null) rename(draft);
   };
   if (draft === null) {
     return (

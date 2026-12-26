@@ -6,7 +6,7 @@ import { sendAnswersSwitchOf } from "./questAnswerRules";
 
 /** One entry of the heading's menu: what it does, its words and, for a switch, whether it is on. */
 export type QuestMenuEntry = {
-  readonly id: "endQuest" | "endErrand" | "newQuest" | "newErrand" | "answers";
+  readonly id: "rename" | "endQuest" | "endErrand" | "newQuest" | "newErrand" | "answers";
   readonly isChecked?: boolean;
   readonly label: string;
 };
@@ -24,6 +24,8 @@ export const questActionsOf = (
   const isOwnQuest = thread.parentId === null && mission.ritual === null && mission.state !== "Archived";
   const isErrand = hasErrandActions(detail);
   const menu: QuestMenuEntry[] = [];
+  // A Ritual is renamed in its panel, which names it; an errand keeps the title it was opened with.
+  if (thread.parentId === null && mission.ritual === null) menu.push({ id: "rename", label: "Rename quest" });
   if (isOwnQuest && !isBusy) menu.push({ id: "endQuest", label: mission.isEmpty ? "Delete quest" : "Archive quest" });
   if (isErrand) {
     const isEmpty = threads.find((each) => each.id === thread.id)?.isEmpty === true;

@@ -148,6 +148,7 @@ export const PaneThread = memo(function PaneThread({
               {...(onShowParent === undefined ? {} : { onShowParent })}
               tabs={
                 <PaneTabs
+                  counts={{ Errands: childErrandsOf(detail.threads, threadId).length || undefined }}
                   isTouch={onBack !== undefined}
                   names={
                     isQuest

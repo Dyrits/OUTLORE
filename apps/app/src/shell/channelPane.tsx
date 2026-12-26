@@ -21,7 +21,7 @@ import { allMissions, listedMissions } from "../foundation/queries";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { LoreScreen } from "../lore/lore";
-import { OutpostPanel } from "../quests/questPanel";
+import { OutpostPanel } from "../quests/outpostPanel";
 import { useChannelListing } from "../realms";
 import { ChannelHistory } from "./channelHistory";
 import { ChannelQuests } from "./channelQuests";

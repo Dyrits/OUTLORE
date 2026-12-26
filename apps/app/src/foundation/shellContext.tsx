@@ -37,16 +37,16 @@ export const PhoneHeaderSetter = createContext<((header: PhoneHeader | null) => 
 /** Opens the phone's Quick open sheet, which a screen's search button asks for; nothing where there is no phone. */
 export const PhoneSearchContext = createContext<() => void>(() => {});
 
-export const QuestPanelSetter = createContext<(panel: ReactNode, title: string) => void>(() => {});
+export const QuestPanelSetter = createContext<(panel: ReactNode, questTitle: string | null) => void>(() => {});
 
 /**
  * Hands the window's frame the quest's side panel, which it shows beside the top bar's icon, spanning the window's
  * height. The panel leaves with the screen that gave it. The frame redraws without the screen, so this cannot loop.
  */
-export const useQuestPanel = (panel: ReactNode, title = "Quest") => {
+export const useQuestPanel = (panel: ReactNode, questTitle: string | null) => {
   const set = useContext(QuestPanelSetter);
-  useEffect(() => set(panel, title));
-  useEffect(() => () => set(null, "Quest"), [set]);
+  useEffect(() => set(panel, questTitle));
+  useEffect(() => () => set(null, null), [set]);
 };
 
 /**
