@@ -1,7 +1,8 @@
 """Live checks of the phone's Companion sheet on the running demo (CDP 9377).
 
 Each check reads the host's answer back from the message box's own controls, not from the sheet alone.
-The quest's model, effort and permissions are restored at the end.
+It writes only to a quest that starts on Sonnet 5.5, High effort and the inherited permissions, and checks that it
+leaves it so. It exits nonzero when a check fails.
 """
 import sys, re
 from playwright.sync_api import sync_playwright
@@ -136,14 +137,7 @@ def context_in_details():
     assert found > 0, "Details does not show the context"
 
 
-check("the chip opens the Companion sheet with what the thread runs on", opens)
-check("pressing the inherited permission mode leaves it inherited", inherited_stays)
-check("a permission mode of the thread's own applies and can go back", own_mode)
-check("another model applies to the thread", model)
-check("another effort applies to the thread", effort)
-
-# Restore the quest to Sonnet 5.5, High.
-try:
+def restore():
     open_sheet()
     pick("Model", re.compile(r"^Sonnet 5\.5"), exact=False)
     pick("Effort", "High")
@@ -152,9 +146,21 @@ try:
         back.first.click()
         w(1500)
     close_sheet()
-    print("restored:", model_button(), "|", permission_button())
-except Exception as error:
-    print("restore failed:", str(error).splitlines()[0][:160])
+    assert model_button().startswith("Sonnet 5.5") and "High" in model_button(), model_button()
+    assert permission_button().startswith("Default permissions (Auto)"), permission_button()
 
+
+check("the chip opens the Companion sheet with what the thread runs on", opens)
+# Anything else than the starting state would be lost by the writes below, so none is made.
+if not results[0]:
+    sys.exit("stopped before writing: the quest is not in the state these checks start from")
+try:
+    check("pressing the inherited permission mode leaves it inherited", inherited_stays)
+    check("a permission mode of the thread's own applies and can go back", own_mode)
+    check("another model applies to the thread", model)
+    check("another effort applies to the thread", effort)
+finally:
+    check("the quest is left as it was found", restore)
 check("context used is still in Details", context_in_details)
 print(f"{sum(results)}/{len(results)} passed")
+sys.exit(0 if all(results) else 1)
