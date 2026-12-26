@@ -1,6 +1,6 @@
 """Live checks of the Workshop's menu, cards and narrow list on the running demo (CDP 9377).
 
-The only setting changed is "Show errands opened by agents", which is pressed twice.
+The only setting changed is "Show errands opened by agents", which is put back as it was.
 """
 from playwright.sync_api import sync_playwright
 
@@ -126,22 +126,25 @@ def computer_row():
 
 
 def setting_still_saves():
-    to_list()
-    press("Messaging.", False)
-    switch = vis(pg.get_by_role("switch", name="Show errands opened by agents")).first
-    before = switch.is_checked()
-    switch.click()
-    w(2000)
-    pg.reload()
-    w(9000)
-    to_list()
-    press("Messaging.", False)
-    switch = vis(pg.get_by_role("switch", name="Show errands opened by agents")).first
-    after = switch.is_checked()
-    switch.click()
-    w(2000)
-    assert after != before, "the switch was not saved"
-    assert switch.is_checked() == before, "not restored"
+    def errands_switch():
+        to_list()
+        press("Messaging.", False)
+        return vis(pg.get_by_role("switch", name="Show errands opened by agents")).first
+
+    before = errands_switch().is_checked()
+    try:
+        errands_switch().click()
+        w(2000)
+        pg.reload()
+        w(9000)
+        assert errands_switch().is_checked() != before, "the switch was not saved"
+    finally:
+        # Back to how it stood, whatever failed above.
+        switch = errands_switch()
+        if switch.is_checked() != before:
+            switch.click()
+            w(2000)
+    assert errands_switch().is_checked() == before, "not restored"
 
 
 check("a wide window: menu column, section name and line", wide_frame)

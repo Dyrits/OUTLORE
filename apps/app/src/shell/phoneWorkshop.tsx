@@ -8,7 +8,7 @@ import { type SettingsSectionId, settingsGroups, settingsSectionOf } from "../se
 import { SettingsIcon } from "../ui/settingsIcons";
 import { GroupedRow, RowGroup } from "./groupedList";
 import { PhoneChevron } from "./phoneList";
-import { workshopNoteOf } from "./workshopNotes";
+import { currentOf, workshopNoteOf } from "./workshopNotes";
 
 /** A narrow window's Workshop: its sections in grouped rows, each with how it stands; a press opens one. */
 export function PhoneWorkshop({
@@ -22,15 +22,15 @@ export function PhoneWorkshop({
   const local = useLocalStyles();
   const { activeRealm } = useRealms();
   const harnesses = useHarnesses(client);
-  const { data: connectors } = useServiceQuery(client, { _tag: "ListConnectors" });
-  const { data: remote } = useServiceQuery(client, { _tag: "ReadRemoteAccess" });
-  const { data: settings } = useServiceQuery(client, { _tag: "ReadSettings" });
+  const connectors = useServiceQuery(client, { _tag: "ListConnectors" });
+  const remote = useServiceQuery(client, { _tag: "ReadRemoteAccess" });
+  const settings = useServiceQuery(client, { _tag: "ReadSettings" });
   const facts = {
-    connectors,
-    harnesses: harnesses.data,
-    permissionMode: settings?.defaultPermissionMode,
+    connectors: currentOf(connectors),
+    harnesses: currentOf(harnesses),
+    permissionMode: currentOf(settings)?.defaultPermissionMode,
     realmName: activeRealm.name,
-    remote,
+    remote: currentOf(remote),
   };
   return (
     <ScrollView contentContainerStyle={local.content} style={local.page}>
