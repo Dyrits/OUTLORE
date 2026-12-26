@@ -72,3 +72,11 @@ A fresh subagent reran the scoped tests (1443 passed), the mutations (5 of 5), t
 ## New files
 
 `apps/app/src/foundation/displayPreference.ts`, `apps/app/src/foundation/displayPreferenceRules.ts`, `apps/app/test/foundation/displayPreference.test.ts`, and the folder `documentation/verification/2026-12-26-redesign-text-size/`.
+
+## After the pull request's review
+
+CodeRabbit's four findings on pull request 97 were about the scripts, addressed on 2026-12-26:
+
+- `compare.py` compares each text's full set of styles, so one changed occurrence is no longer hidden by an unchanged one. Under it, `d4031dec` against this work shows no difference on seven pages (414 texts). Both runs must start from the same screen: run `default-drawing.py` once and discard it before `before.json`, or the start page differs by what is open.
+- `live-checks.py` selects the Default text size before measuring, and exits nonzero when a check fails: 9 of 9 pass.
+- `mutations.py` exits nonzero unless every mutation is caught and refuses a main checkout: 5 of 5 caught in a scratch worktree.
