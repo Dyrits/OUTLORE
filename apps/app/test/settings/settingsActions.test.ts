@@ -14,9 +14,9 @@ import { RelayChoice } from "../../src/settings/relayChoice";
 import { RemoteAccessCard } from "../../src/settings/remoteAccessCard";
 import { choose } from "../fixtures/channelListHost";
 import { connectHeldHost } from "../fixtures/heldHost";
-import { buttonOf, fieldOf, mount, pressTwice, shows } from "../fixtures/mountedScreen";
+import { fieldOf, mount, pressTwice, shows } from "../fixtures/mountedScreen";
 import { creditBudget, remoteAccess } from "../fixtures/settingsReads";
-import { press, propsOf, typeInto } from "../fixtures/standInPage";
+import { propsOf, typeInto } from "../fixtures/standInPage";
 
 // An owner's action in the settings and the editors is sent once however fast it is pressed again.
 
