@@ -8,6 +8,7 @@ import { useTheme } from "../foundation/theme";
 import { useOwnerAction } from "../foundation/useOwnerAction";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { Button } from "../ui/button";
+import { CardRows } from "../ui/cardRows";
 import { Toggle } from "../ui/controls";
 import { SettingsIcon } from "../ui/settingsIcons";
 import { PairingBlock } from "./pairingBlock";
@@ -15,7 +16,7 @@ import { RelayChoice } from "./relayChoice";
 import { deviceLineOf, relayStatusTextOf } from "./remoteAccess";
 import { useRemoteAccessStyles } from "./remoteAccessStyles";
 import { SettingsCard } from "./settingsParts";
-import { SettingsRow, SettingsRows } from "./settingsRows";
+import { SettingsRow } from "./settingsRows";
 
 /**
  * Workshop's Remote access section: whether other devices may pair with this computer, a pairing
@@ -76,7 +77,7 @@ function RemoteAccessOnHost({ client }: { client: ServiceClient }) {
   }
   return (
     <>
-      <SettingsRows>
+      <CardRows>
         <SettingsRow
           note={
             <Text accessibilityLabel="Relay status" style={remoteAccessStyles.label}>
@@ -109,7 +110,7 @@ function RemoteAccessOnHost({ client }: { client: ServiceClient }) {
             value={settings?.shouldAllowRemoteTerminals === true}
           />
         </SettingsRow>
-      </SettingsRows>
+      </CardRows>
       {switchFailure !== null && <Text style={styles.error}>{switchFailure}</Text>}
       <SettingsCard
         summary="Disconnecting one ends its connection at once and forgets it; it can pair again with a new code."
