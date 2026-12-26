@@ -13,7 +13,7 @@ import { useRitualFormNavigation } from "../rituals/ritualFormNavigation";
 import { RitualControls } from "../rituals/rituals";
 import { Button } from "../ui/button";
 import { BriefingCard } from "./briefingCard";
-import { MissionEndingActions, MissionTitle } from "./missionActions";
+import { MissionTitle, ReopenQuestAction } from "./missionActions";
 import { Group, Row } from "./panelRows";
 import { usePanelStyles } from "./panelStyles";
 import { QuestOutpost } from "./questOutpost";
@@ -160,7 +160,7 @@ export function QuestSidebar({
         {sideQuest !== null
           ? sideQuest.restore
           : mission.ritual === null &&
-            mission.state === "Archived" && <MissionEndingActions client={client} isButtons={true} mission={mission} />}
+            mission.state === "Archived" && <ReopenQuestAction client={client} mission={mission} />}
       </ScrollView>
       {section !== null && (
         <View style={styles.flex}>

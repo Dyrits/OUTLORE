@@ -233,6 +233,8 @@ export const createStandInPage = (): StandInPage => {
   Reflect.set(globalThis, "window", {
     addEventListener: ignore,
     HTMLIFrameElement: class {},
+    // What react-native-web loads a picture with, such as a Crest's; here none ever arrives.
+    Image: class {},
     removeEventListener: ignore,
   });
   Reflect.set(globalThis, "document", page);

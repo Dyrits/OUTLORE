@@ -37,9 +37,6 @@ export const boardOf = <M extends { readonly state: MissionState }>(
   Underway: missions.filter((mission) => columnOfState[mission.state] === "Underway"),
 });
 
-/** Whether a card names its state: only when the state is not the column's own name, such as Failed under Attention. */
-export const isStateShownOn = (column: BoardColumn, state: MissionState) => state !== column;
-
 /** The columns that grow without end, and so show only the quests touched today until the owner asks for the rest. */
 export const trimmedColumns: ReadonlyArray<BoardColumn> = ["Resting", "Fulfilled"];
 
