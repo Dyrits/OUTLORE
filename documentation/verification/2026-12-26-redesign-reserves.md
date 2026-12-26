@@ -44,3 +44,7 @@ One fresh reviewer, standards and specification. Fixed: the global budget counte
 ## Reproduction
 
 A second agent, with this record only, reran the tests (52 then), the 15 mutations of then (all caught), the 6 live checks, typecheck and lint, with the same results. It found three gaps, closed after and run by the author only: no test saw the budgets' place on a phone or Cost/Tokens, and the live tab check scrolled to the tab before measuring it, so it could not fail.
+
+## After review
+
+The check scripts changed after CodeRabbit's review: they exit nonzero when a check fails or a mutation is not caught, `mutations.py` refuses the main checkout and puts the source back when terminated. Rerun in a scratch worktree with its own `bun install`: 17 of 17 mutations caught. The live checks were not rerun.

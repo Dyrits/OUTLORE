@@ -67,3 +67,7 @@ A second agent, with fresh context, reviewed the diff on repository standards an
 A second agent, from this record alone, matched C1 to C7: live checks 9/9 on the end state, 1/9 on `2236f4d`, 6/9 without `useWidgetSpace()`; 350 test files with 2590 passing; 8/8 mutations; types and lint. It closed New Realm with Escape and Quick open by hand, and the focus returned. It did not rerun the full suite or the build. C8 needs an Android build.
 
 It noted that the live checks are narrower than the claims: C1 does not press Up, C5 measures buttons' right edge only, C6 the panel's place and one line, and C7 a preview wider than 700px. It tried Up and all visible elements at 320px by hand, with no difference. It could not compare the audit table's counts, which had no script then.
+
+## After review
+
+The check scripts changed after CodeRabbit's review: they exit nonzero when a check fails or a mutation is not caught, `mutations.py` refuses the main checkout and puts the source back when terminated. Rerun in a scratch worktree with its own `bun install`: 8 of 8 mutations caught. The live checks were not rerun. `sweep.py` now exits nonzero when it skips a screen, also not rerun.

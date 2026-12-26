@@ -223,3 +223,5 @@ check("the phone's model panel takes the window's width", phone_panel)
 check("the Inbox preview has the room left by a 380px list", inbox_columns)
 print(f"{sum(results)}/{len(results)} passed")
 size(1440, 900)
+if not all(results):
+    raise SystemExit(1)
