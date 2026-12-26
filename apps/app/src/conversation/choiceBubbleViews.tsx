@@ -62,6 +62,8 @@ function ChoiceBubbleView({
           ))}
           {bubble.ownWords.map((text) => (
             <View
+              accessibilityLabel={`${text}, chosen`}
+              accessibilityRole="image"
               accessibilityState={{ selected: true }}
               key={text}
               style={[styles.answer, local.wrapped, styles.answerPrimary]}

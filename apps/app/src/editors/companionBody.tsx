@@ -117,6 +117,7 @@ export function CompanionBody(props: CompanionBodyProps) {
           return (
             <Pressable
               accessibilityRole="button"
+              accessibilityState={{ selected: isChosen }}
               aria-current={isChosen}
               key={option.id}
               onPress={() => props.onModel(tab.harness, tab.accountId, option.id)}

@@ -71,3 +71,23 @@ It noted that the live checks are narrower than the claims: C1 does not press Up
 ## After review
 
 The check scripts changed after CodeRabbit's review: they exit nonzero when a check fails or a mutation is not caught, `mutations.py` refuses the main checkout and puts the source back when terminated. Rerun in a scratch worktree with its own `bun install`: 8 of 8 mutations caught. The live checks were not rerun. `sweep.py` now exits nonzero when it skips a screen, also not rerun.
+
+## After review
+
+Starting point `262f045`. Each claim comes from CodeRabbit's review of PR 101.
+
+| Claim | Check | Shown able to fail | Verdict |
+| --- | --- | --- | --- |
+| F1: an answer given in the owner's words says on web that it was chosen | `choiceBubbleViews.test.ts` | fails on `262f045`; 1 mutation | proven |
+| F2: a phone's screen reader is told which model is chosen | `companionBody.test.ts`, which writes out `accessibilityState` | fails on `262f045`; 1 mutation. No phone or screen reader was run | proven for the prop, not heard on a phone |
+| F3: the "Choose folder…" button is not a toggle | `outpostChooser.test.ts` | fails on `262f045`; 1 mutation | proven |
+| F4: desktop Quick open has a named button that closes it | `quickOpen.test.ts`; in the running demo, Tab reaches it and Enter closes the window | fails on `262f045`; 1 mutation | proven; how the "Esc" button looks awaits the owner |
+| F5: a New Outpost flow ended from an archived Outpost's recovery gives the focus back to what opened it | `newOutpostModal.test.ts` | fails on `262f045`; 1 mutation. Not run in the demo | proven in the test |
+| F6: `live-checks.py` leaves the thread's permissions as it found them | on a demo thread set to Auto, the menu check run alone | the script at `262f045` leaves "Default permissions (Auto)", this one leaves "Auto" | proven |
+| F7: `mutations.py` refuses a main checkout, one with a separate Git directory included | run on the checkout and on `git init --separate-git-dir` | the old test, `.git` is a directory, admits the second | proven |
+
+- **Not taken:** kebab-case names for the new utility files. The files around them are camelCase.
+- **Also seen, not changed:** cancelling the recovery returns to the form without putting the focus back on the control it left; the dialog takes the focus.
+- **Regressions**, on these changes applied to the top of the stack (`iterate/redesign-pictures`): full suite 5877 passed, 64 skipped; typecheck passes; `bun run check` at its baseline (6 warnings, 1 info); desktop build passes.
+- **Live:** `live-checks.py` 9 of 9 on the seeded demo with these changes.
+- **Reproduction:** `mutations.py`, 13 of 13 caught, in a fresh worktree with its own `bun install`. No second agent reran it.

@@ -74,6 +74,12 @@ def channel():
 def menu():
     channel()
     trigger = button("Thread permissions")
+
+    def chosen():
+        return pg.evaluate("() => document.getElementById(document.querySelector('[aria-label=\"Thread permissions\"]').getAttribute('aria-describedby')).textContent")
+
+    # "Default permissions (…)" for a thread that inherits, else the mode's own name: what `finally` picks again.
+    before = chosen()
     try:
         trigger.focus()
         key("Enter")
@@ -87,8 +93,7 @@ def menu():
         assert vis(pg.get_by_role("menu")).count() == 0, "Space did not pick"
         assert "Supervised" in trigger.inner_text(), trigger.inner_text()
         assert focused() == "button: Thread permissions", f"after picking, focus on {focused()}"
-        described = pg.evaluate("() => document.getElementById(document.querySelector('[aria-label=\"Thread permissions\"]').getAttribute('aria-describedby')).textContent")
-        assert described == "Supervised", described
+        assert chosen() == "Supervised", chosen()
         key("Enter")
         key("Escape")
         assert focused() == "button: Thread permissions", f"after Escape, focus on {focused()}"
@@ -96,8 +101,11 @@ def menu():
         key("Escape")
         button("Thread permissions").click()
         w(900)
-        vis(pg.get_by_text("Default permissions", exact=False)).last.click()
+        entries = vis(pg.get_by_role("menu", name="Thread permissions", exact=True)).get_by_role("menuitem")
+        names = [entry.replace("✓", "").strip() for entry in entries.all_inner_texts()]
+        entries.nth(names.index(before)).click()
         w(1500)
+        assert chosen() == before, f"permissions left at {chosen()}, not {before}"
 
 
 def tabs():

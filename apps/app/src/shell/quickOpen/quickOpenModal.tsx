@@ -176,9 +176,19 @@ export function QuickOpenModal({
             style={local.input}
             value={query}
           />
-          {isNarrow && (
+          {isNarrow ? (
             <Pressable accessibilityRole="button" onPress={onClose} style={local.cancelButton}>
               <Text style={local.cancelText}>Close</Text>
+            </Pressable>
+          ) : (
+            // The backdrop is hidden from screen readers, so the window keeps a named button of its own.
+            <Pressable
+              accessibilityLabel="Close Quick open (Esc)"
+              accessibilityRole="button"
+              onPress={onClose}
+              style={local.escapeButton}
+            >
+              <Text style={local.escapeText}>Esc</Text>
             </Pressable>
           )}
         </View>
