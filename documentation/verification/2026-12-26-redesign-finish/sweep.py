@@ -55,12 +55,14 @@ def axe(name, store):
 
 
 store = {}
+skipped = []
 
 def step(name, fn):
     try:
         fn()
         axe(name, store)
     except Exception as error:
+        skipped.append(name)
         print("SKIPPED", name, (str(error).splitlines() or ["?"])[0][:150])
 
 def wide():
@@ -108,3 +110,5 @@ step("p-ws-companions", lambda: press("Companions.", False, 2500))
 step("p-ws-remote", lambda: (ptab("More"), text("Workshop", wait=2000), press("Remote access.", False, 2500)))
 size()
 json.dump(store, open(sys.argv[1] if len(sys.argv) > 1 else "axe-report.json", "w"), indent=1)
+if skipped:
+    raise SystemExit(f"{len(skipped)} screens skipped")
