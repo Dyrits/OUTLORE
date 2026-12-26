@@ -3,91 +3,84 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { BorderlandsConnectorsCard } from "./borderlandsConnectorsCard";
 import { CodeModeCard } from "./codeModeCard";
 import { ConnectorPanel } from "./connectorPanel";
+import { ConnectorTiles } from "./connectorTiles";
+import { SettingsCard } from "./settingsParts";
 import { VaultCard } from "./vaultCard";
 
-/** The tabs that are not a connector. */
-type OtherTab = "vault" | "borderlands";
+/** The pages that are not a connector's. */
+type OtherPage = "vault" | "borderlands";
+
+const otherPages = [
+  {
+    id: "vault",
+    summary: "Where connector keys are kept, encrypted and hidden from agents",
+    title: "The Vault",
+  },
+  { id: "borderlands", summary: "Which connectors a Borderlands quest starts with", title: "Borderlands" },
+] as const satisfies ReadonlyArray<{ id: OtherPage; summary: string; title: string }>;
 
 /**
- * The Workshop's Connectors section: a tab for each connector the catalog offers, each with its own panel, then the
- * Vault, and the Borderlands' choices with Code Mode.
+ * The Workshop's Connectors section: the catalog as tiles, then The Vault, the Borderlands' choices and Code Mode. A
+ * tile, the Vault and the Borderlands each open their own page in the section's place.
  */
 export function ConnectorsSection({
   client,
+  onPage,
   onSave,
   settings,
 }: {
   client: ServiceClient;
+  /** Told when another page takes the section's place, so that it is read from its top. */
+  onPage: () => void;
   onSave: (change: SettingsChange) => void;
   settings: Settings;
 }) {
   const styles = useStyles();
-  const local = useLocalStyles();
   const { data, error, refresh } = useServiceQuery(client, { _tag: "ListConnectors" });
-  const [chosen, setChosen] = useState<string | null>(null);
-  const tabs = [
-    ...(data ?? []).map((card) => ({ id: card.id, label: card.name })),
-    { id: "vault", label: "The Vault" },
-    { id: "borderlands", label: "Borderlands" },
-  ];
-  const active = tabs.find((tab) => tab.id === chosen)?.id ?? tabs[0]?.id ?? "vault";
-  const card = data?.find((each) => each.id === active);
-  return (
-    <View style={local.section}>
-      <View accessibilityRole="tablist" style={local.tabs}>
-        {tabs.map((tab) => {
-          const isActive = tab.id === active;
-          return (
-            <Pressable
-              accessibilityRole="tab"
-              accessibilityState={{ selected: isActive }}
-              key={tab.id}
-              onPress={() => setChosen(tab.id)}
-              style={[local.tab, isActive && local.tabActive]}
-            >
-              <Text style={[local.tabText, isActive && local.tabTextActive]}>{tab.label}</Text>
-            </Pressable>
-          );
-        })}
+  const [open, setOpen] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
+  const show = (page: string | null) => {
+    setOpen(page);
+    onPage();
+  };
+  const card = data?.find((each) => each.id === open);
+  if (open !== null) {
+    return (
+      <View style={{ gap: 14 }}>
+        <Pressable accessibilityRole="button" onPress={() => show(null)}>
+          <Text style={styles.link}>← All connectors</Text>
+        </Pressable>
+        {card !== undefined && (
+          <ConnectorPanel
+            card={card}
+            client={client}
+            key={card.id}
+            onChanged={refresh}
+            onOpenVault={() => show("vault" satisfies OtherPage)}
+          />
+        )}
+        {open === "vault" && <VaultCard client={client} />}
+        {open === "borderlands" && <BorderlandsConnectorsCard client={client} />}
+        {error !== null && <Text style={styles.error}>{error}</Text>}
       </View>
-      {data === null && <Text style={error === null ? styles.muted : styles.error}>{error ?? "Reading…"}</Text>}
-      {card !== undefined && (
-        <ConnectorPanel
-          card={card}
-          client={client}
-          key={card.id}
-          onChanged={refresh}
-          onOpenVault={() => setChosen("vault" satisfies OtherTab)}
-        />
+    );
+  }
+  return (
+    <View style={{ gap: 14 }}>
+      {data === null ? (
+        <Text style={error === null ? styles.muted : styles.error}>{error ?? "Reading…"}</Text>
+      ) : (
+        <ConnectorTiles cards={data} onOpen={show} onType={setTyped} typed={typed} />
       )}
-      {active === "vault" && <VaultCard client={client} />}
-      {active === "borderlands" && (
-        <>
-          <BorderlandsConnectorsCard client={client} />
-          <CodeModeCard onSave={onSave} settings={settings} />
-        </>
-      )}
+      {otherPages.map((page) => (
+        <SettingsCard key={page.id} onPress={() => show(page.id)} summary={page.summary} title={page.title} />
+      ))}
+      <CodeModeCard onSave={onSave} settings={settings} />
       {data !== null && error !== null && <Text style={styles.error}>{error}</Text>}
     </View>
   );
 }
-
-const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
-  section: { gap: 14 },
-  tab: {
-    borderColor: "transparent",
-    borderRadius: 3,
-    borderWidth: 1.5,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  tabActive: { backgroundColor: colors.controlActive, borderColor: colors.edge },
-  tabs: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  tabText: { color: colors.onGround, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
-  tabTextActive: { color: colors.text, fontWeight: "700" },
-}));

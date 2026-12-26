@@ -30,10 +30,10 @@ export const vaultNeedOf = (reason: VaultUnavailable["reason"]): string =>
   reason === "Locked"
     ? "The Vault is locked. Unlock it to use this connector."
     : reason === "Lost"
-      ? "The Vault's key is missing. Check the Vault tab."
+      ? "The Vault's key is missing. Check The Vault, under Connectors."
       : reason === "NotProtected"
-        ? "The Vault's folder protection could not be verified. Check the Vault tab."
-        : "The Vault could not be read. Check the Vault tab.";
+        ? "The Vault's folder protection could not be verified. Check The Vault, under Connectors."
+        : "The Vault could not be read. Check The Vault, under Connectors.";
 
 /** Computes the Needs connecting text for an installed non-app connector card. */
 export const cardNeedsOf = (

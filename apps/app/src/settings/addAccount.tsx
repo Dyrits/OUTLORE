@@ -8,35 +8,29 @@ import { useOwnerAction } from "../foundation/useOwnerAction";
 import { Button } from "../ui/button";
 import { useProviderStyles } from "./providerStyles";
 
-/** The foot of a harness's accounts: Add account, which opens a name field in place. */
+/** The name of another account, at the foot of its harness's card while it is being added. */
 export function AddAccount({
   client,
   harness,
   onChanged,
+  onClose,
   onError,
 }: {
   client: ServiceClient;
   harness: HarnessName;
   onChanged: (list: HarnessList) => void;
+  onClose: () => void;
   onError: (message: string | null) => void;
 }) {
   const styles = useStyles();
   const providerStyles = useProviderStyles();
-  // The new account's name while adding; null when not.
-  const [label, setLabel] = useState<string | null>(null);
+  const [label, setLabel] = useState("");
   const adding = useOwnerAction();
-  if (label === null) {
-    return (
-      <View style={providerStyles.addRow}>
-        <Button isPrimary={false} label="+ Add account" onPress={() => setLabel("")} />
-      </View>
-    );
-  }
   const add = () =>
     adding.run(() =>
       client.request({ _tag: "AddAccount", harness, label }).then(
         (list) => {
-          setLabel(null);
+          onClose();
           onChanged(list);
           onError(null);
         },
@@ -44,21 +38,23 @@ export function AddAccount({
       ),
     );
   return (
-    <View style={providerStyles.addRow}>
-      <TextInput
-        accessibilityLabel={`New ${harnessLabels[harness]} account name`}
-        autoFocus
-        maxLength={80}
-        onChangeText={setLabel}
-        onSubmitEditing={add}
-        placeholder="Name of another account, such as Work"
-        style={[styles.input, styles.flex, providerStyles.addInput]}
-        value={label}
-      />
-      <Button label="Add account" onPress={add} />
-      <Pressable accessibilityRole="button" onPress={() => setLabel(null)}>
-        <Text style={styles.link}>Cancel</Text>
-      </Pressable>
+    <View style={providerStyles.form}>
+      <View style={providerStyles.addRow}>
+        <TextInput
+          accessibilityLabel={`New ${harnessLabels[harness]} account name`}
+          autoFocus
+          maxLength={80}
+          onChangeText={setLabel}
+          onSubmitEditing={add}
+          placeholder="Name of another account, such as Work"
+          style={[styles.input, styles.flex, providerStyles.addInput]}
+          value={label}
+        />
+        <Button label="Add account" onPress={add} />
+        <Pressable accessibilityRole="button" onPress={onClose}>
+          <Text style={styles.link}>Cancel</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }

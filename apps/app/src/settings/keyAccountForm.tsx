@@ -27,42 +27,31 @@ import { useProviderStyles } from "./providerStyles";
 /** What entering a key says: it goes to the Vault once and is never shown again. */
 const keyNote = "Shown once as you type; Outlore seals it in the Vault and never shows it again.";
 
-/** The foot of a harness's accounts: "Add API key account", which opens its provider, name, key and models in place. */
+/** A new API key account's provider, name, key and models, at the foot of its harness's card while it is being added. */
 export function AddKeyAccount({
   client,
   harness,
   onChanged,
+  onClose,
   onError,
 }: {
   client: ServiceClient;
   harness: HarnessName;
   onChanged: (list: HarnessList) => void;
+  onClose: () => void;
   onError: (message: string | null) => void;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const providerStyles = useProviderStyles();
   const providers = keyProvidersOf(harness);
-  const [provider, setProvider] = useState<KeyProviderName | null>(null);
+  const [provider, setProvider] = useState<KeyProviderName | undefined>(providers[0]);
   const [label, setLabel] = useState("");
   const [key, setKey] = useState("");
   const [models, setModels] = useState("");
   const [isBusy, setBusy] = useState(false);
-  if (providers.length === 0) return null;
-  if (provider === null) {
-    return (
-      <View style={providerStyles.addRow}>
-        <Button isPrimary={false} label="+ Add API key account" onPress={() => setProvider(providers[0] ?? null)} />
-      </View>
-    );
-  }
+  if (provider === undefined) return null;
   const named = namedModelsOf(models);
-  const close = () => {
-    setProvider(null);
-    setLabel("");
-    setKey("");
-    setModels("");
-  };
   const add = () => {
     const submitted = submittedNewKeyOf({ isBusy, key, models, provider });
     if (submitted === null) return;
@@ -77,7 +66,7 @@ export function AddKeyAccount({
       })
       .then(
         (list) => {
-          close();
+          onClose();
           onChanged(list);
           onError(null);
         },
@@ -86,7 +75,7 @@ export function AddKeyAccount({
       .finally(() => setBusy(false));
   };
   return (
-    <View style={providerStyles.keyForm}>
+    <View style={providerStyles.form}>
       <View style={providerStyles.addRow}>
         {providers.map((name) => (
           <Pressable
@@ -105,6 +94,7 @@ export function AddKeyAccount({
       </View>
       <TextInput
         accessibilityLabel="Name of the API key account"
+        autoFocus
         maxLength={80}
         onChangeText={setLabel}
         placeholder={`Name of the account (${keyProviders[provider].label})`}
@@ -140,7 +130,7 @@ export function AddKeyAccount({
           label="Add account"
           onPress={add}
         />
-        <Pressable accessibilityRole="button" onPress={close}>
+        <Pressable accessibilityRole="button" onPress={onClose}>
           <Text style={styles.link}>Cancel</Text>
         </Pressable>
       </View>

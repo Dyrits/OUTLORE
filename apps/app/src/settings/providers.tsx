@@ -50,10 +50,7 @@ export function ProvidersSection({
   return (
     <>
       <View style={providerStyles.intro}>
-        <Text style={[styles.muted, styles.flex]}>
-          Each account keeps its own sign-in and conversations. Quests and errands use the account chosen when they
-          start.
-        </Text>
+        <Text style={[styles.muted, styles.flex]}>Each account keeps its own sign-in and conversations.</Text>
         <Pressable accessibilityRole="button" onPress={onRefresh}>
           <Text style={styles.link}>Refresh</Text>
         </Pressable>
@@ -80,7 +77,11 @@ export function ProvidersSection({
           {missing.length > 0 && (
             <>
               <View style={providerStyles.more}>
+                <Text style={styles.muted}>
+                  {missing.length === 1 ? "1 more harness is" : `${missing.length} more harnesses are`} not installed.
+                </Text>
                 <Button
+                  isPrimary={false}
                   label={isPickerOpen ? "Hide providers to install" : "Install another provider"}
                   onPress={() => setIsPickerOpen(!isPickerOpen)}
                 />

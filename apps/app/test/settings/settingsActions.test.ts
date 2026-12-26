@@ -12,6 +12,7 @@ import { ComputerNameCard } from "../../src/settings/computerNameCard";
 import { RealmIdentityCard } from "../../src/settings/realmIdentityCard";
 import { RelayChoice } from "../../src/settings/relayChoice";
 import { RemoteAccessCard } from "../../src/settings/remoteAccessCard";
+import { choose } from "../fixtures/channelListHost";
 import { connectHeldHost } from "../fixtures/heldHost";
 import { buttonOf, fieldOf, mount, pressTwice, shows } from "../fixtures/mountedScreen";
 import { creditBudget, remoteAccess } from "../fixtures/settingsReads";
@@ -45,10 +46,10 @@ describe("acting in the settings and the editors", () => {
         client: host.client,
         harness: "claude",
         onChanged: noop,
+        onClose: noop,
         onError: (message) => errors.push(message),
       }),
     );
-    press(buttonOf(page, "+ Add account"));
     typeInto(fieldOf(page, "New Claude Code account name"), "Work");
     pressTwice(page, "Add account");
     expect(host.sent()).toEqual(["AddAccount"]);
@@ -67,7 +68,7 @@ describe("acting in the settings and the editors", () => {
         onError: noop,
       }),
     );
-    press(buttonOf(page, "Rename"));
+    choose(fieldOf(page, "More for Claude Code account Work"), "Rename");
     typeInto(fieldOf(page, "Name of the Claude Code account Work"), "Home");
     pressTwice(page, "Save");
     expect(host.sent()).toEqual(["RenameAccount"]);

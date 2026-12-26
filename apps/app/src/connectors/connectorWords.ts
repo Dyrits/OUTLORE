@@ -18,6 +18,23 @@ export const connectorStateLabels = {
   Removing: "Being removed",
 } satisfies Record<ConnectorState, string>;
 
+/**
+ * What a connector's tile says at its end: a state it is in, or the step its page asks for. A tile only opens the page,
+ * where the step is taken.
+ */
+export const connectorTileOf = ({ state }: Pick<ConnectorCard, "state">) => {
+  if (state === "Ready") return { isDone: true, isStep: false, label: "Connected" };
+  if (state === "NeedsConnecting") return { isDone: false, isStep: true, label: "Connect" };
+  if (state === "NotInstalled") return { isDone: false, isStep: true, label: "Add" };
+  return { isDone: false, isStep: false, label: connectorStateLabels[state] };
+};
+
+/** Whether a connector answers what was typed in the search box, by its name or what it does. */
+export const isConnectorSought = (card: Pick<ConnectorCard, "description" | "name">, typed: string) => {
+  const sought = typed.trim().toLowerCase();
+  return `${card.name}\n${card.description}`.toLowerCase().includes(sought);
+};
+
 /** Whether a tool runs unasked or asks: the catalog's classification, never the server's own claim. */
 export const toolClassLabels = {
   Read: "Runs without asking",
