@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { messageOf } from "../foundation/client";
 import type { AppUpdatesBridge, UpdateStatus } from "../foundation/updateState";
 import {
@@ -8,6 +8,7 @@ import {
   installAllowanceText,
   newerLookTextOf,
 } from "../foundation/updateText";
+import { Backdrop } from "../ui/backdrop";
 import { RestartWarning } from "./restartWarning";
 import { useUpdateModalStyles } from "./updateModalStyles";
 
@@ -87,9 +88,9 @@ export function UpdateModal({
     };
   })();
   return (
-    <Modal animationType="fade" onRequestClose={onClose} transparent visible>
+    <Modal accessibilityLabel="Update" animationType="fade" onRequestClose={onClose} transparent visible>
       <View style={local.backdrop}>
-        <Pressable accessibilityLabel="Later" onPress={onClose} style={StyleSheet.absoluteFill} />
+        <Backdrop label="Later" onPress={onClose} />
         <View accessibilityRole="alert" style={local.menu}>
           <Text style={local.title}>{isAskingAllowance ? "Allow Outlore to install updates" : content.title}</Text>
           {!isAskingAllowance && (

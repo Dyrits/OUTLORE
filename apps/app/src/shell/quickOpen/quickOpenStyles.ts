@@ -7,6 +7,16 @@ export const useQuickOpenStyles = makeThemedStyles((colors, { fonts, radii }) =>
   cancelButton: { paddingHorizontal: 10, paddingVertical: 6, ...handCursor },
   cancelText: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
   empty: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.md, padding: 20, textAlign: "center" },
+  escapeButton: {
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    marginRight: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    ...handCursor,
+  },
+  escapeText: { color: colors.textMuted, fontFamily: fonts.mono, fontSize: fontSizes.sm },
   failure: {
     color: colors.dangerText,
     fontFamily: fonts.sans,

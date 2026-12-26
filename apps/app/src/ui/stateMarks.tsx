@@ -69,7 +69,7 @@ export function StateBadge({ state }: { state: ThreadState | MissionState }) {
 export function StateIndicator({ state }: { state: ThreadState | MissionState }) {
   const styles = useStyles();
   return (
-    <View accessibilityLabel={stateLabels[state]} accessible style={styles.badge}>
+    <View accessibilityLabel={stateLabels[state]} accessibilityRole="image" accessible style={styles.badge}>
       <StateMark state={state} />
     </View>
   );

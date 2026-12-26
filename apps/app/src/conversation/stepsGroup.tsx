@@ -32,6 +32,7 @@ export function StepsGroup({
         accessibilityLabel={summary.join(", ")}
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
+        aria-expanded={isOpen}
         onPress={() => setIsOpen(!isOpen)}
         style={styles.stepsHeader}
       >

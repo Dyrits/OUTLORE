@@ -128,6 +128,7 @@ export function ChipEditor({
       )}
       {/* biome-ignore lint/a11y/useSemanticElements: a textarea cannot hold chips inside its text. */}
       <div
+        aria-label={placeholder}
         aria-multiline="true"
         contentEditable
         onDragOver={(event) => {

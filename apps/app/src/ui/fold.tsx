@@ -59,6 +59,7 @@ export function Fold({
           accessibilityLabel={title}
           accessibilityRole="button"
           accessibilityState={{ expanded: isOpen }}
+          aria-expanded={isOpen}
           onPress={() => setOpen(isOpen ? null : id)}
           style={({ pressed }) => [local.header, pressed && local.pressed]}
         >

@@ -27,6 +27,7 @@ export function SideChatsMenu({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
+        aria-expanded={isOpen}
         onPress={() => setOpen((isCurrentlyOpen) => !isCurrentlyOpen)}
         style={local.trigger}
       >

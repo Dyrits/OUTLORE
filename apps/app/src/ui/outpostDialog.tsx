@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { fontSizes, makeThemedStyles, outlineOf, useTheme } from "../foundation/theme";
+import { Backdrop } from "./backdrop";
 import { handCursor } from "./pointer";
 import { RowIcon } from "./rowIcons";
+import { useOpenerFocus } from "./useOpenerFocus";
 
 /** An outpost decision above the page, with bounded scrolling and no dismiss while a save is pending. */
 export function OutpostDialog({
@@ -18,13 +20,14 @@ export function OutpostDialog({
 }) {
   const local = useLocalStyles();
   const { colors } = useTheme();
+  useOpenerFocus();
   const cancel = () => {
     if (!isBusy) onCancel();
   };
   return (
-    <Modal animationType="fade" onRequestClose={cancel} transparent visible>
+    <Modal accessibilityLabel={title} animationType="fade" onRequestClose={cancel} transparent visible>
       <View style={local.backdrop}>
-        <Pressable accessibilityLabel="Cancel" disabled={isBusy} onPress={cancel} style={StyleSheet.absoluteFill} />
+        <Backdrop label="Cancel" onPress={cancel} />
         <View accessibilityViewIsModal style={local.dialog}>
           <ScrollView contentContainerStyle={local.content} keyboardShouldPersistTaps="handled">
             <View style={local.heading}>

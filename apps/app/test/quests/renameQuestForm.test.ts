@@ -79,7 +79,7 @@ describe("renaming a quest from its menu", () => {
 
   it("cannot be dismissed while the name is on its way, and can once it is refused", async () => {
     const { closed, host, page } = await form();
-    const dismissals = () => page.select((element) => element.getAttribute("aria-label") === "Cancel");
+    const dismissals = () => page.select((element) => element.getAttribute("data-testid") === "backdrop");
     press(buttonOf(page, "Save"));
     for (const backdrop of dismissals()) press(backdrop);
     press(cancelButtonOf(page));

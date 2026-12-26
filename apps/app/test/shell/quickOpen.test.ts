@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { type QuickOpenErrandItem, QuickOpenModal } from "../../src/shell/quickOpen";
 import { quickOpenActions } from "../../src/shell/quickOpen/quickOpenActions";
 import type {
@@ -21,6 +21,9 @@ import {
   offeredActionOf,
   rankQuickOpen,
 } from "../../src/shell/quickOpen/quickOpenRules";
+
+import { buttonOf, mount } from "../fixtures/mountedScreen";
+import { press } from "../fixtures/standInPage";
 
 const sampleQuests: readonly QuickOpenQuestItem[] = [
   {
@@ -443,6 +446,24 @@ describe("rendering QuickOpenModal", () => {
     );
     expect(markup).toContain("The host refused the quest start.");
     expect(markup).toContain('role="alert"');
+  });
+
+  it("keeps a named button that closes the centered window", async () => {
+    const onClose = vi.fn();
+    const page = await mount(
+      createElement(QuickOpenModal, {
+        currentRealmId: "realm-personal",
+        isVisible: true,
+        onClose,
+        onSelect: noop,
+        otherHostRealms: [],
+        outposts: [],
+        quests: [],
+        recentQuestIds: [],
+      }),
+    );
+    press(buttonOf(page, "Close Quick open (Esc)"));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("renders a full-screen sheet with a Close button on narrow viewports", () => {

@@ -83,6 +83,7 @@ export function Estimates() {
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
+        aria-expanded={isOpen}
         onPress={() => setIsOpen(!isOpen)}
       >
         <Text style={local.caption}>{isOpen ? "▾" : "▸"} About these estimates</Text>

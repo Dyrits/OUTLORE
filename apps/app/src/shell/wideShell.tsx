@@ -208,7 +208,9 @@ export function WideShell({
                           <PanelIcon />
                         </Pressable>
                       )}
-                      <View style={[local.panel, panelStyle]}>{children}</View>
+                      <View role="main" style={[local.panel, panelStyle]}>
+                        {children}
+                      </View>
                     </View>
                     {!hasPanes && column.wideColumn}
                     {!hasPanes && column.hasEdgeHandle && (

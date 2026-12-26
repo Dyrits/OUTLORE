@@ -67,6 +67,7 @@ export function ConversationSearchBar({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
+        aria-expanded={isOpen}
         onPress={toggle}
         style={local.button}
       >

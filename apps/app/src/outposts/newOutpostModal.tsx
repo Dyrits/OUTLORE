@@ -5,6 +5,7 @@ import { useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { DialogFooter, OutpostDialog } from "../ui/outpostDialog";
 import { RowIcon } from "../ui/rowIcons";
+import { useOpenerFocus } from "../ui/useOpenerFocus";
 import { FolderPicker } from "./folderPicker";
 import { useOutpostModalStyles } from "./outpostModalStyles";
 import { OutpostRecoveryModal } from "./outpostRecoveryModal";
@@ -35,6 +36,8 @@ export function NewOutpostModal({
   const { colors } = useTheme();
   const local = useOutpostModalStyles();
   const host = useActiveHost();
+  // The flow outlives its dialogs, so it gives the focus back when an archived Outpost's recovery ends it.
+  useOpenerFocus();
   const {
     archived,
     cancel,

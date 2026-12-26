@@ -1,10 +1,12 @@
 import { type ReactElement, useContext, useEffect, useId, useState, useSyncExternalStore } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import type { CompanionPickerProps } from "../foundation/companionPickerProps";
 import { effortName, runnerSummaryOf } from "../foundation/formatting";
-import { CompanionDockActions, CompanionTabOf } from "../foundation/shellContext";
+import { statusBarInset } from "../foundation/native/statusBarInset";
+import { CompanionDockActions, CompanionTabOf, useHasSidebar } from "../foundation/shellContext";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
+import { Backdrop } from "../ui/backdrop";
 import { Fold, FoldGroup } from "../ui/fold";
 import { ProviderMark } from "../ui/providerMarks";
 import { accountModelLabelOf } from "./accountModels";
@@ -157,6 +159,7 @@ export function CompanionPicker({
   const isOpen = onOpenTab !== undefined ? isTabOpen : dock === null ? isOverlayOpen : shownFor === id;
   // The model's label is the account's own: an API key account names its models itself.
   const currentLabel = accountModelLabelOf(harnesses, harness, props.accountId, model);
+  const hasSidebar = useHasSidebar();
   const press = onOpenTab ?? (() => (dock === null ? setIsOverlayOpen(!isOverlayOpen) : dock.open(id)));
   const closeOverlay = () => {
     setIsOverlayOpen(false);
@@ -166,7 +169,8 @@ export function CompanionPicker({
     <View style={[styles.menu, trigger === undefined ? styles.menuShrinks : local.triggerFrame]}>
       {trigger === undefined ? (
         <Pressable
-          accessibilityLabel="Companion (model)"
+          // The words on the button come first, so that saying them reaches it.
+          accessibilityLabel={`${currentLabel} ${effortName(props.effort)}, Companion (model)`}
           accessibilityRole="button"
           aria-expanded={isOpen}
           onPress={press}
@@ -184,9 +188,15 @@ export function CompanionPicker({
         trigger({ isOpen, onPress: press })
       )}
       {dock === null && onOpenTab === undefined && (
-        <Modal animationType="none" onRequestClose={closeOverlay} transparent visible={isOverlayOpen}>
-          <Pressable accessibilityLabel="Close the menu" onPress={closeOverlay} style={StyleSheet.absoluteFill} />
-          <View style={local.overlay}>
+        <Modal
+          accessibilityLabel="Companions"
+          animationType="none"
+          onRequestClose={closeOverlay}
+          transparent
+          visible={isOverlayOpen}
+        >
+          <Backdrop label="Close the menu" onPress={closeOverlay} />
+          <View style={[local.overlay, !hasSidebar && local.overlayPhone]}>
             <CompanionPanel {...props} onClose={closeOverlay} />
           </View>
         </Modal>
@@ -211,6 +221,9 @@ const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
     top: 40,
     width: miniWidth,
   },
+  // A phone has no room beside a mini sidebar: the panel takes its whole width, so a model's name is read in full.
+  // Below Android's status bar, which a modal draws under.
+  overlayPhone: { borderLeftWidth: 0, left: 0, top: statusBarInset, width: "auto" },
   presets: { gap: 8 },
   scroll: { flex: 1 },
   stack: { gap: 20 },

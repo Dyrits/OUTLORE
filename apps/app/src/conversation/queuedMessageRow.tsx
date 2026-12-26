@@ -83,6 +83,7 @@ export function QueuedMessageRow({
                   accessibilityLabel={isSteered ? "Unsteer message" : "Steer message"}
                   accessibilityRole="switch"
                   accessibilityState={{ checked: isSteered, disabled: isSaving }}
+                  aria-checked={isSteered}
                   disabled={isSaving}
                   onPress={() => void run(() => (isSteered ? onUnsteer(message.id) : onSteer(message.id)))}
                   style={({ pressed }) => [

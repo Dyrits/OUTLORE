@@ -7,13 +7,14 @@ const menuSteps: Readonly<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 
 
 /**
  * Gives a menu its keys: the first entry takes the focus as the menu opens, and Up and Down then move among the entries,
- * wrapping at the ends. The returned function gives the ref of the entry at an index.
+ * wrapping at the ends. A menu in a modal leaves that first focus to the modal, which must first note where the focus
+ * was to give it back. The returned function gives the ref of the entry at an index.
  */
-export function useMenuKeys() {
+export function useMenuKeys({ takesFocus = true }: { takesFocus?: boolean } = {}) {
   const entries = useRef<Array<Entry | null>>([]);
   useEffect(() => {
     // The keys that opened the menu go on to choose from it.
-    entries.current[0]?.focus();
+    if (takesFocus) entries.current[0]?.focus();
     if (typeof document === "undefined") return;
     const onKey = (event: KeyboardEvent) => {
       const step = Object.hasOwn(menuSteps, event.key) ? menuSteps[event.key] : void 0;
@@ -29,7 +30,7 @@ export function useMenuKeys() {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [takesFocus]);
   return useCallback(
     (index: number) => (entry: Entry | null) => {
       entries.current[index] = entry;

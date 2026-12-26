@@ -1,8 +1,8 @@
 import { Pressable, Text, View } from "react-native";
 import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
+import { useMenuKeys } from "../../ui/useMenuKeys";
 import { useFocusReturn } from "./useFocusReturn";
-import { useMenuKeys } from "./useMenuKeys";
 
 /** One item in a sidebar tree inline menu. */
 export type TreeActionItem = {

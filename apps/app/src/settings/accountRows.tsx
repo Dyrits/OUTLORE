@@ -1,5 +1,5 @@
 import type { AccountId, AccountStatus, HarnessList, HarnessName } from "@outlore/contracts";
-import { type ComponentRef, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { harnessLabels } from "../foundation/formatting";
@@ -10,6 +10,7 @@ import { InlineTerminal } from "../terminal/inlineTerminal";
 import { ActionMenu } from "../ui/actionMenu";
 import { Button } from "../ui/button";
 import { RowIcon } from "../ui/rowIcons";
+import { useFocusAfterMenu } from "../ui/useFocusAfterMenu";
 import { ReplaceKey } from "./keyAccountForm";
 import { useProviderStyles } from "./providerStyles";
 
@@ -60,15 +61,7 @@ export function AccountRow({
   >(null);
   // The new name while renaming; null when not. A harness's own sign-in may be left blank to take the computer's name.
   const [name, setName] = useState<string | null>(null);
-  const nameField = useRef<ComponentRef<typeof TextInput>>(null);
-  const isRenaming = name !== null;
-  // The menu that starts a rename hands focus back to its button as it closes, a moment after the field appears, so the
-  // field takes it after that.
-  useEffect(() => {
-    if (!isRenaming) return;
-    const timer = setTimeout(() => nameField.current?.focus(), 80);
-    return () => clearTimeout(timer);
-  }, [isRenaming]);
+  const nameField = useFocusAfterMenu(name !== null);
   // Whether the field that replaces an API key account's key is open.
   const [isReplacingKey, setReplacingKey] = useState(false);
   // One change to the account at a time: a second press while one is on its way is dropped.

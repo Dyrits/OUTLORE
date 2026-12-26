@@ -1,9 +1,10 @@
 import type { KnownHost } from "@outlore/contracts";
 import { useEffect, useRef, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { messageOf } from "../foundation/client";
 import { type PairingOffer, scannedOfferOf } from "../foundation/pairingOffer";
 import { useTheme } from "../foundation/theme";
+import { Backdrop } from "../ui/backdrop";
 import { Button } from "../ui/button";
 import { DialogFooter } from "../ui/outpostDialog";
 import { RowIcon } from "../ui/rowIcons";
@@ -124,7 +125,13 @@ export function AddHostModal({
   const where = "open Workshop, then Remote access, turn on Allow paired devices, and choose Pair a device.";
   // The scanner fills this same modal: a second one opened while this one is on screen can fail to appear on a phone.
   return (
-    <Modal animationType="fade" onRequestClose={isScanning ? () => setIsScanning(false) : onCancel} transparent visible>
+    <Modal
+      accessibilityLabel="Add a host"
+      animationType="fade"
+      onRequestClose={isScanning ? () => setIsScanning(false) : onCancel}
+      transparent
+      visible
+    >
       {isScanning ? (
         <QrScanner onCancel={() => setIsScanning(false)} onScanned={takeScan} />
       ) : isRequired ? (
@@ -143,7 +150,7 @@ export function AddHostModal({
         </ScrollView>
       ) : (
         <View style={local.backdrop}>
-          <Pressable accessibilityLabel="Cancel" onPress={onCancel} style={StyleSheet.absoluteFill} />
+          <Backdrop label="Cancel" onPress={onCancel} />
           <View style={local.panel}>
             <ScrollView contentContainerStyle={local.content} keyboardShouldPersistTaps="handled">
               <View style={local.heading}>

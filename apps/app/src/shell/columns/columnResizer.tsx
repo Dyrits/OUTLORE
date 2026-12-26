@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { PanResponder, StyleSheet, View } from "react-native";
 import { colResizeCursor as resizeCursor } from "../../ui/pointer";
+import { separatorProps } from "../../ui/separatorProps";
 
 /**
  * The strip on the edge between two shown columns that the owner drags to move room from one to the other (task 08).
@@ -50,6 +51,7 @@ export function ColumnResizer({
     <View
       accessibilityLabel={label}
       {...responder.panHandlers}
+      {...separatorProps}
       style={[local.resizer, { left: left - 4 }, resizeCursor]}
     />
   );

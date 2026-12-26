@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 import { messageOf } from "../foundation/client";
 import type { AppUpdatesBridge } from "../foundation/updateState";
+import { Backdrop } from "../ui/backdrop";
 import type { UpdateFailureNotice } from "./noticeRules";
 import { useUpdateModalStyles } from "./updateModalStyles";
 
@@ -24,9 +25,9 @@ export function UpdateFailureModal({
   const [error, setError] = useState<string | null>(null);
   const act = (request: Promise<unknown>) => void request.catch((reason) => setError(messageOf(reason)));
   return (
-    <Modal animationType="fade" onRequestClose={onClose} transparent visible>
+    <Modal accessibilityLabel="The update failed" animationType="fade" onRequestClose={onClose} transparent visible>
       <View style={local.backdrop}>
-        <Pressable accessibilityLabel="Close" onPress={onClose} style={StyleSheet.absoluteFill} />
+        <Backdrop label="Close" onPress={onClose} />
         <View accessibilityRole="alert" style={local.menu}>
           <Text style={local.title}>The update failed</Text>
           <Text selectable style={local.body}>

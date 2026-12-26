@@ -1,6 +1,7 @@
 import { type ElementRef, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTheme } from "../../foundation/theme";
+import { Backdrop } from "../../ui/backdrop";
 import { SettingsIcon } from "../../ui/settingsIcons";
 import { quickOpenActions } from "./quickOpenActions";
 import { clampQuickOpenIndex, indexOnHoverOf } from "./quickOpenKeys";
@@ -145,13 +146,7 @@ export function QuickOpenModal({
 
   return (
     <View style={[StyleSheet.absoluteFill, local.overlay, isNarrow ? local.overlayNarrow : local.overlayDesktop]}>
-      {!isNarrow && (
-        <Pressable
-          accessibilityLabel="Close Quick open"
-          onPress={onClose}
-          style={[StyleSheet.absoluteFill, local.backdrop]}
-        />
-      )}
+      {!isNarrow && <Backdrop label="Close Quick open" onPress={onClose} style={local.backdrop} />}
       <View
         accessibilityLabel="Quick open"
         aria-modal
@@ -181,9 +176,19 @@ export function QuickOpenModal({
             style={local.input}
             value={query}
           />
-          {isNarrow && (
+          {isNarrow ? (
             <Pressable accessibilityRole="button" onPress={onClose} style={local.cancelButton}>
               <Text style={local.cancelText}>Close</Text>
+            </Pressable>
+          ) : (
+            // The backdrop is hidden from screen readers, so the window keeps a named button of its own.
+            <Pressable
+              accessibilityLabel="Close Quick open (Esc)"
+              accessibilityRole="button"
+              onPress={onClose}
+              style={local.escapeButton}
+            >
+              <Text style={local.escapeText}>Esc</Text>
             </Pressable>
           )}
         </View>

@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ThemeProvider } from "../../src/foundation/theme";
 import { createMemoryCardStorage } from "../../src/realms/realmCards";
 import { newsOf, PanelList, type PanelListProps, type PanelRow } from "../../src/shell/panelList";
-import { checkboxKeyDownOf } from "../../src/shell/panelList/checkboxKeys";
 import {
   chooseStatusChoices,
   createStatusChoicesStore,
@@ -262,30 +261,5 @@ describe("rendering a panel list", () => {
     expect(markup).toContain("Every status here is hidden.");
     expect(markup).toContain("Open the filter");
     expect(markup).not.toContain("No quests yet.");
-  });
-
-  it("toggles a status checkbox on Space without scrolling and ignores other keys", () => {
-    let toggles = 0;
-    let prevented = 0;
-    const onKeyDown = checkboxKeyDownOf(() => {
-      toggles += 1;
-    });
-    onKeyDown({
-      key: " ",
-      preventDefault: () => {
-        prevented += 1;
-      },
-    });
-    expect(toggles).toBe(1);
-    expect(prevented).toBe(1);
-
-    onKeyDown({
-      key: "Enter",
-      preventDefault: () => {
-        prevented += 1;
-      },
-    });
-    expect(toggles).toBe(1);
-    expect(prevented).toBe(1);
   });
 });

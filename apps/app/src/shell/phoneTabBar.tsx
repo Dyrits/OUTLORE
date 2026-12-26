@@ -32,33 +32,35 @@ export function PhoneTabBar({
   const { data } = useServiceQuery(client, { _tag: "ReadInbox", realmId: activeRealmId });
   const waiting = data?.rows.length ?? 0;
   return (
-    <View accessibilityLabel="Tabs" accessibilityRole="tablist" style={local.bar}>
-      {phoneTabs.map(({ id, label, place }) => {
-        const isLit = tab === id;
-        const count = id === "inbox" ? waiting : 0;
-        const color = isLit ? colors.accentText : colors.textMuted;
-        return (
-          <Pressable
-            accessibilityLabel={id === "inbox" ? inboxTabLabelOf(waiting) : label}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: isLit }}
-            aria-selected={isLit}
-            key={id}
-            onPress={() => onSelect(place)}
-            style={({ pressed }) => [local.tab, pressed && local.pressed]}
-          >
-            <PhoneIcon color={color} name={icons[id]} size={21} />
-            <Text numberOfLines={1} style={[local.label, { color }, isLit && local.labelLit]}>
-              {label}
-            </Text>
-            {count > 0 && (
-              <View style={local.badge}>
-                <Text style={local.badgeText}>{count}</Text>
-              </View>
-            )}
-          </Pressable>
-        );
-      })}
+    <View role="navigation">
+      <View accessibilityLabel="Tabs" accessibilityRole="tablist" style={local.bar}>
+        {phoneTabs.map(({ id, label, place }) => {
+          const isLit = tab === id;
+          const count = id === "inbox" ? waiting : 0;
+          const color = isLit ? colors.accentText : colors.textMuted;
+          return (
+            <Pressable
+              accessibilityLabel={id === "inbox" ? inboxTabLabelOf(waiting) : label}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isLit }}
+              aria-selected={isLit}
+              key={id}
+              onPress={() => onSelect(place)}
+              style={({ pressed }) => [local.tab, pressed && local.pressed]}
+            >
+              <PhoneIcon color={color} name={icons[id]} size={21} />
+              <Text numberOfLines={1} style={[local.label, { color }, isLit && local.labelLit]}>
+                {label}
+              </Text>
+              {count > 0 && (
+                <View style={local.badge}>
+                  <Text style={local.badgeText}>{count}</Text>
+                </View>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }

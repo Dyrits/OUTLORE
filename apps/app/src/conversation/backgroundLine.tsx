@@ -86,6 +86,7 @@ export function BackgroundLine({ tasks }: { tasks: ReadonlyArray<BackgroundTaskV
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
+        aria-expanded={isOpen}
         onPress={() => setIsOpen((current) => !current)}
         style={styles.header}
       >
@@ -101,6 +102,7 @@ export function BackgroundLine({ tasks }: { tasks: ReadonlyArray<BackgroundTaskV
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ expanded: isExpanded }}
+                aria-expanded={isExpanded}
                 key={task.id}
                 onPress={() => setSelectedId((current) => (current === task.id ? null : task.id))}
                 style={styles.row}

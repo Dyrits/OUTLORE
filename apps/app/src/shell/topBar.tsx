@@ -66,7 +66,10 @@ export const TopBar = memo(function TopBar({
   return (
     // As the macOS title bar the bar drags the window, and leaves room for the traffic lights at its start.
     // In the Islands layout, the wide window's bar lies on the canvas above the islands.
-    <View style={[local.topBar, frame.topBar, hasOwnTitleBar && local.topBarTitle, hasOwnTitleBar && dragRegion]}>
+    <View
+      role="banner"
+      style={[local.topBar, frame.topBar, hasOwnTitleBar && local.topBarTitle, hasOwnTitleBar && dragRegion]}
+    >
       {sidebar?.side === "left" && sidebarButton}
       <View style={local.spacer} />
       <View style={noDragRegion}>
@@ -111,7 +114,10 @@ export function NarrowTopBar({
 }) {
   const local = useTopBarStyles();
   return (
-    <View style={[local.topBar, local.narrowBar, hasOwnTitleBar && local.topBarTitle, hasOwnTitleBar && dragRegion]}>
+    <View
+      role="banner"
+      style={[local.topBar, local.narrowBar, hasOwnTitleBar && local.topBarTitle, hasOwnTitleBar && dragRegion]}
+    >
       <View style={noDragRegion}>
         <TopBarBackButton onPress={onBack} />
       </View>
@@ -173,7 +179,10 @@ export function QuestColumn({
     );
   return (
     <View style={local.questColumnNarrow}>
-      <View style={[local.topBar, local.narrowBar, hasOwnTitleBar && local.topBarTitle, hasOwnTitleBar && dragRegion]}>
+      <View
+        role="banner"
+        style={[local.topBar, local.narrowBar, hasOwnTitleBar && local.topBarTitle, hasOwnTitleBar && dragRegion]}
+      >
         {onClose !== null && (
           <View style={noDragRegion}>
             <TopBarBackButton label="Hide quest panel" onPress={onClose} />

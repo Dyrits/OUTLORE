@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { forceUpdateQuestionOf, hostUpdateQuestion, hostUpdateTextOf } from "../foundation/hostUpdate";
 import { fontSizes, makeThemedStyles, outlineOf } from "../foundation/theme";
 import { useHostUpdate } from "../foundation/useHostUpdate";
+import { Backdrop } from "../ui/backdrop";
 
 /**
  * What a device offers when the host runs an older release (app-updates, Updating a host from a paired device):
@@ -50,13 +51,15 @@ export function HostUpdateOffer({
         </Pressable>
       )}
       {isForcing && (
-        <Modal animationType="fade" onRequestClose={() => setIsForcing(false)} transparent visible>
+        <Modal
+          accessibilityLabel="Force the update?"
+          animationType="fade"
+          onRequestClose={() => setIsForcing(false)}
+          transparent
+          visible
+        >
           <View style={local.backdrop}>
-            <Pressable
-              accessibilityLabel="Cancel"
-              onPress={() => setIsForcing(false)}
-              style={StyleSheet.absoluteFill}
-            />
+            <Backdrop label="Cancel" onPress={() => setIsForcing(false)} />
             <View accessibilityRole="alert" style={local.menu}>
               <Text style={local.title}>Force the update?</Text>
               <Text style={local.body}>{forceUpdateQuestionOf(runningCount)}</Text>
@@ -80,9 +83,15 @@ export function HostUpdateOffer({
         </Modal>
       )}
       {isAsking && (
-        <Modal animationType="fade" onRequestClose={() => setIsAsking(false)} transparent visible>
+        <Modal
+          accessibilityLabel="Update the host?"
+          animationType="fade"
+          onRequestClose={() => setIsAsking(false)}
+          transparent
+          visible
+        >
           <View style={local.backdrop}>
-            <Pressable accessibilityLabel="Later" onPress={() => setIsAsking(false)} style={StyleSheet.absoluteFill} />
+            <Backdrop label="Later" onPress={() => setIsAsking(false)} />
             <View accessibilityRole="alert" style={local.menu}>
               <Text style={local.title}>Update the host?</Text>
               <Text style={local.body}>{hostUpdateQuestion}</Text>
