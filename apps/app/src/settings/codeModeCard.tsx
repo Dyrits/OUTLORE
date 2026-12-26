@@ -7,7 +7,7 @@ import { codeModeExplanation, codeModeLabel, codeModeStateOf, experimentalLabel 
 import { SettingsCard } from "./settingsParts";
 
 /**
- * The Borderlands tab's global Code Mode switch. It reads and writes `shouldUseCodeMode` like every other
+ * The global Code Mode switch. It reads and writes `shouldUseCodeMode` like every other
  * setting, so a change made on another device shows here too.
  */
 export function CodeModeCard({ onSave, settings }: { onSave: (change: SettingsChange) => void; settings: Settings }) {

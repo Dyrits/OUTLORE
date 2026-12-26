@@ -13,7 +13,7 @@ import { ConnectorSecrets } from "./connectorSecrets";
 import { SettingsCard } from "./settingsParts";
 
 /**
- * One connector's own panel in the Charter: where it stands, how it connects, where it is on, its apps and tools,
+ * One connector's own page in the Charter: where it stands, how it connects, where it is on, its apps and tools,
  * and its removal. A connector that is not installed shows only what it is and how to install it.
  */
 export function ConnectorPanel({
@@ -98,7 +98,7 @@ export function ConnectorPanel({
               value={card.isEnabled}
             />
             <Text style={styles.muted}>
-              Quests and errands can still turn it off for themselves; see the Borderlands tab.
+              Quests and errands can still turn it off for themselves; see Borderlands on the Connectors page.
             </Text>
           </PanelBlock>
           {card.apps.length > 0 && (

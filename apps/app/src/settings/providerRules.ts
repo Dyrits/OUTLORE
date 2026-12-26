@@ -14,6 +14,18 @@ export const canAddAccount = (harness: Pick<HarnessInfo, "supportsAddedAccounts"
 export const versionOf = (harness: Pick<HarnessInfo, "version">) =>
   harness.version?.match(/\bv?\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?/)?.[0] ?? harness.version;
 
+/** What a harness's head says under its name: that it is ready, its version and any update on offer, or what is under way. */
+export const harnessLineOf = (
+  harness: Pick<HarnessInfo, "problem" | "update" | "version">,
+  isUpdating: boolean,
+): string => {
+  if (isUpdating) return harness.problem === null ? "Updating…" : "Installing…";
+  if (harness.problem !== null) return "Not ready";
+  const version = versionOf(harness);
+  const ready = version === null ? "Installed and ready" : `Installed and ready, version ${version}`;
+  return harness.update === null ? ready : `${ready}. Update available: ${harness.update}`;
+};
+
 /** The providers an API key account can be added for on a harness, in the order the owner reads them. */
 export const keyProvidersOf = (harness: HarnessName): ReadonlyArray<KeyProviderName> =>
   keyProviderNames.filter((name) => keyProviders[name].harness === harness);

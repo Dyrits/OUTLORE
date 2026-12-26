@@ -1,6 +1,6 @@
 import type { AccountId, AccountStatus, HarnessList, HarnessName } from "@outlore/contracts";
-import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { type ComponentRef, useEffect, useRef, useState } from "react";
+import { Text, TextInput, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { harnessLabels } from "../foundation/formatting";
 import { useStyles } from "../foundation/styles";
@@ -8,6 +8,7 @@ import { useTheme } from "../foundation/theme";
 import { useOwnerAction } from "../foundation/useOwnerAction";
 import { InlineTerminal } from "../terminal/inlineTerminal";
 import { ActionMenu } from "../ui/actionMenu";
+import { Button } from "../ui/button";
 import { RowIcon } from "../ui/rowIcons";
 import { ReplaceKey } from "./keyAccountForm";
 import { useProviderStyles } from "./providerStyles";
@@ -19,12 +20,16 @@ const signInLabels = {
   Unknown: "Sign-in unknown",
 } as const satisfies Record<AccountStatus["signIn"], string>;
 
-/** A small pill: a dot and a word, green when the thing is fine and quiet otherwise. */
-export function StatusPill({ isGood, label }: { isGood: boolean; label: string }) {
+/** A small pill: a mark and a word, green with a tick when the thing is fine and quiet with a dot otherwise. */
+function StatusPill({ isGood, label }: { isGood: boolean; label: string }) {
   const providerStyles = useProviderStyles();
   return (
     <View style={[providerStyles.pill, isGood && providerStyles.pillGood]}>
-      <View style={[providerStyles.pillDot, isGood && providerStyles.pillDotGood]} />
+      {isGood ? (
+        <Text style={[providerStyles.pillText, providerStyles.pillTextGood]}>✓</Text>
+      ) : (
+        <View style={providerStyles.pillDot} />
+      )}
       <Text style={[providerStyles.pillText, isGood && providerStyles.pillTextGood]}>{label}</Text>
     </View>
   );
@@ -55,6 +60,15 @@ export function AccountRow({
   >(null);
   // The new name while renaming; null when not. A harness's own sign-in may be left blank to take the computer's name.
   const [name, setName] = useState<string | null>(null);
+  const nameField = useRef<ComponentRef<typeof TextInput>>(null);
+  const isRenaming = name !== null;
+  // The menu that starts a rename hands focus back to its button as it closes, a moment after the field appears, so the
+  // field takes it after that.
+  useEffect(() => {
+    if (!isRenaming) return;
+    const timer = setTimeout(() => nameField.current?.focus(), 80);
+    return () => clearTimeout(timer);
+  }, [isRenaming]);
   // Whether the field that replaces an API key account's key is open.
   const [isReplacingKey, setReplacingKey] = useState(false);
   // One change to the account at a time: a second press while one is on its way is dropped.
@@ -113,6 +127,7 @@ export function AccountRow({
     );
   const accountId = account.id;
   const actions = [
+    { label: "Rename", onPress: () => setName(account.label) },
     // An API key account has no sign-in to run: its key is what it takes.
     account.keyProvider === undefined
       ? { label: account.signIn === "SignedIn" ? "Sign in again" : "Sign in", onPress: signIn }
@@ -122,55 +137,52 @@ export function AccountRow({
   return (
     <View style={providerStyles.accountBlock}>
       <View style={providerStyles.account}>
-        <RowIcon name="account" tint={colors.textMuted} />
-        <View style={providerStyles.accountName}>
+        <View style={providerStyles.accountIcon}>
+          <RowIcon name="account" tint={colors.textMuted} />
+        </View>
+        <View style={providerStyles.accountWords}>
           {name === null ? (
-            <Text numberOfLines={1} style={providerStyles.accountNameText}>
+            <Text numberOfLines={1} style={providerStyles.accountName}>
               {account.label}
             </Text>
           ) : (
             <TextInput
               accessibilityLabel={`Name of the ${harnessLabels[harness]} account ${account.label}`}
-              autoFocus
               maxLength={80}
               onChangeText={setName}
               onSubmitEditing={() => rename(name)}
               placeholder={accountId === null ? "Blank takes the computer's name" : "Name of the account"}
+              ref={nameField}
               style={[styles.input, providerStyles.renameInput]}
               value={name}
             />
           )}
+          <Text style={providerStyles.line}>
+            {signingIn?._tag === "Browser"
+              ? "Finish signing in in your browser."
+              : signingIn?._tag === "Terminal"
+                ? "Finish signing in below."
+                : (account.detail ?? (accountId === null ? "This computer's sign-in" : "Added account"))}
+          </Text>
         </View>
-        <Text style={[styles.muted, providerStyles.accountDetail]}>
-          {signingIn?._tag === "Browser"
-            ? "Finish signing in in your browser."
-            : signingIn?._tag === "Terminal"
-              ? "Finish signing in below."
-              : (account.detail ?? signInLabels[account.signIn])}
-        </Text>
-        <StatusPill isGood={account.signIn === "SignedIn"} label={signInLabels[account.signIn]} />
-        {name === null ? (
-          <Pressable accessibilityRole="button" onPress={() => setName(account.label)}>
-            <Text style={styles.link}>Rename</Text>
-          </Pressable>
-        ) : (
-          <>
-            <Pressable
-              accessibilityRole="button"
-              disabled={name.trim() === account.label || (accountId !== null && name.trim() === "")}
-              onPress={() => rename(name)}
-            >
-              <Text style={styles.link}>Save</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => setName(null)}>
-              <Text style={styles.link}>Cancel</Text>
-            </Pressable>
-          </>
-        )}
-        <ActionMenu
-          accessibilityLabel={`More for ${harnessLabels[harness]} account ${account.label}`}
-          actions={actions}
-        />
+        <View style={providerStyles.actions}>
+          {name === null ? (
+            <StatusPill isGood={account.signIn === "SignedIn"} label={signInLabels[account.signIn]} />
+          ) : (
+            <>
+              <Button
+                isDisabled={name.trim() === account.label || (accountId !== null && name.trim() === "")}
+                label="Save"
+                onPress={() => rename(name)}
+              />
+              <Button isPrimary={false} label="Cancel" onPress={() => setName(null)} />
+            </>
+          )}
+          <ActionMenu
+            accessibilityLabel={`More for ${harnessLabels[harness]} account ${account.label}`}
+            actions={actions}
+          />
+        </View>
       </View>
       {isReplacingKey && accountId !== null && (
         <ReplaceKey

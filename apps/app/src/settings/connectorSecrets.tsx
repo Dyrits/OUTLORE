@@ -9,7 +9,7 @@ import { SecretField } from "./secretField";
 
 /**
  * The secrets a connector needs, entered in its own panel: one field per kind (Composio's API key). The Vault keeps
- * them; when it refuses to store one now, the panel says why and leads to the Vault tab, where its protection is checked.
+ * them; when it refuses to store one now, the panel says why and leads to The Vault's page, where its protection is checked.
  */
 export function ConnectorSecrets({
   card,
