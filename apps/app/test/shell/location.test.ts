@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialLocation, navigate, panelScopeOf } from "../../src/shell/location";
+import { initialLocation, keptOriginOf, navigate, panelScopeOf, type QuestOrigin } from "../../src/shell/location";
 import { windowViewOf } from "../../src/shell/windowView";
 
 // Identifiers normally arrive branded from the service.
@@ -65,6 +65,13 @@ describe("navigating the window", () => {
     expect(back.openMission).toBeNull();
     expect(back.openThread).toBeNull();
     expect(back.place).toBe("Inbox");
+  });
+
+  it("sends a quest reached from a row's quest back to the Inbox too, and keeps any other origin", () => {
+    const origins: ReadonlyArray<QuestOrigin | null> = ["archive", "channel", "chronicle", "inbox", "quests", null];
+    expect(origins.map(keptOriginOf)).toEqual(["archive", "channel", "inbox", "inbox", "quests", undefined]);
+    const opened = navigate(initialLocation(null), { id: quest, origin: "inbox", type: "quest" });
+    expect(navigate(opened, { type: "backFromQuest" }).place).toBe("Inbox");
   });
 
   it("returns an errand the Chronicle opened itself to the Inbox", () => {

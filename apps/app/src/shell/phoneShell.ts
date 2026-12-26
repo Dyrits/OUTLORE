@@ -59,7 +59,7 @@ const coversUpOf = (location: Location, isDetailsOpen: boolean) =>
 
 /** The tab an open quest lights: the one it was opened from. */
 const questTabOf = (location: Location): PhoneTab => {
-  if (location.questReturn === "chronicle") return "inbox";
+  if (location.questReturn === "chronicle" || location.questReturn === "inbox") return "inbox";
   if (location.questReturn === "archive") return "more";
   return location.questReturn === "channel" ? "outposts" : "quests";
 };

@@ -1,6 +1,6 @@
 import { RitualId, WorkspaceId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
-import { outpostRowsOf, questGroupsOf, questStatusOf } from "../../src/shell/phoneListRules";
+import { outpostLabelOf, outpostRowsOf, questGroupsOf, questStatusOf } from "../../src/shell/phoneListRules";
 import { missionSummaryOf } from "../fixtures/missionSummary";
 
 const forge = { id: WorkspaceId.make("forge"), name: "Forge" };
@@ -41,6 +41,14 @@ describe("listing the phone's Outposts", () => {
 
   it("marks a row for what needs the owner and for what runs", () => {
     expect(rows.map((row) => row.marks)).toEqual([[], ["Attention", "Underway"], ["Attention"]]);
+  });
+
+  it("says aloud that something runs, which the row shows by a mark alone", () => {
+    expect(rows.map(outpostLabelOf)).toEqual([
+      "Atlas. Pinned, 1 quest",
+      "Forge. 2 quests, 1 needs you, underway",
+      "Borderlands. 1 quest, 1 needs you",
+    ]);
   });
 });
 

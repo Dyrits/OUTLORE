@@ -10,7 +10,7 @@ import { RitualFormScreen } from "../rituals/ritualFormScreen";
 import { SettingsScreen } from "../settings/settings";
 import { initialSettingsSection, type SettingsSectionId } from "../settings/settingsSections";
 import { UsageScreen } from "../usage";
-import { ArchiveScreen } from "./archivePage";
+import { type ArchiveMemory, ArchiveScreen } from "./archivePage";
 import type { ChannelTabMemory } from "./channelPane";
 import { ChronicleActivity } from "./chronicleActivity";
 import { ColumnHost } from "./columns";
@@ -109,6 +109,7 @@ function AppScreenContent({
   const channelTab: ChannelTabMemory = useRef(null);
   // Likewise the tab a quest's pane showed: the next quest opens on it, so Errands can be browsed quest by quest.
   const questTab: QuestTabMemory = useRef(null);
+  const archiveMemory: ArchiveMemory = useRef({ search: "", tab: "Archived" });
   // A narrow window has no sidebar and shows a quest as one conversation at a time; a wide one shows the columns.
   const isWide = useHasSidebar();
   // The channel the wide window's Home stands on: the last Outpost this device showed, else the Borderlands (task 09).
@@ -149,7 +150,13 @@ function AppScreenContent({
   // On a phone the Inbox is the first tab, and stands where the Chronicle and Home are asked for.
   const inbox = isWide ? <InboxPage client={client} {...inboxOpeners} /> : phoneTabs.inbox;
   const screens = {
-    Archived: <ArchiveScreen client={client} onOpen={(missionId) => navigation.openMission(missionId, "archive")} />,
+    Archived: (
+      <ArchiveScreen
+        client={client}
+        memory={archiveMemory}
+        onOpen={(missionId) => navigation.openMission(missionId, "archive")}
+      />
+    ),
     Channel: home,
     Chronicle: isWide ? chronicle : inbox,
     // The phone's first screen is its Inbox tab; the wide window's Home is the columns (task 09).
