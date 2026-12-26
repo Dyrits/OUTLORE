@@ -1,5 +1,5 @@
 import type { HarnessInfo, HarnessList } from "@outlore/contracts";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { harnessLabels } from "../foundation/formatting";
@@ -11,6 +11,7 @@ import { AddAccount } from "./addAccount";
 import { AddKeyAccount } from "./keyAccountForm";
 import { canAddAccount, harnessLineOf, keyProvidersOf } from "./providerRules";
 import { useProviderStyles } from "./providerStyles";
+import { useFootForm } from "./useFootForm";
 
 /** A harness's logo, name and the line under it, with what can be done to it at the right end. */
 function HarnessHead({ actions, harness, line }: { actions: ReactNode; harness: HarnessInfo; line: string | null }) {
@@ -66,11 +67,18 @@ export function HarnessCard({
   onUpdate: () => void;
 }) {
   const providerStyles = useProviderStyles();
-  // Which new account is being entered at the card's foot, if any.
-  const [adding, setAdding] = useState<"account" | "key" | null>(null);
+  const { closerOf, form, isSending, open, send } = useFootForm();
   const isReady = harness.problem === null;
-  const close = () => setAdding(null);
-  const form = { client, harness: harness.name, onChanged, onClose: close, onError };
+  const formProps = form && {
+    client,
+    harness: harness.name,
+    isBusy: isSending,
+    key: form.turn,
+    onChanged,
+    onClose: closerOf(form.turn),
+    onError,
+    onSend: send,
+  };
   return (
     <View style={providerStyles.card}>
       <HarnessHead
@@ -80,10 +88,10 @@ export function HarnessCard({
               <Button isDisabled={isBusy} label={isReady ? "Update" : "Install"} onPress={onUpdate} />
             )}
             {isReady && canAddAccount(harness) && (
-              <Button isPrimary={false} label="+ Add account" onPress={() => setAdding("account")} />
+              <Button isPrimary={false} label="+ Add account" onPress={() => open("account")} />
             )}
             {isReady && keyProvidersOf(harness.name).length > 0 && (
-              <Button isPrimary={false} label="+ Add API key account" onPress={() => setAdding("key")} />
+              <Button isPrimary={false} label="+ Add API key account" onPress={() => open("key")} />
             )}
           </>
         }
@@ -106,8 +114,8 @@ export function HarnessCard({
             />
           ))}
           {!canAddAccount(harness) && <Text style={providerStyles.note}>Uses this computer's sign-in only.</Text>}
-          {adding === "account" && <AddAccount {...form} />}
-          {adding === "key" && <AddKeyAccount {...form} />}
+          {form?.kind === "account" && formProps && <AddAccount {...formProps} />}
+          {form?.kind === "key" && formProps && <AddKeyAccount {...formProps} />}
         </>
       )}
     </View>
