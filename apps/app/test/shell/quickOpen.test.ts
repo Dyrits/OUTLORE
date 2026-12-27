@@ -345,7 +345,7 @@ describe("rendering QuickOpenModal", () => {
     expect(markup).toContain("Actions");
     expect(markup).toContain("New quest in an Outpost");
     expect(markup).toContain("Open the Workshop");
-    expect(markup).toContain("Enter to open");
+    expect(markup).toContain("↵");
     expect(markup).not.toContain("split");
     // A plain test window is neither the desktop app nor a Mac, so the hints read Control chords.
     for (const action of quickOpenActions) {

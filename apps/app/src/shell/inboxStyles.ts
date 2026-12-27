@@ -36,15 +36,7 @@ export const useInboxStyles = makeThemedStyles((colors, { fonts, outlineWidth, r
       paddingHorizontal: 16,
       paddingVertical: 12,
     },
-    header: {
-      alignItems: "baseline",
-      borderBottomColor: colors.border,
-      borderBottomWidth: 1,
-      flexDirection: "row",
-      gap: 12,
-      justifyContent: "space-between",
-      paddingBottom: 14,
-    },
+    header: { alignItems: "center", flexDirection: "row", gap: 12, justifyContent: "space-between" },
     heading: {
       color: colors.text,
       fontFamily: fonts.sans,
@@ -52,6 +44,7 @@ export const useInboxStyles = makeThemedStyles((colors, { fonts, outlineWidth, r
       fontWeight: "600",
       lineHeight: 28,
     },
+    listContent: { flexGrow: 1, paddingHorizontal: 12, paddingVertical: 20 },
     listPane: { borderRightColor: colors.border, borderRightWidth: 1, flexShrink: 0, width: 380 },
     mailbox: { backgroundColor: colors.page, flex: 1, flexDirection: "row" },
     page: { backgroundColor: colors.page, flex: 1 },
@@ -66,9 +59,12 @@ export const useInboxStyles = makeThemedStyles((colors, { fonts, outlineWidth, r
       borderRadius: radii.lg,
       overflow: "hidden",
     },
-    sectionCount: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "500" },
-    sectionHeader: { alignItems: "baseline", flexDirection: "row", gap: 8, paddingHorizontal: 2 },
-    sectionTitle: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "600" },
-    summary: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
+    sectionTitle: {
+      color: colors.textSecondary,
+      fontFamily: fonts.sans,
+      fontSize: fontSizes.sm,
+      fontWeight: "600",
+      paddingHorizontal: 2,
+    },
   };
 });

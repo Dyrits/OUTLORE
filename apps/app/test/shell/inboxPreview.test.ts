@@ -39,7 +39,7 @@ const previewOf = (client: ServiceClient, row: InboxRow) =>
   );
 
 describe("previewing an Inbox row's conversation", () => {
-  it("draws a quest's own conversation with the Open button of its header", async () => {
+  it("draws a quest's own conversation with the Open quest button of its header", async () => {
     const { client } = await connectHost();
     await prime(client, [
       { _tag: "ReadMission", missionId: MissionId.make("calm"), threadId: null },
@@ -48,7 +48,7 @@ describe("previewing an Inbox row's conversation", () => {
     ]);
     const markup = previewOf(client, rowOf({}));
     expect(markup).toContain("Quest calm");
-    expect(markup).toContain(">Open<");
+    expect(markup).toContain(">Open quest<");
     client.close();
   });
 
@@ -67,7 +67,7 @@ describe("previewing an Inbox row's conversation", () => {
       rowOf({ targetKind: "Errand", threadId: ThreadId.make("errand-one"), title: "Errand one" }),
     );
     expect(markup).toContain("Errand one");
-    expect(markup).toContain(">Open<");
+    expect(markup).toContain(">Open errand<");
     client.close();
   });
 });

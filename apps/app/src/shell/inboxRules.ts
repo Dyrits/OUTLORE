@@ -1,6 +1,5 @@
 import type { InboxRow, InboxRowKind, MissionId, ThreadId, WorkspaceId } from "@outlore/contracts";
 import type { ChronicleTarget } from "../conversation/chronicleTarget";
-import { countedOf } from "../foundation/countLabels";
 import type { OutpostListing } from "./questTree";
 
 const staticLabels = {
@@ -66,8 +65,24 @@ export const inboxOutpostNameOf = (
   outpostsById: ReadonlyMap<WorkspaceId, { readonly name: string }>,
 ): string => (row.outpostId === null ? "Borderlands" : (outpostsById.get(row.outpostId)?.name ?? "Outpost"));
 
-/** What the phone's Inbox shows: everything, only what needs the owner, or only the unread messages. */
+/** What the Inbox shows: everything, only what needs the owner, or only the unread messages. */
 export type InboxFilter = "all" | "needs" | "unread";
+
+/** The Inbox's filters, in the order they are offered. */
+export const inboxFilters: ReadonlyArray<InboxFilter> = ["all", "needs", "unread"];
+
+/** Each filter's name. */
+export const inboxFilterLabels = { all: "All", needs: "Needs you", unread: "Unread" } as const satisfies Record<
+  InboxFilter,
+  string
+>;
+
+/** What a filter that leaves no row says. */
+export const emptyInboxLines = {
+  all: "Nothing needs you.",
+  needs: "Nothing needs you.",
+  unread: "Nothing is unread.",
+} as const satisfies Record<InboxFilter, string>;
 
 /** The sections a filter leaves. */
 export const inboxSectionsShownOf = <Row extends Pick<InboxRow, "kind">>(
@@ -121,17 +136,6 @@ export const inboxSubtitleOf = (row: Pick<InboxRow, "targetKind">, outpostName: 
     Quest: outpostName,
   } satisfies Record<InboxRow["targetKind"], string>;
   return subtitles[row.targetKind];
-};
-
-const summaryOfSection = {
-  attention: (count: number) => `${count} ${count === 1 ? "needs" : "need"} you`,
-  unread: (count: number) => countedOf(count, "unread conversation"),
-} satisfies Record<InboxSection<InboxRow>["kind"], (count: number) => string>;
-
-/** Summarizes the Inbox in plain words for its header, or null when nothing is in it. */
-export const inboxSummaryOf = (rows: ReadonlyArray<Pick<InboxRow, "kind">>): string | null => {
-  const parts = inboxSectionsOf(rows).map((section) => summaryOfSection[section.kind](section.rows.length));
-  return parts.length === 0 ? null : parts.join(", ");
 };
 
 /**

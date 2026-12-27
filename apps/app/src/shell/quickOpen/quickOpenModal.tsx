@@ -1,12 +1,14 @@
 import { type ElementRef, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTheme } from "../../foundation/theme";
+import { SettingsIcon } from "../../ui/settingsIcons";
 import { quickOpenActions } from "./quickOpenActions";
 import { clampQuickOpenIndex, indexOnHoverOf } from "./quickOpenKeys";
 import { QuickOpenRow } from "./quickOpenRow";
 import {
   emptyResultsTextOf,
   groupQuickOpenEntries,
+  keptIndexOf,
   type QuickOpenEntry,
   type QuickOpenErrandItem,
   type QuickOpenInput,
@@ -83,6 +85,20 @@ export function QuickOpenModal({
   const indexById = useMemo(() => new Map(entries.map((entry, index) => [entry.id, index] as const)), [entries]);
   const boundedIndex = clampQuickOpenIndex(activeIndex, entries.length);
 
+  // A quest that starts needing the owner while the field is empty must not slide the highlight to another row.
+  // Empty as the ranker reads it: blanks ask for nothing.
+  const isUnasked = query.trim() === "" && !isChoosingOutpost;
+  const shownRef = useRef({ entries, isUnasked });
+  if (shownRef.current.entries !== entries) {
+    if (isUnasked && shownRef.current.isUnasked) {
+      // The highlighted row is read within the list it was drawn in, which may have been the longer one.
+      const highlighted = clampQuickOpenIndex(activeIndex, shownRef.current.entries.length);
+      const kept = clampQuickOpenIndex(keptIndexOf(shownRef.current.entries, entries, highlighted), entries.length);
+      if (kept !== boundedIndex) setActiveIndex(kept);
+    }
+    shownRef.current = { entries, isUnasked };
+  }
+
   // The window's own query goes with it, and so does the one the parent mirrors, or reopening searches the stale text.
   useEffect(() => {
     if (!isVisible) {
@@ -144,6 +160,7 @@ export function QuickOpenModal({
         style={[local.panel, isNarrow ? local.panelNarrow : local.panelDesktop]}
       >
         <View style={local.searchBar}>
+          <SettingsIcon name="search" size={16} tint={colors.textMuted} />
           <TextInput
             accessibilityLabel="Search quests, errands, Outposts, Realms, and actions"
             onChangeText={(nextQuery) => {
@@ -155,7 +172,9 @@ export function QuickOpenModal({
             placeholder={
               isChoosingOutpost
                 ? "Choose the Outpost for the new quest…"
-                : "Search quests, errands, Outposts, Realms, or actions…"
+                : isNarrow
+                  ? "Search quests or actions"
+                  : "Search quests, errands, Outposts, Realms or actions"
             }
             placeholderTextColor={colors.placeholder}
             ref={searchInput}
@@ -173,47 +192,46 @@ export function QuickOpenModal({
             {failure}
           </Text>
         )}
-        <ScrollView keyboardShouldPersistTaps="handled" style={local.list}>
-          <View ref={results}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={isNarrow ? local.listNarrow : local.listDesktop}>
+          {/* One list under one parent: a quest that changes section keeps its row, and the focus the row holds. */}
+          <View ref={results} style={local.results}>
             {groups.length === 0 ? (
               <Text style={local.empty}>{emptyResultsTextOf(input)}</Text>
             ) : (
-              groups.map((group) => (
-                <View key={group.section} style={local.section}>
-                  <Text style={local.sectionLabel}>{group.label}</Text>
-                  {group.entries.map((entry) => {
-                    const rowIndex = indexById.get(entry.id) ?? 0;
-                    const isActive = rowIndex === boundedIndex;
-                    return (
-                      <QuickOpenRow
-                        entry={entry}
-                        isActive={isActive}
-                        key={entry.id}
-                        onActiveInstance={(instance) => {
-                          activeRow.current = instance;
-                        }}
-                        onFocus={() => setActiveIndex(rowIndex)}
-                        onHoverIn={() => {
-                          const focused = typeof document === "undefined" ? null : document.activeElement;
-                          setActiveIndex((current) =>
-                            indexOnHoverOf({ current, focused, hovered: rowIndex, list: results.current }),
-                          );
-                        }}
-                        onPress={() => onSelect(entry)}
-                        platform={platform}
-                      />
-                    );
-                  })}
-                </View>
-              ))
+              groups.flatMap((group, groupIndex) => [
+                <Text
+                  key={`section:${group.section}`}
+                  style={[local.sectionLabel, groupIndex > 0 && local.nextSection]}
+                >
+                  {group.label}
+                </Text>,
+                ...group.entries.map((entry) => {
+                  const rowIndex = indexById.get(entry.id) ?? 0;
+                  return (
+                    <QuickOpenRow
+                      entry={entry}
+                      isActive={rowIndex === boundedIndex}
+                      isKeyed={!isNarrow}
+                      key={entry.id}
+                      onActiveInstance={(instance) => {
+                        activeRow.current = instance;
+                      }}
+                      onFocus={() => setActiveIndex(rowIndex)}
+                      onHoverIn={() => {
+                        const focused = typeof document === "undefined" ? null : document.activeElement;
+                        setActiveIndex((current) =>
+                          indexOnHoverOf({ current, focused, hovered: rowIndex, list: results.current }),
+                        );
+                      }}
+                      onPress={() => onSelect(entry)}
+                      platform={platform}
+                    />
+                  );
+                }),
+              ])
             )}
           </View>
         </ScrollView>
-        {!isNarrow && (
-          <View style={local.footer}>
-            <Text style={local.footerHint}>{`Enter to open · Esc to close`}</Text>
-          </View>
-        )}
       </View>
     </View>
   );

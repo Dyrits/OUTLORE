@@ -49,7 +49,7 @@ describe("Realm attention items (ReadInbox)", () => {
 
           const failedQuest = yield* makeQuest(defaultRealmId, outpostA);
           yield* sql`UPDATE missions SET title = 'Failed quest', last_activity_at = 6000 WHERE id = ${failedQuest.missionId}`;
-          yield* sql`UPDATE threads SET state = 'Failed' WHERE id = ${failedQuest.threadId}`;
+          yield* sql`UPDATE threads SET state = 'Failed', failure = 'Usage limit reached' WHERE id = ${failedQuest.threadId}`;
 
           // 4. Unread agent replies on an Outpost channel in Realm A
           const channelA = (yield* readGuildmaster(outpostA)).value;
@@ -57,6 +57,9 @@ describe("Realm attention items (ReadInbox)", () => {
           VALUES ('msg-c1', ${channelA.missionId}, ${channelA.threadId}, 'agent', 'First reply', 1, 7000, 0)`;
           yield* sql`INSERT INTO messages (id, mission_id, thread_id, sender_kind, text, sequence, sent_at, is_conversation_only)
           VALUES ('msg-c2', ${channelA.missionId}, ${channelA.threadId}, 'agent', 'Second reply', 2, 7500, 0)`;
+          // The owner's own later message is not what waits to be read.
+          yield* sql`INSERT INTO messages (id, mission_id, thread_id, sender_kind, text, sequence, sent_at, is_conversation_only)
+          VALUES ('msg-c3', ${channelA.missionId}, ${channelA.threadId}, 'user', 'My own note', 3, 7600, 0)`;
 
           // 5. Ritual run waiting for approval and another Ritual run that failed
           const ritual = yield* call({
@@ -126,6 +129,13 @@ describe("Realm attention items (ReadInbox)", () => {
           const unreadRow = inboxA.rows.find((row) => row.kind === "Unread");
           expect(unreadRow?.messageId).toBe("msg-c2");
           expect(unreadRow?.outpostId).toBe(outpostA);
+          // Each row carries the words it is about, and a hold has none.
+          const previewOf = (title: string) => inboxA.rows.find((row) => row.title === title)?.preview;
+          expect(unreadRow?.preview).toBe("Second reply");
+          expect(previewOf("Deploy quest")).toBe("Allow deploy?");
+          expect(previewOf("Triage quest")).toBe("New topic");
+          expect(previewOf("Failed quest")).toBe("Usage limit reached");
+          expect(previewOf("Budget quest")).toBeNull();
           expect(inboxA.rows.find((row) => row.title === "Deploy quest")?.questionId).toBe("q-open");
           expect(inboxA.rows.find((row) => row.title === "Run waiting")?.questionId).toBe("q-ritual");
 
@@ -163,7 +173,7 @@ describe("Realm attention items (ReadInbox)", () => {
         yield* sql`INSERT INTO threads (id, mission_id, parent_id, state, harness, model, effort, workspace_id, title)
           VALUES ('t-channel-child', ${channelA.missionId}, ${channelA.threadId}, 'Resting', 'claude', 'default', 'default', ${outpostA}, 'Side errand')`;
         yield* sql`INSERT INTO messages (id, mission_id, thread_id, sender_kind, text, sequence, sent_at, is_conversation_only)
-          VALUES ('msg-child-1', ${channelA.missionId}, 't-channel-child', 'agent', 'Done', 1, 2000, 0)`;
+          VALUES ('msg-child-1', ${channelA.missionId}, 't-channel-child', 'agent', ${"Done. ".repeat(100)}, 1, 2000, 0)`;
 
         const inbox = yield* readInbox(defaultRealmId);
         const suggestions = inbox.rows.filter((row) => row.kind === "Suggestion");
@@ -175,6 +185,8 @@ describe("Realm attention items (ReadInbox)", () => {
           targetKind: "Errand",
           title: "Side errand",
         });
+        // A row carries the start of its words, not all of them.
+        expect(childRow?.preview).toBe("Done. ".repeat(40));
       }),
     ),
   );

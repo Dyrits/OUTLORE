@@ -9,7 +9,6 @@ import {
   inboxSectionsOf,
   inboxSectionsShownOf,
   inboxSubtitleOf,
-  inboxSummaryOf,
   inboxTargetOf,
   inboxToneOf,
   isMailboxWidth,
@@ -146,17 +145,6 @@ describe("grouping and describing Inbox rows", () => {
     expect(inboxSubtitleOf({ targetKind: "Channel" }, "Borderlands")).toBe("Channel");
     expect(inboxSubtitleOf({ targetKind: "Quest" }, "Outlore")).toBe("Outlore");
     expect(inboxSubtitleOf({ targetKind: "Errand" }, "Outlore")).toBe("Errand in Outlore");
-  });
-
-  it("counts what needs the owner and the unread conversations in the header", () => {
-    expect(inboxSummaryOf([questionRow])).toBe("1 needs you");
-    expect(inboxSummaryOf([questionRow, failureRow])).toBe("2 need you");
-    expect(inboxSummaryOf([unreadRow])).toBe("1 unread conversation");
-    expect(inboxSummaryOf([questionRow, unreadRow, unreadRow])).toBe("1 needs you, 2 unread conversations");
-  });
-
-  it("gives the header no count while the Inbox is empty", () => {
-    expect(inboxSummaryOf([])).toBeNull();
   });
 });
 

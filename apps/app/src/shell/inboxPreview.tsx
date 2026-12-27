@@ -10,6 +10,7 @@ import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useRealms } from "../realms";
 import { Button } from "../ui/button";
 import { ChannelPane } from "./channelPane";
+import { openRowLabelOf } from "./inboxRowRules";
 import { type InboxDestination, inboxDestinationOf, isRowConversationShown } from "./inboxRules";
 
 /** What the preview is given: the selected row, the Outpost's name when it has one, and how to open the row in full. */
@@ -62,13 +63,13 @@ function useShownConversation(client: ServiceClient, destination: InboxDestinati
  * The conversation of the selected Inbox row, whatever it is (a quest, an errand, or an Outpost's channel), with its own
  * composer so that it can be read and answered in place, opened at the entry the row asks about. It is marked read once
  * it is shown, not when the row is selected: while it loads, or if it fails to, nothing was read; and again as messages
- * arrive in it. The Open button in its header leaves the Inbox for the conversation's own place.
+ * arrive in it. The button in its header leaves the Inbox for the conversation's own place.
  */
 export function InboxPreview({ client, onOpenMission, onOpenRow, onOpenThread, outpostName, row }: InboxPreviewProps) {
   const destination = inboxDestinationOf(row);
   const shown = useShownConversation(client, destination);
   useShownThreadsRead(client, [row.threadId], isRowConversationShown(row, shown?.thread.id ?? null), shown);
-  const open = <Button isPrimary={false} label="Open" onPress={onOpenRow} />;
+  const open = <Button isPrimary={false} label={openRowLabelOf(row)} onPress={onOpenRow} />;
   return (
     <ChronicleTargetContext.Provider value={destination.target}>
       {destination.kind === "channel" ? (
