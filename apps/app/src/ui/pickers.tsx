@@ -24,12 +24,15 @@ export function Choice<T extends string | null>({
   value,
   label,
   onChange,
+  isStretched = false,
 }: {
   accessibilityLabel?: string;
   options: ReadonlyArray<T>;
   value: T;
   label: (option: T) => string;
   onChange: (option: T) => void;
+  /** Whether a segmented control takes the whole width, its options sharing it. */
+  isStretched?: boolean;
 }) {
   const local = useLocalStyles();
   if (options.length > segmentedLimit) {
@@ -48,7 +51,7 @@ export function Choice<T extends string | null>({
     <View
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="radiogroup"
-      style={local.segmented}
+      style={[local.segmented, isStretched && local.segmentedStretched]}
       {...radioGroupKeysOf(options, onChange)}
     >
       {options.map((option, index) => {
@@ -60,7 +63,7 @@ export function Choice<T extends string | null>({
             aria-checked={isSelected}
             key={String(option)}
             onPress={() => onChange(option)}
-            style={[local.segment, index > 0 && local.segmentDivided, isSelected && local.segmentSelected]}
+            style={[local.segment, isStretched && local.segmentStretched, isSelected && local.segmentSelected]}
             {...radioTabStopOf(index, options.indexOf(value))}
           >
             <Text numberOfLines={1} style={[local.segmentText, isSelected && local.segmentTextSelected]}>
@@ -212,12 +215,21 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii })
     // placed above its button (a composer at the window's foot) was pushed out of the window.
     floating: { position: "absolute", top: "auto" },
     itemHovered: { backgroundColor: colors.controlHover },
-    segment: { flexShrink: 1, paddingHorizontal: 12, paddingVertical: 6 },
-    segmentDivided: { borderColor: colors.borderStrong, borderLeftWidth: 1.5 },
-    segmented: { ...outline, ...roundOf(radii), alignSelf: "flex-start", flexDirection: "row", overflow: "hidden" },
-    segmentSelected: { backgroundColor: colors.accent },
+    segment: { alignItems: "center", borderRadius: radii.sm, flexShrink: 1, paddingHorizontal: 12, paddingVertical: 5 },
+    // A track with the chosen option raised in it, as in the sidebar's switch.
+    segmented: {
+      alignSelf: "flex-start",
+      backgroundColor: colors.controlActive,
+      borderRadius: radii.md,
+      flexDirection: "row",
+      gap: 2,
+      padding: 2,
+    },
+    segmentedStretched: { alignSelf: "stretch" },
+    segmentSelected: { backgroundColor: colors.surface, boxShadow: `0 0 0 1px ${colors.textMuted}` },
+    segmentStretched: { flexGrow: 1 },
     segmentText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "500" },
-    segmentTextSelected: { color: colors.onAccent, fontWeight: "600" },
+    segmentTextSelected: { color: colors.text, fontWeight: "600" },
     titleButton: { paddingHorizontal: 0, paddingVertical: 0 },
     titleHighlight: { borderRadius: radii.lg, ...(Platform.OS === "web" && { cornerShape: "squircle" }) },
     titleText: { flexShrink: 1 },

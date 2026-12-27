@@ -21,7 +21,7 @@ import { DefaultCompanionCard } from "./defaultCompanionCard";
 import { hostEntriesOf } from "./hostEntries";
 import { HostsCard } from "./hostsCard";
 import { LimitsSection } from "./limitsSection";
-import { LookCard } from "./lookCard";
+import { LookSection } from "./lookSection";
 import { NumberField, NumberSetting } from "./numberSetting";
 import { PermissionsSetting } from "./permissionsSetting";
 import { PhoneUseCard } from "./phoneUse";
@@ -125,7 +125,10 @@ export function SettingsScreen({
         {settings && (
           <>
             <Section active={active} id="defaults">
-              <LookCard />
+              <LookSection
+                onStreamRepliesChange={(shouldStreamReplies) => save({ shouldStreamReplies })}
+                shouldStreamReplies={settings.shouldStreamReplies}
+              />
               <SettingsCard title="Quest upkeep">
                 <ToggleRow
                   label="Archive done quests automatically"
@@ -151,11 +154,6 @@ export function SettingsScreen({
                   onInvalid={setSaveError}
                   onSave={(endedQuestMatchDays) => save({ endedQuestMatchDays })}
                   value={settings.endedQuestMatchDays}
-                />
-                <ToggleRow
-                  label="Show replies as they're written"
-                  onChange={(shouldStreamReplies) => save({ shouldStreamReplies })}
-                  value={settings.shouldStreamReplies}
                 />
               </SettingsCard>
               <SettingsCard title="Default budget for new quests">

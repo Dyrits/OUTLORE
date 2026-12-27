@@ -21,7 +21,7 @@ export function RealmAppearanceCard({ client, realm }: { client: ServiceClient; 
     client.request({ _tag: "UpdateRealm", realmId: realm.id, ...change });
   // Another Realm's card shows the theme last sent while the host still shows the old.
   const sentTheme = useSentValue(realm.theme, (theme: RealmTheme) => update({ theme }));
-  // The Realm you are in shows its choices before the host confirms them, as the Look card does.
+  // The Realm you are in shows its choices before the host confirms them, as Look and feel does.
   const look = isActive ? activeLook : realm.look;
   const theme = isActive ? activeTheme : sentTheme.value;
   const changeLook = (look: RealmLook) => {

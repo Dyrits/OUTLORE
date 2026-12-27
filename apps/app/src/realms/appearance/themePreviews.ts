@@ -5,11 +5,9 @@ import { themeGallery } from "../../foundation/themeGallery";
 
 /** What the gallery draws for one ready-made theme, and the theme that pressing it chooses. */
 export type ThemePreview = {
-  readonly colors: Pick<Palette, "accent" | "page" | "surface" | "text">;
+  readonly colors: Pick<Palette, "accent" | "page" | "text">;
   readonly isChosen: boolean;
   readonly label: string;
-  /** The typeface the theme writes in, which its sample is set in. */
-  readonly sans: string;
   readonly theme: RealmTheme;
 };
 
@@ -21,8 +19,6 @@ export const themePreviewsOf = (
 ): ReadonlyArray<ThemePreview> =>
   themeGallery.map(({ label, name }) => {
     const theme: RealmTheme = { _tag: "Classic", name };
-    const { colors, style } = derive(theme, look);
-    const { accent, page, surface, text } = colors;
-    const sans = style.fonts.sans;
-    return { colors: { accent, page, surface, text }, isChosen: name === chosen.name, label, sans, theme };
+    const { accent, page, text } = derive(theme, look).colors;
+    return { colors: { accent, page, text }, isChosen: name === chosen.name, label, theme };
   });
