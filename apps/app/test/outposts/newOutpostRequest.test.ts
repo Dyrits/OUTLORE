@@ -1,6 +1,6 @@
 import { RealmId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
-import { newOutpostRequestOf } from "../../src/outposts/newOutpostRequest";
+import { newOutpostRequestOf, repositorySourceOf } from "../../src/outposts/newOutpostRequest";
 
 const forge = RealmId.make("forge");
 const named = { allowDuplicateName: false, folder: "/code/garden", name: "Garden", realmId: forge };
@@ -33,4 +33,17 @@ describe("asking the host for a new Outpost", () => {
   it("names no Realm when none is known", () => {
     expect(newOutpostRequestOf({ ...named, realmId: null, repository: null })).not.toHaveProperty("realmId");
   });
+});
+
+describe("where a Git repository is cloned from", () => {
+  it("reads owner/repo as a GitHub repository", () => {
+    expect(repositorySourceOf(" dyrits/out.lore ")).toEqual({ _tag: "GitHub", repository: " dyrits/out.lore " });
+  });
+
+  it.each(["https://host/owner/repo.git", "git@host:owner/repo.git", "github.com/owner/repo", "owner/..", ""])(
+    "reads %j as a Git URL, for the host to judge",
+    (url) => {
+      expect(repositorySourceOf(url)).toEqual({ _tag: "GitUrl", url });
+    },
+  );
 });

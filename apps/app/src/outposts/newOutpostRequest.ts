@@ -3,6 +3,13 @@ import { realmPlacementOf } from "../realms";
 
 type Repository = Pick<typeof CreateRepositoryOutpost.Type, "parent" | "source">;
 
+// What GitHub names a repository by, as the service checks it.
+const gitHubName = /^[a-z\d][a-z\d-]*\/(?!\.{1,2}$)[a-z\d_.-]+$/i;
+
+/** Where to clone from, as one field takes it: a GitHub `owner/repo`, and anything else a Git URL. */
+export const repositorySourceOf = (input: string): Repository["source"] =>
+  gitHubName.test(input.trim()) ? { _tag: "GitHub", repository: input } : { _tag: "GitUrl", url: input };
+
 /** The request that makes a new Outpost in a Realm: tied to a folder or to none, or with a new repository. */
 export const newOutpostRequestOf = ({
   allowDuplicateName,

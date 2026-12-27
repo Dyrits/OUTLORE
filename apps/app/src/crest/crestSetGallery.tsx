@@ -12,6 +12,22 @@ export const renderCrestArt = (entry: CrestSearchEntry): ReactNode => (
 );
 
 /** The gallery of every Crest the app holds (decision record 0035), drawn with the Crest view. */
-export function CrestSetGallery({ onSelect, selected }: { onSelect: (number: number) => void; selected: number }) {
-  return <CrestGallery entries={crestIndex} onSelect={onSelect} renderCrest={renderCrestArt} selected={selected} />;
+export function CrestSetGallery({
+  isCompact = false,
+  onSelect,
+  selected,
+}: {
+  isCompact?: boolean;
+  onSelect: (number: number) => void;
+  selected: number;
+}) {
+  return (
+    <CrestGallery
+      entries={crestIndex}
+      isCompact={isCompact}
+      onSelect={onSelect}
+      renderCrest={renderCrestArt}
+      selected={selected}
+    />
+  );
 }

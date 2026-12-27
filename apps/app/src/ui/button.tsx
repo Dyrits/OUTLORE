@@ -6,7 +6,9 @@ import { handCursor } from "./pointer";
 /** A button: the accent fill for the main action, an outline for the others. */
 export function Button({
   isDisabled = false,
+  isLarge = false,
   isPrimary = true,
+  isQuiet = false,
   label,
   mark,
   onPress,
@@ -14,7 +16,11 @@ export function Button({
   /** A small icon before the label. */
   mark?: ReactNode;
   isDisabled?: boolean;
+  /** A tall button for a screen that is mostly this action. */
+  isLarge?: boolean;
   isPrimary?: boolean;
+  /** A plain button without its outline, as the way out beside a main action. */
+  isQuiet?: boolean;
   label: string;
   onPress: () => void;
 }) {
@@ -27,6 +33,8 @@ export function Button({
       style={({ pressed }) => [
         local.button,
         isPrimary ? local.primary : local.plain,
+        isQuiet && local.quiet,
+        isLarge && local.large,
         pressed && local.pressed,
         isDisabled && local.disabled,
       ]}
@@ -52,8 +60,10 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   },
   buttonText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
   disabled: { opacity: 0.5 },
+  large: { minHeight: 48 },
   plain: { backgroundColor: "transparent", borderColor: colors.edge },
   pressed: { opacity: 0.8 },
   primary: { backgroundColor: colors.accent, borderColor: colors.edge },
   primaryText: { color: colors.onAccent },
+  quiet: { backgroundColor: "transparent", borderColor: "transparent" },
 }));

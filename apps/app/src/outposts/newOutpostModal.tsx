@@ -1,6 +1,10 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
+import { useActiveHost } from "../foundation/hostContext";
 import { useTheme } from "../foundation/theme";
+import { Button } from "../ui/button";
+import { DialogFooter, OutpostDialog } from "../ui/outpostDialog";
+import { RowIcon } from "../ui/rowIcons";
 import { FolderPicker } from "./folderPicker";
 import { useOutpostModalStyles } from "./outpostModalStyles";
 import { OutpostRecoveryModal } from "./outpostRecoveryModal";
@@ -11,7 +15,7 @@ import { useNewOutpostForm } from "./useNewOutpostForm";
 export type NewOutpost = { name: string; path: string };
 
 /**
- * Names an outpost for a selected folder, or offers all sources when opened from the sidebar.
+ * Makes an outpost: from a selected folder, or from any of the sources when opened from the sidebar.
  */
 export function NewOutpostModal({
   client,
@@ -30,9 +34,9 @@ export function NewOutpostModal({
 }) {
   const { colors } = useTheme();
   const local = useOutpostModalStyles();
+  const host = useActiveHost();
   const {
     archived,
-    backToSources,
     cancel,
     changeName,
     changeRepository,
@@ -45,7 +49,6 @@ export function NewOutpostModal({
     editing,
     error,
     isBusy,
-    isChoosingSource,
     isClone,
     isDuplicate,
     isPicking,
@@ -55,7 +58,7 @@ export function NewOutpostModal({
     proposed,
     repository,
     source,
-  } = useNewOutpostForm({ client, initial, isFolderRequired, onCancel, onCreated });
+  } = useNewOutpostForm({ client, initial, onCancel, onCreated });
   if (archived !== null)
     return (
       <OutpostRecoveryModal
@@ -66,119 +69,85 @@ export function NewOutpostModal({
         proposed={proposed}
       />
     );
+  const folderAction = editing.path !== "" ? "Change folder" : isRepository ? "Choose destination" : "Choose folder";
+  const nameLabel = isRepository ? "Outpost and folder name" : "Outpost name";
   return (
-    <Modal animationType="fade" onRequestClose={cancel} transparent visible>
-      <View style={local.backdrop}>
-        <Pressable accessibilityLabel="Close" disabled={isBusy} onPress={cancel} style={StyleSheet.absoluteFill} />
-        <ScrollView contentContainerStyle={local.menu} keyboardShouldPersistTaps="handled" style={local.scroll}>
-          <Text style={local.menuTitle}>Visit a new outpost</Text>
-          {isChoosingSource ? (
-            <>
-              <OutpostSourceChoices onChoose={chooseSource} />
-              <Pressable accessibilityRole="button" onPress={cancel} style={local.menuButton}>
-                <Text style={local.menuButtonText}>Cancel</Text>
-              </Pressable>
-            </>
-          ) : (
-            <>
-              {isClone && (
-                <View style={local.menuFields}>
-                  <Text style={local.menuLabel}>
-                    {source === "GitHub" ? "GitHub repository (owner/repo)" : "Git URL"}
-                  </Text>
-                  <TextInput
-                    accessibilityLabel={source === "GitHub" ? "GitHub repository (owner/repo)" : "Git URL"}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoFocus
-                    editable={!isBusy}
-                    onChangeText={changeRepository}
-                    placeholder={source === "GitHub" ? "owner/repo" : "https://host/owner/repo.git"}
-                    placeholderTextColor={colors.placeholder}
-                    spellCheck={false}
-                    style={local.nameInput}
-                    value={repository}
-                  />
-                </View>
-              )}
-              {source !== "Empty" && (
-                <View style={local.folderRow}>
-                  <Text numberOfLines={2} style={[local.menuPath, editing.path === "" && local.menuPathEmpty]}>
-                    {editing.path !== ""
-                      ? editing.path
-                      : isRepository
-                        ? "Choose where to create the outpost's folder"
-                        : "No folder chosen"}
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={isBusy}
-                    onPress={openFolderPicker}
-                    style={local.menuButton}
-                  >
-                    <Text style={local.menuButtonText}>
-                      {editing.path !== "" ? "Change folder…" : isRepository ? "Choose destination…" : "Choose folder…"}
-                    </Text>
-                  </Pressable>
-                </View>
-              )}
-              <View style={local.namingRow}>
-                <View style={local.menuFields}>
-                  <Text style={local.menuLabel}>{isRepository ? "Outpost and folder name" : "Outpost name"}</Text>
-                  <TextInput
-                    accessibilityLabel={isRepository ? "Outpost and folder name" : "Outpost name"}
-                    autoFocus={!isClone}
-                    editable={!isBusy}
-                    maxLength={80}
-                    onChangeText={changeName}
-                    placeholder="Name the outpost"
-                    placeholderTextColor={colors.placeholder}
-                    style={local.nameInput}
-                    value={editing.name}
-                  />
-                </View>
-              </View>
-              {isDuplicate && (
-                <Text style={local.error}>Another active outpost is named "{proposed.name}". Use this name too?</Text>
-              )}
-              {error !== null && (
-                <Text accessibilityRole="alert" style={local.error}>
-                  {error}
-                </Text>
-              )}
-              <View style={local.menuFooter}>
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={isBusy}
-                  onPress={isFolderRequired ? cancel : backToSources}
-                  style={local.menuButton}
-                >
-                  <Text style={local.menuButtonText}>{isFolderRequired ? "Cancel" : "Back"}</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={!isReady}
-                  onPress={() => {
-                    void create(isDuplicate);
-                  }}
-                  style={[local.menuDone, !isReady && local.menuDoneOff]}
-                >
-                  <Text accessibilityLiveRegion="polite" style={local.menuDoneText}>
-                    {isBusy
-                      ? isClone
-                        ? "Cloning…"
-                        : "Creating…"
-                      : isDuplicate
-                        ? "Use this name"
-                        : "Visit the outpost"}
-                  </Text>
-                </Pressable>
-              </View>
-            </>
-          )}
-        </ScrollView>
+    <OutpostDialog isBusy={isBusy} onCancel={cancel} title="New Outpost">
+      {!isFolderRequired && (
+        <OutpostSourceChoices
+          chosen={source}
+          computer={host.hostId === null ? "this computer" : host.name}
+          isDisabled={isBusy}
+          onChoose={chooseSource}
+        />
+      )}
+      {isClone && (
+        <View style={local.field}>
+          <Text style={local.label}>Git URL or GitHub owner/repo</Text>
+          <TextInput
+            accessibilityLabel="Git URL or GitHub owner/repo"
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!isBusy}
+            onChangeText={changeRepository}
+            placeholder="https://host/owner/repo.git or owner/repo"
+            placeholderTextColor={colors.placeholder}
+            spellCheck={false}
+            style={local.input}
+            value={repository}
+          />
+        </View>
+      )}
+      {source !== "Empty" && (
+        <View style={local.field}>
+          <Text style={local.label}>{isRepository ? "Create it in" : "Folder"}</Text>
+          <Pressable
+            accessibilityLabel={editing.path === "" ? folderAction : `${folderAction}, ${editing.path}`}
+            accessibilityRole="button"
+            disabled={isBusy}
+            onPress={openFolderPicker}
+            style={[local.input, local.folder]}
+          >
+            <RowIcon name="folder" tint={colors.textMuted} />
+            <Text numberOfLines={2} style={[local.path, editing.path === "" && local.pathEmpty]}>
+              {editing.path === "" ? `${folderAction}…` : editing.path}
+            </Text>
+          </Pressable>
+        </View>
+      )}
+      <View style={local.field}>
+        <Text style={local.label}>{nameLabel}</Text>
+        <TextInput
+          accessibilityLabel={nameLabel}
+          autoFocus={isFolderRequired}
+          editable={!isBusy}
+          maxLength={80}
+          onChangeText={changeName}
+          placeholder="Name the outpost"
+          placeholderTextColor={colors.placeholder}
+          style={local.input}
+          value={editing.name}
+        />
       </View>
+      {isDuplicate && (
+        <Text style={local.error}>Another active outpost is named "{proposed.name}". Use this name too?</Text>
+      )}
+      {error !== null && (
+        <Text accessibilityRole="alert" style={local.error}>
+          {error}
+        </Text>
+      )}
+      <DialogFooter>
+        <Button isDisabled={isBusy} isPrimary={false} isQuiet label="Cancel" onPress={cancel} />
+        <Button
+          isDisabled={!isReady}
+          label={isBusy ? (isClone ? "Cloning…" : "Creating…") : isDuplicate ? "Use this name" : "Create Outpost"}
+          onPress={() => {
+            void create(isDuplicate);
+          }}
+        />
+      </DialogFooter>
       {isPicking && <FolderPicker client={client} onCancel={closeFolderPicker} onChoose={choose} />}
-    </Modal>
+    </OutpostDialog>
   );
 }

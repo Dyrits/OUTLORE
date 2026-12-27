@@ -1,48 +1,91 @@
-import { Pressable, Text } from "react-native";
-import { fontSizes, makeThemedStyles, outlineOf } from "../foundation/theme";
-
-const sources = [
-  { detail: "Start a new Git repository", id: "Project", title: "New project" },
-  { detail: "Use an existing folder on the host", id: "Folder", title: "Local folder" },
-  { detail: "Clone a repository from a URL", id: "GitUrl", title: "Git URL" },
-  { detail: "Clone a GitHub repository by owner and name", id: "GitHub", title: "GitHub repository" },
-  { detail: "Create an outpost with no linked folder", id: "Empty", title: "Empty outpost" },
-] as const;
+import { Pressable, Text, View } from "react-native";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
+import { handCursor } from "../ui/pointer";
+import { radioGroupKeysOf, radioTabStopOf } from "../ui/radioKeys";
+import { RowIcon, type RowIconName } from "../ui/rowIcons";
 
 /** Where a new outpost gets its workspace, if it has one. */
-export type OutpostSource = (typeof sources)[number]["id"];
+export type OutpostSource = "Empty" | "Folder" | "Git" | "Project";
 
-/** Opens the details step for each of the available outpost sources. */
-export function OutpostSourceChoices({ onChoose }: { onChoose: (source: OutpostSource) => void }) {
+const sources: ReadonlyArray<{ readonly icon: RowIconName; readonly id: OutpostSource; readonly title: string }> = [
+  { icon: "folder", id: "Folder", title: "Local folder" },
+  { icon: "branch", id: "Git", title: "Git repository" },
+  { icon: "plus", id: "Project", title: "New project" },
+  { icon: "map", id: "Empty", title: "No folder" },
+];
+
+/** The ways to make an outpost, one of them chosen. */
+export function OutpostSourceChoices({
+  chosen,
+  computer,
+  isDisabled = false,
+  onChoose,
+}: {
+  chosen: OutpostSource;
+  /** How the computer whose folders are used is named in a sentence. */
+  computer: string;
+  isDisabled?: boolean;
+  onChoose: (source: OutpostSource) => void;
+}) {
+  const { colors } = useTheme();
   const local = useLocalStyles();
-  return sources.map(({ id, title, detail }) => (
-    <Pressable
-      accessibilityRole="button"
-      key={id}
-      onPress={() => onChoose(id)}
-      style={({ pressed }) => [local.choice, pressed && local.pressed]}
+  const ids = sources.map(({ id }) => id);
+  const details: Record<OutpostSource, string> = {
+    Empty: "A place for quests that need no files",
+    Folder: `Use a folder that is already on ${computer}`,
+    Git: "Clone from a URL or from GitHub",
+    Project: "Start an empty Git repository",
+  };
+  return (
+    <View
+      accessibilityLabel="Where the outpost's files come from"
+      accessibilityRole="radiogroup"
+      style={local.choices}
+      {...radioGroupKeysOf(ids, onChoose, isDisabled)}
     >
-      <Text style={local.title}>{title}</Text>
-      <Text style={local.detail}>{detail}</Text>
-    </Pressable>
-  ));
+      {sources.map(({ icon, id, title }, index) => {
+        const isChosen = id === chosen;
+        return (
+          <Pressable
+            accessibilityRole="radio"
+            accessibilityState={{ checked: isChosen, disabled: isDisabled }}
+            aria-checked={isChosen}
+            disabled={isDisabled}
+            key={id}
+            onPress={() => onChoose(id)}
+            style={({ pressed }) => [local.choice, isChosen && local.chosen, pressed && local.pressed]}
+            // A disabled radio keeps its own place outside the tab order.
+            {...(isDisabled ? {} : radioTabStopOf(index, ids.indexOf(chosen)))}
+          >
+            <RowIcon name={icon} tint={colors.text} />
+            <View style={local.words}>
+              <Text style={local.title}>{title}</Text>
+              <Text style={local.detail}>{details[id]}</Text>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 }
 
-const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
-  const outline = outlineOf(colors, outlineWidth);
-  return {
-    choice: {
-      ...outline,
-      backgroundColor: colors.canvas,
-      borderRadius: radii.sm,
-      gap: 3,
-      justifyContent: "center",
-      minHeight: 48,
-      paddingHorizontal: 12,
-      paddingVertical: 6,
-    },
-    detail: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-    pressed: { backgroundColor: colors.controlActive },
-    title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
-  };
-});
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
+  choice: {
+    alignItems: "center",
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 12,
+    minHeight: 54,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    ...handCursor,
+  },
+  choices: { gap: 8 },
+  chosen: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+  detail: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
+  pressed: { opacity: 0.8 },
+  title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
+  words: { flex: 1, gap: 2 },
+}));

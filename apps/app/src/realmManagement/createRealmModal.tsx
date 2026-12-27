@@ -4,10 +4,13 @@ import { CrestSetGallery } from "../crest";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
+import { galleryThemeOf } from "../foundation/themeGallery";
 import { cardOfRealm, hostIdFromKey, hostKeyOf, realmNameLimit, realmNameProblemOf, useRealms } from "../realms";
 import { RealmAppearanceRows } from "../realms/appearance";
 import { Button } from "../ui/button";
-import { OutpostDialog } from "../ui/outpostDialog";
+import { Fold, FoldGroup } from "../ui/fold";
+import { DialogFooter, OutpostDialog } from "../ui/outpostDialog";
+import { Choice } from "../ui/pickers";
 import {
   clearCreationFailure,
   type HeldCreation,
@@ -71,6 +74,7 @@ export function CreateRealmModal({
   const chosenHostName = hosts.find((host) => host.key === hostKey)?.name ?? "the host";
   const isChosenHostLive = client !== null && hostKeyOf(client.hostId) === hostKey;
   const chooseHost = (nextKey: string) => {
+    if (isBusy || nextKey === hostKey) return;
     keep({ draft, hostKey: nextKey });
     clearCreationFailure();
     if (nextKey !== activeKey) onChooseHost(hostIdFromKey(nextKey));
@@ -85,9 +89,9 @@ export function CreateRealmModal({
     });
   };
   return (
-    <OutpostDialog isBusy={isBusy} onCancel={onCancel} title="Create a Realm">
-      <View style={local.fields}>
-        <Text style={styles.body}>Name, unique among the host's active Realms</Text>
+    <OutpostDialog isBusy={isBusy} onCancel={onCancel} title="New Realm">
+      <View style={local.field}>
+        <Text style={local.label}>Name</Text>
         <TextInput
           accessibilityLabel="Realm name"
           autoFocus
@@ -97,42 +101,45 @@ export function CreateRealmModal({
             keepDraft({ name });
             clearCreationFailure();
           }}
-          placeholder="Name the Realm"
+          placeholder="Personal, Work, a client"
           placeholderTextColor={colors.placeholder}
           style={styles.input}
           value={draft.name}
         />
       </View>
-      <View style={local.fields}>
-        <Text style={styles.body}>Host, the computer this Realm lives on and never leaves</Text>
-        {hosts.map((host) => {
-          const isChosen = host.key === hostKey;
-          return (
-            <View key={host.key} style={local.hostRow}>
-              <Text style={local.hostName}>{host.label}</Text>
-              {isChosen ? (
-                <Text style={styles.muted}>{isChosenHostLive ? "Chosen" : "Switching…"}</Text>
-              ) : (
-                <Button isDisabled={isBusy} isPrimary={false} label="Choose" onPress={() => chooseHost(host.key)} />
-              )}
-            </View>
-          );
-        })}
-        <Button isDisabled={isBusy} isPrimary={false} label="Add a host" onPress={onAddHost} />
+      <View style={local.field}>
+        <Text style={local.label}>Lives on</Text>
+        <View style={local.hosts}>
+          <Choice
+            // A menu's name replaces the words on it, so the name says the computer chosen.
+            accessibilityLabel={`Lives on: ${chosenHostName}`}
+            isDisabled={isBusy}
+            label={(key) => hosts.find((host) => host.key === key)?.label ?? "Choose a host"}
+            onChange={chooseHost}
+            options={hosts.map((host) => host.key)}
+            value={hostKey}
+          />
+          <Button isDisabled={isBusy} isPrimary={false} isQuiet label="Add a host" onPress={onAddHost} />
+        </View>
       </View>
-      <View style={local.fields}>
-        <Text style={styles.body}>Crest, the shield every device knows this Realm by</Text>
-        <CrestSetGallery onSelect={(number) => keepDraft({ crest: { number } })} selected={draft.crest.number} />
-      </View>
-      <View style={local.fields}>
-        <Text style={styles.body}>Theme and Look</Text>
-        <RealmAppearanceRows
-          look={draft.look}
-          onChangeLook={(look) => keepDraft({ look })}
-          onChangeTheme={(theme) => keepDraft({ theme })}
-          theme={draft.theme}
+      <View style={local.field}>
+        <Text style={local.label}>Crest</Text>
+        <CrestSetGallery
+          isCompact
+          onSelect={(number) => keepDraft({ crest: { number } })}
+          selected={draft.crest.number}
         />
       </View>
+      <FoldGroup initial={null}>
+        <Fold id="appearance" summary={galleryThemeOf(draft.theme.name).label} title="Theme and Look">
+          <RealmAppearanceRows
+            look={draft.look}
+            onChangeLook={(look) => keepDraft({ look })}
+            onChangeTheme={(theme) => keepDraft({ theme })}
+            theme={draft.theme}
+          />
+        </Fold>
+      </FoldGroup>
       {error !== null && (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}
@@ -144,17 +151,20 @@ export function CreateRealmModal({
         </Text>
       )}
       {draft.name !== "" && nameProblem !== null && <Text style={styles.error}>{nameProblem}</Text>}
-      <Button
-        isDisabled={isBusy || nameProblem !== null || !isChosenHostLive}
-        label={!isChosenHostLive ? `Waiting for ${chosenHostName}…` : isBusy ? "Creating…" : "Create the Realm"}
-        onPress={create}
-      />
+      <DialogFooter>
+        <Button isDisabled={isBusy} isPrimary={false} isQuiet label="Cancel" onPress={onCancel} />
+        <Button
+          isDisabled={isBusy || nameProblem !== null || !isChosenHostLive}
+          label={!isChosenHostLive ? `Waiting for ${chosenHostName}…` : isBusy ? "Creating…" : "Create Realm"}
+          onPress={create}
+        />
+      </DialogFooter>
     </OutpostDialog>
   );
 }
 
 const useLocalStyles = makeThemedStyles((colors) => ({
-  fields: { gap: 10 },
-  hostName: { color: colors.text, flex: 1, fontSize: fontSizes.base, fontWeight: "600" },
-  hostRow: { alignItems: "center", flexDirection: "row", gap: 12 },
+  field: { gap: 6 },
+  hosts: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  label: { color: colors.textMuted, fontSize: fontSizes.sm, fontWeight: "600" },
 }));

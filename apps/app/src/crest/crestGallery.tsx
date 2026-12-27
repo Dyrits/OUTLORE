@@ -4,7 +4,13 @@ import { useStyles } from "../foundation/styles";
 import { makeThemedStyles, useTheme } from "../foundation/theme";
 import { Button } from "../ui/button";
 import { handCursor } from "../ui/pointer";
-import { type CrestSearchEntry, crestGalleryNoticeOf, crestMatchesOf, shuffledCrestOf } from "./crestSearch";
+import {
+  type CrestSearchEntry,
+  crestGalleryNoticeOf,
+  crestMatchesOf,
+  crestsLedBy,
+  shuffledCrestOf,
+} from "./crestSearch";
 
 const columns = 5;
 
@@ -14,11 +20,14 @@ const columns = 5;
  */
 export function CrestGallery({
   entries,
+  isCompact = false,
   onSelect,
   renderCrest,
   selected,
 }: {
   entries: ReadonlyArray<CrestSearchEntry>;
+  /** Two rows of Crests with the search under them, for a dialog where the Crest is one choice among others. */
+  isCompact?: boolean;
   onSelect: (number: number) => void;
   renderCrest: (entry: CrestSearchEntry) => ReactNode;
   selected: number;
@@ -27,35 +36,45 @@ export function CrestGallery({
   const local = useLocalStyles();
   const { colors } = useTheme();
   const [query, setQuery] = useState("");
+  // The Crest a short grid starts with: the one held on opening or shuffled to, so a press never moves the cells.
+  const [lead, setLead] = useState({ number: selected, turn: 0 });
   const matches = crestMatchesOf(entries, query);
   const notice = crestGalleryNoticeOf(entries, matches);
   const hasOtherCrest = matches.some((entry) => entry.number !== selected);
   const shuffle = () => {
     const next = shuffledCrestOf(matches, selected);
-    if (next !== null) onSelect(next);
+    if (next === null) return;
+    setLead(({ turn }) => ({ number: next, turn: turn + 1 }));
+    onSelect(next);
   };
+  const toolbar = (
+    <View style={fixed.toolbar}>
+      <TextInput
+        accessibilityLabel="Search the Crests"
+        onChangeText={setQuery}
+        placeholder="Search by name, family or symbol"
+        placeholderTextColor={colors.placeholder}
+        style={[styles.input, fixed.search]}
+        value={query}
+      />
+      <Button isDisabled={!hasOtherCrest} isPrimary={false} label="Shuffle" onPress={shuffle} />
+    </View>
+  );
   return (
     <View style={fixed.gallery}>
-      <View style={fixed.toolbar}>
-        <TextInput
-          accessibilityLabel="Search the Crests"
-          onChangeText={setQuery}
-          placeholder="Search by name, family or symbol"
-          placeholderTextColor={colors.placeholder}
-          style={[styles.input, fixed.search]}
-          value={query}
-        />
-        <Button isDisabled={!hasOtherCrest} isPrimary={false} label="Shuffle" onPress={shuffle} />
-      </View>
+      {!isCompact && toolbar}
       {notice !== null ? (
         <Text style={styles.muted}>{notice}</Text>
       ) : (
         <FlatList
           columnWrapperStyle={fixed.row}
-          data={matches}
+          data={isCompact ? crestsLedBy(matches, lead.number) : matches}
           initialNumToRender={6}
+          // Each shuffle draws a short grid again, from its top.
+          key={isCompact ? lead.turn : "all"}
           keyboardShouldPersistTaps="handled"
           keyExtractor={(entry) => String(entry.number)}
+          nestedScrollEnabled
           numColumns={columns}
           renderItem={({ item }) => {
             const isSelected = item.number === selected;
@@ -72,9 +91,10 @@ export function CrestGallery({
               </Pressable>
             );
           }}
-          style={fixed.grid}
+          style={isCompact ? fixed.compactGrid : fixed.grid}
         />
       )}
+      {isCompact && toolbar}
     </View>
   );
 }
@@ -94,6 +114,8 @@ const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
 }));
 
 const fixed = StyleSheet.create({
+  // Two rows of cells and the gap between them.
+  compactGrid: { maxHeight: 110 },
   gallery: { gap: 10 },
   grid: { maxHeight: 320 },
   row: { gap: 6, marginBottom: 6 },

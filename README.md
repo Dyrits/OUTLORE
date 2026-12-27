@@ -173,7 +173,7 @@ Their keys stay in the Vault, encrypted and hidden from the harnesses' sandboxes
 
 ### Realms and folders
 
-- Visit a new realm from a local folder, a new Git project, a Git URL, or a GitHub repository, or make an empty realm with no folder.
+- Make an Outpost from a local folder, a new Git project, a Git URL or a GitHub repository, or with no folder.
 - Choose folders with one folder picker, on this computer or on a paired host.
 - Let a thread work in its own Git worktree that Outlore makes (own copy); a merge button for an own copy is agreed but not built yet.
 
@@ -298,7 +298,7 @@ You only need the harnesses you intend to use.
 Claude Code, Codex, OpenCode, Mistral Vibe, Pi, and Hermes support isolated added accounts; Muse, Gemini (Antigravity), Cline, GitHub Copilot, Cursor, and Devin use the computer's own sign-in only, and their live checks against installed tools are still pending.
 
 1. Open Outlore and visit the Workshop to check harness availability and accounts.
-2. Visit a new realm if you want agents to work in a local folder or repository.
+2. Make an Outpost if you want agents to work in a local folder or repository.
 3. Tell Chronicler what you want to do in the realm's channel or the Borderlands, then open the quest it creates or continues.
 4. Choose a Companion or a preset, send a message, and open errands as needed.
 

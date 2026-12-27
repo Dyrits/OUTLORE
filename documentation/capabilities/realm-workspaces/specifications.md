@@ -44,7 +44,7 @@ Terms are in the [glossary](../../glossary.md): Realm, Outpost, Crest, Pin, Bord
 
 ### Crest and theme
 
-- A Realm's Crest is picked from a gallery of the owner's own heraldic Crests, searchable by name, with Shuffle. Each Crest keeps its own colors, whatever the theme. There is no Crest builder, and no Crest Browser artwork.
+- A Realm's Crest is picked from a gallery of the owner's own heraldic Crests, searchable by name, with Shuffle. Each Crest keeps its own colors, whatever the theme. There is no Crest builder, and no Crest Browser artwork. In **New Realm** the gallery shows two rows, starting with the Crest held, with the search and Shuffle under them; the theme and Look are folded under **Theme and Look** (CHG-1084).
 - A Realm has its own theme and its own Look (light, dark, or following the system).
 - The theme is picked by pressing its preview in one gallery of ready-made themes: **One**, **Iskios**, **Black & white**, **Catppuccin**, **Rosé Pine**, **Flexoki** and **Tokyo Night**, told apart at a glance, and three more in the directions of Crest Browser's Midnight, Ocean and Linen (**Deep Night**, **Tide** and **Parchment**), colors only; the owner keeps all three, and will sort the themes after the next release from use (CHG-0990). There is no Custom theme and no hue, intensity or contrast control; a Realm that had a Custom theme shows its base theme. Update, 2026-12-25 (CHG-1065): **Outlore** stands first in the gallery, the only theme with its own typeface.
 - State colors (running, waiting, failed) never take the tint.
