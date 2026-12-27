@@ -42,9 +42,12 @@ export function ChroniclerHeader({
   onBack,
   onNewQuest,
   onResume,
+  path = null,
 }: {
   canResume: boolean;
   channel: { id: WorkspaceId | null; name: string };
+  /** The Outpost's folder, drawn beside its name in a wide window; null for the Borderlands or no folder. */
+  path?: string | null;
   chrome: ReactNode;
   mark: MissionState | null;
   onBack?: (() => void) | undefined;
@@ -82,9 +85,16 @@ export function ChroniclerHeader({
           size={22}
         />
       </View>
-      <Text numberOfLines={1} style={[styles.paneTitle, styles.flex]}>
-        {channel.name}
-      </Text>
+      <View style={local.titleLine}>
+        <Text numberOfLines={1} style={[styles.paneTitle, local.name]}>
+          {channel.name}
+        </Text>
+        {path !== null && (
+          <Text numberOfLines={1} style={[styles.muted, local.path]}>
+            {path}
+          </Text>
+        )}
+      </View>
       {chrome}
       {canResume && (
         <Pressable onPress={onResume}>

@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 import { Pressable, type StyleProp, View, type ViewStyle } from "react-native";
-import Svg, { Path, Rect } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 import { emblemPaths } from "../foundation/emblems";
 import { makeThemedStyles, useTheme } from "../foundation/theme";
-import { errandIconPath } from "./composerIcons";
 import { tooltipOf } from "./pointer";
 
-// The icons at the right of a quest's header, after its title: Archive, Mark as done, a separator, the quest's panel.
+// The icons of a column's header and its notches: New quest, the separator, the quest's panel and the column toggles.
 
-function HeaderIcon({ children, color }: { children: ReactNode; color: string }) {
+/** The frame of a header's drawing: a 24-unit box stroked in one color. */
+export function HeaderIcon({ children, color }: { children: ReactNode; color: string }) {
   return (
     <Svg
       fill="none"
@@ -22,78 +22,6 @@ function HeaderIcon({ children, color }: { children: ReactNode; color: string })
     >
       {children}
     </Svg>
-  );
-}
-
-/**
- * Marks the quest done, or takes the mark back: a checkbox, empty while the quest is open and ticked once it is done,
- * where it reads "Mark as not done".
- */
-export function DoneButton({
-  isDisabled = false,
-  isDone,
-  label = isDone ? "Mark as not done" : "Mark as done",
-  onPress,
-  style,
-}: {
-  isDisabled?: boolean;
-  isDone: boolean;
-  label?: string;
-  onPress: () => void;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const { colors } = useTheme();
-  const color = isDone ? colors.accentText : colors.textSecondary;
-  return (
-    <Pressable
-      accessibilityLabel={label}
-      accessibilityRole="button"
-      accessibilityState={{ checked: isDone, disabled: isDisabled }}
-      disabled={isDisabled}
-      onPress={onPress}
-      style={style}
-    >
-      <HeaderIcon color={color}>
-        <Rect height={16} rx={3} width={16} x={4} y={4} />
-        {isDone && <Path d="M8.5 12.5l2.5 2.5 4.5-5.5" />}
-      </HeaderIcon>
-    </Pressable>
-  );
-}
-
-/** Starts a new errand: the errand's branch with a small plus, as the notch that starts one. */
-export function NewErrandButton({
-  label = "New errand",
-  onPress,
-  style,
-}: {
-  label?: string;
-  onPress: () => void;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const { colors } = useTheme();
-  const local = useLocalStyles();
-  return (
-    <Pressable
-      accessibilityLabel={label}
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [local.panel, pressed && local.panelActive, style]}
-    >
-      <Svg
-        fill="none"
-        height={20}
-        stroke={colors.textSecondary}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={1.6}
-        viewBox="0 0 20 20"
-        width={20}
-      >
-        <Path d={errandIconPath} />
-        <Path d="M15.5 13v5M13 15.5h5" />
-      </Svg>
-    </Pressable>
   );
 }
 

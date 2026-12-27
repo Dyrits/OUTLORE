@@ -17,5 +17,8 @@ export const useChroniclerStyles = makeThemedStyles((colors, { fonts }) => ({
   hidden: { display: "none" },
   link: { color: colors.highlight, fontFamily: fonts.sans, fontSize: fontSizes.md },
   mobileTitle: { flexShrink: 1 },
+  name: { flexShrink: 1 },
   page: { backgroundColor: colors.page, flex: 1, gap: 8, paddingBottom: 14, paddingHorizontal: 16, paddingTop: 12 },
+  path: { flexShrink: 4, fontSize: fontSizes.sm },
+  titleLine: { alignItems: "baseline", flex: 1, flexDirection: "row", gap: 8, minWidth: 0 },
 }));

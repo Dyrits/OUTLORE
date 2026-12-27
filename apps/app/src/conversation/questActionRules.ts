@@ -2,7 +2,7 @@ import type { MissionDetail } from "@outlore/contracts";
 import { hasErrandActions } from "./errandHeaderRules";
 import { sendAnswersSwitchOf } from "./questAnswerRules";
 
-// Which actions a narrow window's heading offers: Mark as done beside the title, and the rest in its menu.
+// Which actions a thread's heading offers, on every window: Mark as done beside the title, and the rest in its menu.
 
 /** One entry of the heading's menu: what it does, its words and, for a switch, whether it is on. */
 export type QuestMenuEntry = {

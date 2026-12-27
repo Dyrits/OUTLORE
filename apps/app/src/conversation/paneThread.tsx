@@ -52,7 +52,7 @@ export const PaneThread = memo(function PaneThread({
   onOpenMission: (missionId: MissionId) => void;
   /** Shows the parent's tab from the title: the outpost's Quests tab for a quest, the quest's Errands tab for an errand. */
   onShowParent?: (() => void) | undefined;
-  /** The header's icon that starts an errand of the quest; none on the quest's own pane. */
+  /** Starts an errand of the quest from the header's menu; none on the quest's own pane. */
   onNewErrand?: (() => void) | undefined;
   /** Opens another thread of the quest: a reply line here opens its errand in the pane beside this one. */
   onOpenThread: (threadId: ThreadId) => void;

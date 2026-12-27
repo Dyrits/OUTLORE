@@ -26,7 +26,7 @@ Each batch is one pull request.
 | 4. Desktop sidebar (CHG-1067) | Named rows for Search, Inbox, Lore, Reserves and Archive; the Tree and Status switch; the thread trail and each quest's age; the Workshop by name. New quest came with its screen in batch 6 (CHG-1072); panel headers and columns move to batch 7 | Main, Focus, MainDark |
 | 5. Phone | In two parts: the quest header, its chips and sheets and the approval card (CHG-1069), then the four labelled tabs with their screens (CHG-1070) | every `P` board |
 | 6. Finding and starting | Inbox, new quest, search and actions | Inbox, NewQuest, Search |
-| 7. Quest and Outpost pages | Panel headers and columns (from batch 4), quest details, Companions, quest list, Rituals | Main, Focus, MainDark, QuestDetails, QuestsRituals |
+| 7. Quest and Outpost pages | Panel headers and columns (from batch 4; the headers are CHG-1073), quest details, Companions, quest list, Rituals | Main, Focus, MainDark, QuestDetails, QuestsRituals |
 | 8. Workshop | Look and feel, Providers, Connectors, Remote access | the Workshop boards |
 | 9. Other pages | Lore, Reserves, Archive, New Outpost, New Realm, pairing | Lore, Reserves, Archive, NewOutpost, NewRealm, PPair |
 | 10. Finish | Accessibility audit, screenshots, release notes | all |

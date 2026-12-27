@@ -1,5 +1,5 @@
 import type { MissionDetail, MissionId, ThreadId } from "@outlore/contracts";
-import { type ReactNode, useContext } from "react";
+import { type ReactNode, useContext, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { QuestTabButtonContext } from "../foundation/shellContext";
@@ -8,20 +8,13 @@ import type { useEnding } from "../foundation/useEnding";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { RunNowButton } from "../rituals/ritualCard";
 import { useStartAndOpenQuest } from "../shell/useStartAndOpenQuest";
-import { ArchiveButton } from "../ui/archiveButton";
-import {
-  DoneButton,
-  HeaderSeparator,
-  NewErrandButton,
-  NewQuestButton,
-  QuestPanelButton,
-} from "../ui/questHeaderButtons";
-import { ErrandHeaderActions } from "./errandHeaderActions";
-import { hasErrandActions } from "./errandHeaderRules";
+import { StateBadge, StateIndicator } from "../ui/controls";
+import { HeaderSeparator, QuestPanelButton } from "../ui/questHeaderButtons";
 import { MobileHeader } from "./mobileHeader";
-import { PhoneQuestActions } from "./phoneQuestActions";
+import { questActionsOf } from "./questActionRules";
+import { QuestActions } from "./questActions";
 import { QuestHeading } from "./questHeading";
-import { QuestAnswersMenuButton } from "./threadActions";
+import { isTightHeader, shownStateOf } from "./questHeadingRules";
 import { ThreadTitle } from "./threadTitle";
 
 function RitualRunAction({
@@ -95,54 +88,39 @@ export function ThreadPaneHeader({
   const ritualRunAction = canTakeTurns ? null : (
     <RitualRunAction client={client} missionId={detail.mission.id} onError={onRitualRunError} />
   );
-  // Only a quest's own thread archives it, and not a Ritual or one already archived.
-  const isOwnQuest = thread.parentId === null && detail.mission.ritual === null && detail.mission.state !== "Archived";
-  const archiveAction = isOwnQuest && (
-    <ArchiveButton
-      isDelete={detail.mission.isEmpty}
-      isDisabled={ending.isBusy}
-      label={detail.mission.isEmpty ? "Delete quest" : "Archive quest"}
-      onPress={() => ending.start("Archived")}
-    />
-  );
-  // Mark as done is a checkbox: pressing it again takes the mark back (ReopenMission, as the Archive's Reopen does).
-  const isDone = detail.mission.state === "Fulfilled";
-  const markDone = isOwnQuest
-    ? () =>
-        isDone
-          ? ending.run(() => client.request({ _tag: "ReopenMission", missionId: detail.mission.id }))
-          : ending.start("Fulfilled")
-    : null;
-  const errandActions = <ErrandHeaderActions act={act} client={client} detail={detail} onSelect={onSelect} />;
-  const doneAction = markDone !== null && (
-    <DoneButton isDisabled={ending.isBusy || ending.pending !== null} isDone={isDone} onPress={markDone} />
-  );
   const { startAndOpen } = useStartAndOpenQuest(client);
   const startQuest = () => {
     const { realmId, workspaceId } = detail.mission;
     void act(startAndOpen(workspaceId, { open: onOpenMission, realmId }));
   };
-  const hasActions = isOwnQuest || hasErrandActions(detail);
+  const [width, setWidth] = useState<number | null>(null);
+  const isTight = isTightHeader(width);
+  const ShownState = isTight ? StateIndicator : StateBadge;
   const windowQuestTab = useContext(QuestTabButtonContext);
   const questTab = isInPane ? null : windowQuestTab;
-  // A separator after the last action only divides it from something that follows.
-  const hasAfterActions = questTab !== null || chrome != null;
+  const actionProps = {
+    act,
+    client,
+    detail,
+    ending,
+    onNewErrand,
+    onSelect,
+  };
+  const canStartSibling = thread.parentId === null && canTakeTurns;
+  const offered = questActionsOf(detail, {
+    canStartErrand: onNewErrand !== undefined,
+    canStartQuest: isInPane && canStartSibling,
+    isBusy: ending.isBusy,
+  });
+  // The separator divides the thread's actions from the column's; with none of the former it would stand alone.
+  const hasActions =
+    ritualRunAction !== null || questTab !== null || offered.isDone !== null || offered.menu.length > 0;
   return (
     <>
       {onBack !== undefined && (
         <MobileHeader
           actions={
-            ritualRunAction ?? (
-              <PhoneQuestActions
-                act={act}
-                client={client}
-                detail={detail}
-                ending={ending}
-                onNewErrand={onNewErrand}
-                onNewQuest={thread.parentId === null && canTakeTurns ? startQuest : undefined}
-                onSelect={onSelect}
-              />
-            )
+            ritualRunAction ?? <QuestActions {...actionProps} onNewQuest={canStartSibling ? startQuest : undefined} />
           }
           onBack={onBack}
           title={
@@ -163,7 +141,7 @@ export function ThreadPaneHeader({
         />
       )}
       {(onBack === undefined || canResume || canOpenDetails) && (
-        <View style={styles.header}>
+        <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.header}>
           {onBack === undefined && (
             <>
               <View style={local.titleRow}>
@@ -172,43 +150,29 @@ export function ThreadPaneHeader({
                   <ThreadTitle
                     client={client}
                     detail={detail}
+                    // A quest's state is named beside its title; an errand and a Ritual keep the drawing that says which.
+                    isBare={thread.parentId === null && detail.mission.ritual === null}
                     onOpenMission={onOpenMission}
                     onSelect={onSelect}
                     {...(onShowParent === undefined ? {} : { onShowParent })}
                   />
                 </View>
+                <ShownState state={shownStateOf(detail)} />
               </View>
               {canResume && (
                 <Pressable onPress={onResume}>
                   <Text style={styles.link}>Resume</Text>
                 </Pressable>
               )}
-              {doneAction}
-              {archiveAction}
-              {isOwnQuest && <QuestAnswersMenuButton client={client} mission={detail.mission} />}
-              {errandActions}
               {ritualRunAction}
-              {ritualRunAction !== null && chrome != null && <HeaderSeparator />}
-              {isInPane && thread.parentId === null && canTakeTurns && (
-                <>
-                  <HeaderSeparator />
-                  <NewQuestButton onPress={startQuest} />
-                  {hasAfterActions && <HeaderSeparator />}
-                </>
-              )}
-              {onNewErrand !== undefined && (
-                <>
-                  <HeaderSeparator />
-                  <NewErrandButton onPress={onNewErrand} />
-                  {hasAfterActions && <HeaderSeparator />}
-                </>
-              )}
-              {onNewErrand === undefined &&
-                !(isInPane && thread.parentId === null) &&
-                hasActions &&
-                (questTab !== null || chrome != null) && <HeaderSeparator />}
+              <QuestActions
+                {...actionProps}
+                isTight={isTight}
+                isWide
+                onNewQuest={isInPane && canStartSibling ? startQuest : undefined}
+              />
               {questTab !== null && <QuestPanelButton isOpen={questTab.isOpen} onPress={questTab.onPress} />}
-              {questTab !== null && chrome != null && <HeaderSeparator />}
+              {chrome != null && hasActions && <HeaderSeparator />}
               {chrome}
             </>
           )}
@@ -229,6 +193,6 @@ export function ThreadPaneHeader({
 }
 
 const local = StyleSheet.create({
-  titleRow: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8, minWidth: 0 },
-  titleWrap: { flex: 1, minWidth: 0 },
+  titleRow: { alignItems: "center", flex: 1, flexDirection: "row", gap: 8, minWidth: 0, overflow: "hidden" },
+  titleWrap: { flexShrink: 1, minWidth: 0 },
 });
