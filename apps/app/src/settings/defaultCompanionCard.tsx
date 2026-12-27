@@ -1,7 +1,7 @@
 import type { BackupCompanion, HarnessList, Settings, SettingsChange } from "@outlore/contracts";
 import type { ServiceClient } from "../foundation/client";
 import { effortLabel, harnessLabels, modelLabelOf } from "../foundation/formatting";
-import { Row } from "../quests/questPanel";
+import { Row } from "../quests/panelRows";
 import { CompanionTable } from "./companionTable";
 import { SettingsCard } from "./settingsParts";
 

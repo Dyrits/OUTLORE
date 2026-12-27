@@ -19,21 +19,21 @@ const idsOf = (detail: MissionDetail, given = all) => questActionsOf(detail, giv
 const ritual = {} as MissionDetail["mission"]["ritual"];
 
 describe("the heading's actions", () => {
-  it("gives a quest its ending, both starts and the answers switch", () => {
+  it("gives a quest its rename, its ending, both starts and the answers switch", () => {
     const actions = questActionsOf(detailOf(), all);
-    expect(actions.menu.map((entry) => entry.id)).toEqual(["endQuest", "newQuest", "newErrand", "answers"]);
-    expect(actions.menu[0]?.label).toBe("Archive quest");
+    expect(actions.menu.map((entry) => entry.id)).toEqual(["rename", "endQuest", "newQuest", "newErrand", "answers"]);
+    expect(actions.menu[1]?.label).toBe("Archive quest");
     expect(actions.menu.at(-1)?.isChecked).toBe(true);
     expect(actions.isDone).toBe(false);
   });
 
   it("deletes an empty quest instead of archiving it, and marks a fulfilled one as done", () => {
-    expect(questActionsOf(detailOf({ isEmpty: true }), all).menu[0]?.label).toBe("Delete quest");
+    expect(questActionsOf(detailOf({ isEmpty: true }), all).menu[1]?.label).toBe("Delete quest");
     expect(questActionsOf(detailOf({ state: "Fulfilled" }), all).isDone).toBe(true);
   });
 
   it("holds back a quest's ending while another is under way", () => {
-    expect(idsOf(detailOf(), { ...all, isBusy: true })).toEqual(["newQuest", "newErrand", "answers"]);
+    expect(idsOf(detailOf(), { ...all, isBusy: true })).toEqual(["rename", "newQuest", "newErrand", "answers"]);
   });
 
   it("ends an errand by itself and offers no quest's switch", () => {
@@ -48,12 +48,13 @@ describe("the heading's actions", () => {
 
   it("offers nothing to end on an archived errand, an archived quest or a Ritual", () => {
     const none = { canStartErrand: false, canStartQuest: false, isBusy: false };
-    for (const detail of [
-      detailOf({}, thread("errand", "top", { isArchived: true })),
-      detailOf({ state: "Archived" }),
-      detailOf({ ritual }),
-    ]) {
+    for (const detail of [detailOf({}, thread("errand", "top", { isArchived: true })), detailOf({ ritual })]) {
       expect(questActionsOf(detail, none)).toEqual({ isDone: null, isOwnQuest: false, menu: [] });
     }
+    expect(questActionsOf(detailOf({ state: "Archived" }), none)).toEqual({
+      isDone: null,
+      isOwnQuest: false,
+      menu: [{ id: "rename", label: "Rename quest" }],
+    });
   });
 });

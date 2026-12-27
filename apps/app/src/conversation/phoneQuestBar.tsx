@@ -5,10 +5,11 @@ import Svg, { Path } from "react-native-svg";
 import type { ServiceClient } from "../foundation/client";
 import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { Group } from "../quests/questPanel";
+import { Group } from "../quests/panelRows";
 import { BottomSheet } from "../ui/bottomSheet";
 import { errandIconPath } from "../ui/composerIcons";
 import { RowIcon } from "../ui/rowIcons";
+import { ContextCard } from "./contextCard";
 import { errandsChipOf } from "./questHeadingRules";
 import { ThreadCompanions } from "./threadCompanions";
 import { ThreadTree } from "./threadTree";
@@ -51,6 +52,7 @@ function CompanionsSheet({
       <Group label="This thread runs on">
         <ThreadCompanions panel={panel} thread={detail.thread} />
       </Group>
+      <ContextCard panel={panel} />
     </BottomSheet>
   );
 }

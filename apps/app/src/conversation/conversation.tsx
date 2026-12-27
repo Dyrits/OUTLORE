@@ -72,7 +72,10 @@ export function Conversation({
   // The conversation on show is read (CHG-0569): its replies, results and requests are no longer unread.
   const shownId = shown?.thread.id ?? null;
   useShownThreadsRead(client, shownId === null ? [] : [shownId], true);
-  useQuestPanel(shown && questPanelOf({ client, detail: shown, onOpenMission, onSelectThread: setSelectedId, pages }));
+  useQuestPanel(
+    shown && questPanelOf({ client, detail: shown, onOpenMission, onSelectThread: setSelectedId, pages }),
+    shown?.mission.title ?? null,
+  );
   if (!hasSidebar && shown?.thread.parentId === null && shown.mission.ritual !== null)
     return (
       <PaneThread

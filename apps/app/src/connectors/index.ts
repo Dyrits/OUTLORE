@@ -1,4 +1,5 @@
 export { ConnectorChoicePanel } from "./choicePanel";
+export { choiceViewOf } from "./connectorChoices";
 export {
   applePermissionLabelOf,
   appsAfterToggle,

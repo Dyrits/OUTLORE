@@ -14,7 +14,7 @@ const headerOf = async (hasOwnTitleBar: boolean) => {
   vi.resetModules();
   vi.stubGlobal("window", { outlore: { hasOwnTitleBar } });
   const { QuestColumn } = await import("../../src/shell/topBar");
-  const props = { children: null, isWide: false, onClose: () => {}, title: "Quest", width: 320 };
+  const props = { children: null, isWide: false, onClose: () => {}, questTitle: "Release 2.4", width: 320 };
   const column = createElement(QuestColumn, props);
   const markup = renderToStaticMarkup(column);
   vi.unstubAllGlobals();

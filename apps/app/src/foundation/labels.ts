@@ -52,10 +52,6 @@ export const startingContextPartsOf = (parts: StartingContextParts) =>
     `Title and budget ${tokenCountOf(parts.position + parts.budget)} tokens`,
   ].join(" · ");
 
-/** A dashboard row's thread count, for example "1 quest · 4 errands · 2 running". */
-export const threadCountOf = (mission: { readonly runningCount: number; readonly threadCount: number }) =>
-  `1 quest · ${sideQuestsOf(Math.max(0, mission.threadCount - 1))}${mission.runningCount === 0 ? "" : ` · ${mission.runningCount} running`}`;
-
 /** What the line left behind says about where an off-topic request went (thread-tree, Off-topic requests). */
 export const suggestionLabels = {
   Continued: "Continued in quest",

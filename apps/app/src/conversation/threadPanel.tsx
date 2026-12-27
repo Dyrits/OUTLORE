@@ -1,14 +1,17 @@
 import type { MissionDetail, MissionId, ThreadId } from "@outlore/contracts";
 import { Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
-import { loreGaugeValueOf, threadSpendingTextOf } from "../foundation/labels";
+import { threadSpendingTextOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useOwnerAction } from "../foundation/useOwnerAction";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useSkills } from "../foundation/useSkills";
-import { Group, QuestSidebar, Row } from "../quests/questPanel";
+import { Group, Row } from "../quests/panelRows";
+import { QuestSidebar } from "../quests/questPanel";
+import { folderValueOf, loreValueOf } from "../quests/questPanelRules";
 import { Button } from "../ui/button";
+import { ContextCard } from "./contextCard";
 import { ThreadCompanions } from "./threadCompanions";
 
 /** Brings an archived errand back and shows any refusal in its details panel. */
@@ -50,15 +53,10 @@ export function ThreadPanel({
   const { thread } = detail;
   const { data: panel, error: panelError } = useServiceQuery(client, { _tag: "ReadThreadPanel", threadId: thread.id });
   const skills = useSkills(client, thread.workspace?.path ?? null);
-  const companions = <ThreadCompanions panel={panel} thread={thread} />;
   const knows = (
     <>
-      <Row
-        icon="folder"
-        label={thread.workspace?.name ?? "Scratch folder"}
-        value={thread.workspace?.isMissing === true ? "Folder missing" : (thread.workspace?.path ?? "The quest's own")}
-      />
-      <Row icon="library" label="Lore" onPress={onOpenLore} value={loreGaugeValueOf(detail.loreGauge)} />
+      <Row icon="folder" label="Folder" value={folderValueOf(thread.workspace)} />
+      <Row icon="library" label="Lore" onPress={onOpenLore} value={loreValueOf(detail.loreGauge)} />
     </>
   );
   const skillList =
@@ -108,7 +106,8 @@ export function ThreadPanel({
       onOpenJournal={onOpenJournal}
       onOpenMission={onOpenMission}
       thread={{
-        companions,
+        companions: <ThreadCompanions panel={panel} thread={thread} />,
+        context: <ContextCard panel={panel} />,
         knows,
         sideQuest:
           thread.depth === 0
@@ -121,9 +120,16 @@ export function ThreadPanel({
                   ) : null,
                 title: thread.title,
               },
-        skills: { content: skillList, value: skills.length === 0 ? "None found" : `${skills.length} available` },
+        skillsAndTools: {
+          content: (
+            <>
+              {toolList}
+              {skillList}
+            </>
+          ),
+          value: toolCount,
+        },
         spends,
-        tools: { content: toolList, value: toolCount },
       }}
     />
   );
@@ -131,5 +137,5 @@ export function ThreadPanel({
 
 const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   error: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  restore: { alignItems: "flex-start", gap: 6, padding: 12 },
+  restore: { alignItems: "flex-start", gap: 6 },
 }));

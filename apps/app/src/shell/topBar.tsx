@@ -135,15 +135,15 @@ export function NarrowTopBar({
 /**
  * The quest panel's column. On a wide window it stands below the top bar, which spans the window, with no header of its
  * own (the top bar's icon hides it) and an `edge` strip the owner drags to widen it; on a narrow one it takes the
- * content's place, under a header with the close button.
+ * content's place, under a header with a way back and the quest's name.
  */
 export function QuestColumn({
   children,
   edge,
   isWide,
   onClose,
+  questTitle,
   tabs,
-  title,
   width,
 }: {
   children: ReactNode;
@@ -154,8 +154,8 @@ export function QuestColumn({
   onClose: (() => void) | null;
   /** Tabs drawn above the content on a wide window, such as Quest and Companion. */
   tabs?: ReactNode;
-  /** The panel's name in its top bar: Quest, or what another screen gave it. */
-  title: string;
+  /** The quest the panel is about, named under the narrow window's heading. */
+  questTitle: string | null;
   /** The column's width on a wide window. */
   width: number;
 }) {
@@ -173,18 +173,22 @@ export function QuestColumn({
     );
   return (
     <View style={local.questColumnNarrow}>
-      <View style={[local.topBar, hasOwnTitleBar && local.topBarTitle, hasOwnTitleBar && dragRegion]}>
+      <View style={[local.topBar, local.narrowBar, hasOwnTitleBar && local.topBarTitle, hasOwnTitleBar && dragRegion]}>
         {onClose !== null && (
-          <Pressable
-            accessibilityLabel="Hide quest panel"
-            accessibilityRole="button"
-            onPress={onClose}
-            style={noDragRegion}
-          >
-            <Text style={local.questClose}>✕</Text>
-          </Pressable>
+          <View style={noDragRegion}>
+            <TopBarBackButton label="Hide quest panel" onPress={onClose} />
+          </View>
         )}
-        <Text style={[local.crumbText, local.crumbCurrent, onClose === null && local.crumbPinned]}>{title}</Text>
+        <View style={local.detailsHeading}>
+          <Text accessibilityRole="header" style={local.narrowTitle}>
+            Details
+          </Text>
+          {questTitle !== null && (
+            <Text numberOfLines={1} style={local.detailsSubtitle}>
+              {questTitle}
+            </Text>
+          )}
+        </View>
       </View>
       <View style={local.questBody}>{children}</View>
     </View>

@@ -13,7 +13,7 @@ import { effortLabel, harnessLabels, modelLabelOf } from "../foundation/formatti
 import { countedOf } from "../foundation/labels";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
-import { Row } from "../quests/questPanel";
+import { Row } from "../quests/panelRows";
 import { CompanionTable } from "./companionTable";
 import { AddPreset } from "./presetActions";
 import { SettingsCard } from "./settingsParts";
