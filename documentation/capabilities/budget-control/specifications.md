@@ -72,6 +72,8 @@ Version 1 serves the installation's owner. In future hosted missions, guest-trig
 Agreed on 2026-11-11 (CHG-0134) and built in the Workshop's Reserves section (`apps/app/src/usage/usagePage.tsx`).
 CHG-0135 through CHG-0137 record the agreed direction and supporting rules below.
 
+- Update, 2026-12-26 (CHG-1083): the page opens on the cost, the tokens without cache reads and the budgets within their limit (a narrow window shows the cost, with the tokens and counts under it). Plan limits are a row per window with a bar of the share **used**, unlike the rail's share left; accounts that report none are named together. The harness summaries are the graph's legend.
+
 - Reserves remains the sidebar name, with a compact usage summary that opens a detailed usage page.
 - The page covers consumption, budgets, remaining allowances, and reported plan limits under this capability's existing counting and display rules.
 - Reported and estimated costs remain distinguishable; unavailable usage or limits are identified rather than guessed.

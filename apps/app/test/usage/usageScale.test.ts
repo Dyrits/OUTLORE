@@ -5,6 +5,7 @@ import {
   periodOfChoice,
   periodOfRange,
   rangeChoiceOf,
+  segmentHeightsOf,
   toggledFiltersOf,
 } from "../../src/usage/usageScale";
 
@@ -75,5 +76,27 @@ describe("choosing rows", () => {
   it("lets go of the row chosen again, leaving the others", () => {
     expect(toggledFiltersOf([claude, atlas], claude)).toEqual([atlas]);
     expect(toggledFiltersOf([claude], claude)).toEqual([]);
+  });
+});
+
+describe("drawing a day's column", () => {
+  const drawnOf = (shares: ReadonlyArray<number>) =>
+    segmentHeightsOf(shares, 2, 2).reduce((sum, height) => sum + height, 0) + 2 * (shares.length - 1);
+
+  it("takes the gaps out of the segments, so the column ends where its total is", () => {
+    expect(segmentHeightsOf([60, 30], 2, 2)).toEqual([60, 28]);
+    expect(drawnOf([60, 30])).toBe(90);
+  });
+
+  it("takes what a thin segment's least height adds off the tallest", () => {
+    const heights = segmentHeightsOf([86.4, 2.7], 2, 2);
+    expect(heights[1]).toBe(2);
+    expect(drawnOf([86.4, 2.7])).toBeCloseTo(89.1);
+    expect(drawnOf([86.4, 2.7])).toBeLessThan(drawnOf([90]));
+  });
+
+  it("keeps a day with almost no usage visible", () => {
+    expect(segmentHeightsOf([0.1], 2, 2)).toEqual([2]);
+    expect(segmentHeightsOf([], 2, 2)).toEqual([]);
   });
 });

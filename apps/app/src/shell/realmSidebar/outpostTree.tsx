@@ -4,6 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../../foundation/client";
 import { inOutpostOf } from "../../foundation/outpostFilter";
 import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
+import { useMinuteNow } from "../../foundation/useMinuteNow";
 import { MoveQuestModal } from "../../quests/moveQuestModal";
 import { type Destination, noOutpostDestination } from "../../quests/questMove";
 import { handCursor, isHovered } from "../../ui/pointer";
@@ -22,7 +23,6 @@ import {
   toggledIdOf,
 } from "./outpostTreeRules";
 import { TreeRow } from "./treeRow";
-import { useMinuteNow } from "./useMinuteNow";
 
 type ListedOutpost = MissionList["workspaces"][number];
 

@@ -5,13 +5,15 @@ import { handCursor, tooltipOf } from "../ui/pointer";
 import { harnessColorOf } from "./usageColors";
 import { axisTextOf, metricNames, metricValueOf, type UsageMetric } from "./usageFormat";
 import { dayCaptionOf, dayLabelOf } from "./usageLabels";
-import { chartScaleOf } from "./usageScale";
+import { chartScaleOf, segmentHeightsOf } from "./usageScale";
 
 /** The stack's order, top to bottom, derived from `harnessNames` with unrecorded turns last. */
 const stackOrder: ReadonlyArray<HarnessName | null> = [...harnessNames, null];
 
 const plotHeight = 180;
-const axisWidth = 72;
+const axisWidth = 56;
+const segmentGap = 2;
+const leastSegment = 2;
 
 /** The labels of the days under the graph: at most this many, evenly spaced. */
 const maxDayLabels = 6;
@@ -65,30 +67,37 @@ export function UsageChart({
             <View key={tick} style={[local.gridline, { bottom: (tick / scale.top) * plotHeight }]} />
           ))}
           <View style={local.bars}>
-            {bars.map((bar) => (
-              <Pressable
-                accessibilityLabel={bar.caption.text}
-                accessibilityRole="button"
-                accessibilityState={{ selected: selectedDay === bar.day }}
-                key={bar.day}
-                onPress={() => onSelectDay(bar.day)}
-                style={[local.bar, handCursor, selectedDay === bar.day && local.barSelected]}
-                {...tooltipOf(bar.caption.text)}
-              >
-                <View style={local.stack}>
-                  {bar.caption.hasGap && <View style={local.gap} />}
-                  {bar.segments.map((segment) => (
-                    <View
-                      key={String(segment.harness)}
-                      style={{
-                        backgroundColor: harnessColorOf(segment.harness, colors),
-                        height: Math.max(2, (segment.value / scale.top) * plotHeight),
-                      }}
-                    />
-                  ))}
-                </View>
-              </Pressable>
-            ))}
+            {bars.map((bar) => {
+              const heights = segmentHeightsOf(
+                bar.segments.map((segment) => (segment.value / scale.top) * plotHeight),
+                segmentGap,
+                leastSegment,
+              );
+              return (
+                <Pressable
+                  accessibilityLabel={bar.caption.text}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: selectedDay === bar.day }}
+                  key={bar.day}
+                  onPress={() => onSelectDay(bar.day)}
+                  style={[local.bar, handCursor, selectedDay === bar.day && local.barSelected]}
+                  {...tooltipOf(bar.caption.text)}
+                >
+                  <View style={local.stack}>
+                    {bar.caption.hasGap && <View style={local.gap} />}
+                    {bar.segments.map((segment, index) => (
+                      <View
+                        key={String(segment.harness)}
+                        style={[
+                          index === 0 && local.cap,
+                          { backgroundColor: harnessColorOf(segment.harness, colors), height: heights[index] },
+                        ]}
+                      />
+                    ))}
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
           {isEmpty && <Text style={local.empty}>No usage in this period.</Text>}
         </View>
@@ -98,7 +107,7 @@ export function UsageChart({
         <View style={local.days}>
           {days.map((day, index) => (
             <View key={day.day} style={local.dayCell}>
-              {index % labelStep === 0 && <Text style={local.dayText}>{dayLabelOf(day.day).toUpperCase()}</Text>}
+              {index % labelStep === 0 && <Text style={local.dayText}>{dayLabelOf(day.day)}</Text>}
             </View>
           ))}
         </View>
@@ -119,6 +128,8 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   bar: { alignItems: "center", flex: 1, justifyContent: "flex-end" },
   barSelected: { backgroundColor: colors.controlActive, borderRadius: radii.sm },
   bars: { alignItems: "flex-end", flexDirection: "row", gap: 2, height: plotHeight },
+  // The data end of a column is rounded; the baseline end is square.
+  cap: { borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   chart: { gap: 6 },
   dayCell: { alignItems: "center", flex: 1 },
   days: { flex: 1, flexDirection: "row", gap: 2 },
@@ -144,5 +155,5 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   gridline: { backgroundColor: colors.border, height: 1, left: 0, position: "absolute", right: 0 },
   plot: { flex: 1, height: plotHeight },
   plotRow: { flexDirection: "row" },
-  stack: { maxWidth: 24, width: "70%" },
+  stack: { gap: segmentGap, maxWidth: 24, width: "70%" },
 }));
