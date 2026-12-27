@@ -7,6 +7,11 @@ import { webStyleOf } from "./webStyle";
 export const messageStylesOf = (colors: Palette, { fonts, outlineWidth, radii }: ThemeStyle) => {
   const outline = outlineOf(colors, outlineWidth);
   return {
+    /** An agent's words lie on the pane itself, with no box around them (CHG-1064). */
+    // The padding keeps the search ring off the words and the Comment button off the writer's name.
+    agentReply: { flexShrink: 1, gap: 6, paddingHorizontal: 8, paddingVertical: 8 },
+    /** A quest's answer in a channel: a rule at its left sets another thread's words apart. */
+    agentReplyFromQuest: { borderLeftColor: colors.border, borderLeftWidth: 2, paddingLeft: 12 },
     anchoredReplies: { marginTop: 6 },
     /** The small gold button at a card's top right corner that opens the quest it speaks of. */
     cardCornerButton: {
@@ -72,22 +77,7 @@ export const messageStylesOf = (colors: Palette, { fonts, outlineWidth, radii }:
     },
     /** A conversation's messages, kept clear of the scrollbar that shows over their right edge. */
     feed: { paddingRight: 16 },
-    /** The provider's medallion: a notch on the top left edge of an agent's reply, so the card keeps the full width. */
-    medallion: {
-      alignItems: "center",
-      backgroundColor: colors.canvas,
-      borderColor: colors.border,
-      borderRadius: 16,
-      borderWidth: 1,
-      height: 32,
-      justifyContent: "center",
-      left: 12,
-      position: "absolute",
-      top: -16,
-      width: 32,
-      zIndex: 1,
-    },
-    /** A conversation card: a thin outline, with a background that tells who wrote it. */
+    /** The card of a system, thread or owner message: an outline, with a background that tells who wrote it. */
     messageCard: {
       ...outline,
       ...roundOf(radii),
@@ -96,12 +86,15 @@ export const messageStylesOf = (colors: Palette, { fonts, outlineWidth, radii }:
       paddingHorizontal: 14,
       paddingVertical: 10,
     },
-    messageCardAgent: { backgroundColor: colors.bubble },
-    /** An agent's card leaves room under the medallion that sits on its top edge. */
-    messageCardNotched: { paddingTop: 20 },
     messageCardNotice: { backgroundColor: colors.surface, gap: 8 },
     messageCardThread: { backgroundColor: colors.successSoft },
-    messageCardUser: { backgroundColor: colors.bubbleUser },
+    messageCardUser: {
+      backgroundColor: colors.bubbleUser,
+      borderBottomRightRadius: radii.sm,
+      // A faint hairline keeps the bubble apart where a theme's fill is close to its page.
+      borderColor: colors.border,
+      borderRadius: radii.xl,
+    },
     /** A message card and the reply lines anchored beneath it share one column so their edges align. */
     messageGroup: {
       alignItems: "stretch",
@@ -110,11 +103,11 @@ export const messageStylesOf = (colors: Palette, { fonts, outlineWidth, radii }:
       marginVertical: 6,
       maxWidth: "92%",
     },
-    messageGroupAgent: { alignSelf: "stretch", marginTop: 22, maxWidth: "100%" },
+    messageGroupAgent: { alignSelf: "stretch", marginTop: 12, maxWidth: "100%" },
     messageGroupUser: { alignSelf: "flex-end" },
     messageRow: { alignItems: "flex-start", flexDirection: "row", gap: 10, marginVertical: 6, maxWidth: "92%" },
-    /** An agent's reply spans the row; its medallion sits above the card, which needs room above it. */
-    messageRowAgent: { alignSelf: "stretch", flexDirection: "column", marginTop: 22, maxWidth: "100%" },
+    /** An agent's reply spans the row. */
+    messageRowAgent: { alignSelf: "stretch", flexDirection: "column", marginTop: 12, maxWidth: "100%" },
     messageRowUser: { alignSelf: "flex-end" },
     noticeHeader: {
       alignItems: "center",
@@ -178,5 +171,7 @@ export const messageStylesOf = (colors: Palette, { fonts, outlineWidth, radii }:
     /** The line under the root that counts the replies, with a rule either side as in Slack's thread panel. */
     threadRootDivider: { alignItems: "center", alignSelf: "stretch", flexDirection: "row", gap: 10, marginVertical: 8 },
     threadRootRule: { backgroundColor: colors.border, flex: 1, height: 1 },
+    /** The line naming who wrote a reply: the provider's mark, the model and the time. */
+    writerHeader: { alignItems: "center", flexDirection: "row", gap: 8 },
   } as const;
 };

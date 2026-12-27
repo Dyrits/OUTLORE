@@ -12,7 +12,7 @@ export type CommentableProps = {
 };
 
 /**
- * A card that can be commented on: only the web build does, since the phone has no pointer to hover with and no text to
+ * A message that can be commented on: only the web build does, since the phone has no pointer to hover with and no text to
  * select. Elsewhere a message is drawn as it is; its Reply is the icon under it.
  */
 export function Commentable({ children }: CommentableProps) {

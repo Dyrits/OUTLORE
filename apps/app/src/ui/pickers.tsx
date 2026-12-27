@@ -6,6 +6,7 @@ import { fontSizes, makeThemedStyles, outlineOf, roundOf, useTheme } from "../fo
 import { FoldChevron } from "./foldChevron";
 import { type MenuPlacement, menuPlacementOf } from "./menuPlacement";
 import { radioGroupKeysOf, radioTabStopOf } from "./radioKeys";
+import { StateMark } from "./stateMarks";
 
 /** Past this many options, a choice is a drop-down field rather than a segmented control. */
 const segmentedLimit = 3;
@@ -96,7 +97,7 @@ export function Menu<T extends string | null>({
   state?: (option: T) => keyof StateTones | undefined;
   onChange: (option: T) => void;
 }) {
-  const { colors, stateTones } = useTheme();
+  const { colors } = useTheme();
   const styles = useStyles();
   const local = useLocalStyles();
   // Where the open list stands in the window, or null while closed.
@@ -158,9 +159,7 @@ export function Menu<T extends string | null>({
                   isTitle && option === value && local.titleHighlight,
                 ]}
               >
-                {state?.(option) !== undefined && (
-                  <View style={[styles.badgeDot, { backgroundColor: stateTones[state(option) ?? "Fresh"].color }]} />
-                )}
+                {state?.(option) !== undefined && <StateMark state={state(option) ?? "Fresh"} />}
                 <Text numberOfLines={1} style={[styles.menuItemText, option === value && styles.chipTextSelected]}>
                   {label(option)}
                 </Text>

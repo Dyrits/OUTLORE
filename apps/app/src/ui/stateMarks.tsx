@@ -1,7 +1,9 @@
 import type { MissionState, ThreadState } from "@outlore/contracts";
 import { Switch, Text, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 import { useStyles } from "../foundation/styles";
 import { stateLabels, useTheme } from "../foundation/theme";
+import { stateMarkShapes } from "./stateMarkShapes";
 
 /** An on and off switch in the accent color. */
 export function Toggle({
@@ -31,37 +33,44 @@ export function Toggle({
   );
 }
 
-/** The glyph before a state that ends: a tick for Fulfilled, a cross for Failed; a dot for every other state. */
-const stateGlyphs: Partial<Record<ThreadState | MissionState, string>> = { Failed: "✕", Fulfilled: "✓" };
+/** A state's mark: its own shape in its own ink. */
+export function StateMark({ size = 10, state }: { size?: number; state: ThreadState | MissionState }) {
+  const { stateTones } = useTheme();
+  const { path, strokeWidth } = stateMarkShapes[state];
+  const { color } = stateTones[state];
+  return (
+    <Svg fill="none" height={size} viewBox="0 0 12 12" width={size}>
+      <Path
+        d={path}
+        fill={strokeWidth === null ? color : "none"}
+        stroke={strokeWidth === null ? "none" : color}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={strokeWidth ?? 0}
+      />
+    </Svg>
+  );
+}
 
-/**
- * A state as it is marked on paper: Attention highlighted, Fulfilled ticked, Failed crossed, the others a dot of their
- * ink; no tinted pill.
- */
+/** A state named beside its mark; Attention alone is highlighted, so what waits for the owner stands out. */
 export function StateBadge({ state }: { state: ThreadState | MissionState }) {
   const { stateTones } = useTheme();
   const styles = useStyles();
   const tone = stateTones[state];
-  const glyph = stateGlyphs[state] ?? null;
   return (
     <View style={[styles.badge, state === "Attention" && { backgroundColor: tone.soft }]}>
-      {glyph === null ? (
-        <View style={[styles.badgeDot, { backgroundColor: tone.color }]} />
-      ) : (
-        <Text style={[styles.badgeText, { color: tone.color }]}>{glyph}</Text>
-      )}
+      <StateMark state={state} />
       <Text style={[styles.badgeText, { color: tone.color }]}>{stateLabels[state]}</Text>
     </View>
   );
 }
 
-/** A conversation's state shown only by color, with its meaning available to assistive technology. */
+/** A conversation's state shown by its mark alone, with its meaning available to assistive technology. */
 export function StateIndicator({ state }: { state: ThreadState | MissionState }) {
-  const { stateTones } = useTheme();
   const styles = useStyles();
   return (
     <View accessibilityLabel={stateLabels[state]} accessible style={styles.badge}>
-      <View style={[styles.badgeDot, { backgroundColor: stateTones[state].color }]} />
+      <StateMark state={state} />
     </View>
   );
 }

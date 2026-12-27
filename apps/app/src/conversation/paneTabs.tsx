@@ -154,7 +154,7 @@ export function PaneTabs<Name extends TabName>({
       </View>
     );
   return (
-    <View accessibilityLabel="Pane views" accessibilityRole="tablist" style={[local.track, local.tabs]}>
+    <View accessibilityLabel="Pane views" accessibilityRole="tablist" style={local.track}>
       {names.map((name) => (
         <Pressable
           accessibilityRole="tab"
@@ -170,7 +170,7 @@ export function PaneTabs<Name extends TabName>({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   // Reaches past the pane's side padding to the window's edges, over a hairline that closes the header.
   bar: {
     borderBottomColor: colors.edge,
@@ -181,9 +181,10 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   label: { fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600", paddingLeft: 7 },
   // Outside the layout and unseen, so the name's width can be read without it ever showing.
   measure: { opacity: 0, position: "absolute" },
-  pill: { borderRadius: radii.md, paddingHorizontal: 10, paddingVertical: 5 },
+  // The desktop's tab: a word over a rule, which the chosen one draws in the accent (CHG-1064).
+  pill: { borderBottomColor: "transparent", borderBottomWidth: 2, paddingHorizontal: 2, paddingVertical: 7 },
   pillLabel: { fontSize: fontSizes.md },
-  selected: { backgroundColor: colors.controlActive },
+  selected: { borderBottomColor: colors.accentText },
   selectedLabel: { color: colors.text },
   strip: { gap: 2, paddingHorizontal: paneGutter - 6 },
   tab: {
@@ -195,7 +196,13 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
     paddingHorizontal: 10,
   },
   tabSelected: { borderBottomColor: colors.accentText },
-  tabs: { alignSelf: "flex-start", flexWrap: "wrap" },
-  /** The desktop's segmented control: a rounded track holds the tabs, and the selected tab is a raised pill. */
-  track: { backgroundColor: colors.control, borderRadius: radii.lg, flexDirection: "row", gap: 2, padding: 3 },
+  /** The desktop's row of tabs, over a hairline that closes the header. */
+  track: {
+    alignSelf: "stretch",
+    borderBottomColor: colors.border,
+    borderBottomWidth: 1,
+    columnGap: 18,
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
 }));

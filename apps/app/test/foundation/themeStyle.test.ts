@@ -8,14 +8,14 @@ import { makeThemedStyles, ThemeProvider } from "../../src/foundation/themeConte
 import { themeGallery } from "../../src/foundation/themeGallery";
 import { outlineOf, roundOf } from "../../src/foundation/themeStyle";
 
-// The corner radii, outline width and typefaces the app drew with before the theme held them (task 44).
-const drawnSoFar = {
+// The corner radii, outline width and typefaces every theme shares: the radii of the 2026-12-25 redesign (CHG-1064).
+const sharedByThemes = {
   fonts: {
     mono: "ui-monospace, SFMono-Regular, Menlo, monospace",
     sans: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   },
   outlineWidth: 1,
-  radii: { lg: 8, md: 6, pill: 999, sm: 4, xl: 12 },
+  radii: { lg: 10, md: 8, pill: 999, sm: 6, xl: 14 },
 };
 
 const looks: ReadonlyArray<RealmLook> = ["Dark", "Light"];
@@ -30,12 +30,12 @@ const Probe = () => {
 };
 
 describe("a theme's style", () => {
-  it("is the same in every theme and Look as the app has always drawn", () => {
+  it("is the same in every theme and Look", () => {
     for (const { name } of themeGallery)
       for (const look of looks)
         for (const increasedContrast of [false, true])
           expect(deriveTokens({ _tag: "Classic", name }, look, "dark", { increasedContrast }).style).toEqual(
-            drawnSoFar,
+            sharedByThemes,
           );
   });
 
@@ -43,12 +43,12 @@ describe("a theme's style", () => {
     const markup = renderToStaticMarkup(
       createElement(ThemeProvider, { realmTheme: { _tag: "Classic", name: "One" } }, createElement(Probe)),
     );
-    expect(markup).toContain("12/1");
+    expect(markup).toContain("14/1");
   });
 
   it("draws an outline in the theme's edge color and rounds a box at the medium radius", () => {
     const { colors, style } = deriveTokens({ _tag: "Classic", name: "One" }, "Dark", "dark");
     expect(outlineOf(colors, style.outlineWidth)).toEqual({ borderColor: colors.edge, borderWidth: 1 });
-    expect(roundOf(style.radii)).toEqual({ borderRadius: 6 });
+    expect(roundOf(style.radii)).toEqual({ borderRadius: 8 });
   });
 });

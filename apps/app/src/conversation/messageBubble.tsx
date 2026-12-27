@@ -123,13 +123,14 @@ export function MessageBubble({
   workspacePath: string | null;
 }) {
   const styles = useStyles();
+  const { colors, isContrasted } = useTheme();
   const jumpTo = useContext(ChronicleJumpContext);
   const cardStyles = {
-    agent: styles.messageCardAgent,
     system: styles.messageCardNotice,
     thread: styles.messageCardThread,
-    user: styles.messageCardUser,
-  } satisfies Record<Message["sender"], unknown>;
+    // Increased Contrast trades the bubble's faint hairline for the outline held to the graphic floor.
+    user: [styles.messageCardUser, isContrasted && { borderColor: colors.edge }],
+  } satisfies Record<Exclude<Message["sender"], "agent">, unknown>;
   const anchored =
     replies !== undefined && replies.length > 0 ? (
       <AnchoredReplies

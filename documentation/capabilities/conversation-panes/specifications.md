@@ -81,7 +81,7 @@ Quests with errands show their fold chevron even when collapsed and the pointer 
   - The opening of an empty quest still appears in Chronicle History.
   - Moving a quest to another realm moves the message it came from with it, into that realm's channel, under the existing [move confirmation](../mission-tracking/specifications.md#quest-placement-and-moves).
   - A quest's results, Attention requests, and failures arrive as replies in that thread, in place of the buttons beside Chronicler's replies.
-- The in-feed reply line is a compact one-line bar under the anchor message showing the state dot, reply count (`1 reply`, `N replies`, or `Opening…`), title, waiting or attention indicator, and last activity time; pressing it opens the quest or errand in the next pane.
+- The in-feed reply line is a compact one-line bar under the anchor message showing the state dot, reply count (`1 reply`, `N replies`, or `Opening…`), title, waiting or attention indicator, and last activity time; pressing it opens the quest or errand in the next pane. Update, 2026-12-25 (CHG-1064): the state dot here and on a folded pane is the state's [mark](../mission-tracking/specifications.md#mission-state).
 - Each quest in the **Quests** tab and each errand in the **Errands** tab keeps the fuller **block** that quotes a sample of the last exchange: the owner's latest message ("You") and the companion's latest reply ("Companion"), each cut to 160 characters (CHG-0571).
 
 The Errands tab starts with a **New errand** block which opens the existing errand composer in the next pane.

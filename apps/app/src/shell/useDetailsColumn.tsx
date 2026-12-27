@@ -131,22 +131,22 @@ export function useDetailsColumn(input: {
   };
 }
 
-const useLocalStyles = makeThemedStyles((colors, { radii }) => ({
+const useLocalStyles = makeThemedStyles((colors) => ({
   chroniclerMark: { color: colors.accentText },
   hidden: { display: "none" },
   noCompanion: { color: colors.textMuted, padding: 16 },
   // The quest panel under the tabs, in the column's own flow so the tabs stay in view.
   questTab: { flex: 1 },
-  tab: {
-    alignItems: "center",
-    borderColor: colors.edge,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    flex: 1,
-    paddingVertical: 6,
+  // Underline tabs, as over a pane (CHG-1064).
+  tab: { borderBottomColor: "transparent", borderBottomWidth: 2, paddingHorizontal: 2, paddingVertical: 7 },
+  tabActive: { borderBottomColor: colors.accentText },
+  tabs: {
+    borderBottomColor: colors.border,
+    borderBottomWidth: 1,
+    columnGap: 18,
+    flexDirection: "row",
+    marginHorizontal: 8,
   },
-  tabActive: { backgroundColor: colors.controlActive },
-  tabs: { flexDirection: "row", gap: 6, padding: 8 },
   tabText: { color: colors.textSecondary, fontSize: 13, fontWeight: "500" },
-  tabTextActive: { color: colors.accentText, fontWeight: "700" },
+  tabTextActive: { color: colors.text, fontWeight: "700" },
 }));

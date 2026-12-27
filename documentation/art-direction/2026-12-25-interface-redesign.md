@@ -1,0 +1,42 @@
+# Interface redesign
+
+The owner asked on 2026-12-25 to keep the core of the app (Realm, Outpost, Quest, Companion and how it works) and to make the interface much better, on every menu and page and on the phone, as the next experimental version. The design choices are the agent's.
+
+Mockups: [Outlore redesign](https://claude.ai/artifact/HbWqR1C1cRpXvM4metrtXV) (desktop and phone, light and dark). The owner has not yet approved them. Until then this plan is provisional: a batch stays easy to revert.
+
+## Direction
+
+- The conversation is the page. An agent's reply has no card; the owner's message sits in a soft bubble at the right; tool steps fold into one line.
+- State reads by shape and color ([the marks](../capabilities/mission-tracking/specifications.md#mission-state)).
+- The Companion, its effort and the permissions sit inside the composer.
+- Words over icons. The phone has four labelled tabs.
+- Calm chrome: hairlines, one rounded main panel beside the sidebar, underline tabs.
+
+Sources: the screenshots in the Paseo and T3 Code READMEs, coverage of the Claude desktop app and the Claude phone app, Linear's interface refresh of 2026-03-12, Apple's guidance on tab bars, and [UI design resources](../research/ui-design-resources-2026-12-01.md).
+
+## Screens and batches
+
+Each batch is one pull request.
+
+| Batch | Content | Mockup boards |
+| --- | --- | --- |
+| 1. Foundations (CHG-1064) | State marks, corner radii, replies without cards, the owner's bubble, underline tabs | all |
+| 2. Look | A new default theme (cool white, ink blue) beside the ten classic themes, and the Schibsted Grotesk typeface | all |
+| 3. Conversation | Folded tool steps, chips inside the composer, reply headers | Main, Focus |
+| 4. Desktop shell | Sidebar with the thread trail, panel headers, columns | Main, Focus, MainDark |
+| 5. Phone | Four labelled tabs, the quest header, bottom sheets, the approval card | every `P` board |
+| 6. Finding and starting | Inbox, new quest, search and actions | Inbox, NewQuest, Search |
+| 7. Quest and Outpost pages | Quest details, Companions, quest list, Rituals | QuestDetails, QuestsRituals |
+| 8. Workshop | Look and feel, Providers, Connectors, Remote access | the Workshop boards |
+| 9. Other pages | Lore, Reserves, Archive, New Outpost, New Realm, pairing | Lore, Reserves, Archive, NewOutpost, NewRealm, PPair |
+| 10. Finish | Accessibility audit, screenshots, release notes | all |
+
+The quest header on the phone is broken today (the title and six buttons overlap). Batch 5 repairs it, and can move earlier.
+
+## Behavior changes the mockups imply
+
+Each needs the owner's yes before its batch builds it.
+
+- The phone's tabs become Inbox, Outposts, Quests and More, always the same four.
+- On the phone, errands, quest details and Companions open from chips under the quest's title.
+- The Islands sliders (gap, radius, lift) move behind an Adjust control in the Workshop.
