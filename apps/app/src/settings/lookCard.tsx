@@ -29,7 +29,7 @@ export function LookCard() {
   const { layout } = useIslands();
 
   return (
-    <SettingsCard icon="sliders" title="Look">
+    <SettingsCard title="Look">
       {appearanceFailure !== null && (
         <Text accessibilityRole="alert" style={styles.error}>
           {appearanceFailure}

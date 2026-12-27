@@ -30,7 +30,7 @@ import { ProvidersSection } from "./providers";
 import { RealmSettingsSection } from "./realmSettingsSection";
 import { RemoteAccessCard } from "./remoteAccessCard";
 import { SettingsCard, SettingsHeading, SettingsMenu } from "./settingsParts";
-import type { SettingsSectionId } from "./settingsSections";
+import { type SettingsSectionId, settingsSectionOf } from "./settingsSections";
 import { UpdatesCard } from "./updatesCard";
 import { WorkshopTabsProvider } from "./workshopTabs";
 
@@ -77,7 +77,7 @@ export function SettingsScreen({
     onSection(id);
     scroll.current?.scrollTo({ animated: false, y: 0 });
   };
-  const menu = <SettingsMenu active={active} isCompact={!hasSidebar} onChoose={choose} />;
+  const section = settingsSectionOf(active);
   const removePairedHost = hostMenu?.onRemove;
   const hostsCard =
     hostMenu === null ? null : (
@@ -105,15 +105,15 @@ export function SettingsScreen({
     );
   return (
     <View style={[local.page, hasSidebar && local.pageWide]}>
-      {hasSidebar && <View style={local.menuColumn}>{menu}</View>}
+      {hasSidebar && <SettingsMenu active={active} onChoose={choose} />}
       <ScrollView contentContainerStyle={local.content} ref={scroll} style={styles.flex}>
         {!hasSidebar && !hasTopBar && (
           <Pressable onPress={onBack}>
             <Text style={[styles.link, local.back]}>← Back</Text>
           </Pressable>
         )}
-        <SettingsHeading />
-        {!hasSidebar && menu}
+        {/* A top bar already names the section on a narrow window. */}
+        <SettingsHeading line={section.line} title={!hasSidebar && hasTopBar ? null : section.label} />
         {error !== null && <Text style={local.error}>{error}</Text>}
         {saveError !== null && <Text style={local.error}>{saveError}</Text>}
         {/* The hosts come from the host menu, not ReadSettings, so they stay reachable when that read fails. */}
@@ -126,7 +126,7 @@ export function SettingsScreen({
           <>
             <Section active={active} id="defaults">
               <LookCard />
-              <SettingsCard icon="hourglass" title="Quest upkeep">
+              <SettingsCard title="Quest upkeep">
                 <ToggleRow
                   label="Archive done quests automatically"
                   onChange={(shouldAutoArchive) => save({ shouldAutoArchive })}
@@ -158,7 +158,7 @@ export function SettingsScreen({
                   value={settings.shouldStreamReplies}
                 />
               </SettingsCard>
-              <SettingsCard icon="gem" title="Default budget for new quests">
+              <SettingsCard title="Default budget for new quests">
                 <BudgetEditor
                   key={`default:${JSON.stringify(settings.defaultMissionBudget)}`}
                   limits={settings.defaultMissionBudget}
@@ -203,7 +203,7 @@ export function SettingsScreen({
               <BrowsableRootsCard client={client} />
             </Section>
             <Section active={active} id="messaging">
-              <SettingsCard icon="hourglass" title="Errands opened by agents">
+              <SettingsCard title="Errands opened by agents">
                 <ToggleRow
                   label="Show errands opened by agents"
                   onChange={(shouldShowAgentThreads) => save({ shouldShowAgentThreads })}
@@ -211,7 +211,6 @@ export function SettingsScreen({
                 />
               </SettingsCard>
               <SettingsCard
-                icon="chat"
                 title="Chatter guard · messages between quests and errands"
                 trailing={
                   <NumberField
@@ -242,9 +241,8 @@ export function SettingsScreen({
 
 const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   back: { color: colors.highlight },
-  content: { gap: 18, paddingHorizontal: 28, paddingVertical: 20 },
+  content: { gap: 18, maxWidth: 816, paddingHorizontal: 28, paddingVertical: 20, width: "100%" },
   error: { color: colors.highlight, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  menuColumn: { paddingLeft: 20, paddingTop: 20 },
   page: { backgroundColor: colors.page, flex: 1 },
   pageWide: { flexDirection: "row" },
   section: { gap: 14 },

@@ -26,7 +26,7 @@ export function DefaultCompanionCard({
 }) {
   const models = harnesses?.harnesses.find((candidate) => candidate.name === settings.defaultHarness)?.models;
   return (
-    <SettingsCard icon="sliders" summary="New quests always start with this Companion and its backups" title="Default">
+    <SettingsCard summary="New quests always start with this Companion and its backups" title="Default">
       <CompanionTable
         client={client}
         focus="Default"

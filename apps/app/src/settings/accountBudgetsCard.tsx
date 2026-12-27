@@ -115,7 +115,7 @@ export function AccountBudgetsCard({ client }: { client: ServiceClient }) {
   const styles = useStyles();
   const { data: budgets } = useServiceQuery(client, { _tag: "ReadAccountBudgets" });
   return (
-    <SettingsCard icon="gem" title="Account budgets and credits">
+    <SettingsCard title="Account budgets and credits">
       <Text style={styles.muted}>
         A budget stops the quests running on an account when it is reached. Credits count what you bought, from the day
         you bought them. Outlore cannot see what other tools use on the same account.

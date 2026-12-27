@@ -1,3 +1,4 @@
+import { settingsSectionOf } from "../settings/settingsSections";
 import { type Location, type NavigationEvent, showQuestItself } from "./location";
 import { menuPlaces, type Place } from "./placeCatalog";
 
@@ -65,6 +66,11 @@ const questTabOf = (location: Location): PhoneTab => {
 
 const rootOf = (tab: PhoneTab): PhoneShell => ({ hasBar: true, isRoot: true, tab, title: null });
 
+const workshopTitleOf = ({ isPermissionsOpen, settingsSection }: Location) => {
+  if (isPermissionsOpen) return "Permissions";
+  return settingsSection === null ? "Workshop" : settingsSectionOf(settingsSection).label;
+};
+
 /** Says what the narrow window shows: whether the tabs do, the lit one, and the top bar. `showsDetails` is whether the quest's side panel takes the content's place. */
 export const phoneShellOf = (location: Location, showsDetails: boolean): PhoneShell => {
   const hiding = coversUpOf(location, showsDetails).filter((cover) => cover.shouldHideBar);
@@ -77,7 +83,7 @@ export const phoneShellOf = (location: Location, showsDetails: boolean): PhoneSh
   if (place === "Outposts") return rootOf("outposts");
   if (place === "Quests") return rootOf("quests");
   if (place === "More") return rootOf("more");
-  if (place === "Settings") return { ...covered, title: "Workshop" };
+  if (place === "Settings") return { ...covered, title: workshopTitleOf(location) };
   const page = menuPlaces.find((entry) => entry.place === place);
   if (page !== undefined) return { hasBar: true, isRoot: false, tab: "more", title: page.label };
   // Home, the Chronicle and the Inbox are all the Inbox on a phone.
@@ -95,7 +101,8 @@ const placeEventOf = (place: Place): NavigationEvent => ({ place, type: "place" 
 /**
  * What Back does on the phone: it peels the topmost layer or goes up one level, so it never leaves the app from a
  * screen that has somewhere to go back to: an errand to its quest, a quest to the list it was opened from or to its
- * Outpost's channel, a channel to the Outposts, a page of More to More, and another tab to the Inbox. Null on the Inbox,
+ * Outpost's channel, a channel to the Outposts, a section of the Workshop to its list, a page of More to More, and
+ * another tab to the Inbox. Null on the Inbox,
  * the root, where Back leaves the app. `outpost` is the open quest's, or null while the listing has not named it, and
  * `isSheetOpen` whether a full-screen sheet (Quick open) shows.
  */
@@ -116,6 +123,8 @@ export const phoneBackOf = (
     return { quest: { workspaceId: outpost.id, workspaceName: outpost.name }, type: "parent" };
   }
   if (location.isPermissionsOpen) return { isOpen: false, type: "permissions" };
+  // A section of the Workshop goes back to the Workshop's list.
+  if (location.place === "Settings" && location.settingsSection !== null) return { section: null, type: "section" };
   const { tab, isRoot } = phoneShellOf(location, showsDetails);
   if (isRoot) return tab === "inbox" ? null : placeEventOf("Inbox");
   if (location.place === "Channel") return placeEventOf("Outposts");

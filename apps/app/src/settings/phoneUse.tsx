@@ -13,7 +13,7 @@ export function PhoneUseCard() {
   const styles = useStyles();
   const { groups, set } = usePhoneGroups();
   return (
-    <SettingsCard icon="shield" title="Let threads use this phone">
+    <SettingsCard title="Let threads use this phone">
       <Text style={styles.muted}>{phoneUseNotice}</Text>
       {phoneGroupOrder.map((group) => (
         <ToggleRow

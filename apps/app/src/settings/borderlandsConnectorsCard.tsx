@@ -16,7 +16,7 @@ export function BorderlandsConnectorsCard({ client }: { client: ServiceClient })
     ? `Which connectors a quest of ${activeRealm.name} starts with`
     : "Which connectors a quest starts with";
   return (
-    <SettingsCard icon="layers" summary={summary} title="The Borderlands">
+    <SettingsCard summary={summary} title="The Borderlands">
       {isActiveRealmListed ? (
         // Keyed by Realm, so a switch never shows one Realm's choices with buttons that save to another.
         <ConnectorChoicePanel

@@ -24,7 +24,7 @@ export function RemoteAccessCard({ client }: { client: ServiceClient }) {
   const host = useActiveHost();
   if (host.hostId !== null) {
     return (
-      <SettingsCard icon="monitor" title="Remote access · paired devices">
+      <SettingsCard title="Remote access · paired devices">
         <Text style={styles.muted}>
           Paired devices are managed on {host.name} itself. Switch to this computer in the host menu to manage the
           devices paired with it.
@@ -65,17 +65,13 @@ function RemoteAccessOnHost({ client }: { client: ServiceClient }) {
   const failure = pairedSwitch.error ?? terminalsSwitch.error ?? buttons.error;
   if (view === null) {
     return (
-      <SettingsCard icon="monitor" title="Remote access · paired devices">
+      <SettingsCard title="Remote access · paired devices">
         <Text style={readError === null ? styles.muted : styles.error}>{readError ?? "Reading…"}</Text>
       </SettingsCard>
     );
   }
   return (
-    <SettingsCard
-      icon="monitor"
-      summary="Control this computer from another Outlore"
-      title="Remote access · paired devices"
-    >
+    <SettingsCard summary="Control this computer from another Outlore" title="Remote access · paired devices">
       <ToggleRow
         label="Allow paired devices"
         onChange={(isEnabled) => {

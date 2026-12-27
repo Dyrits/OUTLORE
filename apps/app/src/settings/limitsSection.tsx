@@ -22,7 +22,6 @@ export function LimitsSection({
   return (
     <>
       <SettingsCard
-        icon="layers"
         title="Briefing limit · tokens a quest's briefing may hold"
         trailing={
           <NumberField
@@ -35,7 +34,6 @@ export function LimitsSection({
         }
       />
       <SettingsCard
-        icon="scroll"
         title="Lore warning · percent of a model's context window before a quest or errand's lore icon turns red"
         trailing={
           <NumberField
@@ -47,7 +45,7 @@ export function LimitsSection({
           />
         }
       />
-      <SettingsCard icon="hourglass" title="Lore half-life · days for an unused lore to fade by half">
+      <SettingsCard title="Lore half-life · days for an unused lore to fade by half">
         {(["preference", "decision", "fact", "temporary"] as const).map((kind) => (
           <NumberSetting
             key={kind}
@@ -61,7 +59,7 @@ export function LimitsSection({
       </SettingsCard>
       <PricesCard client={client} onSave={onSave} settings={settings} />
       <AccountBudgetsCard client={client} />
-      <SettingsCard icon="gem" title="Global budget, over the period">
+      <SettingsCard title="Global budget, over the period">
         <Choice
           label={(period) => period}
           onChange={(globalBudgetPeriod) => onSave({ globalBudgetPeriod })}

@@ -27,7 +27,7 @@ export function ComputerNameCard({ client, onRenamed }: { client: ServiceClient;
       }),
     );
   return (
-    <SettingsCard icon="monitor" title="Computer name">
+    <SettingsCard title="Computer name">
       <Text style={styles.muted}>
         Names this computer, the host that paired devices connect to, and, until you rename one in the list below, its
         own sign-ins and their spending.

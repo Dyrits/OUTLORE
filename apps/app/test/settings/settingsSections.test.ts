@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { initialSettingsSection, settingsSections } from "../../src/settings/settingsSections";
+import {
+  initialSettingsSection,
+  settingsGroups,
+  settingsSectionOf,
+  settingsSections,
+} from "../../src/settings/settingsSections";
 
 describe("the Settings sections", () => {
   it("holds the Connectors section, where the Charter's Code Mode switch went", () => {
@@ -21,5 +26,17 @@ describe("the Workshop's initial section", () => {
   it("is the first section of the menu, Look and feel, now that Permissions no longer leads it", () => {
     expect(initialSettingsSection).toBe(settingsSections[0].id);
     expect(initialSettingsSection).toBe("defaults");
+  });
+});
+
+describe("a narrow window's Workshop list", () => {
+  it("holds every section once but Reserves, which the More tab lists", () => {
+    const grouped = settingsGroups.flatMap((group) => group.sections);
+    const others = settingsSections.map((section) => section.id).filter((id) => id !== "reserves");
+    expect([...grouped].sort()).toEqual([...others].sort());
+  });
+
+  it("names a section as the menu does", () => {
+    expect(settingsSectionOf("remote")).toMatchObject({ id: "remote", label: "Remote access" });
   });
 });

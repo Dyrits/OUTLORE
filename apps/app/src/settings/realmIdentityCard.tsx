@@ -31,7 +31,7 @@ export function RealmIdentityCard({ client, realm }: { client: ServiceClient; re
     void run(() => client.request({ _tag: "UpdateRealm", name: trimmed, realmId: realm.id }));
   };
   return (
-    <SettingsCard icon="shield" summary="Its name, and the shield every device knows it by" title="Identity">
+    <SettingsCard summary="Its name, and the shield every device knows it by" title="Identity">
       <Text style={styles.muted}>Name, unique among this host's active Realms</Text>
       <View style={local.nameRow}>
         <TextInput

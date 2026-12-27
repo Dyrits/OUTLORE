@@ -132,7 +132,7 @@ export const guideTopics: ReadonlyArray<GuideTopic> = [
   },
   {
     body: [
-      "Settings are in the sidebar's menu. Its Providers section shows installed harnesses and an Install button for a missing one, and holds accounts. Other sections cover Look and feel, Companions (with the default permission mode), Connectors (the Code Mode switch), quest upkeep, budgets, messaging, lore settings, model prices, and Remote access with paired devices.",
+      "Settings are the Workshop: on a desktop, the sidebar's Workshop button; on a phone, the More tab, then Workshop, which lists its sections. Its Providers section shows installed harnesses and an Install button for a missing one, and holds accounts. Other sections cover Look and feel, Companions (with the default permission mode), Connectors (the Code Mode switch), quest upkeep, budgets, messaging, lore settings, model prices, and Remote access with paired devices.",
       "Ask the assistant to read or change a setting. It cannot change the approval level, the budgets, price fetching, or permission to run outside the sandbox without asking.",
     ].join("\n"),
     id: "workshop",

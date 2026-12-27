@@ -16,7 +16,6 @@ export function RealmRitualsCard({ client, realm }: { client: ServiceClient; rea
   const [rowError, setRowError] = useState<string | null>(null);
   return (
     <SettingsCard
-      icon="hourglass"
       summary={`The Rituals of every Outpost of ${realm.name}, and of its Borderlands`}
       title={`Rituals of ${realm.name}`}
     >

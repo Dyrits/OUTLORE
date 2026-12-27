@@ -64,6 +64,22 @@ describe("showing or hiding the tabs", () => {
     });
   });
 
+  it("names a section of the Workshop in the top bar, and Back returns to the list, then to More", () => {
+    const section = navigate(at("Settings"), { section: "companions", type: "section" });
+    expect(phoneShellOf(section, false).title).toBe("Companions");
+    expect(phoneBackOf(section, false, null)).toEqual({ section: null, type: "section" });
+    const list = navigate(section, { section: null, type: "section" });
+    expect(phoneShellOf(list, false).title).toBe("Workshop");
+    expect(phoneBackOf(list, false, null)).toEqual({ place: "More", type: "place" });
+  });
+
+  it("closes the permissions over a section first, and names them", () => {
+    const section = navigate(at("Settings"), { section: "companions", type: "section" });
+    const permissions = navigate(section, { isOpen: true, type: "permissions" });
+    expect(phoneShellOf(permissions, false).title).toBe("Permissions");
+    expect(phoneBackOf(permissions, false, null)).toEqual({ isOpen: false, type: "permissions" });
+  });
+
   it("is without them under the Ritual form, the quest panel and the errand starter", () => {
     const open = questFrom();
     expect(phoneShellOf(open, true).hasBar).toBe(false);
