@@ -21,7 +21,7 @@ Each batch is one pull request.
 | Batch | Content | Mockup boards |
 | --- | --- | --- |
 | 1. Foundations (CHG-1064) | State marks, corner radii, replies without cards, the owner's bubble, underline tabs | all |
-| 2. Look | A new default theme (cool white, ink blue) beside the ten classic themes, and the Schibsted Grotesk typeface | all |
+| 2. Look (CHG-1065) | An Outlore theme (cool white, ink blue, Schibsted Grotesk) beside the ten earlier themes | all |
 | 3. Conversation | Folded tool steps, chips inside the composer, reply headers | Main, Focus |
 | 4. Desktop shell | Sidebar with the thread trail, panel headers, columns | Main, Focus, MainDark |
 | 5. Phone | Four labelled tabs, the quest header, bottom sheets, the approval card | every `P` board |
@@ -37,6 +37,7 @@ The quest header on the phone is broken today (the title and six buttons overlap
 
 Each needs the owner's yes before its batch builds it.
 
+- New Realms, and perhaps existing ones, start in the Outlore theme (today it is chosen by hand).
 - The phone's tabs become Inbox, Outposts, Quests and More, always the same four.
 - On the phone, errands, quest details and Companions open from chips under the quest's title.
 - The Islands sliders (gap, radius, lift) move behind an Adjust control in the Workshop.

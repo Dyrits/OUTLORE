@@ -4,7 +4,7 @@ import type { Palette } from "../../src/foundation/palettes";
 import { graphicPairs, keepReadable, textPairs } from "../../src/foundation/readableTokens";
 import { galleryThemeOf } from "../../src/foundation/themeGallery";
 
-const added = (["DeepNight", "Tide", "Parchment"] as const).flatMap((name) =>
+const added = (["DeepNight", "Tide", "Parchment", "Outlore"] as const).flatMap((name) =>
   (["dark", "light"] as const).map((scheme) => [name, scheme] as const),
 );
 

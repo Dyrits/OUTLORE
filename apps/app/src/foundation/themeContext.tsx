@@ -8,7 +8,8 @@ import { deviceStorage } from "./deviceStorage";
 import type { Palette } from "./palettes";
 import { useSystemAccessibility } from "./systemAccessibility";
 import { storedThemeOf, type Theme, themeSlugOf } from "./themeRules";
-import type { ThemeStyle } from "./themeStyle";
+import { sharedThemeStyle, type ThemeStyle } from "./themeStyle";
+import { withTypeface } from "./typeface";
 
 // Reactive theme provider and hook factory so switching Realms or themes recolors in place with no reload (ADR 0031).
 
@@ -195,7 +196,10 @@ export function makeThemedStyles<const T extends NamedStyles<T>>(
     const { colors, style } = useTheme();
     const cached = cache.get(colors);
     if (cached !== void 0 && cached.style === style) return cached.sheet;
-    const sheet = StyleSheet.create(factory(colors, style));
+    const made = factory(colors, style);
+    // Only a theme with a typeface of its own needs it filled in; the classic ones keep the sheets as written.
+    const isShared = style.fonts.sans === sharedThemeStyle.fonts.sans;
+    const sheet = StyleSheet.create(isShared ? made : withTypeface(made, style.fonts.sans));
     cache.set(colors, { sheet, style });
     return sheet;
   };

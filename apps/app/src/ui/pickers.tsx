@@ -163,7 +163,7 @@ export function Menu<T extends string | null>({
                 <Text numberOfLines={1} style={[styles.menuItemText, option === value && styles.chipTextSelected]}>
                   {label(option)}
                 </Text>
-                {option === value && <Text style={styles.chipTextSelected}>✓</Text>}
+                {option === value && <Text style={styles.menuTick}>✓</Text>}
               </Pressable>
             ))}
           </ScrollView>

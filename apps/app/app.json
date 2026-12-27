@@ -16,7 +16,25 @@
     "name": "Outlore",
     "orientation": "portrait",
     "plugins": [
-      "expo-font",
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontDefinitions": [
+                  { "path": "./public/fonts/SchibstedGrotesk_400Regular.ttf", "style": "normal", "weight": 400 },
+                  { "path": "./public/fonts/SchibstedGrotesk_400Regular_Italic.ttf", "style": "italic", "weight": 400 },
+                  { "path": "./public/fonts/SchibstedGrotesk_500Medium.ttf", "style": "normal", "weight": 500 },
+                  { "path": "./public/fonts/SchibstedGrotesk_600SemiBold.ttf", "style": "normal", "weight": 600 },
+                  { "path": "./public/fonts/SchibstedGrotesk_700Bold.ttf", "style": "normal", "weight": 700 }
+                ],
+                "fontFamily": "Schibsted Grotesk"
+              }
+            ]
+          }
+        }
+      ],
       "expo-secure-store",
       [
         "expo-location",

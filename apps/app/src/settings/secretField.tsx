@@ -4,7 +4,7 @@ import { Text, TextInput, View } from "react-native";
 import { addedTextOf, type SecretSlot, secretFieldNote } from "../connectors";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { Button } from "../ui/button";
 
 /**
@@ -23,7 +23,7 @@ export function SecretField({
   slot: SecretSlot;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const local = useLocalStyles();
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [secret, setSecret] = useState("");
@@ -66,7 +66,7 @@ export function SecretField({
             editable={!isBusy}
             onChangeText={setSecret}
             secureTextEntry
-            style={{ borderColor: colors.edge, borderWidth: 1, color: colors.text, padding: 8 }}
+            style={local.input}
             value={secret}
           />
           <Button isDisabled={isBusy || secret.length === 0 || refusal !== null} label="Save secret" onPress={save} />
@@ -112,3 +112,7 @@ export function SecretField({
     </View>
   );
 }
+
+const useLocalStyles = makeThemedStyles((colors) => ({
+  input: { borderColor: colors.edge, borderWidth: 1, color: colors.text, fontSize: fontSizes.base, padding: 8 },
+}));

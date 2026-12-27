@@ -270,7 +270,7 @@ export function QuestTreeLines({
 }
 
 const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
-  error: { color: colors.dangerText },
+  error: { color: colors.dangerText, fontSize: fontSizes.base },
   meta: { color: colors.textMuted, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   // A Ritual's line: the moon in the quest's state-mark place, its dot while a run is underway, dimmed while off.
   ritualMoon: { alignItems: "center", height: 20, justifyContent: "center", width: 20 },

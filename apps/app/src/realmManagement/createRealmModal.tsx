@@ -3,7 +3,7 @@ import { Text, TextInput, View } from "react-native";
 import { CrestSetGallery } from "../crest";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { makeThemedStyles, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { cardOfRealm, hostIdFromKey, hostKeyOf, realmNameLimit, realmNameProblemOf, useRealms } from "../realms";
 import { RealmAppearanceRows } from "../realms/appearance";
 import { Button } from "../ui/button";
@@ -155,6 +155,6 @@ export function CreateRealmModal({
 
 const useLocalStyles = makeThemedStyles((colors) => ({
   fields: { gap: 10 },
-  hostName: { color: colors.text, flex: 1, fontWeight: "600" },
+  hostName: { color: colors.text, flex: 1, fontSize: fontSizes.base, fontWeight: "600" },
   hostRow: { alignItems: "center", flexDirection: "row", gap: 12 },
 }));

@@ -6,6 +6,7 @@ export type { Theme };
 
 /** The ready-made themes offered in the Workshop, each with a light and a dark look (CHG-0868, CHG-0954). */
 export const themes = [
+  "outlore",
   "one",
   "iskios",
   "mono",
@@ -30,6 +31,7 @@ const slugByClassic = {
   Flexoki: "flexoki",
   Iskios: "iskios",
   One: "one",
+  Outlore: "outlore",
   Parchment: "parchment",
   RosePine: "rose-pine",
   Tide: "tide",
@@ -44,6 +46,7 @@ const classicBySlug = {
   iskios: "Iskios",
   mono: "BlackAndWhite",
   one: "One",
+  outlore: "Outlore",
   parchment: "Parchment",
   "rose-pine": "RosePine",
   tide: "Tide",

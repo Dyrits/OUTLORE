@@ -26,6 +26,7 @@ describe("themeOf", () => {
 
   it("offers every ready-made theme in order", () => {
     expect(themes).toEqual([
+      "outlore",
       "one",
       "iskios",
       "mono",

@@ -8,7 +8,8 @@ import { makeThemedStyles, ThemeProvider } from "../../src/foundation/themeConte
 import { themeGallery } from "../../src/foundation/themeGallery";
 import { outlineOf, roundOf } from "../../src/foundation/themeStyle";
 
-// The corner radii, outline width and typefaces every theme shares: the radii of the 2026-12-25 redesign (CHG-1064).
+// The corner radii, outline width and typefaces the classic themes share: the radii of the 2026-12-25 redesign
+// (CHG-1064). Outlore differs in its typeface alone (CHG-1065).
 const sharedByThemes = {
   fonts: {
     mono: "ui-monospace, SFMono-Regular, Menlo, monospace",
@@ -30,12 +31,14 @@ const Probe = () => {
 };
 
 describe("a theme's style", () => {
-  it("is the same in every theme and Look", () => {
+  it("is the same in every theme and Look, but for Outlore's typeface", () => {
+    const sans = `"Schibsted Grotesk", ${sharedByThemes.fonts.sans}`;
+    const styles = { ...sharedByThemes, fonts: { ...sharedByThemes.fonts, sans } };
     for (const { name } of themeGallery)
       for (const look of looks)
         for (const increasedContrast of [false, true])
           expect(deriveTokens({ _tag: "Classic", name }, look, "dark", { increasedContrast }).style).toEqual(
-            sharedByThemes,
+            name === "Outlore" ? styles : sharedByThemes,
           );
   });
 

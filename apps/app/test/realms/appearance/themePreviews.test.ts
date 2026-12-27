@@ -34,6 +34,7 @@ describe("previewing the ready-made themes", () => {
     const previews = themePreviewsOf({ _tag: "Classic", name: "TokyoNight" }, "Dark", onSystem("dark"));
     expect(previews.filter((preview) => preview.isChosen).map((preview) => preview.label)).toEqual(["Tokyo Night"]);
     expect(previews.map((preview) => preview.theme.name)).toEqual([
+      "Outlore",
       "One",
       "Iskios",
       "BlackAndWhite",

@@ -4,6 +4,7 @@ import { deepNightPalettes } from "./deepNightPalettes";
 import { flexokiPalettes } from "./flexokiPalettes";
 import { monoPalettes } from "./monoPalettes";
 import { onePalettes } from "./onePalettes";
+import { outlorePalettes } from "./outlorePalettes";
 import { parchmentPalettes } from "./parchmentPalettes";
 import { rosePinePalettes } from "./rosePinePalettes";
 import type { Theme } from "./themeRules";
@@ -144,6 +145,7 @@ export const palettes = {
   iskios: { dark: iskiosDark, light: iskiosLight },
   mono: monoPalettes,
   one: onePalettes,
+  outlore: outlorePalettes,
   parchment: parchmentPalettes,
   "rose-pine": rosePinePalettes,
   tide: tidePalettes,

@@ -127,7 +127,7 @@ export function CompanionBody(props: CompanionBodyProps) {
               <Text numberOfLines={1} style={[styles.menuItemText, isChosen && styles.chipTextSelected]}>
                 {option.label}
               </Text>
-              {isChosen && <Text style={styles.chipTextSelected}>✓</Text>}
+              {isChosen && <Text style={styles.menuTick}>✓</Text>}
             </Pressable>
           );
         })}

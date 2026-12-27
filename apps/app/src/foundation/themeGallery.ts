@@ -1,7 +1,7 @@
 import { ClassicThemeName } from "@outlore/contracts";
 import type { ColorScheme } from "./colorSchemeRules";
 import { type Palette, palettes } from "./palettes";
-import { sharedThemeStyle, type ThemeStyle } from "./themeStyle";
+import { outloreThemeStyle, sharedThemeStyle, type ThemeStyle } from "./themeStyle";
 
 // The registry of ready-made themes (decision record 0035): what each is called, its colors in both Looks, and its style.
 
@@ -20,6 +20,7 @@ const entries = {
   Flexoki: { label: "Flexoki", palettes: palettes.flexoki, style: sharedThemeStyle },
   Iskios: { label: "Iskios", palettes: palettes.iskios, style: sharedThemeStyle },
   One: { label: "One", palettes: palettes.one, style: sharedThemeStyle },
+  Outlore: { label: "Outlore", palettes: palettes.outlore, style: outloreThemeStyle },
   Parchment: { label: "Parchment", palettes: palettes.parchment, style: sharedThemeStyle },
   RosePine: { label: "Rosé Pine", palettes: palettes["rose-pine"], style: sharedThemeStyle },
   Tide: { label: "Tide", palettes: palettes.tide, style: sharedThemeStyle },

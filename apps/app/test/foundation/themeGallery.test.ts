@@ -5,6 +5,7 @@ import { galleryThemeOf, themeGallery } from "../../src/foundation/themeGallery"
 describe("listing the ready-made themes", () => {
   it("names them in the order the specification lists them", () => {
     expect(themeGallery.map(({ label }) => label)).toEqual([
+      "Outlore",
       "One",
       "Iskios",
       "Black & white",
