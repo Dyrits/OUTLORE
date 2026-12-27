@@ -7,8 +7,8 @@ import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
 import { useRealmListing } from "../realms";
 import { BottomSheet } from "../ui/bottomSheet";
+import { GroupedRow, RowGroup } from "./groupedList";
 import { PhoneIcon } from "./phoneIcons";
-import { PhoneGroup, PhoneRow } from "./phoneList";
 import { borderlandsName } from "./phoneListRules";
 import { outpostOrderOf } from "./realmSidebar";
 import { useStartAndOpenQuest } from "./useStartAndOpenQuest";
@@ -49,9 +49,9 @@ export function PhoneNewQuestSheet({
           {failure ?? error}
         </Text>
       )}
-      <PhoneGroup>
+      <RowGroup>
         {places.map((place) => (
-          <PhoneRow
+          <GroupedRow
             accessibilityLabel={`New quest in ${place.name}`}
             key={place.id ?? "borderlands"}
             lead={<PhoneIcon color={colors.textSecondary} name={place.id === null ? "map" : "folder"} size={20} />}
@@ -60,7 +60,7 @@ export function PhoneNewQuestSheet({
             title={place.name}
           />
         ))}
-      </PhoneGroup>
+      </RowGroup>
     </BottomSheet>
   );
 }

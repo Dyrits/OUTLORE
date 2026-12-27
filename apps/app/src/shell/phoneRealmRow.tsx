@@ -6,7 +6,7 @@ import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useRealmCreation } from "../realmManagement";
 import { hasAttentionOf, useRealms } from "../realms";
 import { BottomSheet } from "../ui/bottomSheet";
-import { PhoneGroup, PhoneRow } from "./phoneList";
+import { GroupedRow, RowGroup } from "./groupedList";
 import { realmRowNoteOf, realmStateOf } from "./phoneRealmRowRules";
 
 /**
@@ -46,11 +46,11 @@ export function PhoneRealmRow() {
       </Pressable>
       {isSwitching && (
         <BottomSheet onClose={() => setSwitching(false)} title="Realms">
-          <PhoneGroup>
+          <RowGroup>
             {entries.map((entry) => {
               const state = realmStateOf(entry, activeKey);
               return (
-                <PhoneRow
+                <GroupedRow
                   accessibilityLabel={[entry.name, ...state].join(", ")}
                   key={entry.key}
                   lead={
@@ -74,7 +74,7 @@ export function PhoneRealmRow() {
                 />
               );
             })}
-          </PhoneGroup>
+          </RowGroup>
           <Pressable
             accessibilityRole="button"
             onPress={() => {

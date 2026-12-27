@@ -67,12 +67,19 @@ export const connectHeldHost = async ({
       handlers?.onText(JSON.stringify({ _tag: "Changed", sequence }));
       await flush();
     });
+  /** Answers the reads differently from now on, and says the service changed, so that every shared read asks again. */
+  const answerReads = async (next: Partial<Record<Request["_tag"], unknown>>) => {
+    Object.assign(reads, next);
+    await pushChange();
+  };
   return {
+    answerReads,
     client,
     confirmAll,
     confirmWhere,
     pushChange,
     refuseAll,
+    requests: () => writes.map((write) => write.request),
     sent: () => writes.map((write) => write.request._tag),
   };
 };

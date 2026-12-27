@@ -74,7 +74,7 @@ export const useRitualStyles = makeThemedStyles((colors, { fonts, outlineWidth, 
     runButton: {
       ...outline,
       ...roundOf(radii),
-      backgroundColor: colors.edge,
+      backgroundColor: "transparent",
       paddingHorizontal: 14,
       paddingVertical: 6,
     },

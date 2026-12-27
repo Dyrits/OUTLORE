@@ -1,18 +1,19 @@
 import type { MissionId } from "@outlore/contracts";
 import { type MutableRefObject, useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { shortAgoOf } from "../foundation/formatting";
 import { listedMissions } from "../foundation/queries";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, makeThemedStyles, stateLabels, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, stateLabels } from "../foundation/theme";
 import { useRealmListing } from "../realms";
 import { Choice } from "../ui/pickers";
 import { StateMark } from "../ui/stateMarks";
-import { PhoneIcon } from "./phoneIcons";
-import { PhoneGroup, PhoneHeading, PhoneHeadingButton, PhoneRow, PhoneScreen } from "./phoneList";
+import { GroupedRow, RowGroup } from "./groupedList";
+import { PhoneHeading, PhoneHeadingButton, PhoneScreen } from "./phoneList";
 import { type QuestGrouping, questGroupsOf } from "./phoneListRules";
 import { PhoneNewQuestSheet } from "./phoneNewQuestSheet";
+import { SearchField } from "./searchField";
 
 const groupingLabels: Record<QuestGrouping, string> = { outpost: "By Outpost", status: "By status" };
 const groupings: ReadonlyArray<QuestGrouping> = ["status", "outpost"];
@@ -32,7 +33,6 @@ export function PhoneQuests({
 }) {
   const styles = useStyles();
   const local = useLocalStyles();
-  const { colors } = useTheme();
   const { data, error } = useRealmListing(client, listedMissions);
   const [grouping, setGrouping] = useState(memory.current.grouping);
   const [search, setSearch] = useState(memory.current.search);
@@ -45,20 +45,14 @@ export function PhoneQuests({
         actions={<PhoneHeadingButton icon="plus" label="New quest" onPress={() => setStarting(true)} />}
         title="Quests"
       />
-      <View style={local.field}>
-        <PhoneIcon color={colors.textMuted} name="search" size={18} />
-        <TextInput
-          accessibilityLabel="Search quests"
-          onChangeText={(next) => {
-            memory.current.search = next;
-            setSearch(next);
-          }}
-          placeholder="Search quests"
-          placeholderTextColor={colors.textMuted}
-          style={local.input}
-          value={search}
-        />
-      </View>
+      <SearchField
+        label="Search quests"
+        onChange={(next) => {
+          memory.current.search = next;
+          setSearch(next);
+        }}
+        value={search}
+      />
       <View style={local.grouping}>
         <Choice
           accessibilityLabel="Group quests"
@@ -81,9 +75,9 @@ export function PhoneQuests({
         <Text style={styles.muted}>{search.trim() === "" ? "No quests yet." : "No quest has that title."}</Text>
       )}
       {groups.map((group) => (
-        <PhoneGroup key={group.id} label={group.title}>
+        <RowGroup key={group.id} label={group.title}>
           {group.rows.map(({ note, quest }) => (
-            <PhoneRow
+            <GroupedRow
               accessibilityLabel={`${quest.title}, ${stateLabels[quest.state]}, ${note}`}
               key={quest.id}
               lead={<StateMark size={14} state={quest.state} />}
@@ -93,27 +87,14 @@ export function PhoneQuests({
               trailing={<Text style={local.age}>{shortAgoOf(quest.lastActivityAt, now)}</Text>}
             />
           ))}
-        </PhoneGroup>
+        </RowGroup>
       ))}
       {isStarting && <PhoneNewQuestSheet client={client} onClose={() => setStarting(false)} onOpen={onOpen} />}
     </PhoneScreen>
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   age: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
-  field: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.xl,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 8,
-    minHeight: 44,
-    paddingHorizontal: 12,
-  },
   grouping: { alignSelf: "flex-start" },
-  // A phone zooms a page whose field is set below 16.
-  input: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.lg, minHeight: 42 },
 }));

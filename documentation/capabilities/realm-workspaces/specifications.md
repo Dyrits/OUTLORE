@@ -93,7 +93,7 @@ From top to bottom:
 - One button in a fixed place opens and closes the errand panel, and carries a dot when an errand needs the owner.
 - Choosing a quest shows its conversation; the errand panel stays open or closed as the owner last left it, the same for all quests.
 - The three stand side by side as columns: the channel, the quest panel and the errand panel. The quest panel has its own show and hide button on the channel.
-- The channel's Quests tab and the quest's Errands tab are removed on desktop and web.
+- The quest's Errands tab is removed on desktop and web. The channel keeps its Quests tab on every width, beside the sidebar's tree (CHG-1074, 2026-12-25; it was removed there before).
 - A panel's list has a search field with a filter button, and groups headed by status and count that fold; a row shows the title, one line of latest news and the age, without a status dot.
 - An open quest or errand shows, at the top of its panel, a back arrow and its title, a button that marks it Fulfilled and a menu; the panel can be folded, expanded to fill the room of the columns, as in 0.2.15-Pre-Alpha, and closed ([Folding and notches](#folding-and-notches)).
 - There is no separate Context tab: an open quest keeps its own tabs, and its lore is reached from the Quest tab as today. **Schedule as a Ritual** stays in a quest's details (CHG-0954).

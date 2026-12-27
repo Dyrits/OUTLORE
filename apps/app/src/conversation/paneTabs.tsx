@@ -86,17 +86,25 @@ function IconTab({
           <Path d={path} key={path} />
         ))}
       </Svg>
-      {/* The name, drawn off sight once to learn how wide it is. */}
-      <Text
+      {/* The name, drawn off sight once to learn how wide it is: in a wide box the narrow tab does not squeeze, clipped
+          to nothing so the box does not widen the bar's scroll. */}
+      <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        numberOfLines={1}
-        onLayout={(event) => setLabelWidth(Math.ceil(event.nativeEvent.layout.width))}
         pointerEvents="none"
-        style={[local.label, local.measure]}
+        style={local.measureClip}
       >
-        {name}
-      </Text>
+        <View style={local.measureRoom}>
+          <Text
+            numberOfLines={1}
+            // The web reports whole pixels, so a fraction of one could be lost and cut the last letter.
+            onLayout={(event) => setLabelWidth(Math.ceil(event.nativeEvent.layout.width) + 1)}
+            style={local.label}
+          >
+            {name}
+          </Text>
+        </View>
+      </View>
       <Animated.View
         style={{
           opacity: unfolded,
@@ -114,11 +122,14 @@ function IconTab({
 
 /** The tabs under a pane's header, which select the body shown within that pane. */
 export function PaneTabs<Name extends TabName>({
+  counts = {},
   isTouch = false,
   names,
   onSelect,
   selected,
 }: {
+  /** How many things a tab holds, shown after its name on the desktop; a tab with none shows its name alone. */
+  counts?: Partial<Record<Name, number>>;
   isTouch?: boolean;
   names: ReadonlyArray<Name>;
   onSelect: (name: Name) => void;
@@ -155,17 +166,22 @@ export function PaneTabs<Name extends TabName>({
     );
   return (
     <View accessibilityLabel="Pane views" accessibilityRole="tablist" style={local.track}>
-      {names.map((name) => (
-        <Pressable
-          accessibilityRole="tab"
-          accessibilityState={{ selected: selected === name }}
-          key={name}
-          onPress={() => onSelect(name)}
-          style={[local.pill, selected === name && local.selected]}
-        >
-          <Text style={[styles.muted, local.pillLabel, selected === name && local.selectedLabel]}>{name}</Text>
-        </Pressable>
-      ))}
+      {names.map((name) => {
+        const count = counts[name] ?? 0;
+        return (
+          <Pressable
+            accessibilityLabel={count > 0 ? `${name}, ${count}` : name}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: selected === name }}
+            key={name}
+            onPress={() => onSelect(name)}
+            style={[local.pill, selected === name && local.selected]}
+          >
+            <Text style={[styles.muted, local.pillLabel, selected === name && local.selectedLabel]}>{name}</Text>
+            {count > 0 && <Text style={local.count}>{count}</Text>}
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -178,11 +194,21 @@ const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
     flexGrow: 0,
     marginHorizontal: -paneGutter,
   },
+  count: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
   label: { fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600", paddingLeft: 7 },
   // Outside the layout and unseen, so the name's width can be read without it ever showing.
-  measure: { opacity: 0, position: "absolute" },
+  measureClip: { height: 0, opacity: 0, overflow: "hidden", position: "absolute", width: 0 },
+  measureRoom: { alignItems: "flex-start", width: 400 },
   // The desktop's tab: a word over a rule, which the chosen one draws in the accent (CHG-1064).
-  pill: { borderBottomColor: "transparent", borderBottomWidth: 2, paddingHorizontal: 2, paddingVertical: 7 },
+  pill: {
+    alignItems: "center",
+    borderBottomColor: "transparent",
+    borderBottomWidth: 2,
+    columnGap: 5,
+    flexDirection: "row",
+    paddingHorizontal: 2,
+    paddingVertical: 7,
+  },
   pillLabel: { fontSize: fontSizes.md },
   selected: { borderBottomColor: colors.accentText },
   selectedLabel: { color: colors.text },
