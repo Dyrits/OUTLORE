@@ -20,6 +20,7 @@ export function PresetChooser({
   harnesses,
   isAdding = false,
   isChainListed = true,
+  isTiles = false,
   notes = {},
   onAdd,
   onPreset,
@@ -32,6 +33,8 @@ export function PresetChooser({
   isAdding?: boolean;
   /** Whether each card lists its numbered models one under another. */
   isChainListed?: boolean;
+  /** Small cards side by side, each with its name and how many models it holds, as on a thread's Companions tab. */
+  isTiles?: boolean;
   /** A line to show under a companion's name in place of its chain, such as a tier not set yet. */
   notes?: Readonly<Record<string, string>>;
   /** Starts a new unsaved companion draft from the dashed button at the foot of the list. */
@@ -40,18 +43,23 @@ export function PresetChooser({
 }) {
   const local = useLocalStyles();
   return (
-    <View style={local.list}>
-      <View accessibilityLabel="Companion presets" accessibilityRole="radiogroup" style={local.list}>
+    <View style={isTiles ? local.tiles : local.list}>
+      <View
+        accessibilityLabel="Companion presets"
+        accessibilityRole="radiogroup"
+        style={isTiles ? local.tilesGroup : local.list}
+      >
         {entries.map((entry) => {
           const entryKey = entry.id ?? entry.preset.name;
           const unsaved = ownValue(drafts, entryKey);
           const note = ownValue(notes, entryKey);
+          const models = countedOf(1 + (unsaved ?? entry.preset).backups.length, "model");
           const summary =
             unsaved !== null
               ? `unsaved · ${countedOf(unsaved.backups.length, "backup")}`
               : `${runnerSummaryOf(harnesses, entry.preset.runner)} · ${countedOf(entry.preset.backups.length, "backup")}`;
           const chain =
-            isChainListed && note === null
+            isChainListed && !isTiles && note === null
               ? chainOf(unsaved ?? { ...entry.preset.runner, backups: entry.preset.backups })
               : [];
           const isSelected = !isAdding && entry.isChosen;
@@ -65,6 +73,7 @@ export function PresetChooser({
               onPress={() => onPreset(entry.preset, entryKey)}
               style={({ pressed }) => [
                 local.card,
+                isTiles && local.tile,
                 isSelected && local.cardSelected,
                 pressed && !isSelected && local.cardPressed,
               ]}
@@ -99,7 +108,7 @@ export function PresetChooser({
                 </View>
               ) : (
                 <Text numberOfLines={1} style={local.note}>
-                  {summary}
+                  {isTiles ? models : summary}
                 </Text>
               )}
             </Pressable>
@@ -107,7 +116,7 @@ export function PresetChooser({
         })}
       </View>
       {isAdding ? (
-        <View style={[local.card, local.cardSelected]}>
+        <View style={[local.card, isTiles && local.tile, local.cardSelected]}>
           <View style={local.cardHeader}>
             <Text numberOfLines={1} style={[local.name, local.nameSelected]}>
               New companion
@@ -120,7 +129,7 @@ export function PresetChooser({
         <Pressable
           accessibilityRole="button"
           onPress={onAdd}
-          style={({ pressed }) => [local.addButton, pressed && local.cardPressed]}
+          style={({ pressed }) => [local.addButton, isTiles && local.tile, pressed && local.cardPressed]}
         >
           <Text style={local.addText}>+ Add a companion</Text>
         </Pressable>
@@ -174,6 +183,9 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii })
     name: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
     nameSelected: { color: colors.accentText },
     note: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
+    tile: { flexBasis: 130, flexGrow: 1, gap: 2, paddingVertical: 10 },
+    tiles: { alignItems: "stretch", flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    tilesGroup: { display: "contents" },
     unsaved: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
   };
 });

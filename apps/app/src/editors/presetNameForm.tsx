@@ -47,7 +47,7 @@ export function PresetNameForm({
   };
 
   return isOpen ? (
-    <View style={{ gap: 8 }}>
+    <View style={{ flexShrink: 1, gap: 8, maxWidth: "100%" }}>
       <Text style={styles.body}>Preset name</Text>
       <TextInput
         accessibilityLabel="Preset name"

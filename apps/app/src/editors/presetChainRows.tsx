@@ -2,67 +2,29 @@ import type { HarnessList } from "@outlore/contracts";
 import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { fontSizes, makeThemedStyles, outlineOf, roundOf, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, outlineOf, roundOf } from "../foundation/theme";
+import { ActionMenu } from "../ui/actionMenu";
 import { useFoldState, useOpenFold } from "../ui/fold";
-import { FoldChevron } from "../ui/foldChevron";
 import { handCursor } from "../ui/pointer";
 import { ProviderMark } from "../ui/providerMarks";
 import { SortableItem } from "../ui/sortable";
 import {
   appendedTo,
+  type ChainRowAction,
   canMoveIn,
-  canRemoveAt,
-  chainLabelOf,
+  chainAfterActionOf,
+  chainRowActionsOf,
+  chainRowTextOf,
   maxChain,
   movedIn,
   newRunnerOf,
   openAfterMove,
-  openAfterRemove,
-  removedFrom,
   replacedIn,
 } from "./presetChain";
 import type { Runner } from "./runner";
 import { RunnerPanel } from "./runnerPanel";
 
-/** Keyboard-accessible reorder buttons inside an unfolded row. */
-function MoveControls({
-  canDown,
-  canUp,
-  index,
-  isDisabled,
-  onMove,
-}: {
-  canDown: boolean;
-  canUp: boolean;
-  index: number;
-  isDisabled: boolean;
-  onMove: (to: number) => void;
-}) {
-  const local = useLocalStyles();
-  const place = index + 1;
-  return (
-    <View style={local.controls}>
-      <Pressable
-        accessibilityLabel={`Move companion ${place} up`}
-        accessibilityRole="button"
-        disabled={isDisabled || !canUp}
-        onPress={() => onMove(index - 1)}
-      >
-        <Text style={[local.control, (isDisabled || !canUp) && local.controlOff]}>↑</Text>
-      </Pressable>
-      <Pressable
-        accessibilityLabel={`Move companion ${place} down`}
-        accessibilityRole="button"
-        disabled={isDisabled || !canDown}
-        onPress={() => onMove(index + 1)}
-      >
-        <Text style={[local.control, (isDisabled || !canDown) && local.controlOff]}>↓</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-/** The dashed add button at the bottom of the chain, which unfolds the row it adds. */
+/** The button under the chain that adds a model, which unfolds the row it adds. */
 function AddRow({ count, isDisabled, onAdd }: { count: number; isDisabled: boolean; onAdd: () => void }) {
   const styles = useStyles();
   const local = useLocalStyles();
@@ -83,7 +45,11 @@ function AddRow({ count, isDisabled, onAdd }: { count: number; isDisabled: boole
   );
 }
 
-/** The chain's collapsible, draggable rows and the button that adds one; the unfolded row follows its Companion when rows move or go. */
+/**
+ * The chain as one card of rows in the order of use, each named by its model and what runs it, with a menu to change,
+ * move or remove it, and the button that adds one. Rows also move by their grip, and the unfolded row follows its
+ * Companion when rows move or go.
+ */
 export function ChainRows({
   chain,
   client,
@@ -99,7 +65,6 @@ export function ChainRows({
   isPrimaryAccountShown: boolean;
   onChange: (next: ReadonlyArray<Runner>) => void;
 }) {
-  const { colors } = useTheme();
   const local = useLocalStyles();
   const { open, setOpen } = useFoldState();
   const move = (from: number, to: number) => {
@@ -107,95 +72,80 @@ export function ChainRows({
     onChange(movedIn(chain, from, to));
     setOpen(openAfterMove(open, from, to));
   };
-  const remove = (index: number) => {
-    if (isDisabled || !canRemoveAt(chain, index, isPrimaryAccountShown)) return;
-    onChange(removedFrom(chain, index));
-    setOpen(openAfterRemove(open, index));
+  const act = (index: number, action: ChainRowAction["id"]) => {
+    if (isDisabled) return;
+    const after = chainAfterActionOf({ chain, open }, index, action, isPrimaryAccountShown);
+    if (after.chain !== chain) onChange(after.chain);
+    setOpen(after.open);
   };
   return (
     <View pointerEvents={isDisabled ? "none" : "auto"} style={local.list}>
-      {chain.map((runner, index) => {
-        const id = `chain-${index}`;
-        const isOpen = open === id;
-        const label = chainLabelOf(harnesses, runner);
-        const canRemove = canRemoveAt(chain, index, isPrimaryAccountShown);
-        const toggle = () => setOpen(isOpen ? null : id);
-        return (
-          // A Companion has no identity but its place in the chain.
-          // biome-ignore lint/suspicious/noArrayIndexKey: see above
-          <SortableItem index={index} key={index} onMove={move}>
-            {(grip) => (
-              <View style={[local.rowCard, isOpen && local.rowCardOpen]}>
-                <View style={local.rowHeader}>
-                  {grip}
-                  <Pressable
-                    accessibilityLabel={label}
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: isOpen }}
-                    onPress={toggle}
-                    style={({ pressed }) => [local.rowToggle, pressed && local.rowPressed]}
-                  >
-                    <View style={local.indexBadge}>
-                      <Text style={local.indexText}>{index + 1}</Text>
-                    </View>
-                    <Text numberOfLines={1} style={local.title}>
-                      {label}
-                    </Text>
-                    {index === 0 && (
-                      <View style={local.primaryBadge}>
-                        <Text style={local.primaryText}>Primary</Text>
-                      </View>
-                    )}
-                    <View style={local.spacer} />
-                    <ProviderMark harness={runner.harness} size={15} />
-                  </Pressable>
-                  {canRemove && (
+      <View style={local.card}>
+        {chain.map((runner, index) => {
+          const id = `chain-${index}`;
+          const isOpen = open === id;
+          const { detail, title } = chainRowTextOf(harnesses, runner);
+          const toggle = () => setOpen(isOpen ? null : id);
+          return (
+            // A Companion has no identity but its place in the chain.
+            // biome-ignore lint/suspicious/noArrayIndexKey: see above
+            <SortableItem index={index} key={index} onMove={move}>
+              {(grip) => (
+                <View style={index > 0 && local.rowRuled}>
+                  <View style={local.rowHeader}>
+                    {grip}
                     <Pressable
-                      accessibilityLabel={`Remove companion ${index + 1}`}
+                      accessibilityLabel={`${title}, ${detail}`}
                       accessibilityRole="button"
-                      disabled={isDisabled}
-                      hitSlop={6}
-                      onPress={() => remove(index)}
-                      style={({ pressed }) => [local.iconButton, pressed && local.rowPressed]}
+                      accessibilityState={{ expanded: isOpen }}
+                      aria-expanded={isOpen}
+                      onPress={toggle}
+                      style={({ pressed }) => [local.rowToggle, pressed && local.rowPressed]}
                     >
-                      <Text style={[local.removeIcon, isDisabled && local.controlOff]}>✕</Text>
+                      <Text style={local.number}>{index + 1}</Text>
+                      <ProviderMark harness={runner.harness} size={18} />
+                      <View style={local.words}>
+                        <Text numberOfLines={1} style={local.title}>
+                          {title}
+                        </Text>
+                        <Text numberOfLines={2} style={local.detail}>
+                          {detail}
+                        </Text>
+                      </View>
+                      {index === 0 && (
+                        <View style={local.primaryBadge}>
+                          <Text style={local.primaryText}>Primary</Text>
+                        </View>
+                      )}
                     </Pressable>
-                  )}
-                  <Pressable
-                    accessibilityLabel={isOpen ? `Collapse ${label}` : `Expand ${label}`}
-                    accessibilityRole="button"
-                    hitSlop={6}
-                    onPress={toggle}
-                    style={({ pressed }) => [local.iconButton, pressed && local.rowPressed]}
-                  >
-                    <FoldChevron color={colors.textMuted} isOpen={isOpen} size={14} />
-                  </Pressable>
-                </View>
-                {isOpen && (
-                  <View style={local.rowBody}>
-                    <MoveControls
-                      canDown={canMoveIn(chain, index, index + 1, isPrimaryAccountShown)}
-                      canUp={canMoveIn(chain, index, index - 1, isPrimaryAccountShown)}
-                      index={index}
+                    <ActionMenu
+                      accessibilityLabel={`Companion ${index + 1} options`}
+                      actions={chainRowActionsOf(chain, index, isPrimaryAccountShown).map((action) => ({
+                        label: action.label,
+                        onPress: () => act(index, action.id),
+                      }))}
                       isDisabled={isDisabled}
-                      onMove={(to) => move(index, to)}
-                    />
-                    <RunnerPanel
-                      {...(client === undefined ? {} : { client })}
-                      harnesses={harnesses}
-                      isAccountShown={index === 0 ? isPrimaryAccountShown : true}
-                      // The pickers keep their own tab choice, so a row that now holds another Companion starts them again.
-                      key={`${runner.harness}:${runner.accountId}:${runner.model}`}
-                      onChange={(next) => onChange(replacedIn(chain, index, next))}
-                      value={runner}
                     />
                   </View>
-                )}
-              </View>
-            )}
-          </SortableItem>
-        );
-      })}
+                  {isOpen && (
+                    <View style={[local.rowBody, index === chain.length - 1 && local.rowBodyLast]}>
+                      <RunnerPanel
+                        {...(client === undefined ? {} : { client })}
+                        harnesses={harnesses}
+                        isAccountShown={index === 0 ? isPrimaryAccountShown : true}
+                        // The pickers keep their own tab choice, so a row that now holds another Companion starts them again.
+                        key={`${runner.harness}:${runner.accountId}:${runner.model}`}
+                        onChange={(next) => onChange(replacedIn(chain, index, next))}
+                        value={runner}
+                      />
+                    </View>
+                  )}
+                </View>
+              )}
+            </SortableItem>
+          );
+        })}
+      </View>
       <AddRow
         count={chain.length}
         isDisabled={isDisabled}
@@ -208,64 +158,56 @@ export function ChainRows({
 const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
   const outline = outlineOf(colors, outlineWidth);
   return {
-    add: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
+    add: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
     addButton: {
-      alignItems: "center",
-      borderColor: colors.edge,
+      ...outline,
+      alignSelf: "flex-start",
       borderRadius: radii.md,
-      borderStyle: "dashed",
-      borderWidth: 1,
-      justifyContent: "center",
       paddingHorizontal: 12,
-      paddingVertical: 10,
+      paddingVertical: 8,
       ...handCursor,
     },
-    control: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.lg, paddingHorizontal: 4 },
+    // Not clipped: a dragged row's drop line is drawn outside its row, above the first and below the last too.
+    card: { ...outline, ...roundOf(radii), backgroundColor: colors.surface },
     controlOff: { color: colors.textMuted, opacity: 0.4 },
-    controls: { alignItems: "center", flexDirection: "row", gap: 8, justifyContent: "flex-end" },
-    iconButton: {
-      alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: 4,
-      paddingVertical: 4,
-      ...handCursor,
-    },
-    indexBadge: {
-      alignItems: "center",
-      backgroundColor: colors.controlActive,
-      borderRadius: radii.pill,
-      height: 20,
-      justifyContent: "center",
-      width: 20,
-    },
-    indexText: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: 11, fontWeight: "600" },
+    detail: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
     list: { gap: 8 },
+    number: {
+      color: colors.textMuted,
+      fontFamily: fonts.sans,
+      fontSize: fontSizes.sm,
+      fontWeight: "600",
+      minWidth: 12,
+    },
     pressed: { backgroundColor: colors.controlHover },
     primaryBadge: {
       backgroundColor: colors.accentSoft,
-      borderColor: colors.accentText,
       borderRadius: radii.pill,
-      borderWidth: 1,
       paddingHorizontal: 8,
       paddingVertical: 2,
     },
     primaryText: { color: colors.accentText, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
-    removeIcon: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "600" },
-    rowBody: { borderColor: colors.border, borderTopWidth: 1, gap: 8, padding: 12 },
-    rowCard: { ...outline, ...roundOf(radii), backgroundColor: colors.surface, overflow: "hidden" },
-    rowCardOpen: { backgroundColor: colors.page },
-    rowHeader: { alignItems: "center", flexDirection: "row", gap: 6, minHeight: 42, paddingHorizontal: 10 },
+    rowBody: {
+      backgroundColor: colors.page,
+      borderColor: colors.border,
+      borderTopWidth: 1,
+      gap: 8,
+      padding: 12,
+    },
+    rowBodyLast: { borderBottomLeftRadius: radii.lg, borderBottomRightRadius: radii.lg },
+    rowHeader: { alignItems: "center", flexDirection: "row", gap: 6, minHeight: 56, paddingHorizontal: 10 },
     rowPressed: { opacity: 0.8 },
+    rowRuled: { borderColor: colors.border, borderTopWidth: 1 },
     rowToggle: {
       alignItems: "center",
       flex: 1,
       flexDirection: "row",
-      gap: 8,
+      gap: 10,
       minWidth: 0,
       paddingVertical: 8,
       ...handCursor,
     },
-    spacer: { flex: 1 },
-    title: { color: colors.text, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
+    title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
+    words: { flex: 1, minWidth: 0 },
   };
 });

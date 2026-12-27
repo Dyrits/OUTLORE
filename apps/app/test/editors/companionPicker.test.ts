@@ -78,12 +78,23 @@ describe("the companions of the Companions tab", () => {
       }),
     );
 
-  it("shows no Custom entry and no Presets header when the stack matches no preset", () => {
+  it("heads the presets and marks none when the stack matches no preset", () => {
     const markup = panel([codex], "claude-sonnet-5-5");
     expect(markup).not.toContain(">Custom<");
-    expect(markup).not.toContain(">Presets<");
+    expect(markup).toContain(">Presets<");
+    expect(markup).not.toContain('aria-checked="true"');
     expect(markup).toContain("Current companion");
     expect(markup).toContain("Sonnet 5.5");
+  });
+
+  it("gives each preset a tile that counts its models, and each row of the order its own menu", () => {
+    const markup = panel([codex], "claude-opus-5-5");
+    expect(markup).toContain(">2 models<");
+    expect(markup).toContain('aria-label="Companion 1 options"');
+    expect(markup).toContain('aria-label="Companion 2 options"');
+    expect(markup).not.toContain('aria-label="Companion 3 options"');
+    expect(markup).toContain(">Claude Code<");
+    expect(markup).toContain(">Codex<");
   });
 
   it("shows the selected companion directly in the unified chain editor with model names", () => {
@@ -112,7 +123,7 @@ describe("the companions of the Companions tab", () => {
       }),
     );
     expect(markup).toContain("Heavy");
-    expect(markup).toContain("FALLBACK ORDER");
+    expect(markup).toContain("Order of use");
     expect(markup).toContain(">Primary<");
     expect(markup).toContain("Opus 5.5");
     expect(markup).toContain("GPT-5");

@@ -1,5 +1,5 @@
 import { type AccountId, type HarnessList, type HarnessName, maxBackups, type Tier } from "@outlore/contracts";
-import { effortName, modelLabelOf } from "../foundation/formatting";
+import { effortName, harnessLabels, modelLabelOf } from "../foundation/formatting";
 import { modelsOf } from "./accountModels";
 import type { Runner } from "./runner";
 
@@ -129,6 +129,61 @@ export const chainPartsOf = (
 export const chainLabelOf = (harnesses: HarnessList | null, runner: Runner): string => {
   const parts = chainPartsOf(harnesses, runner);
   return parts.effort === "" ? parts.label : `${parts.label} · ${parts.effort}`;
+};
+
+/**
+ * What a row of the chain reads on its two lines: the model, then what runs it, such as "Claude Code, high effort,
+ * Personal". A default effort is not named, and the account only where two tell it apart.
+ */
+export const chainRowTextOf = (
+  harnesses: HarnessList | null,
+  runner: Runner,
+): { readonly detail: string; readonly title: string } => {
+  const info = harnesses?.harnesses.find((candidate) => candidate.name === runner.harness);
+  const models = info?.accounts.find((account) => account.id === runner.accountId)?.models ?? info?.models;
+  const effort = runner.effort === "default" ? null : `${effortName(runner.effort).toLowerCase()} effort`;
+  const detail = [harnessLabels[runner.harness], effort, accountNameOf(harnesses, runner)]
+    .filter((part) => part !== null)
+    .join(", ");
+  return { detail, title: modelLabelOf(runner.model, models) };
+};
+
+/** What the menu of a chain's row can do. */
+export type ChainRowAction = { readonly id: "change" | "up" | "down" | "remove"; readonly label: string };
+
+/** The menu of the row at `index`: only what it can do where it stands. */
+export const chainRowActionsOf = (
+  chain: ReadonlyArray<Runner>,
+  index: number,
+  isPrimaryAccountShown: boolean,
+): ReadonlyArray<ChainRowAction> => {
+  const actions: ReadonlyArray<ChainRowAction & { readonly isOffered: boolean }> = [
+    { id: "change", isOffered: true, label: "Change" },
+    { id: "up", isOffered: canMoveIn(chain, index, index - 1, isPrimaryAccountShown), label: "Move up" },
+    { id: "down", isOffered: canMoveIn(chain, index, index + 1, isPrimaryAccountShown), label: "Move down" },
+    { id: "remove", isOffered: canRemoveAt(chain, index, isPrimaryAccountShown), label: "Remove" },
+  ];
+  return actions.filter((action) => action.isOffered).map(({ id, label }) => ({ id, label }));
+};
+
+/**
+ * What a row's menu action leaves: the chain, and the row left unfolded. Change unfolds the row and touches nothing
+ * else, and an action the row cannot take where it stands leaves both as they were.
+ */
+export const chainAfterActionOf = (
+  { chain, open }: { readonly chain: ReadonlyArray<Runner>; readonly open: string | null },
+  index: number,
+  action: ChainRowAction["id"],
+  isPrimaryAccountShown: boolean,
+): { readonly chain: ReadonlyArray<Runner>; readonly open: string | null } => {
+  if (action === "change") return { chain, open: `chain-${index}` };
+  if (action === "remove") {
+    if (!canRemoveAt(chain, index, isPrimaryAccountShown)) return { chain, open };
+    return { chain: removedFrom(chain, index), open: openAfterRemove(open, index) };
+  }
+  const to = action === "up" ? index - 1 : index + 1;
+  if (!canMoveIn(chain, index, to, isPrimaryAccountShown)) return { chain, open };
+  return { chain: movedIn(chain, index, to), open: openAfterMove(open, index, to) };
 };
 
 const chainPlaceOf = (open: string | null): number | null =>
