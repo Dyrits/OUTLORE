@@ -45,7 +45,7 @@ export function Shell(props: ShellProps) {
     isQuestOpen: props.openMission !== null,
     rightPanel,
   });
-  // A narrow window has the top bar over the content, and the floating bar of tabs over both (CHG-0773).
+  // A narrow window is the phone's frame: a top bar, the content, and the four tabs.
   const showsDetails = ritualForm === null && column.isPanelShown;
   if (!hasRail) {
     return (
@@ -55,7 +55,7 @@ export function Shell(props: ShellProps) {
             client={props.client}
             details={details}
             dispatch={props.dispatch}
-            // The bar's choices belong to one computer: another host starts with none.
+            // What the frame holds, such as a sheet, belongs to one computer: another host starts with none.
             key={hostId ?? "this-computer"}
             location={props.location}
             panelColumn={column.panelColumn}

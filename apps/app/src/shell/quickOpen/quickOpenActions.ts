@@ -13,17 +13,12 @@ export type QuickOpenActionDefinition = {
   readonly label: string;
 };
 
-/** The Quick open actions for narrow/phone windows, in display order. */
+/** The Quick open actions, in display order. */
 export const quickOpenActions: readonly QuickOpenActionDefinition[] = [
   { id: "new-quest", label: "New quest" },
   { id: "new-outpost-quest", label: "New quest in an Outpost" },
-  { id: "open-chronicle", label: "Open the Chronicle" },
+  { id: "open-chronicle", label: "Open the Inbox" },
   { id: "open-archive", label: "Open the Archive" },
   { id: "open-lore", label: "Open Lore" },
   { id: "open-workshop", label: "Open the Workshop" },
 ];
-
-/** The Quick open actions for wide desktop/web windows, where the Inbox replaces the Chronicle (task 26). */
-export const wideQuickOpenActions: readonly QuickOpenActionDefinition[] = quickOpenActions.map((action) =>
-  action.id === "open-chronicle" ? { ...action, label: "Open the Inbox" } : action,
-);

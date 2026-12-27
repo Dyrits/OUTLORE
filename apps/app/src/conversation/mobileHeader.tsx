@@ -25,23 +25,12 @@ export const headerIconTarget = {
  * draws them when it has handed this header the bar (CHG-0773), as the quest panel is handed to the frame: the header
  * then draws nothing here and leaves with its screen. Without the bar it draws a Back button, the title and the actions.
  */
-export function MobileHeader({
-  actions,
-  hasBack = false,
-  onBack,
-  title,
-}: {
-  actions: ReactNode;
-  /** Has the narrow window's top bar draw a Back button in the menu button's place, as a quest does. */
-  hasBack?: boolean;
-  onBack: () => void;
-  title: ReactNode;
-}) {
+export function MobileHeader({ actions, onBack, title }: { actions: ReactNode; onBack: () => void; title: ReactNode }) {
   const { colors } = useTheme();
   const local = useLocalStyles();
   const setHeader = useContext(PhoneHeaderSetter);
   // The bar redraws without this screen, so publishing after every render cannot loop.
-  useEffect(() => setHeader?.({ actions, hasBack, title }));
+  useEffect(() => setHeader?.({ actions, title }));
   useEffect(() => () => setHeader?.(null), [setHeader]);
   if (setHeader !== null) return null;
   return (

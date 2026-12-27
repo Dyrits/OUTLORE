@@ -4,6 +4,7 @@ import type { ServiceClient } from "../foundation/client";
 import type { Destination, Navigation } from "./appScreen";
 import { ChannelPane, type ChannelTabMemory } from "./channelPane";
 import { HeaderScope } from "./headerScope";
+import { keptOriginOf } from "./location";
 import { ParkedLayer } from "./parkedLayer";
 import { PhoneErrandStarter } from "./phoneErrandStarter";
 import type { Place } from "./placeCatalog";
@@ -39,7 +40,7 @@ export function NarrowAppScreen({
               missionId={openMission}
               onBack={navigation.backFromQuest}
               onNewErrand={() => navigation.setErrandStarter(true)}
-              onOpenMission={(id) => navigation.openMission(id, view.questReturn ?? void 0)}
+              onOpenMission={(id) => navigation.openMission(id, keptOriginOf(view.questReturn))}
               onSelectThread={navigation.selectThread}
               onSetDetails={navigation.showDetails}
               selectedThreadId={view.openThread}
@@ -69,7 +70,7 @@ export function NarrowAppScreen({
               channel={channel}
               client={client}
               listRequest={channel.questsRequest ?? void 0}
-              onBack={() => navigation.goTo("Chronicle")}
+              onBack={() => navigation.goTo("Outposts")}
               onOpenMission={(id) => navigation.openMission(id, "channel")}
               onOpenThread={(missionId, threadId) => navigation.openThread(missionId, threadId, "channel")}
               tabMemory={channelTab}

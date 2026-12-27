@@ -42,13 +42,6 @@ describe("keeping a location for each host and Realm", () => {
     expect(locationForRealm(second, work).place).toBe("Chronicle");
   });
 
-  it("puts away the side menu that was open to choose the other Realm", () => {
-    const menuOpen = navigate(questOpen, { isOpen: true, type: "menu" });
-    const left = rememberRealmLocation(emptyRealmLocations, iskios, menuOpen);
-    expect(locationForRealm(left, iskios).isMenuOpen).toBe(false);
-    expect(locationForRealm(left, iskios).openMission).toBe("quest-1");
-  });
-
   it("leaves the remembered locations as they were when it remembers another", () => {
     const first = rememberRealmLocation(emptyRealmLocations, iskios, questOpen);
     rememberRealmLocation(first, work, questOpen);

@@ -38,3 +38,6 @@ export type HostMenuProps = {
 
 /** The host menu the window offers; null where the window cannot pair. */
 export const HostMenuContext = createContext<HostMenuProps | null>(null);
+
+/** The host menu of the window, or null where it cannot pair. */
+export const useHostMenu = () => useContext(HostMenuContext);

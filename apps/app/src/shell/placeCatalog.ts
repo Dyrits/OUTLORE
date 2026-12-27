@@ -1,14 +1,33 @@
-/** The places the sidebar leads to; a quest is opened from its own row instead, an outpost's quests from its channel. */
-export type Place = "Home" | "Chronicle" | "Inbox" | "Channel" | "Lore" | "Archived" | "Reserves" | "Settings";
+/**
+ * The places the window can show; a quest is opened from its own row instead. Outposts, Quests and More are the lists
+ * behind the phone's tabs, which a wide window has no use for.
+ */
+export type Place =
+  | "Home"
+  | "Chronicle"
+  | "Inbox"
+  | "Channel"
+  | "Outposts"
+  | "Quests"
+  | "More"
+  | "Lore"
+  | "Archived"
+  | "Reserves"
+  | "Settings";
 
-type Entry = { label: string; note: string; place: Place };
+const phoneListPlaces: ReadonlySet<Place> = new Set(["Outposts", "Quests", "More"]);
 
-/** The places the footer menu opens, in order (CHG-0449). A Ritual is one of its outpost's things, not a place (CHG-0616). */
+/** Whether the place is one of the phone's lists, which a wide window shows as Home. */
+export const isPhoneListPlace = (place: Place): boolean => phoneListPlaces.has(place);
+
+type Entry = { label: string; place: Place };
+
+/** The places that are a page of their own, in order (CHG-0449). A Ritual is one of its outpost's things, not a place (CHG-0616). */
 export const menuPlaces: ReadonlyArray<Entry> = [
-  { label: "Lore", note: "What quests remember", place: "Lore" },
-  { label: "Archive", note: "Archived quests", place: "Archived" },
-  { label: "Reserves", note: "Usage and budgets", place: "Reserves" },
-  { label: "Settings", note: "Accounts, Companions, and looks", place: "Settings" },
+  { label: "Lore", place: "Lore" },
+  { label: "Archive", place: "Archived" },
+  { label: "Reserves", place: "Reserves" },
+  { label: "Settings", place: "Settings" },
 ];
 
 /** Names used in Chronicler context, including destinations outside the menu. */
@@ -19,6 +38,9 @@ export const screenNames: Record<Place, string> = {
   Home: "Home",
   Inbox: "Inbox",
   Lore: "Lore",
+  More: "More",
+  Outposts: "Outposts",
+  Quests: "Quests",
   Reserves: "Reserves",
   Settings: "Settings",
 };

@@ -1,50 +1,5 @@
-import {
-  defaultRealmId,
-  type MissionSummary,
-  type RealmId,
-  type ThreadSummary,
-  type WorkspaceChoice,
-} from "@outlore/contracts";
+import type { MissionSummary, ThreadSummary } from "@outlore/contracts";
 import { type ErrandEntry, type ErrandStatus, errandRowsOf, errandStatusOf } from "../conversation/errandRoster";
-import { latestFirstOf } from "./questRecency";
-
-/** The sidebar's two placements of quests (CHG-0161): each outpost with its quests, and the Borderlands' quests. */
-export interface Placements {
-  /** The quests of no outpost: autonomous, with no workspace and no shared lore. */
-  readonly borderlands: ReadonlyArray<MissionSummary>;
-  readonly outposts: ReadonlyArray<{
-    readonly quests: ReadonlyArray<MissionSummary>;
-    readonly workspace: WorkspaceChoice;
-  }>;
-}
-
-/**
- * Sorts every quest into its placement (mission-tracking, Left navigation structure): outposts by name, whether tied to a
- * folder or not.
- * Quests within each placement are ordered by latest activity, newest first, whatever their status (CHG-0679): status no
- * longer ranks them in the sidebar.
- * An outpost with no quest is kept, so it can be found.
- */
-export const placementsOf = (
-  allMissions: ReadonlyArray<MissionSummary>,
-  allWorkspaces: ReadonlyArray<WorkspaceChoice>,
-  realmId?: RealmId,
-): Placements => {
-  // In a Realm, only its own quests and Outposts; a record from before Realms belongs to the default one.
-  const isInRealm = (item: { readonly realmId?: RealmId }) =>
-    realmId === undefined || (item.realmId ?? defaultRealmId) === realmId;
-  const missions = allMissions.filter(isInRealm);
-  const workspaces = allWorkspaces.filter(isInRealm);
-  const ranked = latestFirstOf(missions);
-  return {
-    borderlands: ranked.filter((mission) => mission.workspaceId === null),
-    // The service lists outposts in the owner's order (not by drag any more), by name for those never placed.
-    outposts: workspaces.map((workspace) => ({
-      quests: ranked.filter((mission) => mission.workspaceId === workspace.id),
-      workspace,
-    })),
-  };
-};
 
 /**
  * The folded ids after the owner presses a heading, a chevron, or an outpost's row: a folded one unfolds, an unfolded one

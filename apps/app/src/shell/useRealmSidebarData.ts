@@ -4,24 +4,13 @@ import { messageOf, type ServiceClient } from "../foundation/client";
 import { listedMissions } from "../foundation/queries";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useRealmListing, useRealms } from "../realms";
-import { unreadCountOf } from "./chronicleFeed";
-import { emptyActivity, pinOutpostRequestOf } from "./realmSidebar";
+import { pinOutpostRequestOf } from "./realmSidebar";
 
-/** What one Realm's sidebar holds and asks, shared by the wide sidebar and the phone's side menu, held until `isActive` puts it on show. */
-export function useRealmSidebarData(client: ServiceClient, isActive: boolean, mode: "wide" | "narrow" = "wide") {
+/** What the wide window's Realm sidebar holds and asks, held until `isActive` puts it on show. */
+export function useRealmSidebarData(client: ServiceClient, isActive: boolean) {
   const { activeRealm, activeRealmId, isUnreachable, realms, switchRealm } = useRealms();
-  const isWide = isActive && mode === "wide";
-  const isNarrow = isActive && mode === "narrow";
   const { data } = useRealmListing(client, isActive ? listedMissions : null);
-  const { data: activityAnswer } = useServiceQuery(
-    client,
-    isNarrow ? { _tag: "ReadRealmActivity", realmId: activeRealmId } : null,
-  );
-  const { data: chronicle } = useServiceQuery(
-    client,
-    isNarrow ? { _tag: "ReadChronicle", realmId: activeRealmId } : null,
-  );
-  const { data: inbox } = useServiceQuery(client, isWide ? { _tag: "ReadInbox", realmId: activeRealmId } : null);
+  const { data: inbox } = useServiceQuery(client, isActive ? { _tag: "ReadInbox", realmId: activeRealmId } : null);
   // A refusal of a start, pin, or reorder shows above the bottom bar, where the owner's eye is.
   const [failure, setFailure] = useState<string | null>(null);
   const tryRequest = (request: Promise<unknown>) => {
@@ -30,8 +19,6 @@ export function useRealmSidebarData(client: ServiceClient, isActive: boolean, mo
   };
   return {
     activeRealm,
-    activity: activityAnswer ?? emptyActivity,
-    chronicleAttentionCount: unreadCountOf(chronicle ?? []),
     failure,
     inboxCount: inbox?.rows.length ?? 0,
     isUnreachable,

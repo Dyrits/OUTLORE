@@ -59,7 +59,7 @@ export function SettingsScreen({
   const styles = useStyles();
   const local = useLocalStyles();
   const hasSidebar = useHasSidebar();
-  // With a top bar, the sidebar or the narrow window's menu leads away; the page keeps no Back link.
+  // With a top bar, the sidebar or the narrow window's Back leads away; the page keeps no Back link.
   const hasTopBar = useHasTopBar();
   const hostMenu = useContext(HostMenuContext);
   const { data: settings, error } = useServiceQuery(client, { _tag: "ReadSettings" });

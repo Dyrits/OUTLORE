@@ -2,7 +2,6 @@ import type { ChronicleItem, MissionId, ThreadId } from "@outlore/contracts";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { type ChronicleTarget, targetOf } from "../conversation/chronicleTarget";
-import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
@@ -55,7 +54,6 @@ export function ChronicleActivity({
   const { data, error } = useServiceQuery(client, { _tag: "ReadChronicle", realmId: activeRealmId });
   const [tab, setTab] = useState<Tab>("Attention");
   const [filter, setFilter] = useState<Filter>("All");
-  const barClearance = useBarClearance();
   const open = (item: ChronicleItem) => {
     if (item.missionId !== null) {
       const target = targetOf(item);
@@ -82,7 +80,7 @@ export function ChronicleActivity({
   const history = historyOf(data ?? [], now);
   const isEmpty = tab === "Attention" ? feed.length === 0 : history.length === 0;
   return (
-    <ScrollView contentContainerStyle={[local.content, barClearance]} style={local.page}>
+    <ScrollView contentContainerStyle={local.content} style={local.page}>
       <Text accessibilityRole="header" style={local.title}>
         Chronicle
       </Text>

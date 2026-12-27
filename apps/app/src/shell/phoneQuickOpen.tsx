@@ -18,7 +18,7 @@ import {
 } from "./quickOpen";
 
 /**
- * The phone's Quick open (realm-workspaces): the side menu's search opens it as a full-screen sheet over everything,
+ * The phone's Quick open (realm-workspaces): the Inbox's search opens it as a full-screen sheet over everything,
  * searching the host's quests and Outposts across its Realms the same way the desktop window does.
  */
 export function PhoneQuickOpen({
@@ -28,7 +28,7 @@ export function PhoneQuickOpen({
   onClose,
   onOpenChannel,
   onOpenMission,
-  onOpenOutpostChooser,
+  onPickOutpost,
   onOpenQuestInRealm,
   onPlace,
   onStartQuest,
@@ -41,8 +41,8 @@ export function PhoneQuickOpen({
   /** Opens an Outpost's channel, whose Quests tab starts a quest in it. */
   onOpenChannel: (listing: OutpostListing) => void;
   onOpenMission: (missionId: MissionId) => void;
-  /** Opens the Outposts chooser, where the owner picks the Outpost to start a quest in. */
-  onOpenOutpostChooser: () => void;
+  /** Asks which Outpost a new quest goes in. */
+  onPickOutpost: () => void;
   /** Opens a quest of another Realm of the host, switching to that Realm first. */
   onOpenQuestInRealm: (missionId: MissionId, realmId: RealmId) => void;
   onPlace: (place: Place) => void;
@@ -67,8 +67,8 @@ export function PhoneQuickOpen({
     hostKey,
     onOpenChannel,
     onOpenMission,
-    onOpenOutpostChooser,
     onOpenQuestInRealm,
+    onPickOutpost,
     onPlace,
     onStartQuest,
     switchRealm,

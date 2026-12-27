@@ -37,7 +37,7 @@ Terms are in the [glossary](../../glossary.md): Realm, Outpost, Crest, Pin, Bord
 - The Crests of every known host's Realms are in a row in the bar fixed at the bottom of the sidebar, between the Workshop button and New Realm. Search is the first row of the sidebar; it opens Quick open (CHG-1067: the bar held Lore's and the Archive's buttons, and Search was a field).
 - Choosing a Crest of the connected host changes the sidebar content, the theme and the Look at once, with no reload and without losing what is open in the other Realms.
 - Choosing a Crest of another host switches to that host: open work is closed and the host's link opens.
-- On desktop and web the app keeps a light connection to every paired host, and each Crest carries a dot when its Realm needs the owner; what the window shows is still the selected host's alone. Unread messages alone do not light the dot, and the link to another host closes once the window has been hidden for ten minutes, reopening when it shows (CHG-0954). The phone app keeps no such connection: its Crests carry the dot for the Realms of the computer it is connected to (CHG-0990).
+- On desktop and web the app keeps a light connection to every paired host, and each Crest carries a dot when its Realm needs the owner; what the window shows is still the selected host's alone. Unread messages alone do not light the dot, and the link to another host closes once the window has been hidden for ten minutes, reopening when it shows (CHG-0954). The phone app keeps no such connection: its Crests, in the Realm sheet, carry the dot for the Realms of the computer it is connected to (CHG-0990, CHG-1070).
 - A Crest whose host is unreachable is dimmed with a mark. Opening it says the host is unreachable and offers a retry. The app never shows another host's content in its place ([requirements](../../requirements.md): A Realm stays on its host).
 - The Crests of hosts that are not connected come from the Realm cards the device last saw; a Realm created on a host the device has never reached does not appear.
 - The bar shows the Realms as **Icons** (each Realm's Crest) or as **Dots** (one small dot per Realm, the current one filled), a setting of the device in Look and feel with Icons by default; among Icons the current Realm's Crest stands on a soft highlight, with no ring (owner, 2026-12-16); hovering a dot names its Realm, and an unreachable Realm's dot is dimmed like its Crest.
@@ -58,7 +58,7 @@ From top to bottom:
 
 1. The Realm's name and its host.
 2. **Search**, a row that opens Quick open (⌘K). Update, 2026-12-25 (CHG-1067): it was a search field.
-3. The **Inbox**, with how many items wait: what needs the owner across the Realm's Outposts (approvals, questions, budget holds, failures, a missing folder, off-topic suggestions, paused exchanges between agents, unread messages), each row opening the exact quest. It lists what needs the owner under **Needs you** and unread messages under **Unread**, and its header counts both (the owner included this on 2026-12-16). It replaces the Chronicle on desktop and web; the Chronicle's history moves under the Archive button. The phone keeps the Chronicle.
+3. The **Inbox**, with how many items wait: what needs the owner across the Realm's Outposts (approvals, questions, budget holds, failures, a missing folder, off-topic suggestions, paused exchanges between agents, unread messages), each row opening the exact quest. It lists what needs the owner under **Needs you** and unread messages under **Unread**, and its header counts both (the owner included this on 2026-12-16). It replaces the Chronicle on desktop and web; the Chronicle's history moves under the Archive button. The phone's Inbox tab lists the same (CHG-1070).
 4. **Lore**, **Reserves** and **Archive**, each a row with its icon and name, filled while its page shows (CHG-1067).
 5. The **Outposts** heading, with a switch between two views, **Tree** and **Status**. "The Outposts view" below is the one the switch now names Tree.
 6. Usage: the budget meters when limits are set, and the providers' marks with their status dots, whose limits show on hover, as in 0.2.15-Pre-Alpha.
@@ -78,8 +78,8 @@ From top to bottom:
 - Each row shows the item's Outpost and state; Enter opens the item, or switches to it when it is already open.
 - Quests of the host's other Realms come after the current Realm's, each with its Realm's Crest, and opening one switches Realm.
 - The Realms of other hosts are listed by name only, from their cards, and opening one switches host; their quests are not searched: the light link to another paired host only says which of its Realms need the owner.
-- The actions are New quest, New quest in an Outpost (which turns the list into the Realm's Outpost chooser), Open the Inbox (the Chronicle on the phone), Open the Archive, Open Lore and Open the Workshop, each with its shortcut.
-- On the phone, Quick open is a full-screen sheet opened by the search button of the side menu.
+- The actions are New quest, New quest in an Outpost (which turns the list into the Realm's Outpost chooser), Open the Inbox, Open the Archive, Open Lore and Open the Workshop, each with its shortcut.
+- On the phone, Quick open is a full-screen sheet opened by the search button of the Inbox tab.
 
 ### Panes and Pins
 
@@ -123,9 +123,8 @@ Widths are approximate; a column is at least 380 px wide. The desktop and web ru
 
 ### Phone
 
-- The phone keeps its design as built in 0.3.0-Experimental; only what existed for the splits (pinned quests and the sheet listing a quest's panes) goes. It shows the same Crests and themes. Its channel shows the request cards and quests' answers, and its errands' questions go to their quest, with no other change (CHG-0954) but the Crests' dot (CHG-0990).
-- The phone's bar keeps its tabs, with Realms renamed **Outposts** and the Chronicle's icon unchanged.
-- The Crests are in the side menu, in the same bottom row as on the desktop and with the same Icons or Dots setting, and the header shows the current Realm's Crest, with its dot when that Realm needs the owner, as does the narrow desktop window's (CHG-0990); the heading of a quest and of an errand has no Crest (CHG-1069). Hosts are managed in the Workshop and no longer listed in the side menu.
+- The phone's screens are its four tabs, Inbox, Outposts, Quests and More ([the phone's tabs](../conversation-panes/specifications.md#the-phones-tabs), CHG-1070). It shows the same Crests and themes. Its channel shows the request cards and quests' answers, and its errands' questions go to their quest, with no other change (CHG-0954) but the Crests' dot (CHG-0990).
+- The Outposts tab heads with the current Realm's row, which opens a sheet of Realms with their Crests and **Add a Realm**. A Realm that needs the owner carries the dot on its Crest in that sheet, and the row says when another Realm does; the current Realm's needs show as the Inbox tab's count (CHG-0990, revised by CHG-1070). The Icons or Dots setting does not apply on a narrow window. The top bar carries no Crest. Hosts are managed in the Workshop.
 - The single-pane flow stays: one pane at a time.
 
 ### Outposts

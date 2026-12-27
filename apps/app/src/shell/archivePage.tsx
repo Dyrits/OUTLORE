@@ -1,7 +1,6 @@
 import type { MissionId, OutpostArchivePreview } from "@outlore/contracts";
-import { useMemo, useState } from "react";
+import { type MutableRefObject, useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { useBarClearance } from "../foundation/barClearance";
 import type { ServiceClient } from "../foundation/client";
 import { agoOf } from "../foundation/formatting";
 import { useStyles } from "../foundation/styles";
@@ -19,16 +18,35 @@ import { checkboxSpacePropsOf } from "./panelList/checkboxKeys";
 
 type ArchiveTab = "Archived" | "History";
 
+/** The tab and the search the Archive was left on, kept while the app runs so that Back from a quest finds them. */
+export type ArchiveMemory = MutableRefObject<{ search: string; tab: ArchiveTab }>;
+
 const archiveTabIdOf = (name: ArchiveTab) => `archive-tab-${name.toLowerCase()}`;
 const archivePanelIdOf = (name: ArchiveTab) => `archive-panel-${name.toLowerCase()}`;
 
 /** Archived outposts, archived quests, and the Realm's Chronicle history share the Archive destination (task 25). */
-export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpen: (id: MissionId) => void }) {
+export function ArchiveScreen({
+  client,
+  memory,
+  onOpen,
+}: {
+  client: ServiceClient;
+  memory: ArchiveMemory;
+  onOpen: (id: MissionId) => void;
+}) {
   const { colors } = useTheme();
   const styles = useStyles();
   const local = useLocalStyles();
-  const [tab, setTab] = useState<ArchiveTab>("Archived");
-  const [search, setSearch] = useState("");
+  const [tab, setShownTab] = useState(memory.current.tab);
+  const [search, setShownSearch] = useState(memory.current.search);
+  const setTab = (next: ArchiveTab) => {
+    memory.current = { ...memory.current, tab: next };
+    setShownTab(next);
+  };
+  const setSearch = (next: string) => {
+    memory.current = { ...memory.current, search: next };
+    setShownSearch(next);
+  };
   const request = { _tag: "ListMissions", isArchived: true, search, state: null, workspaceId: null } as const;
   const { activeRealmId } = useRealms();
   const { data: archived, error, refresh } = useServiceQuery(client, tab === "Archived" ? request : null);
@@ -45,7 +63,6 @@ export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpe
   );
   const outposts = useServiceQuery(client, tab === "Archived" ? { _tag: "ListArchivedOutposts" } : null);
   const [restoring, setRestoring] = useState<OutpostArchivePreview | null>(null);
-  const barClearance = useBarClearance();
   const shown = matchingArchivedOutpostsOf(
     (outposts.data ?? []).filter((preview) => isInRealm(preview.outpost, activeRealmId)),
     search,
@@ -54,7 +71,7 @@ export function ArchiveScreen({ client, onOpen }: { client: ServiceClient; onOpe
   const historyDays = useMemo(() => historyOf(chronicle.data ?? [], now), [chronicle.data, now]);
   return (
     <View style={local.page}>
-      <ScrollView contentContainerStyle={[local.content, barClearance]}>
+      <ScrollView contentContainerStyle={local.content}>
         <View accessibilityRole="tablist" style={local.tabs}>
           {(["Archived", "History"] as const).map((name) => {
             const isActive = tab === name;

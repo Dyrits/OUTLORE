@@ -6,7 +6,7 @@ import {
   conversationsOf,
   historyOf,
   needsAttentionOf,
-  unreadCountOf,
+  unreadOf,
   urgencyOf,
 } from "../../src/shell/chronicleFeed";
 
@@ -65,8 +65,8 @@ describe("the Chronicle's feed", () => {
     expect(needsAttentionOf(items).map((item) => item.id)).toEqual(["failure", "unread request", "read request"]);
     expect(needsAttentionOf([entry("started", "QuestOpened", now)])).toEqual([]);
     // The Unread filter holds the unread request and the unread replies, each latest first, not the read failure.
-    expect(unreadCountOf([...items, entry("routine", "Finished", now)])).toBe(2);
-    expect(unreadCountOf([...items, entry("start", "OutpostOpened", now)])).toBe(2);
+    expect(unreadOf([...items, entry("routine", "Finished", now)])).toHaveLength(2);
+    expect(unreadOf([...items, entry("start", "OutpostOpened", now)])).toHaveLength(2);
   });
 
   it("groups attention updates by conversation, ranked by their most urgent entry", () => {

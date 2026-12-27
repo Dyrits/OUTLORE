@@ -1,8 +1,6 @@
 import {
   type MissionId,
   type MissionSummary,
-  type RealmActivity,
-  type RealmActivityRow,
   RealmId,
   type ThreadId,
   type WorkspaceChoice,
@@ -14,9 +12,8 @@ import { describe, expect, it } from "vitest";
 import type { ServiceClient } from "../../src/foundation/client";
 import type { DeviceStorage } from "../../src/foundation/deviceStorage";
 import { ThemeProvider } from "../../src/foundation/theme";
-import { wideQuickOpenActions } from "../../src/shell/quickOpen/quickOpenActions";
+import { quickOpenActions } from "../../src/shell/quickOpen/quickOpenActions";
 import { RealmSidebar } from "../../src/shell/realmSidebar";
-import { ActivitySection } from "../../src/shell/realmSidebar/activitySection";
 import { BottomBar } from "../../src/shell/realmSidebar/bottomBar";
 import { readSidebarView, saveSidebarView } from "../../src/shell/realmSidebar/sidebarViewStore";
 
@@ -128,7 +125,7 @@ describe("wide RealmSidebar (task 26)", () => {
   });
 
   it("labels the wide Quick open action Open the Inbox", () => {
-    expect(wideQuickOpenActions.find((action) => action.id === "open-chronicle")?.label).toBe("Open the Inbox");
+    expect(quickOpenActions.find((action) => action.id === "open-chronicle")?.label).toBe("Open the Inbox");
   });
 
   const barMarkup = (): string =>
@@ -155,25 +152,5 @@ describe("wide RealmSidebar (task 26)", () => {
 
   it("leaves the sidebar's toggle off the bar", () => {
     expect(barMarkup()).not.toContain("Toggle sidebar");
-  });
-
-  it("keeps ActivitySection rendering cleanly for the phone side menu", () => {
-    const row: RealmActivityRow = {
-      errandCount: 0,
-      isErrand: false,
-      missionId: missionId("m1"),
-      outpostId: workspaceId("w1"),
-      outpostName: "Outlore",
-      since: 100,
-      state: "Attention",
-      threadId: threadId("t1"),
-      title: "Waiting quest",
-    };
-    const activity: RealmActivity = { needsYou: [row], running: [] };
-    const html = renderToStaticMarkup(
-      createElement(ThemeProvider, null, createElement(ActivitySection, { activity, now: 200, onOpenRow: noop })),
-    );
-    expect(html).toContain("Needs you");
-    expect(html).toContain("Waiting quest");
   });
 });

@@ -90,7 +90,7 @@ export function Conversation({
   return (
     <View style={[styles.questLayout, isCompact && styles.questLayoutCompact]}>
       <View style={[styles.questMain, isCompact && styles.questMainCompact]}>
-        {!hasSidebar && shown === null && <MobileHeader actions={null} hasBack onBack={goBack} title={null} />}
+        {!hasSidebar && shown === null && <MobileHeader actions={null} onBack={goBack} title={null} />}
         {error !== null && <Text style={styles.error}>{error}</Text>}
         {shown && !hasSidebar && (
           // With the sidebar showing, it is the quest's one tree; these chips serve the narrow window, which has none.

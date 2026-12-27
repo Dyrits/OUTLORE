@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { type QuickOpenErrandItem, QuickOpenModal } from "../../src/shell/quickOpen";
-import { quickOpenActions, wideQuickOpenActions } from "../../src/shell/quickOpen/quickOpenActions";
+import { quickOpenActions } from "../../src/shell/quickOpen/quickOpenActions";
 import type {
   QuickOpenOtherHostRealm,
   QuickOpenOutpostItem,
@@ -129,7 +129,7 @@ describe("ranking Quick open entries", () => {
     expect(actionEntries.map((entry) => entry.title)).toEqual([
       "New quest",
       "New quest in an Outpost",
-      "Open the Chronicle",
+      "Open the Inbox",
       "Open the Archive",
       "Open Lore",
       "Open the Workshop",
@@ -348,14 +348,13 @@ describe("rendering QuickOpenModal", () => {
     expect(markup).toContain("Enter to open");
     expect(markup).not.toContain("split");
     // A plain test window is neither the desktop app nor a Mac, so the hints read Control chords.
-    for (const action of wideQuickOpenActions) {
+    for (const action of quickOpenActions) {
       expect(markup.split(`>${action.label}<`).length - 1).toBe(1);
     }
     expect(markup).toContain("Open the Inbox");
-    expect(markup).not.toContain("Open the Chronicle");
   });
 
-  it("keeps Open the Chronicle on narrow windows", () => {
+  it("names the Inbox on narrow windows too", () => {
     const markup = renderToStaticMarkup(
       createElement(QuickOpenModal, {
         currentRealmId: "realm-personal",
@@ -372,7 +371,7 @@ describe("rendering QuickOpenModal", () => {
     for (const action of quickOpenActions) {
       expect(markup.split(`>${action.label}<`).length - 1).toBe(1);
     }
-    expect(markup).toContain("Open the Chronicle");
+    expect(markup).toContain("Open the Inbox");
   });
 
   it("keeps an empty field to the recently opened quests and the actions, without the Realm's errands", () => {

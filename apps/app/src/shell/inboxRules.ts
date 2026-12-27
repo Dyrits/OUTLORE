@@ -1,6 +1,7 @@
 import type { InboxRow, InboxRowKind, MissionId, ThreadId, WorkspaceId } from "@outlore/contracts";
 import type { ChronicleTarget } from "../conversation/chronicleTarget";
 import { countedOf } from "../foundation/countLabels";
+import type { OutpostListing } from "./questTree";
 
 const staticLabels = {
   BudgetHold: "Budget reached",
@@ -31,6 +32,52 @@ export type InboxDestination =
       readonly target: ChronicleTarget | null;
       readonly threadId: ThreadId;
     };
+
+/** What opening an Inbox row can ask of the window. */
+export type InboxOpeners = {
+  readonly onOpenChannel: (outpost: OutpostListing | null, target: ChronicleTarget | null) => void;
+  readonly onOpenMission: (missionId: MissionId, target: ChronicleTarget | null) => void;
+  readonly onOpenThread: (missionId: MissionId, threadId: ThreadId, target: ChronicleTarget | null) => void;
+};
+
+/**
+ * Opens the exact quest, errand, or channel an Inbox row names. A channel is named by its Outpost among `outpostsById`,
+ * else by the row's own title.
+ */
+export const openInboxRow = (
+  row: InboxRow,
+  outpostsById: ReadonlyMap<WorkspaceId, { readonly name: string }>,
+  { onOpenChannel, onOpenMission, onOpenThread }: InboxOpeners,
+): void => {
+  const destination = inboxDestinationOf(row);
+  if (destination.kind === "channel") {
+    const { outpostId, target } = destination;
+    const name = outpostId === null ? null : (outpostsById.get(outpostId)?.name ?? row.title);
+    onOpenChannel(outpostId === null || name === null ? null : { id: outpostId, name }, target);
+    return;
+  }
+  if (destination.kind === "quest") onOpenMission(destination.missionId, destination.target);
+  else onOpenThread(destination.missionId, destination.threadId, destination.target);
+};
+
+/** The name of the Outpost an Inbox row comes from, as the row's context line says it. */
+export const inboxOutpostNameOf = (
+  row: Pick<InboxRow, "outpostId">,
+  outpostsById: ReadonlyMap<WorkspaceId, { readonly name: string }>,
+): string => (row.outpostId === null ? "Borderlands" : (outpostsById.get(row.outpostId)?.name ?? "Outpost"));
+
+/** What the phone's Inbox shows: everything, only what needs the owner, or only the unread messages. */
+export type InboxFilter = "all" | "needs" | "unread";
+
+/** The sections a filter leaves. */
+export const inboxSectionsShownOf = <Row extends Pick<InboxRow, "kind">>(
+  rows: ReadonlyArray<Row>,
+  filter: InboxFilter,
+): ReadonlyArray<InboxSection<Row>> => {
+  const sections = inboxSectionsOf(rows);
+  if (filter === "all") return sections;
+  return sections.filter((section) => section.kind === (filter === "needs" ? "attention" : "unread"));
+};
 
 /** The visual urgency tone of an Inbox row: danger for failures, warning for what waits on an answer or a hold. */
 export type InboxTone = "accent" | "danger" | "warning";

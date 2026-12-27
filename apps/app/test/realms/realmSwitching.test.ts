@@ -11,7 +11,6 @@ import {
 } from "../../src/realms/realmCards";
 import { appearanceAfterFailure, clientForHost } from "../../src/realms/realmStore";
 import { hostEntriesOf } from "../../src/settings/hostEntries";
-import { placementsOf } from "../../src/shell/questTree";
 import { quickOpenKeyActionOf, trappedFocusIndex } from "../../src/shell/quickOpen/quickOpenKeys";
 
 const realmOf = (id: string, name: string, position = 0): Realm => ({
@@ -73,21 +72,6 @@ describe("a Realm appearance change that the host refuses", () => {
     const attempted = { ...confirmed, look: "Dark" as const };
     expect(appearanceAfterFailure([attempted], [confirmed], confirmed.id, true)).toEqual([confirmed]);
     expect(appearanceAfterFailure([attempted], [confirmed], confirmed.id, false)).toEqual([attempted]);
-  });
-});
-
-describe("the sidebar of a Realm", () => {
-  it("lists only that Realm's quests and Outposts", () => {
-    const mission = (id: string, realmId: string | undefined) =>
-      ({ id, lastActivityAt: 1, realmId, workspaceId: null }) as never;
-    const outpost = (id: string, realmId: string | undefined) => ({ id, realmId }) as never;
-    const placements = placementsOf(
-      [mission("a", "forge"), mission("b", "iskios"), mission("c", undefined)],
-      [outpost("w1", "forge"), outpost("w2", undefined)],
-      RealmId.make("iskios"),
-    );
-    expect(placements.borderlands.map((quest) => quest.id)).toEqual(["b", "c"]);
-    expect(placements.outposts.map((entry) => entry.workspace.id)).toEqual(["w2"]);
   });
 });
 

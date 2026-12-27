@@ -25,8 +25,6 @@ export const QuestTabButtonContext = createContext<QuestTabButton | null>(null);
  */
 export type PhoneHeader = {
   actions: ReactNode;
-  /** Has the bar draw a Back button where the menu's stands, which does what the phone's Back does. */
-  hasBack?: boolean;
   title: ReactNode;
 };
 
@@ -35,6 +33,9 @@ export type PhoneHeader = {
  * wide window has none) or where it is not the screen on show, so a parked one never takes the bar.
  */
 export const PhoneHeaderSetter = createContext<((header: PhoneHeader | null) => void) | null>(null);
+
+/** Opens the phone's Quick open sheet, which a screen's search button asks for; nothing where there is no phone. */
+export const PhoneSearchContext = createContext<() => void>(() => {});
 
 export const QuestPanelSetter = createContext<(panel: ReactNode, title: string) => void>(() => {});
 

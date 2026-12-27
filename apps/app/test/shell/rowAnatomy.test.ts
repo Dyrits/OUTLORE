@@ -1,10 +1,11 @@
-import { type MissionSummary, RitualId, ThreadId, type ThreadSummary, WorkspaceId } from "@outlore/contracts";
+import { type MissionSummary, RitualId, ThreadId, type ThreadSummary } from "@outlore/contracts";
 import type { OpenTransport } from "@outlore/controller";
 import { createElement } from "react";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ServiceClient } from "../../src/foundation/client";
-import { PhoneOutpostRow } from "../../src/shell/phoneOutpostRow";
+import { PhoneRow } from "../../src/shell/phoneList";
 import { QuestTreeLines, RitualLine } from "../../src/shell/questListRows";
+import { ActionMenu } from "../../src/ui/actionMenu";
 import { missionSummaryOf } from "../fixtures/missionSummary";
 import { buttonLabelsOf, markupOf, nestedButtonCountOf } from "../fixtures/renderedButtons";
 
@@ -98,11 +99,12 @@ describe("drawing the rows that carry a button beside their own", () => {
   const rows = {
     "phone Outpost": () =>
       markupOf(
-        createElement(PhoneOutpostRow, {
+        createElement(PhoneRow, {
+          accessibilityLabel: "Forge. 2 quests",
+          aside: createElement(ActionMenu, { accessibilityLabel: "Forge actions", actions: [] }),
           note: "2 quests",
-          onOpen: noop,
-          onTogglePin: noop,
-          outpost: { id: WorkspaceId.make("outpost"), name: "Forge", pinnedAt: null },
+          onPress: noop,
+          title: "Forge",
         }),
       ),
     quest: () => drawQuest(missionFixture({ threadCount: 2 })),

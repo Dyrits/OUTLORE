@@ -1,4 +1,4 @@
-import type { Place } from "./placeCatalog";
+import { isPhoneListPlace, type Place } from "./placeCatalog";
 import type { windowViewOf } from "./windowView";
 
 // Which of the window's layers are mounted, shown or parked, and what lies over them. The wide and narrow screens only
@@ -33,10 +33,12 @@ export type NarrowLayers = {
  */
 export const wideLayersOf = (view: LayeredView): WideLayers => {
   const hasForm = view.ritualForm !== null;
-  // The wide window's Home is the columns, on the last Outpost's channel, else the Borderlands (task 09).
-  const isOnColumns = view.quest !== null || view.channel !== null || view.place === "Home";
+  // The wide window's Home is the columns, on the last Outpost's channel, else the Borderlands (task 09). A window
+  // widened on one of the phone's lists shows Home, which holds what that list did.
+  const isHome = view.place === "Home" || isPhoneListPlace(view.place);
+  const isOnColumns = view.quest !== null || view.channel !== null || isHome;
   if (!isOnColumns) return { columns: null, cover: hasForm ? "RitualForm" : view.place };
-  const isUnderPlace = view.place !== "Channel" && view.place !== "Home" && view.openMission === null;
+  const isUnderPlace = view.place !== "Channel" && !isHome && view.openMission === null;
   return {
     columns: { isShown: !isUnderPlace && !hasForm },
     cover: hasForm ? "RitualForm" : isUnderPlace ? view.place : null,

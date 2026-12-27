@@ -144,7 +144,6 @@ export function ThreadPaneHeader({
               />
             )
           }
-          hasBack
           onBack={onBack}
           title={
             <>
