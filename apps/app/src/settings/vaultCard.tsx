@@ -29,7 +29,7 @@ export function VaultCard({ client }: { client: ServiceClient }) {
             </Text>
           ))}
           <Text style={styles.muted}>
-            A connector's own key is entered in that connector's tab. The Vault keeps them, and any secret left behind
+            A connector's own key is entered on that connector's page. The Vault keeps them, and any secret left behind
             by a connector that is no longer installed.
           </Text>
           {connectors.data !== null &&

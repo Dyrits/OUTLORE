@@ -6,12 +6,13 @@ import { BudgetStopCard } from "../../src/editors/budgetStop";
 import { PermissionsScreen } from "../../src/editors/permissions";
 import { AccountBudgetsCard } from "../../src/settings/accountBudgetsCard";
 import { AccountRow } from "../../src/settings/accountRows";
-import { AddAccount } from "../../src/settings/addAccount";
 import { BrowsableRootsCard } from "../../src/settings/browsableRootsCard";
 import { ComputerNameCard } from "../../src/settings/computerNameCard";
+import { HarnessCard } from "../../src/settings/harnessCards";
 import { RealmIdentityCard } from "../../src/settings/realmIdentityCard";
 import { RelayChoice } from "../../src/settings/relayChoice";
 import { RemoteAccessCard } from "../../src/settings/remoteAccessCard";
+import { choose } from "../fixtures/channelListHost";
 import { connectHeldHost } from "../fixtures/heldHost";
 import { buttonOf, fieldOf, mount, pressTwice, shows } from "../fixtures/mountedScreen";
 import { creditBudget, remoteAccess } from "../fixtures/settingsReads";
@@ -41,11 +42,15 @@ describe("acting in the settings and the editors", () => {
     const host = await connectHeldHost();
     const errors: Array<string | null> = [];
     const page = await mount(
-      createElement(AddAccount, {
+      createElement(HarnessCard, {
         client: host.client,
-        harness: "claude",
+        error: null,
+        harness: { accounts: [], models: [], name: "claude", problem: null, update: null, version: null },
+        isBusy: false,
+        isUpdating: false,
         onChanged: noop,
         onError: (message) => errors.push(message),
+        onUpdate: noop,
       }),
     );
     press(buttonOf(page, "+ Add account"));
@@ -67,7 +72,7 @@ describe("acting in the settings and the editors", () => {
         onError: noop,
       }),
     );
-    press(buttonOf(page, "Rename"));
+    choose(fieldOf(page, "More for Claude Code account Work"), "Rename");
     typeInto(fieldOf(page, "Name of the Claude Code account Work"), "Home");
     pressTwice(page, "Save");
     expect(host.sent()).toEqual(["RenameAccount"]);

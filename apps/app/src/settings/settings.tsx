@@ -193,11 +193,16 @@ export function SettingsScreen({
               {isMobileApp && <PhoneUseCard />}
             </Section>
             <Section active={active} id="connectors">
-              <ConnectorsSection client={client} onSave={save} settings={settings} />
+              <ConnectorsSection
+                client={client}
+                onPage={() => scroll.current?.scrollTo({ animated: false, y: 0 })}
+                onSave={save}
+                settings={settings}
+              />
             </Section>
             <Section active={active} id="remote">
-              {hostsCard}
               <RemoteAccessCard client={client} />
+              {hostsCard}
               <BrowsableRootsCard client={client} />
             </Section>
             <Section active={active} id="messaging">

@@ -13,13 +13,25 @@ export function SettingsRows({ children }: { children: ReactNode }) {
 }
 
 /** One setting of a card: its name and what it does, and its control at the right end or below when there is no room. */
-export function SettingsRow({ children, summary, title }: { children: ReactNode; summary: string; title: string }) {
+export function SettingsRow({
+  children,
+  note,
+  summary,
+  title,
+}: {
+  children: ReactNode;
+  /** Said under the summary, such as how things stand now. */
+  note?: ReactNode;
+  summary: string;
+  title: string;
+}) {
   const local = useLocalStyles();
   return (
     <View style={local.row}>
       <View style={local.words}>
         <Text style={local.title}>{title}</Text>
         <Text style={local.summary}>{summary}</Text>
+        {note}
       </View>
       <View style={local.control}>{children}</View>
     </View>

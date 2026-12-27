@@ -2,7 +2,7 @@ import { act, createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { BudgetEditor } from "../../src/editors/budgetEditor";
 import { AccountBudgetsCard } from "../../src/settings/accountBudgetsCard";
-import { AddAccount } from "../../src/settings/addAccount";
+import { HarnessCard } from "../../src/settings/harnessCards";
 import { RelayChoice } from "../../src/settings/relayChoice";
 import { RemoteAccessCard } from "../../src/settings/remoteAccessCard";
 import { connectHeldHost } from "../fixtures/heldHost";
@@ -14,17 +14,30 @@ import { press, propsOf, typeInto } from "../fixtures/standInPage";
 
 const noop = () => {};
 
+const readyHarness = {
+  accounts: [],
+  models: [],
+  name: "claude",
+  problem: null,
+  update: null,
+  version: "2.1.4",
+} as const;
+
 describe("after a settings action", () => {
   it("closes the name field once the account is added", async () => {
     const list = { harnesses: [] };
     const host = await connectHeldHost({ results: { AddAccount: list } });
     const changed: unknown[] = [];
     const page = await mount(
-      createElement(AddAccount, {
+      createElement(HarnessCard, {
         client: host.client,
-        harness: "claude",
+        error: null,
+        harness: readyHarness,
+        isBusy: false,
+        isUpdating: false,
         onChanged: (next) => changed.push(next),
         onError: noop,
+        onUpdate: noop,
       }),
     );
     press(buttonOf(page, "+ Add account"));
@@ -32,7 +45,7 @@ describe("after a settings action", () => {
     press(buttonOf(page, "Add account"));
     await host.confirmAll();
     expect(changed).toEqual([list]);
-    expect(shows(page, "+ Add account")).toBe(true);
+    expect(() => fieldOf(page, "New Claude Code account name")).toThrow();
   });
 
   it("empties the credit box once the credit is added, and asks for an amount above 0", async () => {

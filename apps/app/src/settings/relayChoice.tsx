@@ -47,7 +47,6 @@ export function RelayChoice({
   };
   return (
     <View style={{ gap: 8 }}>
-      <Text style={remoteAccessStyles.label}>Relay</Text>
       <Text accessibilityLabel="Relay in use" style={styles.body}>
         {relayLineOf(view)}
       </Text>
