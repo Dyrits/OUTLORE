@@ -7,18 +7,18 @@ import type {
   ThreadId,
   WorkspaceId,
 } from "@outlore/contracts";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Pressable, ScrollView, type StyleProp, Text, View, type ViewStyle } from "react-native";
 import { CrestArtView } from "../../crest";
 import type { ServiceClient } from "../../foundation/client";
 import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { checkboxSpacePropsOf } from "../panelList/checkboxKeys";
-import { quickOpenShortcutLabelOf, shortcutPlatformOf } from "../quickOpen";
+import type { SidebarPage } from "../placeCatalog";
 import { BottomBar } from "./bottomBar";
-import { InboxRow } from "./inboxRow";
 import { OutpostTree } from "./outpostTree";
 import { useRealmSidebarStyles } from "./realmSidebarStyles";
+import { SidebarNav } from "./sidebarNav";
 import { readSidebarView, type SidebarViewMode, saveSidebarView } from "./sidebarViewStore";
 import { StatusView } from "./statusView";
 
@@ -39,7 +39,6 @@ export type RealmSidebarProps = {
   readonly frameStyle?: StyleProp<ViewStyle>;
   readonly hostName: string;
   readonly inboxCount?: number | undefined;
-  readonly isInboxSelected?: boolean | undefined;
   readonly isUnreachable?: boolean | undefined;
   readonly isWorkshopOpen?: boolean | undefined;
   readonly missions: ReadonlyArray<MissionSummary>;
@@ -54,9 +53,12 @@ export type RealmSidebarProps = {
   readonly onOpenOutpost: (outpost: ListedOutpost) => void;
   readonly onOpenQuest: (missionId: MissionId) => void;
   readonly onOpenQuickOpen: () => void;
+  readonly onOpenReserves: () => void;
   readonly onOpenWorkshop: () => void;
   readonly onPinOutpost: (outpostId: WorkspaceId, isPinned: boolean) => void;
   readonly onReorderOutposts: (workspaceIds: ReadonlyArray<WorkspaceId>) => void;
+  /** The named page on show, whose row is filled. */
+  readonly openPage?: SidebarPage | null | undefined;
   readonly outposts: ReadonlyArray<ListedOutpost>;
   readonly realmId: RealmId;
   readonly realmName: string;
@@ -66,22 +68,24 @@ export type RealmSidebarProps = {
 const useSwitchStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   body: { flex: 1, minHeight: 0 },
   bodyContent: { gap: 4, paddingBottom: 8, paddingHorizontal: 4 },
-  switchBar: {
-    backgroundColor: colors.control,
-    borderRadius: radii.md,
+  section: {
+    alignItems: "center",
     flexDirection: "row",
-    gap: 2,
-    marginHorizontal: 8,
-    padding: 2,
+    justifyContent: "space-between",
+    paddingBottom: 4,
+    paddingLeft: 14,
+    paddingRight: 8,
   },
-  switchButton: { alignItems: "center", borderRadius: radii.sm, flex: 1, justifyContent: "center", paddingVertical: 4 },
+  sectionTitle: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
+  switchBar: { backgroundColor: colors.control, borderRadius: radii.md, flexDirection: "row", gap: 2, padding: 2 },
+  switchButton: { alignItems: "center", borderRadius: radii.sm, paddingHorizontal: 10, paddingVertical: 3 },
   switchLabel: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "500" },
   switchLabelActive: { color: colors.text, fontWeight: "600" },
 }));
 
 /**
- * The wide Realm sidebar (task 26): Realm & host, search, Inbox with count, Outposts/Status view switch, scrolling
- * view, usage meters & provider marks, and the flat bottom bar.
+ * The wide Realm sidebar (task 26): Realm & host, the named rows (Search, Inbox, Lore, Reserves, Archive), the
+ * Outposts as a tree or by status, usage meters & provider marks, and the flat bottom bar.
  */
 export function RealmSidebar({
   activeChannelId,
@@ -93,7 +97,6 @@ export function RealmSidebar({
   frameStyle,
   hostName,
   inboxCount = 0,
-  isInboxSelected = false,
   isUnreachable = false,
   isWorkshopOpen = false,
   missions,
@@ -108,9 +111,11 @@ export function RealmSidebar({
   onOpenOutpost,
   onOpenQuest,
   onOpenQuickOpen,
+  onOpenReserves,
   onOpenWorkshop,
   onPinOutpost,
   onReorderOutposts,
+  openPage = null,
   outposts,
   realmId,
   realmName,
@@ -120,7 +125,6 @@ export function RealmSidebar({
   const styles = useRealmSidebarStyles();
   const local = useSwitchStyles();
   const [viewMode, setViewMode] = useState<SidebarViewMode>(() => readSidebarView());
-  const platform = useMemo(shortcutPlatformOf, []);
 
   const chooseView = (next: SidebarViewMode) => {
     setViewMode(next);
@@ -147,42 +151,46 @@ export function RealmSidebar({
           </Text>
         ) : null}
 
-        <Pressable
-          accessibilityLabel="Search"
-          accessibilityRole="button"
-          onPress={onOpenQuickOpen}
-          style={(state) => [styles.search, handCursor, isHovered(state) && styles.hovered]}
-        >
-          <Text style={styles.searchLabel}>Search…</Text>
-          <Text style={styles.searchShortcut}>{quickOpenShortcutLabelOf("quick-open", platform)}</Text>
-        </Pressable>
+        <SidebarNav
+          inboxCount={inboxCount}
+          onOpenArchive={onOpenArchive}
+          onOpenInbox={onOpenInbox}
+          onOpenLore={onOpenLore}
+          onOpenQuickOpen={onOpenQuickOpen}
+          onOpenReserves={onOpenReserves}
+          openPage={openPage}
+        />
 
-        <View style={{ paddingHorizontal: 8, paddingVertical: 8 }}>
-          <InboxRow count={inboxCount} isSelected={isInboxSelected} onPress={onOpenInbox} />
-        </View>
-
-        <View accessibilityRole="tablist" style={local.switchBar}>
-          {(["Outposts", "Status"] as const).map((mode) => {
-            const isActive = viewMode === mode;
-            return (
-              <Pressable
-                accessibilityLabel={mode}
-                accessibilityRole="tab"
-                aria-selected={isActive}
-                key={mode}
-                onPress={() => chooseView(mode)}
-                {...checkboxSpacePropsOf(() => chooseView(mode))}
-                style={(state) => [
-                  local.switchButton,
-                  handCursor,
-                  isActive && { backgroundColor: colors.canvas },
-                  !isActive && isHovered(state) && { backgroundColor: colors.controlHover },
-                ]}
-              >
-                <Text style={[local.switchLabel, isActive && local.switchLabelActive]}>{mode}</Text>
-              </Pressable>
-            );
-          })}
+        <View style={local.section}>
+          <Text style={local.sectionTitle}>Outposts</Text>
+          <View accessibilityRole="tablist" style={local.switchBar}>
+            {(
+              [
+                { label: "Tree", mode: "Outposts" },
+                { label: "Status", mode: "Status" },
+              ] as const
+            ).map(({ label, mode }) => {
+              const isActive = viewMode === mode;
+              return (
+                <Pressable
+                  accessibilityLabel={label}
+                  accessibilityRole="tab"
+                  aria-selected={isActive}
+                  key={mode}
+                  onPress={() => chooseView(mode)}
+                  {...checkboxSpacePropsOf(() => chooseView(mode))}
+                  style={(state) => [
+                    local.switchButton,
+                    handCursor,
+                    isActive && { backgroundColor: colors.canvas },
+                    !isActive && isHovered(state) && { backgroundColor: colors.controlHover },
+                  ]}
+                >
+                  <Text style={[local.switchLabel, isActive && local.switchLabelActive]}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
 
         {viewMode === "Outposts" ? (
@@ -228,8 +236,6 @@ export function RealmSidebar({
           crests={bottomSlot}
           isWorkshopOpen={isWorkshopOpen}
           onAddRealm={onAddRealm}
-          onOpenArchive={onOpenArchive}
-          onOpenLore={onOpenLore}
           onOpenWorkshop={onOpenWorkshop}
         />
       </View>

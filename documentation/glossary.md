@@ -276,7 +276,7 @@ The mark that keeps an Outpost first in the sidebar's list. Unpinning never remo
 _Avoid_: Favorite, bookmark
 
 **Quick open**:
-The search window opened over the panes (from the sidebar's search field, ⌘K or ⌘T) that reaches quests, errands, Outposts, other Realms and actions by name (CHG-0867, mounted in CHG-0891).
+The search window opened over the panes (from the sidebar's Search row, ⌘K or ⌘T) that reaches quests, errands, Outposts, other Realms and actions by name (CHG-0867, mounted in CHG-0891).
 _Avoid_: Command palette, launcher
 
 **Borderlands**:

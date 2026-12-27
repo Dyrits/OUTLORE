@@ -1,5 +1,12 @@
 # Work in progress
 
+## The sidebar (0.4.3-Experimental) · 2026-12-25 · Built and tested; seen on the fake harness, not on a device
+
+CHG-1067 on `iterate/redesign-shell`, on top of CHG-1066 ([proof](verification/2026-12-25-redesign-sidebar.md)).
+For the owner:
+
+1. Open Lore, Reserves and the Archive from their rows, and say whether anything is missed in the bottom bar.
+
 ## The message box and folded steps (0.4.3-Experimental) · 2026-12-25 · Built and tested; seen on the fake harness, not on a device
 
 CHG-1066 on `iterate/redesign-conversation`, on top of CHG-1065 ([proof](verification/2026-12-25-redesign-conversation.md)).

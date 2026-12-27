@@ -1,3 +1,6 @@
+import type { MissionState } from "@outlore/contracts";
+import { shortAgoOf } from "../../foundation/formatting";
+
 /** The sizes of the three kinds of row in the sidebar's tree. */
 export type TreeDensity = "errand" | "heading" | "quest";
 
@@ -53,3 +56,7 @@ export const foldLabelOf = (isOpen: boolean, name: string): string => `${isOpen 
 
 /** The mark a fold place shows: down while the group is open, right while it is folded. */
 export const foldMarkOf = (isOpen: boolean): string => (isOpen ? "▾" : "▸");
+
+/** What a quest row says at its end: that it waits on the owner, or how long ago it last moved. */
+export const questNoteOf = (state: MissionState, lastActivityAt: number, now: number): string =>
+  state === "Attention" ? "needs you" : shortAgoOf(lastActivityAt, now);

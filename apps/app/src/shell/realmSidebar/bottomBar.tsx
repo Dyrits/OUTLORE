@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered, tooltipOf } from "../../ui/pointer";
-import { SettingsIcon, type SettingsIconName } from "../../ui/settingsIcons";
+import { SettingsIcon } from "../../ui/settingsIcons";
 
 /** Props for the wide sidebar's flat bottom bar (task 26). */
 export type BottomBarProps = {
@@ -10,8 +10,6 @@ export type BottomBarProps = {
   readonly crests: ReactNode;
   readonly isWorkshopOpen?: boolean | undefined;
   readonly onAddRealm?: (() => void) | undefined;
-  readonly onOpenArchive: () => void;
-  readonly onOpenLore: () => void;
   readonly onOpenWorkshop: () => void;
 };
 
@@ -43,78 +41,52 @@ const useBottomBarStyles = makeThemedStyles((colors, { fonts, radii }) => ({
     width: barControlSize,
   },
   crests: { alignItems: "center", flex: 1, flexDirection: "row", minWidth: 0 },
-  dot: {
-    backgroundColor: colors.warning,
-    borderRadius: radii.pill,
-    height: 6,
-    position: "absolute",
-    right: 4,
-    top: 4,
-    width: 6,
+  workshop: {
+    alignItems: "center",
+    borderRadius: radii.md,
+    flexDirection: "row",
+    gap: 8,
+    height: barControlSize,
+    paddingHorizontal: 8,
   },
+  workshopLabel: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "500" },
 }));
 
-/** One icon button of the bar: its own mark, a fill while its page is open, and the dot of what needs the owner. */
-function BarButton({
-  hasDot = false,
-  icon,
-  isActive = false,
-  label,
-  onPress,
-}: {
-  hasDot?: boolean;
-  /** The button's mark; without one it shows the plus of New Realm. */
-  icon?: SettingsIconName | undefined;
-  isActive?: boolean;
-  label: string;
-  onPress: () => void;
-}) {
+/**
+ * One flat bottom bar for the wide sidebar (task 26): the Workshop by name, the Realm Crests, and New Realm (+). The
+ * sidebar's toggle is not here: a docked sidebar has the handle on its edge, and otherwise the top bar holds it.
+ */
+export function BottomBar({ crests, isWorkshopOpen = false, onAddRealm, onOpenWorkshop }: BottomBarProps) {
   const { colors } = useTheme();
   const local = useBottomBarStyles();
   return (
-    <Pressable
-      {...tooltipOf(label)}
-      accessibilityLabel={hasDot ? `${label}, needs you` : label}
-      accessibilityRole="button"
-      onPress={onPress}
-      style={(state) => [
-        local.button,
-        handCursor,
-        isActive && { backgroundColor: colors.controlActive },
-        !isActive && isHovered(state) && { backgroundColor: colors.controlHover },
-      ]}
-    >
-      {icon === undefined ? (
-        <Text style={local.addLabel}>+</Text>
-      ) : (
-        <SettingsIcon name={icon} size={16} tint={colors.textSecondary} />
-      )}
-      {hasDot && <View style={local.dot} />}
-    </Pressable>
-  );
-}
-
-/**
- * One flat bottom bar for the wide sidebar (task 26): the Workshop and Lore, each with an icon of its own,
- * the Realm Crests, the Archive button, and New Realm (+), all on one baseline with equal gaps. The sidebar's toggle
- * is not here: a docked sidebar has the handle on its edge, and otherwise the top bar holds it.
- */
-export function BottomBar({
-  crests,
-  isWorkshopOpen = false,
-  onAddRealm,
-  onOpenArchive,
-  onOpenLore,
-  onOpenWorkshop,
-}: BottomBarProps) {
-  const local = useBottomBarStyles();
-  return (
     <View style={local.bar}>
-      <BarButton icon="gear" isActive={isWorkshopOpen} label="Workshop" onPress={onOpenWorkshop} />
-      <BarButton icon="gem" label="Lore" onPress={onOpenLore} />
+      <Pressable
+        accessibilityLabel="Workshop"
+        accessibilityRole="button"
+        onPress={onOpenWorkshop}
+        style={(state) => [
+          local.workshop,
+          handCursor,
+          isWorkshopOpen && { backgroundColor: colors.controlActive },
+          !isWorkshopOpen && isHovered(state) && { backgroundColor: colors.controlHover },
+        ]}
+      >
+        <SettingsIcon name="gear" size={15} tint={colors.textSecondary} />
+        <Text style={local.workshopLabel}>Workshop</Text>
+      </Pressable>
       <View style={local.crests}>{crests}</View>
-      <BarButton icon="hourglass" label="Archive and history" onPress={onOpenArchive} />
-      {onAddRealm !== undefined && <BarButton label="New Realm" onPress={onAddRealm} />}
+      {onAddRealm !== undefined && (
+        <Pressable
+          {...tooltipOf("New Realm")}
+          accessibilityLabel="New Realm"
+          accessibilityRole="button"
+          onPress={onAddRealm}
+          style={(state) => [local.button, handCursor, isHovered(state) && { backgroundColor: colors.controlHover }]}
+        >
+          <Text style={local.addLabel}>+</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

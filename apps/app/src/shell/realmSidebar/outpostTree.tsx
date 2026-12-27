@@ -22,6 +22,7 @@ import {
   toggledIdOf,
 } from "./outpostTreeRules";
 import { TreeRow } from "./treeRow";
+import { useMinuteNow } from "./useMinuteNow";
 
 type ListedOutpost = MissionList["workspaces"][number];
 
@@ -80,6 +81,7 @@ export function OutpostTree({
   const { colors } = useTheme();
   const local = useTreeStyles();
   const [folds, setFolds] = useState<OutpostFolds>(() => readOutpostFolds(realmId));
+  const now = useMinuteNow();
   const [menuOutpostId, setMenuOutpostId] = useState<WorkspaceId | null>(null);
   const [pendingMove, setPendingMove] = useState<PendingQuestMove | null>(null);
 
@@ -110,14 +112,16 @@ export function OutpostTree({
 
   const renderQuestList = (quests: ReadonlyArray<MissionSummary>) => (
     <View style={local.quests}>
-      {quests.map((mission) => (
+      {quests.map((mission, index) => (
         <OutpostQuestRow
           activeMissionId={activeMissionId}
           activeThreadId={activeThreadId}
           client={client}
+          isLast={index === quests.length - 1}
           isOpen={folds.openQuests.includes(mission.id)}
           key={mission.id}
           mission={mission}
+          now={now}
           onMoveTo={requestMove}
           onOpenErrand={onOpenErrand}
           onOpenQuest={onOpenQuest}

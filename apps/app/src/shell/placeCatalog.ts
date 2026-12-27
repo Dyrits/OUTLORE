@@ -25,3 +25,13 @@ export const screenNames: Record<Place, string> = {
 
 /** Destinations safe to resume without a quest or outpost selection. */
 export const resumablePlaces: readonly Place[] = ["Archived", "Inbox", "Lore", "Reserves", "Settings"];
+
+/** A place the wide sidebar leads to by name, under Search. */
+export type SidebarPage = Extract<Place, "Archived" | "Inbox" | "Lore" | "Reserves">;
+
+const sidebarPages: ReadonlySet<Place> = new Set<SidebarPage>(["Archived", "Inbox", "Lore", "Reserves"]);
+
+const isSidebarPage = (place: Place): place is SidebarPage => sidebarPages.has(place);
+
+/** The sidebar row that stands for the place on show, or null when no row names it. */
+export const sidebarPageOf = (place: Place): SidebarPage | null => (isSidebarPage(place) ? place : null);

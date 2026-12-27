@@ -7,6 +7,7 @@ import { useFrameRoles } from "../foundation/frameRoles";
 import { NewOutpostModal } from "../outposts/newOutpostModal";
 import { useRealmCreation } from "../realmManagement";
 import { realmKeyOf, useRealms } from "../realms";
+import type { SidebarPage } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
 import { useRailStyles } from "./railStyles";
 import { RealmSidebar, SidebarUsage } from "./realmSidebar";
@@ -22,15 +23,18 @@ export type SidebarProps = {
   readonly onOpenChannel: (listing: OutpostListing | null) => void;
   /** Opens the Realm's Inbox page (task 24). */
   readonly onOpenInbox: () => void;
-  /** Opens the page of the Archive and History, from the bottom bar (task 26). */
+  /** Opens the page of the Archive and History (task 26). */
   readonly onOpenArchive: () => void;
-  /** Opens the page of all lore, which the Workshop's menu carries. */
+  /** Opens the page of all lore. */
   readonly onOpenLore: () => void;
   readonly onOpenMission: (id: MissionId) => void;
+  /** Opens the Reserves page: what was used and what is left. */
+  readonly onOpenReserves: () => void;
+  /** The named page on show, whose row the sidebar fills. */
+  readonly openPage?: SidebarPage | null | undefined;
   /** Opens an errand of a quest. */
   readonly onOpenThread: (missionId: MissionId, threadId: ThreadId) => void;
   readonly hasLeftDivider?: boolean;
-  readonly isInboxSelected?: boolean | undefined;
   /** Whether the Workshop (Settings) is the screen shown, which its button shows. */
   readonly isWorkshopOpen: boolean;
   /** Opens the Workshop, or from it goes back to where the owner was before. */
@@ -62,12 +66,13 @@ export const withSidebarClosed = (
     onOpenLore: choosing(props.onOpenLore),
     onOpenMission: choosing(props.onOpenMission),
     onOpenQuickOpen: choosing(props.onOpenQuickOpen),
+    onOpenReserves: choosing(props.onOpenReserves),
     onOpenThread: choosing(props.onOpenThread),
     onWorkshop: choosing(props.onWorkshop),
   };
 };
 
-/** The wide Realm sidebar: Realm & host, search, Inbox, Outposts/Status switch, usage, and the flat bottom bar. */
+/** The wide Realm sidebar: Realm & host, the named rows, Outposts/Status switch, usage, and the flat bottom bar. */
 export const Sidebar = memo(function Sidebar(props: SidebarProps) {
   const { activeRealm } = useRealms();
   // Each Realm gets a sidebar of its own, so no notice or earlier state of one Realm leaks into another.
@@ -78,7 +83,6 @@ function SidebarOfRealm({
   activeChannelId,
   client,
   hasLeftDivider = false,
-  isInboxSelected = false,
   isWorkshopOpen,
   onOpenArchive,
   onOpenChannel,
@@ -86,9 +90,11 @@ function SidebarOfRealm({
   onOpenLore,
   onOpenMission,
   onOpenQuickOpen,
+  onOpenReserves,
   onOpenThread,
   onWorkshop,
   openMission,
+  openPage = null,
   openThread,
   width,
 }: SidebarProps) {
@@ -121,7 +127,6 @@ function SidebarOfRealm({
         frameStyle={[rail.sidebarDesktop, hasLeftDivider && rail.sidebarLeftDivider, frame.island]}
         hostName={activeRealm.hostName}
         inboxCount={inboxCount}
-        isInboxSelected={isInboxSelected}
         isUnreachable={isUnreachable}
         isWorkshopOpen={isWorkshopOpen}
         missions={missions}
@@ -136,9 +141,11 @@ function SidebarOfRealm({
         onOpenOutpost={(outpost) => onOpenChannel({ id: outpost.id, name: outpost.name })}
         onOpenQuest={onOpenMission}
         onOpenQuickOpen={onOpenQuickOpen}
+        onOpenReserves={onOpenReserves}
         onOpenWorkshop={onWorkshop}
         onPinOutpost={pinOutpost}
         onReorderOutposts={reorderOutposts}
+        openPage={openPage}
         outposts={outposts}
         realmId={activeRealm.id}
         realmName={activeRealm.name}

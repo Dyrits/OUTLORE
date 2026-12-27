@@ -237,6 +237,7 @@ function AppWindow({ connection, dispatch, hostMenu, location }: AppWindowProps)
                       onOpenInbox={sidebar.onOpenInbox}
                       onOpenLore={sidebar.onOpenLore}
                       onOpenMission={sidebar.onOpenMission}
+                      onOpenReserves={sidebar.onOpenReserves}
                       onOpenThread={sidebar.onOpenThread}
                       onWorkshop={onWorkshop}
                       openMission={openMission}
