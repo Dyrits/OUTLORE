@@ -1,4 +1,4 @@
-import type { Activity, FileDiff } from "@outlore/contracts";
+import { type Activity, type FileDiff, readFileSummary } from "@outlore/contracts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { type FileChange, linesOfStoredDiff, notFound, storedDiffOf, textFieldOf } from "../core/index.ts";
@@ -63,7 +63,14 @@ export const callDescriptionOf = (toolName: string, input: unknown): Pick<Activi
   if (toolName.startsWith(chroniclerPrefix))
     return { detail: toolName.slice(chroniclerPrefix.length).replaceAll("_", " "), summary: "Use an Outlore tool" };
   const kind = Object.hasOwn(kinds, toolName) ? kinds[toolName] : null;
-  const summary = toolName === "Bash" ? (reasonOf(input) ?? "Run a command") : (kind ?? plainActionOf(toolName));
+  // A command's reason is the harness's own words; one that reads as the file read's label would be counted as a file.
+  const reason = toolName === "Bash" ? reasonOf(input) : null;
+  const summary =
+    toolName === "Bash"
+      ? reason === null || reason === readFileSummary
+        ? "Run a command"
+        : reason
+      : (kind ?? plainActionOf(toolName));
   return { detail: detailOf(toolName, input), summary };
 };
 

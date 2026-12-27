@@ -16,6 +16,13 @@ describe("describing a thread's tool calls", () => {
     });
   });
 
+  it("does not let a command's reason read as a file read", () => {
+    expect(callDescriptionOf("Bash", { command: "cat a.ts", description: "Read a file." })).toEqual({
+      detail: "cat a.ts",
+      summary: "Run a command",
+    });
+  });
+
   it("leaves out the approval tools, which have lines of their own", () => {
     expect(callDescriptionOf("mcp__outlore__request_approval", {})).toBeNull();
   });

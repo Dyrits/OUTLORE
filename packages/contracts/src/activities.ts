@@ -2,6 +2,9 @@ import { Schema } from "effect";
 
 // What a working thread does, line by line, beside the actions it asked about (action-approval, What a working thread is doing).
 
+/** The plain words for a call that reads a file: the host writes them on the call, and the app counts by them. */
+export const readFileSummary = "Read a file";
+
 /**
  * How many lines a call that modified a file added and removed; the diff itself is read on demand with `ReadFileDiff`.
  * A count is null when the host could not know what the file was before (action-approval, A modified file's diff).

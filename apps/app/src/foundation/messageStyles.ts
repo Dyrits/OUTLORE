@@ -27,9 +27,9 @@ export const messageStylesOf = (colors: Palette, { fonts, outlineWidth, radii }:
     },
     cardCornerButtonInline: { flexShrink: 0, position: "relative", right: 0, top: 0 },
     cardWithCorner: { paddingRight: 58 },
-    /** The message box: one pill-shaped row that holds the text, the accessories, and the send button, and grows only as the text gains lines. */
+    /** The message box: a rounded field with the text above and, under it, what the message carries and runs on. */
     composer: { gap: 4, paddingBottom: 8 },
-    /** The pickers under the message box, at its right. */
+    /** Pickers on a row of their own, at its right: under the Companions panel while the message box is put away. */
     composerAccessory: {
       alignItems: "center",
       columnGap: 12,
@@ -38,8 +38,18 @@ export const messageStylesOf = (colors: Palette, { fonts, outlineWidth, radii }:
       justifyContent: "flex-end",
       paddingHorizontal: 16,
     },
-    composerActions: { alignItems: "center", flexDirection: "row", flexShrink: 0, gap: 8 },
-    composerField: { flex: 1, flexBasis: 200, justifyContent: "center", minWidth: 160 },
+    composerActions: { alignItems: "center", flexDirection: "row", flexShrink: 0, gap: 8, marginLeft: "auto" },
+    /** The box's second row: the file button, what the message runs on, then dictation and send at the right. */
+    composerBar: { alignItems: "center", columnGap: 8, flexDirection: "row" },
+    composerChips: {
+      alignItems: "center",
+      columnGap: 12,
+      flex: 1,
+      flexDirection: "row",
+      flexWrap: "wrap",
+      minWidth: 0,
+    },
+    composerField: { justifyContent: "center", minHeight: 32 },
     composerInput: {
       color: colors.text,
       fontFamily: fonts.sans,
@@ -53,17 +63,13 @@ export const messageStylesOf = (colors: Palette, { fonts, outlineWidth, radii }:
     },
     composerPill: {
       ...outline,
-      alignItems: "flex-end",
       backgroundColor: colors.canvas,
       borderRadius: 14,
-      columnGap: 8,
-      flexDirection: "row",
-      flexWrap: "wrap",
-      minHeight: 44,
       paddingHorizontal: 8,
       paddingVertical: 6,
       rowGap: 4,
     },
+    composerPillOneRow: { alignItems: "flex-end", columnGap: 8, flexDirection: "row" },
     /** An owner's message and the Companions' answers to it, drawn as one exchange: a soft frame the cards sit in. */
     exchangeFrame: {
       alignItems: "stretch",

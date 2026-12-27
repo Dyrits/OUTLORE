@@ -22,7 +22,7 @@ Each batch is one pull request.
 | --- | --- | --- |
 | 1. Foundations (CHG-1064) | State marks, corner radii, replies without cards, the owner's bubble, underline tabs | all |
 | 2. Look (CHG-1065) | An Outlore theme (cool white, ink blue, Schibsted Grotesk) beside the ten earlier themes | all |
-| 3. Conversation | Folded tool steps, chips inside the composer, reply headers | Main, Focus |
+| 3. Conversation (CHG-1066) | The folded steps line names the files touched, the pickers sit inside the composer; reply headers came with batch 1 | Main, Focus |
 | 4. Desktop shell | Sidebar with the thread trail, panel headers, columns | Main, Focus, MainDark |
 | 5. Phone | Four labelled tabs, the quest header, bottom sheets, the approval card | every `P` board |
 | 6. Finding and starting | Inbox, new quest, search and actions | Inbox, NewQuest, Search |

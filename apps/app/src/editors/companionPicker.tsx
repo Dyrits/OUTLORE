@@ -167,7 +167,7 @@ export function CompanionPicker({
     onDismiss?.();
   };
   return (
-    <View style={[styles.menu, trigger !== undefined && local.triggerFrame]}>
+    <View style={[styles.menu, trigger === undefined ? styles.menuShrinks : local.triggerFrame]}>
       {trigger === undefined ? (
         <Pressable
           accessibilityLabel="Companion (model)"

@@ -111,7 +111,14 @@ export function Menu<T extends string | null>({
       setPlacement(menuPlacementOf({ height, width, x, y }, window, listWidth)),
     );
   return (
-    <View style={[styles.menu, isField && local.fieldWrap, isTitle && local.titleWrap]}>
+    <View
+      style={[
+        styles.menu,
+        !isField && !isTitle && styles.menuShrinks,
+        isField && local.fieldWrap,
+        isTitle && local.titleWrap,
+      ]}
+    >
       <Pressable
         accessibilityLabel={accessibilityLabel}
         accessibilityRole="button"
@@ -181,6 +188,7 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii })
       borderColor: colors.textDim,
       borderStyle: "dashed",
       color: colors.text,
+      flexShrink: 1,
       fontFamily: fonts.sans,
       fontSize: fontSizes.md,
       fontWeight: "500",

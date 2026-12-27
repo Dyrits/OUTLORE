@@ -39,6 +39,16 @@ export function ConversationRunner({
   };
   return (
     <>
+      {isFullPanel ? (
+        <RunnerFullPanel {...sharedProps} />
+      ) : (
+        <RunnerButton
+          {...sharedProps}
+          {...(isChronicler ? { dockRank: 1 } : {})}
+          isTabOpen={isTabOpen}
+          onOpenTab={onOpenTab}
+        />
+      )}
       {!isFullPanel && (
         <Menu
           accessibilityLabel="Thread permissions"
@@ -54,16 +64,6 @@ export function ConversationRunner({
           }
           options={[null, ...ThreadPermissionMode.literals]}
           value={thread.permissionMode ?? null}
-        />
-      )}
-      {isFullPanel ? (
-        <RunnerFullPanel {...sharedProps} />
-      ) : (
-        <RunnerButton
-          {...sharedProps}
-          {...(isChronicler ? { dockRank: 1 } : {})}
-          isTabOpen={isTabOpen}
-          onOpenTab={onOpenTab}
         />
       )}
     </>

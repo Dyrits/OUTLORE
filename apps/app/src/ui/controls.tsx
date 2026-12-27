@@ -64,7 +64,7 @@ export function Composer({
   onStop?: () => Promise<unknown>;
   /** Hears the text as it is typed and cleared, such as to preview what it would send. */
   onChangeText?: (text: string) => void;
-  /** Controls shown under the box, at its right, such as pickers for what the message runs on. */
+  /** Controls shown inside the box, under the text, such as pickers for what the message runs on. */
   accessory?: ReactNode;
   /** Opens an errand from the icon after the send button. */
   onOpenSideQuest?: () => void;
@@ -136,13 +136,14 @@ export function Composer({
       () => setError(null),
       (reason) => setError(messageOf(reason)),
     );
+  // With nothing to carry or choose, as in a Companion's follow-up, the text and the buttons share one row.
+  const isOneRow = accessory === undefined && attachable === undefined;
   return (
     <View style={styles.composer}>
       {list.rows.length > 0 && <ComposerMenu highlighted={list.highlighted} onChoose={choose} rows={list.rows} />}
       {attachable !== undefined && <AttachmentStrip files={files.files} onRemove={files.remove} />}
-      <View style={styles.composerPill}>
-        {attachable !== undefined && <AttachButton onFiles={files.attach} />}
-        <View style={styles.composerField}>
+      <View style={[styles.composerPill, isOneRow && styles.composerPillOneRow]}>
+        <View style={[styles.composerField, isOneRow && styles.flex]}>
           <ChipEditor
             {...(onBang === undefined ? {} : { onBang })}
             {...(attachable === undefined ? {} : { onFiles: files.attach })}
@@ -168,52 +169,55 @@ export function Composer({
             ref={editor}
           />
         </View>
-        <View style={styles.composerActions}>
-          {dictation.isAvailable && (
-            <DictationButton onCancel={dictation.cancel} onPress={dictation.press} phase={dictation.phase} />
-          )}
-          {alternative !== undefined && (
-            <Pressable
-              disabled={isSending || cannotSend}
-              onPress={() => send(alternative.onSend)}
-              style={[styles.buttonSecondary, (isSending || cannotSend) && styles.buttonDisabled]}
-            >
-              <Text style={styles.buttonSecondaryText}>{alternative.label}</Text>
-            </Pressable>
-          )}
-          {onStop !== undefined && isEmpty ? (
-            <Pressable
-              accessibilityLabel="Stop"
-              accessibilityRole="button"
-              onPress={() => interrupt(onStop)}
-              style={styles.sendButton}
-            >
-              <StopSquare />
-            </Pressable>
-          ) : (
-            <Pressable
-              accessibilityLabel="Send"
-              accessibilityRole="button"
-              disabled={isSending || cannotSend}
-              onPress={() => send(onSend)}
-              style={[styles.sendButton, (isSending || cannotSend) && styles.buttonDisabled]}
-            >
-              <SendArrow />
-            </Pressable>
-          )}
-          {onOpenSideQuest !== undefined && (
-            <Pressable
-              accessibilityLabel="Open errand"
-              accessibilityRole="button"
-              onPress={onOpenSideQuest}
-              style={styles.buttonSecondary}
-            >
-              <SideQuestBranch />
-            </Pressable>
-          )}
+        <View style={styles.composerBar}>
+          {attachable !== undefined && <AttachButton onFiles={files.attach} />}
+          {!isOneRow && <View style={styles.composerChips}>{accessory}</View>}
+          <View style={styles.composerActions}>
+            {dictation.isAvailable && (
+              <DictationButton onCancel={dictation.cancel} onPress={dictation.press} phase={dictation.phase} />
+            )}
+            {alternative !== undefined && (
+              <Pressable
+                disabled={isSending || cannotSend}
+                onPress={() => send(alternative.onSend)}
+                style={[styles.buttonSecondary, (isSending || cannotSend) && styles.buttonDisabled]}
+              >
+                <Text style={styles.buttonSecondaryText}>{alternative.label}</Text>
+              </Pressable>
+            )}
+            {onStop !== undefined && isEmpty ? (
+              <Pressable
+                accessibilityLabel="Stop"
+                accessibilityRole="button"
+                onPress={() => interrupt(onStop)}
+                style={styles.sendButton}
+              >
+                <StopSquare />
+              </Pressable>
+            ) : (
+              <Pressable
+                accessibilityLabel="Send"
+                accessibilityRole="button"
+                disabled={isSending || cannotSend}
+                onPress={() => send(onSend)}
+                style={[styles.sendButton, (isSending || cannotSend) && styles.buttonDisabled]}
+              >
+                <SendArrow />
+              </Pressable>
+            )}
+            {onOpenSideQuest !== undefined && (
+              <Pressable
+                accessibilityLabel="Open errand"
+                accessibilityRole="button"
+                onPress={onOpenSideQuest}
+                style={styles.buttonSecondary}
+              >
+                <SideQuestBranch />
+              </Pressable>
+            )}
+          </View>
         </View>
       </View>
-      {accessory !== undefined && <View style={styles.composerAccessory}>{accessory}</View>}
       {refusal !== null && <Text style={styles.error}>{refusal}</Text>}
       {files.error !== null && <Text style={styles.error}>{files.error}</Text>}
       {dictation.error !== null && <Text style={styles.error}>{dictation.error}</Text>}

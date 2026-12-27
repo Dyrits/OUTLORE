@@ -110,7 +110,7 @@ The tools are named and described here by behavior. Schemas, argument names and 
 
 ### Audit
 
-- Every `computer_*` call leaves a line in the thread's Steps like any call ([action approval](../action-approval/specifications.md#what-a-working-thread-is-doing)), as plain words and a short target, with the app: "Ran · Clicked · Safari · the Send button · 10:41 AM", "Ran · Read the screen · Safari". A line holds no image and no tree, and no typed text: **Proposal**: a typed call says "Typed 24 characters", since typed text could be a password; the question's details show the owner what the tool may do, not the text of each call (Open, 7).
+- Every `computer_*` call leaves a line in the thread's Steps like any call ([action approval](../action-approval/specifications.md#what-a-working-thread-is-doing)), as plain words and a short target, with the app: "Clicked · Safari · the Send button · 10:41 AM", "Read the screen · Safari". A line holds no image and no tree, and no typed text: **Proposal**: a typed call says "Typed 24 characters", since typed text could be a password; the question's details show the owner what the tool may do, not the text of each call (Open, 7).
 - Each answered question is recorded like any other: in the thread, and in the Permissions page's history, with the app, the answer, the time and the device ("Allowed Control Safari · 14:02 · phone"). A refusal for a locked screen, a missing permission or a held lock leaves a line too.
 - Lines are kept with the thread and deleted with its quest.
 

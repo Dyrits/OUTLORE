@@ -20,7 +20,7 @@ Status: **desktop design agreed on 2026-11-20**, including agent-authored anchor
 - The desktop conversation window holds the navigation sidebar and up to three conversation panes.
 - A Borderlands channel has **Missives**, **Quests**, **Rituals**, **History**, and **Companions**; a realm channel has **Missives**, **Realm**, **Quests**, **Rituals**, **History**, and **Companions** on desktop (and **Missives**, **Quests**, **Rituals**, **History**, **Realm**, and **Companions** on a phone); a quest has **Missives**, **Quest**, **Errands**, and **Companions**; an errand has **Missives**, **Errand**, and **Companions**.
 - The **Quest** tab holds the [thread details](../thread-panel/specifications.md), and **Companions** edits the pane’s own conversation or the draft errand in the new-errand pane.
-- The model button in the conversation composer opens its own pane’s **Companions** tab.
+- The model button in the conversation composer opens its own pane’s **Companions** tab. Update, 2026-12-25 (CHG-1066): the composer is one field with the text above and, under it inside the field, the file button (none on Android), the Companion and permission pickers, then dictation and send.
 - Tab switches preserve drafts, and each pane selects its own tab independently.
 - A quest opened from the sidebar starts with only its conversation pane open: the realm's channel pane is folded behind its notch, and one press brings it back (the owner, 2026-11-21; CHG-0613). When the realm's channel is already open, as its own screen or as a pane beside the previous quest, opening a quest, an existing one or a new one, leaves it open instead of folding it (the owner, 2026-11-24; CHG-0678).
 - Pane management is expected to change as the owner uses it ("we'll iterate on that").
