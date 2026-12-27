@@ -15,6 +15,7 @@ const render = (hasAttention: boolean) =>
         details: null,
         header: null,
         isMenuOpen: false,
+        onBack: () => {},
         onMenu: () => {},
         realm: { crest: { number: 6 }, hasAttention, name: "Iskios" },
         title: "Chronicle",

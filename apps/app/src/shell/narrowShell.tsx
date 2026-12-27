@@ -117,7 +117,7 @@ export function NarrowShell({
     setChooser("outpost");
   };
   // The phone's Back goes to the screen before, and leaves the app only from the Chronicle.
-  usePhoneBack({
+  const goBack = usePhoneBack({
     chooser,
     closeQuickOpen,
     details,
@@ -141,6 +141,7 @@ export function NarrowShell({
             header={showsDetails || location.isErrandStarterOpen ? null : header}
             isMenuOpen={location.isMenuOpen}
             isRealmUnreachable={isUnreachable}
+            onBack={goBack}
             onMenu={() => {
               if (!location.isMenuOpen) setChooser(null);
               dispatch({ isOpen: !location.isMenuOpen, type: "menu" });

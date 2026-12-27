@@ -16,8 +16,11 @@ import {
   NewQuestButton,
   QuestPanelButton,
 } from "../ui/questHeaderButtons";
-import { ErrandHeaderActions, hasErrandActions } from "./errandHeaderActions";
-import { headerIconTarget, MobileHeader } from "./mobileHeader";
+import { ErrandHeaderActions } from "./errandHeaderActions";
+import { hasErrandActions } from "./errandHeaderRules";
+import { MobileHeader } from "./mobileHeader";
+import { PhoneQuestActions } from "./phoneQuestActions";
+import { QuestHeading } from "./questHeading";
 import { QuestAnswersMenuButton } from "./threadActions";
 import { ThreadTitle } from "./threadTitle";
 
@@ -89,8 +92,6 @@ export function ThreadPaneHeader({
   const styles = useStyles();
   const { thread } = detail;
   const { canResume } = thread.actions;
-  // On a phone the actions are drawn in the top bar, where several share the row.
-  const phoneStyle = onBack === undefined ? null : headerIconTarget;
   const ritualRunAction = canTakeTurns ? null : (
     <RitualRunAction client={client} missionId={detail.mission.id} onError={onRitualRunError} />
   );
@@ -102,7 +103,6 @@ export function ThreadPaneHeader({
       isDisabled={ending.isBusy}
       label={detail.mission.isEmpty ? "Delete quest" : "Archive quest"}
       onPress={() => ending.start("Archived")}
-      style={phoneStyle}
     />
   );
   // Mark as done is a checkbox: pressing it again takes the mark back (ReopenMission, as the Archive's Reopen does).
@@ -113,16 +113,9 @@ export function ThreadPaneHeader({
           ? ending.run(() => client.request({ _tag: "ReopenMission", missionId: detail.mission.id }))
           : ending.start("Fulfilled")
     : null;
-  const errandActions = (
-    <ErrandHeaderActions act={act} client={client} detail={detail} onSelect={onSelect} style={phoneStyle} />
-  );
+  const errandActions = <ErrandHeaderActions act={act} client={client} detail={detail} onSelect={onSelect} />;
   const doneAction = markDone !== null && (
-    <DoneButton
-      isDisabled={ending.isBusy || ending.pending !== null}
-      isDone={isDone}
-      onPress={markDone}
-      style={phoneStyle}
-    />
+    <DoneButton isDisabled={ending.isBusy || ending.pending !== null} isDone={isDone} onPress={markDone} />
   );
   const { startAndOpen } = useStartAndOpenQuest(client);
   const startQuest = () => {
@@ -140,32 +133,32 @@ export function ThreadPaneHeader({
         <MobileHeader
           actions={
             ritualRunAction ?? (
-              <>
-                {isOwnQuest ? (
-                  <>
-                    {doneAction}
-                    {archiveAction}
-                    <QuestAnswersMenuButton client={client} mission={detail.mission} />
-                  </>
-                ) : (
-                  errandActions
-                )}
-                {thread.parentId === null && canTakeTurns && <NewQuestButton onPress={startQuest} style={phoneStyle} />}
-                {onNewErrand !== undefined && <NewErrandButton onPress={onNewErrand} style={phoneStyle} />}
-              </>
+              <PhoneQuestActions
+                act={act}
+                client={client}
+                detail={detail}
+                ending={ending}
+                onNewErrand={onNewErrand}
+                onNewQuest={thread.parentId === null && canTakeTurns ? startQuest : undefined}
+                onSelect={onSelect}
+              />
             )
           }
+          hasBack
           onBack={onBack}
           title={
             <>
               {leading}
-              <ThreadTitle
-                client={client}
-                detail={detail}
-                onOpenMission={onOpenMission}
-                onSelect={onSelect}
-                {...(onShowParent === undefined ? {} : { onShowParent })}
-              />
+              <QuestHeading detail={detail}>
+                <ThreadTitle
+                  client={client}
+                  detail={detail}
+                  isBare
+                  onOpenMission={onOpenMission}
+                  onSelect={onSelect}
+                  {...(onShowParent === undefined ? {} : { onShowParent })}
+                />
+              </QuestHeading>
             </>
           }
         />

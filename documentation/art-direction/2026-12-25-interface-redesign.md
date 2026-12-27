@@ -24,14 +24,14 @@ Each batch is one pull request.
 | 2. Look (CHG-1065) | An Outlore theme (cool white, ink blue, Schibsted Grotesk) beside the ten earlier themes | all |
 | 3. Conversation (CHG-1066) | The folded steps line names the files touched, the pickers sit inside the composer; reply headers came with batch 1 | Main, Focus |
 | 4. Desktop sidebar (CHG-1067) | Named rows for Search, Inbox, Lore, Reserves and Archive; the Tree and Status switch; the thread trail and each quest's age; the Workshop by name. New quest waits for batch 6, with its screen; panel headers and columns move to batch 7 | Main, Focus, MainDark |
-| 5. Phone | Four labelled tabs, the quest header, bottom sheets, the approval card | every `P` board |
+| 5. Phone | In two parts: the quest header, its chips and sheets and the approval card (CHG-1069), then the four labelled tabs with their screens | every `P` board |
 | 6. Finding and starting | Inbox, new quest, search and actions | Inbox, NewQuest, Search |
 | 7. Quest and Outpost pages | Panel headers and columns (from batch 4), quest details, Companions, quest list, Rituals | Main, Focus, MainDark, QuestDetails, QuestsRituals |
 | 8. Workshop | Look and feel, Providers, Connectors, Remote access | the Workshop boards |
 | 9. Other pages | Lore, Reserves, Archive, New Outpost, New Realm, pairing | Lore, Reserves, Archive, NewOutpost, NewRealm, PPair |
 | 10. Finish | Accessibility audit, screenshots, release notes | all |
 
-The quest header on the phone is broken today (the title and six buttons overlap). Batch 5 repairs it, and can move earlier.
+The quest header on the phone overlapped its title with six buttons; the first part of batch 5 repaired it (CHG-1069).
 
 ## Behavior changes the mockups imply
 

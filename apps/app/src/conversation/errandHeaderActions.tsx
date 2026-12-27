@@ -3,14 +3,15 @@ import type { StyleProp, ViewStyle } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { ArchiveButton } from "../ui/archiveButton";
 import { DoneButton } from "../ui/questHeaderButtons";
+import { hasErrandActions } from "./errandHeaderRules";
 
-/** Whether the errand shows its archive and completion controls: not on a quest's own thread, nor once archived. */
-export function hasErrandActions(detail: MissionDetail): boolean {
-  const { thread } = detail;
-  return (
-    thread.parentId !== null && detail.threads.find((candidate) => candidate.id === thread.id)?.isArchived !== true
-  );
-}
+/** Marks an errand done, or takes the mark back where it already is. */
+export const toggleDoneOf = (client: ServiceClient, threadId: ThreadId, state: ThreadState) =>
+  client.request({ _tag: state === "Fulfilled" ? "ReopenThread" : "MarkThreadDone", threadId });
+
+/** Archives an errand; an empty one is deleted by it, and `onDeleted` then runs. */
+export const archiveErrandOf = (client: ServiceClient, threadId: ThreadId, isEmpty: boolean, onDeleted?: () => void) =>
+  client.request({ _tag: "ArchiveThread", threadId }).then(() => (isEmpty ? onDeleted?.() : undefined));
 
 /** Shows the active errand's own archive and completion controls using the quest header icons. */
 export function ErrandHeaderActions({
@@ -18,14 +19,11 @@ export function ErrandHeaderActions({
   client,
   detail,
   onSelect,
-  style,
 }: {
   act: (request: Promise<unknown>) => Promise<void>;
   client: ServiceClient;
   detail: MissionDetail;
   onSelect: (threadId: ThreadId) => void;
-  /** The look of each button, which a phone's header gives a larger target. */
-  style?: StyleProp<ViewStyle>;
 }) {
   if (!hasErrandActions(detail)) return null;
   const { thread } = detail;
@@ -38,7 +36,6 @@ export function ErrandHeaderActions({
       // A deleted errand leaves its pane for the conversation it hung from.
       onDeleted={() => thread.parentId !== null && onSelect(thread.parentId)}
       state={thread.state}
-      style={style}
       threadId={thread.id}
     />
   );
@@ -75,18 +72,14 @@ export function ErrandEndingButtons({
         isDisabled={isDisabled}
         isDone={isDone}
         label={title === undefined ? doneLabel : `${doneLabel}: ${title}`}
-        onPress={() => act(() => client.request({ _tag: isDone ? "ReopenThread" : "MarkThreadDone", threadId }))}
+        onPress={() => act(() => toggleDoneOf(client, threadId, state))}
         style={style}
       />
       <ArchiveButton
         isDelete={isEmpty}
         isDisabled={isDisabled}
         label={`${isEmpty ? "Delete" : "Archive"} errand${title === undefined ? "" : `: ${title}`}`}
-        onPress={() =>
-          act(() =>
-            client.request({ _tag: "ArchiveThread", threadId }).then(() => (isEmpty ? onDeleted?.() : undefined)),
-          )
-        }
+        onPress={() => act(() => archiveErrandOf(client, threadId, isEmpty, onDeleted))}
         style={style}
       />
     </>

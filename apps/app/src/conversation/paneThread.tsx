@@ -7,6 +7,7 @@ import { useStyles } from "../foundation/styles";
 import { useOwnerAction } from "../foundation/useOwnerAction";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { RitualCompanions } from "../rituals/ritualCompanions";
+import { HeaderScope } from "../shell/headerScope";
 import { ChronicleTargetContext, matchesThread } from "./chronicleTarget";
 import { ErrandEndingButtons } from "./errandHeaderActions";
 import { childErrandsOf } from "./errandRoster";
@@ -97,68 +98,71 @@ export const PaneThread = memo(function PaneThread({
       {error !== null && <Text style={styles.error}>{error}</Text>}
       {pages.screen}
       <View style={pages.screen === null ? local.page : local.hidden}>
-        {detail && (
-          <ThreadPane
-            alternateBody={
-              isQuest && tab === "Errands" ? (
-                <ScrollView contentContainerStyle={local.list} style={local.page}>
-                  {/* A Ritual's runs are its only errands (CHG-0616): none is opened by hand, on a quest it still is. */}
-                  {detail.mission.ritual === null && onStartErrand !== undefined && (
-                    <NewReplyCard
-                      isDisabled={!detail.thread.actions.canOpenBeneath}
-                      label="New errand"
-                      onPress={onStartErrand}
-                    />
-                  )}
-                  {childErrandsOf(detail.threads, threadId).map((thread) => (
-                    <ListedErrand client={client} key={thread.id} onOpen={onOpenThread} thread={thread} />
-                  ))}
-                </ScrollView>
-              ) : isRitual && tab === "Companions" ? (
-                <RitualCompanions client={client} missionId={missionId} />
-              ) : isDetails ? (
-                questPanelOf({ client, detail, onOpenMission, onSelectThread: onOpenThread, pages })
-              ) : null
-            }
-            canOpenDetails={false}
-            chrome={chrome}
-            client={client}
-            {...(!isRitual
-              ? {
-                  companions: {
-                    isSelected: tab === "Companions",
-                    onOpen: () => setTab(tab === "Companions" ? "Missives" : "Companions"),
-                  },
-                }
-              : {})}
-            detail={detail}
-            isCompact={true}
-            isInPane
-            key={detail.thread.id}
-            leading={leading}
-            {...(onBack === undefined ? {} : { onBack })}
-            onNewErrand={onNewErrand}
-            onOpenBudget={() => pages.openBudget(detail.budgetStop?.scope ?? "Mission")}
-            onOpenDetails={() => {}}
-            onOpenMission={onOpenMission}
-            onSelect={onOpenThread}
-            {...(onShowParent === undefined ? {} : { onShowParent })}
-            tabs={
-              <PaneTabs
-                isTouch={onBack !== undefined}
-                names={
-                  isQuest
-                    ? isErrandsTabShown
-                      ? ["Missives", detailsName, "Errands", "Companions"]
-                      : ["Missives", detailsName, "Companions"]
-                    : ["Missives", "Errand", "Companions"]
-                }
-                onSelect={setTab}
-                selected={isDetails ? detailsName : tab}
-              />
-            }
-          />
-        )}
+        {/* A page over the thread, such as its lore, keeps the narrow window's top bar to itself. */}
+        <HeaderScope isActive={pages.screen === null}>
+          {detail && (
+            <ThreadPane
+              alternateBody={
+                isQuest && tab === "Errands" ? (
+                  <ScrollView contentContainerStyle={local.list} style={local.page}>
+                    {/* A Ritual's runs are its only errands (CHG-0616): none is opened by hand, on a quest it still is. */}
+                    {detail.mission.ritual === null && onStartErrand !== undefined && (
+                      <NewReplyCard
+                        isDisabled={!detail.thread.actions.canOpenBeneath}
+                        label="New errand"
+                        onPress={onStartErrand}
+                      />
+                    )}
+                    {childErrandsOf(detail.threads, threadId).map((thread) => (
+                      <ListedErrand client={client} key={thread.id} onOpen={onOpenThread} thread={thread} />
+                    ))}
+                  </ScrollView>
+                ) : isRitual && tab === "Companions" ? (
+                  <RitualCompanions client={client} missionId={missionId} />
+                ) : isDetails ? (
+                  questPanelOf({ client, detail, onOpenMission, onSelectThread: onOpenThread, pages })
+                ) : null
+              }
+              canOpenDetails={false}
+              chrome={chrome}
+              client={client}
+              {...(!isRitual
+                ? {
+                    companions: {
+                      isSelected: tab === "Companions",
+                      onOpen: () => setTab(tab === "Companions" ? "Missives" : "Companions"),
+                    },
+                  }
+                : {})}
+              detail={detail}
+              isCompact={true}
+              isInPane
+              key={detail.thread.id}
+              leading={leading}
+              {...(onBack === undefined ? {} : { onBack })}
+              onNewErrand={onNewErrand}
+              onOpenBudget={() => pages.openBudget(detail.budgetStop?.scope ?? "Mission")}
+              onOpenDetails={() => {}}
+              onOpenMission={onOpenMission}
+              onSelect={onOpenThread}
+              {...(onShowParent === undefined ? {} : { onShowParent })}
+              tabs={
+                <PaneTabs
+                  isTouch={onBack !== undefined}
+                  names={
+                    isQuest
+                      ? isErrandsTabShown
+                        ? ["Missives", detailsName, "Errands", "Companions"]
+                        : ["Missives", detailsName, "Companions"]
+                      : ["Missives", "Errand", "Companions"]
+                  }
+                  onSelect={setTab}
+                  selected={isDetails ? detailsName : tab}
+                />
+              }
+            />
+          )}
+        </HeaderScope>
       </View>
     </View>
   );

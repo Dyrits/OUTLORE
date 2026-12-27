@@ -125,7 +125,7 @@ Widths are approximate; a column is at least 380 px wide. The desktop and web ru
 
 - The phone keeps its design as built in 0.3.0-Experimental; only what existed for the splits (pinned quests and the sheet listing a quest's panes) goes. It shows the same Crests and themes. Its channel shows the request cards and quests' answers, and its errands' questions go to their quest, with no other change (CHG-0954) but the Crests' dot (CHG-0990).
 - The phone's bar keeps its tabs, with Realms renamed **Outposts** and the Chronicle's icon unchanged.
-- The Crests are in the side menu, in the same bottom row as on the desktop and with the same Icons or Dots setting, and the header shows the current Realm's Crest, with its dot when that Realm needs the owner, as does the narrow desktop window's (CHG-0990). Hosts are managed in the Workshop and no longer listed in the side menu.
+- The Crests are in the side menu, in the same bottom row as on the desktop and with the same Icons or Dots setting, and the header shows the current Realm's Crest, with its dot when that Realm needs the owner, as does the narrow desktop window's (CHG-0990); the heading of a quest and of an errand has no Crest (CHG-1069). Hosts are managed in the Workshop and no longer listed in the side menu.
 - The single-pane flow stays: one pane at a time.
 
 ### Outposts

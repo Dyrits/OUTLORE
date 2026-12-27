@@ -85,10 +85,10 @@ describe("changing thread in a quest on a phone", () => {
     const { host, page } = await open({ ...quest, mission: { ...quest.mission, ritual: runsDaily } });
     // A Ritual's screen reads its thread itself, once the quest says it is one.
     await host.confirmWhere(readsTheQuest);
-    expect(reading(page, "Errands ▾")).toBe(false);
+    expect(reading(page, "Details")).toBe(false);
     press(buttonOf(page, "Open the errand"));
     expect(reading(page, "From the quest")).toBe(true);
-    expect(reading(page, "Errands ▾")).toBe(false);
+    expect(reading(page, "Details")).toBe(false);
   });
 
   it("drops it when the new thread cannot be read, also while the next one loads", async () => {
