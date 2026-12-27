@@ -46,6 +46,7 @@ export function RealmRow({
         accessibilityLabel={`${realm.name}${isActive ? ", the Realm you are in" : ""}`}
         accessibilityRole="button"
         accessibilityState={{ selected: isChosen }}
+        aria-current={isChosen}
         onPress={onChoose}
         style={({ pressed }) => [local.choose, (pressed || isChosen) && local.chosen, handCursor]}
       >

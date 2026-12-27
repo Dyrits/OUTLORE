@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Image, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, Modal, Pressable, Text, useWindowDimensions, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { fontSizes, makeThemedStyles, outlineOf } from "../foundation/theme";
+import { Backdrop } from "../ui/backdrop";
 import { type LightboxImage, lightboxBoundsOf, lightboxIndexAfter, lightboxKeyActionOf } from "./imageLightboxLogic";
 import { loadSentImage, type SentImage, sentImages } from "./sentImage";
 
@@ -80,9 +81,9 @@ export function ImageLightbox({
   const canGoNext = safeIndex < count - 1;
 
   return (
-    <Modal animationType="fade" onRequestClose={onClose} transparent visible>
+    <Modal accessibilityLabel="Image preview" animationType="fade" onRequestClose={onClose} transparent visible>
       <View style={local.backdrop}>
-        <Pressable accessibilityLabel="Close image preview" onPress={onClose} style={StyleSheet.absoluteFill} />
+        <Backdrop label="Close image preview" onPress={onClose} />
         <View
           accessibilityViewIsModal
           style={[local.panel, { maxHeight: bounds.panelMaxHeight, maxWidth: bounds.panelMaxWidth }]}

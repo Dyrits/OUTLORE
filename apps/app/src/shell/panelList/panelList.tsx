@@ -7,8 +7,8 @@ import { fontSizes, makeThemedStyles, outlineOf, roundOf, stateLabels, useTheme 
 import { Button } from "../../ui/button";
 import { FoldChevron } from "../../ui/foldChevron";
 import { handCursor, isHovered, tooltipOf } from "../../ui/pointer";
-import { checkboxSpacePropsOf, rowCurrentPropsOf } from "./checkboxKeys";
 import { listRowIdOf, listSearchIdOf } from "./listFocusIds";
+import { rowCurrentPropsOf } from "./rowCurrent";
 import { chooseStatusChoices, type PanelListName, toggledStatusesOf, useStatusChoices } from "./statusChoices";
 import { newsOf, type PanelRow, panelEmptinessOf, statusGroupsOf, statusOrder } from "./statusGroups";
 
@@ -98,7 +98,6 @@ export function PanelList({
               chooseStatusChoices(listName, { ...choices, shown: toggledStatusesOf(choices.shown, status) });
             return (
               <Pressable
-                {...checkboxSpacePropsOf(toggleStatus)}
                 accessibilityLabel={`Show ${stateLabels[status]}`}
                 accessibilityRole="checkbox"
                 aria-checked={isShown}

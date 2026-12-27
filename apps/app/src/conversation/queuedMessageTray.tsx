@@ -51,6 +51,7 @@ export function QueuedMessageTray({
           accessibilityLabel={isCollapsed ? "Expand queued messages" : "Collapse queued messages"}
           accessibilityRole="button"
           accessibilityState={{ expanded: !isCollapsed }}
+          aria-expanded={!isCollapsed}
           onPress={() => setIsCollapsed((current) => !current)}
           style={local.headerToggle}
         >

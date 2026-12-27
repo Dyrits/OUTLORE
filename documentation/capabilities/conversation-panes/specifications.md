@@ -32,6 +32,17 @@ Status: **desktop design agreed on 2026-11-20**, including agent-authored anchor
 - A query selects the newest matching message, even if it is offscreen. The feed keeps the surrounding messages in place and marks the selected match. Previous and next wrap through the matching messages, and the search shows the current position or **No matches**.
 - Closing Find clears the query and marker and leaves the feed at its current position.
 
+### Keyboard and screen readers
+
+In the desktop window and a browser (CHG-1085):
+
+- An open menu takes the focus on its first entry, and Up and Down move among the entries. Enter or Space picks, Escape or a press outside closes, and the focus goes back to the menu's button.
+- Space presses a checkbox, a radio, a switch, a tab and a menu entry, as Enter does.
+- A dialog is named, the focus starts inside it, and closing it gives the focus back to what opened it.
+- Selected, open and checked states are announced, and the sidebar, the content and the top bar are landmarks.
+
+The edges between panes are dragged with a pointer only.
+
 ### The Workshop
 
 The Workshop (Settings) is not a pane and not a sheet: it is the page that takes over the whole content area, every pane included (the owner, 2026-11-19: "the workshop should take over the full panel but the icon should be on the top right, where chronicler is actually", CHG-0563).

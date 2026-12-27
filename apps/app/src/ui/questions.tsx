@@ -35,6 +35,7 @@ function ChoiceInput({
             accessibilityLabel={option.label}
             accessibilityRole={choice.multiple ? "checkbox" : "radio"}
             accessibilityState={{ selected: draft.selected.includes(option.label) }}
+            aria-checked={draft.selected.includes(option.label)}
             key={option.label}
             onPress={() => onChange(pickOption(choice, draft, option.label))}
             style={[styles.answer, styles.option, draft.selected.includes(option.label) && styles.answerPrimary]}
@@ -50,6 +51,7 @@ function ChoiceInput({
             accessibilityLabel="Other"
             accessibilityRole={choice.multiple ? "checkbox" : "radio"}
             accessibilityState={{ selected: draft.isOtherChosen }}
+            aria-checked={draft.isOtherChosen}
             onPress={() => onChange(pickOther(choice, draft))}
             style={[styles.answer, draft.isOtherChosen && styles.answerPrimary]}
           >

@@ -13,7 +13,6 @@ import { CrestArtView } from "../../crest";
 import type { ServiceClient } from "../../foundation/client";
 import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
-import { checkboxSpacePropsOf } from "../panelList/checkboxKeys";
 import type { SidebarPage } from "../placeCatalog";
 import { BottomBar } from "./bottomBar";
 import { OutpostTree } from "./outpostTree";
@@ -137,7 +136,7 @@ export function RealmSidebar({
   };
 
   return (
-    <View style={styles.root}>
+    <View role="navigation" style={styles.root}>
       <View style={[styles.container, frameStyle]}>
         <View style={styles.header}>
           {crest === undefined ? null : <CrestArtView name={realmName} number={crest.number} size={22} />}
@@ -185,7 +184,6 @@ export function RealmSidebar({
                   aria-selected={isActive}
                   key={mode}
                   onPress={() => chooseView(mode)}
-                  {...checkboxSpacePropsOf(() => chooseView(mode))}
                   style={(state) => [
                     local.switchButton,
                     handCursor,

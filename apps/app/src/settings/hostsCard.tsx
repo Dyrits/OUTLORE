@@ -86,6 +86,7 @@ export function HostsCard({ activeHostId, hosts, onAddHost, onChooseHost, onRemo
                     accessibilityLabel={`${host.name}, ${detail}${isActive ? ", active" : ""}`}
                     accessibilityRole="button"
                     accessibilityState={{ selected: isActive }}
+                    aria-current={isActive}
                     onPress={() => onChooseHost(host.id)}
                     style={({ pressed }) => [local.row, isActive && local.rowActive, pressed && local.rowPressed]}
                   >

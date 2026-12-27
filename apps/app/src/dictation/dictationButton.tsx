@@ -80,6 +80,7 @@ export function DictationButton({
         accessibilityLabel={labels[phase]}
         accessibilityRole="button"
         accessibilityState={{ busy: isBusy, selected: phase === "Listening" }}
+        aria-busy={isBusy}
         disabled={isBusy}
         onPress={onPress}
         style={[local.microphone, phase === "Listening" && local.listening]}

@@ -34,6 +34,7 @@ export function BreakdownTabs({
         <Pressable
           accessibilityRole="tab"
           accessibilityState={{ selected: dimension === value }}
+          aria-selected={dimension === value}
           key={dimension}
           onPress={() => onChange(dimension)}
           style={[local.tab, dimension === value && local.tabSelected]}
@@ -68,7 +69,7 @@ export function BreakdownTable({
   const { dimension, rows } = breakdown;
   if (rows.length === 0) return <Text style={local.empty}>No usage in this period.</Text>;
   return (
-    <View accessibilityRole="list">
+    <View>
       <View style={[local.headerRow, rowGap]}>
         <Text numberOfLines={1} style={[local.header, local.nameCell]}>
           {dimensionNames[dimension]}
@@ -88,6 +89,7 @@ export function BreakdownTable({
             accessibilityLabel={`${label}: ${usageCostTextOf(row.amounts)}, ${shareTextOf(row, breakdown.total, metric)}`}
             accessibilityRole="button"
             accessibilityState={{ selected: isFilterChosen(filters, filter) }}
+            aria-pressed={isFilterChosen(filters, filter)}
             key={row.key}
             onPress={() => onSelect(filter, label)}
             style={(state) => [

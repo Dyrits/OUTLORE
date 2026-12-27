@@ -1,5 +1,7 @@
-import { act, createElement, type ReactNode } from "react";
+import { act, createElement, Fragment, type ReactNode, useState } from "react";
+import { Pressable, Text } from "react-native";
 import { describe, expect, it, vi } from "vitest";
+import type { ServiceClient } from "../../src/foundation/client";
 import { NewOutpostModal } from "../../src/outposts/newOutpostModal";
 import { connectHeldHost } from "../fixtures/heldHost";
 import { buttonOf, fieldOf, mount, shows } from "../fixtures/mountedScreen";
@@ -39,6 +41,27 @@ const chooseDestination = async (page: StandInPage) => {
   await act(async () => press(buttonOf(page, "Use this folder")));
 };
 
+/** A control that opens the dialog, and that the test closes the whole flow with. */
+function Launcher({ client }: { client: ServiceClient }) {
+  const [isOpen, setIsOpen] = useState(false);
+  return createElement(
+    Fragment,
+    null,
+    createElement(
+      Pressable,
+      { accessibilityLabel: isOpen ? "Leave the flow" : "Launch", onPress: () => setIsOpen(!isOpen) },
+      createElement(Text, null, "launcher"),
+    ),
+    isOpen &&
+      createElement(NewOutpostModal, {
+        client,
+        initial: { name: "", path: "" },
+        isFolderRequired: false,
+        onCancel: () => setIsOpen(false),
+      }),
+  );
+}
+
 describe("the New Outpost dialog", () => {
   it.each([
     ["dyrits/outlore", { _tag: "GitHub", repository: "dyrits/outlore" }],
@@ -69,6 +92,33 @@ describe("the New Outpost dialog", () => {
     typeInto(fieldOf(page, "Outpost name"), "Errands");
     await act(async () => press(buttonOf(page, "Create Outpost")));
     expect(radios(page).map((radio) => radio.getAttribute("aria-disabled"))).toEqual(["true", "true", "true", "true"]);
+  });
+
+  it("gives the focus back to what opened it when the flow ends from the recovery of an archived Outpost", async () => {
+    const archived = {
+      archivedAt: 1000,
+      loreCount: 0,
+      outpost: { id: "workspace-1", name: "errands", path: null },
+      questCount: 0,
+      quests: [],
+      rituals: [],
+      snapshot: "snapshot",
+      workingCount: 0,
+    };
+    const host = await connectHeldHost({ results: { CreateOutpost: { _tag: "ArchivedMatch", archived } } });
+    const page = await mount(createElement(Launcher, { client: host.client }));
+    const launcher = buttonOf(page, "Launch");
+    launcher.focus();
+    await act(async () => press(launcher));
+    chooseSource(page, "No folder");
+    typeInto(fieldOf(page, "Outpost name"), "Errands");
+    // A browser leaves the focus on a pressed button, which the recovery dialog then finds there.
+    buttonOf(page, "Create Outpost").focus();
+    await act(async () => press(buttonOf(page, "Create Outpost")));
+    await host.confirmAll();
+    buttonOf(page, "Start afresh").focus();
+    await act(async () => press(launcher));
+    expect(page.focused() === launcher).toBe(true);
   });
 
   it("asks only for a name when the folder is already chosen", async () => {

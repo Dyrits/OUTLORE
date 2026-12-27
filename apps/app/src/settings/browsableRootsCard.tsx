@@ -91,11 +91,15 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
     borderRadius: radii.md,
     borderWidth: 1,
     color: colors.text,
-    flex: 1,
+    // The button drops below the field where a narrow window has no room for both.
+    flexBasis: 160,
+    flexGrow: 1,
+    flexShrink: 1,
     fontFamily: fonts.sans,
     fontSize: fontSizes.md,
+    minWidth: 0,
     padding: 8,
   },
-  root: { alignItems: "center", flexDirection: "row", gap: 12, justifyContent: "space-between" },
+  root: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 12, justifyContent: "space-between" },
   rootPath: { flex: 1 },
 }));

@@ -30,6 +30,7 @@ export function ChoiceRow({
           <Pressable
             accessibilityRole="radio"
             accessibilityState={{ checked: option.isSelected }}
+            aria-checked={option.isSelected}
             key={option.key}
             onPress={option.onPress}
             style={[styles.answer, local.chip, option.isSelected && styles.answerPrimary]}

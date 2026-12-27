@@ -26,6 +26,7 @@ export function SendToParentControl({
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: isChecked }}
+        aria-checked={isChecked}
         onPress={onToggleChecked}
         style={local.checkboxRow}
       >
@@ -45,6 +46,7 @@ export function SendToParentControl({
           <Pressable
             accessibilityRole="radio"
             accessibilityState={{ selected: !shouldIncludeFullContext }}
+            aria-checked={!shouldIncludeFullContext}
             onPress={() => onToggleFullContext(false)}
             style={[local.scopePill, !shouldIncludeFullContext && local.scopePillActive]}
           >
@@ -53,6 +55,7 @@ export function SendToParentControl({
           <Pressable
             accessibilityRole="radio"
             accessibilityState={{ selected: shouldIncludeFullContext }}
+            aria-checked={shouldIncludeFullContext}
             onPress={() => onToggleFullContext(true)}
             style={[local.scopePill, shouldIncludeFullContext && local.scopePillActive]}
           >

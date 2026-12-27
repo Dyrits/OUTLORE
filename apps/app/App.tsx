@@ -30,10 +30,12 @@ import { useAppNavigation } from "./src/shell/useAppNavigation";
 import { useRealmLocations } from "./src/shell/useRealmLocations";
 import { useWorkshopMenu } from "./src/shell/useWorkshopMenu";
 import { useWorkshopTrip } from "./src/shell/useWorkshopTrip";
+import { useWidgetSpace } from "./src/ui/widgetKeys";
 
 /** Root application mounting one Realm-fed ThemeProvider above pairing, connecting, and shell screens. */
 export function App() {
   const connection = useHostConnection();
+  useWidgetSpace();
   usePhoneUse(connection.phoneLink.client, connection.phoneLink.deviceId);
   const [location, dispatch] = useReducer(navigate, null, initialLocation);
 

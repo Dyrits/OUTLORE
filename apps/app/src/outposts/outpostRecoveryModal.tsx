@@ -116,6 +116,7 @@ export function OutpostRecoveryModal({
                       accessibilityLabel={`${side === "old" ? "Keep" : "Use proposed"} name: ${candidate.name}`}
                       accessibilityRole="radio"
                       accessibilityState={{ checked: picks.name === side }}
+                      aria-checked={picks.name === side}
                       disabled={isBusy}
                       onPress={() => setFlow(transitionRecovery(flow, { _tag: "Pick", field: "name", value: side }))}
                       style={[local.option, picks.name === side && local.selected]}

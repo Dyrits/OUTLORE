@@ -1,10 +1,11 @@
 import type { Folder, FolderListing } from "@outlore/contracts";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useActiveHost } from "../foundation/hostContext";
 import { fontSizes, makeThemedStyles, outlineOf, useTheme } from "../foundation/theme";
 import { useOwnerAction } from "../foundation/useOwnerAction";
+import { Backdrop } from "../ui/backdrop";
 import { Button } from "../ui/button";
 import { FolderPickerRow } from "./folderPickerRow";
 
@@ -97,9 +98,9 @@ export function FolderPicker({
 
   const isSearching = query.trim() !== "";
   return (
-    <Modal animationType="fade" onRequestClose={onCancel} transparent visible>
+    <Modal accessibilityLabel="Choose a folder" animationType="fade" onRequestClose={onCancel} transparent visible>
       <View style={local.backdrop}>
-        <Pressable accessibilityLabel="Close" onPress={onCancel} style={StyleSheet.absoluteFill} />
+        <Backdrop label="Close" onPress={onCancel} />
         <View style={local.menu}>
           <Text style={local.title}>Choose a folder</Text>
           <Text style={local.muted}>

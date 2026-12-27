@@ -1,11 +1,12 @@
 import type { MissionDetail } from "@outlore/contracts";
 import { type ReactNode, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { allMissions } from "../foundation/queries";
 import { fontSizes, makeThemedStyles, outlineOf } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { outpostLabelOf } from "../outposts/outpostLabels";
+import { Backdrop } from "../ui/backdrop";
 import { MoveQuestModal } from "./moveQuestModal";
 import { type Destination, type MoveConfirmation, moveConfirmationOf, noOutpostDestination } from "./questMove";
 
@@ -44,13 +45,15 @@ export function QuestOutpost({
     <>
       {renderRow(() => setIsChoosing(true))}
       {isChoosing && (
-        <Modal animationType="fade" onRequestClose={() => setIsChoosing(false)} transparent visible>
+        <Modal
+          accessibilityLabel={`Move "${mission.title}" to…`}
+          animationType="fade"
+          onRequestClose={() => setIsChoosing(false)}
+          transparent
+          visible
+        >
           <View style={local.backdrop}>
-            <Pressable
-              accessibilityLabel="Close"
-              onPress={() => setIsChoosing(false)}
-              style={StyleSheet.absoluteFill}
-            />
+            <Backdrop label="Close" onPress={() => setIsChoosing(false)} />
             <View style={local.menu}>
               <Text style={local.title}>Move "{mission.title}" to…</Text>
               {places.length === 0 && <Text style={local.empty}>There is no other place to move it to.</Text>}

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 import { messageOf } from "../foundation/client";
 import { fontSizes, makeThemedStyles, outlineOf } from "../foundation/theme";
+import { Backdrop } from "../ui/backdrop";
 import type { MoveConfirmation } from "./questMove";
 
 /**
@@ -29,9 +30,9 @@ export function MoveQuestModal({
       .finally(() => setIsBusy(false));
   };
   return (
-    <Modal animationType="fade" onRequestClose={onCancel} transparent visible>
+    <Modal accessibilityLabel={confirmation.title} animationType="fade" onRequestClose={onCancel} transparent visible>
       <View style={local.backdrop}>
-        <Pressable accessibilityLabel="Cancel the move" onPress={onCancel} style={StyleSheet.absoluteFill} />
+        <Backdrop label="Cancel the move" onPress={onCancel} />
         <View accessibilityRole="alert" style={local.menu}>
           <Text style={local.title}>{confirmation.title}</Text>
           <Text style={local.body}>{confirmation.body}</Text>

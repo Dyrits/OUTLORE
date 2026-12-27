@@ -75,6 +75,7 @@ export function RunNowButton({
         accessibilityLabel={label}
         accessibilityRole="button"
         accessibilityState={{ busy: isStarting, disabled: isDisabled }}
+        aria-busy={isStarting}
         disabled={isDisabled}
         onPress={async () => {
           setStarting(true);

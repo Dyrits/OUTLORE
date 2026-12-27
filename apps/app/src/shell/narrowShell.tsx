@@ -96,7 +96,7 @@ export function NarrowShell({
           {!shell.isRoot && !showsDetails && (
             <NarrowTopBar header={location.isErrandStarterOpen ? null : header} onBack={goBack} title={shell.title} />
           )}
-          <View style={local.body}>
+          <View role="main" style={local.body}>
             <View style={[local.body, showsDetails && local.hidden]}>{children}</View>
             {showsDetails && panelColumn}
           </View>

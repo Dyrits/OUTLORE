@@ -58,5 +58,8 @@ describe("rendering settled choice answers", () => {
     expect(colorClassOf(markup, "Alpha")).toBe(bodyTextClass);
     expect(colorClassOf(markup, "Beta")).toBe(onAccentClass);
     expect(colorClassOf(markup, "Custom answer")).toBe(onAccentClass);
+    // react-native-web drops accessibilityState, so the label says which answers were chosen.
+    expect(markup).toContain('aria-label="Beta, chosen"');
+    expect(markup).toContain('aria-label="Custom answer, chosen"');
   });
 });

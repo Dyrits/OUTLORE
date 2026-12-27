@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { PanResponder, StyleSheet, View } from "react-native";
 import { colResizeCursor as resizeCursor } from "../ui/pointer";
+import { separatorProps } from "../ui/separatorProps";
 import { clampPaneWidth } from "./railStorage";
 
 /**
@@ -58,6 +59,7 @@ export function EdgeResizer({
     <View
       accessibilityLabel={label}
       {...responder.panHandlers}
+      {...separatorProps}
       style={[local.resizer, side === "end" ? { left: width - 4 } : { left: -4 }, resizeCursor]}
     />
   );

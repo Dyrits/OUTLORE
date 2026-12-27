@@ -26,6 +26,7 @@ export function QuestChecklist({
             accessibilityLabel={`Take ${quest.title} out of the outpost instead of archiving it`}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: isChecked, disabled: isBusy || quest.isWorking }}
+            aria-checked={isChecked}
             disabled={isBusy || quest.isWorking}
             key={quest.id}
             onPress={() => onToggle(quest.id)}

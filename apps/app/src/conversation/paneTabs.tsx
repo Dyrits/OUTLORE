@@ -66,6 +66,7 @@ function IconTab({
       accessibilityLabel={name}
       accessibilityRole="tab"
       accessibilityState={{ selected: isSelected }}
+      aria-selected={isSelected}
       onLayout={(event) => {
         if (isSelected) onFocus(event.nativeEvent.layout.x);
       }}
@@ -173,6 +174,7 @@ export function PaneTabs<Name extends TabName>({
             accessibilityLabel={count > 0 ? `${name}, ${count}` : name}
             accessibilityRole="tab"
             accessibilityState={{ selected: selected === name }}
+            aria-selected={selected === name}
             key={name}
             onPress={() => onSelect(name)}
             style={[local.pill, selected === name && local.selected]}
