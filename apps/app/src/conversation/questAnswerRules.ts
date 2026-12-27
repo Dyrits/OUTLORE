@@ -1,4 +1,5 @@
-import type { Message, MissionSummary, QuestAnswer } from "@outlore/contracts";
+import type { Mentionable, Message, MissionSummary, QuestAnswer } from "@outlore/contracts";
+import { namedReferencesOf } from "../ui/chipPlaces";
 
 // Pure rules for quest answer headers in channels and the per-quest "Send answers to the Outpost" switch (Task 31).
 
@@ -14,18 +15,20 @@ export type QuestAnswerHeaderParts = {
 };
 
 /** Derives the clickable header parts for a quest answer message. */
-export const questAnswerHeaderOf = (answer: QuestAnswer): QuestAnswerHeaderParts => ({
-  followUp:
-    answer.answers === null
-      ? null
-      : {
-          excerpt: answer.answers.excerpt,
-          label: ` · answers "${answer.answers.excerpt}"`,
-          messageId: answer.answers.messageId,
-        },
-  missionId: answer.missionId,
-  title: answer.title,
-});
+export const questAnswerHeaderOf = (
+  answer: QuestAnswer,
+  mentionables: ReadonlyArray<Mentionable> | null = null,
+): QuestAnswerHeaderParts => {
+  const excerpt = answer.answers === null ? "" : namedReferencesOf(answer.answers.excerpt, mentionables);
+  return {
+    followUp:
+      answer.answers === null
+        ? null
+        : { excerpt, label: ` · answers "${excerpt}"`, messageId: answer.answers.messageId },
+    missionId: answer.missionId,
+    title: answer.title,
+  };
+};
 
 /** Whether a channel message is a quest's settled answer, which draws as an agent reply under a quest header. */
 export const isQuestAnswerMessage = (

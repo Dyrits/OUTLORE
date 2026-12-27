@@ -152,6 +152,7 @@ export function MessageBubble({
           isQuestAnswerMessage(message) ? (
             <QuestAnswerHeader
               answer={message.questAnswer}
+              client={client}
               {...(jumpTo === null
                 ? {}
                 : {
