@@ -4,14 +4,11 @@ import { Pressable, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import type { ServiceClient } from "../foundation/client";
 import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
-import { useServiceQuery } from "../foundation/useServiceQuery";
-import { Group } from "../quests/panelRows";
 import { BottomSheet } from "../ui/bottomSheet";
 import { errandIconPath } from "../ui/composerIcons";
 import { RowIcon } from "../ui/rowIcons";
-import { ContextCard } from "./contextCard";
+import { PhoneCompanionSheet } from "./phoneCompanionSheet";
 import { errandsChipOf } from "./questHeadingRules";
-import { ThreadCompanions } from "./threadCompanions";
 import { ThreadTree } from "./threadTree";
 
 function Chip({ icon, label, onPress }: { icon: ReactNode; label: string; onPress: () => void }) {
@@ -28,32 +25,6 @@ function Chip({ icon, label, onPress }: { icon: ReactNode; label: string; onPres
         {label}
       </Text>
     </Pressable>
-  );
-}
-
-function CompanionsSheet({
-  client,
-  detail,
-  onClose,
-}: {
-  client: ServiceClient;
-  detail: MissionDetail;
-  onClose: () => void;
-}) {
-  const local = useLocalStyles();
-  const { data: panel, error } = useServiceQuery(client, { _tag: "ReadThreadPanel", threadId: detail.thread.id });
-  return (
-    <BottomSheet onClose={onClose} title="Companions">
-      {error !== null && (
-        <Text accessibilityRole="alert" style={local.error}>
-          {error}
-        </Text>
-      )}
-      <Group label="This thread runs on">
-        <ThreadCompanions panel={panel} thread={detail.thread} />
-      </Group>
-      <ContextCard panel={panel} />
-    </BottomSheet>
   );
 }
 
@@ -138,7 +109,7 @@ export function PhoneQuestBar({
           )}
         </BottomSheet>
       )}
-      {sheet === "Companions" && <CompanionsSheet client={client} detail={detail} onClose={close} />}
+      {sheet === "Companions" && <PhoneCompanionSheet client={client} onClose={close} thread={detail.thread} />}
     </View>
   );
 }
@@ -158,7 +129,6 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   },
   chipPressed: { backgroundColor: colors.controlHover },
   chipText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
-  error: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   newErrand: {
     alignItems: "center",
     borderColor: colors.borderStrong,
