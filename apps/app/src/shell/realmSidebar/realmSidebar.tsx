@@ -53,6 +53,9 @@ export type RealmSidebarProps = {
   readonly onOpenOutpost: (outpost: ListedOutpost) => void;
   readonly onOpenQuest: (missionId: MissionId) => void;
   readonly onOpenQuickOpen: () => void;
+  /** Starts an empty quest from the button above the named rows. */
+  readonly onStartQuest: () => void;
+  readonly isStartingQuest?: boolean | undefined;
   readonly onOpenReserves: () => void;
   readonly onOpenWorkshop: () => void;
   readonly onPinOutpost: (outpostId: WorkspaceId, isPinned: boolean) => void;
@@ -112,6 +115,8 @@ export function RealmSidebar({
   onOpenQuest,
   onOpenQuickOpen,
   onOpenReserves,
+  onStartQuest,
+  isStartingQuest = false,
   onOpenWorkshop,
   onPinOutpost,
   onReorderOutposts,
@@ -153,11 +158,13 @@ export function RealmSidebar({
 
         <SidebarNav
           inboxCount={inboxCount}
+          isStartingQuest={isStartingQuest}
           onOpenArchive={onOpenArchive}
           onOpenInbox={onOpenInbox}
           onOpenLore={onOpenLore}
           onOpenQuickOpen={onOpenQuickOpen}
           onOpenReserves={onOpenReserves}
+          onStartQuest={onStartQuest}
           openPage={openPage}
         />
 

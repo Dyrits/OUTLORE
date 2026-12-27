@@ -1,5 +1,5 @@
 import type { MissionId, WorkspaceId } from "@outlore/contracts";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStartAndOpenQuest } from "./useStartAndOpenQuest";
 
@@ -13,16 +13,24 @@ export function useStartQuest(
 ) {
   const { isStarting, startAndOpen } = useStartAndOpenQuest(client);
   const [failure, setFailure] = useState<string | null>(null);
+  // Set by a dismissal and cleared by the next ask: a refusal that arrives in between is old news.
+  const isDismissed = useRef(false);
+  const dismissFailure = () => {
+    isDismissed.current = true;
+    setFailure(null);
+  };
   const start = () => {
+    isDismissed.current = false;
     setFailure(null);
     return startAndOpen(outpostId, {
       open: onOpen,
       // A refusal belongs to the Realm it was asked in, and another Realm chosen meanwhile keeps what it shows.
       refuse: (reason) => {
+        if (isDismissed.current) return;
         setFailure(messageOf(reason));
         onRefused?.();
       },
     });
   };
-  return { dismissFailure: () => setFailure(null), failure, isStarting, start };
+  return { dismissFailure, failure, isStarting, start };
 }

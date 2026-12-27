@@ -11,7 +11,9 @@ import type { SidebarPage } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
 import { useRailStyles } from "./railStyles";
 import { RealmSidebar, SidebarUsage } from "./realmSidebar";
+import { startOutpostOf } from "./sidebarStartRules";
 import { useRealmSidebarData } from "./useRealmSidebarData";
+import { useStartQuest } from "./useStartQuest";
 
 /** What the sidebar shows and asks: its callbacks keep one identity, so it skips rendering for another panel's change. */
 export type SidebarProps = {
@@ -114,6 +116,8 @@ function SidebarOfRealm({
     switchRealm,
   } = useRealmSidebarData(client, true);
   const [isCreating, setIsCreating] = useState(false);
+  const startOutpost = startOutpostOf(missions, outposts, openMission, activeChannelId);
+  const quest = useStartQuest(client, startOutpost, onOpenMission);
 
   return (
     <View style={{ width, zIndex: 1 }}>
@@ -127,10 +131,11 @@ function SidebarOfRealm({
         frameStyle={[rail.sidebarDesktop, hasLeftDivider && rail.sidebarLeftDivider, frame.island]}
         hostName={activeRealm.hostName}
         inboxCount={inboxCount}
+        isStartingQuest={quest.isStarting}
         isUnreachable={isUnreachable}
         isWorkshopOpen={isWorkshopOpen}
         missions={missions}
-        notice={failure}
+        notice={quest.failure ?? failure}
         onAddRealm={openRealmCreation}
         onNewOutpost={() => setIsCreating(true)}
         onOpenArchive={onOpenArchive}
@@ -143,8 +148,16 @@ function SidebarOfRealm({
         onOpenQuickOpen={onOpenQuickOpen}
         onOpenReserves={onOpenReserves}
         onOpenWorkshop={onWorkshop}
-        onPinOutpost={pinOutpost}
-        onReorderOutposts={reorderOutposts}
+        // A refused New quest is old news once the owner does something else, whose own refusal must show.
+        onPinOutpost={(...args) => {
+          quest.dismissFailure();
+          pinOutpost(...args);
+        }}
+        onReorderOutposts={(...args) => {
+          quest.dismissFailure();
+          reorderOutposts(...args);
+        }}
+        onStartQuest={quest.start}
         openPage={openPage}
         outposts={outposts}
         realmId={activeRealm.id}

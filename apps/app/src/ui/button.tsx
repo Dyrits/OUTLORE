@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pressable, Text } from "react-native";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { handCursor } from "./pointer";
@@ -7,8 +8,11 @@ export function Button({
   isDisabled = false,
   isPrimary = true,
   label,
+  mark,
   onPress,
 }: {
+  /** A small icon before the label. */
+  mark?: ReactNode;
   isDisabled?: boolean;
   isPrimary?: boolean;
   label: string;
@@ -27,6 +31,7 @@ export function Button({
         isDisabled && local.disabled,
       ]}
     >
+      {mark}
       <Text style={[local.buttonText, isPrimary && local.primaryText]}>{label}</Text>
     </Pressable>
   );
@@ -37,6 +42,8 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
     alignItems: "center",
     borderRadius: radii.md,
     borderWidth: 1,
+    flexDirection: "row",
+    gap: 8,
     justifyContent: "center",
     minHeight: 32,
     paddingHorizontal: 14,

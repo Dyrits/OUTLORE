@@ -87,6 +87,7 @@ describe("wide RealmSidebar (task 26)", () => {
           onOpenWorkshop: noop,
           onPinOutpost: noop,
           onReorderOutposts: noop,
+          onStartQuest: noop,
           outposts: [workspaceChoice("w1", "Outlore", 100)],
           realmId: RealmId.make("iskios"),
           realmName: "Iskios",
@@ -95,6 +96,7 @@ describe("wide RealmSidebar (task 26)", () => {
     );
     expect(html).toContain("Iskios");
     expect(html).toContain("Mac Studio");
+    expect(html).toContain(">New quest<");
     expect(html).toContain("Search");
     expect(html).toContain("Inbox");
     expect(html).toContain(">4<");
