@@ -22,14 +22,14 @@ type Props = {
   readonly isSelected?: boolean;
 };
 
-const useEntryStyles = makeThemedStyles((colors, { fonts, radii }) => ({
+const useEntryStyles = makeThemedStyles((colors, { fonts, isCompact, radii }) => ({
   hovered: { backgroundColor: colors.controlHover },
   line: {
     alignItems: "center",
     borderRadius: radii.md,
     flexDirection: "row",
     gap: 8,
-    minHeight: 32,
+    minHeight: isCompact ? 26 : 32,
     paddingHorizontal: 8,
   },
   lineTitle: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "500" },

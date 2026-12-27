@@ -44,14 +44,14 @@ export type OutpostTreeProps = {
   readonly realmId: RealmId;
 };
 
-const useTreeStyles = makeThemedStyles((colors, { fonts, radii }) => ({
+const useTreeStyles = makeThemedStyles((colors, { fonts, isCompact, radii }) => ({
   divider: { backgroundColor: colors.edge, height: 1, marginHorizontal: 8, marginVertical: 6 },
   list: { gap: 2 },
   newRow: {
     alignItems: "center",
     borderRadius: radii.md,
     flexDirection: "row",
-    minHeight: 28,
+    minHeight: isCompact ? 24 : 28,
     paddingHorizontal: 10,
   },
   newText: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },

@@ -15,8 +15,10 @@ const sharedByThemes = {
     mono: "ui-monospace, SFMono-Regular, Menlo, monospace",
     sans: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   },
+  isCompact: false,
   outlineWidth: 1,
   radii: { lg: 10, md: 8, pill: 999, sm: 6, xl: 14 },
+  textScale: 1,
 };
 
 const looks: ReadonlyArray<RealmLook> = ["Dark", "Light"];

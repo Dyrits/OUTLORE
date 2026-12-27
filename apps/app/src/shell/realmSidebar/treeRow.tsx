@@ -62,16 +62,16 @@ export function TreeRow({
   title,
   trailing = null,
 }: Props) {
-  const { colors } = useTheme();
+  const { colors, style } = useTheme();
   const local = useRowStyles();
-  const metrics = treeMetricsOf(density);
+  const metrics = treeMetricsOf(density, style.isCompact);
   const frame = [
     local.row,
     { gap: metrics.gap, minHeight: metrics.minHeight, paddingHorizontal: metrics.paddingHorizontal },
   ];
   const titleStyle = [
     local.title,
-    { color: colors[metrics.titleColor], fontSize: fontSizes[metrics.titleSize] },
+    { color: colors[metrics.titleColor], fontSize: Math.round(fontSizes[metrics.titleSize] * style.textScale) },
     metrics.isTitleStrong && local.titleStrong,
   ];
   const body = (

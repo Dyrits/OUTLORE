@@ -16,14 +16,14 @@ const sectionOf = (hasSidebar: boolean, onStreamRepliesChange: (next: boolean) =
     ),
   );
 
-const wideOnly = ["Sidebar", "Realm switcher", "Window frame"];
+const wideOnly = ["Density", "Sidebar", "Realm switcher", "Window frame"];
 const controlLabelled = (page: Awaited<ReturnType<typeof sectionOf>>, label: string) =>
   page.select((element) => element.getAttribute("aria-label") === label);
 
 describe("the Workshop's Look and feel", () => {
   it("offers a wide window's preferences, the layout's own behind Adjust", async () => {
     const page = await sectionOf(true);
-    for (const title of ["Theme", "Light or dark", "Replies as they're written", ...wideOnly])
+    for (const title of ["Theme", "Light or dark", "Text size", "Replies as they're written", ...wideOnly])
       expect(shows(page, title), title).toBe(true);
     expect(controlLabelled(page, "Layout")).toHaveLength(0);
     press(buttonOf(page, "Adjust"));
@@ -34,7 +34,7 @@ describe("the Workshop's Look and feel", () => {
 
   it("leaves a narrow window without what only shapes the wide one", async () => {
     const page = await sectionOf(false);
-    for (const title of ["Theme", "Light or dark", "Replies as they're written"])
+    for (const title of ["Theme", "Light or dark", "Text size", "Replies as they're written"])
       expect(shows(page, title), title).toBe(true);
     for (const title of wideOnly) expect(shows(page, title), title).toBe(false);
   });
@@ -57,5 +57,16 @@ describe("the Workshop's Look and feel", () => {
     press(buttonOf(page, "Dark"));
     expect(propsOf(buttonOf(page, "Tide"))["aria-pressed"]).toBe(true);
     expect(propsOf(buttonOf(page, "Dark"))["aria-checked"]).toBe(true);
+  });
+
+  it("takes a text size and a density, and marks them", async () => {
+    const page = await sectionOf(true);
+    for (const label of ["Large", "Compact"]) {
+      press(buttonOf(page, label));
+      expect(propsOf(buttonOf(page, label))["aria-checked"], label).toBe(true);
+    }
+    // Both are kept on the device: put back what the next test expects.
+    press(buttonOf(page, "Default"));
+    press(buttonOf(page, "Comfortable"));
   });
 });

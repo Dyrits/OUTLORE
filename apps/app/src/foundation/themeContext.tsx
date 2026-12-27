@@ -5,10 +5,12 @@ import { type ColorScheme, type ColorSchemePreference, preferenceOf } from "./co
 import { type AccessibilityFloors, type DerivedTheme, defaultAccessibilityFloors, deriveTokens } from "./deriveTokens";
 import { syncDesktopTheme } from "./desktopTheme";
 import { deviceStorage } from "./deviceStorage";
+import { useDisplayPreference } from "./displayPreference";
+import { scaledText, textScales } from "./displayPreferenceRules";
 import type { Palette } from "./palettes";
 import { useSystemAccessibility } from "./systemAccessibility";
 import { storedThemeOf, type Theme, themeSlugOf } from "./themeRules";
-import { sharedThemeStyle, type ThemeStyle } from "./themeStyle";
+import { displayedStyleOf, sharedThemeStyle, type ThemeStyle } from "./themeStyle";
 import { withTypeface } from "./typeface";
 
 // Reactive theme provider and hook factory so switching Realms or themes recolors in place with no reload (ADR 0031).
@@ -160,10 +162,12 @@ export function ThemeProvider({
     return () => subscription.remove();
   }, []);
 
-  const value = useMemo(
-    () => buildValue(activeTheme, activeLook, systemScheme, accessibility, setRealmTheme, setLook),
-    [accessibility, activeLook, activeTheme, setLook, setRealmTheme, systemScheme],
-  );
+  const { density, textSize } = useDisplayPreference();
+
+  const value = useMemo(() => {
+    const built = buildValue(activeTheme, activeLook, systemScheme, accessibility, setRealmTheme, setLook);
+    return { ...built, style: displayedStyleOf(built.style, density === "compact", textScales[textSize]) };
+  }, [accessibility, activeLook, activeTheme, density, setLook, setRealmTheme, systemScheme, textSize]);
 
   useEffect(() => {
     applyWebAppearance(value);
@@ -187,6 +191,13 @@ export function useTheme(): ThemeContextValue {
 
 type NamedStyles<T> = { readonly [Key in keyof T]: ViewStyle | TextStyle | ImageStyle };
 
+/** A sheet with every entry's type scaled. */
+const scaledSheet = <T extends NamedStyles<T>>(sheet: T, scale: number): T => {
+  const scaled = { ...sheet };
+  for (const name in scaled) scaled[name] = scaledText(scaled[name], scale);
+  return scaled;
+};
+
 /** Creates a hook that builds and WeakMap-caches a StyleSheet per active Palette and style, restyling on theme switch. */
 export function makeThemedStyles<const T extends NamedStyles<T>>(
   factory: (colors: Palette, style: ThemeStyle) => T,
@@ -199,7 +210,8 @@ export function makeThemedStyles<const T extends NamedStyles<T>>(
     const made = factory(colors, style);
     // Only a theme with a typeface of its own needs it filled in; the classic ones keep the sheets as written.
     const isShared = style.fonts.sans === sharedThemeStyle.fonts.sans;
-    const sheet = StyleSheet.create(isShared ? made : withTypeface(made, style.fonts.sans));
+    const faced = isShared ? made : withTypeface(made, style.fonts.sans);
+    const sheet = StyleSheet.create(style.textScale === 1 ? faced : scaledSheet(faced, style.textScale));
     cache.set(colors, { sheet, style });
     return sheet;
   };

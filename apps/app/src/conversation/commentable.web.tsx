@@ -43,7 +43,7 @@ export function Commentable({ about, children, messageId, text }: CommentablePro
   const styles = useStyles();
   const {
     colors,
-    style: { fonts, radii },
+    style: { fonts, radii, textScale },
   } = useTheme();
   const buttonLook = {
     background: colors.control,
@@ -52,7 +52,7 @@ export function Commentable({ about, children, messageId, text }: CommentablePro
     color: colors.text,
     cursor: "pointer",
     fontFamily: fonts.sans,
-    fontSize: fontSizes.sm,
+    fontSize: Math.round(fontSizes.sm * textScale),
     fontWeight: 600,
     padding: "2px 8px",
     position: "absolute",

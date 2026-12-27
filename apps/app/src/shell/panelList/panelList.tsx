@@ -208,7 +208,7 @@ function Row({
   );
 }
 
-const usePanelListStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+const usePanelListStyles = makeThemedStyles((colors, { fonts, isCompact, outlineWidth, radii }) => {
   const text = { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md };
   const muted = { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm };
   const field = { ...outlineOf(colors, outlineWidth), ...roundOf(radii), backgroundColor: colors.control };
@@ -229,7 +229,7 @@ const usePanelListStyles = makeThemedStyles((colors, { fonts, outlineWidth, radi
     list: { flex: 1, minHeight: 0 },
     meta: muted,
     option: { ...handCursor, borderRadius: radii.sm, flexDirection: "row", gap: 8, padding: 6 },
-    row: { ...handCursor, borderRadius: radii.md, gap: 2, paddingHorizontal: 8, paddingVertical: 6 },
+    row: { ...handCursor, borderRadius: radii.md, gap: 2, paddingHorizontal: 8, paddingVertical: isCompact ? 3 : 6 },
     scroll: { flex: 1 },
     search: { ...field, ...text, flex: 1, minWidth: 0, paddingHorizontal: 10, paddingVertical: 6 },
     selected: { backgroundColor: colors.controlActive },
