@@ -2,41 +2,69 @@ import { fontSizes, makeThemedStyles, outlineOf, roundOf } from "../foundation/t
 import { handCursor } from "../ui/pointer";
 
 /** The styles of the compact lore list: the toolbar, the rows, and what an opened row adds. */
-export const useLoreStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii }) => {
+export const useLoreStyles = makeThemedStyles((colors, { fonts, isCompact, outlineWidth, radii }) => {
   const field = { ...outlineOf(colors, outlineWidth), ...roundOf(radii), backgroundColor: colors.control };
+  const meta = { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm };
   return {
-    actions: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 4, paddingTop: 4 },
-    add: { ...handCursor, ...field, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
-    addText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
-    composer: { ...field, backgroundColor: colors.canvas, marginHorizontal: 8, padding: 10 },
-    count: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm, paddingHorizontal: 12 },
-    detail: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm, lineHeight: 18 },
-    divider: { backgroundColor: colors.edge, height: 1 },
+    add: {
+      ...handCursor,
+      ...roundOf(radii),
+      alignItems: "center",
+      backgroundColor: colors.accent,
+      justifyContent: "center",
+      minHeight: 32,
+      paddingHorizontal: 14,
+    },
+    addText: { color: colors.onAccent, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
+    badge: {
+      ...roundOf(radii),
+      alignItems: "center",
+      backgroundColor: colors.control,
+      paddingVertical: 2,
+      width: 92,
+    },
+    badgeText: { ...meta, color: colors.textSecondary, fontWeight: "700" },
+    body: { gap: 12 },
+    composer: { ...field, backgroundColor: colors.canvas, padding: 10 },
+    count: meta,
+    detail: { ...meta, lineHeight: 18 },
+    editor: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 6 },
+    editorField: { flexBasis: 200, flexGrow: 1 },
+    entry: { borderColor: colors.border, borderTopWidth: 1 },
     expanded: { backgroundColor: colors.controlActive, gap: 2, paddingBottom: 10, paddingHorizontal: 12 },
+    frame: { backgroundColor: colors.page, flex: 1 },
     hovered: { backgroundColor: colors.controlHover },
-    list: { paddingBottom: 12 },
-    meta: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
+    line: { alignItems: "center", flexDirection: "row", paddingRight: 6 },
+    meta,
     open: { backgroundColor: colors.controlActive },
-    row: { ...handCursor, gap: 2, paddingHorizontal: 12, paddingVertical: 8 },
+    // A page holds its column to a readable width; a pane is as wide as it is.
+    page: { maxWidth: 1016, padding: 28, width: "100%" },
+    pageNarrow: { padding: 12 },
+    refusal: { paddingBottom: 8, paddingHorizontal: 12 },
+    row: {
+      ...handCursor,
+      alignItems: "center",
+      flex: 1,
+      flexDirection: "row",
+      gap: 12,
+      minWidth: 0,
+      paddingHorizontal: 12,
+      paddingVertical: isCompact ? 6 : 10,
+    },
+    // On a narrow page the scopes take a line of their own and share its width.
+    scopeRow: { width: "100%" },
     search: {
       ...field,
       color: colors.text,
       flex: 1,
       fontFamily: fonts.sans,
       fontSize: fontSizes.md,
-      minWidth: 140,
+      minWidth: 200,
       paddingHorizontal: 10,
       paddingVertical: 6,
     },
-    text: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, lineHeight: 20 },
-    toolbar: {
-      alignItems: "center",
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 8,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      zIndex: 2,
-    },
+    text: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600", lineHeight: 20 },
+    toolbar: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8, zIndex: 2 },
+    words: { flex: 1, gap: 2, minWidth: 0 },
   };
 });

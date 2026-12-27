@@ -15,6 +15,8 @@ import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useRealmSelection, useRealms } from "../realms";
+import { CardRows } from "../ui/cardRows";
+import { PageHeading } from "../ui/pageHeading";
 import { Choice } from "../ui/pickers";
 import { LoreChangeCard, LoreProposalCard } from "./loreChanges";
 import { LoreEntryRow } from "./loreEntryRow";
@@ -44,7 +46,7 @@ const states = [
 const scopeNames = {
   Global: "Global",
   Realm: "Realm",
-  Thread: "Quest and errands",
+  Thread: "Quest",
   Workspace: "Outpost",
 } as const satisfies Record<LoreScope, string>;
 
@@ -93,141 +95,158 @@ export function LoreScreen({
   const deleted = (data?.deleted ?? []).filter((entry) => loreMatchesSearch(entry, search));
   const canWrite = threadId === null && workspaceId === null && isActiveRealmListed;
   const now = Date.now();
+  // All lore is a place of the sidebar or the narrow window's menu; a thread's or an Outpost's lore is a panel to go back from.
+  const isPage = (hasSidebar || hasTopBar) && threadId === null && workspaceId === null;
+  const isWide = isPage && hasSidebar;
+  const count = entries.length + deleted.length;
   if (historyOf !== null) {
     return <LoreHistoryScreen client={client} loreEntryId={historyOf} onBack={() => setHistoryOf(null)} />;
   }
   return (
-    <View style={styles.screen}>
-      <View style={styles.header}>
-        {/* All lore is a place of the sidebar or the narrow window's menu; a thread's lore goes back to its thread. */}
-        {!((hasSidebar || hasTopBar) && threadId === null && workspaceId === null) && (
+    <View style={isPage ? local.frame : styles.screen}>
+      {!isPage && (
+        <View style={styles.header}>
           <Pressable onPress={onBack}>
             <Text style={styles.link}>← Back</Text>
           </Pressable>
-        )}
-        {!((hasSidebar || hasTopBar) && threadId === null && workspaceId === null) && (
           <Text numberOfLines={1} style={[styles.heading, styles.flex]}>
             {title}
           </Text>
+        </View>
+      )}
+      <ScrollView
+        contentContainerStyle={[local.body, isPage && local.page, isPage && !hasSidebar && local.pageNarrow]}
+        style={styles.flex}
+      >
+        {isPage && (
+          <PageHeading line="What quests remember. Entries that go unused fade." title={hasSidebar ? "Lore" : null} />
         )}
-      </View>
-      {error !== null && <Text style={styles.error}>{error}</Text>}
-      {data?.gauge != null && (
-        <Text style={data.gauge.isOverWarning ? styles.error : styles.muted}>
-          The lore in this quest or errand's scope takes {data.gauge.tokens} tokens of its model's{" "}
-          {data.gauge.windowTokens.toLocaleString("en-US")}-token context{" "}
-          {data.gauge.isSoftLimit === true ? "soft limit" : "window"}; the icon turns red past{" "}
-          {data.gauge.warningPercent}%.
-        </Text>
-      )}
-      {data && (
-        <ScrollView style={styles.flex}>
-          {data.proposals.length > 0 && (
-            <View style={styles.section}>
-              <Text style={styles.label}>Proposed from how lore is used</Text>
-              {data.proposals.map((proposal) => (
-                <LoreProposalCard client={client} key={proposal.id} proposal={proposal} />
-              ))}
-            </View>
-          )}
-          {data.awaiting.length > 0 && (
-            <View style={styles.section}>
-              <Text style={styles.label}>Waiting for your approval</Text>
-              {data.awaiting.map((change) => (
-                <LoreChangeCard change={change} client={client} key={change.id} shouldNameThread />
-              ))}
-            </View>
-          )}
-          <View style={local.toolbar}>
-            <TextInput
-              accessibilityLabel="Search the lore"
-              onChangeText={setSearch}
-              placeholder="Search the lore…"
-              placeholderTextColor={colors.textMuted}
-              style={local.search}
-              value={search}
-            />
-            {/* An outpost's lore is all of its own scope, so there is nothing to choose between. */}
-            {workspaceId === null && (
+        {error !== null && <Text style={styles.error}>{error}</Text>}
+        {data?.gauge != null && (
+          <Text style={data.gauge.isOverWarning ? styles.error : styles.muted}>
+            The lore in this quest or errand's scope takes {data.gauge.tokens} tokens of its model's{" "}
+            {data.gauge.windowTokens.toLocaleString("en-US")}-token context{" "}
+            {data.gauge.isSoftLimit === true ? "soft limit" : "window"}; the icon turns red past{" "}
+            {data.gauge.warningPercent}%.
+          </Text>
+        )}
+        {data && (
+          <>
+            {data.proposals.length > 0 && (
+              <View style={styles.section}>
+                <Text style={styles.label}>Proposed from how lore is used</Text>
+                {data.proposals.map((proposal) => (
+                  <LoreProposalCard client={client} key={proposal.id} proposal={proposal} />
+                ))}
+              </View>
+            )}
+            {data.awaiting.length > 0 && (
+              <View style={styles.section}>
+                <Text style={styles.label}>Waiting for your approval</Text>
+                {data.awaiting.map((change) => (
+                  <LoreChangeCard change={change} client={client} key={change.id} shouldNameThread />
+                ))}
+              </View>
+            )}
+            <View style={local.toolbar}>
+              <TextInput
+                accessibilityLabel="Search the lore"
+                onChangeText={setSearch}
+                placeholder="Search the lore…"
+                placeholderTextColor={colors.textMuted}
+                style={local.search}
+                value={search}
+              />
+              {/* An outpost's lore is all of its own scope, so there is nothing to choose between. */}
+              {workspaceId === null && (
+                <View style={isPage && !hasSidebar && local.scopeRow}>
+                  <Choice
+                    accessibilityLabel="Scope"
+                    isSegmented={isPage}
+                    isStretched={isPage && !hasSidebar}
+                    label={(choice) => (choice === null ? (isPage ? "All" : "All scopes") : scopeNames[choice])}
+                    onChange={setScope}
+                    options={scopes}
+                    value={scope}
+                  />
+                </View>
+              )}
               <Choice
-                accessibilityLabel="Scope"
-                label={(choice) => (choice === null ? "All scopes" : scopeNames[choice])}
-                onChange={setScope}
-                options={scopes}
-                value={scope}
+                accessibilityLabel="State"
+                label={(choice) => (choice === null ? "Any state" : choice)}
+                onChange={setState}
+                options={states}
+                value={state}
               />
-            )}
-            <Choice
-              accessibilityLabel="State"
-              label={(choice) => (choice === null ? "Any state" : choice)}
-              onChange={setState}
-              options={states}
-              value={state}
-            />
-            {/* The page of all lore is where the owner writes lore at the active Realm's scope. */}
-            {canWrite && (
-              <Pressable
-                accessibilityLabel="Add lore"
-                accessibilityRole="button"
-                aria-expanded={isAdding}
-                onPress={() => setComposer(isAdding ? null : ++composersOpened.current)}
-                style={local.add}
-              >
-                <Text style={local.addText}>{isAdding ? "Close" : "+ Add lore"}</Text>
-              </Pressable>
-            )}
-          </View>
-          {canWrite && composer !== null && (
-            <View style={local.composer}>
-              <NewLoreForm
-                client={client}
-                // A save that is answered after the composer was closed and opened again leaves the new one open.
-                onSaved={() => setComposer((open) => composerAfterSaveOf(open, composer))}
-                realmId={activeRealmId}
-                realmName={activeRealm.name}
-                unanswered={unanswered}
-              />
+              {/* The page of all lore is where the owner writes lore at the active Realm's scope. */}
+              {canWrite && (
+                <Pressable
+                  accessibilityLabel="Add lore"
+                  accessibilityRole="button"
+                  aria-expanded={isAdding}
+                  onPress={() => setComposer(isAdding ? null : ++composersOpened.current)}
+                  style={local.add}
+                >
+                  <Text style={local.addText}>{isAdding ? "Close" : "+ Add lore"}</Text>
+                </Pressable>
+              )}
             </View>
-          )}
-          {entries.length === 0 && deleted.length === 0 && (
-            <Text style={styles.muted}>
-              {search.trim() !== ""
-                ? "No lore matches your search."
-                : state === "Deleted"
-                  ? "No deleted lore."
-                  : "No lore here yet."}
-            </Text>
-          )}
-          {entries.length + deleted.length > 0 && (
-            <Text style={local.count}>
-              {entries.length + deleted.length} {entries.length + deleted.length === 1 ? "entry" : "entries"}
-            </Text>
-          )}
-          <View style={local.list}>
-            {entries.map((loreEntry) => (
-              <LoreEntryRow
-                client={client}
-                isOpen={openId === loreEntry.id}
-                key={loreEntry.id}
-                loreEntry={loreEntry}
-                now={now}
-                onHistory={() => setHistoryOf(loreEntry.id)}
-                onToggle={() => setOpenId(openId === loreEntry.id ? null : loreEntry.id)}
-              />
-            ))}
-            {deleted.map((loreEntry) => (
-              <DeletedLoreEntryRow
-                client={client}
-                isOpen={openId === loreEntry.id}
-                key={loreEntry.id}
-                loreEntry={loreEntry}
-                onHistory={() => setHistoryOf(loreEntry.id)}
-                onToggle={() => setOpenId(openId === loreEntry.id ? null : loreEntry.id)}
-              />
-            ))}
-          </View>
-        </ScrollView>
-      )}
+            {canWrite && composer !== null && (
+              <View style={local.composer}>
+                <NewLoreForm
+                  client={client}
+                  // A save that is answered after the composer was closed and opened again leaves the new one open.
+                  onSaved={() => setComposer((open) => composerAfterSaveOf(open, composer))}
+                  realmId={activeRealmId}
+                  realmName={activeRealm.name}
+                  unanswered={unanswered}
+                />
+              </View>
+            )}
+            {entries.length === 0 && deleted.length === 0 && (
+              <Text style={styles.muted}>
+                {search.trim() !== ""
+                  ? "No lore matches your search."
+                  : state === "Deleted"
+                    ? "No deleted lore."
+                    : "No lore here yet."}
+              </Text>
+            )}
+            {count > 0 && (
+              <Text style={local.count}>
+                {count} {count === 1 ? "entry" : "entries"}
+              </Text>
+            )}
+            {count > 0 && (
+              <CardRows>
+                {entries.map((loreEntry) => (
+                  <LoreEntryRow
+                    client={client}
+                    isOpen={openId === loreEntry.id}
+                    isWide={isWide}
+                    key={loreEntry.id}
+                    loreEntry={loreEntry}
+                    now={now}
+                    onHistory={() => setHistoryOf(loreEntry.id)}
+                    onToggle={() => setOpenId(openId === loreEntry.id ? null : loreEntry.id)}
+                  />
+                ))}
+                {deleted.map((loreEntry) => (
+                  <DeletedLoreEntryRow
+                    client={client}
+                    isOpen={openId === loreEntry.id}
+                    isWide={isWide}
+                    key={loreEntry.id}
+                    loreEntry={loreEntry}
+                    onHistory={() => setHistoryOf(loreEntry.id)}
+                    onToggle={() => setOpenId(openId === loreEntry.id ? null : loreEntry.id)}
+                  />
+                ))}
+              </CardRows>
+            )}
+          </>
+        )}
+      </ScrollView>
     </View>
   );
 }

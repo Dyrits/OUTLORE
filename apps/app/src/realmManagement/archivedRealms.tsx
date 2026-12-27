@@ -4,10 +4,12 @@ import { Text, TextInput, View } from "react-native";
 import { CrestArtView } from "../crest";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { makeThemedStyles, outlineOf, useTheme } from "../foundation/theme";
+import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { realmNameLimit } from "../realms";
+import { ActionMenu } from "../ui/actionMenu";
 import { Button } from "../ui/button";
+import { CardRows } from "../ui/cardRows";
 import { isErasureConfirmedFor, matchingArchivedRealmsOf } from "./archivedRealmRules";
 
 /** The Archive's Realms: the host's archived Realms the search matches, each restorable whole or erasable for good. */
@@ -18,7 +20,7 @@ export function ArchivedRealms({ client, search }: { client: ServiceClient; sear
   const shown = data === null ? null : matchingArchivedRealmsOf(data, search);
   return (
     <View style={local.block}>
-      <Text style={styles.title}>Realms</Text>
+      <Text style={local.heading}>Archived Realms</Text>
       {error !== null && (
         <>
           <Text accessibilityRole="alert" style={styles.error}>
@@ -32,9 +34,13 @@ export function ArchivedRealms({ client, search }: { client: ServiceClient; sear
       {data !== null && data.length > 0 && shown?.length === 0 && (
         <Text style={styles.muted}>No archived Realm matches the search.</Text>
       )}
-      {shown?.map((realm) => (
-        <ArchivedRealmRow client={client} key={realm.id} realm={realm} />
-      ))}
+      {shown !== null && shown.length > 0 && (
+        <CardRows>
+          {shown.map((realm) => (
+            <ArchivedRealmRow client={client} key={realm.id} realm={realm} />
+          ))}
+        </CardRows>
+      )}
     </View>
   );
 }
@@ -76,12 +82,21 @@ function ArchivedRealmRow({ client, realm }: { client: ServiceClient; realm: Rea
       <View style={local.head}>
         <CrestArtView isDimmed name={realm.name} number={realm.crest.number} size={28} />
         <View style={styles.flex}>
-          <Text style={styles.body}>{realm.name}</Text>
-          <Text style={styles.muted}>
+          <Text style={local.name}>{realm.name}</Text>
+          <Text style={local.meta}>
             {realm.archivedAt === null ? "" : `Archived ${new Date(realm.archivedAt).toLocaleDateString()}`}
           </Text>
         </View>
-        <Button isDisabled={isBusy} label="Restore whole" onPress={() => restore(null)} />
+        <Button isDisabled={isBusy} isPrimary={false} label="Restore whole" onPress={() => restore(null)} />
+        <ActionMenu
+          accessibilityLabel={`More actions for ${realm.name}`}
+          actions={[
+            { label: "Restore under a new name…", onPress: () => setRename((typed) => typed ?? "") },
+            { label: "Erase for good…", onPress: () => setAskedArchivedAt(realm.archivedAt) },
+          ]}
+          isDisabled={isBusy}
+          width={240}
+        />
       </View>
       {rename !== null && (
         <View style={local.renameRow}>
@@ -92,7 +107,7 @@ function ArchivedRealmRow({ client, realm }: { client: ServiceClient; realm: Rea
             onChangeText={setRename}
             placeholder={`Name the Realm instead of ${realm.name}`}
             placeholderTextColor={colors.placeholder}
-            style={styles.input}
+            style={[styles.input, styles.flex]}
             value={rename}
           />
           <Button
@@ -100,9 +115,10 @@ function ArchivedRealmRow({ client, realm }: { client: ServiceClient; realm: Rea
             label="Restore under this name"
             onPress={() => restore(rename)}
           />
+          <Button isDisabled={isBusy} isPrimary={false} label="Cancel" onPress={() => setRename(null)} />
         </View>
       )}
-      {askedArchivedAt !== null && isErasureConfirmedFor(askedArchivedAt, realm.archivedAt) ? (
+      {askedArchivedAt !== null && isErasureConfirmedFor(askedArchivedAt, realm.archivedAt) && (
         <View style={local.eraseBox}>
           <Text style={styles.body}>
             Erase {realm.name} and everything archived with it, for good? Its Outposts, quests and lore cannot be
@@ -118,13 +134,6 @@ function ArchivedRealmRow({ client, realm }: { client: ServiceClient; realm: Rea
             />
           </View>
         </View>
-      ) : (
-        <Button
-          isDisabled={isBusy}
-          isPrimary={false}
-          label="Erase for good…"
-          onPress={() => setAskedArchivedAt(realm.archivedAt)}
-        />
       )}
       {error !== null && (
         <Text accessibilityRole="alert" style={styles.error}>
@@ -132,21 +141,24 @@ function ArchivedRealmRow({ client, realm }: { client: ServiceClient; realm: Rea
           {error.includes("already exists") && rename === null ? " Give it a new name to restore it." : ""}
         </Text>
       )}
-      {rename === null && (
-        <Button isDisabled={isBusy} isPrimary={false} label="Restore under a new name…" onPress={() => setRename("")} />
-      )}
     </View>
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors, { outlineWidth, radii }) => {
-  const outline = outlineOf(colors, outlineWidth);
-  return {
-    actions: { flexDirection: "row", gap: 8 },
-    block: { gap: 10 },
-    eraseBox: { gap: 8, marginTop: 6 },
-    head: { alignItems: "center", flexDirection: "row", gap: 12 },
-    realm: { ...outline, borderRadius: radii.md, gap: 10, padding: 16 },
-    renameRow: { alignItems: "center", flexDirection: "row", gap: 8 },
-  };
-});
+const useLocalStyles = makeThemedStyles((colors, { fonts, isCompact }) => ({
+  actions: { flexDirection: "row", gap: 8 },
+  block: { gap: 8 },
+  eraseBox: { gap: 8 },
+  head: { alignItems: "center", flexDirection: "row", gap: 12 },
+  heading: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "700" },
+  meta: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
+  name: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "600" },
+  realm: {
+    borderColor: colors.border,
+    borderTopWidth: 1,
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: isCompact ? 6 : 10,
+  },
+  renameRow: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
+}));

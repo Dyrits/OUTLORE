@@ -83,12 +83,15 @@ export function LoreHistoryScreen({
 export function DeletedLoreEntryRow({
   client,
   isOpen,
+  isWide = false,
   loreEntry,
   onHistory,
   onToggle,
 }: {
   client: ServiceClient;
   isOpen: boolean;
+  /** Whether there is room to show the kind beside the text. */
+  isWide?: boolean;
   loreEntry: DeletedLoreEntry;
   onHistory: () => void;
   onToggle: () => void;
@@ -96,22 +99,21 @@ export function DeletedLoreEntryRow({
   const styles = useStyles();
   const local = useLoreStyles();
   const undoing = useUndo(client);
+  const deleted = `deleted ${timeOf(loreEntry.deletedAt)}`;
+  const full = `${scopeNameOf(loreEntry.scopeLabel)} · ${loreEntry.kind} · ${deleted}`;
   return (
     <LoreRowFrame
+      actions={[
+        { label: "Undo deletion", onPress: () => undoing.undo(loreEntry.entryId) },
+        { label: "History", onPress: onHistory },
+      ]}
+      badge={isWide ? loreEntry.kind : null}
+      footer={undoing.error !== null && <Text style={[styles.error, local.refusal]}>{undoing.error}</Text>}
       isOpen={isOpen}
-      meta={`${scopeNameOf(loreEntry.scopeLabel)} · ${loreEntry.kind} · deleted ${timeOf(loreEntry.deletedAt)}`}
+      label={full}
+      meta={isWide ? `${scopeNameOf(loreEntry.scopeLabel)} · ${deleted}` : full}
       onToggle={onToggle}
       text={loreEntry.text}
-    >
-      <View style={local.actions}>
-        <Pressable onPress={() => undoing.undo(loreEntry.entryId)}>
-          <Text style={styles.link}>Undo deletion</Text>
-        </Pressable>
-        <Pressable onPress={onHistory}>
-          <Text style={styles.link}>History</Text>
-        </Pressable>
-      </View>
-      {undoing.error !== null && <Text style={styles.error}>{undoing.error}</Text>}
-    </LoreRowFrame>
+    />
   );
 }

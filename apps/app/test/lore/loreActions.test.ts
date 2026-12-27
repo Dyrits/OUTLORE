@@ -6,6 +6,7 @@ import { LoreProposalCard } from "../../src/lore/loreChanges";
 import { LoreEntryRow } from "../../src/lore/loreEntryRow";
 import { LoreHistoryScreen } from "../../src/lore/loreHistory";
 import { NewLoreForm } from "../../src/lore/newLoreForm";
+import { choose } from "../fixtures/channelListHost";
 import { connectLoreHost } from "../fixtures/loreHost";
 import { buttonOf, fieldOf, mount, pressTwice, shows } from "../fixtures/mountedScreen";
 import { press, propsOf, typeInto } from "../fixtures/standInPage";
@@ -50,7 +51,9 @@ describe("acting on lore", () => {
         onToggle: noop,
       }),
     );
-    pressTwice(page, label);
+    const menu = buttonOf(page, "Actions for Kept.");
+    choose(menu, label);
+    choose(menu, label);
     expect(host.sent()).toEqual([tag]);
     await host.refuseAll();
     expect(page.select((element) => element.textContent === "Not now.")).not.toEqual([]);
@@ -122,7 +125,7 @@ describe("acting on lore", () => {
         onToggle: noop,
       }),
     );
-    press(buttonOf(page, "Edit"));
+    choose(buttonOf(page, "Actions for Kept."), "Edit");
     press(buttonOf(page, "Save"));
     await host.refuseAll();
     expect(shows(page, "Not now.")).toBe(true);
@@ -259,11 +262,11 @@ describe("acting on lore", () => {
         onToggle: noop,
       }),
     );
-    press(buttonOf(page, "Edit"));
+    choose(buttonOf(page, "Actions for Kept."), "Edit");
     press(buttonOf(page, "Save"));
     expect(propsOf(fieldOf(page, "Lore text")).readOnly).toBe(true);
     press(buttonOf(page, "Cancel"));
-    press(buttonOf(page, "Edit"));
+    choose(buttonOf(page, "Actions for Kept."), "Edit");
     await host.confirmAll();
     expect(shows(page, "Save")).toBe(true);
   });

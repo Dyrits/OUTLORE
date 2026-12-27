@@ -2,18 +2,21 @@ import type { LoreEntry } from "@outlore/contracts";
 import { agoOf, timeOf } from "../foundation/formatting";
 import { loreFadingLabelOf, loreOriginLabelOf, scopeNameOf } from "../foundation/loreLabels";
 
-/** The one short line under a collapsed lore row's text: its scope, kind, state (or Pinned) and how long ago it was saved. */
+/** What a lore row says of how an entry stands: its state unless it is Active, and whether it is pinned. */
+const standingOf = (entry: Pick<LoreEntry, "isPinned" | "state">) => [
+  ...(entry.state === "Active" ? [] : [entry.state.toLowerCase()]),
+  ...(entry.isPinned ? ["pinned"] : []),
+];
+
+/** All a lore row says of its entry in one line: its scope, kind, state, whether pinned, and how long ago it was saved. */
 export const loreMetaLineOf = (
   entry: Pick<LoreEntry, "isPinned" | "kind" | "savedAt" | "scopeLabel" | "state">,
   now: number,
-): string =>
-  [
-    scopeNameOf(entry.scopeLabel),
-    entry.kind,
-    ...(entry.state === "Active" ? [] : [entry.state.toLowerCase()]),
-    ...(entry.isPinned ? ["pinned"] : []),
-    agoOf(entry.savedAt, now),
-  ].join(" · ");
+): string => [scopeNameOf(entry.scopeLabel), entry.kind, ...standingOf(entry), agoOf(entry.savedAt, now)].join(" · ");
+
+/** The line under a row's text where its kind and age stand apart: its scope, state and whether pinned. */
+export const loreScopeLineOf = (entry: Pick<LoreEntry, "isPinned" | "scopeLabel" | "state">): string =>
+  [scopeNameOf(entry.scopeLabel), ...standingOf(entry)].join(" · ");
 
 /** The lines an opened lore row shows apart from its text: who saved it and when, how it fades and is used, what it rests on. */
 export const loreDetailLinesOf = (

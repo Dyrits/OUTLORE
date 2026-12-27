@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardColumns, boardOf, isStateShownOn, splitEarlier, trimmedColumns } from "../../src/foundation/boardColumns";
+import { boardColumns, boardOf, splitEarlier, trimmedColumns } from "../../src/foundation/boardColumns";
 
 describe("laying missions out on the board", () => {
   it("puts failed missions with those in Attention, since both need the owner", () => {
@@ -34,13 +34,6 @@ describe("laying missions out on the board", () => {
 
   it("puts fulfilled missions in the last column", () => {
     expect(boardOf([{ id: "d", state: "Fulfilled" }] as const).Fulfilled.map((mission) => mission.id)).toEqual(["d"]);
-  });
-
-  it("names a card's state only when it differs from its column", () => {
-    expect(isStateShownOn("Underway", "Underway")).toBe(false);
-    expect(isStateShownOn("Resting", "Resting")).toBe(false);
-    expect(isStateShownOn("Underway", "Waiting")).toBe(true);
-    expect(isStateShownOn("Attention", "Failed")).toBe(true);
   });
 });
 

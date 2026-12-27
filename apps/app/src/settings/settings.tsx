@@ -11,6 +11,7 @@ import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { localHostKey } from "../realms";
+import { PageHeading } from "../ui/pageHeading";
 import { SettingsRule } from "../ui/settingsRule";
 import { ToggleRow } from "../ui/toggleRow";
 import { UsageScreen } from "../usage";
@@ -29,7 +30,7 @@ import { PresetsCard } from "./presetsCard";
 import { ProvidersSection } from "./providers";
 import { RealmSettingsSection } from "./realmSettingsSection";
 import { RemoteAccessCard } from "./remoteAccessCard";
-import { SettingsCard, SettingsHeading, SettingsMenu } from "./settingsParts";
+import { SettingsCard, SettingsMenu } from "./settingsParts";
 import { type SettingsSectionId, settingsSectionOf } from "./settingsSections";
 import { UpdatesCard } from "./updatesCard";
 import { WorkshopTabsProvider } from "./workshopTabs";
@@ -113,7 +114,7 @@ export function SettingsScreen({
           </Pressable>
         )}
         {/* A top bar already names the section on a narrow window. */}
-        <SettingsHeading line={section.line} title={!hasSidebar && hasTopBar ? null : section.label} />
+        <PageHeading line={section.line} title={!hasSidebar && hasTopBar ? null : section.label} />
         {error !== null && <Text style={local.error}>{error}</Text>}
         {saveError !== null && <Text style={local.error}>{saveError}</Text>}
         {/* The hosts come from the host menu, not ReadSettings, so they stay reachable when that read fails. */}

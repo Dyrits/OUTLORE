@@ -77,7 +77,10 @@ export const choose = (button: PageElement, label: string) => {
     if (actions !== undefined) {
       const action = actions.find((each) => each.label === label);
       if (action === undefined) throw new Error(`The menu offers no ${label}.`);
-      act(() => action.onPress());
+      // An action may hand back its request's promise, which would make this an act nobody awaits.
+      act(() => {
+        action.onPress();
+      });
       return;
     }
     fiber = fiber.return;

@@ -2,16 +2,6 @@ import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 
-/** One card holding settings in rows, a hairline between them. */
-export function SettingsRows({ children }: { children: ReactNode }) {
-  const local = useLocalStyles();
-  return (
-    <View style={local.card}>
-      <View style={local.rows}>{children}</View>
-    </View>
-  );
-}
-
 /** One setting of a card: its name and what it does, and its control at the right end or below when there is no room. */
 export function SettingsRow({
   children,
@@ -38,14 +28,7 @@ export function SettingsRow({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors, { fonts, isCompact, radii }) => ({
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
+const useLocalStyles = makeThemedStyles((colors, { fonts, isCompact }) => ({
   control: { flexDirection: "row", flexShrink: 1 },
   row: {
     alignItems: "center",
@@ -59,8 +42,6 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, isCompact, radii }) =>
     paddingVertical: isCompact ? 8 : 12,
     rowGap: 8,
   },
-  // Every row draws the line above it; the card hides the first one's.
-  rows: { marginTop: -1 },
   summary: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },
   words: { flexGrow: 1, flexShrink: 1, gap: 2, minWidth: 180 },

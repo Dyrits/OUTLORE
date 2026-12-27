@@ -85,21 +85,6 @@ export function SettingsMenu({
   );
 }
 
-/** The page's heading: the section's name, unless the frame already says it, and what the section is for. */
-export function SettingsHeading({ line, title }: { line: string; title: string | null }) {
-  const local = useLocalStyles();
-  return (
-    <View style={local.heading}>
-      {title !== null && (
-        <Text accessibilityRole="header" style={local.headingTitle}>
-          {title}
-        </Text>
-      )}
-      <Text style={local.headingLine}>{line}</Text>
-    </View>
-  );
-}
-
 const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   body: { gap: 12, paddingBottom: 16, paddingHorizontal: 16 },
   card: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radii.lg, borderWidth: 1 },
@@ -125,9 +110,6 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  heading: { gap: 2 },
-  headingLine: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.base },
-  headingTitle: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.title, fontWeight: "700" },
   headLeft: { flexGrow: 1, flexShrink: 1, gap: 2, minWidth: 180 },
   menu: { borderColor: colors.border, borderRightWidth: 1, flexGrow: 0, flexShrink: 0, width: 220 },
   menuEntries: { gap: 2, padding: 10 },

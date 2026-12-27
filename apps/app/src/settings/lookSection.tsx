@@ -12,11 +12,12 @@ import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
 import { useRealms } from "../realms";
 import { lookLabels, lookOptions, ThemeGalleryRows } from "../realms/appearance";
+import { CardRows } from "../ui/cardRows";
 import { Toggle } from "../ui/controls";
 import { FoldChevron } from "../ui/foldChevron";
 import { Choice } from "../ui/pickers";
 import { IslandRows } from "./islandRows";
-import { SettingsRow, SettingsRows } from "./settingsRows";
+import { SettingsRow } from "./settingsRows";
 
 const textSizeLabels = { default: "Default", large: "Large", small: "Small" } as const satisfies Record<
   TextSize,
@@ -85,7 +86,7 @@ export function LookSection({
       <ThemeGalleryRows look={look} onChange={setRealmTheme} theme={realmTheme} />
       {hasSidebar ? (
         <>
-          <SettingsRows>
+          <CardRows>
             <SettingsRow summary="This Realm's own" title="Light or dark">
               {lookChoice}
             </SettingsRow>
@@ -103,7 +104,7 @@ export function LookSection({
             </SettingsRow>
             <SidebarRows />
             {replies}
-          </SettingsRows>
+          </CardRows>
           {Platform.OS === "web" && <WindowFrame />}
         </>
       ) : (
@@ -116,7 +117,7 @@ export function LookSection({
             <Text style={local.fieldLabel}>Text size</Text>
             {textSizeChoice}
           </View>
-          <SettingsRows>{replies}</SettingsRows>
+          <CardRows>{replies}</CardRows>
         </>
       )}
     </>
@@ -169,7 +170,7 @@ function WindowFrame() {
   const { layout } = useIslands();
   const [isOpen, setOpen] = useState(false);
   return (
-    <SettingsRows>
+    <CardRows>
       <SettingsRow summary="Flat, or floating islands: canvas, gap, corners and lift" title="Window frame">
         <Pressable
           accessibilityRole="button"
@@ -194,7 +195,7 @@ function WindowFrame() {
         </SettingsRow>
       )}
       {isOpen && layout === "islands" && <IslandRows />}
-    </SettingsRows>
+    </CardRows>
   );
 }
 

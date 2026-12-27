@@ -31,54 +31,27 @@ export function EndingConfirmation({ ending }: { ending: ReturnType<typeof useEn
   );
 }
 
-/** Mark as done, Archive, or Reopen, by how the mission stands: as links in a card, or as gilt buttons in the quest panel. */
-export function MissionEndingActions({
+/** Reopen, on an archived quest, with why it was refused. */
+export function ReopenQuestAction({
   client,
-  isButtons = false,
+  isQuiet = false,
   mission,
-  onOpen,
 }: {
   client: ServiceClient;
-  isButtons?: boolean;
+  /** An outline button, as in a list where every row has one. */
+  isQuiet?: boolean;
   mission: MissionSummary;
-  /** In a card: opens the quest itself, as the first of its links, when a press on the card only selects it. */
-  onOpen?: () => void;
 }) {
   const styles = useStyles();
   const ending = useEnding(client, mission);
-  const reopen = () => ending.run(() => client.request({ _tag: "ReopenMission", missionId: mission.id }));
-  const actions =
-    mission.state === "Archived"
-      ? [{ isPrimary: true, label: "Reopen", onPress: reopen }]
-      : [
-          ...(mission.state === "Fulfilled"
-            ? []
-            : [{ isPrimary: true, label: endingLabels.Fulfilled, onPress: () => ending.start("Fulfilled") }]),
-          {
-            isPrimary: mission.state === "Fulfilled",
-            label: endingLabels.Archived,
-            onPress: () => ending.start("Archived"),
-          },
-        ];
   return (
-    <View style={isButtons && { gap: 8 }}>
-      <View style={[styles.inlineRow, isButtons && { gap: 10 }]}>
-        {onOpen !== undefined && !isButtons && (
-          <Pressable accessibilityRole="button" onPress={onOpen}>
-            <Text style={[styles.link, { fontWeight: "700" }]}>Open</Text>
-          </Pressable>
-        )}
-        {actions.map(({ isPrimary, label, onPress }) =>
-          isButtons ? (
-            <Button isDisabled={ending.isBusy} isPrimary={isPrimary} key={label} label={label} onPress={onPress} />
-          ) : (
-            <Pressable disabled={ending.isBusy && label !== "Reopen"} key={label} onPress={onPress}>
-              <Text style={styles.link}>{label}</Text>
-            </Pressable>
-          ),
-        )}
-      </View>
-      <EndingConfirmation ending={ending} />
+    <View style={{ gap: 8 }}>
+      <Button
+        isDisabled={ending.isBusy}
+        isPrimary={!isQuiet}
+        label="Reopen"
+        onPress={() => ending.run(() => client.request({ _tag: "ReopenMission", missionId: mission.id }))}
+      />
       {ending.error !== null && <Text style={styles.error}>{ending.error}</Text>}
     </View>
   );

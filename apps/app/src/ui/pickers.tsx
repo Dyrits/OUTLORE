@@ -25,6 +25,7 @@ export function Choice<T extends string | null>({
   label,
   onChange,
   isStretched = false,
+  isSegmented = false,
 }: {
   accessibilityLabel?: string;
   options: ReadonlyArray<T>;
@@ -33,9 +34,11 @@ export function Choice<T extends string | null>({
   onChange: (option: T) => void;
   /** Whether a segmented control takes the whole width, its options sharing it. */
   isStretched?: boolean;
+  /** Whether the options stay a segmented control however many they are, as a page's filter does. */
+  isSegmented?: boolean;
 }) {
   const local = useLocalStyles();
-  if (options.length > segmentedLimit) {
+  if (options.length > segmentedLimit && !isSegmented) {
     return (
       <Menu
         accessibilityLabel={accessibilityLabel ?? "Choice"}
@@ -215,19 +218,28 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii })
     // placed above its button (a composer at the window's foot) was pushed out of the window.
     floating: { position: "absolute", top: "auto" },
     itemHovered: { backgroundColor: colors.controlHover },
-    segment: { alignItems: "center", borderRadius: radii.sm, flexShrink: 1, paddingHorizontal: 12, paddingVertical: 5 },
+    segment: {
+      alignItems: "center",
+      borderRadius: radii.sm,
+      flexShrink: 1,
+      minWidth: 0,
+      paddingHorizontal: 12,
+      paddingVertical: 5,
+    },
     // A track with the chosen option raised in it, as in the sidebar's switch.
     segmented: {
       alignSelf: "flex-start",
       backgroundColor: colors.controlActive,
       borderRadius: radii.md,
       flexDirection: "row",
+      flexShrink: 1,
       gap: 2,
+      maxWidth: "100%",
       padding: 2,
     },
     segmentedStretched: { alignSelf: "stretch" },
     segmentSelected: { backgroundColor: colors.surface, boxShadow: `0 0 0 1px ${colors.textMuted}` },
-    segmentStretched: { flexGrow: 1 },
+    segmentStretched: { flexGrow: 1, paddingHorizontal: 4 },
     segmentText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.md, fontWeight: "500" },
     segmentTextSelected: { color: colors.text, fontWeight: "600" },
     titleButton: { paddingHorizontal: 0, paddingVertical: 0 },
