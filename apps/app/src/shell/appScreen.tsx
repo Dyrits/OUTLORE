@@ -1,7 +1,6 @@
 import type { MissionId, ThreadId } from "@outlore/contracts";
 import { memo, type ReactNode, useCallback, useMemo, useRef } from "react";
 import { ChronicleJumpContext, type ChronicleTarget, ChronicleTargetContext } from "../conversation/chronicleTarget";
-import type { QuestTabMemory } from "../conversation/questTabMemory";
 import { PermissionsScreen } from "../editors/permissions";
 import type { ServiceClient } from "../foundation/client";
 import { CompanionDockActions, useHasSidebar } from "../foundation/shellContext";
@@ -13,7 +12,6 @@ import { UsageScreen } from "../usage";
 import { type ArchiveMemory, ArchiveScreen } from "./archivePage";
 import type { ChannelTabMemory } from "./channelPane";
 import { ChronicleActivity } from "./chronicleActivity";
-import { ColumnHost } from "./columns";
 import { HomeScreen } from "./homeScreen";
 import { InboxPage } from "./inboxPage";
 import type { InboxOpeners } from "./inboxRules";
@@ -24,6 +22,7 @@ import { usePhoneTabScreens } from "./phoneTabScreens";
 import { PhoneWorkshop } from "./phoneWorkshop";
 import type { Place } from "./placeCatalog";
 import type { OutpostListing } from "./questTree";
+import { Stage } from "./stage";
 import { useChronicleJump } from "./useChronicleJump";
 import { useHomeChannel } from "./useHomeChannel";
 import { wideLayersOf } from "./windowLayers";
@@ -107,20 +106,18 @@ function AppScreenContent({
 }) {
   // The tab the channel's pane showed: the panes remount for each quest, and the channel stays on its tab.
   const channelTab: ChannelTabMemory = useRef(null);
-  // Likewise the tab a quest's pane showed: the next quest opens on it, so Errands can be browsed quest by quest.
-  const questTab: QuestTabMemory = useRef(null);
   const archiveMemory: ArchiveMemory = useRef({ search: "", tab: "Archived" });
-  // A narrow window has no sidebar and shows a quest as one conversation at a time; a wide one shows the columns.
+  // A narrow window has no sidebar and shows a quest as one conversation at a time; a wide one shows the stage.
   const isWide = useHasSidebar();
   // The channel the wide window's Home stands on: the last Outpost this device showed, else the Borderlands (task 09).
   const homeChannel = useHomeChannel(client, isWide);
-  // The phone's Workshop and Lore come from its More tab; a wide window goes back to Home, which is the columns.
+  // The phone's Workshop and Lore come from its More tab; a wide window goes back to Home, which is the stage.
   const leave = () => navigation.goTo(isWide ? "Home" : "More");
   const home = <HomeScreen client={client} onOpen={navigation.openMission} />;
   const chronicle = (
     <ChronicleActivity
       client={client}
-      // A Chronicle row that opens a channel points at it, so it shows even when its Outpost was left with it folded.
+      // A Chronicle row that opens a channel points at it, so the channel shows even under an expanded panel.
       onOpenChannel={(outpost) => navigation.openChannel(outpost, true)}
       onOpenMission={(missionId, target) => {
         onTarget(missionId, target);
@@ -159,7 +156,7 @@ function AppScreenContent({
     ),
     Channel: home,
     Chronicle: isWide ? chronicle : inbox,
-    // The phone's first screen is its Inbox tab; the wide window's Home is the columns (task 09).
+    // The phone's first screen is its Inbox tab; the wide window's Home is the stage (task 09).
     Home: isWide ? chronicle : inbox,
     Inbox: inbox,
     Lore: <LoreScreen client={client} onBack={leave} threadId={null} title="All lore" />,
@@ -214,28 +211,25 @@ function AppScreenContent({
   }
   const layers = wideLayersOf(view);
   const cover = layers.cover === null ? null : layers.cover === "RitualForm" ? ritualForm : screens[layers.cover];
-  if (layers.columns === null) return cover;
-  // One host for the channel alone and for the channel beside a quest, so a quest opening or closing never remounts the
-  // channel's column.
+  if (layers.stage === null) return cover;
+  // One stage for the channel alone and for a quest, so a quest opening or closing never remounts the channel.
   return (
     <>
-      <ParkedLayer isShown={layers.columns.isShown}>
+      <ParkedLayer isShown={layers.stage.isShown}>
         <CompanionDockActions.Provider value={null}>
-          <ColumnHost
+          <Stage
             channelRequest={view.channelRequest}
             client={client}
             errandOpenCount={quest?.errandOpenCount ?? 0}
-            errandsRequest={quest?.errandsRequest ?? null}
-            isParked={!layers.columns.isShown}
+            isParked={!layers.stage.isShown}
             listedChannel={quest === null && channel === null ? homeChannel : listedChannel}
             missionId={quest?.openMission ?? null}
+            onOpenChannel={navigation.openChannel}
             onOpenErrand={navigation.openThread}
             onOpenMission={navigation.openMission}
             onOpenThread={navigation.selectThread}
             openCount={quest?.openCount ?? 0}
             openThread={quest?.openThread ?? null}
-            questsRequest={quest === null ? (channel?.questsRequest ?? null) : null}
-            questTabMemory={questTab}
             tabMemory={channelTab}
           />
         </CompanionDockActions.Provider>

@@ -4,9 +4,9 @@ import { Pressable, View } from "react-native";
 import { describe, expect, it } from "vitest";
 import { Conversation } from "../../src/conversation/conversation";
 import type { ServiceClient } from "../../src/foundation/client";
-import { calm, errandOne, errandTwo, noop, reads } from "../fixtures/columnHostFixtures";
 import { connectHeldHost } from "../fixtures/heldHost";
 import { buttonOf, mount } from "../fixtures/mountedScreen";
+import { calm, errandOne, errandTwo, noop, reads } from "../fixtures/stageFixtures";
 import { press, type StandInPage } from "../fixtures/standInPage";
 
 const runsDaily: MissionSummary["ritual"] = {

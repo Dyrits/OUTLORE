@@ -14,9 +14,12 @@ import { childErrandsOf } from "./errandRoster";
 import { PaneTabs, paneGutter } from "./paneTabs";
 import { useQuestPages } from "./questPages";
 import { questPanelOf } from "./questPanelOf";
-import { initialQuestTabOf, notifyTabChanged, type PaneTabName, type QuestTabMemory } from "./questTabMemory";
 import { NewReplyCard, ReplyLine } from "./replyLine";
 import { ThreadPane } from "./threadPane";
+import { RestoreErrand } from "./threadPanel";
+
+/** A tab of a thread's pane. */
+type PaneTabName = "Companions" | "Errand" | "Errands" | "Missives" | "Quest" | "Ritual";
 
 /**
  * One thread's conversation in a pane (CHG-0561): it reads its own thread, so panes side by side each stay current,
@@ -25,7 +28,7 @@ import { ThreadPane } from "./threadPane";
 export const PaneThread = memo(function PaneThread({
   chrome,
   client,
-  isErrandsTabShown = true,
+  hasTabs = true,
   leading,
   listRequest,
   missionId,
@@ -35,17 +38,16 @@ export const PaneThread = memo(function PaneThread({
   onOpenThread,
   onShowParent,
   onStartErrand,
-  tabMemory,
   threadId,
 }: {
-  /** The fold and close buttons of the pane's header. */
+  /** What stands at the end of the pane's header. */
   chrome: ReactNode;
   client: ServiceClient;
-  /** Whether the quest's Errands tab shows; a column that lists the errands itself leaves it out. */
-  isErrandsTabShown?: boolean;
-  /** Drawn at the head of the header's title, before it: the column's back arrow to its list. */
+  /** Whether the pane draws its own tabs; the stage's panel keeps to the conversation and shows details in its own tab. */
+  hasTabs?: boolean;
+  /** Drawn at the head of the header's title, before it: the panel's back arrow. */
   leading?: ReactNode;
-  /** Each new request from the sidebar or a notch opens the quest's Errands tab. */
+  /** Each new request from the sidebar opens the quest's Errands tab. */
   listRequest?: object | undefined;
   missionId: MissionId;
   onBack?: (() => void) | undefined;
@@ -54,33 +56,19 @@ export const PaneThread = memo(function PaneThread({
   onShowParent?: (() => void) | undefined;
   /** Starts an errand of the quest from the header's menu; none on the quest's own pane. */
   onNewErrand?: (() => void) | undefined;
-  /** Opens another thread of the quest: a reply line here opens its errand in the pane beside this one. */
+  /** Opens another thread of the quest: a reply line here opens its errand in this one's place. */
   onOpenThread: (threadId: ThreadId) => void;
   onStartErrand?: (() => void) | undefined;
-  /** Given to a quest's pane: the tab it opens on is the one the last quest showed, and it keeps the memory current. */
-  tabMemory?: QuestTabMemory | undefined;
   threadId: ThreadId;
 }) {
   const styles = useStyles();
   const { data, error } = useServiceQuery(client, { _tag: "ReadMission", missionId, threadId });
   // A query for a newly opened thread answers after the previous one; draw only what matches.
   const detail = data !== null && data.thread.id === threadId ? data : null;
-  const [tab, setTab] = useState<PaneTabName>(() => {
-    const openedOn = initialQuestTabOf({
-      hasListRequest: listRequest !== undefined,
-      remembered: tabMemory?.current ?? null,
-    });
-    // A column that leaves the Errands tab out cannot open on it.
-    return !isErrandsTabShown && openedOn === "Errands" ? "Missives" : openedOn;
-  });
+  const [tab, setTab] = useState<PaneTabName>(listRequest !== undefined && hasTabs ? "Errands" : "Missives");
   useEffect(() => {
-    if (tabMemory === undefined || tabMemory.current === tab) return;
-    tabMemory.current = tab;
-    notifyTabChanged();
-  }, [tab, tabMemory]);
-  useEffect(() => {
-    if (listRequest !== undefined && isErrandsTabShown) setTab("Errands");
-  }, [listRequest, isErrandsTabShown]);
+    if (listRequest !== undefined && hasTabs) setTab("Errands");
+  }, [listRequest, hasTabs]);
   const target = useContext(ChronicleTargetContext);
   useEffect(() => {
     if (target !== null && matchesThread(target, threadId, detail?.thread.parentId === null)) setTab("Missives");
@@ -147,19 +135,24 @@ export const PaneThread = memo(function PaneThread({
               onSelect={onOpenThread}
               {...(onShowParent === undefined ? {} : { onShowParent })}
               tabs={
-                <PaneTabs
-                  counts={{ Errands: childErrandsOf(detail.threads, threadId).length || undefined }}
-                  isTouch={onBack !== undefined}
-                  names={
-                    isQuest
-                      ? isErrandsTabShown
+                hasTabs ? (
+                  <PaneTabs
+                    counts={{ Errands: childErrandsOf(detail.threads, threadId).length || undefined }}
+                    isTouch={onBack !== undefined}
+                    names={
+                      isQuest
                         ? ["Missives", detailsName, "Errands", "Companions"]
-                        : ["Missives", detailsName, "Companions"]
-                      : ["Missives", "Errand", "Companions"]
-                  }
-                  onSelect={setTab}
-                  selected={isDetails ? detailsName : tab}
-                />
+                        : ["Missives", "Errand", "Companions"]
+                    }
+                    onSelect={setTab}
+                    selected={isDetails ? detailsName : tab}
+                  />
+                ) : tab === "Companions" ? (
+                  // The one view the composer opens over the conversation: its tabs are the way back.
+                  <PaneTabs names={["Missives", "Companions"]} onSelect={setTab} selected={tab} />
+                ) : (
+                  void 0
+                )
               }
             />
           )}
@@ -169,7 +162,7 @@ export const PaneThread = memo(function PaneThread({
   );
 });
 
-/** One errand of the list: its reply line, with the buttons that end it and what was refused. */
+/** One errand of the list: its reply line, with the buttons that end it, or restore it once archived, and what was refused. */
 export function ListedErrand({
   client,
   onOpen,
@@ -185,15 +178,19 @@ export function ListedErrand({
     <View>
       <ReplyLine
         actions={
-          <ErrandEndingButtons
-            act={run}
-            client={client}
-            isDisabled={isPending}
-            isEmpty={thread.isEmpty === true}
-            state={thread.state}
-            threadId={thread.id}
-            title={thread.title}
-          />
+          thread.isArchived === true ? (
+            <RestoreErrand client={client} threadId={thread.id} />
+          ) : (
+            <ErrandEndingButtons
+              act={run}
+              client={client}
+              isDisabled={isPending}
+              isEmpty={thread.isEmpty === true}
+              state={thread.state}
+              threadId={thread.id}
+              title={thread.title}
+            />
+          )
         }
         onOpen={onOpen}
         thread={thread}

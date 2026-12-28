@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type SidebarChoices, sidebarInputOf, sidebarStanceOf } from "../../src/shell/columns/sidebarStance";
+import { type SidebarChoices, sidebarInputOf, sidebarStanceOf } from "../../../src/shell/stage/sidebarStance";
 
 const rail = { isHidden: false, width: 400 };
 const hidden = { ...rail, isHidden: true };
@@ -31,21 +31,22 @@ describe("where the sidebar stands", () => {
     });
   });
 
-  it("floats below 1400 px whatever the owner chose", () => {
+  it("floats below 1100 px whatever the owner chose", () => {
     for (const choices of [docked, pinned, floating])
-      expect(sidebarStanceOf({ ...choices, windowWidth: 1399 })).toMatchObject({
+      expect(sidebarStanceOf({ ...choices, windowWidth: 1099 })).toMatchObject({
         frameSide: null,
         placement: "floating",
       });
   });
 
-  it("takes the owner's width, capped so the columns keep theirs, and the gap yields before a column does", () => {
-    expect(sidebarStanceOf({ ...docked, windowWidth: 1600 })).toMatchObject({ gap: 12, railWidth: 400 });
-    expect(sidebarStanceOf({ ...docked, windowWidth: 1400 })).toMatchObject({ gap: 4, railWidth: 240 });
+  it("takes the owner's width, capped so the panes keep theirs, and the gap yields before a pane does", () => {
+    expect(sidebarStanceOf({ ...docked, windowWidth: 1600 })).toMatchObject({ gap: 15, railWidth: 400 });
+    // A quarter of the window holds the rail; the two panes still have their room.
+    expect(sidebarStanceOf({ ...docked, windowWidth: 1100 })).toMatchObject({ gap: 15, railWidth: 275 });
   });
 
   it("floats at the owner's width held within a quarter of the window, with the gap the owner chose", () => {
-    expect(sidebarStanceOf({ ...docked, windowWidth: 1300 })).toMatchObject({ gap: 15, railWidth: 325 });
+    expect(sidebarStanceOf({ ...docked, windowWidth: 1000 })).toMatchObject({ gap: 15, railWidth: 250 });
     expect(sidebarStanceOf({ ...docked, rail: hidden, windowWidth: 1600 })).toMatchObject({ gap: 15, railWidth: 400 });
     expect(sidebarStanceOf({ ...floating, islandGap: 0, windowWidth: 1600 })).toMatchObject({ gap: 0, railWidth: 400 });
   });
@@ -55,23 +56,23 @@ describe("what Command and B does to the sidebar", () => {
   const hotkeyOf = (mode: SidebarChoices["mode"], windowWidth: number) =>
     sidebarStanceOf({ ...chosen, mode, windowWidth }).hotkey;
 
-  it("floats the sidebar below 1400 px, where it is tucked, whatever the mode", () => {
-    expect(hotkeyOf("docked", 1399)).toBe("toggle-floating");
-    expect(hotkeyOf("docked", 1170)).toBe("toggle-floating");
-    expect(hotkeyOf("overlay", 1300)).toBe("toggle-floating");
+  it("floats the sidebar below 1100 px, where it is tucked, whatever the mode", () => {
+    expect(hotkeyOf("docked", 1099)).toBe("toggle-floating");
+    expect(hotkeyOf("docked", 900)).toBe("toggle-floating");
+    expect(hotkeyOf("overlay", 1000)).toBe("toggle-floating");
   });
 
-  it("hides or shows the docked rail from 1400 px", () => {
-    expect(hotkeyOf("docked", 1400)).toBe("toggle-rail");
+  it("hides or shows the docked rail from 1100 px", () => {
+    expect(hotkeyOf("docked", 1100)).toBe("toggle-rail");
     expect(hotkeyOf("docked", 2000)).toBe("toggle-rail");
   });
 
-  it("pins or unpins the overlay from 1400 px, as the top bar's button does", () => {
-    expect(hotkeyOf("overlay", 1400)).toBe("toggle-pin");
+  it("pins or unpins the overlay from 1100 px, as the top bar's button does", () => {
+    expect(hotkeyOf("overlay", 1100)).toBe("toggle-pin");
   });
 });
 
-describe("what the column plan reads of the sidebar", () => {
+describe("what the stage reads of the sidebar", () => {
   const inFrame = (choices: Omit<SidebarChoices, "windowWidth">) =>
     sidebarInputOf({ ...choices, windowWidth: 1600 }).isSidebarShownDocked;
 

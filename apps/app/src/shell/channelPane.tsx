@@ -1,32 +1,17 @@
 import { type MissionId, type ThreadId, WorkspaceId } from "@outlore/contracts";
-import {
-  type ComponentProps,
-  createContext,
-  type MutableRefObject,
-  memo,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-import { Text } from "react-native";
+import { type MutableRefObject, memo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { ChroniclerConversation } from "../conversation/guildmaster";
 import { PaneTabs } from "../conversation/paneTabs";
-import { notifyTabChanged } from "../conversation/questTabMemory";
 import type { ServiceClient } from "../foundation/client";
 import { inOutpostOf } from "../foundation/outpostFilter";
 import { allMissions, listedMissions } from "../foundation/queries";
-import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
-import { LoreScreen } from "../lore/lore";
-import { OutpostPanel } from "../quests/outpostPanel";
 import { useChannelListing } from "../realms";
 import { ChannelHistory } from "./channelHistory";
 import { ChannelQuests } from "./channelQuests";
 import { ChannelRituals } from "./channelRituals";
 import type { ChannelTab } from "./channelTabs";
+import { OutpostSection } from "./outpostSection";
 
 export type { ChannelTab } from "./channelTabs";
 
@@ -40,7 +25,7 @@ export const channelTabNamesOf = ({ hasOutpost }: { hasOutpost: boolean }): Read
   "Companions",
 ];
 
-/** The tab a channel's pane starts on; only a narrow window's notch asks for the list (task 09). */
+/** The tab a channel's pane starts on; only a narrow window asks for the list (task 09). */
 export const initialChannelTabOf = ({
   hasListRequest,
   isTouch,
@@ -54,71 +39,24 @@ export const initialChannelTabOf = ({
 /** The tab a channel's pane last showed, kept by the screen so the pane opened beside the next quest starts there. */
 export type ChannelTabMemory = MutableRefObject<{ channelId: string | null; tab: ChannelTab } | null>;
 
-/** The quest open beside the channel: only its lists mark it, so the rest of the pane need not render when it changes. */
-const OpenMissionContext = createContext<MissionId | undefined>(void 0);
+export const ChannelPane = memo(function ChannelPane(props: ChannelPaneProps) {
+  return <ChannelBody {...props} key={props.channel.id ?? "borderlands"} />;
+});
 
-/** The channel's Quests or Rituals list, which marks the open one. */
-function OpenMissionList({
-  show,
-  ...props
-}: Omit<ComponentProps<typeof ChannelQuests>, "openMission"> & { show: "Quests" | "Rituals" }) {
-  const openMission = useContext(OpenMissionContext);
-  const List = show === "Rituals" ? ChannelRituals : ChannelQuests;
-  return <List {...props} openMission={openMission} />;
-}
-
-export const ChannelPane = memo(function ChannelPane({
-  channel,
-  chrome,
-  client,
-  listRequest,
-  onBack,
-  onOpenMission,
-  onOpenThread,
-  openMission,
-  tabMemory,
-}: {
+type ChannelPaneProps = {
   channel: { id: string | null; name: string };
   chrome?: ReactNode;
   client: ServiceClient;
-  /** A press on the Quests notch: each new object opens the Quests tab. */
+  /** Whether the pane draws its tabs; the stage keeps the channel to its conversation and lists the rest in its panel. */
+  hasTabs?: boolean;
+  /** A request to list the quests: each new object opens the Quests tab. */
   listRequest?: object | undefined;
   onBack?: (() => void) | undefined;
   onOpenMission: (id: MissionId) => void;
   /** Opens an errand of a quest, from the History tab. */
   onOpenThread: (missionId: MissionId, threadId: ThreadId) => void;
-  openMission?: MissionId | undefined;
   tabMemory?: ChannelTabMemory | undefined;
-}) {
-  return (
-    <OpenMissionContext.Provider value={openMission}>
-      <ChannelBody
-        channel={channel}
-        chrome={chrome}
-        client={client}
-        key={channel.id ?? "borderlands"}
-        listRequest={listRequest}
-        onBack={onBack}
-        onOpenMission={onOpenMission}
-        onOpenThread={onOpenThread}
-        tabMemory={tabMemory}
-      />
-    </OpenMissionContext.Provider>
-  );
-});
-
-export function QuestStartFailure({ failure }: { failure: string | null }) {
-  const local = useLocalStyles();
-  return failure === null ? null : (
-    <Text accessibilityRole="alert" style={local.failure}>
-      {failure}
-    </Text>
-  );
-}
-
-const useLocalStyles = makeThemedStyles((colors) => ({
-  failure: { bottom: 8, color: colors.dangerText, fontSize: fontSizes.xs, left: 12, position: "absolute" },
-}));
+};
 
 /**
  * A channel's pane (conversation panes): Missives is its conversation, Quests and Rituals list the outpost's work, and
@@ -129,21 +67,13 @@ const ChannelBody = memo(function ChannelBody({
   channel,
   chrome,
   client,
+  hasTabs = true,
   listRequest,
   onBack,
   onOpenMission,
   onOpenThread,
   tabMemory,
-}: {
-  channel: { id: string | null; name: string };
-  chrome?: ReactNode;
-  client: ServiceClient;
-  listRequest?: object | undefined;
-  onBack?: (() => void) | undefined;
-  onOpenMission: (id: MissionId) => void;
-  onOpenThread: (missionId: MissionId, threadId: ThreadId) => void;
-  tabMemory?: ChannelTabMemory | undefined;
-}) {
+}: ChannelPaneProps) {
   const isTouch = onBack !== undefined;
   // Opening a quest remounts the panes; the channel's pane starts on the tab it showed, if it is the same channel.
   const remembered = tabMemory?.current?.channelId === channel.id ? tabMemory.current.tab : null;
@@ -154,18 +84,15 @@ const ChannelBody = memo(function ChannelBody({
     if (tabMemory === undefined) return;
     if (tabMemory.current?.channelId === channel.id && tabMemory.current.tab === tab) return;
     tabMemory.current = { channelId: channel.id, tab };
-    notifyTabChanged();
   }, [tab, channel.id, tabMemory]);
   useEffect(() => {
-    // A request to list the quests, which only the narrow window's notch makes, opens the Quests tab.
+    // A request to list the quests, which only the narrow window makes, opens the Quests tab.
     if (listRequest !== undefined && isTouch) setTab("Quests");
   }, [listRequest, isTouch]);
   const id = channel.id === null ? null : WorkspaceId.make(channel.id);
   const { data } = useServiceQuery(client, allMissions);
   const outpost = data?.workspaces.find((each) => each.id === id) ?? null;
   const [isLoreOpen, setLoreOpen] = useState(false);
-  const openLore = useCallback(() => setLoreOpen(true), []);
-  const closeLore = useCallback(() => setLoreOpen(false), []);
   const outpostMissions = useMemo(
     () => (outpost === null ? [] : inOutpostOf(data?.missions ?? [], outpost.id, "Quest")),
     [data?.missions, outpost],
@@ -175,37 +102,25 @@ const ChannelBody = memo(function ChannelBody({
   const questCount = inOutpostOf(listing.data?.missions ?? [], id, "Quest").length;
   const channelProp = useMemo(() => ({ id, name: channel.name }), [id, channel.name]);
   const outpostPanel =
-    outpost === null ? undefined : isLoreOpen ? (
-      <LoreScreen
-        client={client}
-        onBack={closeLore}
-        threadId={null}
-        title={`Lore · ${outpost.name}`}
-        workspaceId={outpost.id}
-      />
+    outpost === null ? (
+      void 0
     ) : (
-      <OutpostPanel
+      <OutpostSection
         client={client}
-        key={outpost.id}
+        isLoreOpen={isLoreOpen}
         missions={outpostMissions}
-        onOpenLore={openLore}
-        onSelect={onOpenMission}
+        onLore={setLoreOpen}
+        onOpenMission={onOpenMission}
         outpost={outpost}
       />
     );
+  const List = tab === "Rituals" ? ChannelRituals : ChannelQuests;
   const revealConversation = useCallback(() => setTab("Missives"), []);
   return (
     <ChroniclerConversation
       alternateBody={
         tab === "Quests" || tab === "Rituals" ? (
-          <OpenMissionList
-            client={client}
-            isTouch={onBack !== undefined}
-            key={tab}
-            onOpen={onOpenMission}
-            outpostId={id}
-            show={tab}
-          />
+          <List client={client} isTouch={onBack !== undefined} key={tab} onOpen={onOpenMission} outpostId={id} />
         ) : tab === "History" ? (
           <ChannelHistory
             client={client}
@@ -216,7 +131,9 @@ const ChannelBody = memo(function ChannelBody({
           />
         ) : tab === "Outpost" ? (
           outpostPanel
-        ) : undefined
+        ) : (
+          void 0
+        )
       }
       channel={channelProp}
       chrome={chrome}
@@ -230,13 +147,20 @@ const ChannelBody = memo(function ChannelBody({
       onOpenThread={onOpenThread}
       onRevealTarget={revealConversation}
       tabs={
-        <PaneTabs
-          counts={{ Quests: questCount }}
-          isTouch={isTouch}
-          names={channelTabNamesOf({ hasOutpost: outpost !== null })}
-          onSelect={setTab}
-          selected={tab}
-        />
+        hasTabs ? (
+          <PaneTabs
+            counts={{ Quests: questCount }}
+            isTouch={isTouch}
+            names={channelTabNamesOf({ hasOutpost: outpost !== null })}
+            onSelect={setTab}
+            selected={tab}
+          />
+        ) : tab === "Companions" ? (
+          // The one view the composer opens over the conversation: its tabs are the way back.
+          <PaneTabs names={["Missives", "Companions"]} onSelect={setTab} selected={tab} />
+        ) : (
+          void 0
+        )
       }
       viewing={{ screen: "Channel" }}
     />

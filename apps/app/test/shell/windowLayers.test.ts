@@ -22,8 +22,8 @@ describe("the wide window's layers", () => {
     ["inbox", null, "Inbox"],
     ["inboxForm", null, "RitualForm"],
     ["workshopFromHome", null, "Settings"],
-  ])("draws the layers of %s", (name, columns, cover) => {
-    expect(wideLayersOf(viewAt(name))).toEqual({ columns, cover });
+  ])("draws the layers of %s", (name, stage, cover) => {
+    expect(wideLayersOf(viewAt(name))).toEqual({ cover, stage });
   });
 });
 
@@ -64,14 +64,14 @@ describe("where the wide window draws its conversations as panes", () => {
     ["lore", false],
     ["workshopFromHome", false],
   ])("%s: %s", (name, hasPanes) => {
-    // The columns draw their own islands, so a window that stands on them must not wrap them in one more island.
+    // The stage draw their own islands, so a window that stands on them must not wrap them in one more island.
     expect(hasConversationPanes(viewAt(name))).toBe(hasPanes);
   });
 
-  it("agrees with the layers: wherever the columns are shown, the conversations are panes", () => {
+  it("agrees with the layers: wherever the stage are shown, the conversations are panes", () => {
     for (const name of Object.keys(locations)) {
       const view = viewAt(name);
-      if (wideLayersOf(view).columns?.isShown === true) expect(hasConversationPanes(view), name).toBe(true);
+      if (wideLayersOf(view).stage?.isShown === true) expect(hasConversationPanes(view), name).toBe(true);
     }
   });
 });

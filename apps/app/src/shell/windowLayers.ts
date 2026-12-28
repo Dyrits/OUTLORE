@@ -16,8 +16,8 @@ export type Layer = { readonly isShown: boolean };
 /** What lies over the layers that stay mounted: a place's screen, the Ritual form, or nothing. */
 export type Cover = Place | "RitualForm" | null;
 
-/** The wide window: the columns, where a channel, a quest or Home stands on them, and what covers them. */
-export type WideLayers = { readonly columns: Layer | null; readonly cover: Cover };
+/** The wide window: the stage, where a channel, a quest or Home stands on them, and what covers them. */
+export type WideLayers = { readonly stage: Layer | null; readonly cover: Cover };
 
 /** The narrow window: the channel and the quest's conversation, the New errand starter, and what covers them. */
 export type NarrowLayers = {
@@ -28,20 +28,20 @@ export type NarrowLayers = {
 };
 
 /**
- * The wide window's layers. The Workshop and a place opened over a quest or channel park the columns, which wait as they
+ * The wide window's layers. The Workshop and a place opened over a quest or channel park the stage, which wait as they
  * were and come back (CHG-0563); the Ritual form covers the conversation area the same way (CHG-0643).
  */
 export const wideLayersOf = (view: LayeredView): WideLayers => {
   const hasForm = view.ritualForm !== null;
-  // The wide window's Home is the columns, on the last Outpost's channel, else the Borderlands (task 09). A window
+  // The wide window's Home is the stage, on the last Outpost's channel, else the Borderlands (task 09). A window
   // widened on one of the phone's lists shows Home, which holds what that list did.
   const isHome = view.place === "Home" || isPhoneListPlace(view.place);
-  const isOnColumns = view.quest !== null || view.channel !== null || isHome;
-  if (!isOnColumns) return { columns: null, cover: hasForm ? "RitualForm" : view.place };
+  const isOnStage = view.quest !== null || view.channel !== null || isHome;
+  if (!isOnStage) return { cover: hasForm ? "RitualForm" : view.place, stage: null };
   const isUnderPlace = view.place !== "Channel" && !isHome && view.openMission === null;
   return {
-    columns: { isShown: !isUnderPlace && !hasForm },
     cover: hasForm ? "RitualForm" : isUnderPlace ? view.place : null,
+    stage: { isShown: !isUnderPlace && !hasForm },
   };
 };
 

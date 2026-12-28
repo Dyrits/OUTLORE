@@ -3,8 +3,6 @@ import { Pressable, Text, View } from "react-native";
 import { useFrameRoles } from "../foundation/frameRoles";
 import type { PhoneHeader } from "../foundation/shellContext";
 import { UpdateNotice } from "../updates";
-import { useEqualWidthsButton } from "./columns/equalWidthsButton";
-import { PaneButton } from "./paneStrip";
 import { TopBarBackButton } from "./topBarBackButton";
 import { type TopBarSidebar, TopBarSidebarButton } from "./topBarSidebarButton";
 import { useTopBarStyles } from "./topBarStyles";
@@ -35,10 +33,8 @@ export function PanelIcon({ side = "left" }: { side?: "left" | "right" }) {
 }
 
 /**
- * The wide window's top bar: the host menu at its start and, at the end, the quest panel's icon, the Equal widths
- * button while the Islands columns show (realm-workspaces, task 07), and the sidebar's pin button. The errand panel has
- * no button here: its notches and an opened errand bring it back. It names no place: the rail and the screens say
- * where the owner is.
+ * The wide window's top bar: the host menu at its start and, at the end, the quest panel's icon and the sidebar's pin
+ * button (realm-workspaces, task 07). It names no place: the rail and the screens say where the owner is.
  */
 export const TopBar = memo(function TopBar({
   details,
@@ -53,8 +49,6 @@ export const TopBar = memo(function TopBar({
   const frame = useFrameRoles();
   // On the Islands canvas, the canvas's own color would hide the pressed state.
   const active = frame.topIconActive;
-  // The Equal widths button, published by the column host while its columns show (realm-workspaces, task 07).
-  const equalWidths = useEqualWidthsButton();
   const sidebarButton = sidebar !== undefined && (
     <TopBarSidebarButton
       activeStyle={active}
@@ -84,11 +78,6 @@ export const TopBar = memo(function TopBar({
         >
           <PanelIcon side="right" />
         </Pressable>
-      )}
-      {equalWidths !== null && (
-        <View style={noDragRegion}>
-          <PaneButton glyph="↔" label="Equal widths" onPress={equalWidths.onEqualize} />
-        </View>
       )}
       {sidebar?.side === "right" && sidebarButton}
     </View>
