@@ -1,6 +1,5 @@
 import { channelTextOf, contrastOf, luminanceOf, mixColors } from "./colorMix";
 import type { ColorScheme } from "./colorSchemeRules";
-import type { DerivedTheme } from "./deriveTokens";
 import type { Palette } from "./palettes";
 
 // The Islands layout: the sidebar, each conversation pane, and the quest panel float as rounded panels on a canvas. It
@@ -91,20 +90,17 @@ const glowStartOf = (tint: string, scheme: ColorScheme): string =>
 
 /**
  * The canvas's plain color, and the CSS background image that draws it with its glow spreading from the lower right.
- * The plain color is a layer of the image, so it needs no background color of its own beside it. A `shade` tints the
- * canvas's colors before they are drawn (the gap's, see `shadedCanvasOf`). The glow starts at the tint's peak share
- * and fades out, so over the plain canvas it composes to the same color an opaque glow drew.
+ * The plain color is a layer of the image, so it needs no background color of its own beside it. The glow starts at the
+ * tint's peak share and fades out, so over the plain canvas it composes to the same color an opaque glow drew.
  */
 export function canvasOf(
   canvas: IslandCanvas,
   tones: CanvasTones,
   scheme: ColorScheme,
-  shade: (color: string) => string = (color) => color,
 ): { base: string; color: string; background: string; glow: string | null } {
-  const plain = canvasColorOf(tones, scheme);
+  const color = canvasColorOf(tones, scheme);
   const tint = canvas === "warm" ? tones.glowWarm : tones.glowCool;
-  const color = shade(plain);
-  const start = canvas === "flat" ? color : glowStartOf(shade(tint), scheme);
+  const start = canvas === "flat" ? color : glowStartOf(tint, scheme);
   const glow = canvas === "flat" ? null : `radial-gradient(60% 50% at 70% 85%, ${start}, transparent 70%)`;
   const base = `linear-gradient(${color}, ${color})`;
   return {
@@ -141,70 +137,4 @@ export function islandShadowOf(lift: number, scheme: ColorScheme, ink: string): 
       return `0 ${y}px ${blur}px ${spread === 0 ? "" : `${spread}px `}rgb(${channels} / ${strength})`;
     })
     .join(", ");
-}
-
-/** The share of a normal distribution beyond `deviations` standard deviations (Abramowitz and Stegun, 7.1.26). */
-function tailOf(deviations: number): number {
-  const scaled = Math.abs(deviations) / Math.SQRT2;
-  const term = 1 / (1 + 0.3275911 * scaled);
-  const poly =
-    term * (0.254829592 + term * (-0.284496736 + term * (1.421413741 + term * (-1.453152027 + term * 1.061405429))));
-  const half = 0.5 * poly * Math.exp(-scaled * scaled);
-  return deviations >= 0 ? half : 1 - half;
-}
-
-/**
- * How much of the canvas the islands' shadows cover `distance` from the edge of each of `neighbours` islands, from 0 to
- * 1. A blurred edge is a normal curve with a deviation of half the blur, so each layer covers `alpha` times the share
- * of that curve beyond the point, seen from its spread; the layers and the islands lay over each other.
- */
-export function shadowCoverOf(distance: number, neighbours: number, lift: number, scheme: ColorScheme): number {
-  let clear = 1;
-  for (const { alpha, blur, spread } of shadowLayers) {
-    const covered = alpha * lift * shadowStrengths[scheme] * tailOf((distance - spread) / (blur / 2));
-    clear *= (1 - covered) ** neighbours;
-  }
-  return 1 - clear;
-}
-
-/**
- * A color as the canvas shows it in the gap between islands: under the shadows of the `neighbours` islands beside it,
- * which darken the gap's middle (`gap` / 2 from each edge) by a few steps. A notch drawn in the plain canvas color
- * looks lighter than the gap it stands in, so it takes this color.
- */
-export function shadedByIslandsOf(
-  color: string,
-  {
-    gap,
-    ink,
-    lift,
-    neighbours,
-    scheme,
-  }: { gap: number; ink: string; lift: number; neighbours: number; scheme: ColorScheme },
-): string {
-  return mixColors(color, shadowInkOf(scheme, ink), shadowCoverOf(gap / 2, neighbours, lift, scheme));
-}
-
-/**
- * A background drawn as the page behind the app draws its own: the same image, fixed to the window so it lines up
- * with it wherever the view stands.
- */
-export type GapBackground = {
-  readonly backgroundAttachment: "fixed";
-  readonly backgroundColor: string;
-  readonly backgroundImage: string;
-};
-
-/**
- * The page as it shows in the gap beside `neighbours` islands: the canvas shaded by their shadows.
- */
-export function gapBackgroundOf(
-  { canvas, gap, lift }: Pick<Islands, "canvas" | "gap" | "lift">,
-  theme: DerivedTheme,
-  neighbours: number,
-): GapBackground {
-  const { colors, scheme } = theme;
-  const shadow = { gap, ink: colors.text, lift, neighbours, scheme };
-  const shaded = canvasOf(canvas, colors, scheme, (plain) => shadedByIslandsOf(plain, shadow));
-  return { backgroundAttachment: "fixed", backgroundColor: shaded.color, backgroundImage: shaded.background };
 }

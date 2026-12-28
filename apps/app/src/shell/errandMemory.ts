@@ -1,9 +1,8 @@
 import { type MissionId, ThreadId } from "@outlore/contracts";
 import type { OutpostView } from "./outpostViews";
 
-// Which errand each quest of a place was left on (realm-workspaces, tasks 07 and 10). The wide window's columns and the
-// phone's single pane both follow these rules: a quest reopens on the errand its owner left open in it, and going back
-// to the quest itself forgets it.
+// Which errand each quest of a place was left on, in the phone's view (realm-workspaces, task 10): a quest reopens on the
+// errand its owner left open in it, and going back to the quest itself forgets it. The wide window keeps none.
 
 /** Each quest's open errand once this quest has `errandId` open, or, with null, once its owner went back to it. */
 export function errandsKeptOf(

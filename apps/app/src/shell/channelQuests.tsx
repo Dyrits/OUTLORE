@@ -29,12 +29,15 @@ import { useStartQuest } from "./useStartQuest";
  */
 export function ChannelQuests({
   client,
+  hasNewButton = true,
   isTouch = false,
   onOpen,
   openMission,
   outpostId,
 }: {
   client: ServiceClient;
+  /** False where New quest already stands beside the list, as after the panel's tabs. */
+  hasNewButton?: boolean;
   isTouch?: boolean;
   onOpen: (missionId: MissionId) => void;
   openMission?: MissionId | undefined;
@@ -63,7 +66,9 @@ export function ChannelQuests({
           style={local.search}
           value={search}
         />
-        <Button isDisabled={isStarting} label="New quest" mark={<PlusMark />} onPress={() => void start()} />
+        {hasNewButton && (
+          <Button isDisabled={isStarting} label="New quest" mark={<PlusMark />} onPress={() => void start()} />
+        )}
       </View>
       {failure !== null && (
         <Text accessibilityRole="alert" style={styles.error}>

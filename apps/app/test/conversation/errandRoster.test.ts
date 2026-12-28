@@ -6,6 +6,7 @@ import {
   childErrandsOf,
   errandPreviewOf,
   errandRowsOf,
+  errandsBeneathOf,
   listedErrandsOf,
   rankedFoldedOf,
 } from "../../src/conversation/errandRoster";
@@ -148,5 +149,27 @@ describe("the path to a thread", () => {
     const chain = [thread("top", null), thread("a", "top"), thread("a1", "a")];
     expect(ancestorIdsOf(chain, "a1" as never)).toEqual(["a", "top"]);
     expect(ancestorIdsOf(chain, "top" as never)).toEqual([]);
+  });
+});
+
+describe("the errands a quest's Details lists", () => {
+  const threads = [
+    thread("top", null),
+    thread("open", "top", 9),
+    thread("nested", "open", 3),
+    thread("gone", "top", 5, { isArchived: true }),
+    thread("gone nested", "nested", 1, { isArchived: true }),
+  ];
+
+  it("takes every errand beneath the thread, the archived ones apart", () => {
+    const { archived, open } = errandsBeneathOf(threads, "top" as never);
+    expect(idsOf(open)).toEqual(["open", "nested"]);
+    expect(idsOf(archived)).toEqual(["gone nested", "gone"]);
+  });
+
+  it("takes only those beneath an errand", () => {
+    const { archived, open } = errandsBeneathOf(threads, "open" as never);
+    expect(idsOf(open)).toEqual(["nested"]);
+    expect(idsOf(archived)).toEqual(["gone nested"]);
   });
 });

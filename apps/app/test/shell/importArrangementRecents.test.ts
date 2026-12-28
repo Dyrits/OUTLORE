@@ -19,15 +19,7 @@ import { createSplitPaneLayoutsText } from "../fixtures/splitPaneLayouts";
 
 const outpostPlace: Place = { hostKey: "local", outpostId: "outpost-1", realmId: "iskios" };
 
-const openView: OutpostView = {
-  channelTab: "missives",
-  errandByQuest: {},
-  foldedColumns: ["channel"],
-  isQuestPanelShown: true,
-  lastPanel: "quest",
-  questId: "quest-1",
-  questTab: null,
-};
+const openView: OutpostView = { errandByQuest: { "quest-1": "errand-2" } };
 
 type LocalStorageFake = {
   getItem: (key: string) => string | null;

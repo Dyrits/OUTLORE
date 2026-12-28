@@ -91,12 +91,10 @@ It finds the quest that already covers the request and offers to continue there,
 
 ### Conversation panes
 
-On the desktop and web, up to three columns stand side by side: an Outpost's channel, a quest panel that lists its quests by status or shows one, and an errand panel that does the same for the open quest's errands.
-Fold a column into a notch on the window's edge and bring it back from there, expand one over the others, or drag the edges between them; each Outpost opens as you left it on that device, its folds included. Below 1170 px two columns fit, and the third waits in a notch.
-The sidebar stays docked from 1400 px; below that it is tucked away and floats over the columns on request (Cmd+B, or Ctrl+B).
-Each pane has its own tabs: a quest has **Missives** (the conversation), **Quest** (its details), **Errands**, and **Companions**, and an errand has **Missives**, **Errand**, and **Companions**.
-A realm's channel has **Missives**, **Realm**, **Quests**, **Rituals**, **History**, and **Companions**; the Borderlands has the same without **Realm**.
-In the wide window the quest panel and the errand panel take the place of the channel's **Quests** tab and a quest's **Errands** tab.
+In a wide window, an Outpost's conversation stands in the middle with one panel on its right.
+The panel's **Quests** tab lists the Outpost's quests by status and opens a quest or an errand in place, with a back arrow. Its **Details** tab holds the open quest's errands and details, or the channel's Rituals, History and Outpost.
+Hide the panel, expand it over the conversation, or drag its edge.
+The sidebar is pinned on a device that never chose, and stays docked from 1100 px; below that it is tucked away and floats on request (Cmd+B, or Ctrl+B).
 On a phone, one pane shows at a time, with Back returning to the screen you came from.
 Four tabs stand at the foot of a phone, **Inbox**, **Outposts**, **Quests**, and **More**, and a channel's own tabs are an icon bar whose selected tab unfolds its name.
 

@@ -62,9 +62,6 @@ export const focusThreadComposerOnceDrawn = (threadId: string) => {
 };
 
 // How a comment focuses its message box: a host that can hide the box brings it into sight first.
-const ComposerRevealContext = createContext<(threadId: string) => void>(focusThreadComposer);
-export const ComposerRevealProvider = ComposerRevealContext.Provider;
-
 /** What a conversation offers for commenting on its messages, and the comments waiting to be sent. */
 export type CommentsApi = {
   readonly add: (comment: Omit<Comment, "id">) => void;
@@ -96,7 +93,6 @@ export function useThreadComments(threadId: string): CommentsApi {
   const [items, setItems] = useState<ReadonlyArray<Comment>>(() => readComments(storageOf(), threadId));
   // Several changes can land before a render; each builds on the latest list, not on the one its closure saw.
   const latest = useRef(items);
-  const focusComposer = useContext(ComposerRevealContext);
   useEffect(() => {
     const sync = (comments: ReadonlyArray<Comment>) => {
       latest.current = comments;
@@ -121,7 +117,7 @@ export function useThreadComments(threadId: string): CommentsApi {
   return {
     add: (comment) => {
       commit([...latest.current, { ...comment, id: newCommentId() }]);
-      focusComposer(threadId);
+      focusThreadComposer(threadId);
     },
     clear: () => commit([]),
     countOf: (messageId) => items.filter((comment) => comment.messageId === messageId).length,

@@ -75,15 +75,7 @@ const useViewsOf = (location: Location, dispatch: (event: NavigationEvent) => vo
 const outpostPlace: Place = { hostKey: "studio", outpostId: "outpost-one", realmId: "iskios" };
 const borderlandsPlace: Place = { hostKey: "studio", outpostId: null, realmId: "iskios" };
 
-const viewWithErrand = (errandByQuest: Record<string, string>): OutpostView => ({
-  channelTab: "missives",
-  errandByQuest,
-  foldedColumns: ["channel"],
-  isQuestPanelShown: true,
-  lastPanel: "quest",
-  questId: "quest-elsewhere",
-  questTab: null,
-});
+const viewWithErrand = (errandByQuest: Record<string, string>): OutpostView => ({ errandByQuest });
 
 // A mounted phone over the device's own store, whose `prepare` runs once the store is in place.
 const mountViews = async (prepare?: () => void) => {
@@ -181,17 +173,6 @@ describe("a quest opening on the errand its owner last opened in it", () => {
     await openQuest("quest-one", null);
     expect(mounted.viewOf().location.openThread).toBeNull();
     expect(savedViewOf(outpostPlace).errandByQuest).toEqual({});
-  });
-
-  it("leaves the rest of the Outpost's view as the wide window saved it", async () => {
-    const saved = viewWithErrand({});
-    const { openQuest, savedViewOf } = await mountViews(() => saveOutpostView(outpostPlace, saved));
-    await openQuest("quest-one", "errand-two");
-    const view = savedViewOf(outpostPlace);
-    expect(view.errandByQuest).toEqual({ "quest-one": "errand-two" });
-    expect(view.channelTab).toBe(saved.channelTab);
-    expect(view.foldedColumns).toEqual(saved.foldedColumns);
-    expect(view.questId).toBe(saved.questId);
   });
 });
 

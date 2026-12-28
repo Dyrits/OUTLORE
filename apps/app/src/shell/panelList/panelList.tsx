@@ -21,27 +21,16 @@ export type PanelListProps = {
   /** What the list says when it is given no row. */
   readonly emptyText: string;
   readonly header?: ReactNode;
-  /** Icon buttons drawn in the search row after the filter, such as the one that starts a quest. */
-  readonly actions?: ReactNode;
   /** Hears the shown statuses, at first and when they change, so that a caller can read Archived rows only when shown. */
   readonly onShownChange?: (statuses: ReadonlyArray<MissionState>) => void;
 };
 
 /**
  * Rows grouped by status under headings that count and fold, below a search field, a filter that shows or hides
- * statuses, and the icon buttons a caller adds after it; what is shown and folded is kept on this device for each list. The search field and each row carry the
- * ids a column gives the focus to by (realm-workspaces, task 63).
+ * statuses; what is shown and folded is kept on this device for each list. The search field and each row carry the ids
+ * that the focus finds them by (realm-workspaces, task 63).
  */
-export function PanelList({
-  actions,
-  emptyText,
-  header,
-  listName,
-  onOpen,
-  onShownChange,
-  rows,
-  selectedId,
-}: PanelListProps) {
+export function PanelList({ emptyText, header, listName, onOpen, onShownChange, rows, selectedId }: PanelListProps) {
   const { colors } = useTheme();
   const styles = usePanelListStyles();
   const choices = useStatusChoices(listName);
@@ -88,7 +77,6 @@ export function PanelList({
             <Path d="M4 6h16M7 12h10M10 18h4" strokeWidth={2} />
           </Svg>
         </Pressable>
-        {actions}
       </View>
       {isFilterOpen && (
         <View style={styles.filter}>
@@ -168,7 +156,7 @@ function Row({
   onOpen,
   row,
 }: {
-  /** The id the column gives the focus to by, when the row is the one just left open. */
+  /** The id the list gives the focus to by, when the row is the one just left open. */
   focusId: string;
   isSelected: boolean;
   now: number;

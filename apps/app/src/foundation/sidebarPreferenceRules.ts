@@ -14,5 +14,9 @@ export const sidebarModeOf = (stored: string | null): SidebarMode =>
 export const sidebarSideOf = (stored: string | null): SidebarSide =>
   sidebarSides.find((side) => side === stored) ?? "left";
 
-/** Whether the sidebar is pinned: only a stored "true" pins it, so nothing stored, or anything else, leaves it unpinned. */
-export const sidebarPinnedOf = (stored: string | null): boolean => stored === "true";
+/**
+ * Whether the sidebar is pinned. A device that never chose a pin or a mode has it in sight, since it picks what the window
+ * shows (CHG-1088); one where the owner chose the overlay keeps it.
+ */
+export const sidebarPinnedOf = (storedPin: string | null, storedMode: string | null): boolean =>
+  storedPin === null ? storedMode === null : storedPin === "true";

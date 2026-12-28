@@ -2,6 +2,7 @@ import { ThreadId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
 import {
   changesOf,
+  isPanelShownOnArrival,
   minPaneWidth,
   needingErrandCountOf,
   needsOwner,
@@ -45,22 +46,45 @@ describe("the panel's width", () => {
   });
 });
 
+describe("the panel as the stage appears", () => {
+  const seen = { errandOpenCount: 0, openCount: 1 };
+  const hidden = { isHidden: true, isQuestOpen: true, now: seen };
+
+  it("stays as the owner left it where the stage only comes back", () => {
+    expect(isPanelShownOnArrival({ ...hidden, before: seen })).toBe(false);
+    expect(isPanelShownOnArrival({ ...hidden, before: seen, isHidden: false })).toBe(true);
+  });
+
+  it("shows a quest or an errand opened since, or one open as the first stage appears", () => {
+    expect(isPanelShownOnArrival({ ...hidden, before: null })).toBe(true);
+    expect(isPanelShownOnArrival({ ...hidden, before: seen, now: { ...seen, openCount: 2 } })).toBe(true);
+    expect(isPanelShownOnArrival({ ...hidden, before: seen, now: { ...seen, errandOpenCount: 1 } })).toBe(true);
+    expect(isPanelShownOnArrival({ ...hidden, before: null, isQuestOpen: false })).toBe(false);
+  });
+});
+
 describe("the frame around the stage", () => {
   const chosen = { islandGap: 12, isSidebarShownDocked: true, sidebarWidth: 288 };
 
   it("docks a shown sidebar from 1100 px and leaves the two panes their least width", () => {
     const frame = stageFrameOf({ ...chosen, windowWidth: 1100 });
     expect(frame.isDocked).toBe(true);
-    expect(stageRoomOf(frame, 1100)).toBeGreaterThanOrEqual(2 * minPaneWidth);
+    expect(stageRoomOf(frame, 1100, chosen.islandGap)).toBeGreaterThanOrEqual(2 * minPaneWidth);
     expect(stageFrameOf({ ...chosen, windowWidth: 1099 })).toMatchObject({ isDocked: false, sidebarWidth: 0 });
     expect(stageFrameOf({ ...chosen, isSidebarShownDocked: false, windowWidth: 1600 }).isDocked).toBe(false);
   });
 
   it("narrows a wide sidebar, and then the gap, before a pane", () => {
     const frame = stageFrameOf({ ...chosen, sidebarWidth: 600, windowWidth: 1100 });
-    expect(frame.sidebarWidth).toBe(1100 - 2 * minPaneWidth - 16);
+    expect(frame.sidebarWidth).toBe(1100 - 2 * minPaneWidth - 3 * chosen.islandGap - 4);
     expect(frame.gap).toBe(4);
     expect(stageFrameOf({ ...chosen, islandGap: 0, windowWidth: 1600 }).gap).toBe(0);
+  });
+
+  it("counts the window's own gaps at the chosen width, so the widest gap still leaves both panes their room", () => {
+    const frame = stageFrameOf({ ...chosen, islandGap: 20, windowWidth: 1100 });
+    expect(frame.sidebarWidth + 3 * 20 + frame.gap + 2 * minPaneWidth).toBeLessThanOrEqual(1100);
+    expect(stageRoomOf(frame, 1100, 20)).toBeGreaterThanOrEqual(2 * minPaneWidth);
   });
 });
 

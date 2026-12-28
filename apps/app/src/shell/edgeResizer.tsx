@@ -11,6 +11,7 @@ import { clampPaneWidth } from "./railStorage";
  * a pane at the window's right ("start", dragging left widens it).
  */
 export function EdgeResizer({
+  clamp,
   label,
   leastWidth,
   onChange,
@@ -19,6 +20,8 @@ export function EdgeResizer({
   width,
   windowWidth,
 }: {
+  /** Holds the dragged width; a pane without its own bounds is held within a quarter of the window. */
+  clamp?: ((width: number) => number) | undefined;
   label: string;
   leastWidth: number;
   onChange: (width: number) => void;
@@ -33,6 +36,8 @@ export function EdgeResizer({
   latest.current = width;
   const windowNow = useRef(windowWidth);
   windowNow.current = windowWidth;
+  const clampNow = useRef(clamp);
+  clampNow.current = clamp;
   const responder = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: () => true,
@@ -41,10 +46,10 @@ export function EdgeResizer({
         // No text is picked up by the pointer while the pane is dragged.
         if (typeof document !== "undefined") document.body.style.userSelect = "none";
       },
-      onPanResponderMove: (_, gesture) =>
-        onChange(
-          clampPaneWidth(start.current + (side === "end" ? gesture.dx : -gesture.dx), windowNow.current, leastWidth),
-        ),
+      onPanResponderMove: (_, gesture) => {
+        const dragged = start.current + (side === "end" ? gesture.dx : -gesture.dx);
+        onChange(clampNow.current?.(dragged) ?? clampPaneWidth(dragged, windowNow.current, leastWidth));
+      },
       onPanResponderRelease: () => {
         if (typeof document !== "undefined") document.body.style.userSelect = "";
         onRelease(latest.current);

@@ -39,9 +39,9 @@ describe("rendering a pane's tabs", () => {
     for (const [index, name] of names.entries()) expect(tabs[index]).toContain(`aria-label="${name}"`);
   });
 
-  it("draws an icon in each phone tab and none beside the desktop's names", () => {
+  it("draws an icon in each tab, on a phone and off it", () => {
     expect(draw(true).match(/<svg/g)).toHaveLength(3);
-    expect(draw(false)).not.toContain("<svg");
+    expect(draw(false).match(/<svg/g)).toHaveLength(3);
   });
 
   it("unfolds only the chosen phone tab's name", () => {

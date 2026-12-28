@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { clampRailWidth, readHidden, readRailWidth, rememberHidden, rememberRailWidth } from "./railStorage";
 
-// What the docked rail is now, held in one place for the window's frame and the column host (realm-workspaces, review
+// What the docked rail is now, held in one place for the window's frame and the stage (realm-workspaces, review
 // fix B): the host sits under the shell's children element, which React bails out on, so neither can hand the other
-// the rail's hidden state or width through props. Both subscribe here, so one answer plans the sidebar and the columns.
+// the rail's hidden state or width through props. Both subscribe here, so one answer sizes the sidebar and the stage.
 
 /** The docked rail as the owner left it: whether it is hidden, and the width remembered for it, before any clamping. */
 export type RailState = {

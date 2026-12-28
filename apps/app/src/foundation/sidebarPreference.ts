@@ -33,7 +33,7 @@ const keep = (key: string, text: string) => {
 type Preference = { readonly isPinned: boolean; readonly mode: SidebarMode; readonly side: SidebarSide };
 
 let current: Preference = {
-  isPinned: sidebarPinnedOf(readStored(pinnedKey)),
+  isPinned: sidebarPinnedOf(readStored(pinnedKey), readStored(modeKey)),
   mode: sidebarModeOf(readStored(modeKey)),
   side: sidebarSideOf(readStored(sideKey)),
 };
@@ -54,6 +54,8 @@ const change = (next: Preference) => {
 /** Keeps the sidebar's mode and shows it at once, with no reload. */
 export const chooseSidebarMode = (mode: SidebarMode) => {
   keep(modeKey, mode);
+  // With no pin kept, a kept mode reads as a floating sidebar: the pin the window shows is kept with it.
+  keep(pinnedKey, String(current.isPinned));
   change({ ...current, mode });
 };
 

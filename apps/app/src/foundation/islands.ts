@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
-import { canvasOf, type GapBackground, gapBackgroundOf, type Islands, islandShadowOf, islandsOf } from "./islandsRules";
+import { canvasOf, type Islands, islandShadowOf, islandsOf } from "./islandsRules";
 import { useTheme } from "./theme";
 
 // The owner's layout and Islands settings, kept in the browser's storage and shown at once with no reload: the Workshop's
@@ -57,11 +57,6 @@ export type IslandFrame = {
   readonly glow: string | null;
   /** The style of one island: its panel color, hairline, corners, and shadow. */
   readonly island: IslandStyle;
-  /**
-   * What the canvas looks like in the gap between islands, shadows and glow included, as the background of a notch
-   * with `neighbours` islands beside it (two where it straddles the gap, one on a pane's outer edge).
-   */
-  readonly gapOf: (neighbours: number) => GapBackground;
 };
 
 type IslandStyle = {
@@ -92,13 +87,11 @@ export function useIslandFrame(): IslandFrame | null {
     boxShadow: islandShadowOf(islands.lift, scheme, colors.text),
     overflow: "hidden",
   };
-  const gapOf = (neighbours: number): GapBackground => gapBackgroundOf(islands, theme, neighbours);
   return {
     background,
     base,
     canvas: color,
     gap: islands.gap,
-    gapOf,
     glow,
     island,
   };

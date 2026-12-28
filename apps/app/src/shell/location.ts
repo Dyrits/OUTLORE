@@ -22,8 +22,7 @@ export const keptOriginOf = (origin: QuestOrigin | null): QuestOrigin | undefine
 
 /**
  * What the window asked of the channel's place (realm-workspaces, task 07): a fresh one each time the owner presses an
- * Outpost, which opens it as it was left, or each time something points at the channel, which shows the channel even
- * when its Outpost was left with it folded.
+ * Outpost, or each time something points at the channel. Either gives an expanded panel's room back to the channel.
  */
 export type ChannelRequest = { readonly isPointingAtChannel: boolean };
 
@@ -43,8 +42,8 @@ export type Location = {
   /** Incremented each time the owner opens a quest the window did not have open. */
   openCount: number;
   /**
-   * Incremented each time an errand is named, also the one already open, so the wide window brings its closed errand
-   * panel back for it (task 07's memory reads it; the narrow window and the phone do not).
+   * Incremented each time an errand is named, also the one already open, so the wide window shows its hidden panel
+   * again for it (the narrow window and the phone do not read it).
    */
   errandOpenCount: number;
   questReturn: QuestOrigin | null;

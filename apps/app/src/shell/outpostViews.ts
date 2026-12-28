@@ -2,14 +2,11 @@ import { Option, Schema } from "effect";
 import { type DeviceStorage, deviceStorage, readDeviceItem } from "../foundation/deviceStorage";
 import { parsedJsonOf } from "../foundation/storedJson";
 
-// What each Outpost, and each Realm's Borderlands, had open on this device, and the quests each host opened lately.
-// Pressing an Outpost restores it as it was left, also after a restart (specification: Outposts come back as left).
+// The errand each quest of an Outpost, or of a Realm's Borderlands, was left on in the phone's view, and the quests each
+// host opened lately, both kept on this device.
 
 /** Storage key of the saved views and recently opened quests: one JSON value for the whole device. */
 export const outpostViewsStorageKey = "outlore:outpost-views-1";
-
-/** Storage key of whether the errand panel is open: `"1"` or `"0"`, one choice for the whole device. */
-export const errandPanelStorageKey = "outlore:errand-panel-1";
 
 /** How many recently opened quests a host keeps; the oldest drops out first. */
 export const maxRecentQuestsPerHost = 200;
@@ -17,27 +14,13 @@ export const maxRecentQuestsPerHost = 200;
 /** Where a view belongs: an Outpost of a Realm on a host, or the Borderlands of that Realm (`outpostId` null). */
 export type Place = { readonly hostKey: string; readonly realmId: string; readonly outpostId: string | null };
 
-/** What one Outpost, or the Borderlands, has open: its quest, its panels and tabs, and each quest's open errand. */
+/** What one Outpost, or the Borderlands, keeps: each of its quests' open errand. */
 export type OutpostView = {
-  readonly questId: string | null;
-  readonly isQuestPanelShown: boolean;
-  readonly foldedColumns: ReadonlyArray<"channel" | "quest">;
-  readonly lastPanel: "quest" | "errand";
   readonly errandByQuest: Readonly<Record<string, string>>;
-  readonly channelTab: string | null;
-  readonly questTab: string | null;
 };
 
-/** The view of a place nothing was saved for: no quest open, the quest panel shown, and nothing folded. */
-export const defaultOutpostView: OutpostView = {
-  channelTab: null,
-  errandByQuest: {},
-  foldedColumns: [],
-  isQuestPanelShown: true,
-  lastPanel: "quest",
-  questId: null,
-  questTab: null,
-};
+/** The view of a place nothing was saved for: every quest opens on itself. */
+export const defaultOutpostView: OutpostView = { errandByQuest: {} };
 
 // The device's own store, which ignores refused writes. Reads are not wrapped in the store's catch-all: a refused read
 // must be told apart from an empty store, or the next save would replace every view saved so far.
@@ -57,24 +40,14 @@ export const createMemoryViewStorage = (): DeviceStorage => {
   };
 };
 
-const ColumnName = Schema.Literals(["channel", "quest"]);
-const PanelName = Schema.Literals(["quest", "errand"]);
-
 const StoredPlace = Schema.Struct({
   hostKey: Schema.String,
   outpostId: Schema.NullOr(Schema.String),
   realmId: Schema.String,
 });
 
-const StoredView = Schema.Struct({
-  channelTab: Schema.NullOr(Schema.String),
-  errandByQuest: Schema.Record(Schema.String, Schema.String),
-  foldedColumns: Schema.Array(ColumnName),
-  isQuestPanelShown: Schema.Boolean,
-  lastPanel: PanelName,
-  questId: Schema.NullOr(Schema.String),
-  questTab: Schema.NullOr(Schema.String),
-});
+// A view saved by an earlier version also says what its columns had open, which decoding leaves out.
+const StoredView = Schema.Struct({ errandByQuest: Schema.Record(Schema.String, Schema.String) });
 
 const StoredViewEntry = Schema.Struct({ place: StoredPlace, view: StoredView });
 const StoredRecentEntry = Schema.Struct({ hostKey: Schema.String, questIds: Schema.Array(Schema.String) });
@@ -202,20 +175,3 @@ export const listRecentQuestIds = (
   hostKey: string,
   storage: DeviceStorage = deviceViewStorage,
 ): ReadonlyArray<string> => listRecentQuestIdsOf(readState(storage), hostKey);
-
-const readText = (storage: DeviceStorage, key: string): string | null => {
-  try {
-    return storage.getItem(key);
-  } catch {
-    return null;
-  }
-};
-
-/** Whether the errand panel is open on this device; closed when nothing was saved or the store cannot be read. */
-export const readErrandPanelOpen = (storage: DeviceStorage = deviceViewStorage): boolean =>
-  readText(storage, errandPanelStorageKey) === "1";
-
-/** Saves whether the errand panel is open, for every Outpost and quest on this device. */
-export const rememberErrandPanelOpen = (isOpen: boolean, storage: DeviceStorage = deviceViewStorage): void => {
-  storage.setItem(errandPanelStorageKey, isOpen ? "1" : "0");
-};

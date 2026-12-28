@@ -15,10 +15,8 @@ export type FrameRoles = {
   readonly base: string | null;
   /** The body below the top bar: the room the islands stand in. */
   readonly body: ViewStyle;
-  /** A column's surface: an island, or a bordered flat pane. */
-  readonly columnSurface: ViewStyle;
-  /** Where the Equal widths control lives: the top bar floats on the canvas, while a flat frame draws it above the columns. */
-  readonly equalWidthsAt: "column" | "topBar";
+  /** A pane's surface on the stage: an island, or a bordered flat pane. */
+  readonly paneSurface: ViewStyle;
   /** The row that holds the sidebar and the content. */
   readonly frame: ViewStyle;
   /** The gap between the islands, which is none in the flat layout. */
@@ -27,10 +25,6 @@ export type FrameRoles = {
   readonly glow: string | null;
   /** The style of one island; nothing in the flat layout. */
   readonly island: ViewStyle;
-  /** The background of a notch with `neighbours` panels beside it. */
-  readonly notchFill: (neighbours: number) => ViewStyle;
-  /** What a pressed notch looks like. */
-  readonly notchPressed: ViewStyle;
   /** The sidebar overlay's panel, open or away, standing on the window's `side`. */
   readonly overlayOf: (input: { readonly isOpen: boolean; readonly side: SidebarSide }) => ViewStyle;
   /** The content's panel: the island it is, nothing where the panes are the islands, or a divider in the flat frame. */
@@ -50,16 +44,13 @@ const none: ViewStyle = {};
 const flatRolesOf = (colors: Palette): FrameRoles => ({
   base: null,
   body: none,
-  columnSurface: { backgroundColor: colors.page, borderColor: colors.edge, borderWidth: 1, overflow: "hidden" },
-  equalWidthsAt: "column",
   frame: none,
   gap: 0,
   glow: null,
   island: none,
-  notchFill: () => ({ backgroundColor: colors.sidebar }),
-  notchPressed: { backgroundColor: colors.controlActive },
   overlayOf: ({ isOpen }) => (isOpen ? { boxShadow: "0 0 24px rgba(0, 0, 0, 0.28)" } : none),
   panelOf: ({ hasLeftRail }) => (hasLeftRail ? { borderColor: colors.edge, borderLeftWidth: 1 } : none),
+  paneSurface: { backgroundColor: colors.page, borderColor: colors.edge, borderWidth: 1, overflow: "hidden" },
   questColumn: none,
   topBar: none,
   topIconActive: { backgroundColor: colors.ground },
@@ -71,14 +62,10 @@ const islandRolesOf = (frame: IslandFrame, colors: Palette): FrameRoles => {
   return {
     base: frame.base,
     body: { gap, paddingBottom: gap, paddingHorizontal: gap },
-    columnSurface: island,
-    equalWidthsAt: "topBar",
     frame: { backgroundColor: "transparent", gap, overflow: "visible" },
     gap,
     glow: frame.glow,
     island,
-    notchFill: frame.gapOf,
-    notchPressed: { opacity: 0.7 },
     overlayOf: ({ side }) => ({
       backgroundColor: "transparent",
       borderLeftWidth: 0,
@@ -88,6 +75,7 @@ const islandRolesOf = (frame: IslandFrame, colors: Palette): FrameRoles => {
     }),
     // The panes are the islands, so the panel is nothing and the shadows are not cut.
     panelOf: ({ isPaneRow }) => (isPaneRow ? { backgroundColor: "transparent", overflow: "visible" } : island),
+    paneSurface: island,
     questColumn: { borderLeftWidth: 0 },
     topBar: { backgroundColor: "transparent", borderBottomWidth: 0 },
     topIconActive: { backgroundColor: colors.controlActive },
