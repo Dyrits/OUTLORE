@@ -1,5 +1,13 @@
 # Work in progress
 
+## The owner asked to release 0.4.4-Experimental · 2026-12-28 · Built and tested; not seen on a real harness
+
+CHG-1089: the tag publishes the release, and its GitHub release page says whether it did. The entry below is merged, by pull requests 104 and 105; the branches it names are history.
+For the owner:
+
+1. Update the Mac Mini first or with the others: a host answers only apps of its own release.
+2. Use the new main layout on a real harness, and say what is hard to find.
+
 ## The channel and one side panel (0.4.4-Experimental) · 2026-12-28 · Built and tested; seen on the fake harness
 
 CHG-1088, on `iterate/drop-columns` then `iterate/side-panel`: a wide window shows the Outpost's channel and one panel with Quests and Details, in place of the three columns. See the [proof](verification/2026-12-28-side-panel.md).
