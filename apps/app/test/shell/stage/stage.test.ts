@@ -2,6 +2,7 @@ import { MissionId, ThreadId } from "@outlore/contracts";
 import { act, createElement, Fragment } from "react";
 import { Dimensions } from "react-native";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { lastOutpostStorageKey } from "../../../src/shell/lastOutpost";
 import type { StageProps } from "../../../src/shell/stage";
 import { type StageKind, stageFrameIdOf } from "../../../src/shell/stage/stageSlot";
 import { flush } from "../../fixtures/fakeRealmHost";
@@ -177,6 +178,25 @@ describe("the stage", () => {
     await stage.leave();
     await stage.draw({ missionId: busy.id, openCount: 2 });
     expect(stage.shown()).toContain("panel");
+  });
+
+  it("remembers the Outpost it stands on, for the wide window's Home to open on", async () => {
+    const stored = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => stored.set(key, value),
+    });
+    cleanups.push(() => vi.unstubAllGlobals());
+    const stage = await mountStage();
+    await stage.draw();
+    expect(stored.get(lastOutpostStorageKey)).toContain('"outpostId":"outpost-a"');
+  });
+
+  it("stands on the open quest's Outpost when the window lists no channel", async () => {
+    const stage = await mountStage();
+    await stage.draw({ listedChannel: undefined, missionId: calm.id, openCount: 1 });
+    expect(stage.paneOf("channel")?.textContent).toContain("Outpost A");
+    expect(stage.paneOf("channel")?.textContent).not.toContain("Borderlands");
   });
 
   it("keeps a way back to the list, and a retry, where the quest's conversation cannot be read", async () => {
