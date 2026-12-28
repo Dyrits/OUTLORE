@@ -4,8 +4,8 @@ import { isPhoneListPlace } from "./placeCatalog";
 
 /**
  * Whether the current destination owns the conversation area of the wide window: a channel, an open quest, and Home,
- * which is the columns on the last Outpost's channel (task 09), as is one of the phone's lists in a window that was
- * widened on it. The columns draw an island each, so the frame must not wrap them in one more: that would show its panel
+ * which is the stage on the last Outpost's channel (task 09), as is one of the phone's lists in a window that was
+ * widened on it. The stage's panes draw an island each, so the frame must not wrap them in one more: that would show its panel
  * color, hairline and shadow in the gaps between them.
  */
 export const hasConversationPanes = ({ openMission, place }: Pick<Location, "openMission" | "place">): boolean =>

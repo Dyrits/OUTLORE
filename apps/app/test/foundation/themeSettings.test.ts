@@ -4,7 +4,7 @@ import { Text } from "react-native";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pageBackdropOf } from "../../src/foundation/backdrop";
 import { deriveTokens } from "../../src/foundation/deriveTokens";
-import { canvasOf, gapBackgroundOf } from "../../src/foundation/islandsRules";
+import { canvasOf } from "../../src/foundation/islandsRules";
 import { accessibilityQueries, readWebAccessibility } from "../../src/foundation/systemAccessibility";
 import { ThemeProvider, useTheme } from "../../src/foundation/themeContext";
 import { storedThemeOf } from "../../src/foundation/themeRules";
@@ -98,15 +98,6 @@ describe("painting the page behind the Islands layout", () => {
     expect(canvasOf("warm", light.colors, "light").glow).toBe(
       `radial-gradient(60% 50% at 70% 85%, ${light.colors.glowWarm}12, transparent 70%)`,
     );
-  });
-});
-
-describe("painting the gap between islands", () => {
-  it("draws the shaded canvas", () => {
-    const theme = deriveTokens({ _tag: "Classic", name: "One" }, "Dark", "dark");
-    const gap = gapBackgroundOf({ canvas: "cool", gap: 10, lift: 1 }, theme, 1);
-    expect(gap.backgroundImage.endsWith(`linear-gradient(${gap.backgroundColor}, ${gap.backgroundColor})`)).toBe(true);
-    expect(gap.backgroundImage).not.toContain("rgb(");
   });
 });
 

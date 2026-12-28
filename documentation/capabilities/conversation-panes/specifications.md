@@ -3,6 +3,8 @@
 From 0.3.0-Experimental, the [realm-workspaces specifications](../realm-workspaces/specifications.md) replace the fixed chain of at most three panes by splits of up to 4 columns and 2 rows, and the sidebar's quest tree by pinned Arrangements and an Outposts line.
 The splits are built on the desktop and wide web (CHG-0892): where this document speaks of a chain of at most three panes, of one errand pane at a time, or of widths shared by all quests, the Arrangements and Splits rules of the realm-workspaces specifications as of the tag 0.3.0-Experimental hold instead in that release.
 
+Revised 2026-12-28 (CHG-1088): from 0.4.4-Experimental a wide window shows the channel and one side panel, as [realm-workspaces](../realm-workspaces/specifications.md#the-side-panel) says, and its rules on columns, splits and notches describe earlier releases; the sidebar is pinned on a device that never chose, and docks from 1100 px.
+
 Revised 2026-12-03 (CHG-0933, not yet built): those splits are removed and this document's chain of at most three panes applies again, as the [realm-workspaces specifications](../realm-workspaces/specifications.md#panes-and-pins) say. Where they differ, those specifications win: a message in a quest has no Reply, errands are read-only on desktop and web, and no composer or button starts an errand there (CHG-0937 to CHG-0947), so the rules below that open an errand by hand describe 0.3.0-Experimental.
 
 ## Problem and outcome

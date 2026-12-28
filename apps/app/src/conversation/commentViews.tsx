@@ -134,6 +134,23 @@ function TrayRow({ comment }: { comment: Comment }) {
   );
 }
 
+/** Under a read-only errand: that comments on it wait in the quest's message box, with the way there. */
+export function WaitingComments({ onShow }: { readonly onShow: () => void }) {
+  const shared = useStyles();
+  const count = useComments()?.items.length ?? 0;
+  if (count === 0) return null;
+  return (
+    <View style={shared.inlineRow}>
+      <Text style={shared.muted}>
+        {count === 1 ? "1 comment waits" : `${count} comments wait`} in the quest's message box.
+      </Text>
+      <Pressable accessibilityRole="button" onPress={onShow}>
+        <Text style={shared.link}>Go to the quest</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /** The comments waiting above the message box; empty when there are none. */
 export function CommentTray() {
   const styles = useLocalStyles();

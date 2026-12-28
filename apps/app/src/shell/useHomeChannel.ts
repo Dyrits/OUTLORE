@@ -6,7 +6,7 @@ import { useRealms } from "../realms";
 import { homeChannelOf, lastOutpostRevisionOf, readLastOutpost, subscribeLastOutpost } from "./lastOutpost";
 
 /**
- * The channel the wide window's Home stands on (realm-workspaces, task 09): the last Outpost the columns showed on
+ * The channel the wide window's Home stands on (realm-workspaces, task 09): the last Outpost the stage showed on
  * this device, while the listing still knows it, else the Borderlands. Nothing is read while the window is narrow.
  */
 export function useHomeChannel(client: ServiceClient, isEnabled: boolean): { id: string | null; name: string } {

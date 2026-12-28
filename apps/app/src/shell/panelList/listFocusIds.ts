@@ -1,5 +1,4 @@
-// The ids of a panel list's search field and rows (realm-workspaces, task 63): the list draws them, and the column
-// that holds the list gives the focus to them by these names.
+// The ids of a panel list's search field and rows (realm-workspaces, task 63), by which the focus finds them.
 
 import type { PanelListName } from "./statusChoices";
 

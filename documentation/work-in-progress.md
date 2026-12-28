@@ -1,5 +1,14 @@
 # Work in progress
 
+## The channel and one side panel (0.4.4-Experimental) · 2026-12-28 · Built and tested; seen on the fake harness
+
+CHG-1088, on `iterate/drop-columns` then `iterate/side-panel`: a wide window shows the Outpost's channel and one panel with Quests and Details, in place of the three columns. See the [proof](verification/2026-12-28-side-panel.md).
+
+For the owner:
+
+1. Use it on a real harness, and say what is hard to find.
+2. The flat look of Claude Code is closer with the Flat layout than with Islands (Workshop → Look and feel → Window frame).
+
 ## The owner asked to release 0.4.3-Experimental · 2026-12-28 · Built and tested; not seen on a real harness
 
 CHG-1087: the tag publishes the release, and its GitHub release page says whether it did. The redesign's entries below are merged, by pull requests 81 to 102; the branches they name are history.

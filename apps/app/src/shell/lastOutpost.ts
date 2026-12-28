@@ -3,7 +3,7 @@ import { type DeviceStorage, deviceStorage, readDeviceItem } from "../foundation
 import { parsedJsonOf } from "../foundation/storedJson";
 import { channelOf } from "./windowView";
 
-// The Outpost the wide window's columns last stood on, remembered for each host and Realm (realm-workspaces, task 09):
+// The Outpost the wide window's stage last stood on, remembered for each host and Realm (realm-workspaces, task 09):
 // the window's Home opens on its channel, and on the Borderlands at a first start.
 
 /** Storage key of the last Outpost: one JSON value for the whole device. */
@@ -56,7 +56,7 @@ const readEntries = (storage: DeviceStorage): ReadonlyArray<Entry> | null => {
   return kept;
 };
 
-/** The Outpost the columns last stood on for that host and Realm, or null when none is remembered. */
+/** The Outpost the stage last stood on for that host and Realm, or null when none is remembered. */
 export const readLastOutpost = (place: HostRealm, storage: DeviceStorage = deviceEntryStorage): LastOutpost | null => {
   const entry = readEntries(storage)?.find((each) => entryKeyOf(each) === entryKeyOf(place));
   return entry === undefined ? null : { id: entry.outpostId, name: entry.name ?? "Borderlands" };
@@ -76,7 +76,7 @@ export const subscribeLastOutpost = (listener: () => void): (() => void) => {
 /** Monotonic version incremented whenever `rememberLastOutpost` writes a new value. */
 export const lastOutpostRevisionOf = (): number => lastOutpostRevision;
 
-/** Remembers the Outpost the columns stand on for that host and Realm, replacing the earlier one; nothing is written where the store cannot be read. */
+/** Remembers the Outpost the stage stands on for that host and Realm, replacing the earlier one; nothing is written where the store cannot be read. */
 export const rememberLastOutpost = (
   place: HostRealm,
   outpost: LastOutpost,

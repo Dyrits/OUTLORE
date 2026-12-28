@@ -31,13 +31,18 @@ describe("the sidebar's stored side", () => {
 });
 
 describe("the sidebar's stored pin", () => {
-  it("is unpinned when nothing is stored or the value is unknown", () => {
-    expect(sidebarPinnedOf(null)).toBe(false);
-    expect(sidebarPinnedOf("yes")).toBe(false);
+  it("is pinned on a window that stored neither a pin nor a mode", () => {
+    expect(sidebarPinnedOf(null, null)).toBe(true);
   });
 
-  it("keeps a stored pin", () => {
-    expect(sidebarPinnedOf("true")).toBe(true);
-    expect(sidebarPinnedOf("false")).toBe(false);
+  it("is not pinned where only a mode was chosen", () => {
+    expect(sidebarPinnedOf(null, "overlay")).toBe(false);
+    expect(sidebarPinnedOf(null, "docked")).toBe(false);
+  });
+
+  it("keeps a stored pin, and reads an unknown value as not pinned", () => {
+    expect(sidebarPinnedOf("true", "overlay")).toBe(true);
+    expect(sidebarPinnedOf("false", null)).toBe(false);
+    expect(sidebarPinnedOf("yes", null)).toBe(false);
   });
 });

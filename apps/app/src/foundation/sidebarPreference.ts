@@ -33,7 +33,7 @@ const keep = (key: string, text: string) => {
 type Preference = { readonly isPinned: boolean; readonly mode: SidebarMode; readonly side: SidebarSide };
 
 let current: Preference = {
-  isPinned: sidebarPinnedOf(readStored(pinnedKey)),
+  isPinned: sidebarPinnedOf(readStored(pinnedKey), readStored(modeKey)),
   mode: sidebarModeOf(readStored(modeKey)),
   side: sidebarSideOf(readStored(sideKey)),
 };

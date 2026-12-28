@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
 import { Composer } from "../ui/controls";
-import { CommentTray } from "./commentViews";
+import { CommentTray, WaitingComments } from "./commentViews";
 import { isEmptyReadOnlyErrandOf } from "./errandReadOnlyRules";
 import { QueuedMessageTray } from "./queuedMessageTray";
 import { parentTargetLabelOf, sendToParentScopeOf } from "./sendToParent";
@@ -35,7 +35,7 @@ export function ThreadPaneComposer({
   conversation: ReturnType<typeof useThreadConversation>;
   detail: MissionDetail;
   isInPane: boolean;
-  /** True for non-aside errands in the wide window: hides the message box, keeping Stop and empty-errand Delete. */
+  /** True for non-aside errands in the wide window: hides the message box, keeping the Companion, Stop and empty-errand Delete. */
   isReadOnlyErrand?: boolean;
   onSelect: (threadId: ThreadId) => void;
   canTakeTurns: boolean;
@@ -80,13 +80,19 @@ export function ThreadPaneComposer({
         </View>
       );
     }
-    if (!canStop) return null;
+    // The Companion stays in reach: a failed errand is retried on the one chosen here.
     return (
-      <View style={styles.inlineRow}>
-        <Pressable accessibilityRole="button" onPress={() => void act(conversation.stop())} style={styles.answer}>
-          <Text style={styles.answerText}>Stop</Text>
-        </Pressable>
-      </View>
+      <>
+        <WaitingComments onShow={() => onSelect(detail.mission.topThreadId)} />
+        <View style={styles.inlineRow}>
+          {canStop && (
+            <Pressable accessibilityRole="button" onPress={() => void act(conversation.stop())} style={styles.answer}>
+              <Text style={styles.answerText}>Stop</Text>
+            </Pressable>
+          )}
+          {accessory}
+        </View>
+      </>
     );
   }
   return (

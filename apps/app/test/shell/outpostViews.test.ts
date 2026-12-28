@@ -2,33 +2,22 @@ import { describe, expect, it } from "vitest";
 import {
   createMemoryViewStorage,
   defaultOutpostView,
-  errandPanelStorageKey,
   listRecentQuestIds,
   loadOutpostView,
   maxRecentQuestsPerHost,
   type OutpostView,
   outpostViewsStorageKey,
   type Place,
-  readErrandPanelOpen,
   recordRecentQuest,
-  rememberErrandPanelOpen,
   saveOutpostView,
 } from "../../src/shell/outpostViews";
 
 const outpostPlace: Place = { hostKey: "local", outpostId: "outpost-1", realmId: "iskios" };
 
-const openView: OutpostView = {
-  channelTab: "missives",
-  errandByQuest: { "quest-1": "errand-2" },
-  foldedColumns: ["channel"],
-  isQuestPanelShown: true,
-  lastPanel: "errand",
-  questId: "quest-1",
-  questTab: "quest",
-};
+const openView: OutpostView = { errandByQuest: { "quest-1": "errand-2" } };
 
 describe("the view an Outpost keeps on this device", () => {
-  it("comes back as saved, with a folded channel and the errand panel last, from a fresh read of the same storage", () => {
+  it("comes back as saved from a fresh read of the same storage", () => {
     const storage = createMemoryViewStorage();
     saveOutpostView(outpostPlace, openView, storage);
     expect(loadOutpostView(outpostPlace, storage)).toEqual(openView);
@@ -37,7 +26,7 @@ describe("the view an Outpost keeps on this device", () => {
   it("keeps the second of two saves of one place, with no leftover entry for the first", () => {
     const storage = createMemoryViewStorage();
     saveOutpostView(outpostPlace, openView, storage);
-    const reopened: OutpostView = { ...openView, channelTab: "quests", questId: "quest-2" };
+    const reopened: OutpostView = { errandByQuest: { "quest-2": "errand-3" } };
     saveOutpostView(outpostPlace, reopened, storage);
     expect(loadOutpostView(outpostPlace, storage)).toEqual(reopened);
     const stored = JSON.parse(storage.getItem(outpostViewsStorageKey) ?? "{}");
@@ -47,7 +36,7 @@ describe("the view an Outpost keeps on this device", () => {
   it("keeps two places' views and the recent quests in one record, all read back together", () => {
     const storage = createMemoryViewStorage();
     const secondPlace: Place = { hostKey: "local", outpostId: "outpost-2", realmId: "iskios" };
-    const secondView: OutpostView = { ...openView, isQuestPanelShown: false, questId: "quest-3" };
+    const secondView: OutpostView = { errandByQuest: { "quest-3": "errand-4" } };
     saveOutpostView(outpostPlace, openView, storage);
     saveOutpostView(secondPlace, secondView, storage);
     recordRecentQuest("local", "quest-9", storage);
@@ -57,26 +46,17 @@ describe("the view an Outpost keeps on this device", () => {
   });
 
   it("opens with the default view for a place nothing was saved for", () => {
-    expect(loadOutpostView(outpostPlace, createMemoryViewStorage())).toEqual({
-      channelTab: null,
-      errandByQuest: {},
-      foldedColumns: [],
-      isQuestPanelShown: true,
-      lastPanel: "quest",
-      questId: null,
-      questTab: null,
-    });
-    expect(defaultOutpostView.questId).toBeNull();
+    expect(loadOutpostView(outpostPlace, createMemoryViewStorage())).toEqual({ errandByQuest: {} });
   });
 
-  it("loads the default when the stored view names another column in foldedColumns", () => {
+  it("reads the errands of a view an earlier version saved with its columns, and leaves the columns out", () => {
     const storage = createMemoryViewStorage();
-    const foreignView = { ...openView, foldedColumns: ["errand"] };
+    const columnView = { ...openView, foldedColumns: ["channel"], isQuestPanelShown: true, questId: "quest-1" };
     storage.setItem(
       outpostViewsStorageKey,
-      JSON.stringify({ recent: [], views: [{ place: outpostPlace, view: foreignView }] }),
+      JSON.stringify({ recent: [], views: [{ place: outpostPlace, view: columnView }] }),
     );
-    expect(loadOutpostView(outpostPlace, storage)).toEqual(defaultOutpostView);
+    expect(loadOutpostView(outpostPlace, storage)).toEqual(openView);
   });
 
   it("never shows one place's view to another Outpost, the Borderlands, another host or another Realm", () => {
@@ -165,22 +145,5 @@ describe("the quests an Outpost recently opened on this device", () => {
     recordRecentQuest("local", "quest-1", storage);
     expect(listRecentQuestIds("host-2", storage)).toEqual([]);
     expect(listRecentQuestIds("local", storage)).toEqual(["quest-1"]);
-  });
-});
-
-describe("whether the errand panel is open on this device", () => {
-  it("is closed until it is opened, and closes again when remembered closed", () => {
-    const storage = createMemoryViewStorage();
-    expect(readErrandPanelOpen(storage)).toBe(false);
-    rememberErrandPanelOpen(true, storage);
-    expect(readErrandPanelOpen(storage)).toBe(true);
-    rememberErrandPanelOpen(false, storage);
-    expect(readErrandPanelOpen(storage)).toBe(false);
-  });
-
-  it("reads damaged text as closed", () => {
-    const storage = createMemoryViewStorage();
-    storage.setItem(errandPanelStorageKey, "yes");
-    expect(readErrandPanelOpen(storage)).toBe(false);
   });
 });

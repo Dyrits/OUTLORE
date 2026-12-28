@@ -118,28 +118,15 @@ A message in a quest's, an errand's or a channel's conversation, as the Missives
 _Avoid_: Message (for the tab's name)
 
 **Pane**:
-One conversation on screen. In 0.3.0-Experimental the desktop splits a quest's panes into up to 4 columns and 2 rows, beside which its Outpost's channel can stand; from 0.4.0-Experimental the wide window shows them as at most three **columns**: the channel, a quest and an errand (CHG-0974). [Conversation panes](capabilities/conversation-panes/specifications.md), [Realm workspaces: Panes and Pins](capabilities/realm-workspaces/specifications.md#panes-and-pins)
-_Avoid_: Panel (but see **Quest panel** and **Errand panel**), window, tab
+One conversation on screen. From 0.4.4-Experimental (CHG-1088) a wide window shows the channel and, in the **side panel**, a quest or an errand of it. 0.3.0-Experimental split a quest's panes into columns and rows, and 0.4.0 to 0.4.3 showed three columns with notches and Fold. [Conversation panes](capabilities/conversation-panes/specifications.md), [Realm workspaces: Panes and Pins](capabilities/realm-workspaces/specifications.md#panes-and-pins)
+_Avoid_: Panel (but see **Side panel**), window, tab, column
 
-**Quest panel**:
-From 0.4.0-Experimental (CHG-0974), the column beside an Outpost's channel that lists its quests by status or shows one of them. The older column of a quest's details, which the code also calls a quest panel, is the _details column_ here. [Realm workspaces](capabilities/realm-workspaces/specifications.md#panes-and-pins)
-
-**Errand panel**:
-From 0.4.0-Experimental (CHG-0974), the column that lists the open quest's errands or shows one of them. [Realm workspaces](capabilities/realm-workspaces/specifications.md#panes-and-pins)
-
-**Notch**:
-A small button on the edge of a pane that brings back a folded pane or column, or opens what hangs from it, such as its list of quests or errands. [Realm workspaces](capabilities/realm-workspaces/specifications.md#folding-and-notches)
-
-**Column**:
-One of the three places the wide window gives the channel, the quest panel and the errand panel (`ColumnKind`: `channel`, `quest`, `errand`). A column is shown, folded by the owner, given way for lack of room, or closed; at least one is always shown, and none is narrower than 380 px. [Realm workspaces](capabilities/realm-workspaces/specifications.md#folding-and-notches)
-_Avoid_: Pane (the older word, still used by the narrow window and the phone), split
-
-**Fold**:
-Putting a shown column away into a notch on the edge of the window's columns, so that the shown ones share its room (`foldedColumn`, `FoldPaneButton`). It is remembered for each Outpost, also after a restart. Closing is the panel's own button and also takes its column away. [Realm workspaces](capabilities/realm-workspaces/specifications.md#fold-and-notches)
-_Avoid_: Collapse, minimize, hide (the panel buttons read Hide and Show)
+**Side panel**:
+From 0.4.4-Experimental (CHG-1088), the one panel on the right of an Outpost's channel, with a **Quests** tab, which lists the Outpost's quests and opens one or an errand in place, and a **Details** tab, which says what is known about what is in view. [Realm workspaces](capabilities/realm-workspaces/specifications.md#the-side-panel)
+_Avoid_: Quest panel, errand panel (the columns of 0.4.0 to 0.4.3; the code's `questPanelOf` is what Details draws for a quest), column, drawer
 
 **Expand**:
-Giving one column all the room of the columns while the sidebar stays as it is (`expandedColumn`, `ExpandPaneButton`). The expanded column shows **Shrink** (`ShrinkPaneButton`, `unexpandedColumns`) in place of Expand and Fold; Shrink, a notch, a panel's Show button, opening a quest or an errand, switching Outpost or Escape ends it. It is never remembered. [Realm workspaces](capabilities/realm-workspaces/specifications.md#expand-and-widths)
+Giving the side panel the channel's room while the sidebar stays as it is. **Shrink** gives it back, as do Escape and pressing an Outpost. It is not remembered. [Realm workspaces](capabilities/realm-workspaces/specifications.md#the-side-panel)
 _Avoid_: Maximize, zoom, full screen
 
 **Status view**:

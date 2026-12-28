@@ -3,9 +3,8 @@
 /** The rail's width as it opens, before the owner drags it. */
 export const expandedWidth = 288;
 /**
- * The widths the owner can drag the open rail between. The least is the width the column plan reserves for a sidebar
- * docked beside three columns (realm-workspaces, task 07): the columns keep their 380 px from 1400 px wide, where the
- * sidebar takes this and the gap shrinks to its own least.
+ * The widths the owner can drag the open rail between. The least is the width the stage reserves for a sidebar docked
+ * beside the conversation and its panel (realm-workspaces, task 07), which keep their 380 px from 1100 px wide.
  */
 export const minRailWidth = 240;
 /** The most the open rail can have: a quarter of the window, so the conversation and the right panel stay usable. */
@@ -52,6 +51,18 @@ export const clampRailWidth = (width: number, windowWidth: number) => clampPaneW
 
 /** The key under which the browser remembers the width of the details panel. */
 export const questPanelWidthKey = "outlore:quest-panel-width";
+
+/** The key under which the browser remembers whether the stage's panel on the right was hidden. */
+const sidePanelHiddenKey = "outlore:side-panel-hidden";
+
+/** Reads whether the owner hid the stage's panel; a platform without browser storage starts with it shown. */
+export const readSidePanelHidden = (): boolean => readStored(sidePanelHiddenKey) === "1";
+
+/** Remembers whether the stage's panel is hidden where the platform allows; a refusal only loses the memory. */
+export const rememberSidePanelHidden = (isHidden: boolean) => keep(sidePanelHiddenKey, isHidden ? "1" : "0");
+
+/** The key under which the browser remembers the width of the stage's panel on the right. */
+export const sidePanelWidthKey = "outlore:side-panel-width";
 
 /** Reads a remembered pane width, or `fallback` (the pane's default, and its least) with none stored or no storage. */
 export const readPaneWidth = (key: string, fallback: number): number => {

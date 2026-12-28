@@ -127,6 +127,20 @@ export const childErrandsOf = (threads: ReadonlyArray<ThreadSummary>, parentId: 
     .sort((current, next) => next.lastActivityAt - current.lastActivityAt);
 
 /**
+ * Every errand beneath a thread, nested ones included, ranked like the sidebar, the archived ones apart: what the stage's
+ * Details lists, so that each of them can be opened and restored from its quest.
+ */
+export const errandsBeneathOf = (threads: ReadonlyArray<ThreadSummary>, rootId: ThreadId) => {
+  const beneath = rankedFoldedOf(threads, true)
+    .map((row) => row.thread)
+    .filter((thread) => ancestorIdsOf(threads, thread.id).includes(rootId));
+  return {
+    archived: beneath.filter((thread) => thread.isArchived === true),
+    open: beneath.filter((thread) => thread.isArchived !== true),
+  };
+};
+
+/**
  * Every errand beneath the quest that is not archived, nested and ranked like the sidebar, with none folded away: what
  * the new errand's switch menu offers.
  */

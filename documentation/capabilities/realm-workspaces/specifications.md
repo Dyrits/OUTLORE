@@ -11,7 +11,7 @@ This capability replaces in part [mission-tracking](../mission-tracking/specific
 
 The sidebar nested realm, quest and errand, a host menu sat above everything, and four global themes gave no sense of place.
 The owner wants a browser-like workspace switcher: a **Realm** (such as Personal or Pro) is a top-level workspace on one host with its own Crest, theme and Look, holding **Outposts** (formerly realms).
-Success is that switching Realm changes host, colors and content in one press, that the sidebar stays a short list the owner can also read by status, and that an Outpost comes back as it was left.
+Success is that switching Realm changes host, colors and content in one press, that the sidebar stays a short list the owner can also read by status, and that pressing an Outpost brings its conversation back.
 
 ## Agreed behavior
 
@@ -68,7 +68,7 @@ From top to bottom:
 - The **Outposts** view lists every Outpost of the Realm, pinned Outposts first, each with its colored status dot, and holds a way to make a new Outpost. As in 0.2.15-Pre-Alpha, each Outpost has an arrow that unfolds its quests and errands underneath, folded by default; pressing the name opens the Outpost, and a quest can be dragged onto another Outpost. Update, 2026-12-25 (CHG-1064): this dot, and a notch's, is the state's [mark](../mission-tracking/specifications.md#mission-state).
 - The **Borderlands** stands apart below that list, under a dividing line. It is the Realm's permanent place for quests of no Outpost, opens and behaves as an Outpost does, and cannot be removed, renamed, pinned or moved.
 - A quest's row in the tree ends with how long ago it last moved, or "needs you" while it waits on the owner, and a dashed trail ties the quests' marks to their Outpost (CHG-1067).
-- Pressing an Outpost opens it as it was last left on this device: a quest that was open is still open.
+- Pressing an Outpost opens its conversation, with the list of its quests in the panel unless the owner hid it. From 0.4.4-Experimental (CHG-1088) the quest that was open in it is not opened again.
 - The **Status** view groups the Realm's quests and errands under the status names of [mission-tracking](../mission-tracking/specifications.md#mission-state). The owner can show or hide any status, Fulfilled and Archived included; a row there has no status dot. At first every status shows except Archived, Fulfilled is folded, and a group with nothing in it is not listed.
 - Lore has its own row, as Reserves and the Archive do; no menu stands behind the Workshop button (the owner, 2026-12-15).
 
@@ -84,19 +84,13 @@ From top to bottom:
 
 ### Panes and Pins
 
-- On the desktop and wide web the panes are the Outpost's channel, a quest and an errand, at most three, with the rules of [conversation-panes](../conversation-panes/specifications.md) as in 0.2.15-Pre-Alpha except as below. Free splits, split down, dragging to a pane's edge, reopening a closed pane and the pane map are removed. Folding a pane into a notch at the window's edge stays, as in 0.2.15-Pre-Alpha (CHG-0953): see [Folding and notches](#folding-and-notches).
-- Each Outpost, and the Borderlands, remembers on this device what was open in it. Folded columns are part of it; an expanded one is not ([Folding and notches](#folding-and-notches)).
+- On the desktop and wide web, from 0.4.4-Experimental (CHG-1088), the window shows the Outpost's conversation in the middle and at most one panel on the right: see [The side panel](#the-side-panel). The three columns, their notches, Fold and Equal widths of 0.4.0-Experimental are removed. Free splits, split down, dragging to a pane's edge, reopening a closed pane and the pane map stay removed.
+- This device remembers whether the panel is hidden and how wide it was dragged ([The side panel](#the-side-panel)).
 - An Outpost can be pinned and reordered by dragging, and pinned Outposts come first in the list. Quests are not pinned. A quest can be moved from one Outpost to another, as it could in 0.2.15-Pre-Alpha.
-- The Outpost's channel (and the Borderlands') is the main conversation: opening or switching quests and errands does not take it away. A wide window opens on an Outpost's conversation, the one last shown, and on the Borderlands at a first start (CHG-0954).
-- A quest panel lists the Outpost's quests by status and opens one in place, with a back arrow at its top to return to the list, and a close button.
-- An errand panel does the same for the open quest's errands: switching errands never replaces the quest's conversation. Its lists show and hide statuses as the Status view does.
-- One button in a fixed place opens and closes the errand panel, and carries a dot when an errand needs the owner.
-- Choosing a quest shows its conversation; the errand panel stays open or closed as the owner last left it, the same for all quests.
-- The three stand side by side as columns: the channel, the quest panel and the errand panel. The quest panel has its own show and hide button on the channel.
-- The quest's Errands tab is removed on desktop and web. The channel keeps its Quests tab on every width, beside the sidebar's tree (CHG-1074, 2026-12-25; it was removed there before).
-- A panel's list has a search field with a filter button, and groups headed by status and count that fold; a row shows the title, one line of latest news and the age, without a status dot.
-- An open quest or errand shows, at the top of its panel, a back arrow and its title, a button that marks it Fulfilled and a menu; the panel can be folded, expanded to fill the room of the columns, as in 0.2.15-Pre-Alpha, and closed ([Folding and notches](#folding-and-notches)).
-- There is no separate Context tab: an open quest keeps its own tabs, and its lore is reached from the Quest tab as today. **Schedule as a Ritual** stays in a quest's details (CHG-0954).
+- The Outpost's channel (and the Borderlands') is the main conversation: opening or switching quests and errands does not take it away. A wide window opens on an Outpost's conversation, the one last shown, and on the Borderlands at a first start (CHG-0954). It has no tabs on a wide window: its quests, Rituals, History and Outpost are in the panel.
+- The panel's **Quests** tab lists the Outpost's quests by status and opens one in place, with a back arrow at its top to return to the list. An errand of the open quest opens in the same place, with a back arrow to the quest.
+- The panel's **Details** tab says what is known about what is in view: for an open quest or errand, its errands and then its briefing, what it knows, the context used, its Companions and its spending; with no quest open, the channel's Rituals, History and Outpost, each one press away.
+- There is no separate Context tab, and a quest's conversation has no tabs of its own in the panel. Its lore is reached from Details. **Schedule as a Ritual** stays in a quest's details (CHG-0954). The composer's model button still opens the Companions over the conversation, with a way back to it.
 - On desktop and web no button makes an errand: the owner asks. A quest opens errands, and a channel or a quest proposes Rituals, which the owner still approves. A channel opens quests when asked, and the owner can still add a quest by hand, with a New quest button at the head of the quest list and in Quick open, and a Ritual with a New Ritual button at the head of the Rituals list. When an approval, question, budget hold or failure arises in a quest or errand, it shows word for word in the Outpost conversation and in the quest, with the same buttons in both, "Always allow" saying how far it reaches, and one answer settles both. The card is drawn by Outlore from the request itself, with the exact command apart from the quest's description, and no message text can make one; when the quest stops or Outlore restarts it stays, marked Withdrawn. A quest sends one message for each thing the owner asked, once everything running for it has finished (a message that only says it is waiting stays in the quest, unless the errand it waited for ends with no result, and it is then sent as it stands; stopping the quest itself, or an errand of an archived quest ending, sends nothing, CHG-1059); it reaches the Outpost conversation by itself, in full, at the bottom, as a normal message from the AI with a small header naming the quest (the mirror of the line under the message that opened it); the owner can switch this off for a quest. It always answers the message that opened the quest, and when the owner follows up inside the quest, the message sent back to the Outpost says which message it answers. It wakes the Outpost's Companion, which reads it as the quest's words and not as its own, and replies only when something is left to do (CHG-1038; before that it waited for the owner to write there). A turn in which the owner wrote nothing opens no quest without asking. A quest that owes the Outpost an answer and fails, with no backup left, tells the Companion so. The owner need not open the quest. Off-topic suggestions and paused exchanges between agents show in the Outpost conversation and in the Inbox as well (CHG-0954).
 - **Reply** on a message of a channel stays as the way to start a quest by hand; it shows on hover, in this version, and always on touch screens and on keyboard focus. A message in a quest has no Reply: **Comment** is the way to point the quest at it.
 - On desktop and web an errand is read-only: the owner follows it there. An errand has no message box, and Stop stays; its questions go to its quest, and only what the owner alone can answer (an approval, a budget increase, a failure with no backup) is shown to them, in the quest and in the channel. Errands are expected to do their work without needing the owner. An aside keeps its message box. An errand's question reaches the owner when its quest cannot take it: the quest failed, was stopped, fulfilled or archived, or the exchange between the two is paused (CHG-0954).
@@ -105,13 +99,12 @@ From top to bottom:
 
 ### Widths
 
-Widths are approximate; a column is at least 380 px wide. The desktop and web rules of this document apply from 820 px, and at the size the window opens at the gaps between Islands tighten so that three columns fit (CHG-0954). A column that gives way for lack of room becomes a notch ([Folding and notches](#folding-and-notches)).
+Widths are approximate; the channel and the panel are each at least 380 px wide. The desktop and web rules of this document apply from 820 px, and the gaps between Islands tighten before either of the two is narrowed (CHG-1088).
 
-| Window | Sidebar | Columns |
+| Window | Sidebar | Middle and right |
 | --- | --- | --- |
-| From 1400 px | Docked | Channel, quest and errand |
-| 1170 to 1400 px, which holds the size the desktop window opens at | Tucked away, shown on request | Channel, quest and errand |
-| 820 to 1170 px | Tucked away | Channel and the panel opened last; an open errand stands in the quest panel's place, with the quest's notch as the way back |
+| From 1100 px | Docked, unless the owner hid it or chose the overlay | Channel and panel |
+| 820 to 1100 px | Tucked away, shown on request | Channel and panel |
 | Below 820 px | Today's narrow view | One at a time, unchanged |
 
 ### What belongs to a Realm
@@ -140,8 +133,8 @@ Agent-checkable:
 1. After the migration, one Realm named Iskios holds every former realm as an Outpost and every quest that had none, and no quest, lore entry, permission or connector choice is lost or moved.
 2. Switching between two Realms of one host changes the sidebar, theme and Look with no reload, no reconnect and no lost draft, in the desktop, web and phone apps.
 3. Switching to a Realm of an unreachable host opens no other host's content and offers a retry.
-4. Pressing an Outpost restores what was open in it on this device, including after the app is restarted.
-5. At most three panes are open: channel, quest and errand; no control splits a pane or pins a quest; switching quests keeps the channel, and switching errands keeps the quest's conversation. Each column folds, comes back from its notch, gives way for width and expands as under [Folding and notches](#folding-and-notches), at least one column is always shown, and what is folded in an Outpost is still folded after a restart.
+4. Pressing an Outpost opens its conversation, and its quests are listed in the panel when it shows; the app opens on the Outpost last shown.
+5. A wide window shows the channel and at most one panel; no control splits a pane or pins a quest. Opening or switching quests and errands happens in the panel and keeps the channel, what was typed in it included. The panel hides, expands and shows as under [The side panel](#the-side-panel), and stays hidden after a restart.
 6. In the Outposts view each Outpost's arrow, folded at first, unfolds its quests and errands; the Status view groups the Realm's quests and errands by status, hides exactly the statuses the owner hid, and draws no status dot.
 7. No `realm` identifier survives for what is now an Outpost (a search for the former names in the contracts, the service and the app), and old `#realm:` mentions still open their Outpost.
 8. A Realm's lore is read only by quests in that Realm; a connector enabled for one Realm is not usable in another; a Realm's default Companion applies to a new quest of its Outposts; deleting a non-empty Realm warns with exact counts and a Realm with nothing in it is deleted without a warning, and the last Realm cannot be deleted.
@@ -150,9 +143,9 @@ Agent-checkable:
 11. Quick open lists the current Realm's matches before the other Realms' of the host and never searches another host.
 12. Every ready-made theme in each Look reaches 4.5:1 for each pair of a text color and its surface and 3:1 for each icon or control border.
 13. With a second paired host holding a Realm that needs the owner, that Realm's Crest carries the dot while the first host is selected, and nothing else of that host is shown.
-14. At each width of the [width table](#widths) the sidebar and columns it names are shown, and no column is narrower than 380 px.
+14. At each width of the [width table](#widths) the sidebar, channel and panel it names are shown, and neither the channel nor the panel is narrower than 380 px.
 
-Human acceptance (the owner's, on a real window and a real phone): the sidebar and its two views, the Crest gallery, telling the themes apart, the three panes at 1440 px and on a wide screen, and the phone.
+Human acceptance (the owner's, on a real window and a real phone): the sidebar and its two views, the Crest gallery, telling the themes apart, the channel and its panel at 1440 px and on a wide screen, and the phone.
 
 ## Requirements
 
@@ -163,7 +156,7 @@ Human acceptance (the owner's, on a real window and a real phone): the sidebar a
 
 ## Dependencies
 
-[mission-tracking](../mission-tracking/specifications.md) (quests, Outposts, the sidebar), [conversation-panes](../conversation-panes/specifications.md) (panes, notches, Islands), [device-pairing](../device-pairing/specifications.md) (hosts), [scoped-intel](../scoped-intel/specifications.md) (the new Realm scope), [rituals](../rituals/specifications.md), [connectors](../connectors/specifications.md) (enabled per Realm), [companion-presets](../companion-presets/specifications.md) (a default per Realm) and [budget-control](../budget-control/specifications.md).
+[mission-tracking](../mission-tracking/specifications.md) (quests, Outposts, the sidebar), [conversation-panes](../conversation-panes/specifications.md) (panes, Islands), [device-pairing](../device-pairing/specifications.md) (hosts), [scoped-intel](../scoped-intel/specifications.md) (the new Realm scope), [rituals](../rituals/specifications.md), [connectors](../connectors/specifications.md) (enabled per Realm), [companion-presets](../companion-presets/specifications.md) (a default per Realm) and [budget-control](../budget-control/specifications.md).
 
 ## Exclusions
 
@@ -175,47 +168,16 @@ Human acceptance (the owner's, on a real window and a real phone): the sidebar a
 - Themes that differ in style and not only in color (such as a sketchboard look): wanted later ([backlog](../../backlog.md)). Outlore's own typeface (CHG-1065) is a first, narrow difference.
 - The design of this revision is in the [blueprint](blueprint.md) and its [tasks](tasks/); tasks 01, 02, 03, 14 and 15 are approved (CHG-0954), and so are the rest of batch 1, tasks 04 to 13, 16 and 60 to 63 (CHG-0957); the other tasks of batches 2 to 5 were approved and built (CHG-0977, CHG-0979, CHG-0981, CHG-0986), and task 59 closes the revision (CHG-1019).
 
-## Folding and notches
+## The side panel
 
-Part of the agreed behavior (CHG-0953, spelled out in CHG-0955); it stands at the end of this document so that the line numbers the tasks cite stay in place.
-Window management is that of the [panes](../conversation-panes/specifications.md#panes) of 0.2.15-Pre-Alpha, applied to the three columns, on the desktop and web from 820 px.
-Two points follow the owner's agreement and not 0.2.15-Pre-Alpha: folds are remembered per Outpost and survive a restart, where 0.2.15 kept them in memory only, as the agreed rule that an Outpost reopens as left, also after a restart, says; and the channel never gives way to the window, following the width table, where 0.2.15 folded the channel first. Escape is new, since 0.2.15-Pre-Alpha has no Escape handling for panes: the owner agreed that it ends Expand and does nothing else in the columns (CHG-0957).
+From 0.4.4-Experimental (CHG-1088), on the desktop and web from 820 px. It replaces the columns, notches, Fold and Equal widths of 0.4.0-Experimental. It stands at the end of this document so that the line numbers the tasks cite stay in place.
 
-A column is **shown**, **folded** by the owner, **given way** because the window has no room for it, or **closed** with its panel's close or hide button.
-A **notch** is a small button on the edge of a shown column.
-
-### Fold and notches
-
-- While two or more columns are shown, the head of each (the channel, the quest panel and the errand panel, on a list or an open conversation) has **Expand** and **Fold** buttons. A folded column takes no room: the shown ones share it.
-- A folded or given-way column with a shown column after it is a notch on that column's left edge, with its icon, a state dot, and its name on hover and keyboard focus. Pressing it brings the column back.
-- The last shown column carries notches on its right edge for what hangs from it. The channel has **New quest** and **Quests**, both kept (CHG-0957); a quest panel with an open quest or Ritual has **Errands**, and no New errand notch, since no button makes an errand. A quest panel on its list and the errand panel have none.
-- **Quests** brings the quest panel back as it was left, on the open quest or on its list (the owner, 2026-12-16), and **Errands** opens the errand panel on its list, whether the panel was folded, closed or had given way. Their dot shows the most urgent active quest of the Outpost, or errand of the quest. **New quest** starts a quest and opens it.
-- A folded column with nothing shown after it has no notch of its own: it comes back through the list notch beside it, or through its panel's button, which brings it back as it was left (CHG-0957).
-- The errand panel is always the last column, so folding it does what closing it does: it stays out, for every quest, until the owner brings it back. It keeps both its Fold and its close button (CHG-0957).
-- Folding the quest panel leaves the errand panel beside the channel. Closing the quest panel takes the errand panel away with it until the quest panel is back.
-- At least one column is always shown: when closing or folding would leave none, the rightmost folded column that is still on comes back. A column shown alone has no Fold, and closing the quest panel brings a folded channel back.
-
-### With the panel buttons and with opening
-
-- The channel's quest-panel button and the errand panel's button read **Hide** while their column is shown, and close it; otherwise they read **Show** and bring it back as it was left, whether it was folded, closed or had given way. The exception is the channel's button while the channel is the last column shown and the quest column is away: the **Quests** notch on its right edge stands for it with the same crossed swords, so the head shows no second button (the owner, 2026-12-15).
-- Opening a quest, from anywhere, brings the quest panel back unfolded. Opening an errand brings the errand panel back, and the quest panel with it when that was closed; a folded quest panel stays folded.
-- Anything that points at the channel — an Inbox or Chronicle row, a quest's answer, a forwarded link to a channel message or conversation — brings the channel back unfolded, as going to a channel did in 0.2.15-Pre-Alpha. Pressing an Outpost itself reopens it as left, without unfolding a channel that was left folded while something else shows.
-- Opening or switching quests and errands never folds or unfolds the channel.
-
-### Narrow windows
-
-- From 1170 px three columns fit. From 820 to 1170 px two do: the channel and the panel opened or brought back last, and the other gives way. With the errand panel shown, the quest's notch on its left edge leads back; with the quest panel shown, its **Errands** notch and the errand panel's button lead back.
-- A channel the owner folded leaves its place, so the quest and errand panels then stand side by side at any width from 820 px.
-- A column that gave way comes back by itself when the window widens. Below 820 px, and on the phone, nothing folds.
-
-### Expand and widths
-
-- **Expand** gives one column all the room of the columns; the sidebar stays as it is. The expanded column has no Expand or Fold: **Shrink** stands in their place at its head and ends the Expand, and its close button stays; of the other columns, the ones before it become its left notches and the ones after it have none — an expanded channel offers only **New quest** and **Quests**, by the last-shown rules above (CHG-0957).
-- **Shrink**, a notch or a panel's Show button, opening a quest or an errand, or switching Outpost ends it; so does Escape (CHG-0957). Folds are as they were, and Expand is not remembered.
-- Columns are resized by dragging the edge between them. **Equal widths**, shown while two or more columns are, forgets the dragged widths and leaves folds as they are.
-
-### What is remembered, and the keyboard
-
-- Each Outpost, and the Borderlands, remembers on this device whether its channel and its quest panel are folded, whether the quest panel is closed, and which of the two panels was brought back last, also after a restart. Whether the errand panel is out is one choice for the device. Another quest opens unfolded; the channel stays as it was left.
-- Every notch and button is reached with Tab, a column's left notches before its content and its right notches after. After a fold or a close, focus moves to what brings the column back; after Shrink or Escape ends an Expand, to the Expand button of the column that was expanded.
-- Escape ends Expand and does nothing else in the columns: it does not go back from an open quest or errand to its list, which its back arrow does (CHG-0957). It never takes an Escape that an input, a menu, the terminal or an earlier handler already used.
+- The panel stands on the right of the channel, half the room or less when first opened, and the owner resizes it by dragging the edge between them. The width is remembered on the device.
+- Its head has the **Quests** and **Details** tabs, a plus that starts a quest in the Outpost in view, **Expand** and **Hide**. Each tab has an icon; the chosen one is a bordered pill.
+- **Hide** gives the channel the whole room, and the channel's header then has **Show the panel**. Hiding is remembered on the device. Opening a quest or an errand, from anywhere, shows the panel again on its Quests tab.
+- **Expand** gives the panel the channel's room, and **Shrink** gives it back. Pressing an Outpost, or anything that points at the channel, also gives it back. Expand is not remembered.
+- Escape ends Expand and does nothing else: the back arrow goes back from an errand to its quest and from a quest to the list (CHG-0957). It never takes an Escape that an input, a menu, the terminal or an earlier handler already used.
+- After the panel is hidden, the focus it takes away goes to the channel. When the panel changes what it shows and the control in use goes with it, the focus goes to the panel.
+- A quest's conversation and its open errand stay as they were left under Details, so typed words and attached files are there on the way back. A comment on an errand waits in the quest's message box: the errand stays open and says so, with a way to the quest.
+- A dot on the Details tab counts the open quest's errands that need the owner, and **Show the panel** carries one when a quest of the Outpost needs the owner.
+- Below 820 px, and on the phone, there is no panel: one conversation shows at a time.

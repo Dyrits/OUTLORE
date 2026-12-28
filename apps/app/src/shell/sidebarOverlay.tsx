@@ -58,7 +58,7 @@ const useLocalStyles = makeThemedStyles((colors) => ({
     flexDirection: "row",
     position: "absolute",
     top: 0,
-    // Above the panes and the columns, and above the handles that straddle their edges.
+    // Above the panes, and above the handles that straddle their edges.
     zIndex: 20,
   },
   right: { borderLeftWidth: 1, right: 0 },

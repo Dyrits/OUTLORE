@@ -15,9 +15,10 @@ const scrollLeadIn = 24;
 
 type TabIcon = { readonly paths: ReadonlyArray<string>; readonly viewBox: string };
 
-// The same drawings the chips, the pane strip and the bottom bar give these things.
+// The same drawings the chips and the bottom bar give these things.
 const tabIcons = {
   Companions: chipIcons.companion,
+  Details: { paths: ["M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z", "M12 11v5", "M12 8h.01"], viewBox: "0 0 24 24" },
   Errand: chipIcons.errand,
   Errands: { paths: [errandsIconPath], viewBox: "0 0 20 20" },
   History: { paths: ["M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z", "M12 8v4l3 2"], viewBox: "0 0 24 24" },
@@ -138,6 +139,7 @@ export function PaneTabs<Name extends TabName>({
 }) {
   const styles = useStyles();
   const local = useLocalStyles();
+  const { colors } = useTheme();
   const scroller = useRef<ScrollViewInstance>(null);
   // On a phone they are a bar of icons running edge to edge under the header: the selected tab unfolds its name beside
   // its icon, and the others stay icons.
@@ -169,6 +171,8 @@ export function PaneTabs<Name extends TabName>({
     <View accessibilityLabel="Pane views" accessibilityRole="tablist" style={local.track}>
       {names.map((name) => {
         const count = counts[name] ?? 0;
+        const icon = tabIcons[name];
+        const ink = selected === name ? colors.text : colors.textMuted;
         return (
           <Pressable
             accessibilityLabel={count > 0 ? `${name}, ${count}` : name}
@@ -177,8 +181,22 @@ export function PaneTabs<Name extends TabName>({
             aria-selected={selected === name}
             key={name}
             onPress={() => onSelect(name)}
-            style={[local.pill, selected === name && local.selected]}
+            style={({ pressed }) => [local.pill, pressed && local.pressed, selected === name && local.selected]}
           >
+            <Svg
+              fill="none"
+              height={15}
+              stroke={ink}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.7}
+              viewBox={icon.viewBox}
+              width={15}
+            >
+              {icon.paths.map((path) => (
+                <Path d={path} key={path} />
+              ))}
+            </Svg>
             <Text style={[styles.muted, local.pillLabel, selected === name && local.selectedLabel]}>{name}</Text>
             {count > 0 && <Text style={local.count}>{count}</Text>}
           </Pressable>
@@ -188,7 +206,7 @@ export function PaneTabs<Name extends TabName>({
   );
 }
 
-const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
+const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   // Reaches past the pane's side padding to the window's edges, over a hairline that closes the header.
   bar: {
     borderBottomColor: colors.edge,
@@ -201,19 +219,21 @@ const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   // Outside the layout and unseen, so the name's width can be read without it ever showing.
   measureClip: { height: 0, opacity: 0, overflow: "hidden", position: "absolute", width: 0 },
   measureRoom: { alignItems: "flex-start", width: 400 },
-  // The desktop's tab: a word over a rule, which the chosen one draws in the accent (CHG-1064).
+  // The desktop's tab: an icon and a word, which the chosen one raises as a bordered pill (CHG-1088).
   pill: {
     alignItems: "center",
-    borderBottomColor: "transparent",
-    borderBottomWidth: 2,
-    columnGap: 5,
+    borderColor: "transparent",
+    borderRadius: radii.md,
+    borderWidth: 1,
+    columnGap: 6,
     flexDirection: "row",
-    paddingHorizontal: 2,
-    paddingVertical: 7,
+    height: 30,
+    paddingHorizontal: 10,
   },
   pillLabel: { fontSize: fontSizes.md },
-  selected: { borderBottomColor: colors.accentText },
-  selectedLabel: { color: colors.text },
+  pressed: { backgroundColor: colors.controlHover },
+  selected: { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)" },
+  selectedLabel: { color: colors.text, fontWeight: "600" },
   strip: { gap: 2, paddingHorizontal: paneGutter - 6 },
   tab: {
     alignItems: "center",
@@ -224,13 +244,6 @@ const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
     paddingHorizontal: 10,
   },
   tabSelected: { borderBottomColor: colors.accentText },
-  /** The desktop's row of tabs, over a hairline that closes the header. */
-  track: {
-    alignSelf: "stretch",
-    borderBottomColor: colors.border,
-    borderBottomWidth: 1,
-    columnGap: 18,
-    flexDirection: "row",
-    flexWrap: "wrap",
-  },
+  /** The desktop's row of tabs. */
+  track: { alignItems: "center", columnGap: 4, flexDirection: "row", flexWrap: "wrap" },
 }));
