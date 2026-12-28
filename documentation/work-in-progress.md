@@ -1,5 +1,14 @@
 # Work in progress
 
+## The owner asked to release 0.4.3-Experimental · 2026-12-28 · Built and tested; not seen on a real harness
+
+CHG-1087: the tag publishes the release, and its GitHub release page says whether it did. The redesign's entries below are merged, by pull requests 81 to 102; the branches they name are history.
+For the owner:
+
+1. Pick the Outlore theme in Workshop → Realms to see the new look.
+2. The looks asked for in the entries below can be made on the installed release.
+3. Update the Mac Mini first or with the others: a host answers only apps of its own release.
+
 ## The phone's four tabs (0.4.3-Experimental) · 2026-12-25 · Built and tested; seen on the fake harness, not on a device
 
 CHG-1070, on `iterate/redesign-tabs`, the second part of batch 5 of [the redesign](art-direction/2026-12-25-interface-redesign.md): Inbox, Outposts, Quests and More replace the growing bar and the side menu. See the [proof](verification/2026-12-25-redesign-phone-tabs.md).
