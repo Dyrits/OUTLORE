@@ -47,7 +47,8 @@ for name, path, old, new, test in M:
         f.write_text(original)
     summary = re.findall(r"^ +Tests +.*$", out.stdout + out.stderr, re.M)
     # A mutation counts as caught only when tests ran and one failed; a runner that did not start proves nothing.
-    verdict = "NOT RUN" if not summary else "caught" if out.returncode and "failed" in summary[-1] else "NOT CAUGHT"
+    # Vitest says "no tests" when a file could not be collected.
+    verdict = "NOT RUN" if not summary or "no tests" in summary[-1] else "caught" if out.returncode and "failed" in summary[-1] else "NOT CAUGHT"
     if verdict != "caught":
         survivors.append(name)
     print(name, "->", verdict, "|", summary[-1].strip() if summary else "no summary")
