@@ -1,5 +1,5 @@
 # The review fixes on the wide window in the running desktop app (CHG-1088). Run after live-checks.py, on the same app.
-import json
+import json, re
 from playwright.sync_api import sync_playwright
 p=sync_playwright().start()
 pg=p.chromium.connect_over_cdp("http://127.0.0.1:9377").contexts[0].pages[0]
@@ -32,10 +32,11 @@ load(); open_quest()
 # R2 the focus stays in the panel through a page of Details and back
 def focus_inside(): return pg.evaluate("!!document.activeElement && !!document.activeElement.closest('#stage-panel')")
 tab("Details").click(); pg.wait_for_timeout(800)
-journal=vis(panel.get_by_role("button",name="Journal")); journal.focus(); journal.press("Enter"); pg.wait_for_timeout(1500)
-check("R2 focus stays in the panel on the journal page", focus_inside(), pg.evaluate("document.activeElement.tagName"))
-back=vis(panel.get_by_text("← Quest")).locator("xpath=.."); back.focus(); back.press("Enter"); pg.wait_for_timeout(1500)
-check("R2 focus stays in the panel on the way back", focus_inside(), pg.evaluate("document.activeElement.tagName"))
+for name, leave in (("Journal", "← Quest"), ("Lore", "← Back"), ("Quest budget", "← Back")):
+    row=vis(panel.get_by_role("button",name=re.compile("^"+name))); row.focus(); row.press("Enter"); pg.wait_for_timeout(1500)
+    check(f"R2 focus stays in the panel on the {name} page", focus_inside(), pg.evaluate("document.activeElement.tagName"))
+    back=vis(panel.get_by_text(leave)).locator("xpath=.."); back.focus(); back.press("Enter"); pg.wait_for_timeout(1500)
+    check(f"R2 focus stays in the panel on the way back from {name}", focus_inside(), pg.evaluate("document.activeElement.tagName"))
 # R3 the widest Islands gap at 1100 px leaves both panes 380
 pg.evaluate("localStorage.setItem('outlore:islands', JSON.stringify({canvas:'cool',gap:20,layout:'islands',lift:1,radius:14}))")
 size(1100,800); load()
