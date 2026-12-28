@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { ServiceClient } from "../../src/foundation/client";
 import { ThemeProvider } from "../../src/foundation/theme";
 import { InboxPreview } from "../../src/shell/inboxPreview";
-import { connectHost, noop, prime } from "../fixtures/columnHostFixtures";
+import { connectHost, noop, prime } from "../fixtures/stageFixtures";
 
 const rowOf = (overrides: Partial<InboxRow>): InboxRow => ({
   at: 100,

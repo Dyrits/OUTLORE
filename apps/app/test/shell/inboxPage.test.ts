@@ -5,8 +5,8 @@ import { Dimensions } from "react-native";
 import { describe, expect, it } from "vitest";
 import { ThemeProvider } from "../../src/foundation/theme";
 import { InboxPage } from "../../src/shell/inboxPage";
-import { prime } from "../fixtures/columnHostFixtures";
 import { connectFakeHost } from "../fixtures/fakeRealmHost";
+import { prime } from "../fixtures/stageFixtures";
 
 const noop = () => {};
 const windowOf = (width: number) => ({ fontScale: 1, height: 900, scale: 1, width });

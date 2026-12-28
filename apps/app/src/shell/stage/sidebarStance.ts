@@ -1,10 +1,10 @@
 import type { SidebarMode, SidebarSide } from "../../foundation/sidebarPreferenceRules";
 import { dockFrom } from "../../foundation/windowWidths";
 import { type RailState, railWidthIn } from "../railStore";
-import { columnFrameOf } from "./columnPlan";
+import { stageFrameOf } from "./stageRules";
 
 // Where the sidebar stands in a wide window, from the window's width and the owner's choices (realm-workspaces, task
-// 07). The window's frame, the sidebar's key, and the column plan all read it here.
+// 07). The window's frame, the sidebar's key, and the stage all read it here.
 
 /**
  * Where the sidebar stands (CHG-0562): floating over the panes until the pointer asks for it, pinned in the frame beside
@@ -41,7 +41,7 @@ export type SidebarStance = {
 };
 
 /**
- * What the column plan reads of the sidebar (review fix B): whether the owner has it in the frame, which only a docked
+ * What the stage reads of the sidebar (review fix B): whether the owner has it in the frame, which only a docked
  * one shown or a pinned overlay is, and the rail's width held within a quarter of the window.
  */
 export function sidebarInputOf({ isPinned, mode, rail, windowWidth }: SidebarChoices): {
@@ -71,14 +71,14 @@ export function sidebarStanceOf(
 ): SidebarStance {
   const placement = placementOf(input);
   const chosen = sidebarInputOf(input);
-  const frame = columnFrameOf({ ...chosen, islandGap: input.islandGap, windowWidth: input.windowWidth });
+  const frame = stageFrameOf({ ...chosen, islandGap: input.islandGap, windowWidth: input.windowWidth });
   return {
     // A docked sidebar stands at the left; only a pinned one takes the side the owner gave it.
     frameSide: frame.isDocked ? (placement === "pinned" ? input.side : "left") : null,
     gap: frame.gap,
     hotkey: hotkeyOf(input),
     placement,
-    // The plan's width where it stands in the frame, so a quarter of the window never squeezes the columns.
+    // The frame's width where it stands in it, so a quarter of the window never squeezes the panes.
     railWidth: frame.isDocked ? frame.sidebarWidth : chosen.sidebarWidth,
   };
 }

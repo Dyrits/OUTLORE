@@ -10,7 +10,6 @@ import {
   TopBarShown,
 } from "../foundation/shellContext";
 import { chooseSidebarPinned, useSidebarPreference } from "../foundation/sidebarPreference";
-import { sidebarStanceOf } from "./columns";
 import { DesktopQuickOpen } from "./desktopQuickOpen";
 import { EdgeResizer } from "./edgeResizer";
 import { sidebarPageOf } from "./placeCatalog";
@@ -20,6 +19,7 @@ import type { QuickOpenWindowState, ShellProps } from "./shellProps";
 import { handleSize, useShellStyles } from "./shellStyles";
 import { Sidebar, withSidebarClosed } from "./sidebar";
 import { SidebarOverlay } from "./sidebarOverlay";
+import { sidebarStanceOf } from "./stage";
 import { PanelIcon, TopBar } from "./topBar";
 import type { useDetailsColumn } from "./useDetailsColumn";
 import { useSidebarHotkey } from "./useSidebarHotkey";
@@ -59,7 +59,7 @@ export function WideShell({
   // theme (CHG-0672).
   const frame = useFrameRoles();
   const { isPinned, mode, side } = useSidebarPreference();
-  // The rail's hidden state and width live in a store the column host reads too, so both stand on one answer.
+  // The rail's hidden state and width live in a store the stage reads too, so both stand on one answer.
   const rail = useRailState();
   const { isHidden } = rail;
   const { isVisible: isQuickOpenShown, onClose: closeQuickOpen, onOpen: openQuickOpen } = quickOpen;

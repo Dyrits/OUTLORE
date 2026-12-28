@@ -15,12 +15,11 @@ import { ServiceClient } from "../../src/foundation/client";
 import { allMissions, listedMissions } from "../../src/foundation/queries";
 import { ThemeProvider } from "../../src/foundation/theme";
 import { useServiceQuery } from "../../src/foundation/useServiceQuery";
-import { ColumnHost, type ColumnHostProps } from "../../src/shell/columns";
+import { Stage, type StageProps } from "../../src/shell/stage";
 import { flush } from "./fakeRealmHost";
 import { createStandInRoot } from "./standInRoot";
 
-// A fake host and the quests, errands and requests that the column host tests (columnHost*.test.ts) draw the wide
-// window from: the Outpost "outpost-a" with the quests "calm" and "busy", the errands of "calm", and the channel.
+// A fake host and the quests, errands and requests that the stage tests draw the wide window from: the Outpost "outpost-a" with the quests "calm" and "busy", the errands of "calm", and the channel.
 
 const zeroTokens = { cacheCreation: 0, cacheRead: 0, input: 0, output: 0 };
 const noExchange = { owner: null, reply: null };
@@ -115,9 +114,11 @@ const detailOf = (
   ...overrides,
 });
 
-/** The quest the columns stand on, its errands, and the channel's own conversation. */
+/** The quest the stage stands on, its errands, and the channel's own conversation. */
 export const calm = questOf("calm");
 export const busy = questOf("busy");
+/** A quest put away: its read answers, and no listing of open quests holds it. */
+export const shelved = questOf("shelved", { state: "Archived" });
 export const errandOne = threadSummaryOf("errand-one", "Errand one", { depth: 1, parentId: ThreadId.make("top-calm") });
 export const errandTwo = threadSummaryOf("errand-two", "Errand two", { depth: 1, parentId: ThreadId.make("top-calm") });
 const channelMission = questOf("gm-a", { topThreadId: ThreadId.make("gm-thread-a") });
@@ -138,7 +139,7 @@ const errandOneDetail = detailOf(calm, errandViewOf("errand-one", "Errand one"),
 ]);
 const errandTwoDetail = detailOf(calm, errandViewOf("errand-two", "Errand two"), errandOneDetail.threads);
 
-/** The answers the fake host holds, keyed as the columns ask: the mission and thread each read names. */
+/** The answers the fake host holds, keyed as the stage asks: the mission and thread each read names. */
 export const reads: Record<string, MissionDetail> = {
   "busy|": busyDetail,
   "busy|top-busy": busyDetail,
@@ -147,9 +148,13 @@ export const reads: Record<string, MissionDetail> = {
   "calm|errand-two": errandTwoDetail,
   "calm|top-calm": calmDetail,
   "gm-a|": channelDetail,
+  "shelved|": detailOf(shelved, threadViewOf("top-shelved", shelved.title), [
+    threadSummaryOf("top-shelved", shelved.title),
+  ]),
 };
+reads["shelved|top-shelved"] = reads["shelved|"] as MissionDetail;
 
-/** A fake host answering what the columns ask: the listings, each read, and the channel's own place. */
+/** A fake host answering what the stage asks: the listings, each read, and the channel's own place. */
 export const connectHost = async () => {
   let handlers: TransportHandlers | null = null;
   const open: OpenTransport = (next) => {
@@ -186,7 +191,7 @@ export const connectHost = async () => {
       },
     };
   };
-  return { client: await ServiceClient.connectThrough(open, "column-host") };
+  return { client: await ServiceClient.connectThrough(open, "stage") };
 };
 
 /**
@@ -208,7 +213,7 @@ export const prime = async (client: ServiceClient, requests: ReadonlyArray<Reque
   root.unmount();
 };
 
-// A window wide enough for three columns, and the requests their conversations read.
+// A window wide enough for a docked sidebar, and the requests their conversations read.
 export const wideWindow = { fontScale: 1, height: 900, scale: 1, width: 1600 };
 export const channelRequests: ReadonlyArray<Request> = [
   listedMissions,
@@ -224,23 +229,23 @@ export const requestsOf = (mission: MissionSummary): ReadonlyArray<Request> => [
   { _tag: "ReadThreadAnchors", threadId: ThreadId.make("gm-thread-a") },
 ];
 
-/** The column host of the fake Outpost under the theme, as the window draws it. */
-export const hostElementOf = (client: ServiceClient, overrides: Partial<ColumnHostProps> = {}) =>
+/** The stage of the fake Outpost under the theme, as the window draws it. */
+export const stageElementOf = (client: ServiceClient, overrides: Partial<StageProps> = {}) =>
   createElement(
     ThemeProvider,
     null,
-    createElement(ColumnHost, {
+    createElement(Stage, {
       client,
       listedChannel: { id: "outpost-a", name: "Outpost A" },
       missionId: null,
+      onOpenChannel: noop,
       onOpenErrand: noop,
       onOpenMission: noop,
       onOpenThread: noop,
       openThread: null,
-      questTabMemory: { current: null },
       ...overrides,
     }),
   );
 
-export const markupOf = (client: ServiceClient, overrides: Partial<ColumnHostProps> = {}) =>
-  renderToStaticMarkup(hostElementOf(client, overrides));
+export const markupOf = (client: ServiceClient, overrides: Partial<StageProps> = {}) =>
+  renderToStaticMarkup(stageElementOf(client, overrides));

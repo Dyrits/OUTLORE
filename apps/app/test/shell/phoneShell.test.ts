@@ -175,9 +175,9 @@ describe("pressing the phone's Back", () => {
 });
 
 describe("widening a phone's window on one of its lists", () => {
-  it("shows Home's columns, which have no such list, with no island of the frame around them", () => {
+  it("shows Home's stage, which has no such list, with no island of the frame around them", () => {
     for (const place of ["Outposts", "Quests", "More"] as const) {
-      expect(wideLayersOf(windowViewOf(at(place)))).toEqual({ columns: { isShown: true }, cover: null });
+      expect(wideLayersOf(windowViewOf(at(place)))).toEqual({ cover: null, stage: { isShown: true } });
       expect(hasConversationPanes(at(place))).toBe(true);
     }
   });
