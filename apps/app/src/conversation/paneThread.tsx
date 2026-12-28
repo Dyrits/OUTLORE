@@ -1,6 +1,6 @@
 import type { MissionId, ThreadId, ThreadSummary } from "@outlore/contracts";
 import { memo, type ReactNode, useContext, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import type { QuestPage } from "../foundation/pageNavigation";
 import { useStyles } from "../foundation/styles";
@@ -62,7 +62,7 @@ export const PaneThread = memo(function PaneThread({
   threadId: ThreadId;
 }) {
   const styles = useStyles();
-  const { data, error } = useServiceQuery(client, { _tag: "ReadMission", missionId, threadId });
+  const { data, error, refresh } = useServiceQuery(client, { _tag: "ReadMission", missionId, threadId });
   // A query for a newly opened thread answers after the previous one; draw only what matches.
   const detail = data !== null && data.thread.id === threadId ? data : null;
   const [tab, setTab] = useState<PaneTabName>(listRequest !== undefined && hasTabs ? "Errands" : "Missives");
@@ -84,6 +84,17 @@ export const PaneThread = memo(function PaneThread({
   return (
     <View style={local.pane}>
       {error !== null && <Text style={styles.error}>{error}</Text>}
+      {/* The header that holds the way back comes with the read: until it answers, or once it fails, keep a way out. */}
+      {detail === null && leading !== undefined && (
+        <View style={local.waiting}>
+          {leading}
+          {error !== null && (
+            <Pressable accessibilityRole="button" onPress={refresh}>
+              <Text style={styles.link}>Retry</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
       {pages.screen}
       <View style={pages.screen === null ? local.page : local.hidden}>
         {/* A page over the thread, such as its lore, keeps the narrow window's top bar to itself. */}
@@ -210,4 +221,5 @@ const local = StyleSheet.create({
   page: { flex: 1 },
   // The same padding as the channel pane, so the header and tabs of neighboring panes line up.
   pane: { flex: 1, gap: 8, paddingBottom: 14, paddingHorizontal: paneGutter, paddingTop: 12 },
+  waiting: { alignItems: "center", flexDirection: "row", gap: 8 },
 });

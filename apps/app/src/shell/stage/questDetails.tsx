@@ -39,7 +39,9 @@ export function QuestDetails({
   const detail = data !== null && data.thread.id === threadId ? data : null;
   const [page, setPage] = useState<QuestPage>(null);
   const [isCompanionsOpen, setCompanionsOpen] = useState(false);
-  useFocusKeptOnChange(isCompanionsOpen ? "companions" : "details", stageFrameIdOf("panel"));
+  // A page such as the lore replaces the row that was pressed, and its way back goes with it: the focus stays in the panel.
+  const shown = page === null ? (isCompanionsOpen ? "companions" : "details") : `page:${page.kind}`;
+  useFocusKeptOnChange(shown, stageFrameIdOf("panel"));
   const pages = useQuestPages(client, missionId, data?.mission.title ?? "", { onPage: setPage, page });
   if (pages.screen !== null) return <>{pages.screen}</>;
   if (detail === null)

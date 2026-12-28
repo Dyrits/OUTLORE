@@ -75,3 +75,24 @@ python3 documentation/verification/2026-12-28-side-panel/mutations.py <copy>
 ## New files
 
 The two scripts and four screenshots in [2026-12-28-side-panel](2026-12-28-side-panel/), and the unit tests under `apps/app/test/shell/stage/`.
+
+## Addendum: the CodeRabbit review of PR 105
+
+- **Work:** the fixes on top of 90ba1060
+- **Verdict:** not proven: 5 claims proven, 2 unproven (R6, R7), rerun by the author only
+
+| # | Claim | Evidence | Verdict |
+| --- | --- | --- | --- |
+| R1 | A hidden panel stays hidden when the window is made narrow and wide again | review-checks.py, stage.test.ts | proven |
+| R2 | The focus stays in the panel on a page of Details and on the way back | review-checks.py | proven |
+| R3 | The 20 px Islands gap at 1100 px leaves both panes 380 px | review-checks.py, stageRules.test.ts | proven |
+| R4 | A quest whose conversation cannot be read keeps the back arrow and offers Retry | stage.test.ts | proven |
+| R5 | Choosing a sidebar mode keeps the pin the window shows | sidebarPreference.test.ts | proven |
+| R6 | The errands of Details are walked from one parent map | read in the code; errandRoster.test.ts holds the listing, not the speed | unproven |
+| R7 | mutations.py and live-checks.py exit nonzero when a check fails, and mutations.py restores the file it broke | read in the code | unproven |
+
+- **Before and after,** [review-checks.py](2026-12-28-side-panel/review-checks.py), run after live-checks.py: with `apps/app/src` of 90ba1060, 0 of 4 (the panel came back at 534 px, the focus fell to `BODY` twice, the channel was 369 px); with the fixes, 4 of 4 on a new demo realm. Start Expo with `--clear` after changing a source file: with `CI=1` a restart alone served the earlier bundle.
+- **Before and after,** unit tests: the two sidebarPreference tests and the two new stage tests (R1, R4) fail with `apps/app/src` of 90ba1060 and pass with the fixes.
+- **Regressions:** live-checks.py 35 of 35; mutations.py 10 of 10 caught; the full suite 717 files and 5669 tests passed, 64 skipped; typecheck passes; lint as before; the desktop build and the web export pass.
+- **Not changed:** a quest thread is still marked read while its Companions tab covers it, as the columns did before this work (`shownThreadIdsOf` on 4d067c26 did not look at the tab). The saved Outpost views are not readable by the earlier build, which the no-compatibility promise allows.
+

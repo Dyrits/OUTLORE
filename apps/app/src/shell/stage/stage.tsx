@@ -80,7 +80,13 @@ export const Stage = memo(function Stage({
   const { channel, topThreadId, detail } = useStageQuest({ client, listedChannel, missionId });
 
   const { hidePanel, isExpanded, isPanelShown, markOwnChannelRequest, setTab, showPanel, tab, toggleExpand } =
-    usePanelState({ channelRequest, errandOpenCount, isQuestOpen: missionId !== null, openCount });
+    usePanelState({
+      channelRequest,
+      errandOpenCount,
+      isQuestOpen: missionId !== null,
+      openCount,
+      window: client,
+    });
   // The section of the channel's details left open, kept for the way back from a quest opened there.
   const [section, setSection] = useState<{ outpostId: string | null; name: ChannelSection } | null>(null);
 

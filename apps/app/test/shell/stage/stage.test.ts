@@ -1,7 +1,7 @@
 import { MissionId, ThreadId } from "@outlore/contracts";
-import { act } from "react";
+import { act, createElement, Fragment } from "react";
 import { Dimensions } from "react-native";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StageProps } from "../../../src/shell/stage";
 import { type StageKind, stageFrameIdOf } from "../../../src/shell/stage/stageSlot";
 import { flush } from "../../fixtures/fakeRealmHost";
@@ -12,6 +12,7 @@ import {
   connectHost,
   errandOne,
   prime,
+  reads,
   requestsOf,
   shelved,
   stageElementOf,
@@ -29,10 +30,11 @@ afterEach(() => {
 });
 
 /** Mounts the stage on a stand-in page, keeping what it asks of the window. */
-const mountStage = async () => {
+const mountStage = async ({ unread }: { readonly unread?: MissionId } = {}) => {
   Dimensions.set({ window: wideWindow });
   const { client } = await connectHost();
-  await prime(client, [...channelRequests, ...requestsOf(calm), ...requestsOf(busy), ...requestsOf(shelved)]);
+  const read = [calm, busy, shelved].filter((mission) => mission.id !== unread).flatMap(requestsOf);
+  await prime(client, [...channelRequests, ...read]);
   const page = createStandInPage();
   cleanups.push(() => {
     page.unmount();
@@ -88,7 +90,12 @@ const mountStage = async () => {
     press(element);
     await settle();
   };
-  return { asked, chipOf, draw, messageBoxOf, named, paneOf, pressNamed, pressOn, shown };
+  /** Takes the stage away, as a window made narrow does. */
+  const leave = async () => {
+    page.render(createElement(Fragment));
+    await settle();
+  };
+  return { asked, chipOf, draw, leave, messageBoxOf, named, paneOf, pressNamed, pressOn, shown };
 };
 
 describe("the stage", () => {
@@ -151,6 +158,38 @@ describe("the stage", () => {
     expect(stage.shown()).toEqual(["channel"]);
     await stage.draw({ errandOpenCount: 1, missionId: calm.id, openCount: 1, openThread: errandOne.id });
     expect(stage.shown()).toEqual(["channel", "panel"]);
+  });
+
+  it("keeps a hidden panel hidden when the window is made narrow and wide again", async () => {
+    const stored = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => stored.set(key, value),
+    });
+    cleanups.push(() => vi.unstubAllGlobals());
+    const stage = await mountStage();
+    await stage.draw({ missionId: calm.id, openCount: 1 });
+    await stage.pressNamed("panel", "Hide the panel");
+    await stage.leave();
+    await stage.draw({ missionId: calm.id, openCount: 1 });
+    expect(stage.shown()).toEqual(["channel"]);
+
+    await stage.leave();
+    await stage.draw({ missionId: busy.id, openCount: 2 });
+    expect(stage.shown()).toContain("panel");
+  });
+
+  it("keeps a way back to the list, and a retry, where the quest's conversation cannot be read", async () => {
+    const answered = reads["busy|top-busy"];
+    delete reads["busy|top-busy"];
+    try {
+      const stage = await mountStage({ unread: busy.id });
+      await stage.draw({ missionId: busy.id, openCount: 1 });
+      expect(stage.named("panel", "Back to the quests")).toBeDefined();
+      expect(stage.named("panel", "Retry")).toBeDefined();
+    } finally {
+      reads["busy|top-busy"] = answered as (typeof reads)[string];
+    }
   });
 
   it("gives an expanded panel's room back when the channel is asked for, not on the panel's own way back", async () => {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ChannelRequest } from "../location";
 import { readSidePanelHidden, rememberSidePanelHidden } from "../railStorage";
 import type { PanelTab } from "./sidePanel";
-import { changesOf } from "./stageRules";
+import { changesOf, isPanelShownOnArrival, type Openings } from "./stageRules";
 
 /** What the panel's visibility, tab and Expand follow. */
 export type PanelStateInput = {
@@ -12,12 +12,25 @@ export type PanelStateInput = {
   /** True while a quest is open, as the stage appears or later. */
   readonly isQuestOpen: boolean;
   readonly openCount: number;
+  /** What outlives a stage, so that a stage that comes back knows what was already open: the window's client. */
+  readonly window: object;
 };
 
+const openingsSeen = new WeakMap<object, Openings>();
+
 /** Whether the panel shows, which tab it is on and whether it is expanded. */
-export function usePanelState({ channelRequest, errandOpenCount, isQuestOpen, openCount }: PanelStateInput) {
-  // A quest open as the stage appears shows, even where the owner had hidden the panel.
-  const [isPanelShown, setPanelShown] = useState(() => isQuestOpen || !readSidePanelHidden());
+export function usePanelState({ channelRequest, errandOpenCount, isQuestOpen, openCount, window }: PanelStateInput) {
+  const [isPanelShown, setPanelShown] = useState(() =>
+    isPanelShownOnArrival({
+      before: openingsSeen.get(window) ?? null,
+      isHidden: readSidePanelHidden(),
+      isQuestOpen,
+      now: { errandOpenCount, openCount },
+    }),
+  );
+  useEffect(() => {
+    openingsSeen.set(window, { errandOpenCount, openCount });
+  }, [errandOpenCount, openCount, window]);
   const [tab, setTab] = useState<PanelTab>("Quests");
   const [isExpanded, setExpanded] = useState(false);
   // Set by the panel's own way back to the list, whose request for the channel leaves an expanded panel as it is.

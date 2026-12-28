@@ -54,6 +54,8 @@ const change = (next: Preference) => {
 /** Keeps the sidebar's mode and shows it at once, with no reload. */
 export const chooseSidebarMode = (mode: SidebarMode) => {
   keep(modeKey, mode);
+  // With no pin kept, a kept mode reads as a floating sidebar: the pin the window shows is kept with it.
+  keep(pinnedKey, String(current.isPinned));
   change({ ...current, mode });
 };
 

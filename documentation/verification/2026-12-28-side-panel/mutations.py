@@ -15,7 +15,7 @@ M = [
  ("M5 focus not kept in the panel", S+"shell/stage/sideFocus.ts", "    document.getElementById(frameId)?.focus();\n  }, [view, frameId]);", "  }, [view, frameId]);", T+"shell/stage/sideFocus.test.ts"),
  ("M6 archived errands counted as needing the owner", S+"shell/stage/stageRules.ts", " && thread.isArchived !== true && needsOwner", " && needsOwner", T+"shell/stage/stageRules.test.ts"),
  ("M7 the panel may be narrower than 380", S+"shell/stage/stageRules.ts", "return Math.max(minPaneWidth, Math.min(chosen ?? opened, room - minPaneWidth));", "return Math.min(chosen ?? opened, room - minPaneWidth);", T+"shell/stage/stageRules.test.ts"),
- ("M8 errands of the whole quest listed", S+"conversation/errandRoster.ts", "    .filter((thread) => ancestorIdsOf(threads, thread.id).includes(rootId));", "    .filter((thread) => thread.parentId !== null);", T+"conversation/errandRoster.test.ts"),
+ ("M8 errands of the whole quest listed", S+"conversation/errandRoster.ts", "    .filter((thread) => pathAbove(parents, thread.id).includes(rootId));", "    .filter((thread) => thread.parentId !== null);", T+"conversation/errandRoster.test.ts"),
  ("M9 sidebar pinned whatever was chosen", S+"foundation/sidebarPreferenceRules.ts", 'storedPin === null ? storedMode === null : storedPin === "true"', 'storedPin === null || storedPin === "true"', T+"foundation/sidebarPreferenceRules.test.ts"),
  ("M10 opening a quest leaves the panel hidden", S+"shell/stage/usePanelState.ts", "      setPanelShown(true);\n      setTab(\"Quests\");\n", "      setTab(\"Quests\");\n", T+"shell/stage/stage.test.ts"),
 ]
@@ -35,12 +35,20 @@ if "--ui" in sys.argv or "--revert" in sys.argv:
         f.write_text(text.replace(before, after, 1))
     raise SystemExit(0)
 
+survivors = []
 for name, path, old, new, test in M:
     f = ROOT / path
     original = f.read_text()
     assert old in original, name
-    f.write_text(original.replace(old, new, 1))
-    out = subprocess.run(["node", "node_modules/vitest/vitest.mjs", "run", test], cwd=ROOT, capture_output=True, text=True)
-    f.write_text(original)
+    try:
+        f.write_text(original.replace(old, new, 1))
+        out = subprocess.run(["node", "node_modules/vitest/vitest.mjs", "run", test], cwd=ROOT, capture_output=True, text=True)
+    finally:
+        f.write_text(original)
     summary = re.findall(r"^ +Tests +.*$", out.stdout + out.stderr, re.M)
-    print(name, "->", "caught" if out.returncode else "NOT CAUGHT", "|", summary[-1].strip() if summary else "no summary")
+    # A mutation counts as caught only when tests ran and one failed; a runner that did not start proves nothing.
+    verdict = "NOT RUN" if not summary else "caught" if out.returncode and "failed" in summary[-1] else "NOT CAUGHT"
+    if verdict != "caught":
+        survivors.append(name)
+    print(name, "->", verdict, "|", summary[-1].strip() if summary else "no summary")
+raise SystemExit(1 if survivors else 0)

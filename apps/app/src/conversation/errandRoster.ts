@@ -91,13 +91,19 @@ export const errandRowsOf = (
 /** The errands the sidebar previews beneath an open quest. */
 const errandPreviewLimit = 2;
 
-/** The threads above a thread, nearest first, so the path to the one selected can be opened. */
-export const ancestorIdsOf = (threads: ReadonlyArray<ThreadSummary>, id: ThreadId): ReadonlyArray<ThreadId> => {
-  const parents = new Map(threads.map((thread) => [thread.id, thread.parentId]));
+/** Each thread's parent, read once for however many paths are walked. */
+const parentsOf = (threads: ReadonlyArray<ThreadSummary>) =>
+  new Map(threads.map((thread) => [thread.id, thread.parentId]));
+
+const pathAbove = (parents: ReadonlyMap<ThreadId, ThreadId | null>, id: ThreadId): ReadonlyArray<ThreadId> => {
   const path: ThreadId[] = [];
   for (let parent = parents.get(id) ?? null; parent !== null; parent = parents.get(parent) ?? null) path.push(parent);
   return path;
 };
+
+/** The threads above a thread, nearest first, so the path to the one selected can be opened. */
+export const ancestorIdsOf = (threads: ReadonlyArray<ThreadSummary>, id: ThreadId): ReadonlyArray<ThreadId> =>
+  pathAbove(parentsOf(threads), id);
 
 /** Reveals the selected errand's ancestors, then cuts the ranked rows to the preview; the label counts every row. */
 export const errandPreviewOf = (
@@ -131,9 +137,10 @@ export const childErrandsOf = (threads: ReadonlyArray<ThreadSummary>, parentId: 
  * Details lists, so that each of them can be opened and restored from its quest.
  */
 export const errandsBeneathOf = (threads: ReadonlyArray<ThreadSummary>, rootId: ThreadId) => {
+  const parents = parentsOf(threads);
   const beneath = rankedFoldedOf(threads, true)
     .map((row) => row.thread)
-    .filter((thread) => ancestorIdsOf(threads, thread.id).includes(rootId));
+    .filter((thread) => pathAbove(parents, thread.id).includes(rootId));
   return {
     archived: beneath.filter((thread) => thread.isArchived === true),
     open: beneath.filter((thread) => thread.isArchived !== true),

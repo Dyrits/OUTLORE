@@ -101,7 +101,8 @@ export type StageFrame = {
 };
 
 /** The gaps across the window: before the channel, between it and the panel and after it, and one beside a docked sidebar. */
-const gapCountOf = (isDocked: boolean): number => (isDocked ? 4 : 3);
+/** The gaps the window's frame keeps around the stage, at the chosen width: its two sides, and one beside the sidebar. */
+const outerGapsOf = (isDocked: boolean, islandGap: number): number => islandGap * (isDocked ? 3 : 2);
 
 /**
  * The frame around the stage: the sidebar docked from its width when the owner shows it, held so that the conversation
@@ -110,19 +111,46 @@ const gapCountOf = (isDocked: boolean): number => (isDocked ? 4 : 3);
  */
 export function stageFrameOf({ isSidebarShownDocked, islandGap, sidebarWidth, windowWidth }: StageFrameInput) {
   const isDocked = windowWidth >= dockFrom && isSidebarShownDocked;
-  const gapCount = gapCountOf(isDocked);
-  const allowance = islandGap === 0 ? 0 : gapCount * minGap;
+  const outer = outerGapsOf(isDocked, islandGap);
+  const leastGap = islandGap === 0 ? 0 : minGap;
   const docked = isDocked
-    ? Math.max(minDockedSidebarWidth, Math.min(sidebarWidth, windowWidth - 2 * minPaneWidth - allowance))
+    ? Math.max(minDockedSidebarWidth, Math.min(sidebarWidth, windowWidth - 2 * minPaneWidth - outer - leastGap))
     : 0;
-  const fitting = Math.floor((windowWidth - docked - 2 * minPaneWidth) / gapCount);
+  // Only the gap between the two panes is the stage's own to narrow.
+  const fitting = Math.floor(windowWidth - docked - 2 * minPaneWidth - outer);
   const gap = islandGap === 0 ? 0 : Math.max(minGap, Math.min(islandGap, fitting));
   return { gap, isDocked, sidebarWidth: docked } satisfies StageFrame;
 }
 
 /** The room the conversation and the panel share: the window less the docked sidebar and the gaps. */
-export const stageRoomOf = ({ gap, isDocked, sidebarWidth }: StageFrame, windowWidth: number): number =>
-  windowWidth - sidebarWidth - gap * gapCountOf(isDocked);
+export const stageRoomOf = (
+  { gap, isDocked, sidebarWidth }: StageFrame,
+  windowWidth: number,
+  islandGap: number,
+): number => windowWidth - sidebarWidth - outerGapsOf(isDocked, islandGap) - gap;
+
+/** What the window had asked to be opened when a stage last stood in it. */
+export type Openings = { readonly errandOpenCount: number; readonly openCount: number };
+
+/**
+ * Whether the panel shows as a stage appears. A quest opened since the last stage stood shows, whatever the owner had
+ * hidden; a stage that only comes back, as when a narrow window is made wide again, leaves the panel as it was.
+ */
+export function isPanelShownOnArrival({
+  before,
+  isHidden,
+  isQuestOpen,
+  now,
+}: {
+  readonly before: Openings | null;
+  readonly isHidden: boolean;
+  readonly isQuestOpen: boolean;
+  readonly now: Openings;
+}): boolean {
+  const hasNewOpening =
+    before === null || before.openCount !== now.openCount || before.errandOpenCount !== now.errandOpenCount;
+  return !isHidden || (isQuestOpen && hasNewOpening);
+}
 
 /** The panel's width: the one the owner dragged it to, or a share of the room, never squeezing either side. */
 export function sideWidthOf({ chosen, room }: { readonly chosen: number | null; readonly room: number }): number {

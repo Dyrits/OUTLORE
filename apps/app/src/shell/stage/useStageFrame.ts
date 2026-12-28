@@ -21,6 +21,6 @@ export function useStageFrame(): { readonly frame: StageFrame; readonly room: nu
       islandGap,
       windowWidth,
     });
-    return { frame, room: stageRoomOf(frame, windowWidth) };
+    return { frame, room: stageRoomOf(frame, windowWidth, islandGap) };
   }, [islandGap, isPinned, mode, rail, windowWidth]);
 }
