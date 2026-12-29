@@ -1,7 +1,7 @@
 import type { MissionState } from "@outlore/contracts";
 import { createElement, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Pressable, Text } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { afterEach, describe, expect, it } from "vitest";
 import { ThemeProvider } from "../../src/foundation/theme";
 import { createMemoryCardStorage } from "../../src/realms/realmCards";
@@ -270,12 +270,12 @@ describe("rendering a panel list", () => {
 /** What stands around a row and keeps something of its own, as a menu's dialog does. */
 function Asking({ children }: { children: React.ReactNode }) {
   const [isAsking, setIsAsking] = useState(false);
-  return createElement(
+  const ask = createElement(
     Pressable,
     { accessibilityLabel: "Ask", accessibilityRole: "button", onPress: () => setIsAsking(true) },
     createElement(Text, null, isAsking ? "Asking" : "Quiet"),
-    children,
   );
+  return createElement(View, null, ask, children);
 }
 
 describe("a row that moves to another status", () => {
@@ -291,7 +291,7 @@ describe("a row that moves to another status", () => {
       });
     const page = await mount(listOf("Underway"));
     press(buttonOf(page, "Ask"));
-    expect(page.select((element) => element.textContent === "Asking")).toHaveLength(1);
+    expect(shows(page, "Asking")).toBe(true);
     await page.render(createElement(ThemeProvider, null, listOf("Resting")));
     expect(shows(page, "Asking")).toBe(true);
   });
