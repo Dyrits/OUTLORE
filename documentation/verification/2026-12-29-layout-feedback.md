@@ -112,3 +112,13 @@ A second agent, which had not seen the implementation, reran the proof from the 
 | R5 | The graph's column shrinks in a narrow Workshop, and the context gauge's tools part is visible in Neutral dark | unproven: no check drives them |
 
 After the merge into `iterate/panel-tabs`: full test suite (727 files, 5714 tests), typecheck, Biome and `live-checks.py` (13 of 13) pass. Not reproduced by a second agent.
+
+## Addendum: a lore save across entries (65bb0cb3)
+
+| # | Claim | Verdict |
+| --- | --- | --- |
+| R6 | A save from the wide Lore panel is still pending when its entry comes back, and a second press sends nothing | proven: `loreList.test.ts` fails with the panel of 9bf3ea64 |
+| R7 | A refusal that arrives while another entry has the panel shows when its entry comes back, with the typed text kept | proven: the same test file fails with the panel of 9bf3ea64 |
+| R8 | An accepted save still closes the edit; this replaces R4's verdict | proven: the third test fails when the outcome no longer closes the draft (mutation in a scratch worktree) |
+
+These are mounted-screen tests with a host that holds its answers; the running app was not driven. After the merge into `iterate/panel-tabs`: full test suite (729 files, 5718 tests), typecheck and Biome pass. Not reproduced by a second agent.
