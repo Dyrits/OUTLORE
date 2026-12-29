@@ -10,6 +10,12 @@ export type RenameOutcome = "Duplicate" | "Failed" | "Renamed" | "Skipped" | "Un
 /** Whether an outcome leaves nothing for a dialog to stay open for. */
 export const isRenameSettled = (outcome: RenameOutcome) => outcome === "Renamed" || outcome === "Unchanged";
 
+/** Why a save goes no further, or null where it goes to the host. Busy comes first, so typing the old name back while a rename is on its way does not settle it. */
+export const renameStopOf = (name: string, current: string, isBusy: boolean): RenameOutcome | null => {
+  if (isBusy || name === "") return "Skipped";
+  return name === current ? "Unchanged" : null;
+};
+
 /** Renames an Outpost, asking before it takes another active Outpost's name, and keeps the host's refusal to show. */
 export function useRenameOutpost(client: ServiceClient, outpost: Pick<WorkspaceChoice, "id" | "name">) {
   const [duplicate, setDuplicate] = useState<string | null>(null);
@@ -17,8 +23,8 @@ export function useRenameOutpost(client: ServiceClient, outpost: Pick<WorkspaceC
   const [error, setError] = useState<string | null>(null);
   const save = async (typed: string, shouldAllowDuplicateName = false): Promise<RenameOutcome> => {
     const name = outpostSlugOf(typed);
-    if (name === outpost.name) return "Unchanged";
-    if (isBusy || name === "") return "Skipped";
+    const stop = renameStopOf(name, outpost.name, isBusy);
+    if (stop !== null) return stop;
     setBusy(true);
     try {
       const active = await client.request(allMissions);

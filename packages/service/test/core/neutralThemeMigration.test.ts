@@ -5,26 +5,25 @@ import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { afterEach } from "vitest";
 import { migrations } from "../../src/core/store.ts";
 
 // Migration 0090_neutral_theme: a Realm on a theme that was a default takes Neutral (CHG-1090).
-
-const directories: Array<string> = [];
-afterEach(() => {
-  for (const directory of directories.splice(0)) rmSync(directory, { force: true, recursive: true });
-});
 
 const migrateUntil = (last: string) =>
   SqliteMigrator.run({
     loader: SqliteMigrator.fromRecord(Object.fromEntries(Object.entries(migrations).filter(([id]) => id <= last))),
   });
 
-const inTemporaryStore = <A, E>(effect: Effect.Effect<A, E, SqlClient.SqlClient>) => {
-  const directory = mkdtempSync(join(tmpdir(), "outlore-store-"));
-  directories.push(directory);
-  return effect.pipe(Effect.provide(SqliteClient.layer({ filename: join(directory, "store.sqlite") })));
-};
+const temporaryDirectory = Effect.acquireRelease(
+  Effect.sync(() => mkdtempSync(join(tmpdir(), "outlore-store-"))),
+  (directory) => Effect.sync(() => rmSync(directory, { force: true, recursive: true })),
+);
+
+const inTemporaryStore = <A, E>(effect: Effect.Effect<A, E, SqlClient.SqlClient>) =>
+  Effect.gen(function* () {
+    const directory = yield* temporaryDirectory;
+    return yield* effect.pipe(Effect.provide(SqliteClient.layer({ filename: join(directory, "store.sqlite") })));
+  }).pipe(Effect.scoped);
 
 const classic = (name: string) => `{"_tag":"Classic","name":"${name}"}`;
 

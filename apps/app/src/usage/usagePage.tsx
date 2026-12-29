@@ -224,7 +224,7 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   controls: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
   invalid: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.md },
   link: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  main: { flexBasis: 560, flexGrow: 3, minWidth: 0 },
+  main: { flexBasis: 560, flexGrow: 3, flexShrink: 1, minWidth: 0 },
   notice: { backgroundColor: colors.control, borderRadius: radii.lg, paddingHorizontal: 16, paddingVertical: 14 },
   noticeText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.md },
   padded: { padding: 28 },

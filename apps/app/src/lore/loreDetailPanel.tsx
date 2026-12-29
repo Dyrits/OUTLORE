@@ -77,9 +77,13 @@ export function LoreDetailPanel({
           isStacked
           onCancel={() => onDraft(null)}
           onSave={() =>
-            run(() => client.request({ _tag: "EditIntel", loreEntryId, text: editing.text })).then(
-              // An edit cancelled and opened again since is another draft, which this answer does not close.
-              (outcome) => outcome._tag === "Done" && onDraft((current) => (current === editing ? null : current)),
+            run(() =>
+              client.request({ _tag: "EditIntel", loreEntryId, text: editing.text }).then((answer) => {
+                // Here and not on the action's outcome, which is dropped once another entry takes the panel: the page
+                // holds the draft. An edit cancelled and opened again since is another draft, which this leaves open.
+                onDraft((current) => (current === editing ? null : current));
+                return answer;
+              }),
             )
           }
           onType={(text) => onDraft({ id: loreEntryId, text })}
