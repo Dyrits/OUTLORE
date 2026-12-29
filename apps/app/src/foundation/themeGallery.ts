@@ -19,6 +19,7 @@ const entries = {
   DeepNight: { label: "Deep Night", palettes: palettes["deep-night"], style: sharedThemeStyle },
   Flexoki: { label: "Flexoki", palettes: palettes.flexoki, style: sharedThemeStyle },
   Iskios: { label: "Iskios", palettes: palettes.iskios, style: sharedThemeStyle },
+  Neutral: { label: "Neutral", palettes: palettes.neutral, style: sharedThemeStyle },
   One: { label: "One", palettes: palettes.one, style: sharedThemeStyle },
   Outlore: { label: "Outlore", palettes: palettes.outlore, style: outloreThemeStyle },
   Parchment: { label: "Parchment", palettes: palettes.parchment, style: sharedThemeStyle },

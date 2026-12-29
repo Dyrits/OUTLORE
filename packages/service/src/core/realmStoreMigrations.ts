@@ -1,4 +1,4 @@
-import { defaultRealmId, defaultRealmLook, defaultRealmName, defaultRealmTheme } from "@outlore/contracts";
+import { defaultRealmId, defaultRealmLook, defaultRealmName } from "@outlore/contracts";
 import { Clock, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 
@@ -6,6 +6,8 @@ import { SqlClient } from "effect/sql";
 // Kept as literals so this migration writes exactly what it always wrote.
 const seededCrestHue = 38;
 const seededCrestEmblem = "compass";
+// The theme Iskios was seeded with; 0090 moves it to the theme a new Realm starts with now.
+const seededTheme = { _tag: "Classic", name: "Iskios" };
 
 /** Schema migrations for top-level Realm workspaces, host-side Pins, and Realm scopes (ADR 0030, Batch 2). */
 export const realmStoreMigrations = {
@@ -35,7 +37,7 @@ export const realmStoreMigrations = {
       ${defaultRealmName},
       ${seededCrestHue},
       ${seededCrestEmblem},
-      ${JSON.stringify(defaultRealmTheme)},
+      ${JSON.stringify(seededTheme)},
       ${defaultRealmLook},
       0,
       NULL,

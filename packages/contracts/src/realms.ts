@@ -22,6 +22,7 @@ export type RealmCrest = typeof RealmCrest.Type;
 
 /** The ready-made themes, in the gallery's order, each with a Light and a Dark look (CHG-0868, CHG-0954). */
 export const ClassicThemeName = Schema.Literals([
+  "Neutral",
   "Outlore",
   "One",
   "Iskios",
@@ -47,8 +48,8 @@ export type RealmLook = typeof RealmLook.Type;
 /** The Crest of the seeded Iskios Realm. */
 export const defaultRealmCrest: RealmCrest = { number: 6 };
 
-/** The theme of the seeded Iskios Realm. */
-export const defaultRealmTheme: RealmTheme = { _tag: "Classic", name: "Iskios" };
+/** The theme a new Realm starts with, the seeded Iskios Realm included (CHG-1090). */
+export const defaultRealmTheme: RealmTheme = { _tag: "Classic", name: "Neutral" };
 
 /** The color-scheme preference of the seeded Iskios Realm. */
 export const defaultRealmLook: RealmLook = "System";

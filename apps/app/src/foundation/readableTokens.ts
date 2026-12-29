@@ -2,7 +2,7 @@ import { contrastOf, luminanceOf } from "./colorMix";
 import { clampForegroundForContrast, clampSurfaceForContrast, endpointOf, hexToOklch } from "./oklch";
 import type { Palette } from "./palettes";
 
-// What each ink is drawn on, as acceptance 12 of the Realm workspaces agreement lists it (CHG-0877): text at the text floor, icons and control borders at the graphic floor.
+// What each ink is drawn on, as acceptance 12 of the Realm workspaces agreement lists it (CHG-0877, CHG-1090): text at the text floor, icons and strong borders at the graphic floor.
 // The hairline `border` is decorative and keeps the theme's own value.
 const readingSurfaces = [
   "page",
@@ -64,11 +64,16 @@ export type UnreadablePair = {
   readonly surfaces: ReadonlyArray<keyof Palette>;
 };
 
-/** A palette tightened to its floors with the pairs no color could verify listed beside it; the accent is moved off its label rather than the label off it. */
+/**
+ * A palette tightened to its floors with the pairs no color could verify listed beside it; the accent is moved off its label rather than the label off it.
+ * The `edge` outline keeps the theme's own light value unless `isOutlineHeld` (CHG-1090): a dark line round every panel and field crowds the window, and
+ * the system's Increased Contrast brings it back.
+ */
 export const keepReadable = (
   palette: Palette,
   textFloor: number,
   graphicFloor: number,
+  isOutlineHeld = false,
 ): { colors: Palette; unreadable: ReadonlyArray<UnreadablePair> } => {
   const colors: Record<keyof Palette, string> = { ...palette };
   const unreadable: UnreadablePair[] = [];
@@ -81,7 +86,10 @@ export const keepReadable = (
     }
   };
   tighten(textPairs, textFloor);
-  tighten(graphicPairs, graphicFloor);
+  tighten(
+    graphicPairs.filter(([ink]) => isOutlineHeld || ink !== "edge"),
+    graphicFloor,
+  );
   if (!passes(colors.onAccent, [colors.accent], textFloor)) {
     const away = luminanceOf(colors.onAccent) > 0.5 ? "dark" : "light";
     colors.accent =

@@ -70,7 +70,7 @@ export function SendToParentControl({
 const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   box: {
     alignItems: "center",
-    borderColor: colors.edge,
+    borderColor: colors.borderStrong,
     borderRadius: radii.sm,
     borderWidth: 1,
     height: 15,
@@ -113,7 +113,7 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
     gap: 4,
   },
   scopePill: {
-    borderColor: colors.edge,
+    borderColor: colors.borderStrong,
     borderRadius: radii.sm,
     borderWidth: 1,
     paddingHorizontal: 7,

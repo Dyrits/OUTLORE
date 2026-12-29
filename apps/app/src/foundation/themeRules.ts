@@ -6,6 +6,7 @@ export type { Theme };
 
 /** The ready-made themes offered in the Workshop, each with a light and a dark look (CHG-0868, CHG-0954). */
 export const themes = [
+  "neutral",
   "outlore",
   "one",
   "iskios",
@@ -30,6 +31,7 @@ const slugByClassic = {
   DeepNight: "deep-night",
   Flexoki: "flexoki",
   Iskios: "iskios",
+  Neutral: "neutral",
   One: "one",
   Outlore: "outlore",
   Parchment: "parchment",
@@ -45,6 +47,7 @@ const classicBySlug = {
   flexoki: "Flexoki",
   iskios: "Iskios",
   mono: "BlackAndWhite",
+  neutral: "Neutral",
   one: "One",
   outlore: "Outlore",
   parchment: "Parchment",
@@ -62,11 +65,11 @@ export const classicNameOf = (slug: Theme): ClassicThemeName => classicBySlug[sl
 /** Former theme names that now map to One (CHG-0672, CHG-0868). */
 const formerNames: Readonly<Record<string, Theme>> = { islands: "one", slate: "one" };
 
-/** The theme a stored value names; anything unknown, or nothing stored, is One. */
+/** The theme a stored value names; anything unknown, or nothing stored, is Neutral. */
 export const themeOf = (stored: string | null): Theme => {
-  if (stored === null) return "one";
-  if (Object.hasOwn(formerNames, stored)) return formerNames[stored] ?? "one";
-  return themes.find((theme) => theme === stored) ?? "one";
+  if (stored === null) return "neutral";
+  if (Object.hasOwn(formerNames, stored)) return formerNames[stored] ?? "neutral";
+  return themes.find((theme) => theme === stored) ?? "neutral";
 };
 
 // An older build kept a Custom theme on the device; it shows as its base, as migration 0089 does on the host.

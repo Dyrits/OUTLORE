@@ -1,4 +1,4 @@
-import { type InboxRowKind, type Realm, RealmId, type Request } from "@outlore/contracts";
+import { defaultRealmTheme, type InboxRowKind, type Realm, RealmId, type Request } from "@outlore/contracts";
 import type { OpenTransport, TransportHandlers } from "@outlore/controller";
 import { ServiceClient } from "../../src/foundation/client";
 
@@ -13,7 +13,7 @@ export const makeRealm = (
   look: "System",
   position: 0,
   presets: null,
-  theme: { _tag: "Classic", name: "Iskios" },
+  theme: defaultRealmTheme,
   ...overrides,
   id: RealmId.make(overrides.id),
 });

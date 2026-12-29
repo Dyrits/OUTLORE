@@ -54,7 +54,7 @@ export function deriveTokens(
   const textFloor = accessibility.increasedContrast ? 7.0 : 4.5;
   const controlFloor = accessibility.increasedContrast ? 4.5 : 3.0;
   const { palettes, style } = galleryThemeOf(realmTheme.name);
-  const { colors } = keepReadable(palettes[scheme], textFloor, controlFloor);
+  const { colors } = keepReadable(palettes[scheme], textFloor, controlFloor, accessibility.increasedContrast);
   const isContrasted = accessibility.increasedContrast;
   return { colors, isContrasted, scheme, stateTones: stateTonesOf(colors), style };
 }
