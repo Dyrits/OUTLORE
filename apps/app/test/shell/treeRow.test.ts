@@ -24,6 +24,15 @@ describe("drawing a row of the sidebar's tree", () => {
     expect(nestedButtonCountOf(markup)).toBe(0);
   });
 
+  it("draws the chosen errand's title in the text color, which its fill keeps readable", () => {
+    const colorOfTitle = (markup: string) =>
+      /<div[^>]*style="[^"]*?(?<![-\w])color:([^;"]+)[^"]*"[^>]*>Roadmap</.exec(markup)?.[1];
+    const quest = colorOfTitle(drawRow({}));
+    expect(quest).toBeDefined();
+    expect(colorOfTitle(drawRow({ density: "errand" }))).not.toBe(quest);
+    expect(colorOfTitle(drawRow({ density: "errand", isSelected: true }))).toBe(quest);
+  });
+
   it("keeps an empty place for a fold with nothing to fold, and offers no button there", () => {
     const empty = drawRow({ fold: { isOpen: false, name: "errands of Roadmap", onToggle: null } });
     const none = drawRow({ menu });

@@ -1,6 +1,7 @@
 import type { MissionState } from "@outlore/contracts";
-import { createElement } from "react";
+import { createElement, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { Pressable, Text } from "react-native";
 import { afterEach, describe, expect, it } from "vitest";
 import { ThemeProvider } from "../../src/foundation/theme";
 import { createMemoryCardStorage } from "../../src/realms/realmCards";
@@ -14,6 +15,8 @@ import {
   toggledStatusesOf,
 } from "../../src/shell/panelList/statusChoices";
 import { panelEmptinessOf, type StatusView, statusGroupsOf, statusOrder } from "../../src/shell/panelList/statusGroups";
+import { buttonOf, mount, shows } from "../fixtures/mountedScreen";
+import { press } from "../fixtures/standInPage";
 
 const urgencyOrder: ReadonlyArray<MissionState> = [
   "Failed",
@@ -261,5 +264,35 @@ describe("rendering a panel list", () => {
     expect(markup).toContain("Every status here is hidden.");
     expect(markup).toContain("Open the filter");
     expect(markup).not.toContain("No quests yet.");
+  });
+});
+
+/** What stands around a row and keeps something of its own, as a menu's dialog does. */
+function Asking({ children }: { children: React.ReactNode }) {
+  const [isAsking, setIsAsking] = useState(false);
+  return createElement(
+    Pressable,
+    { accessibilityLabel: "Ask", accessibilityRole: "button", onPress: () => setIsAsking(true) },
+    createElement(Text, null, isAsking ? "Asking" : "Quiet"),
+    children,
+  );
+}
+
+describe("a row that moves to another status", () => {
+  it("keeps what was around it", async () => {
+    const listOf = (status: MissionState) =>
+      createElement(PanelList, {
+        emptyText: "Nothing.",
+        listName: "sidebar",
+        onOpen: () => {},
+        rows: [rowOf("apple", status, 1), rowOf("pear", "Attention", 2)],
+        selectedId: null,
+        wrapRow: (id, row) => (id === "apple" ? createElement(Asking, null, row) : row),
+      });
+    const page = await mount(listOf("Underway"));
+    press(buttonOf(page, "Ask"));
+    expect(page.select((element) => element.textContent === "Asking")).toHaveLength(1);
+    await page.render(createElement(ThemeProvider, null, listOf("Resting")));
+    expect(shows(page, "Asking")).toBe(true);
   });
 });

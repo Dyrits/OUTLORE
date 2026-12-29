@@ -71,7 +71,11 @@ export function TreeRow({
   ];
   const titleStyle = [
     local.title,
-    { color: colors[metrics.titleColor], fontSize: Math.round(fontSizes[metrics.titleSize] * style.textScale) },
+    {
+      // The secondary color falls under its contrast floor on the chosen row's fill.
+      color: isSelected ? colors.text : colors[metrics.titleColor],
+      fontSize: Math.round(fontSizes[metrics.titleSize] * style.textScale),
+    },
   ];
   const body = (
     <>

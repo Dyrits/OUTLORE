@@ -47,7 +47,9 @@ export function CrestSwitcher({ activeRealm, onAddRealm, realms, switchRealm }: 
   return (
     <ActionMenu
       accessibilityLabel={
-        active === undefined ? "Realms" : `Realm ${crestLabelOf(active)}${isAnotherAsking ? ". Another needs you" : ""}`
+        active === undefined
+          ? "Realms"
+          : `Realm ${crestLabelOf({ ...active, ...(hostName === undefined ? {} : { hostName }) })}${isAnotherAsking ? ". Another needs you" : ""}`
       }
       actions={[
         ...listed.map((realm) => ({

@@ -92,7 +92,7 @@ export function PanelBody({
       return (
         <QuestTab
           client={client}
-          key={`${missionId}:${detailsThreadId}`}
+          key={name === "Journal" ? missionId : `${missionId}:${detailsThreadId}`}
           missionId={missionId}
           name={name}
           threadId={detailsThreadId}

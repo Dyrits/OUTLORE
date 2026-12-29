@@ -126,40 +126,44 @@ export function PanelList({
             <Button isPrimary={false} label="Clear" onPress={() => setSearch("")} />
           </View>
         )}
-        {statusGroupsOf(rows, view).map((group) => (
-          <View key={group.status}>
-            <Pressable
-              accessibilityLabel={`${stateLabels[group.status]}, ${group.rows.length}`}
-              accessibilityRole="button"
-              aria-expanded={!group.isFolded}
-              // A search holds every group open, so a press would only change what shows after it.
-              disabled={isSearching}
-              onPress={() =>
-                chooseStatusChoices(listName, { ...choices, folded: toggledStatusesOf(choices.folded, group.status) })
-              }
-              style={(state) => [styles.heading, !isSearching && isHovered(state) && styles.hovered]}
-            >
-              <FoldChevron color={colors.textMuted} isOpen={!group.isFolded} size={14} />
-              <Text style={styles.headingText}>{stateLabels[group.status]}</Text>
-              <Text style={styles.meta}>{group.rows.length}</Text>
-            </Pressable>
-            {!group.isFolded &&
-              group.rows.map((row) => (
-                <Fragment key={row.id}>
-                  {wrapRow(
-                    row.id,
-                    <Row
-                      focusId={listRowIdOf(listName, row.id)}
-                      isSelected={row.id === selectedId}
-                      now={now}
-                      onOpen={onOpen}
-                      row={row}
-                    />,
-                  )}
-                </Fragment>
-              ))}
-          </View>
-        ))}
+        {/* Every heading and row is a sibling under one parent, so a row whose status changes stays mounted and keeps
+            what it was asking. */}
+        {statusGroupsOf(rows, view).flatMap((group, position) => [
+          <Pressable
+            accessibilityLabel={`${stateLabels[group.status]}, ${group.rows.length}`}
+            accessibilityRole="button"
+            aria-expanded={!group.isFolded}
+            // A search holds every group open, so a press would only change what shows after it.
+            disabled={isSearching}
+            key={`heading:${group.status}`}
+            onPress={() =>
+              chooseStatusChoices(listName, { ...choices, folded: toggledStatusesOf(choices.folded, group.status) })
+            }
+            style={(state) => [
+              styles.heading,
+              position > 0 && styles.nextHeading,
+              !isSearching && isHovered(state) && styles.hovered,
+            ]}
+          >
+            <FoldChevron color={colors.textMuted} isOpen={!group.isFolded} size={14} />
+            <Text style={styles.headingText}>{stateLabels[group.status]}</Text>
+            <Text style={styles.meta}>{group.rows.length}</Text>
+          </Pressable>,
+          ...(group.isFolded ? [] : group.rows).map((row) => (
+            <Fragment key={row.id}>
+              {wrapRow(
+                row.id,
+                <Row
+                  focusId={listRowIdOf(listName, row.id)}
+                  isSelected={row.id === selectedId}
+                  now={now}
+                  onOpen={onOpen}
+                  row={row}
+                />,
+              )}
+            </Fragment>
+          )),
+        ])}
       </ScrollView>
     </View>
   );
@@ -223,7 +227,7 @@ const usePanelListStyles = makeThemedStyles((colors, { fonts, isCompact, outline
     emptyBlock: { alignItems: "center", gap: 10 },
     filter: { ...field, backgroundColor: colors.canvas, marginHorizontal: 8, padding: 4 },
     filterButton: { ...field, ...handCursor, alignItems: "center", justifyContent: "center", width: 34 },
-    groups: { gap: 8, paddingBottom: 12, paddingHorizontal: 8, paddingTop: 4 },
+    groups: { paddingBottom: 12, paddingHorizontal: 8, paddingTop: 4 },
     grow: { flex: 1 },
     heading: { ...handCursor, alignItems: "center", borderRadius: radii.sm, flexDirection: "row", gap: 6, padding: 4 },
     headingText: { ...muted, fontWeight: "600", textTransform: "uppercase" },
@@ -231,6 +235,7 @@ const usePanelListStyles = makeThemedStyles((colors, { fonts, isCompact, outline
     line: { alignItems: "center", flexDirection: "row", gap: 8 },
     list: { flex: 1, minHeight: 0 },
     meta: muted,
+    nextHeading: { marginTop: 8 },
     option: { ...handCursor, borderRadius: radii.sm, flexDirection: "row", gap: 8, padding: 6 },
     row: { ...handCursor, borderRadius: radii.md, gap: 2, paddingHorizontal: 8, paddingVertical: isCompact ? 3 : 6 },
     scroll: { flex: 1 },

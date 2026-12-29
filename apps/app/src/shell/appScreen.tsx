@@ -111,7 +111,7 @@ function AppScreenContent({
   const archiveMemory: ArchiveMemory = useRef({ search: "", tab: "Archived" });
   // A narrow window has no sidebar and shows a quest as one conversation at a time; a wide one shows the stage.
   const isWide = useHasSidebar();
-  useCompanionsPlace(isWide, view.place, view.settingsSection, view.openMission !== null, navigation);
+  useCompanionsPlace(isWide, view, navigation);
   // The channel the wide window's Home stands on: the last Outpost this device showed, else the Borderlands (task 09).
   const homeChannel = useHomeChannel(client, isWide);
   // The phone's Workshop and Lore come from its More tab; a wide window goes back to Home, which is the stage.
@@ -160,7 +160,7 @@ function AppScreenContent({
     Channel: home,
     Chronicle: isWide ? chronicle : inbox,
     Companions: view.isPermissionsOpen ? (
-      <PermissionsScreen client={client} onBack={() => navigation.setPermissions(false)} />
+      <PermissionsScreen backLabel="Companions" client={client} onBack={() => navigation.setPermissions(false)} />
     ) : (
       <CompanionsScreen client={client} onPermissions={() => navigation.setPermissions(true)} />
     ),

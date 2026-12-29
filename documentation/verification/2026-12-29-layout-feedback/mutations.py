@@ -58,8 +58,10 @@ if sys.argv[1] == "unit":
         before = subprocess.run(command, capture_output=True, text=True, timeout=300)
         assert before.returncode == 0, f"{test} fails before the mutation:\n{before.stdout}{before.stderr}"
         source = broken(path, old, new)
-        run = subprocess.run(command, capture_output=True, text=True, timeout=300)
-        pathlib.Path(path).write_text(source)
+        try:
+            run = subprocess.run(command, capture_output=True, text=True, timeout=300)
+        finally:
+            pathlib.Path(path).write_text(source)
         caught += run.returncode != 0
         print(("CAUGHT " if run.returncode else "MISSED ") + name)
     print(f"{caught} of {len(UNIT)} mutations caught")

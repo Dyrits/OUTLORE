@@ -71,8 +71,8 @@ export function useAppNavigation(
   const archiveNavigation = useMemo(
     () => ({
       outpost: () => dispatch({ place: "Home", type: "place" }),
-      quest: (quest: { workspaceId: string | null; workspaceName: string | null }) =>
-        dispatch({ quest, type: "parent" }),
+      quest: (quest: { workspaceId: string | null; workspaceName: string | null }, left?: MissionId) =>
+        dispatch(left === undefined ? { quest, type: "parent" } : { left, quest, type: "parent" }),
     }),
     [dispatch],
   );

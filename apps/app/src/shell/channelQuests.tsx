@@ -20,7 +20,7 @@ import { useChannelListStyles } from "./channelListStyles";
 import { GroupedRow, RowSections } from "./groupedList";
 import { PhoneIcon } from "./phoneIcons";
 import { questGroupsOf } from "./phoneListRules";
-import { QuestContextMenu } from "./questContextMenu";
+import { QuestMenuArea } from "./questContextMenu";
 import { SearchField } from "./searchField";
 import { useStartQuest } from "./useStartQuest";
 
@@ -129,7 +129,7 @@ function ListedQuest({
   const ending = useEnding(client, quest, isOpen);
   return (
     <View>
-      <QuestContextMenu client={client} isShown={isOpen} onOpen={onOpen} quest={quest}>
+      <QuestMenuArea client={client} ending={ending} onOpen={onOpen} quest={quest}>
         <GroupedRow
           accessibilityLabel={`Open quest: ${quest.title}, ${stateLabels[quest.state]}`}
           aside={
@@ -154,7 +154,7 @@ function ListedQuest({
           title={quest.title}
           trailing={<Text style={local.age}>{shortAgoOf(quest.lastActivityAt, now)}</Text>}
         />
-      </QuestContextMenu>
+      </QuestMenuArea>
       <EndingConfirmation ending={ending} />
       {ending.error !== null && (
         <Text accessibilityRole="alert" style={[styles.error, local.rowError]}>

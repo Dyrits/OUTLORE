@@ -183,6 +183,23 @@ describe("the stage", () => {
     expect(stage.asked.threads).toEqual([null]);
   });
 
+  it("keeps what is typed for the quest's Journal while an errand of the quest is opened", async () => {
+    const stage = await mountStage();
+    await stage.draw({ missionId: calm.id, openCount: 1 });
+    await stage.addTab("Journal");
+    const box = () =>
+      stage
+        .paneOf("panel")
+        ?.elements()
+        .find((element) => element.getAttribute("aria-label") === "New entry");
+    const typed = box();
+    if (typed === undefined) throw new Error("The Journal drew no box for a new entry.");
+    typeInto(typed, "half a thought");
+    await stage.draw({ errandOpenCount: 1, missionId: calm.id, openCount: 1, openThread: errandOne.id });
+    await stage.pressNamed("panel", "Journal");
+    expect(box()?.value).toBe("half a thought");
+  });
+
   it("hides the panel until the owner asks for it or opens a quest", async () => {
     const stage = await mountStage();
     await stage.draw();

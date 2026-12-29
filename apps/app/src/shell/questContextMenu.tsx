@@ -11,28 +11,56 @@ import { ContextMenuArea } from "../ui/contextMenuArea";
 import { OutpostDialog } from "../ui/outpostDialog";
 import { questContextActionsOf } from "./questContextRules";
 
-/** A quest's row with its secondary-click menu, and the dialogs that menu's actions ask for. */
-export function QuestContextMenu({
-  children,
-  client,
-  destinations = [],
-  isShown,
-  onMoveTo = () => {},
-  onOpen,
-  quest,
-}: {
+type QuestMenuProps = {
   children: ReactNode;
   client: ServiceClient;
   /** Where the quest can move; none where the list offers no move. */
   destinations?: ReadonlyArray<Destination>;
-  /** Whether the quest is the one on show, so that archiving it leaves it. */
-  isShown: boolean;
   onMoveTo?: (destination: Destination) => void;
   onOpen: () => void;
   quest: MissionSummary;
+};
+
+/** A quest's row with its secondary-click menu, and the dialogs that menu's actions ask for. */
+export function QuestContextMenu({
+  isShown,
+  ...row
+}: QuestMenuProps & {
+  /** Whether the quest is the one on show, so that archiving it leaves it. */
+  isShown: boolean;
 }) {
   const styles = useStyles();
-  const ending = useEnding(client, quest, isShown);
+  const ending = useEnding(row.client, row.quest, isShown);
+  return (
+    <>
+      <QuestMenuArea {...row} ending={ending} />
+      {ending.pending !== null && (
+        <OutpostDialog isBusy={ending.isBusy} onCancel={ending.cancel} title={row.quest.title}>
+          <EndingConfirmation ending={ending} />
+        </OutpostDialog>
+      )}
+      {ending.error !== null && (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {ending.error}
+        </Text>
+      )}
+    </>
+  );
+}
+
+/**
+ * The secondary-click menu alone, for a row that keeps its quest's ending itself and says its confirmation and refusal:
+ * one ending for the row's menus, so that neither offers what the other has on its way.
+ */
+export function QuestMenuArea({
+  children,
+  client,
+  destinations = [],
+  ending,
+  onMoveTo = () => {},
+  onOpen,
+  quest,
+}: QuestMenuProps & { ending: ReturnType<typeof useEnding> }) {
   const [isRenaming, setIsRenaming] = useState(false);
   const actions =
     ending.isBusy || ending.pending !== null
@@ -57,16 +85,6 @@ export function QuestContextMenu({
           onClose={() => setIsRenaming(false)}
           title={quest.title}
         />
-      )}
-      {ending.pending !== null && (
-        <OutpostDialog isBusy={ending.isBusy} onCancel={ending.cancel} title={quest.title}>
-          <EndingConfirmation ending={ending} />
-        </OutpostDialog>
-      )}
-      {ending.error !== null && (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {ending.error}
-        </Text>
       )}
     </>
   );

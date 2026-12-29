@@ -122,3 +122,20 @@ After the merge into `iterate/panel-tabs`: full test suite (727 files, 5714 test
 | R8 | An accepted save still closes the edit; this replaces R4's verdict | proven: the third test fails when the outcome no longer closes the draft (mutation in a scratch worktree) |
 
 These are mounted-screen tests with a host that holds its answers; the running app was not driven. After the merge into `iterate/panel-tabs`: full test suite (729 files, 5718 tests), typecheck and Biome pass. Not reproduced by a second agent.
+
+## Addendum: fixes from the review of pull request 108
+
+| # | Claim | Verdict |
+| --- | --- | --- |
+| R9 | The Realm row's spoken name carries the host it shows, also when every Realm is on one host | proven: `crestSwitcher.test.ts` fails without the fix |
+| R10 | Permissions' way back names the place it was opened from | proven for the screen (`permissionsBack.test.ts`); the Companions page passing its name is unproven: no check drives it |
+| R11 | A quest's row in the Quests list has one ending for both its menus | proven: the ellipsis menu goes away while the secondary-click menu ends the quest (`channelQuests.test.ts` fails without the fix) |
+| R12 | What a row of a status list is asking survives its move to another status | proven: `panelList.test.ts` fails without the fix |
+| R13 | Archiving the quest on show leaves it, though its row is gone before the host answers | proven: `channelQuests.test.ts` fails without the fix |
+| R14 | An archive answered after the window moved on leaves the window where it is | proven for the location rule: `location.test.ts` fails without the fix |
+| R15 | The chosen errand's title is drawn in the text color | proven: `treeRow.test.ts` fails without the fix; the Outpost tree's note color is unproven |
+| R16 | What is typed for the Journal survives opening an errand of the quest | proven: `stage.test.ts` fails without the fix |
+| R17 | A change of width moves nothing from under Permissions | proven for the rule: the test fails when the rule ignores Permissions (mutation in a scratch worktree) |
+| R18 | `mutations.py` restores the source when a test times out | unproven: read only |
+
+Every test named fails with `apps/app/src` as it was before these fixes. On the end state: full test suite (731 files, 5726 tests), typecheck and Biome pass, and `live-checks.py` passes 13 of 13 in the desktop app. Not reproduced by a second agent.

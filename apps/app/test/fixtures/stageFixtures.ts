@@ -182,6 +182,9 @@ export const connectHost = async () => {
             const detail = reads[`${request.missionId}|${request.threadId ?? ""}`];
             if (detail === undefined) refuse("No such mission.");
             else succeed(detail);
+          } else if (request._tag === "ReadJournal") {
+            const { missionId } = request;
+            succeed({ briefing: "", briefingTokens: 0, entries: [], limit: 2_000, missionId, version: 1 });
           } else if (request._tag === "ReadThreadAnchors") {
             succeed([]);
           } else {
