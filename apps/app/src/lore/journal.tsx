@@ -130,7 +130,8 @@ export function JournalScreen({
 }: {
   client: ServiceClient;
   missionId: MissionId;
-  onBack: () => void;
+  /** Left out where the journal is a tab of its own, which has no way back to offer. */
+  onBack?: () => void;
   title: string;
 }) {
   const styles = useStyles();
@@ -138,9 +139,11 @@ export function JournalScreen({
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
-        <Pressable onPress={onBack}>
-          <Text style={styles.link}>← Quest</Text>
-        </Pressable>
+        {onBack !== undefined && (
+          <Pressable onPress={onBack}>
+            <Text style={styles.link}>← Quest</Text>
+          </Pressable>
+        )}
         <Text numberOfLines={1} style={[styles.heading, styles.flex]}>
           Journal · {title}
         </Text>

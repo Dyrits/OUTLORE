@@ -1,6 +1,6 @@
 import type { LoreEntry } from "@outlore/contracts";
 import { agoOf, timeOf } from "../foundation/formatting";
-import { loreFadingLabelOf, loreOriginLabelOf, scopeNameOf } from "../foundation/loreLabels";
+import { loreOriginLabelOf, loreUsesLabelOf, scopeNameOf } from "../foundation/loreLabels";
 
 /** What a lore row says of how an entry stands: its state unless it is Active, and whether it is pinned. */
 const standingOf = (entry: Pick<LoreEntry, "isPinned" | "state">) => [
@@ -18,23 +18,26 @@ export const loreMetaLineOf = (
 export const loreScopeLineOf = (entry: Pick<LoreEntry, "isPinned" | "scopeLabel" | "state">): string =>
   [scopeNameOf(entry.scopeLabel), ...standingOf(entry)].join(" · ");
 
-/** The lines an opened lore row shows apart from its text: who saved it and when, how it fades and is used, what it rests on. */
-export const loreDetailLinesOf = (
+/** One labelled detail of an opened lore entry. */
+export type LoreField = { readonly label: string; readonly value: string };
+
+/** What an opened lore entry says apart from its text: who saved it and when, how it stands and is used, what it rests on. */
+export const loreDetailFieldsOf = (
   entry: Pick<
     LoreEntry,
-    "isPinned" | "kind" | "origin" | "savedAt" | "savedByTitle" | "state" | "strength" | "tokens" | "updatedAt" | "uses"
+    "isPinned" | "origin" | "savedAt" | "savedByTitle" | "state" | "strength" | "tokens" | "updatedAt" | "uses"
   >,
-): ReadonlyArray<string> => {
+): ReadonlyArray<LoreField> => {
   const origin = loreOriginLabelOf(entry.origin);
   return [
-    [
-      `Saved by ${entry.savedByTitle === null ? "you" : `"${entry.savedByTitle}"`}`,
-      timeOf(entry.savedAt),
-      ...(entry.updatedAt === entry.savedAt ? [] : [`changed ${timeOf(entry.updatedAt)}`]),
-      `${entry.tokens} tokens`,
-    ].join(" · "),
-    loreFadingLabelOf(entry),
-    ...(origin === null ? [] : [origin]),
+    { label: "Saved by", value: entry.savedByTitle === null ? "You" : `"${entry.savedByTitle}"` },
+    { label: "Saved", value: timeOf(entry.savedAt) },
+    ...(entry.updatedAt === entry.savedAt ? [] : [{ label: "Changed", value: timeOf(entry.updatedAt) }]),
+    { label: "State", value: entry.isPinned ? `${entry.state}, pinned` : entry.state },
+    { label: "Strength", value: `${Math.round(entry.strength * 100)}%` },
+    { label: "Use", value: loreUsesLabelOf(entry.uses) },
+    { label: "Size", value: `${entry.tokens} tokens` },
+    ...(origin === null ? [] : [{ label: "Source", value: origin }]),
   ];
 };
 

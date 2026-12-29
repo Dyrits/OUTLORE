@@ -115,7 +115,7 @@ Each intel has a kind, which sets how fast it fades when no thread uses it. The 
 
 ### Intel panel
 
-- The panel lists each intel with its text, kind, scope, strength, uses, the thread that saved it, and when. It filters by scope and by state: active, dormant, archived, pinned.
+- The panel lists each intel with its text, kind, scope, strength, uses, the thread that saved it, and when. It filters by scope and by state: active, dormant, archived, pinned. Update, 2026-12-29 (CHG-1090): on a wide window the Lore page opens the chosen entry in a panel beside the list, with its whole text and its details under their names, where it is edited, pinned, restored or deleted.
 - The user can edit, pin, delete, or restore any intel there.
 - Update, 2026-12-26 (CHG-1082): each intel is a row with its text, kind, scope and age. Edit, Pin, Restore, History and Delete are in the row's menu; opening the row shows the whole text, who saved it, its size, how it fades and what it rests on. The scope filter calls the thread scope **Quest**.
 - **Tidy up intel** (agreed, not yet built) starts from the panel. A thread proposes a list of changes: keep, shorten, merge, pin, or delete. Nothing changes until the user approves all of them or each one. Threads never start it on their own.

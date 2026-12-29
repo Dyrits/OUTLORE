@@ -1,7 +1,6 @@
 import type {
   LoreChange,
   LoreChangeStatus,
-  LoreEntry,
   LoreHistoryEntry,
   LoreHistoryKind,
   LoreOrigin,
@@ -42,21 +41,11 @@ export const loreChangeLineOf = (
 ) => `${loreActionOf(change)}${loreStatusLabels[change.status]}`;
 
 /** How often threads used a lore entry, for example "used 3 times". */
-const usesLabelOf = (uses: number) => {
+export const loreUsesLabelOf = (uses: number) => {
   if (uses === 0) return "not used yet";
   if (uses === 1) return "used once";
   return `used ${uses} times`;
 };
-
-/** A lore entry's fading in the panel, for example "Preference · active · strength 82% · used 3 times · pinned". */
-export const loreFadingLabelOf = (loreEntry: Pick<LoreEntry, "isPinned" | "kind" | "state" | "strength" | "uses">) =>
-  [
-    loreEntry.kind,
-    loreEntry.state.toLowerCase(),
-    `strength ${Math.round(loreEntry.strength * 100)}%`,
-    usesLabelOf(loreEntry.uses),
-    ...(loreEntry.isPinned ? ["pinned"] : []),
-  ].join(" · ");
 
 const loreHistoryVerbs = {
   Archived: "Became archived",

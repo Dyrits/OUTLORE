@@ -1,13 +1,14 @@
 import type { LoreEntry } from "@outlore/contracts";
 import { useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Text, View } from "react-native";
 import type { ServiceClient } from "../foundation/client";
 import { agoOf } from "../foundation/formatting";
 import { useStyles } from "../foundation/styles";
 import { useOwnerAction } from "../foundation/useOwnerAction";
-import { Button } from "../ui/button";
+import { LoreEditor } from "./loreEditor";
+import { LoreFields } from "./loreFields";
 import { LoreRowFrame } from "./loreRowFrame";
-import { loreDetailLinesOf, loreMetaLineOf, loreScopeLineOf } from "./loreRows";
+import { loreDetailFieldsOf, loreMetaLineOf, loreScopeLineOf } from "./loreRows";
 import { useLoreStyles } from "./loreStyles";
 
 /**
@@ -20,6 +21,7 @@ export function LoreEntryRow({
   isWide = false,
   loreEntry,
   now,
+  onEdit,
   onHistory,
   onToggle,
 }: {
@@ -30,6 +32,8 @@ export function LoreEntryRow({
   loreEntry: LoreEntry;
   /** The moment the age is counted from. */
   now: number;
+  /** Given where the entry opens beside the list: the edit is made there, and the row draws nothing under itself. */
+  onEdit?: (() => void) | undefined;
   onHistory: () => void;
   onToggle: () => void;
 }) {
@@ -43,6 +47,7 @@ export function LoreEntryRow({
     {
       label: "Edit",
       onPress: () => {
+        if (onEdit !== undefined) return onEdit();
         // An edit already under way keeps what was typed, and stays the one its save closes.
         setDraft((current) => current ?? { text: loreEntry.text });
         if (!isOpen) onToggle();
@@ -65,38 +70,33 @@ export function LoreEntryRow({
       age={isWide ? agoOf(loreEntry.savedAt, now) : null}
       badge={isWide ? loreEntry.kind : null}
       footer={error !== null && <Text style={[styles.error, local.refusal]}>{error}</Text>}
+      isAlwaysShort={onEdit !== undefined}
       isOpen={isOpen}
       label={loreMetaLineOf(loreEntry, now)}
       meta={isWide ? loreScopeLineOf(loreEntry) : loreMetaLineOf(loreEntry, now)}
       onToggle={onToggle}
       text={loreEntry.text}
     >
-      {loreDetailLinesOf(loreEntry).map((line) => (
-        <Text key={line} style={local.detail}>
-          {line}
-        </Text>
-      ))}
-      {draft !== null && (
-        <View style={local.editor}>
-          <TextInput
-            accessibilityLabel="Lore text"
-            editable={!isPending}
-            multiline
-            onChangeText={(text) => setDraft({ text })}
-            style={[styles.input, local.editorField]}
-            value={draft.text}
-          />
-          <Button
-            label="Save"
-            onPress={() =>
-              run(() => client.request({ _tag: "EditIntel", loreEntryId, text: draft.text })).then(
-                // An edit cancelled and opened again since is another draft, which this answer does not close.
-                (outcome) => outcome._tag === "Done" && setDraft((current) => (current === draft ? null : current)),
-              )
-            }
-          />
-          <Button isPrimary={false} label="Cancel" onPress={() => setDraft(null)} />
-        </View>
+      {onEdit === undefined && (
+        <>
+          <View style={local.rowFields}>
+            <LoreFields fields={loreDetailFieldsOf(loreEntry)} />
+          </View>
+          {draft !== null && (
+            <LoreEditor
+              isPending={isPending}
+              onCancel={() => setDraft(null)}
+              onSave={() =>
+                run(() => client.request({ _tag: "EditIntel", loreEntryId, text: draft.text })).then(
+                  // An edit cancelled and opened again since is another draft, which this answer does not close.
+                  (outcome) => outcome._tag === "Done" && setDraft((current) => (current === draft ? null : current)),
+                )
+              }
+              onType={(text) => setDraft({ text })}
+              text={draft.text}
+            />
+          )}
+        </>
       )}
     </LoreRowFrame>
   );

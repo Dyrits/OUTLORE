@@ -164,8 +164,18 @@ export function UsageScreen({ client, isEmbedded = false }: { client: ServiceCli
             />
           </>
         )}
-        {isWide ? chart : allowances}
-        {isWide ? allowances : chart}
+        {isWide ? (
+          // The graph takes the room, with what is left to spend beside it; on a narrower window that goes under it.
+          <View style={local.columns}>
+            {report !== null && <View style={local.main}>{chart}</View>}
+            <View style={local.side}>{allowances}</View>
+          </View>
+        ) : (
+          <>
+            {allowances}
+            {chart}
+          </>
+        )}
         {report !== null && (
           <>
             <View style={shared.section}>
@@ -207,17 +217,20 @@ export function UsageScreen({ client, isEmbedded = false }: { client: ServiceCli
 }
 
 const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
-  chart: { gap: 12 },
+  chart: { flexGrow: 1, gap: 12 },
   chartTitle: { alignItems: "center", columnGap: 12, flexDirection: "row", flexWrap: "wrap", rowGap: 8 },
+  columns: { flexDirection: "row", flexWrap: "wrap", gap: 18 },
   content: { gap: 18, width: "100%" },
   controls: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
   invalid: { color: colors.dangerText, fontFamily: fonts.sans, fontSize: fontSizes.md },
   link: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  notice: { backgroundColor: colors.canvas, borderRadius: radii.lg, paddingHorizontal: 16, paddingVertical: 14 },
+  main: { flexBasis: 560, flexGrow: 3, minWidth: 0 },
+  notice: { backgroundColor: colors.control, borderRadius: radii.lg, paddingHorizontal: 16, paddingVertical: 14 },
   noticeText: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.md },
-  padded: { maxWidth: 1016, padding: 28 },
+  padded: { padding: 28 },
   paddedNarrow: { padding: 12 },
   page: { backgroundColor: colors.page, flex: 1 },
+  side: { flexBasis: 280, flexGrow: 1, gap: 18, minWidth: 0 },
   title: { flex: 1, minWidth: 260 },
   top: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 12 },
 }));

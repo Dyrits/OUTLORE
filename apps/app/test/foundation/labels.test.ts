@@ -13,10 +13,10 @@ import {
   foldedLabelOf,
   journalAuthorOf,
   loreChangeLineOf,
-  loreFadingLabelOf,
   loreHistoryLineOf,
   loreOriginLabelOf,
   loreProposalLineOf,
+  loreUsesLabelOf,
   meterLevelOf,
   planLimitsSummaryOf,
   planLimitTextOf,
@@ -143,13 +143,8 @@ describe("lore labels", () => {
     );
   });
 
-  it("names a lore entry's kind, state, strength, uses, and pin", () => {
-    const loreEntry = { isPinned: false, kind: "Preference", state: "Active", strength: 0.816, uses: 0 } as const;
-    expect(loreFadingLabelOf(loreEntry)).toBe("Preference · active · strength 82% · not used yet");
-    expect(loreFadingLabelOf({ ...loreEntry, uses: 1 })).toBe("Preference · active · strength 82% · used once");
-    expect(loreFadingLabelOf({ ...loreEntry, isPinned: true, strength: 1, uses: 3 })).toBe(
-      "Preference · active · strength 100% · used 3 times · pinned",
-    );
+  it("says how often a lore entry was used", () => {
+    expect([0, 1, 3].map(loreUsesLabelOf)).toEqual(["not used yet", "used once", "used 3 times"]);
   });
 });
 

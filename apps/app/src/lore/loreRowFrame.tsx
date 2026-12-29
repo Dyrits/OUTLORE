@@ -11,6 +11,7 @@ import { useLoreStyles } from "./loreStyles";
 export function LoreRowFrame({
   actions,
   age = null,
+  isAlwaysShort = false,
   badge = null,
   children,
   footer,
@@ -23,6 +24,8 @@ export function LoreRowFrame({
   actions: Parameters<typeof ActionMenu>[0]["actions"];
   /** How long ago it was saved, at the row's end; null where the line under the text says it. */
   age?: string | null;
+  /** Whether an opened row keeps its two lines, its whole text being beside the list. */
+  isAlwaysShort?: boolean;
   /** Its kind, at the row's start; null where the line under the text says it. */
   badge?: string | null;
   /** What the opened row adds under its text. */
@@ -55,7 +58,7 @@ export function LoreRowFrame({
             </View>
           )}
           <View style={styles.words}>
-            <Text numberOfLines={isOpen ? undefined : 2} style={styles.text}>
+            <Text numberOfLines={isOpen && !isAlwaysShort ? undefined : 2} style={styles.text}>
               {text}
             </Text>
             <Text numberOfLines={1} style={styles.meta}>
@@ -66,7 +69,7 @@ export function LoreRowFrame({
         </Pressable>
         <ActionMenu accessibilityLabel={`Actions for ${text.slice(0, 60)}`} actions={actions} />
       </View>
-      {isOpen && children !== undefined && <View style={styles.expanded}>{children}</View>}
+      {isOpen && children !== undefined && children !== false && <View style={styles.expanded}>{children}</View>}
       {footer}
     </View>
   );

@@ -60,6 +60,8 @@ const useLocalStyles = makeThemedStyles((colors, { outlineWidth, radii }) => {
     box: {
       ...outline,
       alignItems: "center",
+      // The box is the only sign of an unchecked choice, so its edge is the strong one.
+      borderColor: colors.borderStrong,
       borderRadius: radii.sm,
       height: 20,
       justifyContent: "center",
