@@ -58,9 +58,7 @@ export const useRealmSidebarStyles = makeThemedStyles((colors, { fonts, radii })
   dockSpace: { height: 64 },
   // Raised over the search row, the body and the dock, because the usage popover hangs below the header and cannot
   // leave its stacking context; the Workshop's menu stays above it.
-  header: { alignItems: "center", flexDirection: "row", gap: 8, paddingHorizontal: 12, paddingTop: 10, zIndex: 6 },
-  headerIdentity: { flex: 1, gap: 1, minWidth: 0 },
-  muted: { color: colors.textMuted, flexShrink: 0, fontFamily: fonts.sans, fontSize: fontSizes.xs },
+  header: { alignItems: "center", flexDirection: "row", gap: 8, paddingHorizontal: 18, paddingTop: 12, zIndex: 6 },
   notice: {
     color: colors.dangerText,
     fontFamily: fonts.sans,
@@ -68,6 +66,6 @@ export const useRealmSidebarStyles = makeThemedStyles((colors, { fonts, radii })
     paddingHorizontal: 12,
     paddingTop: 6,
   },
-  realmName: { color: colors.text, fontFamily: fonts.sans, fontSize: 15, fontWeight: "700" },
   root: { flex: 1, zIndex: 10 },
+  wordmark: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.title, fontWeight: "700" },
 }));

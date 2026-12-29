@@ -17,6 +17,7 @@ import { ThreadPresetCard } from "./presetEditor";
 import { entriesOf } from "./presetEntries";
 import { createPresetSession, threadPresetKeys } from "./presetSession";
 import { presetChangeOf } from "./presets";
+import { useModelMenu } from "./useModelMenu";
 
 /** The width of the picker's panel in a window with no right-hand column to hold it: a mini sidebar. */
 const miniWidth = 288;
@@ -160,7 +161,10 @@ export function CompanionPicker({
   // The model's label is the account's own: an API key account names its models itself.
   const currentLabel = accountModelLabelOf(harnesses, harness, props.accountId, model);
   const hasSidebar = useHasSidebar();
-  const press = onOpenTab ?? (() => (dock === null ? setIsOverlayOpen(!isOverlayOpen) : dock.open(id)));
+  const openTab = onOpenTab ?? (() => (dock === null ? setIsOverlayOpen(!isOverlayOpen) : dock.open(id)));
+  const menu = useModelMenu(props, trigger !== undefined, openTab);
+  // With the Companions view already open, the button leaves it.
+  const press = menu.isOffered && !isOpen ? menu.open : openTab;
   const closeOverlay = () => {
     setIsOverlayOpen(false);
     onDismiss?.();
@@ -172,9 +176,10 @@ export function CompanionPicker({
           // The words on the button come first, so that saying them reaches it.
           accessibilityLabel={`${currentLabel} ${effortName(props.effort)}, Companion (model)`}
           accessibilityRole="button"
-          aria-expanded={isOpen}
+          aria-expanded={isOpen || menu.isOpen}
           onPress={press}
-          style={[styles.menuButton, local.trigger, isOpen && styles.menuButtonOpen]}
+          ref={menu.button}
+          style={[styles.menuButton, local.trigger, (isOpen || menu.isOpen) && styles.menuButtonOpen]}
         >
           <ProviderMark harness={harness} size={14} />
           <Text numberOfLines={1} style={local.triggerText}>
@@ -187,6 +192,7 @@ export function CompanionPicker({
       ) : (
         trigger({ isOpen, onPress: press })
       )}
+      {menu.layer}
       {dock === null && onOpenTab === undefined && (
         <Modal
           accessibilityLabel="Companions"

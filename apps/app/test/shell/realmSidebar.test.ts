@@ -63,20 +63,20 @@ const missionFixture = (
 });
 
 describe("wide RealmSidebar (task 26)", () => {
-  it("renders Realm header, the named rows, the Tree/Status switch, Outposts tree, Borderlands, and bottom bar", () => {
+  it("renders the name Outlore, the named rows, the Tree/Status switch, Outposts tree, Borderlands, and bottom bar", () => {
     const html = renderToStaticMarkup(
       createElement(
         ThemeProvider,
         null,
         createElement(RealmSidebar, {
           client: fakeClient,
-          crest: { number: 6 },
           hostName: "Mac Studio",
           inboxCount: 4,
           missions: [missionFixture("m1", "Fix sidebar", { id: "w1", name: "Outlore" }, 500)],
           onNewOutpost: noop,
           onOpenArchive: noop,
           onOpenBorderlands: noop,
+          onOpenCompanions: noop,
           onOpenErrand: noop,
           onOpenInbox: noop,
           onOpenLore: noop,
@@ -90,17 +90,15 @@ describe("wide RealmSidebar (task 26)", () => {
           onStartQuest: noop,
           outposts: [workspaceChoice("w1", "Outlore", 100)],
           realmId: RealmId.make("iskios"),
-          realmName: "Iskios",
         }),
       ),
     );
-    expect(html).toContain("Iskios");
-    expect(html).toContain("Mac Studio");
+    expect(html).toContain(">Outlore<");
     expect(html).toContain(">New quest<");
     expect(html).toContain("Search");
     expect(html).toContain("Inbox");
     expect(html).toContain(">4<");
-    for (const row of ["Lore", "Reserves", "Archive"]) expect(html).toContain(`>${row}<`);
+    for (const row of ["Lore", "Companions", "Reserves", "Archive"]) expect(html).toContain(`>${row}<`);
     expect(html).toContain("Outposts");
     expect(html).toContain("Tree");
     expect(html).toContain("Status");
@@ -136,16 +134,15 @@ describe("wide RealmSidebar (task 26)", () => {
         ThemeProvider,
         null,
         createElement(BottomBar, {
-          crests: null,
-          onAddRealm: noop,
           onOpenWorkshop: noop,
+          realm: null,
         }),
       ),
     );
 
-  it("draws the Workshop by name and New Realm, leaving Lore and the Archive to the rows above", () => {
+  it("draws the Workshop by name, leaving Lore and the Archive to the rows above", () => {
     const html = barMarkup();
-    for (const label of ["Workshop", "New Realm"]) expect(html).toContain(`aria-label="${label}"`);
+    expect(html).toContain('aria-label="Workshop"');
     expect(html).toContain(">Workshop<");
     expect(html).not.toContain('aria-label="Lore"');
     expect(html).not.toContain("Chronicler");

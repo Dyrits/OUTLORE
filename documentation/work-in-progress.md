@@ -1,5 +1,14 @@
 # Work in progress
 
+## The owner's feedback on the simpler layout · 2026-12-29 · Built and tested; seen on the fake harness
+
+CHG-1090, on `iterate/panel-tabs`: tabs added from the panel's plus, a model menu at the composer, a Companions page, right-click menus, a Lore detail panel, a wider Reserves, the Neutral theme and connector logos. See the [changelog](changelog/0.4.5-Experimental.md) and the [proof](verification/2026-12-29-layout-feedback.md).
+
+For the owner:
+
+1. Look at the Companions page before the merge: it left the Workshop.
+2. Use it on a real harness. A Realm on Iskios or One now shows Neutral.
+
 ## The owner asked to release 0.4.4-Experimental · 2026-12-28 · Built and tested; not seen on a real harness
 
 CHG-1089: the tag publishes the release, and its GitHub release page says whether it did. The entry below is merged, by pull requests 104 and 105; the branches it names are history.

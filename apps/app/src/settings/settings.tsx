@@ -3,7 +3,6 @@ import { type ReactNode, useContext, useRef, useState } from "react";
 import { Pressable, ScrollView, type ScrollViewInstance, Text, View } from "react-native";
 import { BudgetEditor } from "../editors/budgets";
 import { useHarnesses } from "../editors/runners";
-import { isMobileApp } from "../foundation/browser/page";
 import { messageOf, type ServiceClient } from "../foundation/client";
 import { HostMenuContext } from "../foundation/hostContext";
 import { useHasSidebar, useHasTopBar } from "../foundation/shellContext";
@@ -16,24 +15,20 @@ import { SettingsRule } from "../ui/settingsRule";
 import { ToggleRow } from "../ui/toggleRow";
 import { UsageScreen } from "../usage";
 import { BrowsableRootsCard } from "./browsableRootsCard";
+import { CompanionsSection } from "./companionsSection";
 import { ComputerNameCard } from "./computerNameCard";
 import { ConnectorsSection } from "./connectorsSection";
-import { DefaultCompanionCard } from "./defaultCompanionCard";
 import { hostEntriesOf } from "./hostEntries";
 import { HostsCard } from "./hostsCard";
 import { LimitsSection } from "./limitsSection";
 import { LookSection } from "./lookSection";
 import { NumberField, NumberSetting } from "./numberSetting";
-import { PermissionsSetting } from "./permissionsSetting";
-import { PhoneUseCard } from "./phoneUse";
-import { PresetsCard } from "./presetsCard";
 import { ProvidersSection } from "./providers";
 import { RealmSettingsSection } from "./realmSettingsSection";
 import { RemoteAccessCard } from "./remoteAccessCard";
 import { SettingsCard, SettingsMenu } from "./settingsParts";
 import { type SettingsSectionId, settingsSectionOf } from "./settingsSections";
 import { UpdatesCard } from "./updatesCard";
-import { WorkshopTabsProvider } from "./workshopTabs";
 
 // Stored and wire names keep `intel` so existing data and agents still work: settings keys (`intelHalfLives`, `intelWarningPercent`).
 
@@ -181,17 +176,13 @@ export function SettingsScreen({
               <RealmSettingsSection client={client} />
             </Section>
             <Section active={active} id="companions">
-              <WorkshopTabsProvider>
-                <DefaultCompanionCard client={client} harnesses={harnesses.data} onSave={save} settings={settings} />
-                <PresetsCard client={client} onSave={save} settings={settings} />
-              </WorkshopTabsProvider>
-              <PermissionsSetting
+              <CompanionsSection
                 client={client}
-                onChange={(defaultPermissionMode) => save({ defaultPermissionMode })}
-                onOpenStanding={onPermissions}
+                harnesses={harnesses.data}
+                onPermissions={onPermissions}
+                onSave={save}
                 settings={settings}
               />
-              {isMobileApp && <PhoneUseCard />}
             </Section>
             <Section active={active} id="connectors">
               <ConnectorsSection

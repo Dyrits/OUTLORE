@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
+import { rowTintsOf } from "../../foundation/rowTints";
 import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { foldLabelOf, foldMarkOf, type TreeDensity, treeMetricsOf } from "./treeRowRules";
@@ -40,14 +41,13 @@ type Props = {
 
 const useRowStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   foldPlace: { alignItems: "center", borderRadius: radii.sm, justifyContent: "center" },
-  hovered: { backgroundColor: colors.controlHover },
+  hovered: { backgroundColor: rowTintsOf(colors).hovered },
   main: { alignItems: "center", flex: 1, flexDirection: "row", gap: 6, minWidth: 0, paddingVertical: 4 },
   mark: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs },
   menuButton: { alignItems: "center", borderRadius: radii.sm, height: 22, justifyContent: "center", width: 22 },
-  row: { alignItems: "center", borderRadius: radii.md, flexDirection: "row" },
-  selected: { backgroundColor: colors.controlActive },
+  row: { alignItems: "center", borderRadius: radii.lg, flexDirection: "row" },
+  selected: { backgroundColor: rowTintsOf(colors).selected },
   title: { flex: 1, fontFamily: fonts.sans },
-  titleStrong: { fontWeight: "500" },
 }));
 
 /** One row of the sidebar's tree: pressing it opens what it names, its fold stands at the start and its menu at the end. */
@@ -72,7 +72,6 @@ export function TreeRow({
   const titleStyle = [
     local.title,
     { color: colors[metrics.titleColor], fontSize: Math.round(fontSizes[metrics.titleSize] * style.textScale) },
-    metrics.isTitleStrong && local.titleStrong,
   ];
   const body = (
     <>

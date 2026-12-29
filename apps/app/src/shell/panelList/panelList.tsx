@@ -1,8 +1,9 @@
 import type { MissionState } from "@outlore/contracts";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { agoOf } from "../../foundation/formatting";
+import { rowTintsOf } from "../../foundation/rowTints";
 import { fontSizes, makeThemedStyles, outlineOf, roundOf, stateLabels, useTheme } from "../../foundation/theme";
 import { Button } from "../../ui/button";
 import { FoldChevron } from "../../ui/foldChevron";
@@ -21,6 +22,8 @@ export type PanelListProps = {
   /** What the list says when it is given no row. */
   readonly emptyText: string;
   readonly header?: ReactNode;
+  /** Puts something around a row, such as its secondary-click menu. */
+  readonly wrapRow?: (id: string, row: ReactNode) => ReactNode;
   /** Hears the shown statuses, at first and when they change, so that a caller can read Archived rows only when shown. */
   readonly onShownChange?: (statuses: ReadonlyArray<MissionState>) => void;
 };
@@ -30,7 +33,16 @@ export type PanelListProps = {
  * statuses; what is shown and folded is kept on this device for each list. The search field and each row carry the ids
  * that the focus finds them by (realm-workspaces, task 63).
  */
-export function PanelList({ emptyText, header, listName, onOpen, onShownChange, rows, selectedId }: PanelListProps) {
+export function PanelList({
+  emptyText,
+  header,
+  listName,
+  onOpen,
+  onShownChange,
+  rows,
+  selectedId,
+  wrapRow = (_, row) => row,
+}: PanelListProps) {
   const { colors } = useTheme();
   const styles = usePanelListStyles();
   const choices = useStatusChoices(listName);
@@ -133,14 +145,18 @@ export function PanelList({ emptyText, header, listName, onOpen, onShownChange, 
             </Pressable>
             {!group.isFolded &&
               group.rows.map((row) => (
-                <Row
-                  focusId={listRowIdOf(listName, row.id)}
-                  isSelected={row.id === selectedId}
-                  key={row.id}
-                  now={now}
-                  onOpen={onOpen}
-                  row={row}
-                />
+                <Fragment key={row.id}>
+                  {wrapRow(
+                    row.id,
+                    <Row
+                      focusId={listRowIdOf(listName, row.id)}
+                      isSelected={row.id === selectedId}
+                      now={now}
+                      onOpen={onOpen}
+                      row={row}
+                    />,
+                  )}
+                </Fragment>
               ))}
           </View>
         ))}
@@ -211,7 +227,7 @@ const usePanelListStyles = makeThemedStyles((colors, { fonts, isCompact, outline
     grow: { flex: 1 },
     heading: { ...handCursor, alignItems: "center", borderRadius: radii.sm, flexDirection: "row", gap: 6, padding: 4 },
     headingText: { ...muted, fontWeight: "600", textTransform: "uppercase" },
-    hovered: { backgroundColor: colors.controlHover },
+    hovered: { backgroundColor: rowTintsOf(colors).hovered },
     line: { alignItems: "center", flexDirection: "row", gap: 8 },
     list: { flex: 1, minHeight: 0 },
     meta: muted,
@@ -219,7 +235,7 @@ const usePanelListStyles = makeThemedStyles((colors, { fonts, isCompact, outline
     row: { ...handCursor, borderRadius: radii.md, gap: 2, paddingHorizontal: 8, paddingVertical: isCompact ? 3 : 6 },
     scroll: { flex: 1 },
     search: { ...field, ...text, flex: 1, minWidth: 0, paddingHorizontal: 10, paddingVertical: 6 },
-    selected: { backgroundColor: colors.controlActive },
+    selected: { backgroundColor: rowTintsOf(colors).selected },
     title: { ...text, fontWeight: "500" },
   };
 });

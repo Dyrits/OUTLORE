@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ChannelRequest } from "../location";
-import { readSidePanelHidden, rememberSidePanelHidden } from "../railStorage";
-import type { PanelTab } from "./sidePanel";
+import { readSidePanelHidden, readSidePanelTabs, rememberSidePanelHidden, rememberSidePanelTabs } from "../railStorage";
+import { type AddableTab, addedTabsOf, type PanelTab, tabAfterClose } from "./panelTabs";
 import { changesOf, isPanelShownOnArrival, type Openings } from "./stageRules";
 
 /** What the panel's visibility, tab and Expand follow. */
@@ -18,7 +18,7 @@ export type PanelStateInput = {
 
 const openingsSeen = new WeakMap<object, Openings>();
 
-/** Whether the panel shows, which tab it is on and whether it is expanded. */
+/** Whether the panel shows, the tabs added to it, which one it is on and whether it is expanded. */
 export function usePanelState({ channelRequest, errandOpenCount, isQuestOpen, openCount, window }: PanelStateInput) {
   const [isPanelShown, setPanelShown] = useState(() =>
     isPanelShownOnArrival({
@@ -33,6 +33,7 @@ export function usePanelState({ channelRequest, errandOpenCount, isQuestOpen, op
   }, [errandOpenCount, openCount, window]);
   const [tab, setTab] = useState<PanelTab>("Quests");
   const [isExpanded, setExpanded] = useState(false);
+  const [addedTabs, setAddedTabs] = useState(() => addedTabsOf(readSidePanelTabs()));
   // Set by the panel's own way back to the list, whose request for the channel leaves an expanded panel as it is.
   const [isOwnChannelRequest, setOwnChannelRequest] = useState(false);
   const asks = { channelRequest, errandOpenCount, openCount };
@@ -60,6 +61,17 @@ export function usePanelState({ channelRequest, errandOpenCount, isQuestOpen, op
   // Remembered as last seen, however the panel came to show or hide.
   useEffect(() => rememberSidePanelHidden(!isPanelShown), [isPanelShown]);
 
+  useEffect(() => rememberSidePanelTabs(addedTabs), [addedTabs]);
+
+  const addTab = useCallback((name: AddableTab) => {
+    setAddedTabs((added) => (added.includes(name) ? added : [...added, name]));
+    setTab(name);
+  }, []);
+  /** Closes an added tab, and leaves it for the one before it among those on show. */
+  const closeTab = useCallback((name: PanelTab, shown: ReadonlyArray<PanelTab>) => {
+    setAddedTabs((added) => added.filter((each) => each !== name));
+    setTab(tabAfterClose(shown, name));
+  }, []);
   const hidePanel = useCallback(() => {
     setPanelShown(false);
     setExpanded(false);
@@ -67,5 +79,17 @@ export function usePanelState({ channelRequest, errandOpenCount, isQuestOpen, op
   const showPanel = useCallback(() => setPanelShown(true), []);
   const toggleExpand = useCallback(() => setExpanded((was) => !was), []);
   const markOwnChannelRequest = useCallback(() => setOwnChannelRequest(true), []);
-  return { hidePanel, isExpanded, isPanelShown, markOwnChannelRequest, setTab, showPanel, tab, toggleExpand };
+  return {
+    addedTabs,
+    addTab,
+    closeTab,
+    hidePanel,
+    isExpanded,
+    isPanelShown,
+    markOwnChannelRequest,
+    setTab,
+    showPanel,
+    tab,
+    toggleExpand,
+  };
 }

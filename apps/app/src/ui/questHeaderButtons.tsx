@@ -97,35 +97,6 @@ export function QuestPanelButton({
   );
 }
 
-/** The plus after a row of tabs, which starts something new. */
-export function NewTabButton({
-  isDisabled,
-  label,
-  onPress,
-}: {
-  isDisabled: boolean;
-  label: string;
-  onPress: () => void;
-}) {
-  const { colors } = useTheme();
-  const local = useLocalStyles();
-  return (
-    <Pressable
-      {...tooltipOf(label)}
-      accessibilityLabel={label}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: isDisabled }}
-      disabled={isDisabled}
-      onPress={onPress}
-      style={({ pressed }) => [local.panel, pressed && local.panelActive, isDisabled && local.panelDisabled]}
-    >
-      <HeaderIcon color={colors.textSecondary}>
-        <Path d="M12 5v14M5 12h14" />
-      </HeaderIcon>
-    </Pressable>
-  );
-}
-
 /**
  * Shows or hides the panel on the right: a window with its right side marked, pressed while the panel shows. While it is
  * hidden it carries a dot when something in it needs the owner.

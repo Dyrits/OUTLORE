@@ -24,6 +24,38 @@ import { createStandInPage, type PageElement, press, typeInto } from "../../fixt
 // What stands on the stage (realm-workspaces, CHG-1088): the Outpost's channel, and one panel on the right that lists the
 // quests, opens one in place, and says what is known about what is in view. Its rules are in stageRules.test.ts.
 
+// A menu opens in a layer of its own, which the stand-in page cannot draw: here its actions stand beside its button.
+vi.mock("../../../src/ui/actionMenu", async () => {
+  const { createElement, Fragment, useState } = await import("react");
+  const { Pressable, Text } = await import("react-native");
+  type Action = { readonly label: string; readonly onPress: () => void };
+  return {
+    ActionMenu: ({ accessibilityLabel, actions }: { accessibilityLabel: string; actions: ReadonlyArray<Action> }) => {
+      const [isOpen, setOpen] = useState(false);
+      const items = actions.map((action) =>
+        createElement(
+          Pressable,
+          {
+            accessibilityRole: "menuitem",
+            key: action.label,
+            onPress: () => {
+              setOpen(false);
+              action.onPress();
+            },
+          },
+          createElement(Text, null, action.label),
+        ),
+      );
+      const button = createElement(Pressable, {
+        accessibilityLabel,
+        accessibilityRole: "button",
+        onPress: () => setOpen(!isOpen),
+      });
+      return createElement(Fragment, null, button, isOpen && items);
+    },
+  };
+});
+
 const cleanups: Array<() => void> = [];
 
 afterEach(() => {
@@ -75,6 +107,16 @@ const mountStage = async ({ unread }: { readonly unread?: MissionId } = {}) => {
     press(button);
     await settle();
   };
+  /** Adds a tab through the panel's plus, whose menu stands outside the panes. */
+  const addTab = async (name: string) => {
+    await pressNamed("panel", "Add to the panel");
+    const item = page
+      .select((element) => element.getAttribute("role") === "menuitem")
+      .find((element) => element.textContent === name);
+    if (item === undefined) throw new Error(`The menu offers no "${name}".`);
+    press(item);
+    await settle();
+  };
   /** The panes in sight, in the order the page draws them. */
   const shown = () =>
     page
@@ -96,7 +138,7 @@ const mountStage = async ({ unread }: { readonly unread?: MissionId } = {}) => {
     page.render(createElement(Fragment));
     await settle();
   };
-  return { asked, chipOf, draw, leave, messageBoxOf, named, paneOf, pressNamed, pressOn, shown };
+  return { addTab, asked, chipOf, draw, leave, messageBoxOf, named, paneOf, pressNamed, pressOn, shown };
 };
 
 describe("the stage", () => {
@@ -107,7 +149,7 @@ describe("the stage", () => {
     expect(stage.paneOf("panel")?.textContent).toContain("Quest calm");
     expect(stage.named("channel", "History")).toBeUndefined();
     expect(stage.named("panel", "Back to the quests")).toBeUndefined();
-    expect(stage.named("panel", "New quest")).toBeDefined();
+    expect(stage.named("panel", "Add to the panel")).toBeDefined();
   });
 
   it("opens a quest in the panel and keeps the channel mounted with what was typed in it", async () => {
@@ -245,15 +287,16 @@ describe("the stage", () => {
     expect(stage.shown()).toEqual(["channel", "panel"]);
   });
 
-  it("lists the channel's Rituals, History and Outpost under Details, one press away", async () => {
+  it("adds the channel's History as a tab from the plus, and closes it again", async () => {
     const stage = await mountStage();
     await stage.draw();
-    await stage.pressNamed("panel", "Details");
-    expect(stage.named("panel", "Rituals")).toBeDefined();
-    await stage.pressNamed("panel", "History");
+    expect(stage.named("panel", "Details")).toBeUndefined();
+    await stage.addTab("History");
+    expect(stage.named("panel", "History")?.getAttribute("aria-selected")).toBe("true");
     expect(stage.paneOf("panel")?.textContent).toContain("Quest busy");
-    await stage.pressNamed("panel", "Back to the details");
-    expect(stage.named("panel", "Rituals")).toBeDefined();
+    await stage.pressNamed("panel", "Close History");
+    expect(stage.named("panel", "History")).toBeUndefined();
+    expect(stage.named("panel", "Quests")?.getAttribute("aria-selected")).toBe("true");
   });
 
   it("shows the open quest's errands under Details, and opens one in the Quests tab", async () => {
@@ -300,23 +343,31 @@ describe("the stage", () => {
     expect(box.isHidden).toBe(false);
   });
 
-  it("returns to the section of the channel's details it left for a quest", async () => {
+  it("keeps an added tab while a quest is opened from it, and after the stage is left", async () => {
+    const stored = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => stored.set(key, value),
+    });
+    cleanups.push(() => vi.unstubAllGlobals());
     const stage = await mountStage();
     await stage.draw();
-    await stage.pressNamed("panel", "Details");
-    await stage.pressNamed("panel", "History");
+    await stage.addTab("History");
     await stage.draw({ missionId: busy.id, openCount: 1 });
+    expect(stage.named("panel", "Quests")?.getAttribute("aria-selected")).toBe("true");
+    await stage.pressNamed("panel", "History");
+    expect(stage.paneOf("panel")?.textContent).toContain("Quest busy");
+    await stage.leave();
     await stage.draw();
-    await stage.pressNamed("panel", "Details");
-    expect(stage.named("panel", "Back to the details")).toBeDefined();
+    expect(stage.named("panel", "History")).toBeDefined();
   });
 
-  it("shows the quest list again when the channel is asked for from Details", async () => {
+  it("shows the quest list again when the channel is asked for from another tab", async () => {
     const stage = await mountStage();
     await stage.draw();
-    await stage.pressNamed("panel", "Details");
+    await stage.addTab("Rituals");
     await stage.draw({ channelRequest: { isPointingAtChannel: false } });
-    expect(stage.named("panel", "Rituals")).toBeUndefined();
+    expect(stage.named("panel", "Quests")?.getAttribute("aria-selected")).toBe("true");
     expect(stage.paneOf("panel")?.textContent).toContain("Quest calm");
   });
 });

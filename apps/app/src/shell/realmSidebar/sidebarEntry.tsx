@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
+import { rowTintsOf } from "../../foundation/rowTints";
 import { fontSizes, makeThemedStyles } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { rowCurrentPropsOf } from "../panelList";
@@ -20,25 +21,28 @@ type Props = {
   /** Left out for an entry that is never announced as selected or not. */
   readonly isAnnouncedSelected?: boolean;
   readonly isSelected?: boolean;
+  /** Whether pressing it does nothing for now, which it says. */
+  readonly isDisabled?: boolean;
 };
 
 const useEntryStyles = makeThemedStyles((colors, { fonts, isCompact, radii }) => ({
-  hovered: { backgroundColor: colors.controlHover },
+  hovered: { backgroundColor: rowTintsOf(colors).hovered },
   line: {
     alignItems: "center",
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
     flexDirection: "row",
-    gap: 8,
-    minHeight: isCompact ? 26 : 32,
-    paddingHorizontal: 8,
+    gap: 10,
+    minHeight: isCompact ? 30 : 36,
+    paddingHorizontal: 10,
   },
-  lineTitle: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "500" },
-  selected: { backgroundColor: colors.controlActive },
+  lineTitle: { color: colors.text, flex: 1, fontFamily: fonts.sans, fontSize: fontSizes.base },
+  selected: { backgroundColor: rowTintsOf(colors).selected },
 }));
 
 /** One entry of the sidebar outside its tree: pressing it opens what it names. */
 export function SidebarEntry({
   isAnnouncedSelected,
+  isDisabled = false,
   isSelected = false,
   label,
   mark,
@@ -51,6 +55,8 @@ export function SidebarEntry({
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
+      accessibilityState={{ disabled: isDisabled }}
+      disabled={isDisabled}
       {...(isAnnouncedSelected === undefined ? {} : rowCurrentPropsOf(isAnnouncedSelected))}
       onPress={onPress}
       style={(state) => [local.line, handCursor, isHovered(state) && local.hovered, isSelected && local.selected]}

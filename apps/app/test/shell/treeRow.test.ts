@@ -65,14 +65,6 @@ describe("the sizes of the tree's rows", () => {
     expect(treeMetricsOf("quest").foldSize).toEqual({ height: 20, width: 18 });
   });
 
-  it("draws only a heading's title strong", () => {
-    expect(["heading", "quest", "errand"].map((kind) => treeMetricsOf(kind as "heading").isTitleStrong)).toEqual([
-      true,
-      false,
-      false,
-    ]);
-  });
-
   it("names a fold for its action and marks it by its state", () => {
     expect(foldLabelOf(false, "Borderlands")).toBe("Expand Borderlands");
     expect(foldLabelOf(true, "Borderlands")).toBe("Collapse Borderlands");

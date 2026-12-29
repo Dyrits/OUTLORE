@@ -29,6 +29,8 @@ export type FrameRoles = {
   readonly overlayOf: (input: { readonly isOpen: boolean; readonly side: SidebarSide }) => ViewStyle;
   /** The content's panel: the island it is, nothing where the panes are the islands, or a divider in the flat frame. */
   readonly panelOf: (input: { readonly hasLeftRail: boolean; readonly isPaneRow: boolean }) => ViewStyle;
+  /** The docked sidebar: part of the window itself, on the canvas, where the panels are the islands (CHG-1090). */
+  readonly sidebar: ViewStyle;
   /** The quest column's own edge. */
   readonly questColumn: ViewStyle;
   /** The top bar: lying on the canvas, or the bar of the flat frame. */
@@ -52,6 +54,7 @@ const flatRolesOf = (colors: Palette): FrameRoles => ({
   panelOf: ({ hasLeftRail }) => (hasLeftRail ? { borderColor: colors.edge, borderLeftWidth: 1 } : none),
   paneSurface: { backgroundColor: colors.page, borderColor: colors.edge, borderWidth: 1, overflow: "hidden" },
   questColumn: none,
+  sidebar: none,
   topBar: none,
   topIconActive: { backgroundColor: colors.ground },
   window: none,
@@ -77,6 +80,7 @@ const islandRolesOf = (frame: IslandFrame, colors: Palette): FrameRoles => {
     panelOf: ({ isPaneRow }) => (isPaneRow ? { backgroundColor: "transparent", overflow: "visible" } : island),
     paneSurface: island,
     questColumn: { borderLeftWidth: 0 },
+    sidebar: { backgroundColor: "transparent" },
     topBar: { backgroundColor: "transparent", borderBottomWidth: 0 },
     topIconActive: { backgroundColor: colors.controlActive },
     window: { backgroundColor: "transparent" },

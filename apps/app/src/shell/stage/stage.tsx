@@ -18,8 +18,8 @@ import type { OutpostListing } from "../questTree";
 import { readPaneWidth, rememberPaneWidth, sidePanelWidthKey } from "../railStorage";
 import { useRecentQuestRecord } from "../useRecentQuestRecord";
 import { useStartQuest } from "../useStartQuest";
-import type { ChannelSection } from "./channelDetails";
 import { PanelBody } from "./panelBody";
+import { panelTabsOf, shownTabOf, tabsToAddOf } from "./panelTabs";
 import { useEscapeShrink, useFocusBackOnClose, useFocusKeptOnChange } from "./sideFocus";
 import { SidePanel } from "./sidePanel";
 import { minPaneWidth, needingErrandCountOf, needsOwner, panelViewOf, shownThreadOf, sideWidthOf } from "./stageRules";
@@ -55,8 +55,8 @@ export type StageProps = {
 
 /**
  * The stage of the wide window (realm-workspaces, CHG-1088): the Outpost's channel, with one panel on the right. The
- * panel lists the Outpost's quests and opens one in place, with a way back; its Details tab says what is known about what
- * is in view. The channel stays mounted whatever the panel shows, so it keeps its scroll and draft.
+ * panel lists the Outpost's quests and opens one in place, with a way back; its Details tab says what is known about
+ * that quest, and its plus adds the channel's and the quest's other views as tabs. The channel stays mounted whatever the panel shows, so it keeps its scroll and draft.
  */
 export const Stage = memo(function Stage({
   channelRequest = null,
@@ -79,16 +79,17 @@ export const Stage = memo(function Stage({
   const { activeRealm } = useRealms();
   const { channel, topThreadId, detail } = useStageQuest({ client, listedChannel, missionId });
 
-  const { hidePanel, isExpanded, isPanelShown, markOwnChannelRequest, setTab, showPanel, tab, toggleExpand } =
-    usePanelState({
-      channelRequest,
-      errandOpenCount,
-      isQuestOpen: missionId !== null,
-      openCount,
-      window: client,
-    });
-  // The section of the channel's details left open, kept for the way back from a quest opened there.
-  const [section, setSection] = useState<{ outpostId: string | null; name: ChannelSection } | null>(null);
+  const panel = usePanelState({
+    channelRequest,
+    errandOpenCount,
+    isQuestOpen: missionId !== null,
+    openCount,
+    window: client,
+  });
+  const { hidePanel, isExpanded, isPanelShown, markOwnChannelRequest, setTab, showPanel, toggleExpand } = panel;
+  const subject = { isOutpost: channel.id !== null, isQuestOpen: missionId !== null };
+  const tabs = panelTabsOf(panel.addedTabs, subject);
+  const tab = shownTabOf(panel.tab, tabs);
 
   const view = panelViewOf({ missionId, openThread, topThreadId });
   const errandThreadId = view === "errand" ? openThread : null;
@@ -107,8 +108,7 @@ export const Stage = memo(function Stage({
 
   useEscapeShrink(!isParked && isPanelShown && isExpanded, toggleExpand);
   useFocusBackOnClose(isPanelShown, stageFrameIdOf("channel"));
-  const sectionName = section !== null && section.outpostId === channel.id ? section.name : null;
-  useFocusKeptOnChange(`${isPanelShown}:${tab}:${missionId}:${errandThreadId}:${sectionName}`, stageFrameIdOf("panel"));
+  useFocusKeptOnChange(`${isPanelShown}:${tab}:${missionId}:${errandThreadId}`, stageFrameIdOf("panel"));
 
   const [chosenWidth, setChosenWidth] = useState<number | null>(() => readPaneWidth(sidePanelWidthKey, 0) || null);
   const sideWidth = sideWidthOf({ chosen: chosenWidth, room });
@@ -187,12 +187,16 @@ export const Stage = memo(function Stage({
             isExpanded={isExpanded}
             isStarting={newQuest.isStarting}
             needingCount={needingCount}
+            onAddTab={panel.addTab}
+            onCloseTab={(name) => panel.closeTab(name, tabs)}
             onHide={hidePanel}
             onNewQuest={() => void newQuest.start()}
             onSelect={setTab}
             onToggleExpand={toggleExpand}
             selected={tab}
             startFailure={newQuest.failure}
+            tabs={tabs}
+            tabsToAdd={tabsToAddOf(panel.addedTabs, subject)}
           >
             <PanelBody
               client={client}
@@ -204,11 +208,10 @@ export const Stage = memo(function Stage({
               onOpenMission={onOpenMission}
               onOpenThread={onOpenThread}
               onOpenThreadInQuests={openThreadInQuests}
-              onSection={(name) => setSection(name === null ? null : { name, outpostId: channel.id })}
               onShowList={showList}
               outpostId={channel.id}
-              section={sectionName}
               tab={tab}
+              tabs={tabs}
               topThreadId={topThreadId}
               view={view}
             />

@@ -1,0 +1,15 @@
+PASS C1 the plus lists tabs to add; an added tab closes from its cross | ['Rituals', 'History', 'Outpost', 'New quest'], added 1
+PASS C2 the model button opens a menu of Companions and models at the button | 28 items, ['Order of use and backups', 'Configure companions']
+PASS C3 the menu reaches the conversation's Companions view, and the button leaves it | view shown True, left by the button True
+PASS C4 the sidebar is headed Outlore, holds Companions, and its foot lists the Realms | ['✓ Iskios'] ['New Realm']
+PASS C5 a right click on an Outpost offers its actions; an empty name cannot be saved | ['Open', 'New quest here', 'Pin', 'Rename…', 'Archive outpost…'], Save disabled on empty True
+PASS C6 a right click on a quest offers its actions | ['Open', 'Rename…', 'Mark as done', 'Move to Borderlands', 'Archive quest']
+PASS C7 a sidebar row answers the pointer | rgba(0, 0, 0, 0) -> rgba(31, 31, 30, 0.06)
+PASS C8 the Neutral theme: a white panel on a grey ground | panel rgb(255, 255, 255), ground rgb(241, 241, 239)
+PASS C9 Companions is a page of the sidebar and left the wide Workshop's menu | Workshop, Look and feel, Realms, Providers, Connectors, Remote access, Messaging, Limits, Reserves, Updates
+PASS C10 a narrowed window shows the companions in its Workshop, not under Inbox | Inbox lit: 0
+PASS C11 a lore entry opens in a panel with named details, and Escape closes it | ['Saved by', 'Saved', 'State', 'Strength', 'Use', 'Size'], closed by Escape True
+PASS C12 Reserves takes the width, with the plan limits beside the graph | graph at 350, plan limits at 1430
+PASS C13 the connections list shows each service's logo | 30 logos
+13 of 13 checks passed; console errors: ['BackHandler is not supported on web and should not be used.']
+screenshots in /tmp/layout-feedback-shots-hm86eynh
