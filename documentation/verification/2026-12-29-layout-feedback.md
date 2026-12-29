@@ -100,3 +100,15 @@ A second agent, which had not seen the implementation, reran the proof from the 
 ## New files
 
 `live-checks.py` and `mutations.py` in the sibling folder. New tests are part of the work: they are under `apps/app/test` and `packages/service/test`.
+
+## Addendum: fixes from the review of pull request 107 (9bf3ea64)
+
+| # | Claim | Verdict |
+| --- | --- | --- |
+| R1 | Reserves takes the whole width inside the wide Workshop too | proven: at 1920 px the plan limits sat under the graph at 313ee92b (x 553, y 696) and beside it after (x 1485, y 360), the app served from each |
+| R2 | A rename on its way is not settled by typing the old name back | proven: `useRenameOutpost.test.ts` fails with the old order of the two checks |
+| R3 | Antigravity's bars differ from Devin's and from unrecorded turns | proven: `usageColors.test.ts` fails with the old color |
+| R4 | A lore edit saved while another entry is chosen closes its draft | unproven: nothing drives a save slow enough |
+| R5 | The graph's column shrinks in a narrow Workshop, and the context gauge's tools part is visible in Neutral dark | unproven: no check drives them |
+
+After the merge into `iterate/panel-tabs`: full test suite (727 files, 5714 tests), typecheck, Biome and `live-checks.py` (13 of 13) pass. Not reproduced by a second agent.
