@@ -102,7 +102,11 @@ export function SettingsScreen({
   return (
     <View style={[local.page, hasSidebar && local.pageWide]}>
       {hasSidebar && <SettingsMenu active={active} onChoose={choose} />}
-      <ScrollView contentContainerStyle={local.content} ref={scroll} style={styles.flex}>
+      <ScrollView
+        contentContainerStyle={[local.content, section.id === "reserves" && local.contentFull]}
+        ref={scroll}
+        style={styles.flex}
+      >
         {!hasSidebar && !hasTopBar && (
           <Pressable onPress={onBack}>
             <Text style={[styles.link, local.back]}>← Back</Text>
@@ -237,6 +241,8 @@ export function SettingsScreen({
 const useLocalStyles = makeThemedStyles((colors, { fonts }) => ({
   back: { color: colors.highlight },
   content: { gap: 18, maxWidth: 816, paddingHorizontal: 28, paddingVertical: 20, width: "100%" },
+  // Reserves lays its graph beside its limits, so it takes the whole width (CHG-1090).
+  contentFull: { maxWidth: "100%" },
   error: { color: colors.highlight, fontFamily: fonts.sans, fontSize: fontSizes.md },
   page: { backgroundColor: colors.page, flex: 1 },
   pageWide: { flexDirection: "row" },
