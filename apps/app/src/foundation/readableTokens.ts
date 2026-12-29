@@ -1,6 +1,7 @@
 import { contrastOf, luminanceOf } from "./colorMix";
 import { clampForegroundForContrast, clampSurfaceForContrast, endpointOf, hexToOklch } from "./oklch";
 import type { Palette } from "./palettes";
+import { chosenFillOn } from "./rowTints";
 
 // What each ink is drawn on, as acceptance 12 of the Realm workspaces agreement lists it (CHG-0877, CHG-1090): text at the text floor, icons and strong borders at the graphic floor.
 // The hairline `border` is decorative and keeps the theme's own value.
@@ -86,6 +87,15 @@ export const keepReadable = (
     }
   };
   tighten(textPairs, textFloor);
+  // A chosen sidebar row lays the text's own color, thinned, on the sidebar or on the window's ground (CHG-1090): its title reads there too.
+  const chosenFills = (ink: string) => [colors.sidebar, colors.ground].map((under) => chosenFillOn(under, ink));
+  if (!passes(colors.text, chosenFills(colors.text), textFloor)) {
+    // The fill moves with the ink, so the ink is cleared against the strongest fill any ink could make.
+    const strongest = endpointOf(luminanceOf(colors.sidebar) > 0.18 ? "dark" : "light");
+    colors.text = readableOn(colors.text, chosenFills(strongest), textFloor);
+    if (!passes(colors.text, chosenFills(colors.text), textFloor))
+      unreadable.push({ ink: "text", surfaces: ["sidebar", "ground"] });
+  }
   tighten(
     graphicPairs.filter(([ink]) => isOutlineHeld || ink !== "edge"),
     graphicFloor,

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { contrastOf, mixColors } from "../../src/foundation/colorMix";
+import type { ColorScheme } from "../../src/foundation/colorSchemeRules";
+import { canvasColorOf } from "../../src/foundation/islandsRules";
 import { palettes } from "../../src/foundation/palettes";
+import { keepReadable } from "../../src/foundation/readableTokens";
 import { rowTintsOf } from "../../src/foundation/rowTints";
 
 type Channels = readonly [number, number, number];
@@ -40,5 +44,27 @@ describe("a sidebar row's fills", () => {
           expect(stepOf(tints.selected, ground), `${theme} ${look} chosen`).toBeGreaterThan(hover);
         }
       }
+  });
+
+  it("keep the chosen row's title readable on every ground, with and without Increased Contrast", () => {
+    // The floors deriveTokens holds a theme's text and controls to.
+    const settings = [
+      { controlFloor: 3, isContrasted: false, textFloor: 4.5 },
+      { controlFloor: 4.5, isContrasted: true, textFloor: 7 },
+    ] as const;
+    const looks: ReadonlyArray<ColorScheme> = ["dark", "light"];
+    for (const [theme, byLook] of Object.entries(palettes))
+      for (const look of looks)
+        for (const { controlFloor, isContrasted, textFloor } of settings) {
+          const { colors } = keepReadable(byLook[look], textFloor, controlFloor, isContrasted);
+          const share = Number.parseInt(rowTintsOf(colors).selected.slice(7), 16) / 255;
+          for (const ground of [colors.sidebar, colors.ground, colors.page, canvasColorOf(colors, look)]) {
+            const fill = mixColors(ground, colors.text, share);
+            expect(
+              contrastOf(colors.text, fill),
+              `${theme} ${look} at ${textFloor} on ${ground}`,
+            ).toBeGreaterThanOrEqual(textFloor);
+          }
+        }
   });
 });

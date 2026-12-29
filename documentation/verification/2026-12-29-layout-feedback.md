@@ -139,3 +139,14 @@ These are mounted-screen tests with a host that holds its answers; the running a
 | R18 | `mutations.py` restores the source when a test times out | unproven: read only |
 
 Every test named fails with `apps/app/src` as it was before these fixes. On the end state: full test suite (731 files, 5726 tests), typecheck and Biome pass, and `live-checks.py` passes 13 of 13 in the desktop app. Not reproduced by a second agent.
+
+## Addendum: the chosen row's contrast (last point of the review of pull request 108)
+
+| # | Claim | Verdict |
+| --- | --- | --- |
+| R19 | With and without Increased Contrast, the text color reads on a chosen row's fill over the sidebar, the window's ground, the page and the Islands canvas, in every ready-made theme and Look | proven for the palette: `rowTints.test.ts` fails on a4c5e548 (Catppuccin light at 7:1, 6.82 on `#dce0e8`) and passes with `keepReadable` holding the text against the fill |
+
+- Before and after: the new test copied over a worktree of a4c5e548, `vitest run apps/app/test/foundation/rowTints.test.ts`, fails; in the checkout it passes. Run a second time by the same agent, not by a second one.
+- Without Increased Contrast no theme's colors change: comparing `keepReadable(...).colors.text` with each palette's `text` prints nothing at 4.5:1. At 7:1 it prints Catppuccin light, One dark, Rosé Pine light and Tokyo Night dark.
+- Regressions: full test suite (731 files, 5727 tests), typecheck of the app, the desktop and the service, and Biome pass.
+- Not proven: the look in the running app with Increased Contrast was not captured. Muted secondary text (ages, context lines) on a hovered or chosen row is outside this claim.
