@@ -7,10 +7,10 @@ Follow each Outpost's conversation with its quests and errands beside it, answer
 
 > [!WARNING]
 > **The experimental releases are very unstable and still not recommended. Use [0.2.15-Pre-Alpha](https://github.com/Dyrits/OUTLORE/releases/tag/0.2.15-Pre-Alpha).**
-> 0.3.0-Experimental, 0.4.0-Experimental, 0.4.1-Experimental, 0.4.2-Experimental, 0.4.3-Experimental and 0.4.4-Experimental are newer, but they are rough and break often.
+> 0.3.0-Experimental, 0.4.0-Experimental, 0.4.1-Experimental, 0.4.2-Experimental, 0.4.3-Experimental, 0.4.4-Experimental and 0.4.5-Experimental are newer, but they are rough and break often.
 >
 > - On macOS and Android, 0.2.15-Pre-Alpha offers the newest experimental release as an update: do not install it.
-> - 0.2.15-Pre-Alpha cannot safely read data that an experimental release has upgraded, and 0.3.0-Experimental cannot read what 0.4.0-Experimental has upgraded. To go back, restore the copy that the upgrade saved in the data folder's `backups/`.
+> - 0.2.15-Pre-Alpha cannot safely read data that an experimental release has upgraded, 0.3.0-Experimental cannot read what 0.4.0-Experimental has upgraded, and 0.4.4-Experimental cannot read what 0.4.5-Experimental has upgraded. To go back, restore the copy that the upgrade saved in the data folder's `backups/`.
 > - The hosted web app follows the newest release, so with a 0.2.15-Pre-Alpha host, use the desktop or Android app of that same release.
 
 Outlore is in early development and serves one user.
@@ -41,7 +41,7 @@ Quests in no realm live in the **Borderlands**.
 
 ## See it work
 
-The screenshots show the redesigned interface of 0.4.3-Experimental in its Outlore theme, before the wide window changed in 0.4.4-Experimental; the recordings come from version 0.2.13-Pre-Alpha (commit `18b1c0bf`).
+The screenshots show the redesigned interface of 0.4.3-Experimental in its Outlore theme, before the wide window changed in 0.4.4-Experimental and 0.4.5-Experimental; the recordings come from version 0.2.13-Pre-Alpha (commit `18b1c0bf`).
 Both are the real application, and the [recording guide](documentation/readme/recording/README.md) says how they are made.
 The agents' replies are scripted, so the demonstration runs without a provider account.
 
