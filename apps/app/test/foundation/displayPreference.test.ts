@@ -75,7 +75,7 @@ describe("the device's text size and density", () => {
   });
 
   it("draws the sidebar's tree closer when rows are compact", () => {
-    expect(treeMetricsOf("quest").minHeight).toBe(28);
-    expect(treeMetricsOf("quest", true).minHeight).toBe(24);
+    expect(treeMetricsOf("quest").minHeight).toBe(32);
+    expect(treeMetricsOf("quest", true).minHeight).toBe(28);
   });
 });

@@ -157,6 +157,18 @@ describe("navigating the window", () => {
     expect(next.place).toBe("Channel");
     expect(next.listedOutpost).toEqual({ id: "outpost", name: "Outpost" });
   });
+  it("leaves a quest named as archived only while the window still shows it", () => {
+    const parent = { workspaceId: "outpost", workspaceName: "Outpost" };
+    const open = navigate(initialLocation(null), { id: quest, type: "quest" });
+    expect(navigate(open, { left: quest, quest: parent, type: "parent" }).place).toBe("Channel");
+    const selected = navigate(initialLocation(null), { id: quest, type: "select" });
+    expect(navigate(selected, { left: quest, quest: parent, type: "parent" }).place).toBe("Channel");
+    for (const elsewhere of [
+      navigate(open, { id: ritual, type: "quest" }),
+      navigate(open, { place: "Lore", type: "place" }),
+    ])
+      expect(navigate(elsewhere, { left: quest, quest: parent, type: "parent" })).toBe(elsewhere);
+  });
   it("clears host-specific selections and coverings when choosing another host", () => {
     const next = navigate(
       {

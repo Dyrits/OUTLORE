@@ -1,15 +1,6 @@
-import type {
-  MissionId,
-  MissionList,
-  MissionSummary,
-  RealmCrest,
-  RealmId,
-  ThreadId,
-  WorkspaceId,
-} from "@outlore/contracts";
+import type { MissionId, MissionList, MissionSummary, RealmId, ThreadId, WorkspaceId } from "@outlore/contracts";
 import { type ReactNode, useState } from "react";
 import { Pressable, ScrollView, type StyleProp, Text, View, type ViewStyle } from "react-native";
-import { CrestArtView } from "../../crest";
 import type { ServiceClient } from "../../foundation/client";
 import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { handCursor, isHovered } from "../../ui/pointer";
@@ -31,10 +22,9 @@ export type RealmSidebarProps = {
   readonly activeChannelId?: string | null | undefined;
   readonly activeMissionId?: MissionId | null | undefined;
   readonly activeThreadId?: ThreadId | null | undefined;
-  /** The Realm Crests switcher (`CrestSwitcher` with + New Realm) mounted in the bottom bar. */
+  /** The Realm in use, which opens the others (`CrestSwitcher`), at the foot. */
   readonly bottomSlot?: ReactNode;
   readonly client: ServiceClient;
-  readonly crest?: RealmCrest;
   readonly frameStyle?: StyleProp<ViewStyle>;
   readonly hostName: string;
   readonly inboxCount?: number | undefined;
@@ -42,10 +32,10 @@ export type RealmSidebarProps = {
   readonly isWorkshopOpen?: boolean | undefined;
   readonly missions: ReadonlyArray<MissionSummary>;
   readonly notice?: string | null | undefined;
-  readonly onAddRealm?: (() => void) | undefined;
   readonly onNewOutpost: () => void;
   readonly onOpenArchive: () => void;
   readonly onOpenBorderlands: () => void;
+  readonly onOpenCompanions: () => void;
   readonly onOpenErrand: (missionId: MissionId, threadId: ThreadId) => void;
   readonly onOpenInbox: () => void;
   readonly onOpenLore: () => void;
@@ -63,7 +53,6 @@ export type RealmSidebarProps = {
   readonly openPage?: SidebarPage | null | undefined;
   readonly outposts: ReadonlyArray<ListedOutpost>;
   readonly realmId: RealmId;
-  readonly realmName: string;
   readonly usageSlot?: ReactNode;
 };
 
@@ -78,7 +67,7 @@ const useSwitchStyles = makeThemedStyles((colors, { fonts, radii }) => ({
     paddingLeft: 14,
     paddingRight: 8,
   },
-  sectionTitle: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "600" },
+  sectionTitle: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   switchBar: { backgroundColor: colors.control, borderRadius: radii.md, flexDirection: "row", gap: 2, padding: 2 },
   switchButton: { alignItems: "center", borderRadius: radii.sm, paddingHorizontal: 10, paddingVertical: 3 },
   switchLabel: { color: colors.textSecondary, fontFamily: fonts.sans, fontSize: fontSizes.xs, fontWeight: "500" },
@@ -86,8 +75,8 @@ const useSwitchStyles = makeThemedStyles((colors, { fonts, radii }) => ({
 }));
 
 /**
- * The wide Realm sidebar (task 26): Realm & host, the named rows (Search, Inbox, Lore, Reserves, Archive), the
- * Outposts as a tree or by status, usage meters & provider marks, and the flat bottom bar.
+ * The wide Realm sidebar (task 26): the name Outlore, the named rows (New quest, Search, Inbox and the pages), the
+ * Outposts as a tree or by status, usage meters & provider marks, and the bottom bar.
  */
 export function RealmSidebar({
   activeChannelId,
@@ -95,7 +84,6 @@ export function RealmSidebar({
   activeThreadId = null,
   bottomSlot = null,
   client,
-  crest,
   frameStyle,
   hostName,
   inboxCount = 0,
@@ -103,10 +91,10 @@ export function RealmSidebar({
   isWorkshopOpen = false,
   missions,
   notice = null,
-  onAddRealm,
   onNewOutpost,
   onOpenArchive,
   onOpenBorderlands,
+  onOpenCompanions,
   onOpenErrand,
   onOpenInbox,
   onOpenLore,
@@ -122,7 +110,6 @@ export function RealmSidebar({
   openPage = null,
   outposts,
   realmId,
-  realmName,
   usageSlot = null,
 }: RealmSidebarProps) {
   const { colors } = useTheme();
@@ -139,15 +126,9 @@ export function RealmSidebar({
     <View role="navigation" style={styles.root}>
       <View style={[styles.container, frameStyle]}>
         <View style={styles.header}>
-          {crest === undefined ? null : <CrestArtView name={realmName} number={crest.number} size={22} />}
-          <View style={styles.headerIdentity}>
-            <Text numberOfLines={1} style={styles.realmName}>
-              {realmName}
-            </Text>
-            <Text numberOfLines={1} style={styles.muted}>
-              {hostName}
-            </Text>
-          </View>
+          <Text accessibilityRole="header" style={styles.wordmark}>
+            Outlore
+          </Text>
         </View>
         {isUnreachable ? (
           <Text accessibilityRole="alert" style={styles.notice}>
@@ -159,6 +140,7 @@ export function RealmSidebar({
           inboxCount={inboxCount}
           isStartingQuest={isStartingQuest}
           onOpenArchive={onOpenArchive}
+          onOpenCompanions={onOpenCompanions}
           onOpenInbox={onOpenInbox}
           onOpenLore={onOpenLore}
           onOpenQuickOpen={onOpenQuickOpen}
@@ -223,6 +205,7 @@ export function RealmSidebar({
               activeMissionId={activeMissionId}
               activeThreadId={activeThreadId}
               client={client}
+              missions={missions}
               onOpenErrand={onOpenErrand}
               onOpenQuest={onOpenQuest}
               realmId={realmId}
@@ -237,12 +220,7 @@ export function RealmSidebar({
           </Text>
         )}
 
-        <BottomBar
-          crests={bottomSlot}
-          isWorkshopOpen={isWorkshopOpen}
-          onAddRealm={onAddRealm}
-          onOpenWorkshop={onOpenWorkshop}
-        />
+        <BottomBar isWorkshopOpen={isWorkshopOpen} onOpenWorkshop={onOpenWorkshop} realm={bottomSlot} />
       </View>
     </View>
   );

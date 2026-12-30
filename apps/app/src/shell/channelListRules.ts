@@ -1,6 +1,7 @@
 import type { MissionState, MissionSummary, RitualCard, RitualRunState } from "@outlore/contracts";
 import { shortAgoOf } from "../foundation/formatting";
 import { stateLabels } from "../foundation/theme";
+import type { MenuAction } from "../ui/actionMenu";
 import { inboxPreviewLineOf } from "./inboxRowRules";
 
 // What the rows of an Outpost's Quests and Rituals lists say under their titles and mark themselves with.
@@ -17,7 +18,7 @@ export const questMenuActionsOf = (
     readonly markDone: () => void;
     readonly markNotDone: () => void;
   },
-) => [
+): [done: MenuAction, remove: MenuAction] => [
   state === "Fulfilled"
     ? { label: "Mark as not done", onPress: act.markNotDone }
     : { label: "Mark as done", onPress: act.markDone },

@@ -2,6 +2,7 @@ import { MissionId, type MissionSummary } from "@outlore/contracts";
 import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { PaneTabs } from "../../src/conversation/paneTabs";
+import { ArchiveNavigation } from "../../src/foundation/archiveNavigation";
 import { ChannelQuests } from "../../src/shell/channelQuests";
 import {
   choose,
@@ -86,6 +87,42 @@ describe("the channel's Quests list", () => {
     await host.answerReads({ ListMissions: { missions: moved, workspaces: [] } });
     expect(headingsOf(page)).toEqual(["Needs you"]);
     expect(shows(page, question)).toBe(true);
+  });
+
+  it("takes the row's own menu away while the secondary-click menu ends its quest", async () => {
+    const { host, page } = await questsScreen([listedQuestOf("apple")]);
+    choose(buttonOf(page, "Open quest: Quest apple, Resting"), "Mark as done");
+    await settle();
+    expect(rowsOf(page, "Actions for ")).toEqual([]);
+    expect(host.sent()).toEqual(["PreviewEnding"]);
+  });
+
+  it("leaves an archived quest, though its row is gone before the host has answered", async () => {
+    const host = await connectListHost([listedQuestOf("apple")], [], {
+      EndMission: { workspaceId: listedOutpostId, workspaceName: "Outpost A" },
+      PreviewEnding: { question: null, snapshot: "idle", workingCount: 0 },
+    });
+    const left: unknown[] = [];
+    const page = await mount(
+      createElement(
+        ArchiveNavigation.Provider,
+        { value: { outpost: () => {}, quest: (_, quest) => left.push(quest) } },
+        createElement(ChannelQuests, {
+          client: host.client,
+          onOpen: () => {},
+          openMission: MissionId.make("apple"),
+          outpostId: listedOutpostId,
+        }),
+      ),
+    );
+    await settle();
+    choose(buttonOf(page, "Actions for Quest apple"), "Archive quest");
+    await settle();
+    await host.confirmWhere((request) => request._tag === "PreviewEnding");
+    await host.answerReads({ ListMissions: { missions: [], workspaces: [] } });
+    expect(rowsOf(page, "Open quest: ")).toEqual([]);
+    await host.confirmWhere((request) => request._tag === "EndMission");
+    expect(left).toEqual(["apple"]);
   });
 
   it("sends each menu action for its own quest", async () => {

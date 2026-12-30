@@ -3,6 +3,7 @@ import { Pressable, useWindowDimensions, View } from "react-native";
 import { useFrameRoles } from "../foundation/frameRoles";
 import {
   CompanionDockActions,
+  CompanionsPageLink,
   CompanionTabOf,
   QuestPanelSetter,
   QuestTabButtonContext,
@@ -43,6 +44,7 @@ export function WideShell({
   location,
   onOpenArchive,
   onOpenChannel,
+  onOpenCompanions,
   onOpenInbox,
   onOpenLore,
   onOpenMission,
@@ -102,6 +104,7 @@ export function WideShell({
       isWorkshopOpen,
       onOpenArchive,
       onOpenChannel,
+      onOpenCompanions,
       onOpenInbox,
       onOpenLore,
       onOpenMission,
@@ -121,6 +124,7 @@ export function WideShell({
       location.place,
       onOpenArchive,
       onOpenChannel,
+      onOpenCompanions,
       onOpenInbox,
       onOpenLore,
       onOpenMission,
@@ -150,7 +154,7 @@ export function WideShell({
   // a quest's panes, or the outpost's channel alone.
   const isPaneRow = hasPanes && ritualForm === null;
   const panelStyle = frame.panelOf({ hasLeftRail, isPaneRow });
-  const sidebar = <Sidebar {...sidebarProps} hasLeftDivider={hasRightRail} width={railWidth} />;
+  const sidebar = <Sidebar {...sidebarProps} hasLeftDivider={hasRightRail} isDocked width={railWidth} />;
   const floatingSidebar = (
     <SidebarOverlay isOpen={overlay.isOpen} side={side} width={railWidth}>
       <Sidebar {...overlayProps} width={railWidth} />
@@ -174,97 +178,99 @@ export function WideShell({
   return (
     <QuestPanelSetter.Provider value={column.setPanel}>
       <SidebarShown.Provider value={true}>
-        <CompanionDockActions.Provider value={companionDock}>
-          <CompanionTabOf.Provider value={isCompanionShown ? pillId : null}>
-            <TopBarShown.Provider value={true}>
-              <QuestTabButtonContext.Provider value={column.questTabButton}>
-                <View style={[local.window, frame.window]}>
-                  <TopBar details={null} sidebar={topBarSidebar} />
-                  <View style={[local.body, frame.body]}>
-                    <View style={[local.frame, frame.frame]}>
-                      {hasLeftRail && sidebar}
-                      {hasLeftRail && (
-                        <EdgeResizer
-                          label="Resize the sidebar"
-                          leastWidth={minRailWidth}
-                          onChange={railStore.dragWidth}
-                          onRelease={railStore.keepWidth}
-                          side="end"
-                          width={railWidth}
-                          windowWidth={width}
-                        />
-                      )}
-                      {placement === "docked" && (
+        <CompanionsPageLink.Provider value={onOpenCompanions}>
+          <CompanionDockActions.Provider value={companionDock}>
+            <CompanionTabOf.Provider value={isCompanionShown ? pillId : null}>
+              <TopBarShown.Provider value={true}>
+                <QuestTabButtonContext.Provider value={column.questTabButton}>
+                  <View style={[local.window, frame.window]}>
+                    <TopBar details={null} sidebar={topBarSidebar} />
+                    <View style={[local.body, frame.body]}>
+                      <View style={[local.frame, frame.frame]}>
+                        {hasLeftRail && sidebar}
+                        {hasLeftRail && (
+                          <EdgeResizer
+                            label="Resize the sidebar"
+                            leastWidth={minRailWidth}
+                            onChange={railStore.dragWidth}
+                            onRelease={railStore.keepWidth}
+                            side="end"
+                            width={railWidth}
+                            windowWidth={width}
+                          />
+                        )}
+                        {placement === "docked" && (
+                          <Pressable
+                            accessibilityLabel={isHidden ? "Show sidebar (⌘B)" : "Hide sidebar (⌘B)"}
+                            accessibilityRole="button"
+                            onPress={toggleDockedRail}
+                            style={({ pressed }) => [
+                              local.handle,
+                              isHidden ? local.handleTab : { left: railWidth + frameGap / 2 - handleSize / 2 },
+                              pressed && local.handlePressed,
+                            ]}
+                          >
+                            <PanelIcon />
+                          </Pressable>
+                        )}
+                        <View role="main" style={[local.panel, panelStyle]}>
+                          {children}
+                        </View>
+                      </View>
+                      {!hasPanes && column.wideColumn}
+                      {!hasPanes && column.hasEdgeHandle && (
                         <Pressable
-                          accessibilityLabel={isHidden ? "Show sidebar (⌘B)" : "Hide sidebar (⌘B)"}
+                          accessibilityLabel={column.isColumnOpen ? "Hide quest panel" : "Show quest panel"}
                           accessibilityRole="button"
-                          onPress={toggleDockedRail}
+                          onPress={column.toggleColumn}
                           style={({ pressed }) => [
                             local.handle,
-                            isHidden ? local.handleTab : { left: railWidth + frameGap / 2 - handleSize / 2 },
+                            column.isColumnOpen
+                              ? { right: questWidth + frameGap * 1.5 - handleSize / 2 }
+                              : local.endHandleTab,
                             pressed && local.handlePressed,
                           ]}
                         >
-                          <PanelIcon />
+                          <PanelIcon side="right" />
                         </Pressable>
                       )}
-                      <View role="main" style={[local.panel, panelStyle]}>
-                        {children}
-                      </View>
+                      {hasRightRail && (
+                        // A row, so the sidebar stretches to the window's height as it does in the frame.
+                        <View style={{ flexDirection: "row", width: railWidth }}>
+                          {sidebar}
+                          <EdgeResizer
+                            label="Resize the sidebar"
+                            leastWidth={minRailWidth}
+                            onChange={railStore.dragWidth}
+                            onRelease={railStore.keepWidth}
+                            side="start"
+                            width={railWidth}
+                            windowWidth={width}
+                          />
+                        </View>
+                      )}
+                      {isFloating && floatingSidebar}
+                      <DesktopQuickOpen
+                        client={client}
+                        isVisible={isQuickOpenShown}
+                        location={location}
+                        onClose={closeQuickOpen}
+                        onOpen={openQuickOpen}
+                        onOpenArchive={onOpenArchive}
+                        onOpenChannel={onOpenChannel}
+                        onOpenChronicle={onOpenInbox}
+                        onOpenLore={onOpenLore}
+                        onOpenMission={onOpenMission}
+                        onOpenThread={onOpenThread}
+                        onWorkshop={onWorkshop}
+                      />
                     </View>
-                    {!hasPanes && column.wideColumn}
-                    {!hasPanes && column.hasEdgeHandle && (
-                      <Pressable
-                        accessibilityLabel={column.isColumnOpen ? "Hide quest panel" : "Show quest panel"}
-                        accessibilityRole="button"
-                        onPress={column.toggleColumn}
-                        style={({ pressed }) => [
-                          local.handle,
-                          column.isColumnOpen
-                            ? { right: questWidth + frameGap * 1.5 - handleSize / 2 }
-                            : local.endHandleTab,
-                          pressed && local.handlePressed,
-                        ]}
-                      >
-                        <PanelIcon side="right" />
-                      </Pressable>
-                    )}
-                    {hasRightRail && (
-                      // A row, so the sidebar stretches to the window's height as it does in the frame.
-                      <View style={{ flexDirection: "row", width: railWidth }}>
-                        {sidebar}
-                        <EdgeResizer
-                          label="Resize the sidebar"
-                          leastWidth={minRailWidth}
-                          onChange={railStore.dragWidth}
-                          onRelease={railStore.keepWidth}
-                          side="start"
-                          width={railWidth}
-                          windowWidth={width}
-                        />
-                      </View>
-                    )}
-                    {isFloating && floatingSidebar}
-                    <DesktopQuickOpen
-                      client={client}
-                      isVisible={isQuickOpenShown}
-                      location={location}
-                      onClose={closeQuickOpen}
-                      onOpen={openQuickOpen}
-                      onOpenArchive={onOpenArchive}
-                      onOpenChannel={onOpenChannel}
-                      onOpenChronicle={onOpenInbox}
-                      onOpenLore={onOpenLore}
-                      onOpenMission={onOpenMission}
-                      onOpenThread={onOpenThread}
-                      onWorkshop={onWorkshop}
-                    />
                   </View>
-                </View>
-              </QuestTabButtonContext.Provider>
-            </TopBarShown.Provider>
-          </CompanionTabOf.Provider>
-        </CompanionDockActions.Provider>
+                </QuestTabButtonContext.Provider>
+              </TopBarShown.Provider>
+            </CompanionTabOf.Provider>
+          </CompanionDockActions.Provider>
+        </CompanionsPageLink.Provider>
       </SidebarShown.Provider>
     </QuestPanelSetter.Provider>
   );

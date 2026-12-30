@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { Text, View } from "react-native";
 import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
-import { Button } from "../../ui/button";
 import { SettingsIcon, type SettingsIconName } from "../../ui/settingsIcons";
 import type { SidebarPage } from "../placeCatalog";
 import { quickOpenShortcutLabelOf, shortcutPlatformOf } from "../quickOpen";
@@ -12,6 +11,7 @@ import { SidebarEntry } from "./sidebarEntry";
 export type SidebarNavProps = {
   readonly inboxCount: number;
   readonly onOpenArchive: () => void;
+  readonly onOpenCompanions: () => void;
   readonly onOpenInbox: () => void;
   readonly onOpenLore: () => void;
   readonly onOpenQuickOpen: () => void;
@@ -27,13 +27,13 @@ export type SidebarNavProps = {
 const useNavStyles = makeThemedStyles((colors, { fonts }) => ({
   list: { gap: 1, paddingHorizontal: 8, paddingVertical: 8 },
   shortcut: { color: colors.textMuted, fontFamily: fonts.mono, fontSize: fontSizes.xs },
-  start: { paddingBottom: 6 },
 }));
 
-/** The sidebar's New quest button, then its rows by name: Search, the Inbox with what waits, Lore, Reserves and the Archive. */
+/** The sidebar's rows by name: New quest, Search, the Inbox with what waits, Lore, Companions, Reserves and the Archive. */
 export function SidebarNav({
   inboxCount,
   onOpenArchive,
+  onOpenCompanions,
   onOpenInbox,
   onOpenLore,
   onOpenQuickOpen,
@@ -45,17 +45,16 @@ export function SidebarNav({
   const { colors } = useTheme();
   const local = useNavStyles();
   const platform = useMemo(shortcutPlatformOf, []);
-  const markOf = (name: SettingsIconName) => <SettingsIcon name={name} size={15} tint={colors.textSecondary} />;
+  const markOf = (name: SettingsIconName) => <SettingsIcon name={name} size={18} tint={colors.textSecondary} />;
   return (
     <View style={local.list}>
-      <View style={local.start}>
-        <Button
-          isDisabled={isStartingQuest}
-          label="New quest"
-          mark={<SettingsIcon name="plus" size={15} tint={colors.onAccent} />}
-          onPress={onStartQuest}
-        />
-      </View>
+      <SidebarEntry
+        isDisabled={isStartingQuest}
+        label="New quest"
+        mark={markOf("plus")}
+        onPress={onStartQuest}
+        title="New quest"
+      />
       <SidebarEntry
         label="Search"
         mark={markOf("search")}
@@ -71,6 +70,14 @@ export function SidebarNav({
         mark={markOf("book")}
         onPress={onOpenLore}
         title="Lore"
+      />
+      <SidebarEntry
+        isAnnouncedSelected={openPage === "Companions"}
+        isSelected={openPage === "Companions"}
+        label="Companions"
+        mark={markOf("people")}
+        onPress={onOpenCompanions}
+        title="Companions"
       />
       <SidebarEntry
         isAnnouncedSelected={openPage === "Reserves"}

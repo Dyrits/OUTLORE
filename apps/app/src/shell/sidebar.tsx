@@ -27,6 +27,7 @@ export type SidebarProps = {
   readonly onOpenInbox: () => void;
   /** Opens the page of the Archive and History (task 26). */
   readonly onOpenArchive: () => void;
+  readonly onOpenCompanions: () => void;
   /** Opens the page of all lore. */
   readonly onOpenLore: () => void;
   readonly onOpenMission: (id: MissionId) => void;
@@ -37,6 +38,8 @@ export type SidebarProps = {
   /** Opens an errand of a quest. */
   readonly onOpenThread: (missionId: MissionId, threadId: ThreadId) => void;
   readonly hasLeftDivider?: boolean;
+  /** Whether it stands in the frame, and not floating over the content. */
+  readonly isDocked?: boolean;
   /** Whether the Workshop (Settings) is the screen shown, which its button shows. */
   readonly isWorkshopOpen: boolean;
   /** Opens the Workshop, or from it goes back to where the owner was before. */
@@ -51,9 +54,9 @@ export type SidebarProps = {
 
 /** The sidebar's props with each opening action wrapped to put the floating sidebar away as it acts. */
 export const withSidebarClosed = (
-  props: Omit<SidebarProps, "hasLeftDivider" | "width">,
+  props: Omit<SidebarProps, "hasLeftDivider" | "isDocked" | "width">,
   closeSidebar: () => void,
-): Omit<SidebarProps, "hasLeftDivider" | "width"> => {
+): Omit<SidebarProps, "hasLeftDivider" | "isDocked" | "width"> => {
   const choosing =
     <Args extends unknown[]>(action: (...args: Args) => void) =>
     (...args: Args) => {
@@ -64,6 +67,7 @@ export const withSidebarClosed = (
     ...props,
     onOpenArchive: choosing(props.onOpenArchive),
     onOpenChannel: choosing(props.onOpenChannel),
+    onOpenCompanions: choosing(props.onOpenCompanions),
     onOpenInbox: choosing(props.onOpenInbox),
     onOpenLore: choosing(props.onOpenLore),
     onOpenMission: choosing(props.onOpenMission),
@@ -74,7 +78,7 @@ export const withSidebarClosed = (
   };
 };
 
-/** The wide Realm sidebar: Realm & host, the named rows, Outposts/Status switch, usage, and the flat bottom bar. */
+/** The wide Realm sidebar: the named rows, Outposts/Status switch, usage, the Workshop and the Realm in use. */
 export const Sidebar = memo(function Sidebar(props: SidebarProps) {
   const { activeRealm } = useRealms();
   // Each Realm gets a sidebar of its own, so no notice or earlier state of one Realm leaks into another.
@@ -85,9 +89,11 @@ function SidebarOfRealm({
   activeChannelId,
   client,
   hasLeftDivider = false,
+  isDocked = false,
   isWorkshopOpen,
   onOpenArchive,
   onOpenChannel,
+  onOpenCompanions,
   onOpenInbox,
   onOpenLore,
   onOpenMission,
@@ -125,10 +131,20 @@ function SidebarOfRealm({
         activeChannelId={activeChannelId}
         activeMissionId={openMission}
         activeThreadId={openThread}
-        bottomSlot={<CrestSwitcher activeRealm={activeRealm} isFlat realms={realms} switchRealm={switchRealm} />}
+        bottomSlot={
+          <CrestSwitcher
+            activeRealm={activeRealm}
+            onAddRealm={openRealmCreation}
+            realms={realms}
+            switchRealm={switchRealm}
+          />
+        }
         client={client}
-        crest={activeRealm.crest}
-        frameStyle={[rail.sidebarDesktop, hasLeftDivider && rail.sidebarLeftDivider, frame.island]}
+        frameStyle={[
+          rail.sidebarDesktop,
+          hasLeftDivider && rail.sidebarLeftDivider,
+          isDocked ? frame.sidebar : frame.island,
+        ]}
         hostName={activeRealm.hostName}
         inboxCount={inboxCount}
         isStartingQuest={quest.isStarting}
@@ -136,10 +152,10 @@ function SidebarOfRealm({
         isWorkshopOpen={isWorkshopOpen}
         missions={missions}
         notice={quest.failure ?? failure}
-        onAddRealm={openRealmCreation}
         onNewOutpost={() => setIsCreating(true)}
         onOpenArchive={onOpenArchive}
         onOpenBorderlands={() => onOpenChannel(null)}
+        onOpenCompanions={onOpenCompanions}
         onOpenErrand={onOpenThread}
         onOpenInbox={onOpenInbox}
         onOpenLore={onOpenLore}
@@ -161,7 +177,6 @@ function SidebarOfRealm({
         openPage={openPage}
         outposts={outposts}
         realmId={activeRealm.id}
-        realmName={activeRealm.name}
         usageSlot={<SidebarUsage client={client} />}
       />
       {isCreating && (

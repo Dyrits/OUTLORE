@@ -65,7 +65,9 @@ export function SettingsMenu({
       <Text accessibilityRole="header" aria-level={2} style={local.menuTitle}>
         Workshop
       </Text>
+      {/* Companions have a row of their own in the sidebar, which stands beside this menu (CHG-1090). */}
       {settingsSections.map((section) => {
+        if (section.id === "companions") return null;
         const isActive = section.id === active;
         return (
           <Pressable

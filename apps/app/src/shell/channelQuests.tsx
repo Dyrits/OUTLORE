@@ -20,6 +20,7 @@ import { useChannelListStyles } from "./channelListStyles";
 import { GroupedRow, RowSections } from "./groupedList";
 import { PhoneIcon } from "./phoneIcons";
 import { questGroupsOf } from "./phoneListRules";
+import { QuestMenuArea } from "./questContextMenu";
 import { SearchField } from "./searchField";
 import { useStartQuest } from "./useStartQuest";
 
@@ -128,30 +129,32 @@ function ListedQuest({
   const ending = useEnding(client, quest, isOpen);
   return (
     <View>
-      <GroupedRow
-        accessibilityLabel={`Open quest: ${quest.title}, ${stateLabels[quest.state]}`}
-        aside={
-          ending.isBusy || ending.pending !== null ? null : (
-            <ActionMenu
-              accessibilityLabel={`Actions for ${quest.title}`}
-              actions={questMenuActionsOf(quest, {
-                archive: () => ending.start("Archived"),
-                markDone: () => ending.start("Fulfilled"),
-                markNotDone: () =>
-                  void ending.run(() => client.request({ _tag: "ReopenMission", missionId: quest.id })),
-              })}
-              {...(isTouch ? { buttonStyle: mobileIconTarget } : {})}
-              width={220}
-            />
-          )
-        }
-        isCurrent={isOpen}
-        lead={<StateMark size={14} state={quest.state} />}
-        note={questNoteOf(quest)}
-        onPress={onOpen}
-        title={quest.title}
-        trailing={<Text style={local.age}>{shortAgoOf(quest.lastActivityAt, now)}</Text>}
-      />
+      <QuestMenuArea client={client} ending={ending} onOpen={onOpen} quest={quest}>
+        <GroupedRow
+          accessibilityLabel={`Open quest: ${quest.title}, ${stateLabels[quest.state]}`}
+          aside={
+            ending.isBusy || ending.pending !== null ? null : (
+              <ActionMenu
+                accessibilityLabel={`Actions for ${quest.title}`}
+                actions={questMenuActionsOf(quest, {
+                  archive: () => ending.start("Archived"),
+                  markDone: () => ending.start("Fulfilled"),
+                  markNotDone: () =>
+                    void ending.run(() => client.request({ _tag: "ReopenMission", missionId: quest.id })),
+                })}
+                {...(isTouch ? { buttonStyle: mobileIconTarget } : {})}
+                width={220}
+              />
+            )
+          }
+          isCurrent={isOpen}
+          lead={<StateMark size={14} state={quest.state} />}
+          note={questNoteOf(quest)}
+          onPress={onOpen}
+          title={quest.title}
+          trailing={<Text style={local.age}>{shortAgoOf(quest.lastActivityAt, now)}</Text>}
+        />
+      </QuestMenuArea>
       <EndingConfirmation ending={ending} />
       {ending.error !== null && (
         <Text accessibilityRole="alert" style={[styles.error, local.rowError]}>

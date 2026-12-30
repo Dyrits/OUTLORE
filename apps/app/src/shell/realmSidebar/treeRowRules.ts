@@ -10,41 +10,37 @@ export type TreeMetrics = {
   readonly gap: number;
   /** The fold place's height and width. */
   readonly foldSize: { readonly height: number; readonly width: number };
-  readonly isTitleStrong: boolean;
   readonly minHeight: number;
   readonly paddingHorizontal: number;
   /** The title's size and color, named as the theme names them. */
   readonly titleColor: "text" | "textSecondary";
-  readonly titleSize: "sm" | "xs";
+  readonly titleSize: "base" | "md";
 };
 
 const metricsByDensity: Readonly<Record<TreeDensity, TreeMetrics>> = {
   errand: {
     foldSize: { height: 20, width: 18 },
     gap: 6,
-    isTitleStrong: false,
-    minHeight: 26,
+    minHeight: 30,
     paddingHorizontal: 8,
     titleColor: "textSecondary",
-    titleSize: "xs",
+    titleSize: "md",
   },
   heading: {
     foldSize: { height: 22, width: 20 },
     gap: 4,
-    isTitleStrong: true,
-    minHeight: 30,
+    minHeight: 36,
     paddingHorizontal: 6,
     titleColor: "text",
-    titleSize: "sm",
+    titleSize: "base",
   },
   quest: {
     foldSize: { height: 20, width: 18 },
     gap: 4,
-    isTitleStrong: false,
-    minHeight: 28,
+    minHeight: 32,
     paddingHorizontal: 6,
     titleColor: "text",
-    titleSize: "sm",
+    titleSize: "base",
   },
 };
 

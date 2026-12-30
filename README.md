@@ -121,7 +121,7 @@ Type `@` in a quest's or errand's message box to put a question to another model
 Its answer sits in a frame under your message, where you can follow up with it, bring more models in, or choose **Add to context** to let the thread's own Companion read the exchange.
 A Companion that cannot answer, because it is signed out or at a limit its plan reports, says so in its own answer.
 
-The Companions tab itself shows each preset as a card (its numbered models, provider icon, and effort) beside one chain editor, used alike in a thread and in the Workshop.
+The Companions tab itself shows each preset as a card (its numbered models, provider icon, and effort) beside one chain editor, used alike in a thread and on the Companions page.
 
 ![A quest's Companions tab: the preset cards above the order of use for Sonnet with a Codex backup.](documentation/readme/companions.png)
 
@@ -166,7 +166,7 @@ Their keys stay in the Vault, encrypted and hidden from the harnesses' sandboxes
 - Add Claude Code API key accounts for Anthropic, DeepSeek, Kimi, MiniMax, OpenRouter, Qwen, and Z.ai alongside subscription sign-ins.
 - Install a missing harness from **Workshop → Providers** and sign in to it there; the list shows only the harnesses you have, with **Install another provider** for the rest.
 - Change a thread's harness, account, model, or effort between turns without discarding its conversation.
-- Pick a Companion from balanced cards in the unified **Companions** tab or edit its fallback chain (up to six models) with **Overwrite**, **Discard**, and **Save as new**, shared between the Workshop and every thread.
+- Pick a Companion from balanced cards in the unified **Companions** tab or edit its fallback chain (up to six models) with **Overwrite**, **Discard**, and **Save as new**, shared between the Companions page and every thread.
 - Start from the Light, Balanced, and Heavy presets or create your own, and use inline `@` mentions to frame a turn for another Companion without switching the thread's default.
 - See file changes as diffs, whatever harness made them.
 

@@ -7,6 +7,7 @@ import { fontSizes, makeThemedStyles } from "../../foundation/theme";
 import { useServiceQuery } from "../../foundation/useServiceQuery";
 import type { Destination } from "../../quests/questMove";
 import { StateIndicator } from "../../ui/stateMarks";
+import { QuestContextMenu } from "../questContextMenu";
 import { DragSource } from "../questDrag";
 import { moveDestinationsOf } from "./outpostTreeRules";
 import { TreeActionMenu } from "./treeActionMenu";
@@ -34,8 +35,8 @@ export type OutpostQuestRowProps = {
 const useQuestRowStyles = makeThemedStyles((colors, { fonts }) => ({
   errandList: { gap: 1, paddingLeft: 20 },
   note: { color: colors.textMuted, flexShrink: 0, fontFamily: fonts.sans, fontSize: fontSizes.xs },
-  // The muted color falls under 4.5:1 on the selected row's ground.
-  noteSelected: { color: colors.textSecondary },
+  // The muted and secondary colors fall under their contrast floor on the chosen row's fill.
+  noteSelected: { color: colors.text },
   noteWaiting: { color: colors.text, fontWeight: "600" },
   // The trail: dashed pieces above and below each quest's mark, which tie the quests to their Outpost.
   trailAbove: { gap: 2, position: "absolute", top: -4 },
@@ -75,47 +76,60 @@ export function OutpostQuestRow({
 
   return (
     <View>
-      <DragSource missionId={mission.id}>
-        <TreeRow
-          density="quest"
-          fold={{ isOpen, name: `errands of ${mission.title}`, onToggle: hasErrands ? onToggleOpen : null }}
-          isSelected={isSelected}
-          label={`${mission.title}, ${note}`}
-          mark={
-            <View style={local.trailMark}>
-              <View style={local.trailAbove}>
-                <View style={local.trailDash} />
-                <View style={local.trailDash} />
-              </View>
-              <StateIndicator state={mission.state} />
-              {!isLast && (
-                <View style={local.trailBelow}>
+      <QuestContextMenu
+        client={client}
+        destinations={destinations}
+        isShown={activeMissionId === mission.id}
+        onMoveTo={(destination) => onMoveTo(mission, destination)}
+        onOpen={() => onOpenQuest(mission.id)}
+        quest={mission}
+      >
+        <DragSource missionId={mission.id}>
+          <TreeRow
+            density="quest"
+            fold={{ isOpen, name: `errands of ${mission.title}`, onToggle: hasErrands ? onToggleOpen : null }}
+            isSelected={isSelected}
+            label={`${mission.title}, ${note}`}
+            mark={
+              <View style={local.trailMark}>
+                <View style={local.trailAbove}>
                   <View style={local.trailDash} />
                   <View style={local.trailDash} />
                 </View>
-              )}
-            </View>
-          }
-          menu={
-            destinations.length > 0
-              ? {
-                  isOpen: isMenuOpen,
-                  label: `Move ${mission.title}`,
-                  onToggle: () => setIsMenuOpen((current) => !current),
-                }
-              : null
-          }
-          onPress={() => onOpenQuest(mission.id)}
-          title={mission.title}
-          trailing={
-            <Text
-              style={[local.note, isSelected && local.noteSelected, mission.state === "Attention" && local.noteWaiting]}
-            >
-              {note}
-            </Text>
-          }
-        />
-      </DragSource>
+                <StateIndicator state={mission.state} />
+                {!isLast && (
+                  <View style={local.trailBelow}>
+                    <View style={local.trailDash} />
+                    <View style={local.trailDash} />
+                  </View>
+                )}
+              </View>
+            }
+            menu={
+              destinations.length > 0
+                ? {
+                    isOpen: isMenuOpen,
+                    label: `Move ${mission.title}`,
+                    onToggle: () => setIsMenuOpen((current) => !current),
+                  }
+                : null
+            }
+            onPress={() => onOpenQuest(mission.id)}
+            title={mission.title}
+            trailing={
+              <Text
+                style={[
+                  local.note,
+                  isSelected && local.noteSelected,
+                  mission.state === "Attention" && local.noteWaiting,
+                ]}
+              >
+                {note}
+              </Text>
+            }
+          />
+        </DragSource>
+      </QuestContextMenu>
       {isMenuOpen && destinations.length > 0 && (
         <TreeActionMenu
           accessibilityLabel={`Move ${mission.title} to`}

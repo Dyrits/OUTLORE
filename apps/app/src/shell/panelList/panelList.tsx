@@ -1,8 +1,9 @@
 import type { MissionState } from "@outlore/contracts";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { agoOf } from "../../foundation/formatting";
+import { rowTintsOf } from "../../foundation/rowTints";
 import { fontSizes, makeThemedStyles, outlineOf, roundOf, stateLabels, useTheme } from "../../foundation/theme";
 import { Button } from "../../ui/button";
 import { FoldChevron } from "../../ui/foldChevron";
@@ -21,6 +22,8 @@ export type PanelListProps = {
   /** What the list says when it is given no row. */
   readonly emptyText: string;
   readonly header?: ReactNode;
+  /** Puts something around a row, such as its secondary-click menu. */
+  readonly wrapRow?: (id: string, row: ReactNode) => ReactNode;
   /** Hears the shown statuses, at first and when they change, so that a caller can read Archived rows only when shown. */
   readonly onShownChange?: (statuses: ReadonlyArray<MissionState>) => void;
 };
@@ -30,7 +33,16 @@ export type PanelListProps = {
  * statuses; what is shown and folded is kept on this device for each list. The search field and each row carry the ids
  * that the focus finds them by (realm-workspaces, task 63).
  */
-export function PanelList({ emptyText, header, listName, onOpen, onShownChange, rows, selectedId }: PanelListProps) {
+export function PanelList({
+  emptyText,
+  header,
+  listName,
+  onOpen,
+  onShownChange,
+  rows,
+  selectedId,
+  wrapRow = (_, row) => row,
+}: PanelListProps) {
   const { colors } = useTheme();
   const styles = usePanelListStyles();
   const choices = useStatusChoices(listName);
@@ -114,36 +126,44 @@ export function PanelList({ emptyText, header, listName, onOpen, onShownChange, 
             <Button isPrimary={false} label="Clear" onPress={() => setSearch("")} />
           </View>
         )}
-        {statusGroupsOf(rows, view).map((group) => (
-          <View key={group.status}>
-            <Pressable
-              accessibilityLabel={`${stateLabels[group.status]}, ${group.rows.length}`}
-              accessibilityRole="button"
-              aria-expanded={!group.isFolded}
-              // A search holds every group open, so a press would only change what shows after it.
-              disabled={isSearching}
-              onPress={() =>
-                chooseStatusChoices(listName, { ...choices, folded: toggledStatusesOf(choices.folded, group.status) })
-              }
-              style={(state) => [styles.heading, !isSearching && isHovered(state) && styles.hovered]}
-            >
-              <FoldChevron color={colors.textMuted} isOpen={!group.isFolded} size={14} />
-              <Text style={styles.headingText}>{stateLabels[group.status]}</Text>
-              <Text style={styles.meta}>{group.rows.length}</Text>
-            </Pressable>
-            {!group.isFolded &&
-              group.rows.map((row) => (
+        {/* Every heading and row is a sibling under one parent, so a row whose status changes stays mounted and keeps
+            what it was asking. */}
+        {statusGroupsOf(rows, view).flatMap((group, position) => [
+          <Pressable
+            accessibilityLabel={`${stateLabels[group.status]}, ${group.rows.length}`}
+            accessibilityRole="button"
+            aria-expanded={!group.isFolded}
+            // A search holds every group open, so a press would only change what shows after it.
+            disabled={isSearching}
+            key={`heading:${group.status}`}
+            onPress={() =>
+              chooseStatusChoices(listName, { ...choices, folded: toggledStatusesOf(choices.folded, group.status) })
+            }
+            style={(state) => [
+              styles.heading,
+              position > 0 && styles.nextHeading,
+              !isSearching && isHovered(state) && styles.hovered,
+            ]}
+          >
+            <FoldChevron color={colors.textMuted} isOpen={!group.isFolded} size={14} />
+            <Text style={styles.headingText}>{stateLabels[group.status]}</Text>
+            <Text style={styles.meta}>{group.rows.length}</Text>
+          </Pressable>,
+          ...(group.isFolded ? [] : group.rows).map((row) => (
+            <Fragment key={row.id}>
+              {wrapRow(
+                row.id,
                 <Row
                   focusId={listRowIdOf(listName, row.id)}
                   isSelected={row.id === selectedId}
-                  key={row.id}
                   now={now}
                   onOpen={onOpen}
                   row={row}
-                />
-              ))}
-          </View>
-        ))}
+                />,
+              )}
+            </Fragment>
+          )),
+        ])}
       </ScrollView>
     </View>
   );
@@ -207,19 +227,20 @@ const usePanelListStyles = makeThemedStyles((colors, { fonts, isCompact, outline
     emptyBlock: { alignItems: "center", gap: 10 },
     filter: { ...field, backgroundColor: colors.canvas, marginHorizontal: 8, padding: 4 },
     filterButton: { ...field, ...handCursor, alignItems: "center", justifyContent: "center", width: 34 },
-    groups: { gap: 8, paddingBottom: 12, paddingHorizontal: 8, paddingTop: 4 },
+    groups: { paddingBottom: 12, paddingHorizontal: 8, paddingTop: 4 },
     grow: { flex: 1 },
     heading: { ...handCursor, alignItems: "center", borderRadius: radii.sm, flexDirection: "row", gap: 6, padding: 4 },
     headingText: { ...muted, fontWeight: "600", textTransform: "uppercase" },
-    hovered: { backgroundColor: colors.controlHover },
+    hovered: { backgroundColor: rowTintsOf(colors).hovered },
     line: { alignItems: "center", flexDirection: "row", gap: 8 },
     list: { flex: 1, minHeight: 0 },
     meta: muted,
+    nextHeading: { marginTop: 8 },
     option: { ...handCursor, borderRadius: radii.sm, flexDirection: "row", gap: 8, padding: 6 },
     row: { ...handCursor, borderRadius: radii.md, gap: 2, paddingHorizontal: 8, paddingVertical: isCompact ? 3 : 6 },
     scroll: { flex: 1 },
     search: { ...field, ...text, flex: 1, minWidth: 0, paddingHorizontal: 10, paddingVertical: 6 },
-    selected: { backgroundColor: colors.controlActive },
+    selected: { backgroundColor: rowTintsOf(colors).selected },
     title: { ...text, fontWeight: "500" },
   };
 });

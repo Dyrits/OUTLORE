@@ -50,6 +50,7 @@ describe("the floating sidebar", () => {
         isWorkshopOpen: false,
         onOpenArchive: opening("archive"),
         onOpenChannel: opening("channel"),
+        onOpenCompanions: opening("companions"),
         onOpenInbox: opening("inbox"),
         onOpenLore: opening("lore"),
         onOpenMission: opening("mission"),

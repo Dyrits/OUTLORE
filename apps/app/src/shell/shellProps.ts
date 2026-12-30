@@ -5,7 +5,10 @@ import type { SidebarProps } from "./sidebar";
 import type { DetailsToggle } from "./topBar";
 
 /** What App hands the window's Shell: the sidebar's props, with Quick open left to the Shell itself, plus the frame's state. */
-export type ShellProps = Omit<SidebarProps, "hasLeftDivider" | "onOpenQuickOpen" | "openPage" | "width"> & {
+export type ShellProps = Omit<
+  SidebarProps,
+  "hasLeftDivider" | "isDocked" | "onOpenQuickOpen" | "openPage" | "width"
+> & {
   readonly children: ReactNode;
   readonly location: Location;
   readonly dispatch: Dispatch<NavigationEvent>;

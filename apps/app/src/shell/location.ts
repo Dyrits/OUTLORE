@@ -69,7 +69,8 @@ export type NavigationEvent =
   | { type: "thread"; missionId: MissionId; id: ThreadId | null; origin?: QuestOrigin }
   | { type: "select"; id: MissionId | null }
   | { type: "channel"; listing: OutpostListing | null; shouldShowQuests?: boolean; shouldRevealChannel?: boolean }
-  | { type: "parent"; quest: { workspaceId: string | null; workspaceName: string | null } }
+  // `left` names the quest being left: the event does nothing once the window shows another, or none.
+  | { type: "parent"; quest: { workspaceId: string | null; workspaceName: string | null }; left?: MissionId }
   | { type: "close" }
   | { type: "host" }
   | { type: "page"; page: QuestPage }
@@ -145,6 +146,13 @@ export const navigate = (location: Location, event: NavigationEvent): Location =
       workshopReturn: { ...location, workshopReturn: null },
     };
   }
+  if (
+    event.type === "parent" &&
+    event.left !== undefined &&
+    event.left !== location.openMission &&
+    event.left !== location.selectedMission
+  )
+    return location;
   const next = resolved(location, event);
   return leavingEvents.includes(event.type) ? { ...next, workshopReturn: null } : next;
 };

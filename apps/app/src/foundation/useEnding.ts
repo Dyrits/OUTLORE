@@ -1,18 +1,18 @@
-import type { EndingPreview, MissionEnding, MissionSummary, QuestPlacement } from "@outlore/contracts";
+import type { EndingPreview, MissionEnding, MissionSummary } from "@outlore/contracts";
 import { useContext, useState } from "react";
 import { ArchiveNavigation } from "./archiveNavigation";
 import type { ServiceClient } from "./client";
 import { useOwnerAction } from "./useOwnerAction";
 
 type EndingStep =
-  | { readonly _tag: "Archived"; readonly parent: QuestPlacement }
   | { readonly _tag: "Confirm"; readonly ending: MissionEnding; readonly preview: EndingPreview }
   | { readonly _tag: "Finished" };
 
 /**
  * Marks a mission done (Fulfilled) or archives it; when threads are still at work, one confirmation names them first
  * (mission-tracking, Ending a mission). Archiving goes to the quest's parent view unless `shouldLeave` is false, as for a
- * quest archived from the sidebar while another view is open.
+ * quest archived from the sidebar while another view is open. The window leaves only a quest it still shows, so this is
+ * said from the request itself: the row or pane that asked can be gone before the host answers.
  */
 export function useEnding(client: ServiceClient, mission: MissionSummary, shouldLeave = true) {
   const navigation = useContext(ArchiveNavigation);
@@ -35,7 +35,6 @@ export function useEnding(client: ServiceClient, mission: MissionSummary, should
         return;
       }
       setPending(null);
-      if (outcome.value._tag === "Archived" && shouldLeave) navigation.quest(outcome.value.parent);
     });
   };
   const endNow = async (ending: MissionEnding, preview: EndingPreview): Promise<EndingStep> => {
@@ -45,7 +44,8 @@ export function useEnding(client: ServiceClient, mission: MissionSummary, should
       missionId: mission.id,
       snapshot: preview.snapshot,
     });
-    return ending === "Archived" ? { _tag: "Archived", parent } : { _tag: "Finished" };
+    if (ending === "Archived" && shouldLeave) navigation.quest(parent, mission.id);
+    return { _tag: "Finished" };
   };
   const start = (ending: MissionEnding) =>
     runStep(async () => {

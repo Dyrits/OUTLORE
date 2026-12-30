@@ -64,6 +64,12 @@ export type CompanionDock = {
 };
 export const CompanionDockActions = createContext<CompanionDock | null>(null);
 
+/**
+ * Opens the Companions page, where a window has one (a wide one). There a composer's Companion button opens a menu of
+ * companions and models at the button, and this is its way to configure them (CHG-1090). Null elsewhere.
+ */
+export const CompanionsPageLink = createContext<(() => void) | null>(null);
+
 /** The button whose picker the open Companion tab shows, or null while the tab is not showing. */
 export const CompanionTabOf = createContext<string | null>(null);
 

@@ -61,6 +61,15 @@ export const readSidePanelHidden = (): boolean => readStored(sidePanelHiddenKey)
 /** Remembers whether the stage's panel is hidden where the platform allows; a refusal only loses the memory. */
 export const rememberSidePanelHidden = (isHidden: boolean) => keep(sidePanelHiddenKey, isHidden ? "1" : "0");
 
+/** The key under which the browser remembers the tabs added to the stage's panel. */
+const sidePanelTabsKey = "outlore:side-panel-tabs";
+
+/** Reads the tabs added to the stage's panel, as they were written; null with none remembered. */
+export const readSidePanelTabs = (): string | null => readStored(sidePanelTabsKey);
+
+/** Remembers the tabs added to the stage's panel where the platform allows; a refusal only loses the memory. */
+export const rememberSidePanelTabs = (names: ReadonlyArray<string>) => keep(sidePanelTabsKey, names.join(","));
+
 /** The key under which the browser remembers the width of the stage's panel on the right. */
 export const sidePanelWidthKey = "outlore:side-panel-width";
 

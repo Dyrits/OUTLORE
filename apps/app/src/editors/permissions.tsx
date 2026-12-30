@@ -23,10 +23,19 @@ const scopeOf = (permission: StandingPermission) =>
       : `In ${permission.missionTitle}`;
 
 /**
- * The standing permissions and the history of answers, opened from the Permissions card of the Workshop's Companions
- * section, where the default permission mode is chosen.
+ * The standing permissions and the history of answers, opened from the Permissions card of the Companions page or of the
+ * Workshop's Companions section, where the default permission mode is chosen.
  */
-export function PermissionsScreen({ client, onBack }: { client: ServiceClient; onBack: () => void }) {
+export function PermissionsScreen({
+  backLabel = "Workshop",
+  client,
+  onBack,
+}: {
+  /** The place Back returns to. */
+  backLabel?: string;
+  client: ServiceClient;
+  onBack: () => void;
+}) {
   const styles = useStyles();
   const [missionFilter, setMissionFilter] = useState<MissionId | null>(null);
   const { data: view, error } = useServiceQuery(client, { _tag: "ReadPermissions", missionId: missionFilter });
@@ -39,7 +48,7 @@ export function PermissionsScreen({ client, onBack }: { client: ServiceClient; o
     <ScrollView contentContainerStyle={styles.screen}>
       <View style={styles.header}>
         <Pressable onPress={onBack}>
-          <Text style={styles.link}>← Workshop</Text>
+          <Text style={styles.link}>← {backLabel}</Text>
         </Pressable>
         <Text style={styles.heading}>Permissions</Text>
       </View>

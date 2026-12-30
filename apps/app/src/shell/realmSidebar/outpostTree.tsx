@@ -3,13 +3,17 @@ import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { ServiceClient } from "../../foundation/client";
 import { inOutpostOf } from "../../foundation/outpostFilter";
+import { rowTintsOf } from "../../foundation/rowTints";
 import { fontSizes, makeThemedStyles, useTheme } from "../../foundation/theme";
 import { useMinuteNow } from "../../foundation/useMinuteNow";
 import { MoveQuestModal } from "../../quests/moveQuestModal";
 import { type Destination, noOutpostDestination } from "../../quests/questMove";
+import { ContextMenuArea } from "../../ui/contextMenuArea";
 import { handCursor, isHovered } from "../../ui/pointer";
 import { StateIndicator } from "../../ui/stateMarks";
 import { DropTarget } from "../questDrag";
+import { useStartQuest } from "../useStartQuest";
+import { isOutpostOnShow } from "./outpostContextRules";
 import { OutpostHeadingRow } from "./outpostHeadingRow";
 import { movedOutpostIdsOf, outpostOrderOf, reorderedOutpostIdsOf } from "./outpostOrder";
 import { OutpostQuestRow } from "./outpostTreeRows";
@@ -22,6 +26,7 @@ import {
   saveOutpostFolds,
   toggledIdOf,
 } from "./outpostTreeRules";
+import { StartFailure } from "./startFailure";
 import { TreeRow } from "./treeRow";
 
 type ListedOutpost = MissionList["workspaces"][number];
@@ -45,7 +50,8 @@ export type OutpostTreeProps = {
 };
 
 const useTreeStyles = makeThemedStyles((colors, { fonts, isCompact, radii }) => ({
-  divider: { backgroundColor: colors.edge, height: 1, marginHorizontal: 8, marginVertical: 6 },
+  // The Borderlands stand apart under a line.
+  gap: { borderBottomColor: colors.border, borderBottomWidth: 1, height: 8, marginBottom: 8, marginHorizontal: 10 },
   list: { gap: 2 },
   newRow: {
     alignItems: "center",
@@ -60,7 +66,7 @@ const useTreeStyles = makeThemedStyles((colors, { fonts, isCompact, radii }) => 
 
 /**
  * Lists the Realm's Outposts (pinned first, each with a status dot, fold arrow, drag reorder and menu), a New Outpost
- * row, and the Borderlands below a dividing line.
+ * row, and the Borderlands set a little apart.
  */
 export function OutpostTree({
   activeChannelId,
@@ -82,6 +88,7 @@ export function OutpostTree({
   const local = useTreeStyles();
   const [folds, setFolds] = useState<OutpostFolds>(() => readOutpostFolds(realmId));
   const now = useMinuteNow();
+  const borderlandsQuest = useStartQuest(client, null, onOpenQuest);
   const [menuOutpostId, setMenuOutpostId] = useState<WorkspaceId | null>(null);
   const [pendingMove, setPendingMove] = useState<PendingQuestMove | null>(null);
 
@@ -152,15 +159,18 @@ export function OutpostTree({
             onDropQuest={(missionId) => dropQuestOn(missionId, { id: outpost.id, name: outpost.name })}
           >
             <OutpostHeadingRow
+              client={client}
               dot={dot}
               isMenuOpen={menuOutpostId === outpost.id}
               isOpen={isOpen}
               isPinned={isPinned}
               isSelected={isSelected}
+              isShown={isOutpostOnShow(outpost.id, activeChannelId, activeMissionId, missions)}
               moveDownIds={moveDownIds}
               moveUpIds={moveUpIds}
               onCloseMenu={() => setMenuOutpostId(null)}
               onOpenOutpost={onOpenOutpost}
+              onOpenQuest={onOpenQuest}
               onPinOutpost={onPinOutpost}
               onReorderOutposts={onReorderOutposts}
               onToggleMenu={() => setMenuOutpostId((current) => (current === outpost.id ? null : outpost.id))}
@@ -176,27 +186,40 @@ export function OutpostTree({
         accessibilityLabel="New Outpost"
         accessibilityRole="button"
         onPress={onNewOutpost}
-        style={(state) => [local.newRow, handCursor, isHovered(state) && { backgroundColor: colors.controlHover }]}
+        style={(state) => [
+          local.newRow,
+          handCursor,
+          isHovered(state) && { backgroundColor: rowTintsOf(colors).hovered },
+        ]}
       >
         <Text style={local.newText}>+ New Outpost</Text>
       </Pressable>
 
-      <View style={local.divider} />
+      <View style={local.gap} />
 
       <DropTarget onDropQuest={(missionId) => dropQuestOn(missionId, { ...noOutpostDestination, name: "Borderlands" })}>
-        <TreeRow
-          density="heading"
-          fold={{
-            isOpen: folds.isBorderlandsOpen,
-            name: "Borderlands",
-            onToggle: () => updateFolds({ ...folds, isBorderlandsOpen: !folds.isBorderlandsOpen }),
-          }}
-          isSelected={activeChannelId === null && activeMissionId === null}
-          label="Borderlands"
-          mark={borderlandsDot === null ? null : <StateIndicator state={borderlandsDot} />}
-          onPress={onOpenBorderlands}
-          title="Borderlands"
-        />
+        <ContextMenuArea
+          accessibilityLabel="Borderlands context menu"
+          actions={[
+            { label: "Open", onPress: onOpenBorderlands },
+            { label: "New quest here", onPress: () => void borderlandsQuest.start() },
+          ]}
+        >
+          <TreeRow
+            density="heading"
+            fold={{
+              isOpen: folds.isBorderlandsOpen,
+              name: "Borderlands",
+              onToggle: () => updateFolds({ ...folds, isBorderlandsOpen: !folds.isBorderlandsOpen }),
+            }}
+            isSelected={activeChannelId === null && activeMissionId === null}
+            label="Borderlands"
+            mark={borderlandsDot === null ? null : <StateIndicator state={borderlandsDot} />}
+            onPress={onOpenBorderlands}
+            title="Borderlands"
+          />
+        </ContextMenuArea>
+        <StartFailure quest={borderlandsQuest} />
         {folds.isBorderlandsOpen && borderlandsQuests.length > 0 && renderQuestList(borderlandsQuests)}
       </DropTarget>
 

@@ -17,7 +17,7 @@ export function InboxRow({ count, isSelected = false, onPress }: InboxRowProps) 
       isAnnouncedSelected={isSelected}
       isSelected={isSelected}
       label={count > 0 ? `Inbox, ${count} waiting` : "Inbox"}
-      mark={<SettingsIcon name="inbox" size={15} tint={colors.textSecondary} />}
+      mark={<SettingsIcon name="inbox" size={18} tint={colors.textSecondary} />}
       onPress={onPress}
       title="Inbox"
       trailing={<CountBadge count={count} tone={count === 0 ? "empty" : "waiting"} />}

@@ -11,6 +11,7 @@ export type Place =
   | "Quests"
   | "More"
   | "Lore"
+  | "Companions"
   | "Archived"
   | "Reserves"
   | "Settings";
@@ -35,6 +36,7 @@ export const screenNames: Record<Place, string> = {
   Archived: "Archive",
   Channel: "Channel",
   Chronicle: "Chronicle",
+  Companions: "Companions",
   Home: "Home",
   Inbox: "Inbox",
   Lore: "Lore",
@@ -46,12 +48,12 @@ export const screenNames: Record<Place, string> = {
 };
 
 /** Destinations safe to resume without a quest or outpost selection. */
-export const resumablePlaces: readonly Place[] = ["Archived", "Inbox", "Lore", "Reserves", "Settings"];
+export const resumablePlaces: readonly Place[] = ["Archived", "Companions", "Inbox", "Lore", "Reserves", "Settings"];
 
 /** A place the wide sidebar leads to by name, under Search. */
-export type SidebarPage = Extract<Place, "Archived" | "Inbox" | "Lore" | "Reserves">;
+export type SidebarPage = Extract<Place, "Archived" | "Companions" | "Inbox" | "Lore" | "Reserves">;
 
-const sidebarPages: ReadonlySet<Place> = new Set<SidebarPage>(["Archived", "Inbox", "Lore", "Reserves"]);
+const sidebarPages: ReadonlySet<Place> = new Set<SidebarPage>(["Archived", "Companions", "Inbox", "Lore", "Reserves"]);
 
 const isSidebarPage = (place: Place): place is SidebarPage => sidebarPages.has(place);
 
