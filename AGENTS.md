@@ -62,7 +62,7 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
-- To resume the owner's feedback on 0.4.4-Experimental (CHG-1090; the two pull requests, the owner's looks and the release remain), read the [current handoff](.agents/handoffs/2026-12-29-1325-layout-feedback.md). Handoffs are shared and committed.
+- To resume the release of 0.4.5-Experimental, the answer to the owner's feedback (CHG-1091; the merge, the tag and its publication remain), read the [current handoff](.agents/handoffs/2026-12-30-2320-release-0-4-5.md). Handoffs are shared and committed.
 
 - To resume the release of 0.4.4-Experimental, the simpler main layout (CHG-1089; the merge, the tag and its publication remain), read the [current handoff](.agents/handoffs/2026-12-28-1826-release-0-4-4.md). Handoffs are shared and committed.
 
