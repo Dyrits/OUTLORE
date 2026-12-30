@@ -14,7 +14,7 @@ CHG-1090, on `iterate/panel-tabs`: tabs added from the panel's plus, a model men
 
 For the owner:
 
-1. Look at the Companions page before the merge: it left the Workshop.
+1. Look at the Companions page: it left the Workshop.
 2. Use it on a real harness. A Realm on Iskios or One now shows Neutral.
 
 ## The owner asked to release 0.4.4-Experimental · 2026-12-28 · Built and tested; not seen on a real harness
