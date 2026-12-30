@@ -1,12 +1,10 @@
 import { outpostSlugOf, type WorkspaceChoice } from "@outlore/contracts";
 import { useRef, useState } from "react";
 import { Pressable, type StyleProp, Text, TextInput, type TextStyle, View } from "react-native";
-import { messageOf, type ServiceClient } from "../foundation/client";
-import { allMissions } from "../foundation/queries";
+import type { ServiceClient } from "../foundation/client";
 import { useStyles } from "../foundation/styles";
-import { Button } from "../ui/button";
-import { OutpostDialog } from "../ui/outpostDialog";
-import { hasOutpostNameCollision } from "./outpostLabels";
+import { DuplicateOutpostName } from "./duplicateOutpostName";
+import { useRenameOutpost } from "./useRenameOutpost";
 
 /** Renames an outpost inline, asking before accepting a duplicate active label. */
 export function OutpostName({
@@ -21,9 +19,8 @@ export function OutpostName({
   const styles = useStyles();
   const [draft, setDraft] = useState<string | null>(null);
   const editing = useRef<string | null>(null);
-  const [pending, setPending] = useState<string | null>(null);
-  const [isBusy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const rename = useRenameOutpost(client, outpost);
+  const { duplicate, error, isBusy } = rename;
   const edit = (name: string | null) => {
     editing.current = name;
     setDraft(name);
@@ -32,27 +29,8 @@ export function OutpostName({
     const name = outpostSlugOf(typed);
     if (isBusy || name === "" || name === outpost.name) return;
     edit(null);
-    setBusy(true);
-    try {
-      const active = await client.request(allMissions);
-      if (!shouldAllowDuplicateName && hasOutpostNameCollision(name, active.workspaces, outpost.id)) {
-        setPending(name);
-        return;
-      }
-      await client.request({
-        _tag: "RenameOutpost",
-        allowDuplicateName: shouldAllowDuplicateName,
-        name,
-        workspaceId: outpost.id,
-      });
-      setError(null);
-      setPending(null);
-    } catch (reason) {
-      setError(messageOf(reason));
-      edit(name);
-    } finally {
-      setBusy(false);
-    }
+    // A refused name goes back into the field, to be put right.
+    if ((await rename.save(typed, shouldAllowDuplicateName)) === "Failed") edit(name);
   };
   const submit = () => {
     const name = editing.current;
@@ -92,20 +70,13 @@ export function OutpostName({
           {error}
         </Text>
       )}
-      {pending !== null && (
-        <OutpostDialog isBusy={isBusy} onCancel={() => setPending(null)} title="Use the same outpost name?">
-          <Text style={styles.body}>Another active outpost is named "{pending}". Use this name too?</Text>
-          <View style={styles.inlineRow}>
-            <Button isDisabled={isBusy} label="Cancel" onPress={() => setPending(null)} />
-            <Button
-              isDisabled={isBusy}
-              label="Use this name"
-              onPress={() => {
-                void save(pending, true);
-              }}
-            />
-          </View>
-        </OutpostDialog>
+      {duplicate !== null && (
+        <DuplicateOutpostName
+          isBusy={isBusy}
+          name={duplicate}
+          onCancel={rename.dismissDuplicate}
+          onUse={() => void save(duplicate, true)}
+        />
       )}
     </View>
   );

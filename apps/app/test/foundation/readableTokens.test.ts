@@ -23,4 +23,10 @@ describe("keeping a palette readable", () => {
     const { unreadable } = keepReadable({ ...palettes.one.light, accentSoft: "#777777" }, 4.5, 3);
     expect(unreadable).toEqual([]);
   });
+
+  it("leaves a faint outline as the theme drew it, and holds it to the floor when asked to", () => {
+    const faint = { ...palettes.one.light, edge: "#eeeeee" };
+    expect(keepReadable(faint, 4.5, 3).colors.edge).toBe("#eeeeee");
+    expect(keepReadable(faint, 4.5, 3, true).colors.edge).not.toBe("#eeeeee");
+  });
 });

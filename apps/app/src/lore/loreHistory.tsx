@@ -109,6 +109,7 @@ export function DeletedLoreEntryRow({
       ]}
       badge={isWide ? loreEntry.kind : null}
       footer={undoing.error !== null && <Text style={[styles.error, local.refusal]}>{undoing.error}</Text>}
+      isAlwaysShort={isWide}
       isOpen={isOpen}
       label={full}
       meta={isWide ? `${scopeNameOf(loreEntry.scopeLabel)} · ${deleted}` : full}

@@ -93,12 +93,12 @@ describe("migrating Realms to the Crest and theme galleries (0089)", () => {
     ),
   );
 
-  it.effect("seeds a new store's Iskios with Crest 6 and its Classic theme", () =>
+  it.effect("seeds a new store's Iskios with Crest 6 and the Neutral theme", () =>
     inTemporaryStore(
       Effect.gen(function* () {
         yield* SqliteMigrator.run({ loader: SqliteMigrator.fromRecord(migrations) });
         expect(yield* realmRows).toEqual([
-          { crestNumber: 6, id: defaultRealmId, themeJson: '{"_tag":"Classic","name":"Iskios"}' },
+          { crestNumber: 6, id: defaultRealmId, themeJson: '{"_tag":"Classic","name":"Neutral"}' },
         ]);
       }),
     ),

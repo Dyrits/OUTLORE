@@ -10,6 +10,11 @@ interface ImportMeta {
     patterns: ReadonlyArray<string>,
     options: { readonly eager: true; readonly import: "default"; readonly query: "?raw" },
   ): Record<string, string>;
+  /** One named export of each matching module, for data the app's types cannot follow, as the service's sources are. */
+  glob<Exported = unknown>(
+    patterns: ReadonlyArray<string>,
+    options: { readonly eager: true; readonly import: string },
+  ): Record<string, Exported>;
 }
 
 /** Source-only rendering guards, loaded by Vite without importing native UI modules. */

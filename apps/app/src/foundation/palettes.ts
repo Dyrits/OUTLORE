@@ -3,6 +3,7 @@ import type { ColorScheme } from "./colorSchemeRules";
 import { deepNightPalettes } from "./deepNightPalettes";
 import { flexokiPalettes } from "./flexokiPalettes";
 import { monoPalettes } from "./monoPalettes";
+import { neutralPalettes } from "./neutralPalettes";
 import { onePalettes } from "./onePalettes";
 import { outlorePalettes } from "./outlorePalettes";
 import { parchmentPalettes } from "./parchmentPalettes";
@@ -144,6 +145,7 @@ export const palettes = {
   flexoki: flexokiPalettes,
   iskios: { dark: iskiosDark, light: iskiosLight },
   mono: monoPalettes,
+  neutral: neutralPalettes,
   one: onePalettes,
   outlore: outlorePalettes,
   parchment: parchmentPalettes,

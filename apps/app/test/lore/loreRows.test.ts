@@ -1,6 +1,6 @@
 import { type LoreEntry, LoreEntryId } from "@outlore/contracts";
 import { describe, expect, it } from "vitest";
-import { loreDetailLinesOf, loreMatchesSearch, loreMetaLineOf, loreRowsFor } from "../../src/lore/loreRows";
+import { loreDetailFieldsOf, loreMatchesSearch, loreMetaLineOf, loreRowsFor } from "../../src/lore/loreRows";
 
 const day = 24 * 60 * 60 * 1000;
 const now = 100 * day;
@@ -40,25 +40,33 @@ describe("the meta line of a collapsed lore row", () => {
   });
 });
 
-describe("the detail lines of an opened lore row", () => {
-  it("keeps who saved it, when, its size, its strength and its use, apart from the text", () => {
-    expect(loreDetailLinesOf(entryOf({ uses: 3 }))).toEqual([
-      expect.stringContaining('Saved by "Standards refactor"'),
-      "Fact · active · strength 82% · used 3 times",
-    ]);
+describe("the details of an opened lore entry", () => {
+  const fieldsOf = (overrides: Partial<LoreEntry> = {}) =>
+    Object.fromEntries(loreDetailFieldsOf(entryOf(overrides)).map(({ label, value }) => [label, value]));
+
+  it("labels who saved it, its state, strength, use and size apart from the text", () => {
+    expect(fieldsOf({ uses: 3 })).toMatchObject({
+      "Saved by": '"Standards refactor"',
+      Size: "104 tokens",
+      State: "Active",
+      Strength: "82%",
+      Use: "used 3 times",
+    });
+    expect(Object.keys(fieldsOf())).toEqual(["Saved by", "Saved", "State", "Strength", "Use", "Size"]);
   });
 
-  it("says you saved it when no quest did, and notes a change after the save", () => {
-    const lines = loreDetailLinesOf(entryOf({ savedByTitle: null, updatedAt: now - day }));
-    expect(lines[0]).toContain("Saved by you");
-    expect(lines[0]).toContain("changed");
+  it("says you saved it when no quest did, and notes a change after the save and a pin", () => {
+    const fields = fieldsOf({ isPinned: true, savedByTitle: null, updatedAt: now - day });
+    expect(fields["Saved by"]).toBe("You");
+    expect(fields.State).toBe("Active, pinned");
+    expect(fields.Changed).toBeDefined();
   });
 
   it("ends with what the entry rests on when it has an origin", () => {
-    const lines = loreDetailLinesOf(
+    const fields = loreDetailFieldsOf(
       entryOf({ origin: { entryNumber: 4, excerpt: "Chose Effect.", from: null, kind: "JournalEntry" } }),
     );
-    expect(lines.at(-1)).toBe("From journal entry 4: Chose Effect.");
+    expect(fields.at(-1)).toEqual({ label: "Source", value: "From journal entry 4: Chose Effect." });
   });
 });
 

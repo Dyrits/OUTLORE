@@ -12,7 +12,7 @@ describe("starting a Create Realm draft", () => {
     const draft = initialRealmCreationDraftOf(entries, () => 0.6);
     expect(draft.name).toBe("");
     expect(draft.look).toBe("System");
-    expect(draft.theme).toEqual({ _tag: "Classic", name: "Iskios" });
+    expect(draft.theme).toEqual({ _tag: "Classic", name: "Neutral" });
     expect(draft.crest).toEqual({ number: 12 });
   });
 

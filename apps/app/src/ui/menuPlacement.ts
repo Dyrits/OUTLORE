@@ -24,14 +24,15 @@ export const menuPlacementOf = (
   button: Frame,
   window: { readonly width: number; readonly height: number },
   listWidth: number,
+  tallest: number = listHeight,
 ): MenuPlacement => {
   const minWidth = Math.max(listWidth, button.width);
   const left = Math.max(margin, Math.min(button.x, window.width - minWidth - margin));
   const top = button.y + button.height + gap;
   const roomBelow = window.height - top - margin;
   const roomAbove = button.y - gap - margin;
-  if (roomBelow >= listHeight || roomBelow >= roomAbove) {
-    return { left, maxHeight: Math.min(listHeight, roomBelow), minWidth, top };
+  if (roomBelow >= tallest || roomBelow >= roomAbove) {
+    return { left, maxHeight: Math.min(tallest, roomBelow), minWidth, top };
   }
-  return { bottom: window.height - button.y + gap, left, maxHeight: Math.min(listHeight, roomAbove), minWidth };
+  return { bottom: window.height - button.y + gap, left, maxHeight: Math.min(tallest, roomAbove), minWidth };
 };

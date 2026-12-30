@@ -12,8 +12,8 @@ import { palettes } from "../../src/foundation/palettes";
 import { themes } from "../../src/foundation/themeRules";
 
 describe("islandsOf", () => {
-  it("is the Islands layout with the prototype's settings when nothing is stored", () => {
-    expect(islandsOf(null)).toEqual({ canvas: "cool", gap: 10, layout: "islands", lift: 1, radius: 14 });
+  it("is the Islands layout on a plain canvas with small corners when nothing is stored", () => {
+    expect(islandsOf(null)).toEqual({ canvas: "flat", gap: 8, layout: "islands", lift: 0.5, radius: 10 });
     expect(islandsOf(null)).toEqual(defaultIslands);
     expect(layouts).toEqual(["islands", "flat"]);
   });

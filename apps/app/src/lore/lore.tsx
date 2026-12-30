@@ -15,12 +15,11 @@ import { useStyles } from "../foundation/styles";
 import { useTheme } from "../foundation/theme";
 import { useServiceQuery } from "../foundation/useServiceQuery";
 import { useRealmSelection, useRealms } from "../realms";
-import { CardRows } from "../ui/cardRows";
 import { PageHeading } from "../ui/pageHeading";
 import { Choice } from "../ui/pickers";
 import { LoreChangeCard, LoreProposalCard } from "./loreChanges";
-import { LoreEntryRow } from "./loreEntryRow";
-import { DeletedLoreEntryRow, LoreHistoryScreen } from "./loreHistory";
+import { LoreHistoryScreen } from "./loreHistory";
+import { LoreChosenPanel, LoreList, useLoreSelection } from "./loreList";
 import { composerAfterSaveOf, loreListRequestOf } from "./loreRequests";
 import { loreMatchesSearch } from "./loreRows";
 import { useLoreStyles } from "./loreStyles";
@@ -62,7 +61,8 @@ export function LoreScreen({
   workspaceId = null,
 }: {
   client: ServiceClient;
-  onBack: () => void;
+  /** Left out where the lore is a tab of its own, which has no way back to offer. */
+  onBack?: () => void;
   threadId: ThreadId | null;
   title: string;
   /** Only the lore of this outpost's own scope, as for the outpost panel's lore. */
@@ -83,8 +83,7 @@ export function LoreScreen({
   // Each Realm's save the host has not confirmed. It outlives the composer, so a save whose answer was lost and a retry
   // of the same text after Close and reopening are one request, which the service answers rather than makes twice.
   const unanswered = useRef(new Map<RealmId, Extract<Request, { readonly _tag: "SaveIntel" }>>());
-  // One row is open at a time, so the list stays short enough to scan.
-  const [openId, setOpenId] = useState<LoreEntryId | null>(null);
+  const selection = useLoreSelection();
   const { activeRealm, activeRealmId, isActiveRealmListed } = useRealms();
   const [historyOf, setHistoryOf] = useRealmSelection<LoreEntryId>();
   const { data, error } = useServiceQuery(
@@ -94,7 +93,6 @@ export function LoreScreen({
   const entries = (data?.loreEntries ?? []).filter((entry) => loreMatchesSearch(entry, search));
   const deleted = (data?.deleted ?? []).filter((entry) => loreMatchesSearch(entry, search));
   const canWrite = threadId === null && workspaceId === null && isActiveRealmListed;
-  const now = Date.now();
   // All lore is a place of the sidebar or the narrow window's menu; a thread's or an Outpost's lore is a panel to go back from.
   const isPage = (hasSidebar || hasTopBar) && threadId === null && workspaceId === null;
   const isWide = isPage && hasSidebar;
@@ -102,13 +100,15 @@ export function LoreScreen({
   if (historyOf !== null) {
     return <LoreHistoryScreen client={client} loreEntryId={historyOf} onBack={() => setHistoryOf(null)} />;
   }
-  return (
-    <View style={isPage ? local.frame : styles.screen}>
+  const list = (
+    <View style={isPage ? [local.frame, isWide && local.listColumn] : styles.screen}>
       {!isPage && (
         <View style={styles.header}>
-          <Pressable onPress={onBack}>
-            <Text style={styles.link}>← Back</Text>
-          </Pressable>
+          {onBack !== undefined && (
+            <Pressable onPress={onBack}>
+              <Text style={styles.link}>← Back</Text>
+            </Pressable>
+          )}
           <Text numberOfLines={1} style={[styles.heading, styles.flex]}>
             {title}
           </Text>
@@ -218,35 +218,31 @@ export function LoreScreen({
               </Text>
             )}
             {count > 0 && (
-              <CardRows>
-                {entries.map((loreEntry) => (
-                  <LoreEntryRow
-                    client={client}
-                    isOpen={openId === loreEntry.id}
-                    isWide={isWide}
-                    key={loreEntry.id}
-                    loreEntry={loreEntry}
-                    now={now}
-                    onHistory={() => setHistoryOf(loreEntry.id)}
-                    onToggle={() => setOpenId(openId === loreEntry.id ? null : loreEntry.id)}
-                  />
-                ))}
-                {deleted.map((loreEntry) => (
-                  <DeletedLoreEntryRow
-                    client={client}
-                    isOpen={openId === loreEntry.id}
-                    isWide={isWide}
-                    key={loreEntry.id}
-                    loreEntry={loreEntry}
-                    onHistory={() => setHistoryOf(loreEntry.id)}
-                    onToggle={() => setOpenId(openId === loreEntry.id ? null : loreEntry.id)}
-                  />
-                ))}
-              </CardRows>
+              <LoreList
+                client={client}
+                deleted={deleted}
+                entries={entries}
+                isWide={isWide}
+                onHistory={setHistoryOf}
+                selection={selection}
+              />
             )}
           </>
         )}
       </ScrollView>
+    </View>
+  );
+  if (!isWide) return list;
+  return (
+    <View style={[local.frame, local.split]}>
+      {list}
+      <LoreChosenPanel
+        client={client}
+        deleted={deleted}
+        entries={entries}
+        onHistory={setHistoryOf}
+        selection={selection}
+      />
     </View>
   );
 }

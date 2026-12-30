@@ -8,7 +8,8 @@ import type { Palette } from "../../src/foundation/palettes";
 import { themeGallery } from "../../src/foundation/themeGallery";
 
 // Realm workspaces, acceptance 12: for every ready-made theme and Look, each text color reaches 4.5:1 on its surfaces and
-// each icon and control border 3:1.
+// each icon and strong border 3:1. The `edge` outline is the theme's own light line, held to the floor only when the system
+// asks for increased contrast (CHG-1090), and so are the outlines of the filled buttons, which their labels tell.
 
 const schemes: ReadonlyArray<ColorScheme> = ["dark", "light"];
 const floors: ReadonlyArray<AccessibilityFloors> = [{ increasedContrast: false }, { increasedContrast: true }];
@@ -60,20 +61,19 @@ const failuresOf = (name: string, theme: DerivedTheme, accessibility: Accessibil
   };
   for (const [ink, surfaces] of textPairs)
     for (const surface of surfaces) check(`${ink} on ${surface}`, theme.colors[ink], theme.colors[surface], textFloor);
-  for (const [ink, surfaces] of graphicPairs)
+  const isOutlineHeld = accessibility.increasedContrast;
+  for (const [ink, surfaces] of graphicPairs.filter(([token]) => isOutlineHeld || token !== "edge"))
     for (const surface of surfaces)
       check(`${ink} on ${surface}`, theme.colors[ink], theme.colors[surface], graphicFloor);
   const styles = controlStylesOf(theme.colors, theme.style);
   check("chosen answer", styles.answerTextPrimary.color, styles.answerPrimary.backgroundColor, textFloor);
   if ("borderColor" in styles.answerPrimary) failures.push(`${name}: answerPrimary overrides edge border`);
   check("primary button", styles.buttonText.color, styles.button.backgroundColor, textFloor);
-  check("primary button outline", styles.button.borderColor, theme.colors.page, graphicFloor);
-  check(
-    "send button outline",
-    messageStylesOf(theme.colors, theme.style).sendButton.borderColor,
-    theme.colors.canvas,
-    graphicFloor,
-  );
+  const send = messageStylesOf(theme.colors, theme.style).sendButton;
+  if (isOutlineHeld) {
+    check("primary button outline", styles.button.borderColor, theme.colors.page, graphicFloor);
+    check("send button outline", send.borderColor, theme.colors.canvas, graphicFloor);
+  }
   return failures;
 };
 

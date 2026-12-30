@@ -7,6 +7,7 @@ export const iconFiles = {
   flexoki: "icon.png",
   iskios: "icon.png",
   mono: "icon.png",
+  neutral: "icon.png",
   one: "icon.png",
   outlore: "icon.png",
   parchment: "icon.png",
@@ -18,4 +19,4 @@ export const iconFiles = {
 const isTheme = (name: unknown): name is Theme => typeof name === "string" && Object.hasOwn(iconFiles, name);
 
 /** The icon file of a theme, as named by the window; anything that is not a theme's name is the default theme's. */
-export const iconFileOf = (theme: unknown): string => iconFiles[isTheme(theme) ? theme : "one"];
+export const iconFileOf = (theme: unknown): string => iconFiles[isTheme(theme) ? theme : "neutral"];

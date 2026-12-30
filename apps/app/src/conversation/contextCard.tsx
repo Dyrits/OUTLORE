@@ -12,7 +12,7 @@ const partColorsOf = (colors: Palette): Record<ContextPartKind, string> => ({
   Journal: colors.violet,
   Lore: colors.accent,
   Messages: colors.success,
-  ToolsAndResults: colors.edge,
+  ToolsAndResults: colors.borderStrong,
 });
 
 const levelColorsOf = (colors: Palette) =>

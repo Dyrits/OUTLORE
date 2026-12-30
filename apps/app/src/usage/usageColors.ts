@@ -4,7 +4,7 @@ import type { Palette } from "../foundation/palettes";
 /** Each harness's color in the graph, the list beside it, and the breakdowns. */
 const harnessColorsOf = (colors: Palette): Record<HarnessName, string> => ({
   // The five ACP providers' colors are placeholders until each provider's own runs read; they tell the bars apart.
-  antigravity: colors.edge,
+  antigravity: colors.accent,
   claude: colors.warning,
   cline: colors.placeholder,
   codex: colors.violet,

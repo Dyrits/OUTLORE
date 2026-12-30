@@ -1,5 +1,5 @@
 import type { MissionId, OutpostArchivePreview, WorkspaceId } from "@outlore/contracts";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { ArchiveNavigation } from "../foundation/archiveNavigation";
 import { messageOf, type ServiceClient } from "../foundation/client";
@@ -14,10 +14,16 @@ import { QuestChecklist } from "./outpostArchiveChoices";
 export function OutpostArchiveAction({
   client,
   isIcon = false,
+  isShown = true,
+  onDismiss,
   workspaceId,
 }: {
   client: ServiceClient;
   isIcon?: boolean;
+  /** Whether the Outpost is the one on show, so that archiving it leaves it. */
+  isShown?: boolean;
+  /** Draws the confirmation alone, opened at once, as for a menu's action; told when it closes. */
+  onDismiss?: () => void;
   workspaceId: WorkspaceId;
 }) {
   const styles = useStyles();
@@ -50,6 +56,16 @@ export function OutpostArchiveAction({
       setBusy(false);
     }
   };
+  const isAsked = onDismiss !== undefined;
+  const loadNow = useRef(load);
+  loadNow.current = load;
+  useEffect(() => {
+    if (isAsked) void loadNow.current();
+  }, [isAsked]);
+  const close = () => {
+    show(null);
+    onDismiss?.();
+  };
   const confirm = async () => {
     if (preview === null || isBusy) return;
     setBusy(true);
@@ -60,8 +76,8 @@ export function OutpostArchiveAction({
         snapshot: preview.snapshot,
         workspaceId,
       });
-      show(null);
-      navigation.outpost();
+      close();
+      if (isShown) navigation.outpost();
     } catch (reason) {
       setError(messageOf(reason));
       try {
@@ -76,7 +92,7 @@ export function OutpostArchiveAction({
   };
   return (
     <View>
-      {isIcon ? (
+      {isAsked ? null : isIcon ? (
         <ArchiveButton
           isDisabled={isBusy}
           label="Archive outpost"
@@ -93,13 +109,20 @@ export function OutpostArchiveAction({
           }}
         />
       )}
-      {preview === null && error !== null && (
+      {isAsked && preview === null && error !== null && (
+        <OutpostDialog onCancel={close} title="Archive outpost">
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+        </OutpostDialog>
+      )}
+      {!isAsked && preview === null && error !== null && (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}
         </Text>
       )}
       {preview !== null && (
-        <OutpostDialog isBusy={isBusy} onCancel={() => show(null)} title={`Archive "${preview.outpost.name}"?`}>
+        <OutpostDialog isBusy={isBusy} onCancel={close} title={`Archive "${preview.outpost.name}"?`}>
           <Text style={styles.body}>
             This outpost leaves the active lists. Its lore, conversations, journals, and folder association are kept,
             and no workspace files are deleted. You can restore it from the Archive.
@@ -133,7 +156,7 @@ export function OutpostArchiveAction({
             </Text>
           )}
           <View style={styles.inlineRow}>
-            <Button isDisabled={isBusy} label="Cancel" onPress={() => show(null)} />
+            <Button isDisabled={isBusy} label="Cancel" onPress={close} />
             <Button
               isDisabled={isBusy}
               isPrimary

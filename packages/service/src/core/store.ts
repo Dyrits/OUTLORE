@@ -8,6 +8,7 @@ import { inactivityMissiveMigrations } from "./inactivityMissiveMigrations.ts";
 import { lateStoreMigrations } from "./lateStoreMigrations.ts";
 import { latestStoreMigrations } from "./latestStoreMigrations.ts";
 import { midStoreMigrations } from "./midStoreMigrations.ts";
+import { neutralThemeMigrations } from "./neutralThemeMigrations.ts";
 import { realmGalleryMigrations } from "./realmGalleryMigrations.ts";
 import { realmStoreMigrations } from "./realmStoreMigrations.ts";
 import { recentStoreMigrations } from "./recentStoreMigrations.ts";
@@ -25,6 +26,7 @@ export const migrations = {
   ...realmStoreMigrations,
   ...channelStoreMigrations,
   ...realmGalleryMigrations,
+  ...neutralThemeMigrations,
 };
 
 /**

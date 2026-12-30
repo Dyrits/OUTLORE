@@ -17,15 +17,16 @@ describe("themeOf", () => {
     expect(themeOf("islands")).toBe("one");
   });
 
-  it("is One when nothing or something unknown is stored", () => {
-    expect(themeOf(null)).toBe("one");
-    expect(themeOf("sepia")).toBe("one");
-    // Gild was removed (CHG-0449); a saved selection of it opens in One.
-    expect(themeOf("gild")).toBe("one");
+  it("is Neutral when nothing or something unknown is stored", () => {
+    expect(themeOf(null)).toBe("neutral");
+    expect(themeOf("sepia")).toBe("neutral");
+    // Gild was removed (CHG-0449); a saved selection of it opens in the default.
+    expect(themeOf("gild")).toBe("neutral");
   });
 
   it("offers every ready-made theme in order", () => {
     expect(themes).toEqual([
+      "neutral",
       "outlore",
       "one",
       "iskios",

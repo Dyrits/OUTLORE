@@ -3,6 +3,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { connectorTileOf, isConnectorSought } from "../connectors";
 import { useStyles } from "../foundation/styles";
 import { fontSizes, makeThemedStyles, useTheme } from "../foundation/theme";
+import { ConnectorMark } from "./connectorMark";
 
 /** The catalog as tiles under a search box; pressing one opens that connector's page. */
 export function ConnectorTiles({
@@ -45,9 +46,7 @@ export function ConnectorTiles({
               onPress={() => onOpen(card.id)}
               style={({ pressed }) => [local.tile, pressed && local.tilePressed]}
             >
-              <View style={local.mark}>
-                <Text style={local.markText}>{card.name.slice(0, 1)}</Text>
-              </View>
+              <ConnectorMark id={card.id} name={card.name} />
               <View style={local.words}>
                 <Text numberOfLines={2} style={local.name}>
                   {card.name}
@@ -71,15 +70,6 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   description: { color: colors.textMuted, fontFamily: fonts.sans, fontSize: fontSizes.sm },
   done: { backgroundColor: colors.successSoft, borderColor: colors.successSoft, color: colors.successText },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  mark: {
-    alignItems: "center",
-    backgroundColor: colors.controlActive,
-    borderRadius: radii.md,
-    height: 32,
-    justifyContent: "center",
-    width: 32,
-  },
-  markText: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "700" },
   name: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "700" },
   state: {
     borderColor: "transparent",

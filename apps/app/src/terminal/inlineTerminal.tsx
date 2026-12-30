@@ -162,7 +162,7 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, outlineWidth, radii })
   const outline = outlineOf(colors, outlineWidth);
   return {
     card: { ...outline, ...roundOf(radii), backgroundColor: colors.surface, flex: 1, gap: 8, padding: 10 },
-    grip: { backgroundColor: colors.edge, borderRadius: radii.pill, height: 3, width: 36 },
+    grip: { backgroundColor: colors.borderStrong, borderRadius: radii.pill, height: 3, width: 36 },
     handle: { alignItems: "center", justifyContent: "center", marginBottom: -4, paddingVertical: 4 },
     head: { alignItems: "center", flexDirection: "row", gap: 10 },
     title: { color: colors.text, fontFamily: fonts.sans, fontSize: fontSizes.sm, fontWeight: "700" },

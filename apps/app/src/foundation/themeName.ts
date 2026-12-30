@@ -8,6 +8,7 @@ export type Theme =
   | "flexoki"
   | "iskios"
   | "mono"
+  | "neutral"
   | "one"
   | "outlore"
   | "parchment"

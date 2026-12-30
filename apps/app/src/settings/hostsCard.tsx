@@ -185,7 +185,7 @@ const useLocalStyles = makeThemedStyles((colors, { fonts, radii }) => ({
   detailUnreachable: { color: colors.dangerText },
   dot: { borderRadius: 5, height: 10, width: 10 },
   dotActive: { backgroundColor: colors.success },
-  dotIdle: { backgroundColor: colors.edge },
+  dotIdle: { backgroundColor: colors.borderStrong },
   dotUnreachable: { backgroundColor: colors.danger },
   list: { gap: 2 },
   name: { color: colors.text, flexShrink: 1, fontFamily: fonts.sans, fontSize: fontSizes.base, fontWeight: "600" },

@@ -31,8 +31,8 @@ export type Islands = {
   readonly radius: (typeof islandRadii)[number];
 };
 
-/** Islands is the default layout; the rest are the prototype's settings, which the owner chose it from. */
-export const defaultIslands: Islands = { canvas: "cool", gap: 10, layout: "islands", lift: 1, radius: 14 };
+/** Islands is the default layout, on a plain canvas with small corners and a faint shadow (CHG-1090). */
+export const defaultIslands: Islands = { canvas: "flat", gap: 8, layout: "islands", lift: 0.5, radius: 10 };
 
 const oneOf = <T>(options: ReadonlyArray<T>, value: unknown, fallback: T): T =>
   options.find((option) => option === value) ?? fallback;
