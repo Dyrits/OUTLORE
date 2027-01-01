@@ -65,8 +65,8 @@ const useTreeStyles = makeThemedStyles((colors, { fonts, isCompact, radii }) => 
 }));
 
 /**
- * Lists the Realm's Outposts (pinned first, each with a status dot, fold arrow, drag reorder and menu), a New Outpost
- * row, and the Borderlands set a little apart.
+ * Lists the Realm's Outposts (pinned first, each with a status dot, fold arrow, drag reorder and secondary-click menu),
+ * a New Outpost row, and the Borderlands set a little apart.
  */
 export function OutpostTree({
   activeChannelId,
@@ -89,12 +89,10 @@ export function OutpostTree({
   const [folds, setFolds] = useState<OutpostFolds>(() => readOutpostFolds(realmId));
   const now = useMinuteNow();
   const borderlandsQuest = useStartQuest(client, null, onOpenQuest);
-  const [menuOutpostId, setMenuOutpostId] = useState<WorkspaceId | null>(null);
   const [pendingMove, setPendingMove] = useState<PendingQuestMove | null>(null);
 
   useEffect(() => {
     setFolds(readOutpostFolds(realmId));
-    setMenuOutpostId(null);
   }, [realmId]);
 
   const updateFolds = (next: OutpostFolds) => {
@@ -161,19 +159,16 @@ export function OutpostTree({
             <OutpostHeadingRow
               client={client}
               dot={dot}
-              isMenuOpen={menuOutpostId === outpost.id}
               isOpen={isOpen}
               isPinned={isPinned}
               isSelected={isSelected}
               isShown={isOutpostOnShow(outpost.id, activeChannelId, activeMissionId, missions)}
               moveDownIds={moveDownIds}
               moveUpIds={moveUpIds}
-              onCloseMenu={() => setMenuOutpostId(null)}
               onOpenOutpost={onOpenOutpost}
               onOpenQuest={onOpenQuest}
               onPinOutpost={onPinOutpost}
               onReorderOutposts={onReorderOutposts}
-              onToggleMenu={() => setMenuOutpostId((current) => (current === outpost.id ? null : outpost.id))}
               onToggleOpen={() => updateFolds({ ...folds, openOutposts: toggledIdOf(folds.openOutposts, outpost.id) })}
               outpost={outpost}
             />

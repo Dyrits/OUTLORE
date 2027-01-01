@@ -170,6 +170,7 @@ export const Stage = memo(function Stage({
             isPanelShown && !isExpanded ? (
               <EdgeResizer
                 clamp={(width) => sideWidthOf({ chosen: width, room })}
+                gap={frame.gap}
                 label="Resize the panel"
                 leastWidth={minPaneWidth}
                 onChange={setChosenWidth}

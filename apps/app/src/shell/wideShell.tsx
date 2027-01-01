@@ -12,20 +12,18 @@ import {
 } from "../foundation/shellContext";
 import { chooseSidebarPinned, useSidebarPreference } from "../foundation/sidebarPreference";
 import { DesktopQuickOpen } from "./desktopQuickOpen";
-import { EdgeResizer } from "./edgeResizer";
 import { sidebarPageOf } from "./placeCatalog";
-import { minRailWidth } from "./railStorage";
-import { railStore, toggleDockedRail, useRailState } from "./railStore";
+import { toggleDockedRail, useRailState } from "./railStore";
 import type { QuickOpenWindowState, ShellProps } from "./shellProps";
 import { handleSize, useShellStyles } from "./shellStyles";
 import { Sidebar, withSidebarClosed } from "./sidebar";
-import { SidebarOverlay } from "./sidebarOverlay";
 import { sidebarStanceOf } from "./stage";
 import { PanelIcon, TopBar } from "./topBar";
 import type { useDetailsColumn } from "./useDetailsColumn";
 import { useSidebarHotkey } from "./useSidebarHotkey";
 import { useSidebarOverlay } from "./useSidebarOverlay";
 import { useTuckedSidebarButton } from "./useTuckedSidebarButton";
+import { DockedSidebarResizer, FloatingSidebarOverlay } from "./wideShellSidebar";
 import { hasConversationPanes } from "./windowView";
 
 /** Props for the wide window's frame, which the Shell hands it once it knows the window is wide. */
@@ -65,13 +63,7 @@ export function WideShell({
   const rail = useRailState();
   const { isHidden } = rail;
   const { isVisible: isQuickOpenShown, onClose: closeQuickOpen, onOpen: openQuickOpen } = quickOpen;
-  const {
-    frameSide,
-    gap: frameGap,
-    hotkey,
-    placement,
-    railWidth,
-  } = sidebarStanceOf({
+  const { frameSide, hotkey, placement, railWidth } = sidebarStanceOf({
     islandGap: frame.gap,
     isPinned,
     mode,
@@ -155,26 +147,6 @@ export function WideShell({
   const isPaneRow = hasPanes && ritualForm === null;
   const panelStyle = frame.panelOf({ hasLeftRail, isPaneRow });
   const sidebar = <Sidebar {...sidebarProps} hasLeftDivider={hasRightRail} isDocked width={railWidth} />;
-  const floatingSidebar = (
-    <SidebarOverlay isOpen={overlay.isOpen} side={side} width={railWidth}>
-      <Sidebar {...overlayProps} width={railWidth} />
-      <EdgeResizer
-        label="Resize the sidebar"
-        leastWidth={minRailWidth}
-        onChange={(next) => {
-          overlay.setIsResizing(true);
-          railStore.dragWidth(next);
-        }}
-        onRelease={(next) => {
-          overlay.setIsResizing(false);
-          railStore.keepWidth(next);
-        }}
-        side={side === "left" ? "end" : "start"}
-        width={railWidth}
-        windowWidth={width}
-      />
-    </SidebarOverlay>
-  );
   return (
     <QuestPanelSetter.Provider value={column.setPanel}>
       <SidebarShown.Provider value={true}>
@@ -189,15 +161,7 @@ export function WideShell({
                       <View style={[local.frame, frame.frame]}>
                         {hasLeftRail && sidebar}
                         {hasLeftRail && (
-                          <EdgeResizer
-                            label="Resize the sidebar"
-                            leastWidth={minRailWidth}
-                            onChange={railStore.dragWidth}
-                            onRelease={railStore.keepWidth}
-                            side="end"
-                            width={railWidth}
-                            windowWidth={width}
-                          />
+                          <DockedSidebarResizer gap={frame.gap} side="end" width={railWidth} windowWidth={width} />
                         )}
                         {placement === "docked" && (
                           <Pressable
@@ -206,7 +170,7 @@ export function WideShell({
                             onPress={toggleDockedRail}
                             style={({ pressed }) => [
                               local.handle,
-                              isHidden ? local.handleTab : { left: railWidth + frameGap / 2 - handleSize / 2 },
+                              isHidden ? local.handleTab : { left: railWidth + frame.gap / 2 - handleSize / 2 },
                               pressed && local.handlePressed,
                             ]}
                           >
@@ -226,7 +190,7 @@ export function WideShell({
                           style={({ pressed }) => [
                             local.handle,
                             column.isColumnOpen
-                              ? { right: questWidth + frameGap * 1.5 - handleSize / 2 }
+                              ? { right: questWidth + frame.gap * 1.5 - handleSize / 2 }
                               : local.endHandleTab,
                             pressed && local.handlePressed,
                           ]}
@@ -238,18 +202,18 @@ export function WideShell({
                         // A row, so the sidebar stretches to the window's height as it does in the frame.
                         <View style={{ flexDirection: "row", width: railWidth }}>
                           {sidebar}
-                          <EdgeResizer
-                            label="Resize the sidebar"
-                            leastWidth={minRailWidth}
-                            onChange={railStore.dragWidth}
-                            onRelease={railStore.keepWidth}
-                            side="start"
-                            width={railWidth}
-                            windowWidth={width}
-                          />
+                          <DockedSidebarResizer gap={frame.gap} side="start" width={railWidth} windowWidth={width} />
                         </View>
                       )}
-                      {isFloating && floatingSidebar}
+                      {isFloating && (
+                        <FloatingSidebarOverlay
+                          overlay={overlay}
+                          overlayProps={overlayProps}
+                          side={side}
+                          width={railWidth}
+                          windowWidth={width}
+                        />
+                      )}
                       <DesktopQuickOpen
                         client={client}
                         isVisible={isQuickOpenShown}

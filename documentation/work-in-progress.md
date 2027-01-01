@@ -1,5 +1,14 @@
 # Work in progress
 
+## Remove Outpost/Quest overflow menus and align panel resize cursor · 2027-01-01 · Built, reviewed, and tested; live window check pending
+
+On `fix/sidebar-menus-and-resize-cursor`: removed the `⋯` overflow menus from Outpost and Quest rows in the sidebar tree and desktop quest list (keeping secondary-click menus, `ContextMenu`/`Shift+F10` keyboard access, native long-press, and touch `ActionMenu`), and made `EdgeResizer` and `WideShell` handles account for the active Islands `gap` so the resize cursor aligns with panel borders and spans the seam. See the [proof](verification/2027-01-01-sidebar-menus-and-resize-cursor.md) (C1–C5 proven and reproduced; C6 awaiting human judgment).
+
+For the owner:
+
+1. Hover and drag the docked sidebar and channel/side-panel seams in Islands (`gap = 8, 14, 20`) and Flat layouts, checking cursor alignment and scrollbar clearance.
+2. Check right-click and `Shift+F10` menus on Outpost, Borderlands, and Quest rows with the `⋯` buttons removed.
+
 ## The owner asked to release 0.4.5-Experimental · 2026-12-30 · Built and tested; not seen on a real harness
 
 CHG-1091: the tag publishes the release, and its GitHub release page says whether it did. The entry below is merged, by pull requests 107 and 108; the branch it names is history.
