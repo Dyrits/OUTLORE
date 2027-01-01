@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { CompanionPanel } from "../editors/companionPicker";
+import { useFrameRoles } from "../foundation/frameRoles";
 import { fontSizes, makeThemedStyles } from "../foundation/theme";
 import type { RightPanel } from "../foundation/useRightPanel";
 import { EdgeResizer } from "./edgeResizer";
@@ -23,6 +24,7 @@ export function useDetailsColumn(input: {
   rightPanel: RightPanel;
 }) {
   const local = useLocalStyles();
+  const { gap } = useFrameRoles();
   const { details, hasRail, isChroniclerOpen, isQuestOpen, rightPanel } = input;
   const { width } = useWindowDimensions();
   const [storedWidth, setStoredWidth] = useState(() => readPaneWidth(questPanelWidthKey, questColumnWidth));
@@ -36,6 +38,7 @@ export function useDetailsColumn(input: {
   const isPanelShown = details?.isOpen === true && questPanel !== null;
   const edge = (
     <EdgeResizer
+      gap={gap}
       label="Resize the quest panel"
       leastWidth={questColumnWidth}
       onChange={setStoredWidth}

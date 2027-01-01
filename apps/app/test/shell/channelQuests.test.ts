@@ -23,10 +23,12 @@ const headingsOf = (page: StandInPage) =>
 const questsScreen = async (
   missions: ReadonlyArray<MissionSummary>,
   {
+    isTouch = false,
     onOpen = () => {},
     openMission,
     results,
   }: {
+    isTouch?: boolean;
     onOpen?: (id: MissionId) => void;
     openMission?: MissionId;
     results?: Parameters<typeof connectListHost>[2];
@@ -34,7 +36,7 @@ const questsScreen = async (
 ) => {
   const host = await connectListHost(missions, [], results);
   const page = await mount(
-    createElement(ChannelQuests, { client: host.client, onOpen, openMission, outpostId: listedOutpostId }),
+    createElement(ChannelQuests, { client: host.client, isTouch, onOpen, openMission, outpostId: listedOutpostId }),
   );
   await settle();
   return { host, page };
@@ -57,8 +59,12 @@ describe("the channel's Quests list", () => {
       "Open quest: Quest done, Fulfilled",
     ]);
     expect(headingsOf(page)).toEqual(["Needs you", "Underway", "Resting", "Fulfilled"]);
-    expect(rowsOf(page, "Actions for ")).toHaveLength(4);
     expect(shows(page, "No quests yet.")).toBe(false);
+  });
+
+  it("leaves the row's own menu button off non-touch screens", async () => {
+    const { page } = await questsScreen([listedQuestOf("apple"), listedQuestOf("pear")]);
+    expect(rowsOf(page, "Actions for ")).toEqual([]);
   });
 
   it("reads a row's latest words and age, and tints the quest open beside the list", async () => {
@@ -79,7 +85,7 @@ describe("the channel's Quests list", () => {
     const { host, page } = await questsScreen([listedQuestOf("apple", { state: "Underway" }), other], {
       results: { PreviewEnding: { question, snapshot: "at-work", workingCount: 1 } },
     });
-    choose(buttonOf(page, "Actions for Quest apple"), "Mark as done");
+    choose(buttonOf(page, "Open quest: Quest apple, Underway"), "Mark as done");
     await settle();
     await host.confirmAll();
     expect(shows(page, question)).toBe(true);
@@ -89,8 +95,9 @@ describe("the channel's Quests list", () => {
     expect(shows(page, question)).toBe(true);
   });
 
-  it("takes the row's own menu away while the secondary-click menu ends its quest", async () => {
-    const { host, page } = await questsScreen([listedQuestOf("apple")]);
+  it("keeps the row's own menu button on touch screens and hides it while its quest is ending", async () => {
+    const { host, page } = await questsScreen([listedQuestOf("apple")], { isTouch: true });
+    expect(rowsOf(page, "Actions for ")).toEqual(["Actions for Quest apple"]);
     choose(buttonOf(page, "Open quest: Quest apple, Resting"), "Mark as done");
     await settle();
     expect(rowsOf(page, "Actions for ")).toEqual([]);
@@ -116,7 +123,7 @@ describe("the channel's Quests list", () => {
       ),
     );
     await settle();
-    choose(buttonOf(page, "Actions for Quest apple"), "Archive quest");
+    choose(buttonOf(page, "Open quest: Quest apple, Resting"), "Archive quest");
     await settle();
     await host.confirmWhere((request) => request._tag === "PreviewEnding");
     await host.answerReads({ ListMissions: { missions: [], workspaces: [] } });
@@ -131,9 +138,9 @@ describe("the channel's Quests list", () => {
       listedQuestOf("done", { state: "Fulfilled" }),
       listedQuestOf("blank", { isEmpty: true }),
     ]);
-    choose(buttonOf(page, "Actions for Quest open"), "Mark as done");
-    choose(buttonOf(page, "Actions for Quest done"), "Mark as not done");
-    choose(buttonOf(page, "Actions for Quest blank"), "Delete quest");
+    choose(buttonOf(page, "Open quest: Quest open, Resting"), "Mark as done");
+    choose(buttonOf(page, "Open quest: Quest done, Fulfilled"), "Mark as not done");
+    choose(buttonOf(page, "Open quest: Quest blank, Resting"), "Delete quest");
     await settle();
     expect(host.requests()).toMatchObject([
       { _tag: "PreviewEnding", ending: "Fulfilled", missionId: "open" },

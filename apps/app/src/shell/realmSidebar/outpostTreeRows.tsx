@@ -1,5 +1,4 @@
 import type { MissionId, MissionSummary, ThreadId, WorkspaceId } from "@outlore/contracts";
-import { useState } from "react";
 import { Text, View } from "react-native";
 import { listedErrandsOf } from "../../conversation/errandRoster";
 import type { ServiceClient } from "../../foundation/client";
@@ -10,7 +9,6 @@ import { StateIndicator } from "../../ui/stateMarks";
 import { QuestContextMenu } from "../questContextMenu";
 import { DragSource } from "../questDrag";
 import { moveDestinationsOf } from "./outpostTreeRules";
-import { TreeActionMenu } from "./treeActionMenu";
 import { TreeRow } from "./treeRow";
 import { questNoteOf } from "./treeRowRules";
 
@@ -46,7 +44,7 @@ const useQuestRowStyles = makeThemedStyles((colors, { fonts }) => ({
   trailMark: { alignItems: "center", height: 20, justifyContent: "center", width: 12 },
 }));
 
-/** One quest row inside an unfolded Outpost, with lazy errand loading (`ReadThreadTree`) and a "Move to" menu. */
+/** One quest row inside an unfolded Outpost, with lazy errand loading (`ReadThreadTree`) and a secondary-click menu. */
 export function OutpostQuestRow({
   activeMissionId,
   activeThreadId,
@@ -62,7 +60,6 @@ export function OutpostQuestRow({
   outposts,
 }: OutpostQuestRowProps) {
   const local = useQuestRowStyles();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const hasErrands = mission.threadCount > 1;
   // Errands are fetched only while this quest row is unfolded (task 21).
   const { data: threads } = useServiceQuery(
@@ -105,15 +102,6 @@ export function OutpostQuestRow({
                 )}
               </View>
             }
-            menu={
-              destinations.length > 0
-                ? {
-                    isOpen: isMenuOpen,
-                    label: `Move ${mission.title}`,
-                    onToggle: () => setIsMenuOpen((current) => !current),
-                  }
-                : null
-            }
             onPress={() => onOpenQuest(mission.id)}
             title={mission.title}
             trailing={
@@ -130,21 +118,6 @@ export function OutpostQuestRow({
           />
         </DragSource>
       </QuestContextMenu>
-      {isMenuOpen && destinations.length > 0 && (
-        <TreeActionMenu
-          accessibilityLabel={`Move ${mission.title} to`}
-          items={destinations.map((destination) => ({
-            accessibilityLabel: `Move to ${destination.name}`,
-            key: destination.id ?? "borderlands",
-            label: destination.name,
-            onPress: () => {
-              setIsMenuOpen(false);
-              onMoveTo(mission, destination);
-            },
-          }))}
-          title="Move to"
-        />
-      )}
       {hasErrands && isOpen && errands.length > 0 && (
         <View style={local.errandList}>
           {errands.map((errand) => (

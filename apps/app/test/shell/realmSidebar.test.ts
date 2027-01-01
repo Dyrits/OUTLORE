@@ -63,8 +63,8 @@ const missionFixture = (
 });
 
 describe("wide RealmSidebar (task 26)", () => {
-  it("renders the name Outlore, the named rows, the Tree/Status switch, Outposts tree, Borderlands, and bottom bar", () => {
-    const html = renderToStaticMarkup(
+  const sidebarMarkup = (): string =>
+    renderToStaticMarkup(
       createElement(
         ThemeProvider,
         null,
@@ -93,6 +93,9 @@ describe("wide RealmSidebar (task 26)", () => {
         }),
       ),
     );
+
+  it("renders the name Outlore, the named rows, the Tree/Status switch, Outposts tree, Borderlands, and bottom bar", () => {
+    const html = sidebarMarkup();
     expect(html).toContain(">Outlore<");
     expect(html).toContain(">New quest<");
     expect(html).toContain("Search");
@@ -107,6 +110,12 @@ describe("wide RealmSidebar (task 26)", () => {
     expect(html).toContain("New Outpost");
     expect(html).not.toContain("Needs you");
     expect(html).not.toContain("Running");
+  });
+
+  it("leaves inline action menu buttons off Outpost rows", () => {
+    const html = sidebarMarkup();
+    expect(html).not.toContain("Outlore actions");
+    expect(html).not.toContain("⋯");
   });
 
   it("persists the Outposts or Status view choice per device with Outposts as default", () => {

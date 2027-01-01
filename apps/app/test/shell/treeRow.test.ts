@@ -6,19 +6,19 @@ import { foldLabelOf, foldMarkOf, treeMetricsOf } from "../../src/shell/realmSid
 import { buttonLabelsOf, markupOf, nestedButtonCountOf } from "../fixtures/renderedButtons";
 
 const noop = () => {};
-const menu = { isOpen: false, label: "Roadmap actions", onToggle: noop };
 
 describe("drawing a row of the sidebar's tree", () => {
   const drawRow = (props: Partial<Parameters<typeof TreeRow>[0]>) =>
     markupOf(createElement(TreeRow, { density: "quest", label: "Roadmap", onPress: noop, title: "Roadmap", ...props }));
 
-  it("draws its own button, its fold and its menu as buttons beside each other, in reading order", () => {
-    const markup = drawRow({ fold: { isOpen: false, name: "Roadmap", onToggle: noop }, menu });
-    expect(buttonLabelsOf(markup)).toEqual(["Expand Roadmap", "Roadmap", "Roadmap actions"]);
+  it("draws its fold and its own button beside each other, in reading order, with no overflow menu", () => {
+    const markup = drawRow({ fold: { isOpen: false, name: "Roadmap", onToggle: noop } });
+    expect(buttonLabelsOf(markup)).toEqual(["Expand Roadmap", "Roadmap"]);
     expect(nestedButtonCountOf(markup)).toBe(0);
+    expect(markup).not.toContain("⋯");
   });
 
-  it("is a single button when it has no fold place and no menu", () => {
+  it("is a single button when it has no fold place", () => {
     const markup = drawRow({ density: "errand" });
     expect(buttonLabelsOf(markup)).toEqual(["Roadmap"]);
     expect(nestedButtonCountOf(markup)).toBe(0);
@@ -35,11 +35,11 @@ describe("drawing a row of the sidebar's tree", () => {
 
   it("keeps an empty place for a fold with nothing to fold, and offers no button there", () => {
     const empty = drawRow({ fold: { isOpen: false, name: "errands of Roadmap", onToggle: null } });
-    const none = drawRow({ menu });
+    const none = drawRow({});
     expect(buttonLabelsOf(empty)).toEqual(["Roadmap"]);
     expect(empty).toContain("width:18px");
     expect(none).not.toContain("width:18px");
-    expect(buttonLabelsOf(none)).toEqual(["Roadmap", "Roadmap actions"]);
+    expect(buttonLabelsOf(none)).toEqual(["Roadmap"]);
   });
 
   it.each([
@@ -51,16 +51,9 @@ describe("drawing a row of the sidebar's tree", () => {
     );
   });
 
-  it("tells the web whether the menu is open", () => {
-    expect(drawRow({ menu: { ...menu, isOpen: true } })).toMatch(
-      /<button\b[^>]*aria-expanded="true"[^>]*aria-label="Roadmap actions"/,
-    );
-  });
-
   it("draws the mark before the title and the trailing mark after it", () => {
     const markup = drawRow({
       mark: createElement(Text, null, "MARK"),
-      menu,
       trailing: createElement(Text, null, "TRAIL"),
     });
     expect(markup.indexOf("MARK")).toBeLessThan(markup.indexOf("Roadmap</div>"));

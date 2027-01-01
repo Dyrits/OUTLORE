@@ -1,6 +1,6 @@
 import type { MissionId, MissionSummary, WorkspaceId } from "@outlore/contracts";
 import { useContext, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Platform, ScrollView, Text, View } from "react-native";
 import { mobileIconTarget } from "../conversation/mobileHeader";
 import { OpenPanes } from "../conversation/replyLine";
 import type { ServiceClient } from "../foundation/client";
@@ -108,7 +108,7 @@ function PlusMark() {
   return <PhoneIcon color={colors.onAccent} name="plus" size={16} />;
 }
 
-/** One quest's row: its state, title, latest words and age, with a menu that marks it done or ends it. */
+/** One quest's row: its state, title, latest words and age, with a secondary-click menu (and a touch menu button). */
 function ListedQuest({
   client,
   isOpen,
@@ -127,13 +127,15 @@ function ListedQuest({
   const styles = useStyles();
   const local = useChannelListStyles();
   const ending = useEnding(client, quest, isOpen);
+  // Secondary-click handles row actions on web; touch and wide native screens keep the menu button.
+  const hasRowMenu = isTouch || Platform.OS !== "web";
   return (
     <View>
       <QuestMenuArea client={client} ending={ending} onOpen={onOpen} quest={quest}>
         <GroupedRow
           accessibilityLabel={`Open quest: ${quest.title}, ${stateLabels[quest.state]}`}
           aside={
-            ending.isBusy || ending.pending !== null ? null : (
+            !hasRowMenu || ending.isBusy || ending.pending !== null ? null : (
               <ActionMenu
                 accessibilityLabel={`Actions for ${quest.title}`}
                 actions={questMenuActionsOf(quest, {

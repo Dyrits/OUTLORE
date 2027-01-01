@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { PanResponder, StyleSheet, View } from "react-native";
 import { colResizeCursor as resizeCursor } from "../ui/pointer";
 import { separatorProps } from "../ui/separatorProps";
+import { edgeResizerStripOf } from "./edgeResizerRules";
 import { clampPaneWidth } from "./railStorage";
 
 /**
@@ -12,6 +13,7 @@ import { clampPaneWidth } from "./railStorage";
  */
 export function EdgeResizer({
   clamp,
+  gap = 0,
   label,
   leastWidth,
   onChange,
@@ -22,6 +24,8 @@ export function EdgeResizer({
 }: {
   /** Holds the dragged width; a pane without its own bounds is held within a quarter of the window. */
   clamp?: ((width: number) => number) | undefined;
+  /** The gap between this pane and the panel beside it; 0 where their borders touch. */
+  gap?: number | undefined;
   label: string;
   leastWidth: number;
   onChange: (width: number) => void;
@@ -65,11 +69,11 @@ export function EdgeResizer({
       accessibilityLabel={label}
       {...responder.panHandlers}
       {...separatorProps}
-      style={[local.resizer, side === "end" ? { left: width - 4 } : { left: -4 }, resizeCursor]}
+      style={[local.resizer, edgeResizerStripOf({ gap, side, width }), resizeCursor]}
     />
   );
 }
 
 const local = StyleSheet.create({
-  resizer: { bottom: 0, position: "absolute", top: 0, width: 8, zIndex: 3 },
+  resizer: { bottom: 0, position: "absolute", top: 0, zIndex: 3 },
 });
