@@ -62,8 +62,8 @@ When adding a handoff, keep only the three newest current handoffs linked below;
 
 Latest handoffs:
 
+- To resume removing Outpost/Quest overflow menus and aligning the panel resize cursor (PR review and live window check C6 remain), read the [current handoff](.agents/handoffs/2027-01-01-1311-sidebar-menus-and-resize-cursor.md). Handoffs are shared and committed.
+
 - To resume the release of 0.4.5-Experimental, the answer to the owner's feedback (CHG-1091; the merge, the tag and its publication remain), read the [current handoff](.agents/handoffs/2026-12-30-2320-release-0-4-5.md). Handoffs are shared and committed.
 
 - To resume the release of 0.4.4-Experimental, the simpler main layout (CHG-1089; the merge, the tag and its publication remain), read the [current handoff](.agents/handoffs/2026-12-28-1826-release-0-4-4.md). Handoffs are shared and committed.
-
-- To resume the release of 0.4.2-Experimental (CHG-1063; the merge, the tag and its publication, then the owner's live looks), read the [current handoff](.agents/handoffs/2026-12-24-1540-release-0-4-2-reviewed.md). Handoffs are shared and committed.
